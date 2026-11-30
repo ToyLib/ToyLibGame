@@ -1,0 +1,117 @@
+#include "FermatMath.h"
+
+#include <cmath>
+#include <limits>
+
+namespace fermat::math {
+namespace {
+
+constexpr auto MaxValue = std::numeric_limits<std::uint64_t>::max();
+
+} // namespace
+
+std::optional<std::uint64_t> IntPow(std::uint64_t base, unsigned exponent)
+{
+    if (exponent == 0)
+    {
+        return 1;
+    }
+    if (base < 2)
+    {
+        return base;
+    }
+
+    std::uint64_t value = 1;
+    for (unsigned i = 0; i < exponent; ++i)
+    {
+        if (value > MaxValue / base)
+        {
+            return std::nullopt;
+        }
+        value *= base;
+    }
+    return value;
+}
+
+std::optional<std::uint64_t> SumOfPowers(std::uint64_t a, std::uint64_t b, unsigned exponent)
+{
+    const auto aPower = IntPow(a, exponent);
+    const auto bPower = IntPow(b, exponent);
+    if (!aPower || !bPower || *aPower > MaxValue - *bPower)
+    {
+        return std::nullopt;
+    }
+    return *aPower + *bPower;
+}
+
+std::optional<std::uint64_t> IntegerNthRoot(std::uint64_t value, unsigned exponent)
+{
+    if (exponent == 0)
+    {
+        return std::nullopt;
+    }
+    if (exponent == 1 || value < 2)
+    {
+        return value;
+    }
+
+    std::uint64_t lower = 1;
+    std::uint64_t upper = value;
+    while (lower < upper)
+    {
+        const auto span = upper - lower;
+        const auto middle = lower + span / 2 + span % 2;
+        const auto power = IntPow(middle, exponent);
+        if (power && *power <= value)
+        {
+            lower = middle;
+        }
+        else
+        {
+            upper = middle - 1;
+        }
+    }
+    return lower;
+}
+
+std::optional<FermatPoint> Evaluate(std::uint64_t a, std::uint64_t b, std::uint64_t c,
+                                    unsigned exponent)
+{
+    if (a == 0 || b == 0 || c == 0 || exponent < MinExponent || exponent > MaxExponent)
+    {
+        return std::nullopt;
+    }
+
+    const auto sum = SumOfPowers(a, b, exponent);
+    const auto cPower = IntPow(c, exponent);
+    if (!sum || !cPower)
+    {
+        return std::nullopt;
+    }
+
+    FermatPoint point{a, b, c, 0.0, ResidualSign::Zero, *sum == *cPower};
+    if (!point.exact)
+    {
+        point.sign = *sum > *cPower ? ResidualSign::Positive : ResidualSign::Negative;
+        point.distance = CalculateDistance(static_cast<double>(c),
+            CalculateIdealC(static_cast<double>(a), static_cast<double>(b), exponent));
+    }
+    return point;
+}
+
+double CalculateIdealC(double a, double b, unsigned exponent)
+{
+    return std::pow(std::pow(a, exponent) + std::pow(b, exponent), 1.0 / exponent);
+}
+
+double CalculateDistance(double c, double idealC)
+{
+    return std::abs(c - idealC);
+}
+
+double CalculateIntensity(double distance, double falloff)
+{
+    return std::exp(-falloff * distance);
+}
+
+} // namespace fermat::math
