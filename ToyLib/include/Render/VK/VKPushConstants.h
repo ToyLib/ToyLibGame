@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 namespace toy {
 
 //--------------------------------------------------------------
@@ -29,6 +31,7 @@ struct VKUnlitQuadPC
 {
     float world[16];
     float tintAlpha[4]; // xyz=tint, w=alpha
+    std::int32_t fogMode;
 };
 
 struct VKDebugPC

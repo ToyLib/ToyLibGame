@@ -310,6 +310,12 @@ bool VKRenderer::BuildDefaultPipelines()
             std::cerr << "[VKRenderer] Failed pipeline: UnlitQuad\n";
             return false;
         }
+        uq.blendMode = VKPipelineDesc::BlendMode::Additive;
+        if (!mPipelines.CreatePipeline("UnlitQuad_Add", mDevice, mRenderPass, mSwapchainExtent, uq))
+        {
+            std::cerr << "[VKRenderer] Failed pipeline: UnlitQuad_Add\n";
+            return false;
+        }
     }
 
     // UnlitWire

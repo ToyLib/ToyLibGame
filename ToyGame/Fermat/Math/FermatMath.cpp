@@ -92,14 +92,26 @@ std::optional<FermatPoint> Evaluate(std::uint64_t a, std::uint64_t b, std::uint6
     FermatPoint point{a, b, c, 0.0, ResidualSign::Zero, *sum == *cPower};
     if (!point.exact)
     {
-        point.sign = *sum > *cPower ? ResidualSign::Positive : ResidualSign::Negative;
-        point.distance = CalculateDistance(static_cast<double>(c),
-            CalculateIdealC(static_cast<double>(a), static_cast<double>(b), exponent));
+        const bool positive = *sum > *cPower;
+        point.sign = positive ? ResidualSign::Positive : ResidualSign::Negative;
+        const auto residual = positive ? *sum - *cPower : *cPower - *sum;
+        const double relative = static_cast<double>(residual) / static_cast<double>(*cPower);
+        if (relative < 0.5)
+        {
+            // Keep small residuals that would disappear when subtracting two rounded heights.
+            const double signedRelative = positive ? relative : -relative;
+            point.distance = static_cast<double>(c) * std::abs(std::expm1(std::log1p(signedRelative) / exponent));
+        }
+        else
+        {
+            point.distance = CalculateDistance(static_cast<double>(c),
+                CalculateIdealC(static_cast<double>(a), static_cast<double>(b), exponent));
+        }
     }
     return point;
 }
 
-double CalculateIdealC(double a, double b, unsigned exponent)
+double CalculateIdealC(double a, double b, double exponent)
 {
     return std::pow(std::pow(a, exponent) + std::pow(b, exponent), 1.0 / exponent);
 }

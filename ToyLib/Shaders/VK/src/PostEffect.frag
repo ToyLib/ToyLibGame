@@ -443,6 +443,28 @@ void main()
         return;
     }
 
+    // LDR bloom. Sample two radii and retain the source color of bright areas.
+    if (uPostType == 9)
+    {
+        vec4 source = texture(uSceneTex, uv);
+        vec2 texel = 1.0 / vec2(textureSize(uSceneTex, 0));
+        const vec2 directions[8] = vec2[8](
+            vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0),
+            vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071), vec2(0.7071, -0.7071), vec2(-0.7071, -0.7071));
+        vec3 glow = vec3(0.0);
+        for (int i = 0; i < 8; ++i)
+        {
+            vec3 nearColor = texture(uSceneTex, clamp(uv + directions[i] * texel * 2.0, 0.0, 1.0)).rgb;
+            vec3 farColor = texture(uSceneTex, clamp(uv + directions[i] * texel * 5.5, 0.0, 1.0)).rgb;
+            float nearPeak = max(nearColor.r, max(nearColor.g, nearColor.b));
+            float farPeak = max(farColor.r, max(farColor.g, farColor.b));
+            glow += nearColor * smoothstep(0.72, 0.96, nearPeak) * 0.65;
+            glow += farColor * smoothstep(0.72, 0.96, farPeak) * 0.35;
+        }
+        outColor = vec4(clamp(source.rgb + glow * (I / 8.0), 0.0, 1.0), source.a);
+        return;
+    }
+
     // fallback
     outColor = texture(uSceneTex, uv);
 }

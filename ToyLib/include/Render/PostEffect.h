@@ -12,7 +12,8 @@ enum class PostEffectType
     Grayscale,
     Monochrome,
     Watercolor,
-    OldFilm
+    OldFilm,
+    Bloom
 };
 
 struct PostEffectStage

@@ -132,12 +132,12 @@ static void AddPC_ObjectMaterial(VKPipelineDesc& d)
     d.pushConstants.push_back(pc);
 }
 
-static void AddPC_WorldTintAlpha(VKPipelineDesc& d)
+static void AddPC_UnlitQuad(VKPipelineDesc& d)
 {
     VKPushConstantDesc pc{};
     pc.stages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     pc.offset = 0;
-    pc.size   = 80;
+    pc.size   = sizeof(VKUnlitQuadPC);
     d.pushConstants.push_back(pc);
 }
 
@@ -220,7 +220,7 @@ VKPipelineDesc MakeUnlitQuad(const std::string& base)
 
     AddSet0_SceneUBO(d);
     AddSet1_BaseMap(d);
-    AddPC_WorldTintAlpha(d);
+    AddPC_UnlitQuad(d);
     return d;
 }
 

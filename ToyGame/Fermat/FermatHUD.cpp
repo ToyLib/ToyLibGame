@@ -1,6 +1,7 @@
 #include "FermatHUD.h"
 #include "FermatFieldComponent.h"
 #include "Math/LatticePoints.h"
+#include "Math/SearchEngine.h"
 
 #include "Asset/AssetManager.h"
 #include "Engine/Core/Application.h"
@@ -8,6 +9,8 @@
 #include "Render/IRenderer.h"
 
 #include <string>
+#include <iomanip>
+#include <sstream>
 
 namespace fermat {
 namespace {
@@ -18,6 +21,7 @@ constexpr std::size_t Subtitle = 1;
 constexpr std::size_t Stats = 2;
 constexpr std::size_t Controls = 3;
 constexpr std::size_t Quote = 4;
+constexpr std::size_t Search = 5;
 
 } // namespace
 
@@ -62,11 +66,13 @@ void FermatHUD::SetDemoPhase(std::string_view phase)
     if (phase.empty())
     {
         controls->SetText("Tab  Autoplay     Drag  Orbit     Wheel  Zoom\n"
-                          "2-8  Exponent     M  Mode     G  Grid     S  Surface     H  HUD");
+                          "Space  Pause/Resume     R  Restart Search     2-8  Exponent\n"
+                          "M  Mode     G  Grid     S  Surface     H  HUD");
     }
     else
     {
-        controls->SetFormat("AUTOPLAY / {}\nTab  Interactive     G  Grid     S  Surface     H  HUD",
+        controls->SetFormat("AUTOPLAY / {}\nSpace  Pause/Resume     R  Restart Search\n"
+                            "Tab  Interactive     G  Grid     S  Surface     H  HUD",
                             std::string{phase});
     }
     if (const auto texture = controls->GetTexture())
@@ -76,16 +82,78 @@ void FermatHUD::SetDemoPhase(std::string_view phase)
     }
 }
 
+void FermatHUD::SetTitleOpacity(float opacity)
+{
+    mText[Title]->SetAlpha(opacity);
+    mText[Subtitle]->SetAlpha(opacity);
+}
+
 void FermatHUD::Refresh(const FermatFieldComponent& field)
 {
     auto* stats = mText[Stats];
-    stats->SetFormat("EXPONENT        {}\nDISPLAY RANGE   1-{}\nEXACT           {}\nMODE            {}",
+    stats->SetFormat("EXPONENT        {}\nDISPLAY RANGE   1-{}\nDISPLAY EXACT   {}\nMODE            {}",
                      field.GetExponent(), DisplayRange, field.GetExactCount(),
                      std::string{field.GetLatticeModeName()});
     if (const auto texture = stats->GetTexture())
     {
         const float width = GetApp()->GetRenderer()->GetVirtualWidth();
         stats->SetOffset(Vector3{width - Margin - texture->GetWidth(), Margin, 0.0f});
+    }
+}
+
+void FermatHUD::RefreshSearch(const SearchSnapshot& snapshot)
+{
+    if (!mVisible)
+    {
+        return;
+    }
+
+    std::ostringstream text;
+    switch (snapshot.status)
+    {
+        case SearchStatus::Running: text << "SEARCH / RUNNING"; break;
+        case SearchStatus::Paused: text << "SEARCH / PAUSED"; break;
+        case SearchStatus::LimitReached: text << "SEARCH / LIMIT REACHED"; break;
+    }
+    text << "\nSEARCH RANGE    ";
+    if (snapshot.completedRange == 0)
+    {
+        text << '-';
+    }
+    else
+    {
+        text << "1-" << snapshot.completedRange;
+    }
+    if (snapshot.completedInRow > 0)
+    {
+        const auto next = snapshot.completedRange + 1;
+        text << "\nB " << next << "  A " << snapshot.completedInRow << '/' << next;
+    }
+    else
+    {
+        text << "\n";
+    }
+    text << "\nTESTED          " << snapshot.tested
+         << "\nTESTS/S         " << snapshot.testsPerSecond
+         << "\nSEARCH EXACT    " << snapshot.exact
+         << "\nCLOSEST         ";
+    if (snapshot.closest)
+    {
+        const auto& point = *snapshot.closest;
+        text << '(' << point.a << ", " << point.b << ", " << point.c << ')'
+             << "\nDISTANCE        " << std::scientific << std::setprecision(3) << point.distance;
+    }
+    else
+    {
+        text << '-';
+    }
+
+    auto* search = mText[Search];
+    search->SetText(text.str());
+    if (const auto texture = search->GetTexture())
+    {
+        const float width = GetApp()->GetRenderer()->GetVirtualWidth();
+        search->SetOffset(Vector3{width - Margin - texture->GetWidth(), Margin + 96.0f, 0.0f});
     }
 }
 

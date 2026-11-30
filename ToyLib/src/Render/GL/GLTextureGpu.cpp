@@ -6,6 +6,32 @@
 #include <iostream>
 
 namespace toy {
+namespace {
+
+// Uploads use the current texture unit. Preserve its binding so SetActive's
+// cache continues to describe the actual OpenGL state.
+class ScopedTextureBinding
+{
+public:
+    explicit ScopedTextureBinding(GLuint texture)
+    {
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &mPrevious);
+        glBindTexture(GL_TEXTURE_2D, texture);
+    }
+
+    ~ScopedTextureBinding()
+    {
+        glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(mPrevious));
+    }
+
+    ScopedTextureBinding(const ScopedTextureBinding&) = delete;
+    ScopedTextureBinding& operator=(const ScopedTextureBinding&) = delete;
+
+private:
+    GLint mPrevious = 0;
+};
+
+} // namespace
 
 unsigned int GLTextureGPU::sCurrentTextureIDPerUnit[32] = {};
 
@@ -45,11 +71,7 @@ bool GLTextureGPU::CreateFromPixels(const void* pixels,
 
     DrainGLErrors();
 
-    if (mTextureID != 0)
-    {
-        glDeleteTextures(1, &mTextureID);
-        mTextureID = 0;
-    }
+    Unload();
 
     mWidth  = width;
     mHeight = height;
@@ -62,7 +84,7 @@ bool GLTextureGPU::CreateFromPixels(const void* pixels,
         return false;
     }
 
-    glBindTexture(GL_TEXTURE_2D, mTextureID);
+    const ScopedTextureBinding binding(mTextureID);
     if (LogGLError("glBindTexture")) return false;
 
     GLint prevUnpack = 0;
@@ -81,16 +103,9 @@ bool GLTextureGPU::CreateFromPixels(const void* pixels,
                  width, height, 0,
                  srcFormat, GL_UNSIGNED_BYTE, pixels);
 
-    if (LogGLError("glTexImage2D"))
-    {
-        glBindTexture(GL_TEXTURE_2D, 0);
-        glPixelStorei(GL_UNPACK_ALIGNMENT, prevUnpack);
-        return false;
-    }
-
+    const bool uploaded = !LogGLError("glTexImage2D");
     glPixelStorei(GL_UNPACK_ALIGNMENT, prevUnpack);
-    glBindTexture(GL_TEXTURE_2D, 0);
-    return true;
+    return uploaded;
 }
 
 void GLTextureGPU::CreateShadowMap(int width, int height)
@@ -101,17 +116,13 @@ void GLTextureGPU::CreateShadowMap(int width, int height)
         return;
     }
 
-    if (mTextureID != 0)
-    {
-        glDeleteTextures(1, &mTextureID);
-        mTextureID = 0;
-    }
+    Unload();
 
     mWidth  = width;
     mHeight = height;
 
     glGenTextures(1, &mTextureID);
-    glBindTexture(GL_TEXTURE_2D, mTextureID);
+    const ScopedTextureBinding binding(mTextureID);
 
     glTexImage2D(
         GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32F,
@@ -128,8 +139,6 @@ void GLTextureGPU::CreateShadowMap(int width, int height)
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-
-    glBindTexture(GL_TEXTURE_2D, 0);
 }
 
 void GLTextureGPU::CreateRenderColorRGBA8(int w, int h)
@@ -140,17 +149,13 @@ void GLTextureGPU::CreateRenderColorRGBA8(int w, int h)
         return;
     }
 
-    if (mTextureID != 0)
-    {
-        glDeleteTextures(1, &mTextureID);
-        mTextureID = 0;
-    }
+    Unload();
 
     mWidth  = w;
     mHeight = h;
 
     glGenTextures(1, &mTextureID);
-    glBindTexture(GL_TEXTURE_2D, mTextureID);
+    const ScopedTextureBinding binding(mTextureID);
 
     glTexImage2D(
         GL_TEXTURE_2D,
@@ -168,8 +173,6 @@ void GLTextureGPU::CreateRenderColorRGBA8(int w, int h)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-
-    glBindTexture(GL_TEXTURE_2D, 0);
 }
 
 

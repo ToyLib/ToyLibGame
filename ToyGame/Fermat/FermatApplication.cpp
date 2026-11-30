@@ -1,15 +1,18 @@
 #include "FermatApplication.h"
 #include "FermatFieldComponent.h"
 #include "FermatHUD.h"
+#include "FermatPulseComponent.h"
 #include "Math/LatticePoints.h"
 
+#include "Asset/AssetManager.h"
+#include "Audio/SoundMixer.h"
 #include "Camera/CameraManager.h"
 #include "Camera/FixedCameraComponent.h"
 #include "Engine/Runtime/InputSystem.h"
 #include "Render/IRenderer.h"
+#include "Render/LightingManager.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <numbers>
 
@@ -17,22 +20,9 @@ namespace fermat {
 namespace {
 
 using LatticeMode = FermatFieldComponent::LatticeMode;
-
-struct DemoPhase
-{
-    Uint64 endMilliseconds;
-    unsigned exponent;
-    LatticeMode mode;
-    std::string_view title;
-};
-
-constexpr std::array DemoPhases{
-    DemoPhase{6'000, 2, LatticeMode::Exact, "HARMONY"},
-    DemoPhase{12'000, 2, LatticeMode::NearSurface, "INTEGER LATTICE"},
-    DemoPhase{23'000, 3, LatticeMode::NearSurface, "SEARCH"},
-    DemoPhase{30'000, 5, LatticeMode::NearSurface, "HIGHER POWERS"},
-    DemoPhase{36'000, 8, LatticeMode::NearSurface, "HIGHER POWERS"},
-};
+constexpr char PinSound[] = "pin.wav";
+// The supplied sample lasts about 0.97 seconds.
+constexpr Uint64 PinIntervalMs = 1'000;
 
 } // namespace
 
@@ -40,14 +30,29 @@ void FermatApplication::InitGame()
 {
     SDL_SetWindowTitle(GetSDLWindow(), "FERMAT - The Infinite Search");
     const Vector3 background{8.0f / 255.0f, 14.0f / 255.0f, 25.0f / 255.0f};
-    GetRenderer()->SetClearColor(background);
+    auto* renderer = GetRenderer();
+    renderer->SetClearColor(background);
+    renderer->GetLightingManager()->SetFogInfo({.MaxDist = 220.0f, .MinDist = 58.0f, .Color = background});
+    renderer->SetPostEffect({.stage0 = {toy::PostEffectType::Bloom, 0.32f}});
     SetEnableDebug(false);
 
+    auto* assets = GetAssetManager();
+    assets->SetAssetsPath("ToyGame/Assets/Fermat/");
+    mPinLoaded = static_cast<bool>(assets->GetSoundEffect(PinSound));
+
     mField = CreateActor<toy::Actor>()->CreateComponent<FermatFieldComponent>();
+    mPulses = CreateActor<toy::Actor>()->CreateComponent<FermatPulseComponent>();
     mHUD = CreateActor<FermatHUD>(*mField);
+    mSearch.emplace(mField->GetExponent());
+    RefreshSearchHUD();
     mCamera = CreateActor<toy::Actor>()->CreateComponent<toy::FixedCameraComponent>();
     AimCamera();
     GetCameraManager()->SetActiveCamera(mCamera);
+}
+
+void FermatApplication::ShutdownGame()
+{
+    mSearch.reset();
 }
 
 void FermatApplication::ProcessInput(const toy::InputState& input)
@@ -67,6 +72,16 @@ void FermatApplication::ProcessInput(const toy::InputState& input)
     if (input.Keyboard.GetKeyState(SDL_SCANCODE_H) == toy::EPressed)
     {
         mHUD->ToggleVisible();
+        RefreshSearchHUD();
+    }
+    if (input.Keyboard.GetKeyState(SDL_SCANCODE_SPACE) == toy::EPressed)
+    {
+        mSearch->TogglePause();
+        RefreshSearchHUD();
+    }
+    if (input.Keyboard.GetKeyState(SDL_SCANCODE_R) == toy::EPressed)
+    {
+        ResetSearch();
     }
 
     if (mAutoplay)
@@ -80,7 +95,7 @@ void FermatApplication::ProcessInput(const toy::InputState& input)
         const auto key = static_cast<SDL_Scancode>(SDL_SCANCODE_2 + exponent - math::MinExponent);
         if (input.Keyboard.GetKeyState(key) == toy::EPressed)
         {
-            mField->SetExponent(exponent);
+            SetExponent(exponent);
             refreshHUD = true;
             break;
         }
@@ -114,43 +129,98 @@ void FermatApplication::ToggleAutoplay()
     if (mAutoplay)
     {
         mDemoStarted = SDL_GetTicks();
-        mDemoPhase = -1;
+        mDemoPhase.reset();
     }
     else
     {
         mHUD->SetDemoPhase({});
+        mHUD->SetTitleOpacity(1.0f);
+        mField->SetPresentation(0.0f, 1.0f, 1.0f);
+        mPulses->SetPresentationOpacity(1.0f);
     }
 }
 
 void FermatApplication::UpdateGame(float deltaTime)
 {
+    if (SDL_GetTicks() - mSearchHUDUpdated >= 250)
+    {
+        RefreshSearchHUD();
+    }
+
     if (!mAutoplay)
     {
+        PlayDiscoveries();
         return;
     }
 
-    constexpr auto duration = DemoPhases.back().endMilliseconds;
-    const auto elapsed = (SDL_GetTicks() - mDemoStarted) % duration;
-    const auto phase = std::find_if(DemoPhases.begin(), DemoPhases.end(), [elapsed](const DemoPhase& step)
+    const auto presentation = SampleCinematic(SDL_GetTicks() - mDemoStarted);
+    if (presentation.phase != mDemoPhase)
     {
-        return elapsed < step.endMilliseconds;
-    });
-    const auto phaseIndex = static_cast<int>(phase - DemoPhases.begin());
-    if (phaseIndex != mDemoPhase)
-    {
-        mField->SetLatticeMode(phase->mode);
-        mField->SetExponent(phase->exponent);
+        mField->SetLatticeMode(LatticeMode::NearSurface);
+        if (!mDemoPhase && presentation.exponent == mField->GetExponent())
+        {
+            ResetSearch();
+        }
+        else
+        {
+            SetExponent(presentation.exponent);
+        }
         mHUD->Refresh(*mField);
-        mHUD->SetDemoPhase(phase->title);
-        mDemoPhase = phaseIndex;
+        mHUD->SetDemoPhase(presentation.title);
+        mDemoPhase = presentation.phase;
     }
+    mField->SetPresentation(presentation.surfaceMorph, presentation.latticeOpacity, presentation.exactOpacity);
+    mHUD->SetTitleOpacity(presentation.titleOpacity);
+    mPulses->SetPresentationOpacity(presentation.phase == CinematicPhase::Transition
+        ? presentation.exactOpacity : 1.0f);
+    PlayDiscoveries();
 
-    const float cycle = static_cast<float>(elapsed) / duration * 2.0f * std::numbers::pi_v<float>;
     const float ease = 1.0f - std::exp(-1.6f * deltaTime);
-    mYaw = std::remainder(mYaw + 0.19f * deltaTime, 2.0f * std::numbers::pi_v<float>);
-    mPitch += (0.46f + 0.14f * std::sin(cycle) - mPitch) * ease;
-    mDistance += (78.0f - 10.0f * std::sin(cycle) - mDistance) * ease;
+    mYaw = std::remainder(mYaw + presentation.orbitSpeed * deltaTime, 2.0f * std::numbers::pi_v<float>);
+    mPitch += (presentation.pitch - mPitch) * ease;
+    mDistance += (presentation.distance - mDistance) * ease;
     AimCamera();
+}
+
+void FermatApplication::SetExponent(unsigned exponent)
+{
+    if (exponent != mField->GetExponent())
+    {
+        mField->SetExponent(exponent);
+        ResetSearch();
+    }
+}
+
+void FermatApplication::ResetSearch()
+{
+    mSearch->Reset(mField->GetExponent());
+    mPulses->Clear();
+    RefreshSearchHUD();
+}
+
+void FermatApplication::PlayDiscoveries()
+{
+    const bool showNear = mField->GetLatticeMode() != LatticeMode::Exact;
+    const Uint64 now = SDL_GetTicks();
+    for (const auto& point : mSearch->TakeDiscoveries())
+    {
+        if ((point.exact || showNear) && point.a <= DisplayRange &&
+            point.b <= DisplayRange && point.c <= DisplayRange)
+        {
+            mPulses->AddDiscovery(point);
+            if (point.exact && mPinLoaded && now >= mNextPinAt)
+            {
+                GetSoundMixer()->PlaySoundEffect(PinSound);
+                mNextPinAt = now + PinIntervalMs;
+            }
+        }
+    }
+}
+
+void FermatApplication::RefreshSearchHUD()
+{
+    mHUD->RefreshSearch(mSearch->GetSnapshot());
+    mSearchHUDUpdated = SDL_GetTicks();
 }
 
 void FermatApplication::AimCamera()

@@ -333,12 +333,14 @@ static bool DispatchUnlitQuad(IRenderer& r,
     // Payload
     Vector3 tint  = Vector3(1.0f, 1.0f, 1.0f);
     float   alpha = 1.0f;
+    int fogMode = 0;
 
     if (it.payloadIndex != RenderItem::kInvalidPayload)
     {
         const UnlitQuadPayload& up = r.GetUnlitQuadPayload(it.payloadIndex);
         tint  = up.tint;
         alpha = up.alpha;
+        fogMode = up.useFog ? (it.blend == BlendMode::Additive ? 2 : 1) : 0;
     }
 
     // 旧互換
@@ -368,6 +370,7 @@ static bool DispatchUnlitQuad(IRenderer& r,
     sh->SetIntUniform   ("uUseTint", 1);
     sh->SetVectorUniform("uTint",    tint);
     sh->SetFloatUniform ("uAlpha",   alpha);
+    sh->SetIntUniform("uFogMode", fogMode);
 
     return false;
 }

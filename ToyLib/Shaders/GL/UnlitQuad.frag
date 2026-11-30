@@ -72,18 +72,15 @@ uniform vec3  uTint;          // 乗算色（デフォルト: 1,1,1）
 uniform float uAlpha;         // 乗算アルファ（デフォルト: 1）
 
 in vec2 fragTexCoord;
+in vec4 fragFog;
 out vec4 outColor;
 
 void main()
 {
     // ---- base color（まずテクスチャ）----
-    vec4 base = texture(uMaterial.baseMap, fragTexCoord);
-
-    // テクスチャ無し運用
-    if (!uMaterial.useTexture)
-    {
-        base = vec4(uMaterial.baseColor, 1.0);
-    }
+    vec4 base = uMaterial.useTexture
+        ? texture(uMaterial.baseMap, fragTexCoord)
+        : vec4(uMaterial.baseColor, 1.0);
 
     //====================================================
     // ★安全弁：
@@ -94,6 +91,7 @@ void main()
 
     base.rgb *= tint;
     base.a   *= alpha;
+    base.rgb = mix(base.rgb, fragFog.rgb, fragFog.a);
 
     outColor = base;
 }

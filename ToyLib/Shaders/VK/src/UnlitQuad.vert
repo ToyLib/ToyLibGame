@@ -5,6 +5,7 @@ layout(location = 1) in vec3 inNormal;
 layout(location = 2) in vec2 inTexCoord;
 
 layout(location = 0) out vec2 vTexCoord;
+layout(location = 1) out vec4 vFog;
 
 layout(set = 0, binding = 0, std140) uniform SceneUBO
 {
@@ -28,14 +29,19 @@ layout(push_constant) uniform UnlitQuadPC
 {
     mat4 world;
     vec4 tintAlpha;
+    int fogMode;
 } pc;
 
 void main()
 {
-    vec4 pos = vec4(inPosition, 1.0);
-
-    // Vulkan側はまず column-vector で合わせる
-    gl_Position = uScene.viewProj * pc.world * pos;
-
+    vec4 worldPos = pc.world * vec4(inPosition, 1.0);
+    gl_Position = uScene.viewProj * worldPos;
     vTexCoord = inTexCoord;
+    vFog = vec4(0.0);
+    if (pc.fogMode != 0 && uScene.fogParams.y > uScene.fogParams.x)
+    {
+        float distanceToEye = distance(worldPos.xyz, uScene.cameraPos.xyz);
+        float amount = smoothstep(uScene.fogParams.x, uScene.fogParams.y, distanceToEye);
+        vFog = vec4(pc.fogMode == 2 ? vec3(0.0) : uScene.fogColor.rgb, amount);
+    }
 }

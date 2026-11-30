@@ -57,6 +57,7 @@ uniform MaterialData uMaterial;
 
 // 2D/UI パス用 VP 行列
 uniform mat4 uViewProj;
+uniform int uFogMode;
 
 //======================================================================
 //  Unlit.vert
@@ -73,10 +74,19 @@ layout(location = 1) in vec3 inNormal;    // 未使用（互換用）
 layout(location = 2) in vec2 inTexCoord;
 
 out vec2 fragTexCoord;
+out vec4 fragFog;
 
 void main()
 {
-    vec4 pos = vec4(inPosition, 1.0);
-    gl_Position  = pos * uObject.world * uViewProj;
+    vec4 worldPos = vec4(inPosition, 1.0) * uObject.world;
+    gl_Position = worldPos * uViewProj;
     fragTexCoord = inTexCoord;
+    // Additive draws fade their contribution to zero instead of adding fog color.
+    fragFog = vec4(0.0);
+    if (uFogMode != 0 && uScene.fogParams.y > uScene.fogParams.x)
+    {
+        float distanceToEye = distance(worldPos.xyz, uScene.cameraAndSun.xyz);
+        float amount = smoothstep(uScene.fogParams.x, uScene.fogParams.y, distanceToEye);
+        fragFog = vec4(uFogMode == 2 ? vec3(0.0) : uScene.fogColor.rgb, amount);
+    }
 }

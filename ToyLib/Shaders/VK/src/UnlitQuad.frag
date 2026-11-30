@@ -7,6 +7,7 @@
 //======================================================================
 
 layout(location = 0) in vec2 vTexCoord;
+layout(location = 1) in vec4 vFog;
 layout(location = 0) out vec4 outColor;
 
 //--------------------------------------------------------------------
@@ -21,6 +22,7 @@ layout(push_constant) uniform UnlitQuadPC
 {
     mat4 world;
     vec4 tintAlpha; // xyz=tint, w=alpha
+    int fogMode;
 } pc;
 
 void main()
@@ -29,6 +31,7 @@ void main()
 
     base.rgb *= pc.tintAlpha.rgb;
     base.a   *= pc.tintAlpha.a;
+    base.rgb = mix(base.rgb, vFog.rgb, vFog.a);
 
     outColor = base;
 }

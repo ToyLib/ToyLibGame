@@ -1,4 +1,5 @@
 #include "FermatFieldComponent.h"
+#include "FermatPalette.h"
 #include "Math/LatticePoints.h"
 
 #include "Asset/AssetManager.h"
@@ -7,8 +8,10 @@
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <utility>
 
 namespace fermat {
 namespace {
@@ -74,7 +77,7 @@ FermatFieldComponent::FermatFieldComponent(toy::Actor* owner)
     , mGrid(MakeGrid())
 {
     SetTexture(owner->GetApp()->GetAssetManager()->GetWhite1x1Texture());
-    BuildSurface();
+    mSurface = BuildSurface(mExponent, 48);
     BuildLattice(false);
 }
 
@@ -91,7 +94,7 @@ void FermatFieldComponent::SetExponent(unsigned exponent)
     mNearBatches.clear();
     mAllBatches.clear();
     mExact.reset();
-    BuildSurface();
+    mSurface = BuildSurface(mExponent, 48);
     BuildLattice(false);
     if (mMode == LatticeMode::All)
     {
@@ -99,14 +102,28 @@ void FermatFieldComponent::SetExponent(unsigned exponent)
     }
 }
 
-void FermatFieldComponent::BuildSurface()
+void FermatFieldComponent::SetPresentation(float morph, float latticeOpacity, float exactOpacity)
+{
+    mLatticeOpacity = latticeOpacity;
+    mExactOpacity = exactOpacity;
+    mMorphStep = static_cast<unsigned>(std::lround(std::clamp(morph, 0.0f, 1.0f) * MorphSteps));
+    if (mShowSurface && mMorphStep != 0 && !mMorphSurfaces[mMorphStep].fill)
+    {
+        const double exponent = 2.0 + static_cast<double>(mMorphStep) / MorphSteps;
+        mMorphSurfaces[mMorphStep] = BuildSurface(exponent, 24);
+    }
+}
+
+FermatFieldComponent::SurfaceMeshes FermatFieldComponent::BuildSurface(double exponent, unsigned subdivisions)
 {
     Geometry geometry;
     std::vector<unsigned int> wireIndices;
-    constexpr unsigned subdivisions = 48;
-    constexpr unsigned stride = subdivisions + 1;
-    constexpr unsigned wireSpacing = 6;
-    constexpr float step = static_cast<float>(DisplayRange - 1) / subdivisions;
+    const unsigned stride = subdivisions + 1;
+    const unsigned wireSpacing = subdivisions / 8;
+    const float step = static_cast<float>(DisplayRange - 1) / subdivisions;
+    geometry.vertices.reserve(stride * stride * 8);
+    geometry.indices.reserve(subdivisions * subdivisions * 6);
+    wireIndices.reserve(4 * (subdivisions / wireSpacing + 1) * subdivisions);
     for (unsigned i = 0; i <= subdivisions; ++i)
     {
         for (unsigned j = 0; j <= subdivisions; ++j)
@@ -114,7 +131,7 @@ void FermatFieldComponent::BuildSurface()
             const float a = 1.0f + i * step;
             const float b = 1.0f + j * step;
             const auto vertex = geometry.vertexCount;
-            geometry.AddVertex(a, static_cast<float>(math::CalculateIdealC(a, b, mExponent)), b);
+            geometry.AddVertex(a, static_cast<float>(math::CalculateIdealC(a, b, exponent)), b);
             if (i % wireSpacing == 0 && j < subdivisions)
             {
                 wireIndices.insert(wireIndices.end(), {vertex, vertex + 1});
@@ -135,10 +152,10 @@ void FermatFieldComponent::BuildSurface()
                 v, v + 1, v + stride, v + 1, v + stride + 1, v + stride});
         }
     }
-    mSurface = geometry.Upload();
-    mSurfaceWire = std::make_shared<toy::VertexArray>(
+    auto wire = std::make_shared<toy::VertexArray>(
         geometry.vertices.data(), geometry.vertexCount, wireIndices.data(),
         static_cast<unsigned int>(wireIndices.size()));
+    return {geometry.Upload(), std::move(wire)};
 }
 
 void FermatFieldComponent::CycleLatticeMode()
@@ -200,9 +217,7 @@ void FermatFieldComponent::BuildLattice(bool allPoints)
         AddMarker(bins[sign][level], point, 0.09f + 0.10f * intensity);
     }
 
-    const std::array<Vector3, 2> colors{
-        Vector3{1.0f, 172.0f / 255.0f, 101.0f / 255.0f},
-        Vector3{91.0f / 255.0f, 165.0f / 255.0f, 1.0f}};
+    const std::array colors{PositiveColor, NegativeColor};
     auto& batches = allPoints ? mAllBatches : mNearBatches;
     for (std::size_t sign = 0; sign < bins.size(); ++sign)
     {
@@ -247,7 +262,7 @@ void FermatFieldComponent::GatherRenderItems(toy::RenderQueue& queue)
     {
         draw.geometry.ptr = &geometry;
         draw.indexCount = static_cast<int>(geometry.GetNumIndices());
-        draw.payloadIndex = queue.PushUnlitQuad({true, color, opacity});
+        draw.payloadIndex = queue.PushUnlitQuad({true, color, opacity, true});
         queue.Push(draw);
     };
 
@@ -272,28 +287,30 @@ void FermatFieldComponent::GatherRenderItems(toy::RenderQueue& queue)
         submitWire(*mGrid, Vector3{0.12f, 0.17f, 0.24f}, GetDrawOrder() - 1);
     }
 
-    if (mMode != LatticeMode::Exact)
+    if (mMode != LatticeMode::Exact && mLatticeOpacity > 0.0f)
     {
         const auto& batches = mMode == LatticeMode::All ? mAllBatches : mNearBatches;
         for (const auto& batch : batches)
         {
-            submit(*batch.geometry, batch.color, batch.opacity);
+            submit(*batch.geometry, batch.color, batch.opacity * mLatticeOpacity);
         }
     }
 
     if (mShowSurface)
     {
+        const auto& surface = mMorphStep != 0 && mMorphSurfaces[mMorphStep].fill
+            ? mMorphSurfaces[mMorphStep] : mSurface;
         draw.drawOrder = GetDrawOrder() + 1;
         draw.depthWrite = false;
-        submit(*mSurface, Vector3{0.62f, 0.73f, 0.87f}, 0.20f);
-        submitWire(*mSurfaceWire, Vector3{0.27f, 0.36f, 0.48f}, GetDrawOrder() + 2);
+        submit(*surface.fill, Vector3{0.62f, 0.73f, 0.87f}, 0.20f);
+        submitWire(*surface.wire, Vector3{0.27f, 0.36f, 0.48f}, GetDrawOrder() + 2);
     }
 
-    if (mExact)
+    if (mExact && mExactOpacity > 0.0f)
     {
         draw.drawOrder = GetDrawOrder() + 3;
-        draw.depthWrite = true;
-        submit(*mExact, Vector3{1.0f, 1.0f, 1.0f}, 1.0f);
+        draw.depthWrite = mExactOpacity >= 1.0f;
+        submit(*mExact, ExactColor, mExactOpacity);
     }
 }
 

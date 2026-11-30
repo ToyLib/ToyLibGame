@@ -36,12 +36,14 @@ ToyLibは、***Modern C++（C++20）でゲームプログラミングを学ぶ�
 |---|---|
 | `ToyLib/` | エンジン本体（Actor/Component、描画、物理、音、UI など） |
 | `ToyKit/` | ゲーム開発用テンプレート（シーン管理、Prefab、Behavior、Signal） |
-| `ToyGame/` | サンプルゲーム（`KitGame` / `RPG`）とそのアセット・設定 |
+| `ToyGame/` | サンプル（`KitGame` / `RPG` / `Fermat`）とそのアセット・設定 |
 | `doc/` | 設計ルール・利用ガイド、CMake / VSCode 設定テンプレート |
 | `tools/` | 開発者向け補助ツール（設定エディタ、glTFアニメーション一覧） |
 | `toylib_api_reference.md` | 主要クラスの API リファレンス |
 
 名前空間は `toy::`（ToyKit は `toy::kit::`）です。
+
+FERMAT の起動方法、操作キー、オートプレイの見方は [FERMAT 操作マニュアル](./doc/Fermat_Manual.md) を参照してください。
 
 ---
 

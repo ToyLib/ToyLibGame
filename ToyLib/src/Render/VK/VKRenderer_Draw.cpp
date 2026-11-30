@@ -454,7 +454,7 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
                 pipelineName = (it.frontFace == FrontFace::CCW) ? "SkinnedMesh" : "SkinnedMesh_CW";
                 break;
             case RenderItemType::UnlitQuad:
-                pipelineName = "UnlitQuad";
+                pipelineName = it.blend == BlendMode::Additive ? "UnlitQuad_Add" : "UnlitQuad";
                 break;
             case RenderItemType::SkyDome:
                 pipelineName = "SkyDome";
@@ -876,21 +876,15 @@ void VKRenderer::DrawItem_UnlitQuad(VkCommandBuffer cmd, const RenderItem& it, V
     pipe->Bind(cmd);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 2, sets, 0, nullptr);
 
-    Vector3 tint(1, 1, 1);
-    float alpha = 1.0f;
-    if (it.payloadIndex != RenderItem::kInvalidPayload)
-    {
-        const UnlitQuadPayload& up = GetUnlitQuadPayload(it.payloadIndex);
-        tint = up.tint;
-        alpha = up.alpha;
-    }
-
+    const UnlitQuadPayload payload = it.payloadIndex == RenderItem::kInvalidPayload
+        ? UnlitQuadPayload{} : GetUnlitQuadPayload(it.payloadIndex);
     VKUnlitQuadPC pc{};
     StoreMat4(pc.world, it.world);
-    pc.tintAlpha[0] = tint.x;
-    pc.tintAlpha[1] = tint.y;
-    pc.tintAlpha[2] = tint.z;
-    pc.tintAlpha[3] = alpha;
+    pc.tintAlpha[0] = payload.tint.x;
+    pc.tintAlpha[1] = payload.tint.y;
+    pc.tintAlpha[2] = payload.tint.z;
+    pc.tintAlpha[3] = payload.alpha;
+    pc.fogMode = payload.useFog ? (it.blend == BlendMode::Additive ? 2 : 1) : 0;
 
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(VKUnlitQuadPC), &pc);

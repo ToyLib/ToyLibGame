@@ -40,7 +40,7 @@ std::optional<FermatPoint> Evaluate(std::uint64_t a, std::uint64_t b, std::uint6
                                     unsigned exponent);
 
 // Display functions use positive coordinates and exponents in [MinExponent, MaxExponent].
-double CalculateIdealC(double a, double b, unsigned exponent);
+double CalculateIdealC(double a, double b, double exponent);
 double CalculateDistance(double c, double idealC);
 double CalculateIntensity(double distance, double falloff = DefaultFalloff);
 
