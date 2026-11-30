@@ -169,6 +169,30 @@ ButtonState KeyboardState::GetKeyState(SDL_Scancode keyCode) const
     }
 }
 
+namespace {
+
+SDL_MouseButtonFlags MouseButtonMask(Uint8 button)
+{
+    return button >= 1 && button <= 32 ? SDL_BUTTON_MASK(button) : 0;
+}
+
+} // namespace
+
+bool MouseState::GetButtonValue(Uint8 button) const
+{
+    return (mButtons & MouseButtonMask(button)) != 0;
+}
+
+ButtonState MouseState::GetButtonState(Uint8 button) const
+{
+    const bool wasDown = (mPreviousButtons & MouseButtonMask(button)) != 0;
+    if (GetButtonValue(button))
+    {
+        return wasDown ? EHeld : EPressed;
+    }
+    return wasDown ? EReleased : ENone;
+}
+
 //=============================================================
 // ControllerState 実装（SDL3 Gamepad）
 //=============================================================
@@ -263,6 +287,14 @@ void InputState::SetOwner(class InputSystem* inputSystem)
 bool InputSystem::Initialize(SDL_Window* window)
 {
     mWindow = window;
+    mWindowId = window ? SDL_GetWindowID(window) : 0;
+    mState.Mouse = {};
+    if (window && SDL_GetMouseFocus() == window)
+    {
+        auto& mouse = mState.Mouse;
+        mouse.mButtons = SDL_GetMouseState(&mouse.mPosition.x, &mouse.mPosition.y);
+        mouse.mPreviousButtons = mouse.mButtons;
+    }
     
     // キーボード状態取得
     int numKeys = 0;
@@ -316,6 +348,8 @@ void InputSystem::Shutdown()
         SDL_CloseGamepad(mGamepad);
         mGamepad = nullptr;
     }
+    mState.Mouse = {};
+    mWindowId = 0;
 }
 
 //=============================================================
@@ -324,6 +358,11 @@ void InputSystem::Shutdown()
 //=============================================================
 void InputSystem::PrepareForUpdate()
 {
+    auto& mouse = mState.Mouse;
+    mouse.mPreviousButtons = mouse.mButtons;
+    mouse.mDelta = Vector2::Zero;
+    mouse.mWheelDelta = Vector2::Zero;
+
     std::memcpy(mState.Keyboard.mPrevState,
                 mState.Keyboard.mCurrState,
                 sizeof(mState.Keyboard.mPrevState));
@@ -335,6 +374,64 @@ void InputSystem::PrepareForUpdate()
     // ★ 追加: トリガーの前フレーム値を保存
     mState.Controller.mPrevLeftTrigger  = mState.Controller.mLeftTrigger;
     mState.Controller.mPrevRightTrigger = mState.Controller.mRightTrigger;
+}
+
+void InputSystem::ProcessEvent(const SDL_Event& event)
+{
+    if (mWindowId == 0)
+    {
+        return;
+    }
+
+    auto& mouse = mState.Mouse;
+    switch (event.type)
+    {
+        case SDL_EVENT_MOUSE_MOTION:
+            if (event.motion.windowID == mWindowId)
+            {
+                mouse.mPosition = Vector2(event.motion.x, event.motion.y);
+                mouse.mDelta += Vector2(event.motion.xrel, event.motion.yrel);
+            }
+            break;
+
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            if (event.button.windowID == mWindowId)
+            {
+                mouse.mPosition = Vector2(event.button.x, event.button.y);
+                const auto mask = MouseButtonMask(event.button.button);
+                if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+                {
+                    mouse.mButtons |= mask;
+                }
+                else
+                {
+                    mouse.mButtons &= ~mask;
+                }
+            }
+            break;
+
+        case SDL_EVENT_MOUSE_WHEEL:
+            if (event.wheel.windowID == mWindowId)
+            {
+                const float direction = event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0f : 1.0f;
+                mouse.mPosition = Vector2(event.wheel.mouse_x, event.wheel.mouse_y);
+                mouse.mWheelDelta += Vector2(event.wheel.x * direction, event.wheel.y * direction);
+            }
+            break;
+
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            if (event.window.windowID == mWindowId)
+            {
+                mouse.mButtons = 0;
+                mouse.mDelta = Vector2::Zero;
+                mouse.mWheelDelta = Vector2::Zero;
+            }
+            break;
+
+        default:
+            break;
+    }
 }
 
 //=============================================================

@@ -291,6 +291,7 @@ void Application::ProcessInput()
     SDL_Event event;
     while (SDL_PollEvent(&event))
     {
+        mInputSys->ProcessEvent(event);
         switch (event.type)
         {
             case SDL_EVENT_QUIT:

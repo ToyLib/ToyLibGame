@@ -82,6 +82,27 @@ private:
     Uint8        mPrevState[SDL_SCANCODE_COUNT]{};         // 前フレームの状態
 };
 
+class MouseState
+{
+public:
+    bool GetButtonValue(Uint8 button) const;
+    ButtonState GetButtonState(Uint8 button) const;
+
+    // Position is relative to the SDL window, in window coordinates.
+    const Vector2& GetPosition() const { return mPosition; }
+    const Vector2& GetDelta() const { return mDelta; }
+    const Vector2& GetWheelDelta() const { return mWheelDelta; }
+
+private:
+    friend class InputSystem;
+
+    Vector2 mPosition{Vector2::Zero};
+    Vector2 mDelta{Vector2::Zero};
+    Vector2 mWheelDelta{Vector2::Zero};
+    SDL_MouseButtonFlags mButtons = 0;
+    SDL_MouseButtonFlags mPreviousButtons = 0;
+};
+
 //=============================================================
 // 低レベル入力：コントローラー（SDL3 Gamepad）
 // ・ボタン／スティック／トリガーをラップ
@@ -121,12 +142,13 @@ private:
 
 //=============================================================
 // 高レベル入力：InputState
-// ・KeyboardState / ControllerState をまとめたフレームスナップショット
+// ・KeyboardState / MouseState / ControllerState をまとめたフレームスナップショット
 // ・GameButton 単位の問い合わせもここから行う
 //=============================================================
 struct InputState
 {
     KeyboardState   Keyboard   {};
+    MouseState      Mouse      {};
     ControllerState Controller {};
 
     // 論理ボタンの状態問い合わせ
@@ -156,7 +178,10 @@ public:
     
     // SDL_PollEvents 前に呼ぶ（前フレーム状態の確保など）
     void PrepareForUpdate();
-    
+
+    // PrepareForUpdate と Update の間に、SDL_PollEvent で受け取ったイベントを渡す。
+    void ProcessEvent(const SDL_Event& event);
+
     // SDL_PollEvents 後に呼ぶ（実際の入力更新）
     void Update();
     
@@ -188,6 +213,7 @@ private:
     
     bool mTextInputMode { false };      // テキスト入力中かどうか
     SDL_Window* mWindow { nullptr };    // 必要に応じて IME 等に利用
+    SDL_WindowID mWindowId = 0;
 };
 
 } // namespace toy

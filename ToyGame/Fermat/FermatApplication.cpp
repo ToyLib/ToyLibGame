@@ -48,33 +48,6 @@ void FermatApplication::InitGame()
     mCamera = CreateActor<toy::Actor>()->CreateComponent<toy::FixedCameraComponent>();
     AimCamera();
     GetCameraManager()->SetActiveCamera(mCamera);
-
-    mWindowId = SDL_GetWindowID(GetSDLWindow());
-    mWatchingWheel = SDL_AddEventWatch(&WatchMouseWheel, this);
-    if (!mWatchingWheel)
-    {
-        SDL_LogWarn(SDL_LOG_CATEGORY_INPUT, "FERMAT: Could not watch mouse wheel: %s", SDL_GetError());
-    }
-}
-
-void FermatApplication::ShutdownGame()
-{
-    if (mWatchingWheel)
-    {
-        SDL_RemoveEventWatch(&WatchMouseWheel, this);
-        mWatchingWheel = false;
-    }
-}
-
-bool SDLCALL FermatApplication::WatchMouseWheel(void* userdata, SDL_Event* event)
-{
-    auto& app = *static_cast<FermatApplication*>(userdata);
-    if (event->type == SDL_EVENT_MOUSE_WHEEL && event->wheel.windowID == app.mWindowId)
-    {
-        const float direction = event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0f : 1.0f;
-        app.mWheelDelta.fetch_add(direction * event->wheel.y, std::memory_order_relaxed);
-    }
-    return true;
 }
 
 void FermatApplication::ProcessInput(const toy::InputState& input)
@@ -96,7 +69,6 @@ void FermatApplication::ProcessInput(const toy::InputState& input)
         mHUD->ToggleVisible();
     }
 
-    const float wheel = mWheelDelta.exchange(0.0f, std::memory_order_relaxed);
     if (mAutoplay)
     {
         return;
@@ -124,20 +96,14 @@ void FermatApplication::ProcessInput(const toy::InputState& input)
         mHUD->Refresh(*mField);
     }
 
-    float x = 0.0f;
-    float y = 0.0f;
-    const auto mouseButtons = SDL_GetMouseState(&x, &y);
-    const bool dragging = SDL_GetMouseFocus() == GetSDLWindow() &&
-                          (mouseButtons & SDL_BUTTON_LMASK) != 0;
-    if (dragging && mDragging)
+    if (input.Mouse.GetButtonState(SDL_BUTTON_LEFT) == toy::EHeld)
     {
-        mYaw -= (x - mMouseX) * 0.006f;
-        mPitch = std::clamp(mPitch + (y - mMouseY) * 0.006f, -1.35f, 1.35f);
+        const auto& delta = input.Mouse.GetDelta();
+        mYaw -= delta.x * 0.006f;
+        mPitch = std::clamp(mPitch + delta.y * 0.006f, -1.35f, 1.35f);
     }
-    mDragging = dragging;
-    mMouseX = x;
-    mMouseY = y;
 
+    const float wheel = input.Mouse.GetWheelDelta().y;
     mDistance = std::clamp(mDistance * std::exp(-0.14f * wheel), 12.0f, 180.0f);
     AimCamera();
 }
@@ -145,7 +111,6 @@ void FermatApplication::ProcessInput(const toy::InputState& input)
 void FermatApplication::ToggleAutoplay()
 {
     mAutoplay = !mAutoplay;
-    mDragging = false;
     if (mAutoplay)
     {
         mDemoStarted = SDL_GetTicks();
