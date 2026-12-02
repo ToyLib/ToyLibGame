@@ -1,7 +1,7 @@
 #include "FermatApplication.h"
 #include "FermatFieldComponent.h"
 #include "FermatHUD.h"
-#include "FermatPulseComponent.h"
+#include "FermatPalette.h"
 #include "Math/LatticePoints.h"
 
 #include "Asset/AssetManager.h"
@@ -9,6 +9,7 @@
 #include "Camera/CameraManager.h"
 #include "Camera/FixedCameraComponent.h"
 #include "Engine/Runtime/InputSystem.h"
+#include "Graphics/Effect/PulseComponent.h"
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
 
@@ -41,7 +42,7 @@ void FermatApplication::InitGame()
     mPinLoaded = static_cast<bool>(assets->GetSoundEffect(PinSound));
 
     mField = CreateActor<toy::Actor>()->CreateComponent<FermatFieldComponent>();
-    mPulses = CreateActor<toy::Actor>()->CreateComponent<FermatPulseComponent>();
+    mPulses = CreateActor<toy::Actor>()->CreateComponent<toy::PulseComponent>();
     mHUD = CreateActor<FermatHUD>(*mField);
     mSearch.emplace(mField->GetExponent());
     RefreshSearchHUD();
@@ -137,7 +138,7 @@ void FermatApplication::ToggleAutoplay()
         mHUD->SetDemoPhase({});
         mHUD->SetTitleOpacity(1.0f);
         mField->SetPresentation(0.0f, 1.0f, 1.0f);
-        mPulses->SetPresentationOpacity(1.0f);
+        mPulses->SetAlphaMultiplier(1.0f);
     }
 }
 
@@ -174,7 +175,7 @@ void FermatApplication::UpdateGame(float deltaTime)
     }
     mField->SetPresentation(presentation.surfaceMorph, presentation.latticeOpacity, presentation.exactOpacity);
     mHUD->SetTitleOpacity(presentation.titleOpacity);
-    mPulses->SetPresentationOpacity(presentation.phase == CinematicPhase::Transition
+    mPulses->SetAlphaMultiplier(presentation.phase == CinematicPhase::Transition
         ? presentation.exactOpacity : 1.0f);
     PlayDiscoveries();
 
@@ -212,7 +213,21 @@ void FermatApplication::PlayDiscoveries()
         if ((point.exact || showNear) && point.a <= DisplayRange &&
             point.b <= DisplayRange && point.c <= DisplayRange)
         {
-            mPulses->AddDiscovery(point);
+            // 完全一致点には大きな光と遅れて広がるリングを付け、表示上限でも優先して残す。
+            const toy::PulseComponent::Desc pulse{
+                .color = point.exact ? ExactColor :
+                    (point.sign == ResidualSign::Positive ? PositiveColor : NegativeColor),
+                .duration = point.exact ? 1.35f : 0.55f,
+                .startRadius = 0.36f,
+                .endRadius = 0.36f + (point.exact ? 2.8f : 1.35f),
+                .haloSize = point.exact ? 2.8f : 1.65f,
+                .haloOpacity = point.exact ? 0.76f : 0.62f,
+                .trailDelay = point.exact ? 0.14f : 0.0f,
+                .priority = point.exact ? 1 : 0,
+                .useFog = true,
+            };
+            mPulses->Emit(Vector3{static_cast<float>(point.a), static_cast<float>(point.c) + 0.06f,
+                                 static_cast<float>(point.b)}, pulse);
             if (point.exact && mPinLoaded && now >= mNextPinAt)
             {
                 GetSoundMixer()->PlaySoundEffect(PinSound);

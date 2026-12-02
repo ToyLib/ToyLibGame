@@ -26,6 +26,7 @@
    - [UnlitMeshComponent](#unlitmeshcomponent)
    - [PrimitiveGeometry](#primitivegeometry)
    - [ParticleComponent](#particlecomponent)
+   - [PulseComponent](#pulsecomponent)
 5. [Physics](#5-physics)
    - [ColliderComponent](#collidercomponent)
    - [GravityComponent](#gravitycomponent)
@@ -668,6 +669,48 @@ void Reset();
 auto* fx = CreateComponent<toy::ParticleComponent>();
 fx->InitFromFile("Assets/Particles/explosion.json");
 fx->Start();
+```
+
+---
+
+### PulseComponent
+
+`#include "Graphics/Effect/PulseComponent.h"`
+
+着弾や発見の位置に、広がって消えるリングを描く。1つのComponentから複数の波紋を出せる。座標と向きはワールド基準で、発生後はActorを動かしても波紋はその場に残る。
+
+| API | 説明 |
+|---|---|
+| `Emit(const Vector3& position)` | 既定の水平リングを発生させる。 |
+| `Emit(const Vector3& position, const Desc& desc)` | 見た目や寿命、優先度を発生ごとに指定する。追加できた場合は `true`。 |
+| `Clear()` | 発生済みの波紋をすべて消す。 |
+| `SetAlphaMultiplier(float multiplier)` | 表示中の波紋すべてに掛ける不透明度の倍率を指定する。 |
+
+コンストラクタで描画順（既定値 `104`）、レイヤー（`VisualLayer::Object3D`）、同時表示上限（`16`）を指定できる。上限に達すると、最も低い優先度のうち最も古い波紋と入れ替える。新しい波紋の優先度が表示中の全波紋より低ければ追加せず、`false` を返す。
+
+`Desc` の `duration` は秒、`startRadius` と `endRadius` はワールド単位。寿命と終了半径は有限の正数、開始半径は有限の非負数で終了半径以下とする。`rotation` に単位クォータニオンを渡すと、XZ平面のリングを壁などに沿わせられる。`haloSize` を正の値にするとカメラを向く光が付き、`trailDelay` に正の秒数を指定すると遅れて広がるリングが付く。色と不透明度は `color`、`ringOpacity`、`haloOpacity`、`trailOpacity` で調整できる。
+
+**使用例**
+
+```cpp
+#include "Engine/Core/Actor.h"
+#include "Graphics/Effect/PulseComponent.h"
+
+void EmitImpact(toy::Actor& actor, const Vector3& hitPosition)
+{
+    auto* pulses = actor.GetComponent<toy::PulseComponent>();
+    if (!pulses)
+    {
+        pulses = actor.CreateComponent<toy::PulseComponent>();
+    }
+
+    pulses->Emit(hitPosition, {
+        .color = Vector3{0.3f, 0.8f, 1.0f},
+        .duration = 0.5f,
+        .endRadius = 2.0f,
+        .haloSize = 0.8f,
+    });
+}
 ```
 
 ---

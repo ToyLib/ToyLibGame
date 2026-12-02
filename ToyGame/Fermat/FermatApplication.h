@@ -8,13 +8,13 @@
 
 namespace toy {
 class FixedCameraComponent;
+class PulseComponent;
 }
 
 namespace fermat {
 
 class FermatFieldComponent;
 class FermatHUD;
-class FermatPulseComponent;
 
 // 入力、カメラ、自動演出を管理し、バックグラウンド探索の結果を画面と音に反映する。
 class FermatApplication final : public toy::Application
@@ -35,7 +35,7 @@ private:
 
     FermatFieldComponent* mField = nullptr;
     FermatHUD* mHUD = nullptr;
-    FermatPulseComponent* mPulses = nullptr;
+    toy::PulseComponent* mPulses = nullptr;
     std::optional<SearchWorker> mSearch;
     Uint64 mSearchHUDUpdated = 0;
     Uint64 mNextPinAt = 0;
