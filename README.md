@@ -228,6 +228,16 @@ macOS / Linux では実行ファイルは `build/GameApp` に出力されます�
 
 ## 起動するゲーム
 
+[起動アプリ選択ツール](./tools/launch_selector.py)を使うと、Tkinter の画面から起動するゲームを変更できます。リポジトリのルートで実行してください。
+
+```sh
+python3 tools/launch_selector.py
+```
+
+VS Code の「実行とデバッグ」からは **Tools: Launch App Selector** と **Tools: Settings Editor** を起動できます。Python Debugger 拡張機能を有効にし、Tkinter が使える Python インタープリターを選択してください。
+
+選択はリポジトリ内の `ToyGame/Settings/System/Launch_Settings.json` に保存されます。VS Code の GameApp 起動構成では、起動前の CMake タスクがビルド先に設定をコピーします。
+
 初回起動時に [ToyLib の既定設定](./ToyLib/Settings/Launch_Settings.json) を読み、実行ディレクトリに `ToyGame/Settings/System/Launch_Settings.json` を作成します。起動するゲームを変えるには、このローカルファイルを編集します。Git の管理対象外です。
 
 ```json

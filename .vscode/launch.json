@@ -38,6 +38,22 @@
       "MIMode": "lldb",
       "console": "internalConsole",
       "preLaunchTask": "Prepare Run (macOS)"
+    },
+    {
+      "name": "Tools: Launch App Selector",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tools/launch_selector.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Tools: Settings Editor",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tools/settings_editor.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
     }
   ]
 }
