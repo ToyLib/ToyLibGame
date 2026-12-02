@@ -1,5 +1,7 @@
 #include "Bunny.h"
 
+namespace onitaiji {
+
 namespace {
 
 //=============================================================================
@@ -73,3 +75,5 @@ std::unique_ptr<Skirmisher> MakeBunny(toy::Application* app, const Vector3& posi
     }
     return MakeSkirmisher(app, position, target, MakeBunnyDesc(), MakeBunnyFleeDesc());
 }
+
+} // namespace onitaiji

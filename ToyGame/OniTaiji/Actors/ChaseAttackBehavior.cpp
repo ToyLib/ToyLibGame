@@ -1,5 +1,7 @@
 #include "ChaseAttackBehavior.h"
 
+namespace onitaiji {
+
 using namespace toy::kit;
 
 
@@ -83,3 +85,5 @@ void ChaseAttackBehavior::OnUpdate(Prefab& /*body*/, float deltaTime)
 {
     mFSM.Update(deltaTime);
 }
+
+} // namespace onitaiji

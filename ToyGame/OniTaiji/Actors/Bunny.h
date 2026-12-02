@@ -2,6 +2,8 @@
 
 #include "Skirmisher.h"
 
+namespace onitaiji {
+
 //=============================================================================
 // Bunny
 //  Ninja と同じく Skirmisher に Desc を当てはめただけのキャラ（モデルだけ
@@ -16,3 +18,5 @@ enum class BunnyBehaviorType
 
 std::unique_ptr<Skirmisher> MakeBunny(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
                                        BunnyBehaviorType behaviorType);
+
+} // namespace onitaiji

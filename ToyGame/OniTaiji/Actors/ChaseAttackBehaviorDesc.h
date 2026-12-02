@@ -1,5 +1,7 @@
 #pragma once
 
+namespace onitaiji {
+
 //=============================================================================
 // ChaseAttackBehaviorDesc
 //  ChaseAttackBehavior の構築情報。ToyKit::ChaseBehaviorDesc と同じ形の
@@ -26,3 +28,5 @@ struct ChaseAttackBehaviorDesc
 
     float animBlendSec = 0.5f; // Idle/Chase切換え時のアニメーションブレンド時間
 };
+
+} // namespace onitaiji

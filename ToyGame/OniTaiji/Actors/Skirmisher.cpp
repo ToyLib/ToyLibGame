@@ -1,6 +1,8 @@
 #include "Skirmisher.h"
 #include "ChaseAttackBehavior.h"
 
+namespace onitaiji {
+
 namespace {
 
 std::unique_ptr<Skirmisher> MakeSkirmisherWithBehavior(toy::Application* app, const Vector3& position,
@@ -43,3 +45,5 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
     behavior->SetTarget(target);
     return MakeSkirmisherWithBehavior(app, position, bodyDesc, std::move(behavior));
 }
+
+} // namespace onitaiji

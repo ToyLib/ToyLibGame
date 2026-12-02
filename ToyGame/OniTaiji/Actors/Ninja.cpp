@@ -1,5 +1,7 @@
 #include "Ninja.h"
 
+namespace onitaiji {
+
 namespace {
 
 //=============================================================================
@@ -27,7 +29,7 @@ toy::kit::HumanoidDesc MakeNinjaDesc()
     desc.candidateTexture = "UI/candidate.png";
     desc.lockedTexture    = "UI/lockon.png";
 
-    // 視界に Toby が入ったら選択された Behavior（Flee/Chase）が動き出す
+    // 視界に OnitaijiPlayer が入ったら選択された Behavior（Flee/Chase）が動き出す
     desc.enableVision     = true;
     desc.visionFovDeg     = 60.0f;
     desc.visionMaxDist    = 15.0f;
@@ -104,3 +106,5 @@ std::unique_ptr<Skirmisher> MakeNinja(toy::Application* app, const Vector3& posi
     }
     return MakeSkirmisher(app, position, target, MakeNinjaDesc(), MakeNinjaFleeDesc());
 }
+
+} // namespace onitaiji

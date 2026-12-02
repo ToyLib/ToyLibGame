@@ -3,6 +3,7 @@
 #include "FieldScene.h"
 #include "StoryScene.h"
 
+namespace onitaiji {
 
 TitleScene::TitleScene()
     : toy::kit::IScene()
@@ -102,3 +103,5 @@ void TitleScene::ProcessInput(const toy::InputState& input)
                     });
     }
 }
+
+} // namespace onitaiji

@@ -1,6 +1,8 @@
 #include "StoryScene.h"
 #include "FieldScene.h"
 
+namespace onitaiji {
+
 void StoryScene::DefineWorld()
 {
     auto a = CreateActor<toy::Actor>();
@@ -41,7 +43,7 @@ void StoryScene::DefineWorld()
     choiceDesc.allowCancel = false;                   // どちらかを必ず選ばせる
     mMsgActor->AttachChoiceList(CreateActor<toy::ChoiceListActor>(choiceDesc));
 
-    mStory = StringUtil::ReadTextFileNormalized("ToyGame/Assets/KitGame/Text/Story.txt");
+    mStory = StringUtil::ReadTextFileNormalized("ToyGame/Assets/OniTaiji/Text/Story.txt");
     OpenStory();
 
     // テスト用スプライト
@@ -101,3 +103,5 @@ void StoryScene::DeploySky()
     mWeather->SetWeatherOverlay(overlay);
     mWeather->ChangeWeather(toy::WeatherType::STORM);
 }
+
+} // namespace onitaiji

@@ -12,7 +12,7 @@
   という形で実装。Bunny/Ninja/Skirmisher側は無変更（`Prefab::OnCollision`の双方向衝突登録により自動検知）。
   実機で攻撃時に`[Humanoid] ... took 1 damage`のログ出力を確認済み。
   変更ファイル: `ToyKit/include/KitPrefab/Prefab.h`, `HumanoidDesc.h`, `Humanoid.h/.cpp`,
-  `ToyGame/KitGame/Actors/Player.cpp`。
+  `ToyGame/OniTaiji/Actors/Player.cpp`。
   ダメージ量はまだ固定値(`1`)、`TakeDamage`の中身も検知確認用のprintfのみ。HP等の実際の処理は未着手。
 
 - **2026-09-14 続き: ダメージ量をDesc経由に変更・動作確認済み。**
@@ -34,7 +34,7 @@
   `maxHp<=0`ならこれまで通り検知ログのみ、`maxHp>0`なら`mHp`を減算(0未満にはならない)し、
   0になったら"defeated"とログに出す（実際の撃破処理・Actor削除等はまだ無い、ログのみ）。
   `GetHp()/GetMaxHp()`も追加（将来のHPバーUI等向け）。
-  動作確認用にBunny/Ninjaへ`maxHp = 30`を設定（`ToyGame/KitGame/Actors/Bunny.cpp`, `Ninja.cpp`）。
+  動作確認用にBunny/Ninjaへ`maxHp = 30`を設定（`ToyGame/OniTaiji/Actors/Bunny.cpp`, `Ninja.cpp`）。
   Player 10ダメージ×3発でHP 0/defeatedログが出ることを実機確認済み。
 
 - **2026-09-14 続き: `IsDefeated()`を追加（ビルド確認済み、まだ利用箇所なし）。**
@@ -47,7 +47,7 @@
 ## Behavior側の実装（NPCが攻撃してくる）
 
 - **設計方針**: `ChaseBehavior`(ToyKit、汎用)を直接拡張せず、攻撃可能な敵専用の
-  `ChaseAttackBehavior`をゲーム層(`ToyGame/KitGame/Actors/`)に新設する方針にした。
+  `ChaseAttackBehavior`をゲーム層(`ToyGame/OniTaiji/Actors/`)に新設する方針にした。
   理由: `ChaseBehavior`はWolf/Shiro等の非戦闘の追跡NPC(RPG側)にも使われる汎用クラスで、
   ここに攻撃ロジックを混ぜると無関係な利用先にも影響するため。`KitStateMachine<TStateEnum>`
   (`ToyKit/include/KitCore/KitStateMachine.h`)や`MovementUtil`はそのまま部品として使い回す。
@@ -71,9 +71,9 @@
   `FaceTowardPointXZ`/`MoveTowardPointXZ`（stopRangeの代わりにattackRangeを使う）で足りた。
 - **2026-09-14: `ChaseAttackBehavior`実装・ビルド確認済み（実機動作は未確認）。**
   新規ファイル:
-  - `ToyGame/KitGame/Actors/ChaseAttackBehaviorDesc.h`
+  - `ToyGame/OniTaiji/Actors/ChaseAttackBehaviorDesc.h`
     (`loseDistance`/`moveSpeed`/`loseRangeMultiplier`/`attackRange`/`idleAnim`/`chaseAnim`/`attackAnim`/`animBlendSec`)
-  - `ToyGame/KitGame/Actors/ChaseAttackBehavior.h/.cpp`
+  - `ToyGame/OniTaiji/Actors/ChaseAttackBehavior.h/.cpp`
     (`IBehavior`実装。`KitStateMachine<State>`で`Idle→Chase→Attack`を管理。
     `HasTarget()`は`mTarget->IsDefeated()`もチェック——`IsDefeated()`の初めての利用箇所。
     Attack突入時に`SetMovable(false)`+`PlayAnimationOnce`+`SetAttackColliderActive(true)`、
@@ -151,10 +151,10 @@ Playerが持つLockon機構を発展させ、Behavior（AI制御キャラクタ�
    `TakeDamage()`を受けて実際に何がどう変化するか（HPを引く／シールドを削る／よろけゲージにする等）は、
    各Prefab派生クラス（`Player`, `Skirmisher`等）が自由に実装する。
    すばやさ・かしこさ・MPのような他のゲーム固有パラメータも、共通コンポーネント化はせず、
-   各ゲーム（KitGame / RPG）が自分の`Desc`構造体にプリミティブなフィールドとして自由に足す方針
+   各ゲーム（OniTaiji / RPG）が自分の`Desc`構造体にプリミティブなフィールドとして自由に足す方針
    （[[feedback_incremental_migration_workflow.md]]的な「2つ目の利用箇所が出るまで一般化しない」考え方）。
 
-   - 例外的に、HP絡み（撃破判定・被弾リアクション・将来のHPバーUI等）はKitGame/RPG双方で
+   - 例外的に、HP絡み（撃破判定・被弾リアクション・将来のHPバーUI等）はOniTaiji/RPG双方で
      同じ形が欲しくなる可能性が高いため、`TakeDamage`/`IsDefeated`程度の
      最小限インターフェース（規約レベルでも可）だけ最初から用意しておく価値がありそう、という意見が出ている。
 

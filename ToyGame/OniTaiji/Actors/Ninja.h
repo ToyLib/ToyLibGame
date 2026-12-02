@@ -2,6 +2,8 @@
 
 #include "Skirmisher.h"
 
+namespace onitaiji {
+
 //=============================================================================
 // Ninja
 //  Skirmisher に「Ninjaの見た目・行動パラメータ」の Desc を当てはめたもの。
@@ -18,3 +20,5 @@ enum class NinjaBehaviorType
 
 std::unique_ptr<Skirmisher> MakeNinja(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
                                        NinjaBehaviorType behaviorType);
+
+} // namespace onitaiji

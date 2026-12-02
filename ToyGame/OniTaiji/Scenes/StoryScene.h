@@ -5,6 +5,8 @@
 #include <iostream>
 #include <memory>
 
+namespace onitaiji {
+
 class StoryScene : public toy::kit::IScene
 {
 public:
@@ -25,3 +27,5 @@ private:
     void DeploySky();
     std::unique_ptr<class toy::WeatherManager> mWeather;
 };
+
+} // namespace onitaiji

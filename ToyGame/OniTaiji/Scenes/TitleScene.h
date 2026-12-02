@@ -5,6 +5,8 @@
 #include <iostream>
 #include <memory>
 
+namespace onitaiji {
+
 class TitleScene : public toy::kit::IScene
 {
 public:
@@ -25,3 +27,5 @@ private:
     float mColor;
     float mIntensity = 1.0f;
 };
+
+} // namespace onitaiji

@@ -1,8 +1,10 @@
 #include "SnowScene.h"
 #include "FieldScene.h"
 #include "ToyLib.h"
-#include "../Actors/Toby.h"
+#include "../Actors/OnitaijiPlayer.h"
 #include "../Actors/Noriko.h"
+
+namespace onitaiji {
 
 SnowScene::SnowScene()
 {
@@ -52,17 +54,17 @@ void SnowScene::DefineWorld()
     mirrorComp->SetSurfaceMode(toy::SurfaceMode::Monitor);
 
     // 主人公視点（画面右上のミニカメラ）
-    mTobyCamera = CreateActor<toy::Actor>();
-    mTobyCamera->SetPosition(Vector3(0.0f, 0.0f, 0.0f));
-    auto tobyCapture = mTobyCamera->CreateComponent<toy::SceneCaptureComponent>();
-    tobyCapture->Init({.width = 320, .height = 240});
-    tobyCapture->SetCaptureMode(toy::CaptureMode::Fixed);
-    tobyCapture->SetSurfaceInfo({.scWidth = 10.f, .scHeight = 10.0f});
+    mPlayerCamera = CreateActor<toy::Actor>();
+    mPlayerCamera->SetPosition(Vector3(0.0f, 0.0f, 0.0f));
+    auto playerCapture = mPlayerCamera->CreateComponent<toy::SceneCaptureComponent>();
+    playerCapture->Init({.width = 320, .height = 240});
+    playerCapture->SetCaptureMode(toy::CaptureMode::Fixed);
+    playerCapture->SetSurfaceInfo({.scWidth = 10.f, .scHeight = 10.0f});
 
     auto tobyCameraDisplay = CreateActor<toy::Actor>();
     tobyCameraDisplay->SetPosition(Vector3(800, 400, 0));
     auto tobyCameraSprite = tobyCameraDisplay->CreateComponent<toy::SpriteComponent>();
-    tobyCameraSprite->SetTexture(tobyCapture->GetColorTexture());
+    tobyCameraSprite->SetTexture(playerCapture->GetColorTexture());
 
     // 雪
     auto snowActor = CreateActor<toy::Actor>();
@@ -102,13 +104,13 @@ void SnowScene::DefineWorld()
 //-----------------------------------------------------------------------------
 void SnowScene::SpawnCharacters()
 {
-    mToby = MakeToby(GetApp());
+    mPlayer = MakeOnitaijiPlayer(GetApp());
 
     // Noriko（プレイヤーが視界に入ったら逃げる。Creature + FleeBehavior の Agent）
     for (int i = 0; i < 10; ++i)
     {
         Vector3 pos(-30.0f + static_cast<float>(i * 10), 3.0f, 10.0f);
-        mMonsters.push_back(MakeNoriko(GetApp(), pos, &mToby->GetBody()));
+        mMonsters.push_back(MakeNoriko(GetApp(), pos, &mPlayer->GetBody()));
     }
 }
 
@@ -136,9 +138,9 @@ void SnowScene::DefineUI()
 
 void SnowScene::ProcessInput(const struct toy::InputState &input)
 {
-    if (mToby)
+    if (mPlayer)
     {
-        mToby->ProcessInput(input);
+        mPlayer->ProcessInput(input);
     }
 }
 
@@ -170,9 +172,9 @@ void SnowScene::Update(float deltaTime)
         mWeather->Update(deltaTime);
     }
 
-    if (mToby)
+    if (mPlayer)
     {
-        mToby->Update(deltaTime);
+        mPlayer->Update(deltaTime);
     }
 
     for (auto &monster : mMonsters)
@@ -192,14 +194,14 @@ void SnowScene::Update(float deltaTime)
     toy::DebugDraw::Ray(Vector3(-100, 0, 0), Vector3::UnitX, 200.0f);
     toy::DebugDraw::Ray(Vector3(-100, 5, 0), Vector3::UnitX, 200.0f);
 
-    Vector3 pos = mToby->GetBody().GetPosition();
+    Vector3 pos = mPlayer->GetBody().GetPosition();
     toy::DebugDraw::Sphere(pos, 5.0f, 32);
     // toy::DebugDraw::Box(min, max);
 
-    mTobyCamera->SetPosition(mToby->GetBody().GetPosition() + Vector3(0.0f, 3.0f, 0.0f));
-    auto mat = mToby->GetBody().GetWorldTransform();
+    mPlayerCamera->SetPosition(mPlayer->GetBody().GetPosition() + Vector3(0.0f, 3.0f, 0.0f));
+    auto mat = mPlayer->GetBody().GetWorldTransform();
     mat *= Matrix4::CreateRotationY(Math::ToRadians(180.0f));
-    mTobyCamera->SetRotation(Quaternion::CreateFromMatrix(mat));
+    mPlayerCamera->SetRotation(Quaternion::CreateFromMatrix(mat));
 }
 
 void SnowScene::InitField()
@@ -292,3 +294,5 @@ void SnowScene::DeployFire(Vector3 pos)
         p->Start();
     }
 }
+
+} // namespace onitaiji

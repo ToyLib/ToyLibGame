@@ -6,12 +6,14 @@
 #include <memory>
 #include <vector>
 
+namespace onitaiji {
+
 class FieldScene : public toy::kit::IScene
 {
 public:
     explicit FieldScene();
 
-    // Toby/FieldMonster は前方宣言のみのため、それらの std::unique_ptr を
+    // OnitaijiPlayer/FieldMonster は前方宣言のみのため、それらの std::unique_ptr を
     // 完全型が見える FieldScene.cpp 側で暗黙生成させる（out-of-line destructor）
     ~FieldScene() override;
 
@@ -40,7 +42,7 @@ private:
 
     // Prefab を内包する Game Logic 側オブジェクト（toy::Actor は継承しないため、
     // Scene 側で寿命を管理する）
-    std::unique_ptr<class Toby> mToby;
+    std::unique_ptr<class OnitaijiPlayer> mPlayer;
     std::vector<std::unique_ptr<class Noriko>> mMonsters;
     std::vector<std::unique_ptr<class Skirmisher>> mNinjas;
     std::vector<std::unique_ptr<class Skirmisher>> mBunnies;
@@ -48,3 +50,5 @@ private:
     // メッシュ+コライダーだけの静止物（設計方針の StaticObject Prefab）
     std::vector<std::unique_ptr<toy::kit::StaticObject>> mStaticObjects;
 };
+
+} // namespace onitaiji

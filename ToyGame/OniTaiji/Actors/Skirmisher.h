@@ -4,6 +4,8 @@
 #include "ChaseAttackBehaviorDesc.h"
 #include <memory>
 
+namespace onitaiji {
+
 //=============================================================================
 // Skirmisher
 //  Humanoid Prefab + IBehavior（Flee/Chase）を組み合わせた汎用NPC。
@@ -34,3 +36,5 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
 std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
                                             const toy::kit::HumanoidDesc& bodyDesc,
                                             const ChaseAttackBehaviorDesc& behaviorDesc);
+
+} // namespace onitaiji

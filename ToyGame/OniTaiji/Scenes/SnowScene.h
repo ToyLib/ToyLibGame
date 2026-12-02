@@ -6,12 +6,14 @@
 #include <memory>
 #include <vector>
 
+namespace onitaiji {
+
 class SnowScene : public toy::kit::IScene
 {
 public:
     explicit SnowScene();
 
-    // Toby/FieldMonster は前方宣言のみのため、それらの std::unique_ptr を
+    // OnitaijiPlayer/FieldMonster は前方宣言のみのため、それらの std::unique_ptr を
     // 完全型が見える SnowScene.cpp 側で暗黙生成させる（out-of-line destructor）
     ~SnowScene() override;
 
@@ -37,12 +39,14 @@ private:
     class toy::TextSpriteComponent* mTextComp;
     class toy::ConfirmDialogActor*  mConfirm = nullptr;
 
-    toy::Actor* mTobyCamera;
+    toy::Actor* mPlayerCamera;
 
     // Prefab を内包する Game Logic 側オブジェクト（toy::Actor は継承しないため、
     // Scene 側で寿命を管理する）
-    std::unique_ptr<class Toby> mToby;
+    std::unique_ptr<class OnitaijiPlayer> mPlayer;
     std::vector<std::unique_ptr<class Noriko>> mMonsters;
 
 
 };
+
+} // namespace onitaiji

@@ -82,10 +82,10 @@ Scene がスポーンした各キャラは `toy::kit::Agent<TPrefab>`（体=Pref
 
 ```cpp
 // ProcessInput() — 入力が必要なものだけ
-mToby->ProcessInput(input);
+mPlayer->ProcessInput(input);
 
 // Update() — 毎フレーム
-mToby->Update(deltaTime);
+mPlayer->Update(deltaTime);
 for (auto& monster : mMonsters) monster->Update(deltaTime);
 ```
 

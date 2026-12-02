@@ -3,6 +3,8 @@
 #include "ToyKit.h"
 #include "ChaseAttackBehaviorDesc.h"
 
+namespace onitaiji {
+
 //=============================================================================
 // ChaseAttackBehavior
 //  索敵→追跡→攻撃のAI（IBehavior）。ToyKit::ChaseBehavior と同じ
@@ -15,7 +17,7 @@
 //  関係なく追いかけ続ける）。
 //
 //  Humanoid 固有のメソッド（SetAttackColliderActive 等）を使うため、
-//  TobyControlBehavior と同様 Prefab& を Humanoid& にキャストする前提。
+//  PlayerControlBehavior と同様 Prefab& を Humanoid& にキャストする前提。
 //=============================================================================
 class ChaseAttackBehavior : public toy::kit::IBehavior
 {
@@ -45,3 +47,5 @@ private:
 
     toy::kit::KitStateMachine<State> mFSM;
 };
+
+} // namespace onitaiji

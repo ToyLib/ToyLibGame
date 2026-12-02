@@ -1,6 +1,8 @@
 #include "Engine/Core/Application.h"
 #include "KitCore/GameFlow.h"
 
+namespace onitaiji {
+
 class GameApp : public toy::Application
 {
 public:
@@ -15,3 +17,4 @@ private:
     std::unique_ptr<toy::kit::GameFlow> mGameFlow;
 };
 
+} // namespace onitaiji

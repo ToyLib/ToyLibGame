@@ -9,7 +9,7 @@
 //=============================================================================
 // OutdoorScene
 //  RPG フィールドシーン。IScene を継承し GameFlow で管理される。
-//  KitGame の FieldScene と同じ形（IScene の4フェーズ：
+//  OniTaiji の FieldScene と同じ形（IScene の4フェーズ：
 //  DefineEnvironment/DefineWorld/SpawnCharacters/DefineUI + Deploy* ヘルパー）
 //  で構成する。
 //=============================================================================

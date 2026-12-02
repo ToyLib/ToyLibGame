@@ -1,7 +1,7 @@
-# Toby を題材にした Prefab / IBehavior キャラ作り実践マニュアル
+# OnitaijiPlayer を題材にした Prefab / IBehavior キャラ作り実践マニュアル
 
 パターン別のカタログは [ToyKit_Prefab_Manual.md](ToyKit_Prefab_Manual.md) にまとまっている。
-本ドキュメントはそれを前提に、実際にリポジトリに存在する **`Toby`（`ToyGame/KitGame/Actors/Toby.h/.cpp`）
+本ドキュメントはそれを前提に、実際にリポジトリに存在する **`OnitaijiPlayer`（`ToyGame/OniTaiji/Actors/OnitaijiPlayer.h/.cpp`）
 1体だけ**を題材にして、Prefab と IBehavior がどう組み合わさって1体のキャラになっているかを
 最初から最後まで通しで読めるようにしたもの。「自分でキャラを1体作る」実習を想定した構成。
 
@@ -9,35 +9,35 @@
 
 ---
 
-## 1. Toby は何でできているか（全体図）
+## 1. OnitaijiPlayer は何でできているか（全体図）
 
 ```
-Toby  ( = toy::kit::Agent<toy::kit::Humanoid> の薄いサブクラス )
+OnitaijiPlayer  ( = toy::kit::Agent<toy::kit::Humanoid> の薄いサブクラス )
   ├─ Prefab   : toy::kit::Humanoid           … 「体」。見た目・移動・コライダー・カメラを持つ
-  └─ IBehavior: TobyControlBehavior（無名namespace内） … 「行動」。入力→アニメーション選択とカメラ切換え判断
+  └─ IBehavior: PlayerControlBehavior（無名namespace内） … 「行動」。入力→アニメーション選択とカメラ切換え判断
 ```
 
-[Toby.h:14-18](../../ToyGame/KitGame/Actors/Toby.h)
+[OnitaijiPlayer.h:14-18](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.h)
 ```cpp
-class Toby : public toy::kit::Agent<toy::kit::Humanoid>
+class OnitaijiPlayer : public toy::kit::Agent<toy::kit::Humanoid>
 {
 public:
     using Agent::Agent;
 };
 ```
 
-`Toby` クラス自体は**何も実装していない**。これが ToyKit の基本方針で、
-「Toby専用の特別なクラス」を書くのではなく、汎用の `Agent<Humanoid>` に
+`OnitaijiPlayer` クラス自体は**何も実装していない**。これが ToyKit の基本方針で、
+「OnitaijiPlayer専用の特別なクラス」を書くのではなく、汎用の `Agent<Humanoid>` に
 「Humanoid の Desc」と「専用の IBehavior」を差し込むだけでキャラを表現する。
 
 覚えておくべき役割分担はこの1行だけ:
 
 > **Prefab（Humanoid）が「動く・当たる・カメラを持つ」を担当し、
-> IBehavior（TobyControlBehavior）が「入力をどう解釈するか」だけを担当する。**
+> IBehavior（PlayerControlBehavior）が「入力をどう解釈するか」だけを担当する。**
 
 移動そのもの（スティック入力→実際の位置更新）やロックオンの選択/解除、Free⇔Locked切換えは
-**Humanoid が自分で** `toy::InputState` を見て処理する。Toby の IBehavior は移動を一切行わない
-（[Toby.h:9-12](../../ToyGame/KitGame/Actors/Toby.h) のコメント参照）。
+**Humanoid が自分で** `toy::InputState` を見て処理する。OnitaijiPlayer の IBehavior は移動を一切行わない
+（[OnitaijiPlayer.h:9-12](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.h) のコメント参照）。
 
 ---
 
@@ -47,7 +47,7 @@ Prefab の実体を作るには、まず「体の設計図」である `Desc` �
 `Desc` はプリミティブ型だけの構築情報で、実行時の参照やロジックは持たない
 （JSON化を見据えた設計方針。詳細は [ToyKit_Design_Guidelines_Revise.md](ToyKit_Design_Guidelines_Revise.md)）。
 
-Toby の `Desc` を作る関数が `MakeTobyDesc()`（[Toby.cpp:5-42](../../ToyGame/KitGame/Actors/Toby.cpp)）。
+OnitaijiPlayer の `Desc` を作る関数が `MakeOnitaijiPlayerDesc()`（[OnitaijiPlayer.cpp:5-42](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.cpp)）。
 フィールドを役割ごとに読み解く:
 
 ### 見た目
@@ -78,7 +78,7 @@ desc.attackDamage         = 10;
 ```cpp
 desc.enableLockOnCombat = true;
 ```
-**これが Toby と NPC を分ける唯一のスイッチ。** true にすると Humanoid 内部で
+**これが OnitaijiPlayer と NPC を分ける唯一のスイッチ。** true にすると Humanoid 内部で
 `SetupMove()` / `SetupCamera()` / `SetupCombatSensor()` が呼ばれ、
 Free/Locked切換え・追従カメラ・ロックオン用の索敵センサーが生成される
 （NPCは基本 false のままで、代わりに `enableVision` 系のセンサーを別途使う。詳細は
@@ -101,7 +101,7 @@ desc.freezeCameraYInAir = true;   // 空中でカメラの高さが揺れない�
 ```
 
 **このセクションのポイント:** `Desc` を読むだけで「このキャラは何ができるか」が一覧できる。
-新しいキャラを作るときも、まずは既存キャラ（Toby/Wolf/Ninja等）の `MakeXxxDesc()` を並べて見比べ、
+新しいキャラを作るときも、まずは既存キャラ（OnitaijiPlayer/Wolf/Ninja等）の `MakeXxxDesc()` を並べて見比べ、
 どのフラグを立てる/立てないかを決めるところから始めるとよい。
 
 ---
@@ -109,9 +109,9 @@ desc.freezeCameraYInAir = true;   // 空中でカメラの高さが揺れない�
 ## 3. 「行動」を作る：`IBehavior`
 
 `IBehavior` は4つのフックだけを持つ最小のインターフェース（[IBehavior.h:24-40](../../ToyKit/include/KitBehavior/IBehavior.h)）。
-Toby の場合は全フックのうち **`OnStart` と `OnInput` の2つだけ**を使う（`OnUpdate`/`OnCollision` は使わない）。
+OnitaijiPlayer の場合は全フックのうち **`OnStart` と `OnInput` の2つだけ**を使う（`OnUpdate`/`OnCollision` は使わない）。
 
-| フック | 呼ばれるタイミング | Tobyでの使い道 |
+| フック | 呼ばれるタイミング | OnitaijiPlayerでの使い道 |
 |---|---|---|
 | `OnStart(Prefab&)` | Agent生成直後に1回 | カメラ切換えのSignal購読を仕込む |
 | `OnUpdate(Prefab&, dt)` | 毎フレーム | **使わない**（移動はHumanoidが自動処理するため不要） |
@@ -120,7 +120,7 @@ Toby の場合は全フックのうち **`OnStart` と `OnInput` の2つだけ**
 
 ### 3-1. `OnStart`：カメラ切換えの「判断」を仕込む
 
-[Toby.cpp:66-83](../../ToyGame/KitGame/Actors/Toby.cpp)
+[OnitaijiPlayer.cpp:66-83](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.cpp)
 ```cpp
 void OnStart(toy::kit::Prefab& body) override
 {
@@ -144,7 +144,7 @@ void OnStart(toy::kit::Prefab& body) override
 ここで重要な設計上の分離が起きている:
 
 - **Humanoid は「ロックした/外れた」という事実だけを `PlayModeEvent{ bool locked }` として通知する。**
-  どのカメラに切り替えるべきかは Humanoid は一切知らない（Toby/NPC共通のクラスなので、
+  どのカメラに切り替えるべきかは Humanoid は一切知らない（OnitaijiPlayer/NPC共通のクラスなので、
   カメラの知識を持たせすぎないため）。
 - **「どちらのカメラを有効化するか」を決めて実際に `CameraManager::SetActiveCamera()` を呼ぶのは
   IBehavior側（Game Logic側）の責務。**
@@ -159,7 +159,7 @@ Hero側を見るとよい。
 
 ### 3-2. `OnInput`：ボタン入力をアニメーション・アクションに変換する
 
-[Toby.cpp:85-102](../../ToyGame/KitGame/Actors/Toby.cpp)
+[OnitaijiPlayer.cpp:85-102](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.cpp)
 ```cpp
 void OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state) override
 {
@@ -185,7 +185,7 @@ void OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state) override
 IBehavior はこれらを「いつ呼ぶか」（＝どのボタンに割り当てるか）を決めるだけで、
 ロックオン選択のアルゴリズム自体は書かない。
 
-入力割り当ての一覧（[Toby.cpp](../../ToyGame/KitGame/Actors/Toby.cpp) 全体から抽出）:
+入力割り当ての一覧（[OnitaijiPlayer.cpp](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.cpp) 全体から抽出）:
 
 | 入力 | 処理 |
 |---|---|
@@ -197,7 +197,7 @@ IBehavior はこれらを「いつ呼ぶか」（＝どのボタンに割り当�
 
 ### 3-3. 攻撃処理の内訳
 
-[Toby.cpp:135-160](../../ToyGame/KitGame/Actors/Toby.cpp)
+[OnitaijiPlayer.cpp:135-160](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.cpp)
 ```cpp
 void InputAttack(const toy::InputState& state)
 {
@@ -226,24 +226,24 @@ void InputAttack(const toy::InputState& state)
 
 **衝突判定そのもの（コライダーが当たってダメージが入る処理）は IBehavior には一切出てこない。**
 コライダー同士の衝突検知→ダメージ適用は `Humanoid::HandleCollision()`（Prefab側の共通コード）が
-Toby/NPC問わず同じロジックで処理する。IBehaviorが担当するのは「いつ攻撃コライダーを開くか」だけ。
+OnitaijiPlayer/NPC問わず同じロジックで処理する。IBehaviorが担当するのは「いつ攻撃コライダーを開くか」だけ。
 
 ---
 
 ## 4. 組み立てる：Factory 関数
 
-[Toby.cpp:202-208](../../ToyGame/KitGame/Actors/Toby.cpp)
+[OnitaijiPlayer.cpp:202-208](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.cpp)
 ```cpp
-std::unique_ptr<Toby> MakeToby(toy::Application* app)
+std::unique_ptr<OnitaijiPlayer> MakeOnitaijiPlayer(toy::Application* app)
 {
-    auto toby = std::make_unique<Toby>(
+    auto player = std::make_unique<OnitaijiPlayer>(
         app,
-        std::make_unique<TobyControlBehavior>(app),  // 行動
-        MakeTobyDesc());                                // 体の設計図
+        std::make_unique<PlayerControlBehavior>(app),  // 行動
+        MakeOnitaijiPlayerDesc());                                // 体の設計図
 
-    toby->GetBody().SetPosition(Vector3(0.0f, 30.0f, 0.0f));
-    toby->GetBody().SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(180.0f)));
-    return toby;
+    player->GetBody().SetPosition(Vector3(0.0f, 30.0f, 0.0f));
+    player->GetBody().SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(180.0f)));
+    return player;
 }
 ```
 
@@ -257,55 +257,55 @@ std::unique_ptr<Toby> MakeToby(toy::Application* app)
 
 ## 5. Scene に登録する
 
-Toby はどこかに置いておくだけでは動かない。Scene が毎フレーム明示的に
+OnitaijiPlayer はどこかに置いておくだけでは動かない。Scene が毎フレーム明示的に
 `ProcessInput()` / `Update()` を呼ぶ必要がある。
 
-[FieldScene.h](../../ToyGame/KitGame/Scenes/FieldScene.h) 側でメンバとして保持:
+[FieldScene.h](../../ToyGame/OniTaiji/Scenes/FieldScene.h) 側でメンバとして保持:
 ```cpp
-std::unique_ptr<class Toby> mToby;
+std::unique_ptr<class OnitaijiPlayer> mPlayer;
 ```
 
-[FieldScene.cpp:51](../../ToyGame/KitGame/Scenes/FieldScene.cpp)（`SpawnCharacters()` 内）:
+[FieldScene.cpp:51](../../ToyGame/OniTaiji/Scenes/FieldScene.cpp)（`SpawnCharacters()` 内）:
 ```cpp
-mToby = MakeToby(GetApp());
+mPlayer = MakeOnitaijiPlayer(GetApp());
 ```
 
-[FieldScene.cpp:98-122](../../ToyGame/KitGame/Scenes/FieldScene.cpp):
+[FieldScene.cpp:98-122](../../ToyGame/OniTaiji/Scenes/FieldScene.cpp):
 ```cpp
 void FieldScene::ProcessInput(const toy::InputState& input)
 {
-    if (mToby) mToby->ProcessInput(input);   // → TobyControlBehavior::OnInput
+    if (mPlayer) mPlayer->ProcessInput(input);   // → PlayerControlBehavior::OnInput
     ...
 }
 
 void FieldScene::Update(float deltaTime)
 {
     ...
-    if (mToby) mToby->Update(deltaTime);     // → TobyControlBehavior::OnUpdate（Tobyは空実装）
+    if (mPlayer) mPlayer->Update(deltaTime);     // → PlayerControlBehavior::OnUpdate（OnitaijiPlayerは空実装）
     ...
 }
 ```
 
-他の敵キャラ（Noriko/Ninja/Bunny）を生成する際に `&mToby->GetBody()` を渡している点にも注目
-（[FieldScene.cpp:57,63,66,69,75,78](../../ToyGame/KitGame/Scenes/FieldScene.cpp)）。
+他の敵キャラ（Noriko/Ninja/Bunny）を生成する際に `&mPlayer->GetBody()` を渡している点にも注目
+（[FieldScene.cpp:57,63,66,69,75,78](../../ToyGame/OniTaiji/Scenes/FieldScene.cpp)）。
 これは「NPCのAI（ChaseBehavior/FleeBehavior/ChaseAttackBehavior）が追跡・逃走の対象として
-Tobyの `Prefab&` を参照する」ための受け渡しで、Toby自身はこれを知らない
-（Toby側からNPCへの参照は存在しない、一方向の依存）。
+OnitaijiPlayerの `Prefab&` を参照する」ための受け渡しで、OnitaijiPlayer自身はこれを知らない
+（OnitaijiPlayer側からNPCへの参照は存在しない、一方向の依存）。
 
 ---
 
-## 6. Toby を題材にした演習：自分でキャラを1体作ってみる
+## 6. OnitaijiPlayer を題材にした演習：自分でキャラを1体作ってみる
 
 ここまでの構造を理解したら、同じ形をなぞって新しいキャラを作ってみるのが最短の習熟ルート。
-以下は「Tobyとよく似た、操作可能な2人目のキャラ」を作る想定の手順
-（`Toby方式`＝Behaviorを`.cpp`に隠す形。判断基準は
+以下は「OnitaijiPlayerとよく似た、操作可能な2人目のキャラ」を作る想定の手順
+（`OnitaijiPlayer方式`＝Behaviorを`.cpp`に隠す形。判断基準は
 [ToyKit_Prefab_Manual.md 6-1/6-2](ToyKit_Prefab_Manual.md#6-パターンd-入力操作するキャラplayer--heroの例) 参照）。
 
 1. **体を決める**: 二足歩行で見た目・移動・カメラを持つなら `Humanoid` を再利用する
    （新しい Prefab 型を作る必要はない。「体の形」自体が違う場合のみ新型を検討）。
-2. **`XxxDesc` を作る**: `MakeTobyDesc()` をコピーして `MakeXxxDesc()` にリネームし、
+2. **`XxxDesc` を作る**: `MakeOnitaijiPlayerDesc()` をコピーして `MakeXxxDesc()` にリネームし、
    `model` / `colliderFlags` / `enableLockOnCombat = true` 等、そのキャラに合う値へ変更する。
-3. **`IBehavior` を作る**: `TobyControlBehavior` をコピーして、
+3. **`IBehavior` を作る**: `PlayerControlBehavior` をコピーして、
    - `OnStart` でカメラ切換えのSignal購読（そのままで大抵よい）
    - `OnInput` でボタン割り当てを決める（アニメーションIDだけ、そのキャラのモデルに合わせて変更）
    を書く。Scene側からこのBehaviorの中身に触る必要がなければ、
@@ -327,18 +327,18 @@ Tobyの `Prefab&` を参照する」ための受け渡しで、Toby自身はこ�
 
 ## 7. NPCとの対比で理解を固める
 
-Toby の理解を、同じ `Humanoid` を使う NPC（`ChaseAttackBehavior` 適用のNinja）と対比すると
+OnitaijiPlayer の理解を、同じ `Humanoid` を使う NPC（`ChaseAttackBehavior` 適用のNinja）と対比すると
 「Prefab（体）は共有し、IBehavior（行動）だけが違う」という設計方針がより明確になる。
 
-| 観点 | Toby（`TobyControlBehavior`） | NPC（`ChaseAttackBehavior`、[ChaseAttackBehavior.h](../../ToyGame/KitGame/Actors/ChaseAttackBehavior.h)） |
+| 観点 | OnitaijiPlayer（`PlayerControlBehavior`） | NPC（`ChaseAttackBehavior`、[ChaseAttackBehavior.h](../../ToyGame/OniTaiji/Actors/ChaseAttackBehavior.h)） |
 |---|---|---|
 | 体 | `Humanoid`（`enableLockOnCombat=true`） | `Humanoid`（`enableLockOnCombat=false`、代わりに`enableVision`系センサー） |
 | 攻撃の起点 | ボタン入力（`OnInput`） | センサーが対象を検知＋距離条件（`OnUpdate`内の状態機械） |
 | 状態管理 | 状態機械なし。`IsMovable()`等をその場でチェック | `KitStateMachine<State>`でIdle/Chase/Attackを明示管理 |
 | 攻撃の実行方法 | `PlayAnimationOnce`+`SetMovable(false)`+`SetAttackColliderActive(true)` | 同じ3点セット（**Prefab側のAPIは完全に共通**） |
-| ダメージ判定 | `Humanoid::HandleCollision`（共通コード） | 同上（**Toby/NPCで分岐なし**） |
+| ダメージ判定 | `Humanoid::HandleCollision`（共通コード） | 同上（**OnitaijiPlayer/NPCで分岐なし**） |
 
-「攻撃コライダーを開いて閉じる」という Prefab 側のAPIはToby/NPCで完全に同一。
+「攻撃コライダーを開いて閉じる」という Prefab 側のAPIはOnitaijiPlayer/NPCで完全に同一。
 違うのは「いつ開くかの意思決定ロジック」だけであり、それこそが IBehavior に切り出す価値そのもの。
 
 ---

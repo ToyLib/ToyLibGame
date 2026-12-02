@@ -6,11 +6,12 @@
 #include "Scenes/StoryScene.h"
 #include "Scenes/SnowScene.h"
 
+namespace onitaiji {
 
 GameApp::GameApp()
     : toy::Application()
 {
-    GetAssetManager()->SetAssetsPath("ToyGame/Assets/KitGame/");
+    GetAssetManager()->SetAssetsPath("ToyGame/Assets/OniTaiji/");
 
 }
 
@@ -63,3 +64,5 @@ void GameApp::ShutdownGame()
     }
     GetSoundMixer()->StopBGM();   
 }
+
+} // namespace onitaiji

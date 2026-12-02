@@ -12,11 +12,11 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
   [UIStack.h](../../ToyLib/include/UI/UIStack.h)（入力の配送）/
   [UILayout.h](../../ToyLib/include/UI/UILayout.h)（配置）/
   [UIFrame.h](../../ToyLib/include/UI/UIFrame.h)（背景・枠線）
-- 使用例: [TitleScene.cpp](../../ToyGame/KitGame/Scenes/TitleScene.cpp)（選択肢）/
-  [StoryScene.cpp](../../ToyGame/KitGame/Scenes/StoryScene.cpp)（選択肢付きメッセージ）/
-  [FieldScene.cpp](../../ToyGame/KitGame/Scenes/FieldScene.cpp)・
-  [SnowScene.cpp](../../ToyGame/KitGame/Scenes/SnowScene.cpp)（ポーズメニューの項目 + 確認ダイアログ）/
-  [GameApp.cpp](../../ToyGame/KitGame/GameApp.cpp)（ポーズメニューの有効化）
+- 使用例: [TitleScene.cpp](../../ToyGame/OniTaiji/Scenes/TitleScene.cpp)（選択肢）/
+  [StoryScene.cpp](../../ToyGame/OniTaiji/Scenes/StoryScene.cpp)（選択肢付きメッセージ）/
+  [FieldScene.cpp](../../ToyGame/OniTaiji/Scenes/FieldScene.cpp)・
+  [SnowScene.cpp](../../ToyGame/OniTaiji/Scenes/SnowScene.cpp)（ポーズメニューの項目 + 確認ダイアログ）/
+  [GameApp.cpp](../../ToyGame/OniTaiji/GameApp.cpp)（ポーズメニューの有効化）
 - ポーズメニュー: [PauseMenu.h](../../ToyKit/include/KitCore/PauseMenu.h) /
   [GameFlow.h](../../ToyKit/include/KitCore/GameFlow.h)（ToyKit の標準機能）
 
@@ -52,7 +52,7 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
 - 通常の Actor の `ActorInput()` / Component の `ProcessInput()` も呼ばれない
 
 なので Scene 側で「メッセージが開いているかどうか」を調べて入力を無視する、といった処理は書かなくてよい。
-プレイヤーキャラ（`mToby->ProcessInput()` のように Scene から呼んでいるもの）も自動的に止まる。
+プレイヤーキャラ（`mPlayer->ProcessInput()` のように Scene から呼んでいるもの）も自動的に止まる。
 
 **UI を閉じた A ボタンが、同じフレームにシーン側にも届くことはない。** 「A でメッセージを閉じたら、
 その A でシーンが進んでしまった」という問題は起きない。
@@ -68,7 +68,7 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
 （モンスターは動き、時間も進む）。会話中も背景のキャラを動かしておきたい場合はこのままでよい。
 
 UI を開いている間ゲームを止めたい場合は、各部品の `Desc.pauseGame = true` にする
-（[FieldScene.cpp](../../ToyGame/KitGame/Scenes/FieldScene.cpp) の確認ダイアログが例）。
+（[FieldScene.cpp](../../ToyGame/OniTaiji/Scenes/FieldScene.cpp) の確認ダイアログが例）。
 
 ```cpp
 toy::ConfirmDialogActor::Desc confirmDesc;
@@ -79,7 +79,7 @@ confirmDesc.pauseGame = true;   // 確認中はキャラや時間を止める
 
 | 止まる | 動き続ける |
 |---|---|
-| Scene の `Update()`（`mToby->Update()` など Scene から呼ぶ更新も含む） | UI 部品（文字送り・開閉アニメーション・▼） |
+| Scene の `Update()`（`mPlayer->Update()` など Scene から呼ぶ更新も含む） | UI 部品（文字送り・開閉アニメーション・▼） |
 | 通常の Actor と、その Component の更新（アニメーション・移動など） | `Actor::SetUpdateWhilePaused(true)` を付けた Actor（`DebugOverlayActor` など） |
 | 時刻（`TimeOfDaySystem`）と物理（当たり判定） | `Application::UpdateGame()` フック、シーン切り替えのフェード、サウンド |
 
@@ -140,7 +140,7 @@ mMsg->Open("こんにちは。\nここは ToyLib の村です。",
 ## 4. 選択肢付きメッセージ（`OpenWithChoices`）
 
 メッセージを読み終えたところで選択肢を出したい場合は、メッセージに選択肢リストを渡しておき、
-`OpenWithChoices()` で開く（[StoryScene.cpp](../../ToyGame/KitGame/Scenes/StoryScene.cpp)）。
+`OpenWithChoices()` で開く（[StoryScene.cpp](../../ToyGame/OniTaiji/Scenes/StoryScene.cpp)）。
 
 ```cpp
 // DefineUI() など：選択肢リストを作ってメッセージに渡す
@@ -172,7 +172,7 @@ mMsg->OpenWithChoices(story, { "次へ進む", "もう一度読む" },
 
 ## 5. 選択肢リスト（`ChoiceListActor`）
 
-メッセージと関係なく、単独のメニューとして使う場合（[TitleScene.cpp](../../ToyGame/KitGame/Scenes/TitleScene.cpp)）。
+メッセージと関係なく、単独のメニューとして使う場合（[TitleScene.cpp](../../ToyGame/OniTaiji/Scenes/TitleScene.cpp)）。
 
 ```cpp
 // DefineWorld() / DefineUI() など
@@ -202,7 +202,7 @@ mMenu->Open({ "次へ進む", "やめる" },
 
 ## 6. 確認ダイアログ（`ConfirmDialogActor`）
 
-「はい / いいえ」を聞くだけの画面中央のダイアログ（[FieldScene.cpp](../../ToyGame/KitGame/Scenes/FieldScene.cpp)）。
+「はい / いいえ」を聞くだけの画面中央のダイアログ（[FieldScene.cpp](../../ToyGame/OniTaiji/Scenes/FieldScene.cpp)）。
 
 ```cpp
 // DefineUI()
@@ -236,7 +236,7 @@ mConfirm->Open("雪原へ移動しますか？",
 
 ### 有効にする（ゲーム全体）
 
-`GameApp::InitGame()` で `EnablePauseMenu()` を呼ぶ（[GameApp.cpp](../../ToyGame/KitGame/GameApp.cpp)）。
+`GameApp::InitGame()` で `EnablePauseMenu()` を呼ぶ（[GameApp.cpp](../../ToyGame/OniTaiji/GameApp.cpp)）。
 
 ```cpp
 toy::kit::PauseMenuDesc pause;
