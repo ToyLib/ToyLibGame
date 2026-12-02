@@ -67,7 +67,12 @@
         {
             "label": "CMake Configure (Windows)",
             "type": "shell",
-            "command": "cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=${env:VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+            "command": "cmake",
+            "args": [
+                "-S", ".", "-B", "build",
+                "-DCMAKE_TOOLCHAIN_FILE=${env:VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+                "-DVCPKG_INSTALLED_DIR=${env:VCPKG_ROOT}/installed"
+            ],
             "problemMatcher": [],
             "group": {
                 "kind": "build",
