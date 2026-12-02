@@ -56,7 +56,7 @@ FERMAT の起動方法、操作キー、オートプレイの見方は [FERMAT �
 ### Engine Core
 
 - Actor / Component ベースの構成
-- `Application` を継承してゲームを作り、`TOYLIB_REGISTER_APP` で起動アプリを登録
+- `Application` を継承してゲームを作り、`CreateUserApplication()` で起動するアプリを生成
 - 入力システム（キーボード / ゲームパッド、JSON によるボタン割り当て）
 - 昼夜サイクル（TimeOfDaySystem）
 
@@ -130,7 +130,7 @@ FERMAT の起動方法、操作キー、オートプレイの見方は [FERMAT �
 - **OniTaiji** — ToyKit を使ったサンプル（タイトル / ストーリー / フィールド / 雪原シーン）
 - **RPG** — ToyLib を直接使ったサンプル
 
-起動するゲームは [`ToyGame/RegiterGame.cpp`](./ToyGame/RegiterGame.cpp) の `TOYLIB_REGISTER_APP(...)` で切り替えます。
+起動するゲームはローカルの `Launch_Settings.json` で切り替えます。 [起動設定の編集方法](#起動するゲーム)
 
 ---
 
@@ -222,13 +222,13 @@ macOS / Linux では実行ファイルは `build/GameApp` に出力されます�
 
 | ファイル | 内容 |
 |---|---|
-| `ToyLib/Settings/*.json` | アプリケーション・レンダラー・入力のデフォルト設定 |
+| `ToyLib/Settings/*.json` | 起動ゲーム・アプリケーション・レンダラー・入力のデフォルト設定 |
 | `ToyGame/Settings/System/*.json` | 環境ごとの上書き設定（git 管理外。[`tools/settings_editor.py`](./tools/settings_editor.py) で生成・編集） |
 | `ToyGame/Settings/*.json` | ゲーム固有の設定（パーティクル、キャラクターなど） |
 
 ## 起動するゲーム
 
-`ToyGame/Settings/System/Launch_Settings.json` に起動するゲームを書きます。このファイルは Git の管理対象外です。
+初回起動時に [ToyLib の既定設定](./ToyLib/Settings/Launch_Settings.json) を読み、実行ディレクトリに `ToyGame/Settings/System/Launch_Settings.json` を作成します。起動するゲームを変えるには、このローカルファイルを編集します。Git の管理対象外です。
 
 ```json
 {
@@ -236,9 +236,9 @@ macOS / Linux では実行ファイルは `build/GameApp` に出力されます�
 }
 ```
 
-指定できる名前は `Fermat`、`OniTaiji`、`RPG` です。ファイルがなければ `Fermat` が起動します。JSON の形式やゲーム名が不正な場合は、標準エラーに理由を表示して終了します。
+指定できる名前は `Fermat`、`OniTaiji`、`RPG` です。現在の既定値は `Fermat` です。JSON の形式やゲーム名が不正な場合は、標準エラーに理由を表示して終了します。
 
-CMake の実行ディレクトリから起動する場合は、設定の変更後に `cmake --build build --target CopyRuntimeResources` を実行すると、C++ の再コンパイルなしで次回起動に反映できます。
+CMake の実行ディレクトリに生成された設定を直接編集すれば、次回起動時に反映されます。ソースツリー側のローカル設定を編集した場合は、 `cmake --build build --target CopyRuntimeResources` を実行すると、C++ の再コンパイルなしで次回起動に反映できます。
 
 ---
 

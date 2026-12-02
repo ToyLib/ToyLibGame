@@ -4,16 +4,19 @@
 
 `toy::Application` がゲームを起動し、フレームごとの入力・更新・描画を進めます。`toy::Actor` はゲーム内のオブジェクトを表し、`toy::Component` を組み合わせて移動や描画などの機能を持たせます。ゲーム側では通常、`#include "ToyLib.h"` でこの章の API を使えます。
 
-## Application と起動時の登録
+## Application と起動アプリの選択
 
 | API | 役割 |
 |---|---|
-| `TOYLIB_REGISTER_APP(AppType, ...)` | ゲームの `Application` 派生クラスを登録します。追加引数は派生クラスのコンストラクタに渡ります。起動対象の実行ファイルにつき1つのソースファイルで指定します。 |
+| `CreateUserApplication()` | ゲーム側が定義するファクトリです。起動する `Application` 派生インスタンスを `std::unique_ptr<toy::Application>` で返します。生成できない場合は `nullptr` を返せます。 |
+| `TOYLIB_REGISTER_APP(AppType, ...)` | 起動アプリが固定の場合に、`CreateUserApplication()` を定義するためのマクロです。追加引数は派生クラスのコンストラクタに渡ります。 |
 | `bool Initialize()` | SDL、レンダラー、各サブシステムを初期化し、`InitGame()` を呼びます。成功時に `true` を返します。 |
 | `void RunLoop()` | 入力処理、フレーム更新、描画を繰り返します。 |
 | `void Shutdown()` | `ShutdownGame()` を呼び、ゲームのデータやサブシステムを解放します。 |
 
-ToyLib の `main()` は、登録マクロが定義する `CreateUserApplication()` でインスタンスを生成します。初期化に成功するとメインループへ進み、ループ終了後に終了処理を呼びます。
+ToyLib の `main()` は `CreateUserApplication()` を呼び、インスタンスの生成と初期化に成功するとメインループへ進みます。ループ終了後は `Shutdown()` を呼びます。実行ファイルごとにファクトリを1つ定義します。
+
+このリポジトリの `GameApp` はファクトリを直接定義し、設定の `game` に応じて `Fermat`、`OniTaiji`、`RPG` を選びます。最初にローカル設定がなければ、共有の既定設定を読み、ローカル設定を生成します。現行の既定値は `Fermat` です。 [起動設定の編集方法](../../README.md#起動するゲーム) · [ファクトリ実装](../../ToyGame/RegiterGame.cpp) · [既定設定](../../ToyLib/Settings/Launch_Settings.json)
 
 ### ゲーム側でオーバーライドするフック
 
@@ -61,7 +64,7 @@ Actor 固有の処理は `UpdateActor(float deltaTime)` と `ActorInput(const In
 
 ## 使用例
 
-`InitGame()` で Actor を作り、毎フレーム X 軸方向へ移動する Component を取り付けます。
+単一アプリの実行ファイルを作る例です。登録マクロで `ExampleApp` を指定し、`InitGame()` で毎フレーム X 軸方向へ移動する Actor を作ります。
 
 ```cpp
 #include "ToyLib.h"

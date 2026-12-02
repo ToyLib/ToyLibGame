@@ -4,7 +4,7 @@ FERMAT は、整数の格子点とフェルマーの式を満たす曲面を3D�
 
 ## 起動する
 
-- **Xcode** では、`ToyLibGame.xcodeproj` を開き、`ToyLibGame` スキームを実行します。別のサンプルが起動する場合は、[アプリ登録ファイル](../ToyGame/RegiterGame.cpp) で `TOYLIB_REGISTER_APP(fermat::FermatApplication)` を有効にして再ビルドします。
+- **Xcode** では、`ToyLibGame.xcodeproj` を開き、`ToyLibGame` スキームを実行します。
 - **CMake** の macOS・Linux ビルドでは、リポジトリのルートから次のコマンドを実行します。`PrepareRun` はシェーダー、設定、効果音などを実行先にコピーします。依存関係と Windows のビルド手順は [README のビルド手順](../README.md#ビルド) を参照してください。
 
 ```sh
@@ -13,6 +13,8 @@ cmake --build build --target PrepareRun
 cd build
 ./GameApp
 ```
+
+起動設定の既定値は `Fermat` です。別のゲームを設定している場合は、実行ディレクトリの `ToyGame/Settings/System/Launch_Settings.json` で `"game": "Fermat"` を指定します。 [起動設定の編集方法](../README.md#起動するゲーム)
 
 ## 操作する
 

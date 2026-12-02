@@ -45,6 +45,8 @@
 
 ゲーム全体のエントリポイントとなるクラス。サブシステムの初期化・メインループ・Actor 管理を担う。ゲーム側では `Application` を継承し、仮想関数をオーバーライドして使う。
 
+起動するインスタンスは `CreateUserApplication()` が返します。このリポジトリでは `Launch_Settings.json` でゲームを選択します。固定の起動クラスを指定する `TOYLIB_REGISTER_APP` については、[Engine Core の起動API](./doc/api/01-engine-core.md#application-と起動アプリの選択) を参照してください。
+
 #### ライフサイクル
 
 | メソッド | 説明 |

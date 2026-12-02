@@ -9,45 +9,57 @@
 
 std::unique_ptr<toy::Application> CreateUserApplication()
 {
-    // ゲームを生成してから Application の設定を読み込むため、
-    // 起動するゲームの選択はここで実行環境ごとのファイルから読み込む。
-    constexpr auto path = "ToyGame/Settings/System/Launch_Settings.json";
+    // Application::Initialize() より前にゲームを選ぶ。
+    // 初回だけ共有の既定値を読み、編集用のローカル設定を作る。
+    constexpr auto defaultPath = "ToyLib/Settings/Launch_Settings.json";
+    constexpr auto userPath = "ToyGame/Settings/System/Launch_Settings.json";
     std::error_code error;
-    const bool hasSettings = std::filesystem::exists(path, error);
+    const bool hasSettings = std::filesystem::exists(userPath, error);
     if (error)
     {
-        std::cerr << "[Launch] " << path << ": " << error.message() << '\n';
+        std::cerr << "[Launch] " << userPath << ": " << error.message() << '\n';
         return nullptr;
     }
-    if (!hasSettings)
+
+    const auto path = hasSettings ? userPath : defaultPath;
+    nlohmann::json settings;
+    if (!JsonHelper::LoadFromFile(path, settings))
     {
-        return std::make_unique<fermat::FermatApplication>();
+        return nullptr;
     }
 
-    nlohmann::json settings;
     std::string game;
-    if (!JsonHelper::LoadFromFile(path, settings) ||
-        !JsonHelper::GetString(settings, "game", game))
+    if (!JsonHelper::GetString(settings, "game", game))
     {
         std::cerr << "[Launch] " << path
                   << ": expected JSON with a string field named 'game'.\n";
         return nullptr;
     }
 
+    std::unique_ptr<toy::Application> app;
     if (game == "Fermat")
     {
-        return std::make_unique<fermat::FermatApplication>();
+        app = std::make_unique<fermat::FermatApplication>();
     }
-    if (game == "OniTaiji")
+    else if (game == "OniTaiji")
     {
-        return std::make_unique<onitaiji::GameApp>();
+        app = std::make_unique<onitaiji::GameApp>();
     }
-    if (game == "RPG")
+    else if (game == "RPG")
     {
-        return std::make_unique<GameRPG>();
+        app = std::make_unique<GameRPG>();
+    }
+    else
+    {
+        std::cerr << "[Launch] " << path << ": unknown game '" << game
+                  << "'. Choose Fermat, OniTaiji, or RPG.\n";
+        return nullptr;
     }
 
-    std::cerr << "[Launch] " << path << ": unknown game '" << game
-              << "'. Choose Fermat, OniTaiji, or RPG.\n";
-    return nullptr;
+    // 保存できない環境でも、読み込めた既定値で今回は起動できる。
+    if (!hasSettings && !JsonHelper::SaveToFile(userPath, settings))
+    {
+        std::cerr << "[Launch] Could not create " << userPath << ".\n";
+    }
+    return app;
 }
