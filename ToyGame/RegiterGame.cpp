@@ -2,6 +2,7 @@
 #include "Fermat/FermatApplication.h"
 #include "OniTaiji/GameApp.h"
 #include "RPG/GameRPG.h"
+#include "SpiralGalaxy/SpiralGalaxyApplication.h"
 #include "Utils/JsonHelper.h"
 
 #include <filesystem>
@@ -41,6 +42,10 @@ std::unique_ptr<toy::Application> CreateUserApplication()
     {
         app = std::make_unique<fermat::FermatApplication>();
     }
+    else if (game == "SpiralGalaxy")
+    {
+        app = std::make_unique<spiralgalaxy::SpiralGalaxyApplication>();
+    }
     else if (game == "OniTaiji")
     {
         app = std::make_unique<onitaiji::GameApp>();
@@ -52,7 +57,7 @@ std::unique_ptr<toy::Application> CreateUserApplication()
     else
     {
         std::cerr << "[Launch] " << path << ": unknown game '" << game
-                  << "'. Choose Fermat, OniTaiji, or RPG.\n";
+                  << "'. Choose Fermat, SpiralGalaxy, OniTaiji, or RPG.\n";
         return nullptr;
     }
 
