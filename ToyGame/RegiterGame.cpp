@@ -5,8 +5,30 @@
 #include "SpiralGalaxy/SpiralGalaxyApplication.h"
 #include "Utils/JsonHelper.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <iostream>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+namespace
+{
+using GameFactory = std::unique_ptr<toy::Application> (*)();
+
+template <typename Game>
+std::unique_ptr<toy::Application> CreateGame()
+{
+    return std::make_unique<Game>();
+}
+
+const std::unordered_map<std::string, GameFactory> gameFactories{
+    {"Fermat", CreateGame<fermat::FermatApplication>},
+    {"SpiralGalaxy", CreateGame<spiralgalaxy::SpiralGalaxyApplication>},
+    {"OniTaiji", CreateGame<onitaiji::GameApp>},
+    {"RPG", CreateGame<GameRPG>},
+};
+}
 
 std::unique_ptr<toy::Application> CreateUserApplication()
 {
@@ -37,29 +59,28 @@ std::unique_ptr<toy::Application> CreateUserApplication()
         return nullptr;
     }
 
-    std::unique_ptr<toy::Application> app;
-    if (game == "Fermat")
+    const auto factory = gameFactories.find(game);
+    if (factory == gameFactories.end())
     {
-        app = std::make_unique<fermat::FermatApplication>();
-    }
-    else if (game == "SpiralGalaxy")
-    {
-        app = std::make_unique<spiralgalaxy::SpiralGalaxyApplication>();
-    }
-    else if (game == "OniTaiji")
-    {
-        app = std::make_unique<onitaiji::GameApp>();
-    }
-    else if (game == "RPG")
-    {
-        app = std::make_unique<GameRPG>();
-    }
-    else
-    {
+        std::vector<std::string> names;
+        names.reserve(gameFactories.size());
+        for (const auto& entry : gameFactories)
+        {
+            names.push_back(entry.first);
+        }
+        std::sort(names.begin(), names.end());
+
         std::cerr << "[Launch] " << path << ": unknown game '" << game
-                  << "'. Choose Fermat, SpiralGalaxy, OniTaiji, or RPG.\n";
+                  << "'. Available games:";
+        for (const auto& name : names)
+        {
+            std::cerr << ' ' << name;
+        }
+        std::cerr << '\n';
         return nullptr;
     }
+
+    auto app = factory->second();
 
     // 保存できない環境でも、読み込めた既定値で今回は起動できる。
     if (!hasSettings && !JsonHelper::SaveToFile(userPath, settings))

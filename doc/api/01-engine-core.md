@@ -16,7 +16,9 @@
 
 ToyLib の `main()` は `CreateUserApplication()` を呼び、インスタンスの生成と初期化に成功するとメインループへ進みます。ループ終了後は `Shutdown()` を呼びます。実行ファイルごとにファクトリを1つ定義します。
 
-このリポジトリの `GameApp` はファクトリを直接定義し、設定の `game` に応じて `Fermat`、`OniTaiji`、`RPG` を選びます。最初にローカル設定がなければ、共有の既定設定を読み、ローカル設定を生成します。現行の既定値は `Fermat` です。 [起動設定の編集方法](../../README.md#起動するゲーム) · [ファクトリ実装](../../ToyGame/RegiterGame.cpp) · [既定設定](../../ToyLib/Settings/Launch_Settings.json)
+このリポジトリの `GameApp` は、設定の `game` をキーに `gameFactories`（`std::unordered_map`）を検索し、対応する生成関数を呼びます。登録済みのゲームは `Fermat`、`SpiralGalaxy`、`OniTaiji`、`RPG` です。未知の名前を指定すると、登録済みの名前を標準エラーに表示します。ローカル設定がなければ、共有の既定設定を読み、ローカル設定を生成します。現行の既定値は `Fermat` です。 [起動設定の編集方法](../../README.md#起動するゲーム) · [ファクトリ実装](../../ToyGame/RegiterGame.cpp) · [既定設定](../../ToyLib/Settings/Launch_Settings.json)
+
+ゲームを追加するには、`RegiterGame.cpp` でアプリクラスのヘッダーをインクルードし、`gameFactories` に `{"NewGame", CreateGame<NewGameApplication>}` のように登録します。Tkinter の選択画面にも表示する場合は、`GAMES` に同じ名前を追加します。 [起動アプリ選択ツール](../../tools/launch_selector.py)
 
 ### ゲーム側でオーバーライドするフック
 
