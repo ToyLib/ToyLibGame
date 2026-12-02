@@ -14,6 +14,7 @@ namespace toy {
 UnlitMeshComponent::UnlitMeshComponent(Actor* owner, int drawOrder, VisualLayer layer)
     : VisualComponent(owner, drawOrder, layer)
 {
+    // VisualComponent が持つ既定のスプライト用四角形を外し、メッシュ設定まで空にする。
     mVertexArray.reset();
 }
 
@@ -24,6 +25,7 @@ UnlitMeshComponent::~UnlitMeshComponent()
 
 void UnlitMeshComponent::SetVertexArray(std::shared_ptr<VertexArray> geometry)
 {
+    // 交換や破棄の前に、以前のフレームが頂点バッファを参照し終わるのを待つ。
     if (mVertexArray && mVertexArray != geometry)
     {
         GetOwner()->GetApp()->GetRenderer()->WaitIdle();

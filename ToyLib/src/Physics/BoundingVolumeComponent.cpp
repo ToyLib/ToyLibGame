@@ -1,5 +1,5 @@
 #include "Physics/BoundingVolumeComponent.h"
-#include "Graphics/Effect/WireframeComponent.h"
+#include "Graphics/Mesh/WireframeComponent.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "Engine/Core/Actor.h"
 #include "Asset/Geometry/Polygon.h"

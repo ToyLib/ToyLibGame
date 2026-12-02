@@ -76,6 +76,7 @@
 // --- Mesh 系 ---
 #include "Graphics/Mesh/MeshComponent.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
+#include "Graphics/Mesh/WireframeComponent.h"
 
 // --- Sprite / Billboard 系 ---
 #include "Graphics/Sprite/SpriteComponent.h"
@@ -88,7 +89,6 @@
 
 
 // --- Effect 系 ---
-#include "Graphics/Effect/WireframeComponent.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Graphics/Effect/RenderSurfaceComponent.h"
 #include "Graphics/Effect/SceneCaptureComponent.h"

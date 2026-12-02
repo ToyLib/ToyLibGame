@@ -315,6 +315,8 @@ bool VKRenderer::BuildDefaultPipelines()
             std::cerr << "[VKRenderer] Failed pipeline: UnlitQuad\n";
             return false;
         }
+        // 同じ UnlitQuad シェーダーを使い、深度書き込みと背面カリングの組み合わせを用意する。
+        // 両方が無効な場合は、上で作成した UnlitQuad を使う。
         struct UnlitMeshState
         {
             const char* name;

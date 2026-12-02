@@ -6,33 +6,34 @@
 
 namespace toy {
 
+// 照明計算を省いた三角形メッシュ。テクスチャ指定を省くと、白テクスチャに色を掛けて描く。
 class UnlitMeshComponent : public VisualComponent
 {
 public:
     struct Style
     {
         Vector3 color { 1.0f, 1.0f, 1.0f };
-        float opacity { 1.0f };
-        bool depthWrite { true };
-        bool cullBackFaces { false };
-        bool useFog { false };
+        float opacity { 1.0f }; // 0〜1。描画時に VisualComponent のアルファ倍率を掛ける。
+        bool depthWrite { true }; // 半透明の面で奥の描画を妨げたくない場合は false にする。
+        bool cullBackFaces { false }; // true で背面を省き、false で両面を描く。
+        bool useFog { false }; // シーンのフォグを適用するか。
     };
 
     UnlitMeshComponent(Actor* owner, int drawOrder = 100,
                        VisualLayer layer = VisualLayer::Object3D);
     ~UnlitMeshComponent() override;
 
-    // Position, normal and UV vertex layout, with optional triangle indices.
+    // 位置・法線・UVの頂点レイアウトを使う。三角形のインデックスは省略できる。
     void SetVertexArray(std::shared_ptr<VertexArray> geometry);
 
-    // Actor-local positions, three per triangle. An empty or incomplete list clears the mesh.
+    // Actorのローカル座標を3頂点ずつ三角形にする。空または3の倍数以外なら描画を消す。
     void SetTriangles(std::span<const Vector3> vertices);
     void SetStyle(const Style& style) { mStyle = style; }
 
     void GatherRenderItems(RenderQueue& queue) override;
 
-    // Reuse the same draw path for several meshes owned by one visual component.
-    // The caller keeps geometry alive until the renderer has finished using it.
+    // 1つの描画Componentから複数のメッシュを登録するときに使う。
+    // 頂点配列はGPUの参照が終わるまで呼び出し側で保持する。
     static void QueueMesh(RenderQueue& queue, const VisualComponent& visual,
                           VertexArray& geometry, const Style& style, int drawOrder);
 

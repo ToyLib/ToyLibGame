@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Graphics/Effect/WireframeComponent.h"
+#include "Graphics/Mesh/WireframeComponent.h"
 
 namespace toy {
 

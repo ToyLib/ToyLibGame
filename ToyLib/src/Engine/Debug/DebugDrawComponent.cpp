@@ -140,6 +140,7 @@ void DebugDrawComponent::GatherRenderItems(RenderQueue& q)
         return;
     }
 
+    // デバッグ線はワールド座標で蓄積済みなので、単位行列を渡してそのまま描く。
     QueueLines(q, *mVertexArray, true, Matrix4::Identity, renderer->GetWireColor(), GetDrawOrder());
 }
 

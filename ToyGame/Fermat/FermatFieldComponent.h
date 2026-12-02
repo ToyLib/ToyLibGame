@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Math/FermatMath.h"
-#include "Graphics/Effect/WireframeComponent.h"
+#include "Graphics/Mesh/WireframeComponent.h"
 #include <array>
 #include <cstddef>
 #include <string_view>

@@ -1,5 +1,5 @@
-// Graphics/Effect/WireframeComponent.cpp
-#include "Graphics/Effect/WireframeComponent.h"
+// Graphics/Mesh/WireframeComponent.cpp
+#include "Graphics/Mesh/WireframeComponent.h"
 
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
@@ -40,6 +40,7 @@ WireframeComponent::WireframeComponent(Actor* owner, int drawOrder, VisualLayer 
 
 void WireframeComponent::SetLines(std::span<const Vector3> endpoints)
 {
+    // 以前の線を描いたフレームがバッファを参照している場合に備えてから差し替える。
     if (mWireGeometry)
     {
         GetOwner()->GetApp()->GetRenderer()->WaitIdle();
@@ -83,6 +84,7 @@ void WireframeComponent::QueueLines(RenderQueue& queue, VertexArray& geometry, b
     RenderItem item {};
     item.layer = GetLayer();
     item.drawOrder = drawOrder;
+    // 単色の線として、デバッグ描画と同じ描画処理や色データを使う。
     item.type = RenderItemType::Debug;
     item.dispatch = GetDispatch(item.type);
     item.geometry.ptr = &geometry;

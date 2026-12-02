@@ -1,4 +1,4 @@
-// Graphics/Effect/WireframeComponent.h
+// Graphics/Mesh/WireframeComponent.h
 #pragma once
 
 #include "Graphics/VisualComponent.h"
@@ -9,11 +9,7 @@
 
 namespace toy {
 
-//------------------------------------------------------------
-// WireframeComponent
-//   ・単色の線分と輪郭の描画
-//   ・RenderQueue 経由で GL_LINES 描画
-//------------------------------------------------------------
+// 単色の線分と閉じた輪郭を、描画バックエンド共通の RenderQueue に登録する。
 class WireframeComponent : public VisualComponent
 {
 public:
@@ -21,15 +17,11 @@ public:
                        int drawOrder,
                        VisualLayer layer = VisualLayer::Object3D);
 
-    //--------------------------------------------------------
-    // RenderQueue 用
-    //--------------------------------------------------------
     void GatherRenderItems(RenderQueue& out) override;
 
 
-    //--------------------------------------------------------
-    // 設定
-    //--------------------------------------------------------
+    // indexed が true ならインデックスを、false なら頂点を2個ずつ線分にする。
+    // 使用中のバッファを直接差し替える場合は、呼び出し側でGPUの参照完了を保証する。
     void SetVertexArray(std::shared_ptr<class VertexArray> vertex, bool indexed = false)
     {
         mWireGeometry = std::move(vertex);
@@ -39,15 +31,18 @@ public:
     // Actor のローカル座標。SetLines は頂点を2個ずつ線分として扱う。
     // 空または組を作れない頂点列を渡すと描画を消す。
     void SetLines(std::span<const Vector3> endpoints);
-    // 3頂点以上を順につなぎ、最後の頂点を先頭につなぐ。
+    // ローカル座標の頂点を順につなぎ、最後の頂点から先頭へ閉じる。3頂点未満で描画を消す。
     void SetPolygonOutline(std::span<const Vector3> vertices);
+    // 深度テストは有効のまま、深度バッファへの書き込みだけを切り替える。
     void SetDepthWrite(bool enabled) { mDepthWrite = enabled; }
 
     void SetColor(const Vector3& color) { mColor = color; }
+    // 既存呼び出しとの互換用。線の色は UnlitWire でそのまま描画する。
     void SetEnableLight(bool b) { mEnableLight = b; }
 
 protected:
     void QueueLines(RenderQueue& queue, int drawOrder) const;
+    // 渡した行列で頂点を変換する。登録した頂点配列はGPUの参照が終わるまで呼び出し側で保持する。
     void QueueLines(RenderQueue& queue, VertexArray& geometry, bool indexed,
                     const Matrix4& world, const Vector3& color, int drawOrder) const;
 
