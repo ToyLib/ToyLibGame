@@ -2,6 +2,7 @@
 #include "FermatPalette.h"
 #include "Math/LatticePoints.h"
 
+#include "Asset/Geometry/PrimitiveGeometry.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
@@ -54,29 +55,14 @@ void AddMarker(Geometry& geometry, const FermatPoint& point, float radius)
         base + 2, base + 1, base + 3, base + 1, base, base + 3});
 }
 
-std::vector<Vector3> MakeGrid()
-{
-    std::vector<Vector3> endpoints;
-    endpoints.reserve(DisplayRange * 4);
-    constexpr float floor = 0.95f;
-    constexpr float limit = static_cast<float>(DisplayRange);
-    for (std::uint64_t i = 1; i <= DisplayRange; ++i)
-    {
-        const float coordinate = static_cast<float>(i);
-        endpoints.emplace_back(1.0f, floor, coordinate);
-        endpoints.emplace_back(limit, floor, coordinate);
-        endpoints.emplace_back(coordinate, floor, 1.0f);
-        endpoints.emplace_back(coordinate, floor, limit);
-    }
-    return endpoints;
-}
-
 } // namespace
 
 FermatFieldComponent::FermatFieldComponent(toy::Actor* owner)
     : toy::WireframeComponent(owner, 100, toy::VisualLayer::Object3D)
 {
-    SetLines(MakeGrid());
+    constexpr float limit = static_cast<float>(DisplayRange);
+    SetLines(toy::geometry::MakeGridXZ(Vector2{1.0f, 1.0f}, Vector2{limit, limit},
+                                      DisplayRange - 1, DisplayRange - 1, 0.95f));
     SetColor(Vector3{0.12f, 0.17f, 0.24f});
     SetDepthWrite(false);
     mSurface = BuildSurface(mExponent, 48);

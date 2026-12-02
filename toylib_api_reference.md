@@ -22,6 +22,9 @@
 4. [Graphics](#4-graphics)
    - [MeshComponent](#meshcomponent)
    - [SkeletalMeshComponent](#skeletalmeshcomponent)
+   - [WireframeComponent](#wireframecomponent)
+   - [UnlitMeshComponent](#unlitmeshcomponent)
+   - [PrimitiveGeometry](#primitivegeometry)
    - [ParticleComponent](#particlecomponent)
 5. [Physics](#5-physics)
    - [ColliderComponent](#collidercomponent)
@@ -563,6 +566,79 @@ auto* skelMesh = CreateComponent<toy::SkeletalMeshComponent>();
 auto  mesh     = app->GetAssetManager()->GetMesh("Assets/character.glb");
 skelMesh->SetMesh(mesh);
 skelMesh->SetAnimID(0, true);   // アニメ 0 番をループ再生
+```
+
+---
+
+### WireframeComponent
+
+`#include "Graphics/Mesh/WireframeComponent.h"`
+
+Actor のローカル座標に単色の線分や閉じた輪郭を描く。作成時に描画順を指定する。描画レイヤーの既定値は `VisualLayer::Object3D`。
+
+| API | 説明 |
+|---|---|
+| `SetLines(std::span<const Vector3> endpoints)` | 頂点を先頭から2個ずつつないで線分にする。空または奇数個を渡すと表示を消す。 |
+| `SetPolygonOutline(std::span<const Vector3> vertices)` | 頂点を順につなぎ、末尾から先頭へ閉じる。3頂点未満を渡すと表示を消す。 |
+| `SetVertexArray(std::shared_ptr<VertexArray> vertex, bool indexed = false)` | 既存の頂点配列を使う。 `indexed = true` でインデックスを2個ずつ線分にする。 |
+| `SetColor(const Vector3& color)` | 線のRGB色を指定する。既定値は白。 |
+| `SetDepthWrite(bool enabled)` | 深度バッファへの書き込みを切り替える。既定値は `true`。 `false` でも深度テストで手前の物体に遮蔽される。 |
+
+使用中の頂点配列を `SetVertexArray()` で直接交換するときは、呼び出し側でGPUの参照完了を保証する。
+
+---
+
+### UnlitMeshComponent
+
+`#include "Graphics/Mesh/UnlitMeshComponent.h"`
+
+Actor のローカル座標に、照明計算を省いた三角形メッシュを描く。描画順の既定値は `100`、描画レイヤーの既定値は `VisualLayer::Object3D`。テクスチャを省くと、白テクスチャに指定色を掛けて描く。
+
+| API | 説明 |
+|---|---|
+| `SetTriangles(std::span<const Vector3> vertices)` | 頂点の並びを3個ずつ三角形にする。空または3の倍数以外の頂点列を渡すと表示を消す。 |
+| `SetVertexArray(std::shared_ptr<VertexArray> geometry)` | 位置・法線・UVを持つ頂点配列を使う。三角形のインデックスは省略できる。 |
+| `SetStyle(const Style& style)` | `color`（白）、`opacity`（1）、`depthWrite`（有効）、`cullBackFaces`（無効）、`useFog`（無効）を設定する。括弧内は既定値。 |
+
+`opacity` は描画時に0〜1に収められ、`VisualComponent` のアルファ倍率が掛かる。半透明の図形で深度テストによる遮蔽を保ちつつ、後から描く図形への深度書き込みの影響を避けたい場合は `depthWrite = false` にする。
+
+---
+
+### PrimitiveGeometry
+
+`#include "Asset/Geometry/PrimitiveGeometry.h"`
+
+`toy::geometry` の図形生成関数。Actor のローカル座標で頂点列を返す。生成条件を満たさない場合は空の頂点列を返す。
+
+| API | 生成する図形と使い方 |
+|---|---|
+| `DiskGeometry MakeDisk(float radius, unsigned segments)` | 原点を中心とするXZ平面の円盤。半径は有限の正数、分割数は3以上。 `outline` は閉じる前の外周を `SetPolygonOutline()` へ、`triangles` は表が +Y 向きの塗り面を `SetTriangles()` へ渡す。 |
+| `std::vector<Vector3> MakeGridXZ(const Vector2& min, const Vector2& max, unsigned xDivisions, unsigned zDivisions, float y = 0.0f)` | XZ平面の格子線。 `min`、`max` の各成分は X/Z 座標で、各軸で `min < max` とする。座標と `y` は有限値、分割数は区画数で1以上。端の線を含む頂点列を `SetLines()` へ渡す。 |
+| `TetrahedronGeometry MakeTetrahedron(float radius)` | 原点を中心とする正四面体。半径は中心から各頂点までの距離で、有限の正数。 `lines` は6辺を `SetLines()` へ、`triangles` は表が外向きの4面を `SetTriangles()` へ渡す。 |
+
+**使用例**
+
+同じActorに円盤の塗り面と外周を追加する。面の後に線を描き、重なった位置でも外周が見えるように面の深度書き込みを切る。
+
+```cpp
+#include "Asset/Geometry/PrimitiveGeometry.h"
+#include "Engine/Core/Actor.h"
+#include "Graphics/Mesh/UnlitMeshComponent.h"
+#include "Graphics/Mesh/WireframeComponent.h"
+
+void AddDisk(toy::Actor& actor)
+{
+    const auto disk = toy::geometry::MakeDisk(2.0f, 32);
+
+    auto* fill = actor.CreateComponent<toy::UnlitMeshComponent>(100);
+    fill->SetTriangles(disk.triangles);
+    fill->SetStyle({.color = Vector3{0.2f, 0.5f, 0.9f}, .opacity = 0.4f, .depthWrite = false});
+
+    auto* outline = actor.CreateComponent<toy::WireframeComponent>(101);
+    outline->SetPolygonOutline(disk.outline);
+    outline->SetColor(Vector3{0.5f, 0.8f, 1.0f});
+    outline->SetDepthWrite(false);
+}
 ```
 
 ---

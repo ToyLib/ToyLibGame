@@ -52,6 +52,7 @@
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Asset/Geometry/Polygon.h"
+#include "Asset/Geometry/PrimitiveGeometry.h"
 
 // --- Material Assets ---
 #include "Asset/Material/Material.h"
