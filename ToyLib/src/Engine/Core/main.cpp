@@ -37,7 +37,7 @@ int main(int argc, char** argv)
     }
     //---------------------------------------------------------
     // ユーザーアプリ（Application 派生）を生成
-    // ・CreateUserApplication() は TOYLIB_REGISTER_APP で実装される
+    // ・ゲーム側が CreateUserApplication() を定義する（登録マクロでも定義可能）
     // ・ToyLib のメイン関数からゲーム実装を差し替える仕組み
     //---------------------------------------------------------
     std::unique_ptr<toy::Application> app = CreateUserApplication();
@@ -45,7 +45,7 @@ int main(int argc, char** argv)
     //---------------------------------------------------------
     // 初期化 → メインループ → 終了処理
     //---------------------------------------------------------
-    if (app->Initialize())
+    if (app && app->Initialize())
     {
         app->RunLoop();
         app->Shutdown();

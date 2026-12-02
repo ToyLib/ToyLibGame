@@ -226,6 +226,20 @@ macOS / Linux では実行ファイルは `build/GameApp` に出力されます�
 | `ToyGame/Settings/System/*.json` | 環境ごとの上書き設定（git 管理外。[`tools/settings_editor.py`](./tools/settings_editor.py) で生成・編集） |
 | `ToyGame/Settings/*.json` | ゲーム固有の設定（パーティクル、キャラクターなど） |
 
+## 起動するゲーム
+
+`ToyGame/Settings/System/Launch_Settings.json` に起動するゲームを書きます。このファイルは Git の管理対象外です。
+
+```json
+{
+  "game": "OniTaiji"
+}
+```
+
+指定できる名前は `Fermat`、`OniTaiji`、`RPG` です。ファイルがなければ `Fermat` が起動します。JSON の形式やゲーム名が不正な場合は、標準エラーに理由を表示して終了します。
+
+CMake の実行ディレクトリから起動する場合は、設定の変更後に `cmake --build build --target CopyRuntimeResources` を実行すると、C++ の再コンパイルなしで次回起動に反映できます。
+
 ---
 
 # ドキュメント
