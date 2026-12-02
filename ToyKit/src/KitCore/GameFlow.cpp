@@ -39,32 +39,48 @@ void GameFlow::Init()
 
 }
 
-void GameFlow::SetInitialScene(std::unique_ptr<IScene> scene)
+void GameFlow::Shutdown()
 {
-    if (!scene)
+    if (mState == FlowState::Stopped)
     {
         return;
     }
-    // 念のため既存シーンを破棄（基本は無い想定）
-    if (mCurrentScene)
+
+    // 終了フックが呼ばれる前に状態を確定し、新しい遷移要求を止める。
+    mState = FlowState::Stopped;
+    mPendingScene.reset();
+    ClosePauseMenu();
+    if (mPauseMenu)
     {
-        WaitRendererIdleSafe(mApp);
-        mCurrentScene->Unload();
+        // Application が所有するため、ここでは入力を外して破棄を予約する。
+        mPauseMenu->DestroyActor();
+        mPauseMenu = nullptr;
+    }
+
+    UnloadCurrentScene();
+
+    mFadeAlpha = 0.0f;
+    if (auto* renderer = mApp->GetRenderer())
+    {
+        renderer->SetFade(mFadeAlpha);
+    }
+}
+
+void GameFlow::SetInitialScene(std::unique_ptr<IScene> scene)
+{
+    if (!scene || mCurrentScene || mState != FlowState::Running)
+    {
+        return;
     }
 
     mCurrentScene = std::move(scene);
-
-    // フック仕込み
     AttachSceneHooks(mCurrentScene.get());
 
-    // 初期化
-    mCurrentScene->Init(mCtx);
-
-    // 初回はフェードインだけやりたい場合
+    // 構築フック内から遷移を要求しても、最初のフェードインが終わるまで予約を保持する。
     mFadeAlpha = 1.0f;
-    mApp->GetRenderer()->SetFade(mFadeAlpha);
-
     mState = FlowState::FadeIn;
+    mApp->GetRenderer()->SetFade(mFadeAlpha);
+    mCurrentScene->Init(mCtx);
 }
 
 void GameFlow::AttachSceneHooks(IScene* scene)
@@ -84,60 +100,35 @@ void GameFlow::AttachSceneHooks(IScene* scene)
 
 void GameFlow::RequestChange(std::unique_ptr<IScene> next)
 {
-    if (!next)
+    if (!next || mState == FlowState::Stopped ||
+        (!mCurrentScene && mState != FlowState::LoadScene))
     {
         return;
     }
-    // ポーズメニューから遷移した場合など、開いたままにしない
-    ClosePauseMenu();
 
-    // 連打時の方針：上書き（今はこれでOK）
+    // UI の選択コールバックやシーン構築中からも呼ばれる。
+    // ここでは予約に徹し、フェードとシーンの差し替えは Update() で進める。
     mPendingScene = std::move(next);
-
-    // FadeOut 開始
-    mFadeAlpha = 0.0f;
-    mState = FlowState::FadeOut;
-
-    // 念のため即反映
-    mApp->GetRenderer()->SetFade(mFadeAlpha);
 }
-/*
-void GameFlow::ChangeScene(std::unique_ptr<IScene> next)
-{
-    // 「即時切替」用途なら名前を ChangeSceneImmediate にしたい
-    mPendingScene = std::move(next);
-    ApplyPendingScene();
 
-    // 即時切替後はフェード無しでRunningに戻す
-    mFadeAlpha = 0.0f;
-    mApp->GetRenderer()->SetFade(0.0f);
-    mState = FlowState::Running;
-}
-*/
-void GameFlow::ApplyPendingScene()
+void GameFlow::UnloadCurrentScene()
 {
-    if (!mPendingScene)
+    if (!mCurrentScene)
     {
         return;
     }
-    if (mCurrentScene)
-    {
-        WaitRendererIdleSafe(mApp);
-        mCurrentScene->Unload();
-    }
 
-    mCurrentScene = std::move(mPendingScene);
-
-    if (mCurrentScene)
-    {
-        AttachSceneHooks(mCurrentScene.get());  // ★忘れずに
-        mCurrentScene->Init(mCtx);                    // ctxはメンバを使う
-    }
+    // 終了するシーンから次の遷移を要求できないよう、先にフックを外す。
+    // 描画が旧シーンのリソースを使用し終えてから、Actor の破棄を予約する。
+    mCurrentScene->SetRequestChange({});
+    WaitRendererIdleSafe(mApp);
+    mCurrentScene->Unload();
+    mCurrentScene.reset();
 }
 
 void GameFlow::ProcessInput(const InputState& input)
 {
-    if (mState != FlowState::Running)
+    if (mState != FlowState::Running || mPendingScene)
     {
         return;
     }
@@ -162,6 +153,13 @@ void GameFlow::Update(float deltaTime)
     switch (mState)
     {
         case FlowState::Running:
+            if (mPendingScene)
+            {
+                ClosePauseMenu();
+                mState = FlowState::FadeOut;
+                break;
+            }
+
             // PausesGame な UI（確認ダイアログ等）が開いている間はシーンを止める
             if (auto* ui = mApp->GetUIStack(); ui && ui->IsGamePaused())
             {
@@ -184,8 +182,21 @@ void GameFlow::Update(float deltaTime)
             break;
 
         case FlowState::SwitchScene:
-            ApplyPendingScene();
+            // このフレームは旧シーンの終了だけを行う。UpdateGame() の後に
+            // Application が Dead Actor を破棄し、旧コライダーも登録解除される。
+            // 次のフレームまで暗転を維持し、新旧コライダーの混在を防ぐ。
+            UnloadCurrentScene();
+            mState = FlowState::LoadScene;
+            break;
+
+        case FlowState::LoadScene:
+            mCurrentScene = std::move(mPendingScene);
+            AttachSceneHooks(mCurrentScene.get());
+
+            // フェードインに入ってから構築する。構築中の RequestChange() は
+            // 新しい予約として残り、通常状態に戻った後で処理される。
             mState = FlowState::FadeIn;
+            mCurrentScene->Init(mCtx);
             break;
 
         case FlowState::FadeIn:
@@ -197,6 +208,9 @@ void GameFlow::Update(float deltaTime)
             }
             mApp->GetRenderer()->SetFade(mFadeAlpha);
             break;
+
+        case FlowState::Stopped:
+            break;
     }
 }
 
@@ -205,6 +219,11 @@ void GameFlow::Update(float deltaTime)
 //============================================================
 void GameFlow::EnablePauseMenu(const PauseMenuDesc& desc)
 {
+    if (mState == FlowState::Stopped)
+    {
+        return;
+    }
+
     mPauseDesc    = desc;
     mPauseEnabled = true;
 

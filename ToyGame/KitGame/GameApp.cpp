@@ -17,7 +17,6 @@ GameApp::GameApp()
 void GameApp::InitGame()
 {
     mGameFlow = std::make_unique<toy::kit::GameFlow>(this);
-    mGameFlow->Init();
 
     // ポーズメニュー（Start で開閉。Scene ごとの項目は IScene::GetPauseMenuItems）
     toy::kit::PauseMenuDesc pause;
@@ -59,7 +58,7 @@ void GameApp::ShutdownGame()
 {
     if (mGameFlow)
     {
-        mGameFlow->RequestChange(nullptr);
+        mGameFlow->Shutdown();
         mGameFlow.reset();
     }
     GetSoundMixer()->StopBGM();   

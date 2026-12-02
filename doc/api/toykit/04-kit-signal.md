@@ -1,0 +1,34 @@
+# 第4章 KitSignal
+
+[ToyKit API リファレンス目次](README.md)
+
+Signal は Prefab などで起きた変化を通知します。コールバック側で音の再生、カメラの切り替えなど、ゲーム固有の処理を決めます。
+
+| API | 挙動 |
+|---|---|
+| `Signal<TEvent>::Connect(handler)` | `const TEvent&` を受け取るハンドラーを登録します。 |
+| `Emit(event)` | 登録順にハンドラーを同期呼び出しします。 |
+| `Prefab::OnCollision()` / `CollisionEvent::other` | 追跡しているコライダーの接触相手を通知します。接触開始・終了を区別するイベントではないため、当たり続ける場合も考慮します。 |
+| `Prefab::OnGrounded()` / `GroundedEvent::grounded` | 接地・離地で状態が変わったときに、新しい状態を通知します。 |
+| `Humanoid::OnPlayModeChanged()` / `PlayModeEvent::locked` | 自由操作とロックオンのモード切り替えを通知します。 |
+
+現行の `Connect()` は購読の解除手段を返しません。コールバックにオブジェクトを参照で捕捉する場合は、発行元と参照先の寿命を揃えます。`Emit()` 中はハンドラー一覧を走査するため、その途中で同じ Signal にハンドラーを追加しないようにします。
+
+[Signal.h](../../../ToyKit/include/KitSignal/Signal.h) · [Events.h](../../../ToyKit/include/KitSignal/Events.h) · [Prefab.h](../../../ToyKit/include/KitPrefab/Prefab.h) · [Humanoid.h](../../../ToyKit/include/KitPrefab/Humanoid.h)
+
+## 使用例
+
+接地状態が変わったときの通知を登録します。
+
+```cpp
+#include "ToyKit.h"
+#include <cstdio>
+
+void LogGrounding(toy::kit::Prefab& body)
+{
+    body.OnGrounded().Connect([](const toy::kit::GroundedEvent& event)
+    {
+        std::puts(event.grounded ? "Landed" : "Left ground");
+    });
+}
+```

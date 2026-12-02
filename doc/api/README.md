@@ -25,3 +25,4 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 ## 関連資料
 
 - [既存の API リファレンス](../../toylib_api_reference.md)には主要クラスの解説と ToyKit のシーン管理を掲載しています。
+- [ToyKit API リファレンス](toykit/README.md)では、シーン、Prefab、Behavior、Signal を扱います。

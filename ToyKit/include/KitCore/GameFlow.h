@@ -11,7 +11,9 @@ enum class FlowState
     Running,
     FadeOut,
     SwitchScene,
-    FadeIn
+    FadeIn,
+    LoadScene,
+    Stopped
 };
 
 
@@ -20,12 +22,16 @@ class GameFlow
 public:
     explicit GameFlow(class toy::Application* app);
 
-    void Init(); // ← 今は空でOK
+    void Init(); // 既存の呼び出しとの互換性のために残す。
 
+    // Application::ShutdownGame() から呼ぶ。終了したフローは再利用しない。
+    void Shutdown();
+
+    // 起動時に最初のシーンを設定する。以降の変更は RequestChange() を使う。
     void SetInitialScene(std::unique_ptr<class IScene> scene);
 
+    // 行き先だけを予約する。複数の要求があれば最後の行き先を使う。
     void RequestChange(std::unique_ptr<class IScene> next);
-    //void ChangeScene(std::unique_ptr<class IScene> next);
 
     void ProcessInput(const struct InputState& input);
     void Update(float deltaTime);
@@ -41,7 +47,7 @@ public:
     void ClosePauseMenu();
 
 private:
-    void ApplyPendingScene();
+    void UnloadCurrentScene();
     void AttachSceneHooks(class IScene* scene);
 
     void OpenPauseMenu(int initialIndex = 0);

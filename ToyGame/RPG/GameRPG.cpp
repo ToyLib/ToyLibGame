@@ -13,7 +13,6 @@ GameRPG::GameRPG()
 void GameRPG::InitGame()
 {
     mGameFlow = std::make_unique<toy::kit::GameFlow>(this);
-    mGameFlow->Init();
     mGameFlow->SetInitialScene(std::make_unique<OutdoorScene>());
 }
 
@@ -37,7 +36,7 @@ void GameRPG::ShutdownGame()
 {
     if (mGameFlow)
     {
-        mGameFlow->RequestChange(nullptr);
+        mGameFlow->Shutdown();
         mGameFlow.reset();
     }
 }

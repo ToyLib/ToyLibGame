@@ -1,0 +1,14 @@
+# ToyKit API リファレンス
+
+[ToyLib API リファレンス](../README.md)
+
+ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーンとゲーム内のオブジェクトを組み立てるための C++ ツールキットです。通常は [`ToyKit.h`](../../../ToyKit/include/ToyKit.h) をインクルードします。名前空間は `toy::kit` です。
+
+| 章 | 内容 |
+|---|---|
+| [1. KitCore](01-kit-core.md) | シーンの構築と遷移、ポーズメニュー、ステートマシン |
+| [2. KitPrefab](02-kit-prefab.md) | キャラクター、飛翔物、静的オブジェクトの構成・操作・配置 |
+| [3. KitBehavior](03-kit-behavior.md) | Prefab と振る舞いの組み合わせ、追跡・逃走 |
+| [4. KitSignal](04-kit-signal.md) | 衝突、接地、ロックオン状態の通知 |
+
+現行APIを使う上での課題と追加機能の優先順位は [機能候補](feature-candidates.md) にまとめています。設計方針や Actor の寿命管理については、[ToyKit 設計方針](../../Rules/ToyKit_Design_Guidelines_Revise.md) と [Actor ライフサイクルのルール](../../Rules/ToyKit_Actor_Lifecycle_Rules.md) を参照してください。
