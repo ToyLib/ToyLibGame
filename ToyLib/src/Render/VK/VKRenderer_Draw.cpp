@@ -466,7 +466,7 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
                 pipelineName = "RenderSurface";
                 break;
             case RenderItemType::Debug:
-                pipelineName = "UnlitWire";
+                pipelineName = it.depthWrite ? "UnlitWire" : "UnlitWire_NoDepthWrite";
                 break;
             case RenderItemType::Particle:
                 pipelineName = (it.blend == BlendMode::Additive) ? "Particle" : "Particle_Alpha";

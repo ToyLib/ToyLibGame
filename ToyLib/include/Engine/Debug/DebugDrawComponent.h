@@ -1,12 +1,12 @@
 #pragma once
 
-#include "Graphics/VisualComponent.h"
+#include "Graphics/Effect/WireframeComponent.h"
 #include <memory>
 
 namespace toy
 {
 
-class DebugDrawComponent : public VisualComponent
+class DebugDrawComponent : public WireframeComponent
 {
 public:
     DebugDrawComponent(Actor* owner,

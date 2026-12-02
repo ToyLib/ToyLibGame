@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Math/FermatMath.h"
-#include "Graphics/VisualComponent.h"
+#include "Graphics/Effect/WireframeComponent.h"
 #include <array>
 #include <cstddef>
 #include <string_view>
@@ -9,7 +9,7 @@
 
 namespace fermat {
 
-class FermatFieldComponent final : public toy::VisualComponent
+class FermatFieldComponent final : public toy::WireframeComponent
 {
 public:
     enum class LatticeMode { NearSurface, Exact, All };
@@ -59,7 +59,6 @@ private:
     unsigned mMorphStep = 0;
     float mLatticeOpacity = 1.0f;
     float mExactOpacity = 1.0f;
-    std::shared_ptr<toy::VertexArray> mGrid;
 };
 
 } // namespace fermat

@@ -76,6 +76,11 @@ bool VKRenderer::BuildDefaultPipelines()
         {
             return false;
         }
+        wire.depthWrite = false;
+        if (!mPipelines.CreatePipeline("UnlitWire_NoDepthWrite", mDevice, mRenderPass, mSwapchainExtent, wire))
+        {
+            return false;
+        }
     }
 
     // Mesh + Mesh_CW
@@ -324,6 +329,11 @@ bool VKRenderer::BuildDefaultPipelines()
         if (!mPipelines.CreatePipeline("UnlitWire", mDevice, mRenderPass, mSwapchainExtent, wire))
         {
             std::cerr << "[VKRenderer] Failed pipeline: UnlitWire\n";
+            return false;
+        }
+        wire.depthWrite = false;
+        if (!mPipelines.CreatePipeline("UnlitWire_NoDepthWrite", mDevice, mRenderPass, mSwapchainExtent, wire))
+        {
             return false;
         }
     }

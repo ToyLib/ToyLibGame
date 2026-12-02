@@ -8,93 +8,95 @@
 
 namespace toy {
 
-//------------------------------------------------------------
-// ctor
-//------------------------------------------------------------
-WireframeComponent::WireframeComponent(Actor* owner,
-                                       int drawOrder,
-                                       VisualLayer layer)
+namespace {
+
+std::shared_ptr<VertexArray> UploadLines(std::span<const Vector3> endpoints)
+{
+    if (endpoints.empty() || endpoints.size() % 2 != 0)
+    {
+        return {};
+    }
+
+    std::vector<float> vertices;
+    std::vector<unsigned int> indices;
+    vertices.reserve(endpoints.size() * 8);
+    indices.reserve(endpoints.size());
+    for (const auto& point : endpoints)
+    {
+        vertices.insert(vertices.end(), {point.x, point.y, point.z, 0, 1, 0, 0, 0});
+        indices.push_back(static_cast<unsigned int>(indices.size()));
+    }
+    return std::make_shared<VertexArray>(vertices.data(), static_cast<unsigned int>(endpoints.size()),
+                                         indices.data(), static_cast<unsigned int>(indices.size()));
+}
+
+} // namespace
+
+WireframeComponent::WireframeComponent(Actor* owner, int drawOrder, VisualLayer layer)
     : VisualComponent(owner, drawOrder, layer)
 {
-    // 単色描画（デバッグ用）
     mPipelineName = "UnlitWire";
 }
 
-//------------------------------------------------------------
-// RenderQueue 変換
-//------------------------------------------------------------
-void WireframeComponent::GatherRenderItems(RenderQueue& q)
+void WireframeComponent::SetLines(std::span<const Vector3> endpoints)
 {
-    if (!mIsVisible)
+    if (mWireGeometry)
     {
-        return;
+        GetOwner()->GetApp()->GetRenderer()->WaitIdle();
     }
-    if (!mVertexArray)
-    {
-        return;
-    }
-
-    auto* owner = GetOwner();
-    if (!owner)
-    {
-        return;
-    }
-
-    auto* app = owner->GetApp();
-    if (!app)
-    {
-        return;
-    }
-
-    auto* renderer = app->GetRenderer();
-    if (!renderer)
-    {
-        return;
-    }
-
-    // ----------------------------------------------------------
-    // Debug payload（線の色/α）
-    // ----------------------------------------------------------
-    DebugPayload dp {};
-    dp.color = mColor;
-    dp.alpha = 1.0f;
-
-    const uint32_t payloadIndex = q.PushDebugPayload(dp);
-
-    // ----------------------------------------------------------
-    // RenderItem
-    // ----------------------------------------------------------
-    RenderItem it {};
-    it.pass      = RenderPass::World;
-    it.layer     = GetLayer();
-    it.drawOrder = GetDrawOrder();
-
-    it.type     = RenderItemType::Debug;
-    it.dispatch = GetDispatch(it.type);
-
-    // geometry（lines + DrawArrays）
-    it.geometry.ptr = mVertexArray.get();
-    it.topology     = PrimitiveTopology::Lines;
-    it.vertexCount  = static_cast<int>(mVertexArray->GetNumVerts());
-    it.indexCount   = 0;
-
-    // shader（ハンドルで統一）
-    it.pipeline = renderer->GetPipelineHandle(mPipelineName);
-
-    // transforms
-    it.world    = owner->GetWorldTransform();
-    it.viewProj = renderer->GetViewMatrix() * renderer->GetProjectionMatrix();
-
-    // state（旧 Draw 寄せ）
-    it.blend      = BlendMode::Alpha;   // 不要なら Opaque にしてOK
-    it.depthTest  = true;
-    it.depthWrite = true;
-    it.cull       = CullMode::None;
-    it.frontFace  = FrontFace::CCW;
-
-    // payload
-    it.payloadIndex = payloadIndex;
-
-    q.Push(it);
+    SetVertexArray(UploadLines(endpoints), true);
 }
+
+void WireframeComponent::SetPolygonOutline(std::span<const Vector3> vertices)
+{
+    std::vector<Vector3> endpoints;
+    if (vertices.size() >= 3)
+    {
+        endpoints.reserve(vertices.size() * 2);
+        for (std::size_t i = 0; i < vertices.size(); ++i)
+        {
+            endpoints.push_back(vertices[i]);
+            endpoints.push_back(vertices[(i + 1) % vertices.size()]);
+        }
+    }
+    SetLines(endpoints);
+}
+
+void WireframeComponent::GatherRenderItems(RenderQueue& queue)
+{
+    QueueLines(queue, GetDrawOrder());
+}
+
+void WireframeComponent::QueueLines(RenderQueue& queue, int drawOrder) const
+{
+    if (IsVisible() && mWireGeometry)
+    {
+        QueueLines(queue, *mWireGeometry, mIndexed, GetOwner()->GetWorldTransform(),
+                   mColor, drawOrder);
+    }
+}
+
+void WireframeComponent::QueueLines(RenderQueue& queue, VertexArray& geometry, bool indexed,
+                                    const Matrix4& world, const Vector3& color, int drawOrder) const
+{
+    auto* renderer = GetOwner()->GetApp()->GetRenderer();
+    RenderItem item {};
+    item.layer = GetLayer();
+    item.drawOrder = drawOrder;
+    item.type = RenderItemType::Debug;
+    item.dispatch = GetDispatch(item.type);
+    item.geometry.ptr = &geometry;
+    item.topology = PrimitiveTopology::Lines;
+    item.vertexCount = indexed ? 0 : static_cast<int>(geometry.GetNumVerts());
+    item.indexCount = indexed ? static_cast<int>(geometry.GetNumIndices()) : 0;
+    item.pipeline = renderer->GetPipelineHandle(mPipelineName);
+    item.world = world;
+    item.viewProj = renderer->GetViewMatrix() * renderer->GetProjectionMatrix();
+    item.blend = BlendMode::Alpha;
+    item.depthWrite = mDepthWrite;
+    item.cull = CullMode::None;
+    item.payloadIndex = queue.PushDebugPayload({color, 1.0f});
+    queue.Push(item);
+}
+
 } // namespace toy

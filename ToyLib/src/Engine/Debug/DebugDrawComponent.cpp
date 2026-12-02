@@ -8,8 +8,6 @@
 #include "Engine/Core/Application.h"
 
 #include "Render/IRenderer.h"
-#include "Render/RenderQueue.h"
-#include "Render/RenderItem.h"
 
 #include "Asset/Geometry/VertexArray.h"
 
@@ -21,9 +19,8 @@ namespace toy
 DebugDrawComponent::DebugDrawComponent(Actor* owner,
                                        int drawOrder,
                                        VisualLayer layer)
-    : VisualComponent(owner, drawOrder, layer)
+    : WireframeComponent(owner, drawOrder, layer)
 {
-    mPipelineName = "UnlitWire";
     mIsVisible = false;
 }
 
@@ -143,51 +140,7 @@ void DebugDrawComponent::GatherRenderItems(RenderQueue& q)
         return;
     }
 
-    // ----------------------------------------------------------
-    // 今は 1 draw / 1 color ではなく、shader 側で固定色を使う想定だと
-    // 色ごとの分離が必要になる。
-    //
-    // まずは最低限、白固定で通すか、
-    // DebugPayload 1個を代表色として使う。
-    //
-    // ここでは白固定で最小実装にする。
-    // ----------------------------------------------------------
-    DebugPayload dp {};
-    dp.color = Vector3(1.0f, 1.0f, 1.0f);
-    dp.color = GetOwner()->GetApp()->GetRenderer()->GetWireColor();
-    dp.alpha = 1.0f;
-
-    const uint32_t payloadIndex = q.PushDebugPayload(dp);
-
-    RenderItem it {};
-    it.pass      = RenderPass::World;
-    it.layer     = GetLayer();
-    it.drawOrder = GetDrawOrder();
-
-    it.type     = RenderItemType::Debug;
-    it.dispatch = GetDispatch(it.type);
-
-    it.geometry.ptr = mVertexArray.get();
-    it.topology     = PrimitiveTopology::Lines;
-    it.vertexCount  = static_cast<int>(mVertexArray->GetNumVerts());
-    it.indexCount   = static_cast<int>(mVertexArray->GetNumIndices());
-
-    it.pipeline = renderer->GetPipelineHandle(mPipelineName);
-
-    // DebugDraw はすでにワールド座標で積んでいるので Identity
-    it.world    = Matrix4::Identity;
-    it.viewProj = renderer->GetViewMatrix() * renderer->GetProjectionMatrix();
-
-    it.blend      = toy::BlendMode::Alpha;
-    it.depthTest  = true;
-    it.depthWrite = true;
-    it.cull       = CullMode::None;
-    it.frontFace  = FrontFace::CCW;
-
-    it.payloadIndex = payloadIndex;
-
-    q.Push(it);
+    QueueLines(q, *mVertexArray, true, Matrix4::Identity, renderer->GetWireColor(), GetDrawOrder());
 }
 
-
-} // namespace toy::kit
+} // namespace toy

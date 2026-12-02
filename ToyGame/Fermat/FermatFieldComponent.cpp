@@ -52,30 +52,31 @@ void AddMarker(Geometry& geometry, const FermatPoint& point, float radius)
         base + 2, base + 1, base + 3, base + 1, base, base + 3});
 }
 
-std::shared_ptr<toy::VertexArray> MakeGrid()
+std::vector<Vector3> MakeGrid()
 {
-    Geometry geometry;
+    std::vector<Vector3> endpoints;
+    endpoints.reserve(DisplayRange * 4);
     constexpr float floor = 0.95f;
     constexpr float limit = static_cast<float>(DisplayRange);
     for (std::uint64_t i = 1; i <= DisplayRange; ++i)
     {
         const float coordinate = static_cast<float>(i);
-        const auto vertex = geometry.vertexCount;
-        geometry.AddVertex(1.0f, floor, coordinate);
-        geometry.AddVertex(limit, floor, coordinate);
-        geometry.AddVertex(coordinate, floor, 1.0f);
-        geometry.AddVertex(coordinate, floor, limit);
-        geometry.indices.insert(geometry.indices.end(), {vertex, vertex + 1, vertex + 2, vertex + 3});
+        endpoints.emplace_back(1.0f, floor, coordinate);
+        endpoints.emplace_back(limit, floor, coordinate);
+        endpoints.emplace_back(coordinate, floor, 1.0f);
+        endpoints.emplace_back(coordinate, floor, limit);
     }
-    return geometry.Upload();
+    return endpoints;
 }
 
 } // namespace
 
 FermatFieldComponent::FermatFieldComponent(toy::Actor* owner)
-    : toy::VisualComponent(owner, 100, toy::VisualLayer::Object3D)
-    , mGrid(MakeGrid())
+    : toy::WireframeComponent(owner, 100, toy::VisualLayer::Object3D)
 {
+    SetLines(MakeGrid());
+    SetColor(Vector3{0.12f, 0.17f, 0.24f});
+    SetDepthWrite(false);
     SetTexture(owner->GetApp()->GetAssetManager()->GetWhite1x1Texture());
     mSurface = BuildSurface(mExponent, 48);
     BuildLattice(false);
@@ -266,25 +267,9 @@ void FermatFieldComponent::GatherRenderItems(toy::RenderQueue& queue)
         queue.Push(draw);
     };
 
-    const auto submitWire = [&](toy::VertexArray& geometry, const Vector3& color, int drawOrder)
-    {
-        auto wire = draw;
-        wire.drawOrder = drawOrder;
-        wire.type = toy::RenderItemType::Debug;
-        wire.dispatch = toy::GetDispatch(wire.type);
-        wire.pipeline = renderer->GetPipelineHandle("UnlitWire");
-        wire.texture = {};
-        wire.topology = toy::PrimitiveTopology::Lines;
-        wire.geometry.ptr = &geometry;
-        wire.indexCount = static_cast<int>(geometry.GetNumIndices());
-        wire.depthWrite = false;
-        wire.payloadIndex = queue.PushDebugPayload({color, 1.0f});
-        queue.Push(wire);
-    };
-
     if (mShowGrid)
     {
-        submitWire(*mGrid, Vector3{0.12f, 0.17f, 0.24f}, GetDrawOrder() - 1);
+        QueueLines(queue, GetDrawOrder() - 1);
     }
 
     if (mMode != LatticeMode::Exact && mLatticeOpacity > 0.0f)
@@ -303,7 +288,7 @@ void FermatFieldComponent::GatherRenderItems(toy::RenderQueue& queue)
         draw.drawOrder = GetDrawOrder() + 1;
         draw.depthWrite = false;
         submit(*surface.fill, Vector3{0.62f, 0.73f, 0.87f}, 0.20f);
-        submitWire(*surface.wire, Vector3{0.27f, 0.36f, 0.48f}, GetDrawOrder() + 2);
+        QueueLines(queue, *surface.wire, true, draw.world, Vector3{0.27f, 0.36f, 0.48f}, GetDrawOrder() + 2);
     }
 
     if (mExact && mExactOpacity > 0.0f)
