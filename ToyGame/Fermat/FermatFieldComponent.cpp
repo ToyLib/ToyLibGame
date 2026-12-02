@@ -2,10 +2,10 @@
 #include "FermatPalette.h"
 #include "Math/LatticePoints.h"
 
-#include "Asset/AssetManager.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
+#include "Graphics/Mesh/UnlitMeshComponent.h"
 #include "Render/IRenderer.h"
 
 #include <algorithm>
@@ -77,7 +77,6 @@ FermatFieldComponent::FermatFieldComponent(toy::Actor* owner)
     SetLines(MakeGrid());
     SetColor(Vector3{0.12f, 0.17f, 0.24f});
     SetDepthWrite(false);
-    SetTexture(owner->GetApp()->GetAssetManager()->GetWhite1x1Texture());
     mSurface = BuildSurface(mExponent, 48);
     BuildLattice(false);
 }
@@ -246,27 +245,6 @@ void FermatFieldComponent::GatherRenderItems(toy::RenderQueue& queue)
         return;
     }
 
-    auto* renderer = GetOwner()->GetApp()->GetRenderer();
-    toy::RenderItem draw{};
-    draw.type = toy::RenderItemType::UnlitQuad;
-    draw.dispatch = toy::GetDispatch(draw.type);
-    draw.pipeline = renderer->GetPipelineHandle("UnlitQuad");
-    draw.texture = renderer->ToHandle(GetTexture());
-    draw.layer = GetLayer();
-    draw.drawOrder = GetDrawOrder();
-    draw.world = GetOwner()->GetWorldTransform();
-    draw.viewProj = renderer->GetViewProjMatrix();
-    draw.cull = toy::CullMode::None;
-    draw.blend = toy::BlendMode::Alpha;
-
-    const auto submit = [&](toy::VertexArray& geometry, const Vector3& color, float opacity)
-    {
-        draw.geometry.ptr = &geometry;
-        draw.indexCount = static_cast<int>(geometry.GetNumIndices());
-        draw.payloadIndex = queue.PushUnlitQuad({true, color, opacity, true});
-        queue.Push(draw);
-    };
-
     if (mShowGrid)
     {
         QueueLines(queue, GetDrawOrder() - 1);
@@ -277,7 +255,9 @@ void FermatFieldComponent::GatherRenderItems(toy::RenderQueue& queue)
         const auto& batches = mMode == LatticeMode::All ? mAllBatches : mNearBatches;
         for (const auto& batch : batches)
         {
-            submit(*batch.geometry, batch.color, batch.opacity * mLatticeOpacity);
+            toy::UnlitMeshComponent::QueueMesh(queue, *this, *batch.geometry,
+                {.color = batch.color, .opacity = batch.opacity * mLatticeOpacity, .useFog = true},
+                GetDrawOrder());
         }
     }
 
@@ -285,17 +265,18 @@ void FermatFieldComponent::GatherRenderItems(toy::RenderQueue& queue)
     {
         const auto& surface = mMorphStep != 0 && mMorphSurfaces[mMorphStep].fill
             ? mMorphSurfaces[mMorphStep] : mSurface;
-        draw.drawOrder = GetDrawOrder() + 1;
-        draw.depthWrite = false;
-        submit(*surface.fill, Vector3{0.62f, 0.73f, 0.87f}, 0.20f);
-        QueueLines(queue, *surface.wire, true, draw.world, Vector3{0.27f, 0.36f, 0.48f}, GetDrawOrder() + 2);
+        toy::UnlitMeshComponent::QueueMesh(queue, *this, *surface.fill,
+            {.color = Vector3{0.62f, 0.73f, 0.87f}, .opacity = 0.20f, .depthWrite = false, .useFog = true},
+            GetDrawOrder() + 1);
+        QueueLines(queue, *surface.wire, true, GetOwner()->GetWorldTransform(),
+                   Vector3{0.27f, 0.36f, 0.48f}, GetDrawOrder() + 2);
     }
 
     if (mExact && mExactOpacity > 0.0f)
     {
-        draw.drawOrder = GetDrawOrder() + 3;
-        draw.depthWrite = mExactOpacity >= 1.0f;
-        submit(*mExact, ExactColor, mExactOpacity);
+        toy::UnlitMeshComponent::QueueMesh(queue, *this, *mExact,
+            {.color = ExactColor, .opacity = mExactOpacity, .depthWrite = mExactOpacity >= 1.0f, .useFog = true},
+            GetDrawOrder() + 3);
     }
 }
 

@@ -639,6 +639,7 @@ RenderItem::DispatchFn GetDispatch(RenderItemType type)
         case RenderItemType::Sprite:      return &DispatchSprite;
         case RenderItemType::Mesh:        return &DispatchMesh;
         case RenderItemType::SkinnedMesh: return &DispatchSkinnedMesh;
+        case RenderItemType::UnlitMesh:
         case RenderItemType::UnlitQuad:   return &DispatchUnlitQuad;
         case RenderItemType::Particle:    return &DispatchParticle;
         case RenderItemType::SkyDome:     return &DispatchSkyDome;

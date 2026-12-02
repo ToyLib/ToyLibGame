@@ -315,6 +315,28 @@ bool VKRenderer::BuildDefaultPipelines()
             std::cerr << "[VKRenderer] Failed pipeline: UnlitQuad\n";
             return false;
         }
+        struct UnlitMeshState
+        {
+            const char* name;
+            bool depthWrite;
+            VkCullModeFlags cullMode;
+        };
+        const UnlitMeshState meshStates[] = {
+            {"UnlitMesh_DepthWrite", true, VK_CULL_MODE_NONE},
+            {"UnlitMesh_CullBack", false, VK_CULL_MODE_BACK_BIT},
+            {"UnlitMesh_CullBack_DepthWrite", true, VK_CULL_MODE_BACK_BIT},
+        };
+        for (const auto& state : meshStates)
+        {
+            auto mesh = uq;
+            mesh.depthWrite = state.depthWrite;
+            mesh.cullMode = state.cullMode;
+            if (!mPipelines.CreatePipeline(state.name, mDevice, mRenderPass, mSwapchainExtent, mesh))
+            {
+                std::cerr << "[VKRenderer] Failed pipeline: " << state.name << '\n';
+                return false;
+            }
+        }
         uq.blendMode = VKPipelineDesc::BlendMode::Additive;
         if (!mPipelines.CreatePipeline("UnlitQuad_Add", mDevice, mRenderPass, mSwapchainExtent, uq))
         {

@@ -789,6 +789,7 @@ void GLRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
                 case RenderItemType::SkyDome:
                 case RenderItemType::Mesh:
                 case RenderItemType::SkinnedMesh:
+                case RenderItemType::UnlitMesh:
                 case RenderItemType::UnlitQuad:
                 case RenderItemType::Particle:
                     DrawItem(it, RenderPass::World, -1);

@@ -21,7 +21,8 @@ enum class RenderItemType
     SkyDome,
     Overlay,
     Debug,
-    Surface
+    Surface,
+    UnlitMesh
 };
 
 struct RenderItem

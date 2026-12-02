@@ -453,6 +453,16 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
             case RenderItemType::SkinnedMesh:
                 pipelineName = (it.frontFace == FrontFace::CCW) ? "SkinnedMesh" : "SkinnedMesh_CW";
                 break;
+            case RenderItemType::UnlitMesh:
+                if (it.cull == CullMode::Back)
+                {
+                    pipelineName = it.depthWrite ? "UnlitMesh_CullBack_DepthWrite" : "UnlitMesh_CullBack";
+                }
+                else
+                {
+                    pipelineName = it.depthWrite ? "UnlitMesh_DepthWrite" : "UnlitQuad";
+                }
+                break;
             case RenderItemType::UnlitQuad:
                 pipelineName = it.blend == BlendMode::Additive ? "UnlitQuad_Add" : "UnlitQuad";
                 break;
@@ -494,6 +504,7 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
         case RenderItemType::SkinnedMesh:
             DrawItem_Skinned(cmd, it, sceneSet, pipelineName);
             break;
+        case RenderItemType::UnlitMesh:
         case RenderItemType::UnlitQuad:
             DrawItem_UnlitQuad(cmd, it, sceneSet, pipelineName);
             break;
