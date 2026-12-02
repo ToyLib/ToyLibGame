@@ -63,6 +63,7 @@ void SearchWorker::Run(std::stop_token stop)
     {
         const auto revision = mRevision;
         const auto changed = [&] { return mRevision != revision; };
+        // 探索中は一定間隔でバッチを進め、停止中は操作や終了通知が来るまで待つ。
         if (mEngine.GetSnapshot().status == SearchStatus::Running)
         {
             mChanged.wait_for(lock, stop, BatchInterval, changed);
@@ -75,6 +76,7 @@ void SearchWorker::Run(std::stop_token stop)
         {
             break;
         }
+        // リセットや一時停止で状態が変わった場合は、探索速度の計測も仕切り直す。
         if (changed())
         {
             sampleStarted = Clock::now();

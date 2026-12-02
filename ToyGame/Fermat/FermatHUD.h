@@ -13,6 +13,7 @@ namespace fermat {
 class FermatFieldComponent;
 struct SearchSnapshot;
 
+// 3D表示範囲の情報と、バックグラウンド探索の進捗を別々に表示する。
 class FermatHUD final : public toy::Actor
 {
 public:

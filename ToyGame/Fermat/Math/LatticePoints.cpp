@@ -12,6 +12,7 @@ std::vector<FermatPoint> CollectNearSurfacePoints(unsigned exponent)
         return points;
     }
 
+    // a と b を交換しても式は同じなので、a <= b の側で評価してから表示用に対称点を足す。
     for (std::uint64_t b = 1; b <= DisplayRange; ++b)
     {
         for (std::uint64_t a = 1; a <= b; ++a)
@@ -26,6 +27,7 @@ std::vector<FermatPoint> CollectNearSurfacePoints(unsigned exponent)
             {
                 continue;
             }
+            // 理論上の高さの切り下げと、その次の整数だけを調べる。
             for (auto c = *lower; c <= *lower + 1 && c <= DisplayRange; ++c)
             {
                 const auto point = math::Evaluate(a, b, c, exponent);

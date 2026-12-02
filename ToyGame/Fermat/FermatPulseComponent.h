@@ -7,6 +7,7 @@
 
 namespace fermat {
 
+// 完全一致点や最接近記録を更新した点に、短時間だけ波紋と光を表示する。
 class FermatPulseComponent final : public toy::VisualComponent
 {
 public:

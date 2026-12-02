@@ -75,6 +75,7 @@ void FermatHUD::SetDemoPhase(std::string_view phase)
                             "Tab  Interactive     G  Grid     S  Surface     H  HUD",
                             std::string{phase});
     }
+    // 行数が変わっても、テキストの実際の高さから左下の位置を求める。
     if (const auto texture = controls->GetTexture())
     {
         const float height = GetApp()->GetRenderer()->GetVirtualHeight();
@@ -124,6 +125,7 @@ void FermatHUD::RefreshSearch(const SearchSnapshot& snapshot)
     {
         text << "1-" << snapshot.completedRange;
     }
+    // 完了済みの範囲に加え、次の b の行でどこまで a を調べたかを表示する。
     if (snapshot.completedInRow > 0)
     {
         const auto next = snapshot.completedRange + 1;

@@ -9,9 +9,11 @@
 
 namespace fermat {
 
+// 背景の格子線、理論上の曲面、表示範囲内の整数格子点を描く。
 class FermatFieldComponent final : public toy::WireframeComponent
 {
 public:
+    // 曲面に近い点、完全一致点のみ、表示範囲内の全点の3モード。
     enum class LatticeMode { NearSurface, Exact, All };
 
     explicit FermatFieldComponent(toy::Actor* owner);
@@ -41,7 +43,7 @@ private:
         std::shared_ptr<toy::VertexArray> wire;
     };
 
-    // Sample the fractional exponent at approximately 30 steps per second over Transition.
+    // 10秒間の曲面変形を300段階に分け、必要になった段階のメッシュを保存する。
     static constexpr unsigned MorphSteps = 300;
     static SurfaceMeshes BuildSurface(double exponent, unsigned subdivisions);
     void BuildLattice(bool allPoints);

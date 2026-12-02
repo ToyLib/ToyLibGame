@@ -12,12 +12,12 @@ struct SearchSnapshot
 {
     unsigned exponent = math::MinExponent;
     SearchStatus status = SearchStatus::Running;
-    std::uint64_t completedRange = 0;
-    std::uint64_t completedInRow = 0;
-    std::uint64_t tested = 0;
+    std::uint64_t completedRange = 0; // 探索を完了した b の最大値。
+    std::uint64_t completedInRow = 0; // 次の b に対して確認を終えた a の個数。
+    std::uint64_t tested = 0; // 評価した (a, b, c) の総数。
     std::uint64_t exact = 0;
     std::uint64_t testsPerSecond = 0;
-    std::optional<FermatPoint> closest;
+    std::optional<FermatPoint> closest; // 完全一致を除き、曲面との高さの差が最小の点。
 };
 
 class SearchEngine
@@ -26,6 +26,7 @@ public:
     explicit SearchEngine(unsigned exponent = math::MinExponent);
     void Reset(unsigned exponent);
     void TogglePause();
+    // 最大 pairBudget 組の (a, b) を調べ、途中の行から再開できるように進捗を残す。
     void Advance(std::uint64_t pairBudget);
     const SearchSnapshot& GetSnapshot() const { return mSnapshot; }
     std::vector<FermatPoint> TakeDiscoveries();

@@ -55,6 +55,7 @@ std::optional<std::uint64_t> IntegerNthRoot(std::uint64_t value, unsigned expone
         return value;
     }
 
+    // n 乗が value 以下になる境界を二分探索する。積があふれる候補も上限側に除く。
     std::uint64_t lower = 1;
     std::uint64_t upper = value;
     while (lower < upper)
@@ -89,6 +90,7 @@ std::optional<FermatPoint> Evaluate(std::uint64_t a, std::uint64_t b, std::uint6
         return std::nullopt;
     }
 
+    // 完全一致は整数の累乗同士で判定し、表示に使う高さの差だけを浮動小数点で求める。
     FermatPoint point{a, b, c, 0.0, ResidualSign::Zero, *sum == *cPower};
     if (!point.exact)
     {
@@ -98,7 +100,7 @@ std::optional<FermatPoint> Evaluate(std::uint64_t a, std::uint64_t b, std::uint6
         const double relative = static_cast<double>(residual) / static_cast<double>(*cPower);
         if (relative < 0.5)
         {
-            // Keep small residuals that would disappear when subtracting two rounded heights.
+            // 先に整数の残差を求め、log1p と expm1 で丸めによる微小な高さの差の消失を抑える。
             const double signedRelative = positive ? relative : -relative;
             point.distance = static_cast<double>(c) * std::abs(std::expm1(std::log1p(signedRelative) / exponent));
         }

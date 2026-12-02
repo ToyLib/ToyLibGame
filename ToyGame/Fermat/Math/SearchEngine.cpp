@@ -29,7 +29,8 @@ void SearchEngine::Reset(unsigned exponent)
 
     const auto maxC = *math::IntegerNthRoot(std::numeric_limits<std::uint64_t>::max(), exponent);
     const auto maxPower = *math::IntPow(maxC, exponent);
-    // At (b, b) the sum is largest. Keep its floor root below maxC so c+1 also fits.
+    // 行内で和が最大になるのは a == b。理論値の切り下げが maxC 未満になるように
+    // b の上限を決め、隣の候補 c + 1 の累乗まで uint64_t に収める。
     mLimit = *math::IntegerNthRoot((maxPower - 1) / 2, exponent);
 }
 
@@ -63,6 +64,7 @@ void SearchEngine::Advance(std::uint64_t pairBudget)
         return;
     }
 
+    // a と b の対称性を使い、b を1つずつ増やしながら各行の a = 1..b を調べる。
     const auto exponent = mSnapshot.exponent;
     while (pairBudget > 0 && mSnapshot.completedRange < mLimit)
     {
@@ -71,6 +73,7 @@ void SearchEngine::Advance(std::uint64_t pairBudget)
         const auto sum = *math::SumOfPowers(a, b, exponent);
         const auto lower = *math::IntegerNthRoot(sum, exponent);
 
+        // 理論上の高さの切り下げと、その次の整数を評価する。
         for (auto c = lower; c <= lower + 1; ++c)
         {
             const auto point = math::Evaluate(a, b, c, exponent);

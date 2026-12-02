@@ -32,7 +32,7 @@ std::shared_ptr<toy::Texture> MakeHaloTexture()
             const float falloff = std::max(0.0f, 1.0f - u * u - v * v);
             const auto offset = (y * size + x) * 4;
             const auto intensity = static_cast<std::uint8_t>(std::lround(255.0f * falloff * falloff * falloff));
-            // ONE + ONE blending adds RGB directly, so the texture must fade to black.
+            // 加算合成（ONE + ONE）はRGBを直接足すため、光の縁ではRGBを黒に近づける。
             pixels[offset] = intensity;
             pixels[offset + 1] = intensity;
             pixels[offset + 2] = intensity;
@@ -81,7 +81,7 @@ void FermatPulseComponent::AddDiscovery(const FermatPoint& point)
 {
     if (mPulses.size() == MaxPulses)
     {
-        // Prefer to keep exact-match ripples when near records arrive in a burst.
+        // 発見が集中して表示上限に達した場合は、完全一致点の波紋を優先して残す。
         const auto near = std::find_if(mPulses.begin(), mPulses.end(), [](const Pulse& pulse)
         {
             return !pulse.exact;
@@ -144,6 +144,7 @@ void FermatPulseComponent::GatherRenderItems(toy::RenderQueue& queue)
     halo.blend = toy::BlendMode::Additive;
     const auto& invView = renderer->GetInvViewMatrix();
     const auto forward = invView.GetZAxis();
+    // 光はカメラを向く板に描き、波紋のリングは水平面のまま広げる。
     const auto facing = Matrix4::CreateFromAxes(invView.GetXAxis(), invView.GetYAxis(), forward);
 
     for (const auto& pulse : mPulses)
@@ -162,6 +163,7 @@ void FermatPulseComponent::GatherRenderItems(toy::RenderQueue& queue)
         }
 
         const auto position = Matrix4::CreateTranslation(pulse.position);
+        // 完全一致点には少し前の半径でもう1本描き、遅れて広がる波紋を作る。
         constexpr float trailDelay = 0.14f;
         if (pulse.exact && pulse.age > trailDelay)
         {

@@ -39,6 +39,8 @@ struct Geometry
 
 void AddMarker(Geometry& geometry, const FermatPoint& point, float radius)
 {
+    // 数式の (a, b, c) を描画座標 (X, Z, Y) に対応させ、c を高さにする。
+    // 格子点は4面の小さな四面体として同じ頂点配列に追加する。
     const auto a = static_cast<float>(point.a);
     const auto b = static_cast<float>(point.b);
     const auto c = static_cast<float>(point.c);
@@ -88,7 +90,7 @@ void FermatFieldComponent::SetExponent(unsigned exponent)
         return;
     }
 
-    // The previous frame can still reference these vertex buffers on Vulkan.
+    // Vulkanでは前のフレームが頂点バッファを参照しうるため、破棄の前にGPUの完了を待つ。
     GetOwner()->GetApp()->GetRenderer()->WaitIdle();
     mExponent = exponent;
     mNearBatches.clear();
@@ -107,6 +109,7 @@ void FermatFieldComponent::SetPresentation(float morph, float latticeOpacity, fl
     mLatticeOpacity = latticeOpacity;
     mExactOpacity = exactOpacity;
     mMorphStep = static_cast<unsigned>(std::lround(std::clamp(morph, 0.0f, 1.0f) * MorphSteps));
+    // 演出中だけ使う中間曲面は通常より粗く分割し、初めて表示する段階で作る。
     if (mShowSurface && mMorphStep != 0 && !mMorphSurfaces[mMorphStep].fill)
     {
         const double exponent = 2.0 + static_cast<double>(mMorphStep) / MorphSteps;
@@ -119,6 +122,7 @@ FermatFieldComponent::SurfaceMeshes FermatFieldComponent::BuildSurface(double ex
     Geometry geometry;
     std::vector<unsigned int> wireIndices;
     const unsigned stride = subdivisions + 1;
+    // 塗り面と補助線で同じ位置をサンプリングし、各軸を8区画に分ける間隔で補助線を引く。
     const unsigned wireSpacing = subdivisions / 8;
     const float step = static_cast<float>(DisplayRange - 1) / subdivisions;
     geometry.vertices.reserve(stride * stride * 8);
@@ -176,6 +180,7 @@ void FermatFieldComponent::CycleLatticeMode()
 
 void FermatFieldComponent::SetLatticeMode(LatticeMode mode)
 {
+    // 全点のメッシュは大きいため、全点表示を初めて選んだときに作る。
     if (mode == LatticeMode::All && mAllBatches.empty())
     {
         BuildLattice(true);
@@ -197,6 +202,8 @@ std::string_view FermatFieldComponent::GetLatticeModeName() const
 void FermatFieldComponent::BuildLattice(bool allPoints)
 {
     const auto points = allPoints ? CollectAllLatticePoints(mExponent) : CollectNearSurfacePoints(mExponent);
+    // 残差の符号と濃さで点をグループ化し、描画をバッチにまとめる。
+    // 完全一致点は専用のメッシュに分け、表示モードをまたいで使う。
     std::array<std::array<Geometry, IntensityLevels>, 2> bins;
     Geometry exact;
     std::size_t exactCount = 0;
@@ -245,6 +252,7 @@ void FermatFieldComponent::GatherRenderItems(toy::RenderQueue& queue)
         return;
     }
 
+    // 描画順は床の格子線、格子点、半透明の曲面、曲面の補助線、完全一致点。
     if (mShowGrid)
     {
         QueueLines(queue, GetDrawOrder() - 1);

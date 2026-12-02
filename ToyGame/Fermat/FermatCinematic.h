@@ -22,8 +22,10 @@ struct CinematicFrame
     float titleOpacity = 1.0f;
 };
 
+// 自動演出の開始からの経過ミリ秒を、表示とカメラの目標値に変換する。
 inline CinematicFrame SampleCinematic(std::uint64_t elapsed)
 {
+    // 区間の端で変化が滑らかに始まり、滑らかに止まるように補間する。
     const auto ramp = [elapsed](std::uint64_t start, std::uint64_t end)
     {
         const float t = static_cast<float>(std::clamp(elapsed, start, end) - start) /
@@ -38,6 +40,7 @@ inline CinematicFrame SampleCinematic(std::uint64_t elapsed)
                 1.0f, 0.16f, 0.42f, 94.0f - 27.0f * approach,
                 0.22f + 0.78f * ramp(0, 2'500)};
     }
+    // 整数探索は指数2のまま進め、表示する曲面だけを指数3へ変形させる。
     if (elapsed < 30'000)
     {
         const float morph = ramp(20'000, 30'000);

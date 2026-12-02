@@ -21,7 +21,7 @@ namespace {
 
 using LatticeMode = FermatFieldComponent::LatticeMode;
 constexpr char PinSound[] = "pin.wav";
-// The supplied sample lasts about 0.97 seconds.
+// 約0.97秒の効果音が重ならないよう、次の再生まで1秒空ける。
 constexpr Uint64 PinIntervalMs = 1'000;
 
 } // namespace
@@ -89,6 +89,7 @@ void FermatApplication::ProcessInput(const toy::InputState& input)
         return;
     }
 
+    // 指数、格子点モード、カメラの手動操作は自動演出中には受け付けない。
     bool refreshHUD = false;
     for (unsigned exponent = math::MinExponent; exponent <= math::MaxExponent; ++exponent)
     {
@@ -142,6 +143,7 @@ void FermatApplication::ToggleAutoplay()
 
 void FermatApplication::UpdateGame(float deltaTime)
 {
+    // 探索表示の文字列は毎フレーム作り直さず、250ミリ秒ごとに更新する。
     if (SDL_GetTicks() - mSearchHUDUpdated >= 250)
     {
         RefreshSearchHUD();
@@ -154,6 +156,7 @@ void FermatApplication::UpdateGame(float deltaTime)
     }
 
     const auto presentation = SampleCinematic(SDL_GetTicks() - mDemoStarted);
+    // 指数とフェーズ名の切り替えは境界で行い、曲面やカメラは毎フレーム補間する。
     if (presentation.phase != mDemoPhase)
     {
         mField->SetLatticeMode(LatticeMode::NearSurface);
@@ -175,6 +178,7 @@ void FermatApplication::UpdateGame(float deltaTime)
         ? presentation.exactOpacity : 1.0f);
     PlayDiscoveries();
 
+    // 経過秒数から補間率を求め、フレームレートによる追従速度の差を抑える。
     const float ease = 1.0f - std::exp(-1.6f * deltaTime);
     mYaw = std::remainder(mYaw + presentation.orbitSpeed * deltaTime, 2.0f * std::numbers::pi_v<float>);
     mPitch += (presentation.pitch - mPitch) * ease;
@@ -202,6 +206,7 @@ void FermatApplication::PlayDiscoveries()
 {
     const bool showNear = mField->GetLatticeMode() != LatticeMode::Exact;
     const Uint64 now = SDL_GetTicks();
+    // 探索範囲は表示範囲より広い。波紋は画面に出せる座標にだけ追加する。
     for (const auto& point : mSearch->TakeDiscoveries())
     {
         if ((point.exact || showNear) && point.a <= DisplayRange &&
@@ -225,6 +230,7 @@ void FermatApplication::RefreshSearchHUD()
 
 void FermatApplication::AimCamera()
 {
+    // 表示領域の中心を注視し、方位角・仰角・距離からカメラ位置を求める。
     constexpr float center = (DisplayRange + 1) * 0.5f;
     const Vector3 target{center, center, center};
     const float horizontal = mDistance * std::cos(mPitch);

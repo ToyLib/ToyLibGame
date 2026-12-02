@@ -16,6 +16,7 @@ class FermatFieldComponent;
 class FermatHUD;
 class FermatPulseComponent;
 
+// 入力、カメラ、自動演出を管理し、バックグラウンド探索の結果を画面と音に反映する。
 class FermatApplication final : public toy::Application
 {
 protected:
