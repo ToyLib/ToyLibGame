@@ -1,0 +1,197 @@
+#include "ToyGen/ToyGen.h"
+
+#include "Asset/AssetManager.h"
+#include "Camera/CameraManager.h"
+#include "Camera/FixedCameraComponent.h"
+#include "Engine/Runtime/InputSystem.h"
+#include "Graphics/Billboard/TextBillboardComponent.h"
+#include "Graphics/Light/PointLightComponent.h"
+#include "Graphics/Mesh/UnlitMeshComponent.h"
+#include "Graphics/Mesh/WireframeComponent.h"
+#include "Graphics/Sprite/TextSpriteComponent.h"
+#include "Render/IRenderer.h"
+#include "Render/LightingManager.h"
+
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+
+namespace toygen {
+
+void OrbitCamera::Navigate(const toy::InputState& input)
+{
+    const auto drag = input.Mouse.GetButtonState(SDL_BUTTON_LEFT);
+    if (drag == toy::EPressed || drag == toy::EHeld)
+    {
+        const auto delta = input.Mouse.GetDelta();
+        mView.yaw -= delta.x * 0.006f;
+        mView.pitch += delta.y * 0.006f;
+    }
+    mView.distance *= std::exp(-0.13f * input.Mouse.GetWheelDelta().y);
+    SetView(mView);
+}
+
+void OrbitCamera::SetView(OrbitView view)
+{
+    view.yaw = std::remainder(view.yaw, 2.0f * std::numbers::pi_v<float>);
+    view.pitch = std::clamp(view.pitch, -1.48f, 1.48f);
+    view.minDistance = std::max(0.01f, view.minDistance);
+    view.maxDistance = std::max(view.minDistance, view.maxDistance);
+    view.distance = std::clamp(view.distance, view.minDistance, view.maxDistance);
+    mView = view;
+}
+
+void OrbitCamera::Aim(const Vector3& target)
+{
+    const Vector3 horizontal{std::sin(mView.yaw), 0.0f, std::cos(mView.yaw)};
+    const Vector3 direction = horizontal * std::cos(mView.pitch) + Vector3::UnitY * std::sin(mView.pitch);
+    mCamera->LookAt(target + direction * mView.distance, target);
+}
+
+void Label::Place(const Vector3& position, bool visible)
+{
+    mText->GetOwner()->SetPosition(position);
+    mText->SetVisible(visible);
+}
+
+void HudText::SetText(const std::string& text)
+{
+    mText->SetText(text);
+}
+
+void Lines::SetVisible(bool visible)
+{
+    mLines->SetVisible(visible);
+}
+
+void App::SetSceneStyle(const SceneStyle& style)
+{
+    auto* renderer = GetRenderer();
+    renderer->SetClearColor(style.background);
+    renderer->GetLightingManager()->SetAmbientColor(style.ambient);
+    if (style.bloom > 0.0f)
+    {
+        renderer->SetPostEffect({.stage0 = {toy::PostEffectType::Bloom, style.bloom}});
+    }
+    else
+    {
+        renderer->SetPostEffect({});
+    }
+}
+
+void App::SetAssetRoot(const std::string& directory)
+{
+    const auto separator = directory.empty() || directory.back() == '/' || directory.back() == '\\' ? "" : "/";
+    InitAssetManager(directory + separator);
+}
+
+toy::Actor& App::AddObject(const Vector3& position, float scale)
+{
+    auto* actor = CreateActor<toy::Actor>();
+    actor->SetPosition(position);
+    actor->SetScale(scale);
+    return *actor;
+}
+
+toy::Actor& App::AddSphere(const Vector3& position, float radius, const Appearance& appearance)
+{
+    auto& actor = AddObject(position, radius);
+    AttachVisual(actor, MakeSphere(), appearance);
+    return actor;
+}
+
+void App::AddPointLight(const Vector3& position, const PointLight& config)
+{
+    auto* light = AddObject(position).CreateComponent<toy::PointLightComponent>();
+    light->SetColor(config.color);
+    light->SetIntensity(config.intensity);
+    light->SetConstant(1.0f);
+    light->SetLinear(config.linearFalloff);
+    light->SetQuadratic(0.0f);
+    light->SetRadius(config.radius);
+}
+
+Lines App::AddLines(std::span<const Vector3> endpoints, const Vector3& color)
+{
+    auto* lines = AddObject().CreateComponent<toy::WireframeComponent>(20);
+    lines->SetLines(endpoints);
+    lines->SetColor(color);
+    lines->SetDepthWrite(false);
+    return Lines(*lines);
+}
+
+void App::AddTriangles(std::span<const Vector3> vertices, const Vector3& color,
+                       int drawOrder, bool depthWrite)
+{
+    auto* visual = AddObject().CreateComponent<toy::UnlitMeshComponent>(drawOrder);
+    visual->SetTriangles(vertices);
+    visual->SetStyle({.color = color, .depthWrite = depthWrite});
+}
+
+OrbitCamera App::AddOrbitCamera(OrbitView view)
+{
+    auto* camera = AddObject().CreateComponent<toy::FixedCameraComponent>();
+    GetCameraManager()->SetActiveCamera(camera);
+    OrbitCamera orbit(*camera, view);
+    orbit.Aim(Vector3::Zero);
+    return orbit;
+}
+
+Label App::AddLabel(const Vector3& position, const std::string& text, const Vector3& color,
+                    float worldUnitsPerPixel)
+{
+    auto* label = AddObject(position).CreateComponent<toy::TextBillboardComponent>();
+    label->SetScale(worldUnitsPerPixel);
+    label->SetFont(GetSysAssetManager()->GetFont("Hermit-Bold.otf", 16));
+    label->SetColor(color);
+    label->SetText(text);
+    return Label(*label);
+}
+
+HudText App::AddHudText(const Vector2& position, const std::string& text, const Vector3& color, int fontSize)
+{
+    auto* sprite = AddObject().CreateComponent<toy::TextSpriteComponent>();
+    sprite->SetFont(GetSysAssetManager()->GetFont("Hermit-Bold.otf", fontSize));
+    sprite->SetColor(color);
+    sprite->SetIsTopLeft(true);
+    sprite->SetOffset(Vector3{position.x, position.y, 0.0f});
+    sprite->SetText(text);
+    return HudText(*sprite);
+}
+
+std::optional<Vector2> App::Project(const Vector3& position) const
+{
+    const auto screen = GetRenderer()->WorldToScreen(position);
+    return screen.visible ? std::optional{screen.virtualScreen} : std::nullopt;
+}
+
+std::optional<Vector2> App::Pointer(const toy::InputState& input) const
+{
+    int width = 0;
+    int height = 0;
+    if (!SDL_GetWindowSize(GetSDLWindow(), &width, &height) || width <= 0 || height <= 0)
+    {
+        return std::nullopt;
+    }
+    const auto* renderer = GetRenderer();
+    const float scale = renderer->GetUIScaleInfo().scale;
+    if (scale <= 0.0f)
+    {
+        return std::nullopt;
+    }
+    const auto& point = input.Mouse.GetPosition();
+    return Vector2{point.x * renderer->GetScreenWidth() / (width * scale),
+                   point.y * renderer->GetScreenHeight() / (height * scale)};
+}
+
+bool App::Pressed(const toy::InputState& input, SDL_Scancode key)
+{
+    return input.Keyboard.GetKeyState(key) == toy::EPressed;
+}
+
+bool App::MousePressed(const toy::InputState& input, Uint8 button)
+{
+    return input.Mouse.GetButtonState(button) == toy::EPressed;
+}
+
+} // namespace toygen

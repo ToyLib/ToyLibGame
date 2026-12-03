@@ -584,6 +584,9 @@ elseif(APPLE)
 
 endif()
 
+add_subdirectory(ToyGen)
+target_link_libraries(${PROJECT_NAME} PRIVATE ToyGen)
+
 # ============================================================
 # Vulkan shader compiler
 # GLSL -> SPIR-V

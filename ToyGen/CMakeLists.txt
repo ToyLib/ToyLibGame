@@ -1,0 +1,5 @@
+add_library(ToyGen STATIC src/ToyGen.cpp src/App.cpp)
+target_include_directories(ToyGen PUBLIC include)
+target_include_directories(ToyGen SYSTEM PUBLIC "${PROJECT_SOURCE_DIR}/ToyLib/include")
+target_include_directories(ToyGen SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/ToyLib/External")
+target_link_libraries(ToyGen PUBLIC SDL3::SDL3 PRIVATE assimp::assimp)

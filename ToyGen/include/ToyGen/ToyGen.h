@@ -1,0 +1,151 @@
+#pragma once
+
+#include "Engine/Core/Actor.h"
+#include "Engine/Core/Application.h"
+
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+
+namespace toy {
+class FixedCameraComponent;
+class TextBillboardComponent;
+class TextSpriteComponent;
+class WireframeComponent;
+class VertexArray;
+}
+
+namespace toygen {
+
+class Clock
+{
+public:
+    void Advance(double seconds);
+    void Reset() { *this = {}; }
+    void TogglePause() { mPaused = !mPaused; }
+    void SetRate(double rate);
+    double Time() const { return mTime; }
+    double Rate() const { return mRate; }
+    bool IsPaused() const { return mPaused; }
+
+private:
+    double mTime = 0.0;
+    double mRate = 1.0;
+    bool mPaused = false;
+};
+
+std::shared_ptr<toy::VertexArray> MakeSphere();
+std::shared_ptr<toy::VertexArray> MakeRing(float innerRadius, float outerRadius);
+
+struct Appearance
+{
+    Vector3 color{1.0f, 1.0f, 1.0f};
+    std::string texturePath;
+    std::string modelPath;
+    bool lit = true;
+};
+
+enum class VisualSource { None, Procedural, Texture, Model };
+
+// Attach once during scene setup. A model takes priority over procedural geometry.
+VisualSource AttachVisual(toy::Actor& actor, std::shared_ptr<toy::VertexArray> geometry,
+                  const Appearance& appearance);
+
+struct SceneStyle
+{
+    Vector3 background{0.01f, 0.01f, 0.02f};
+    Vector3 ambient{0.30f, 0.30f, 0.30f};
+    float bloom = 0.0f;
+};
+
+struct PointLight
+{
+    Vector3 color{1.0f, 1.0f, 1.0f};
+    float intensity = 1.0f;
+    float radius = 100.0f;
+    float linearFalloff = 0.0f;
+};
+
+struct OrbitView
+{
+    float yaw = 0.0f;
+    float pitch = 0.45f;
+    float distance = 10.0f;
+    float minDistance = 2.0f;
+    float maxDistance = 150.0f;
+};
+
+class App;
+
+class OrbitCamera
+{
+public:
+    void Navigate(const toy::InputState& input);
+    void SetView(OrbitView view);
+    OrbitView View() const { return mView; }
+    void Aim(const Vector3& target);
+
+private:
+    friend class App;
+    OrbitCamera(toy::FixedCameraComponent& camera, OrbitView view)
+        : mCamera(&camera) { SetView(view); }
+
+    toy::FixedCameraComponent* mCamera;
+    OrbitView mView;
+};
+
+class Label
+{
+public:
+    void Place(const Vector3& position, bool visible = true);
+private:
+    friend class App;
+    explicit Label(toy::TextBillboardComponent& text) : mText(&text) {}
+    toy::TextBillboardComponent* mText;
+};
+
+class HudText
+{
+public:
+    void SetText(const std::string& text);
+private:
+    friend class App;
+    explicit HudText(toy::TextSpriteComponent& text) : mText(&text) {}
+    toy::TextSpriteComponent* mText;
+};
+
+class Lines
+{
+public:
+    void SetVisible(bool visible);
+private:
+    friend class App;
+    explicit Lines(toy::WireframeComponent& lines) : mLines(&lines) {}
+    toy::WireframeComponent* mLines;
+};
+
+class App : public toy::Application
+{
+protected:
+    void SetSceneStyle(const SceneStyle& style);
+    void SetAssetRoot(const std::string& directory);
+    toy::Actor& AddObject(const Vector3& position = Vector3::Zero, float scale = 1.0f);
+    toy::Actor& AddSphere(const Vector3& position, float radius, const Appearance& appearance = {});
+    void AddPointLight(const Vector3& position, const PointLight& light = {});
+    Lines AddLines(std::span<const Vector3> endpoints, const Vector3& color);
+    void AddTriangles(std::span<const Vector3> vertices, const Vector3& color,
+                      int drawOrder = 100, bool depthWrite = true);
+    OrbitCamera AddOrbitCamera(OrbitView view = {});
+    Label AddLabel(const Vector3& position, const std::string& text, const Vector3& color,
+                   float worldUnitsPerPixel = 0.065f);
+    HudText AddHudText(const Vector2& position, const std::string& text, const Vector3& color,
+                       int fontSize = 16);
+    std::optional<Vector2> Project(const Vector3& position) const;
+    std::optional<Vector2> Pointer(const toy::InputState& input) const;
+
+    static bool Pressed(const toy::InputState& input, SDL_Scancode key);
+    static bool MousePressed(const toy::InputState& input, Uint8 button);
+};
+
+} // namespace toygen

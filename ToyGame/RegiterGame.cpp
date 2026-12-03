@@ -2,6 +2,7 @@
 #include "Fermat/FermatApplication.h"
 #include "OniTaiji/GameApp.h"
 #include "RPG/GameRPG.h"
+#include "SolarSystem/SolarSystemApplication.h"
 #include "SpiralGalaxy/SpiralGalaxyApplication.h"
 #include "Utils/JsonHelper.h"
 
@@ -24,6 +25,7 @@ std::unique_ptr<toy::Application> CreateGame()
 
 const std::unordered_map<std::string, GameFactory> gameFactories{
     {"Fermat", CreateGame<fermat::FermatApplication>},
+    {"SolarSystem", CreateGame<solarsystem::SolarSystemApplication>},
     {"SpiralGalaxy", CreateGame<spiralgalaxy::SpiralGalaxyApplication>},
     {"OniTaiji", CreateGame<onitaiji::GameApp>},
     {"RPG", CreateGame<GameRPG>},
