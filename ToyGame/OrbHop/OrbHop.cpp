@@ -1,7 +1,5 @@
 #include "OrbHop.h"
 
-#include "ToyGen/Scene3D.h"
-
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -9,57 +7,25 @@
 namespace orbhop {
 namespace {
 
+constexpr float PlatformDepth = 0.9f;
 constexpr float Radius = 0.45f;
+constexpr float OrbRadius = 0.28f;
+constexpr float MaxStepSeconds = 1.0f / 120.0f;
+constexpr unsigned MaxSubsteps = 4;
 constexpr float MoveSpeed = 6.5f;
 constexpr float JumpSpeed = 9.0f;
 constexpr float Gravity = 21.0f;
 const Vector3 Ink{0.87f, 0.94f, 1.0f};
 const Vector3 Gold{1.0f, 0.72f, 0.23f};
 
-struct Platform
-{
-    Vector3 center;
-    float halfWidth;
-    float halfDepth;
-
-    bool Contains(const Vector3& point) const
-    {
-        return std::abs(point.x - center.x) <= halfWidth &&
-               std::abs(point.z - center.z) <= halfDepth;
-    }
-};
-
 const std::array Platforms{
-    Platform{Vector3{0, 0, 0}, 3.0f, 2.7f},
-    Platform{Vector3{0, 0.45f, -6.1f}, 2.3f, 1.8f},
-    Platform{Vector3{2.6f, 0.9f, -11.2f}, 2.1f, 1.7f},
-    Platform{Vector3{-0.9f, 1.35f, -16.3f}, 2.2f, 1.8f},
-    Platform{Vector3{0, 1.35f, -22.0f}, 3.0f, 2.2f},
+    toygen::PlatformTop{Vector3{0, 0, 0}, 3.0f, 2.7f},
+    toygen::PlatformTop{Vector3{0, 0.45f, -6.1f}, 2.3f, 1.8f},
+    toygen::PlatformTop{Vector3{2.6f, 0.9f, -11.2f}, 2.1f, 1.7f},
+    toygen::PlatformTop{Vector3{-0.9f, 1.35f, -16.3f}, 2.2f, 1.8f},
+    toygen::PlatformTop{Vector3{0, 1.35f, -22.0f}, 3.0f, 2.2f},
 };
 const Vector3 Goal{0, 1.35f, -22.0f};
-
-std::shared_ptr<toy::VertexArray> MakePlatform(const Platform& platform)
-{
-    const float x = platform.halfWidth;
-    const float z = platform.halfDepth;
-    const std::array<Vector3, 8> corners{{
-        Vector3{-x, 0, -z}, Vector3{-x, 0, z}, Vector3{x, 0, z}, Vector3{x, 0, -z},
-        Vector3{-x, -0.9f, -z}, Vector3{-x, -0.9f, z}, Vector3{x, -0.9f, z}, Vector3{x, -0.9f, -z},
-    }};
-    constexpr int faces[][4] = {
-        {0, 1, 2, 3}, {1, 0, 4, 5}, {2, 1, 5, 6},
-        {3, 2, 6, 7}, {0, 3, 7, 4}, {7, 6, 5, 4},
-    };
-    std::vector<Vector3> triangles;
-    for (const auto& face : faces)
-    {
-        const auto& [a, b, c, d] = face;
-        triangles.insert(triangles.end(), {corners[a], corners[b], corners[c],
-                                           corners[a], corners[c], corners[d]});
-    }
-    // With ToyLib's +Z view space, outward-facing triangles need reversed indices.
-    return toygen::MakeFlatMesh(triangles, /*reverseWinding=*/true);
-}
 
 Vector3 OrbPosition(std::size_t index, float time)
 {
@@ -82,7 +48,9 @@ void Game::InitGame()
         const auto& platform = Platforms[i];
         const Vector3 color = i % 2 == 0 ? Vector3{0.21f, 0.39f, 0.56f}
                                          : Vector3{0.29f, 0.34f, 0.58f};
-        AddVisualObject(platform.center, 1, MakePlatform(platform), {.color = color});
+        const auto size = Vector3{2 * platform.halfWidth, PlatformDepth, 2 * platform.halfDepth};
+        const auto center = platform.center - Vector3{0, PlatformDepth * 0.5f, 0};
+        AddVisualObject(center, 1, toygen::MakeBox(size), {.color = color});
     }
 
     const auto sphere = toygen::MakeSphere();
@@ -91,7 +59,7 @@ void Game::InitGame()
                               {.color = Vector3{0.08f, 0.13f, 0.23f}, .lit = false});
     for (auto& orb : mOrbs)
     {
-        orb = AddVisualObject(Vector3::Zero, 0.28f, sphere, {.color = Gold, .lit = false});
+        orb = AddVisualObject(Vector3::Zero, OrbRadius, sphere, {.color = Gold, .lit = false});
     }
     const auto ring = toygen::MakeRing(0.86f, 1.0f);
     AddVisualObject(Goal + Vector3{0, 0.025f, 0}, 1, ring, {.color = Vector3{0.42f, 0.53f, 0.66f}, .lit = false});
@@ -112,22 +80,15 @@ void Game::ProcessInput(const toy::InputState& input)
     {
         Reset();
     }
-    const auto down = [&](SDL_Scancode a, SDL_Scancode b) {
-        return static_cast<float>(KeyDown(input, a) || KeyDown(input, b));
-    };
-    mMove = Vector3{down(SDL_SCANCODE_A, SDL_SCANCODE_LEFT) - down(SDL_SCANCODE_D, SDL_SCANCODE_RIGHT),
-                    0,
-                    down(SDL_SCANCODE_S, SDL_SCANCODE_DOWN) - down(SDL_SCANCODE_W, SDL_SCANCODE_UP)};
-    if (mMove.LengthSq() > 1.0f)
-    {
-        mMove = Vector3::Normalize(mMove);
-    }
+    const auto move = ReadMove2D(input);
+    mMove = Vector3{-move.x, 0, -move.y};
     mJumpRequested = mJumpRequested || Pressed(input, SDL_SCANCODE_SPACE);
 }
 
 void Game::UpdateGame(float seconds)
 {
-    if (mWon || seconds <= 0.0f)
+    const auto [steps, dt] = toygen::PlanSubsteps(seconds, MaxStepSeconds, MaxSubsteps);
+    if (mWon || steps == 0)
     {
         return;
     }
@@ -139,10 +100,7 @@ void Game::UpdateGame(float seconds)
     }
     mJumpRequested = false;
 
-    // Bound physics steps so a slow frame cannot skip a landing or pickup.
-    const int steps = static_cast<int>(std::ceil(seconds * 120.0f));
-    const float dt = seconds / static_cast<float>(steps);
-    for (int i = 0; i < steps && !mWon; ++i)
+    for (unsigned i = 0; i < steps && !mWon; ++i)
     {
         mTime += dt;
         const auto previous = mPosition;
@@ -150,16 +108,12 @@ void Game::UpdateGame(float seconds)
         mVerticalSpeed -= Gravity * dt;
         mPosition.y += mVerticalSpeed * dt;
         mGrounded = false;
-        for (const auto& platform : Platforms)
+        if (const auto landing = toygen::FindLanding(previous, mPosition, Platforms))
         {
-            const float top = platform.center.y;
-            if (previous.y >= top && mPosition.y <= top && platform.Contains(mPosition))
-            {
-                mPosition.y = top;
-                mVerticalSpeed = 0;
-                mGrounded = true;
-                break;
-            }
+            mPosition.y = landing->position.y;
+            mVerticalSpeed = 0;
+            // Horizontal motion can carry the sphere off the edge after contact.
+            mGrounded = Platforms[landing->platformIndex].ContainsXZ(mPosition);
         }
         if (mPosition.y < -5.0f)
         {
@@ -170,9 +124,8 @@ void Game::UpdateGame(float seconds)
         const auto playerCenter = mPosition + Vector3{0, Radius, 0};
         for (std::size_t orb = 0; orb < mOrbs.size(); ++orb)
         {
-            constexpr float pickupDistance = Radius + 0.28f;
             mCollected[orb] = mCollected[orb] ||
-                (OrbPosition(orb, mTime) - playerCenter).LengthSq() <= pickupDistance * pickupDistance;
+                toygen::SpheresOverlap(playerCenter, Radius, OrbPosition(orb, mTime), OrbRadius);
         }
         mWon = mGrounded && (mPosition - Goal).LengthSq() <= 1.0f &&
                std::ranges::all_of(mCollected, [](bool collected) { return collected; });
@@ -197,7 +150,7 @@ void Game::Refresh()
     bool showShadow = false;
     for (const auto& platform : Platforms)
     {
-        if (platform.Contains(mPosition) && mPosition.y >= platform.center.y)
+        if (platform.ContainsXZ(mPosition) && mPosition.y >= platform.center.y)
         {
             mShadow.SetPosition(Vector3{mPosition.x, platform.center.y + 0.015f, mPosition.z});
             showShadow = true;

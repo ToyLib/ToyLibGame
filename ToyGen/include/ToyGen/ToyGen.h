@@ -3,6 +3,7 @@
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
 
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <span>
@@ -36,8 +37,45 @@ private:
     bool mPaused = false;
 };
 
+struct Substeps
+{
+    unsigned count = 0;
+    float secondsPerStep = 0.0f;
+};
+
+// Excess frame time beyond the step budget is dropped.
+Substeps PlanSubsteps(float seconds, float maxStepSeconds, unsigned maxSteps);
+
+struct PlatformTop
+{
+    Vector3 center;
+    float halfWidth = 0.0f;
+    float halfDepth = 0.0f;
+
+    bool ContainsXZ(const Vector3& point) const;
+};
+
+struct Landing
+{
+    std::size_t platformIndex;
+    Vector3 position;
+};
+
+// Find the first top crossed by a descending point, including its edges.
+std::optional<Landing> FindLanding(const Vector3& from, const Vector3& to,
+                                   std::span<const PlatformTop> platforms);
+bool SpheresOverlap(const Vector3& a, float radiusA, const Vector3& b, float radiusB);
+// First contact during two linear motions, as a fraction in [0, 1].
+std::optional<double> SweepSpheres(const Vector3& aStart, const Vector3& aEnd, float radiusA,
+                                   const Vector3& bStart, const Vector3& bEnd, float radiusB);
+
 std::shared_ptr<toy::VertexArray> MakeSphere();
 std::shared_ptr<toy::VertexArray> MakeRing(float innerRadius, float outerRadius);
+
+// Supply triangles in the order that produces the desired outward normals.
+std::shared_ptr<toy::VertexArray> MakeFlatMesh(std::span<const Vector3> triangles);
+// Full dimensions, centered at the local origin.
+std::shared_ptr<toy::VertexArray> MakeBox(const Vector3& size);
 
 struct Appearance
 {
@@ -174,6 +212,7 @@ protected:
 
     static bool Pressed(const toy::InputState& input, SDL_Scancode key);
     static bool KeyDown(const toy::InputState& input, SDL_Scancode key);
+    static Vector2 ReadMove2D(const toy::InputState& input);
     static bool MousePressed(const toy::InputState& input, Uint8 button);
 };
 

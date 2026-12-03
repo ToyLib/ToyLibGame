@@ -6,14 +6,9 @@
 namespace vectorwing {
 namespace {
 
-Vector3 ToVector(Point point)
+void AddTetrahedron(std::vector<Vector3>& mesh, const std::array<Vector3, 4>& vertices)
 {
-    return Vector3{point.x, point.y, point.z};
-}
-
-void AddTetrahedron(std::vector<Vector3>& mesh, const std::array<Point, 4>& vertices)
-{
-    Point center;
+    Vector3 center;
     for (const auto& vertex : vertices)
     {
         center = center + vertex * 0.25f;
@@ -21,10 +16,10 @@ void AddTetrahedron(std::vector<Vector3>& mesh, const std::array<Point, 4>& vert
     constexpr int faces[][3] = {{0, 1, 2}, {0, 3, 1}, {1, 3, 2}, {2, 3, 0}};
     for (const auto& face : faces)
     {
-        const auto a = ToVector(vertices[face[0]]);
-        auto b = ToVector(vertices[face[1]]);
-        auto c = ToVector(vertices[face[2]]);
-        if (Vector3::Dot(Vector3::Cross(b - a, c - a), a - ToVector(center)) < 0.0f)
+        const auto a = vertices[face[0]];
+        auto b = vertices[face[1]];
+        auto c = vertices[face[2]];
+        if (Vector3::Dot(Vector3::Cross(b - a, c - a), a - center) < 0.0f)
         {
             std::swap(b, c);
         }
@@ -35,12 +30,12 @@ void AddTetrahedron(std::vector<Vector3>& mesh, const std::array<Point, 4>& vert
 std::shared_ptr<toy::VertexArray> MakeFighter()
 {
     std::vector<Vector3> mesh;
-    AddTetrahedron(mesh, {Point{0, 0, 2.2f}, {-0.53f, -0.25f, -1.4f},
-                          {0.53f, -0.25f, -1.4f}, {0, 0.72f, -0.95f}});
+    AddTetrahedron(mesh, {Vector3{0, 0, 2.2f}, Vector3{-0.53f, -0.25f, -1.4f},
+                          Vector3{0.53f, -0.25f, -1.4f}, Vector3{0, 0.72f, -0.95f}});
     for (const float side : {-1.0f, 1.0f})
     {
-        AddTetrahedron(mesh, {Point{side * 0.25f, 0.02f, 0.78f}, {side * 2.3f, -0.1f, -1.6f},
-                              {side * 0.35f, -0.20f, -1.35f}, {side * 0.48f, 0.17f, -0.92f}});
+        AddTetrahedron(mesh, {Vector3{side * 0.25f, 0.02f, 0.78f}, Vector3{side * 2.3f, -0.1f, -1.6f},
+                              Vector3{side * 0.35f, -0.20f, -1.35f}, Vector3{side * 0.48f, 0.17f, -0.92f}});
     }
     return toygen::MakeFlatMesh(mesh);
 }
@@ -50,10 +45,10 @@ std::shared_ptr<toy::VertexArray> MakeDrone()
     std::vector<Vector3> mesh;
     for (const float side : {-1.0f, 1.0f})
     {
-        AddTetrahedron(mesh, {Point{0, 0, -1.1f}, {0, 0, 1.1f},
-                              {side * 1.6f, 0, 0}, {0, 0.8f, 0}});
-        AddTetrahedron(mesh, {Point{0, 0, -1.1f}, {0, 0, 1.1f},
-                              {side * 1.6f, 0, 0}, {0, -0.8f, 0}});
+        AddTetrahedron(mesh, {Vector3{0, 0, -1.1f}, Vector3{0, 0, 1.1f},
+                              Vector3{side * 1.6f, 0, 0}, Vector3{0, 0.8f, 0}});
+        AddTetrahedron(mesh, {Vector3{0, 0, -1.1f}, Vector3{0, 0, 1.1f},
+                              Vector3{side * 1.6f, 0, 0}, Vector3{0, -0.8f, 0}});
     }
     return toygen::MakeFlatMesh(mesh);
 }
@@ -62,7 +57,7 @@ void DrawEntity(const toygen::ObjectVisual& visual, const Entity& entity)
 {
     if (entity.active)
     {
-        visual.SetPosition(ToVector(entity.position));
+        visual.SetPosition(entity.position);
     }
     visual.SetVisible(entity.active);
 }
@@ -116,13 +111,7 @@ void Game::ProcessInput(const toy::InputState& input)
     {
         mPaused = !mPaused;
     }
-    const auto down = [&](SDL_Scancode a, SDL_Scancode b) {
-        return KeyDown(input, a) || KeyDown(input, b);
-    };
-    mHorizontal = static_cast<float>(down(SDL_SCANCODE_RIGHT, SDL_SCANCODE_D)) -
-                  static_cast<float>(down(SDL_SCANCODE_LEFT, SDL_SCANCODE_A));
-    mVertical = static_cast<float>(down(SDL_SCANCODE_UP, SDL_SCANCODE_W)) -
-                static_cast<float>(down(SDL_SCANCODE_DOWN, SDL_SCANCODE_S));
+    mMove = ReadMove2D(input);
     mFire = KeyDown(input, SDL_SCANCODE_SPACE);
 }
 
@@ -130,8 +119,10 @@ void Game::UpdateGame(float seconds)
 {
     if (!mPaused && mFlight.hull != 0)
     {
-        mFlight.Step(seconds, mHorizontal, mVertical, mFire);
-        mBank = std::lerp(mBank, -0.45f * mHorizontal, std::clamp(seconds * 8.0f, 0.0f, 1.0f));
+        mFlight.Step(seconds, mMove.x, mMove.y, mFire);
+        // Keep the same visual bank for horizontal and diagonal input.
+        const float bankInput = std::clamp(mMove.x * std::numbers::sqrt2_v<float>, -1.0f, 1.0f);
+        mBank = std::lerp(mBank, -0.45f * bankInput, std::clamp(seconds * 8.0f, 0.0f, 1.0f));
     }
     Refresh();
 }
@@ -140,7 +131,7 @@ void Game::Refresh()
 {
     DrawEntity(mPlayer, {mFlight.player, mFlight.hull != 0});
     mPlayer.SetRotation(Quaternion(Vector3::UnitZ, mBank));
-    mCamera->Aim(ToVector(mFlight.player * 0.43f + Point{0.0f, 0.0f, 7.0f}));
+    mCamera->Aim(mFlight.player * 0.43f + Vector3{0.0f, 0.0f, 7.0f});
     for (std::size_t i = 0; i < mEnemies.size(); ++i)
     {
         DrawEntity(mEnemies[i], mFlight.enemies[i]);
@@ -159,7 +150,7 @@ void Game::Refresh()
         const float travel = std::fmod(mFlight.elapsed * Flight::ScrollSpeed, length);
         const float z = std::fmod(length + 11.0f * static_cast<float>(i / 4) - travel, length) - 10.0f;
         constexpr float x[] = {-14.0f, -6.0f, 6.0f, 14.0f};
-        DrawEntity(mMarkers[i], {{x[i % 4], -6.0f, z}, true});
+        DrawEntity(mMarkers[i], {Vector3{x[i % 4], -6.0f, z}, true});
     }
     mStatus->SetText("HULL " + std::to_string(mFlight.hull) + " / 3   HITS " + std::to_string(mFlight.hits));
     mMessage->SetText(mFlight.hull == 0 ? "FLIGHT ENDED  /  Enter to restart" : mPaused ? "PAUSED" : "");

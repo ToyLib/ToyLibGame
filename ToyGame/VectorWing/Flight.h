@@ -1,38 +1,19 @@
 #pragma once
 
+#include "ToyGen/ToyGen.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <random>
 
 namespace vectorwing {
 
-struct Point
-{
-    float x = 0;
-    float y = 0;
-    float z = 0;
-
-    Point operator+(Point other) const { return {x + other.x, y + other.y, z + other.z}; }
-    Point operator-(Point other) const { return {x - other.x, y - other.y, z - other.z}; }
-    Point operator*(float amount) const { return {x * amount, y * amount, z * amount}; }
-    float Dot(Point other) const { return x * other.x + y * other.y + z * other.z; }
-};
-
-inline bool SweptHit(Point aStart, Point aEnd, Point bStart, Point bEnd, float radius)
-{
-    const Point start = aStart - bStart;
-    const Point change = (aEnd - bEnd) - start;
-    const float length = change.Dot(change);
-    const float time = length > 0.0f ? std::clamp(-start.Dot(change) / length, 0.0f, 1.0f) : 0.0f;
-    const Point closest = start + change * time;
-    return closest.Dot(closest) <= radius * radius;
-}
-
 struct Entity
 {
-    Point position;
+    Vector3 position;
     bool active = false;
 };
 
@@ -43,6 +24,8 @@ public:
     static constexpr std::size_t ShotCount = 24;
     static constexpr int StartingHull = 3;
     static constexpr float ScrollSpeed = 22.0f;
+    static constexpr float ShotHitDistance = 1.65f;
+    static constexpr float PlayerHitDistance = 2.1f;
 
     explicit Flight(unsigned seed) : mRandom(seed) { Reset(); }
 
@@ -77,7 +60,7 @@ public:
         {
             if (auto* shot = Available(shots))
             {
-                *shot = {player + Point{0.0f, 0.0f, 1.7f}, true};
+                *shot = {player + Vector3{0.0f, 0.0f, 1.7f}, true};
                 mCooldown = 0.14f;
             }
         }
@@ -89,37 +72,44 @@ public:
             {
                 std::uniform_real_distribution<float> x(-10.0f, 10.0f);
                 std::uniform_real_distribution<float> y(-3.8f, 5.3f);
-                *enemy = {{x(mRandom), y(mRandom), 105.0f}, true};
+                *enemy = {Vector3{x(mRandom), y(mRandom), 105.0f}, true};
                 mSpawn += std::max(0.38f, 1.0f - 0.012f * elapsed);
             }
         }
 
         mInvulnerable = std::max(0.0f, mInvulnerable - dt);
-        const Point enemyTravel{0.0f, 0.0f, -ScrollSpeed * dt};
-        const Point shotTravel{0.0f, 0.0f, 81.0f * dt};
+        const Vector3 enemyTravel{0.0f, 0.0f, -ScrollSpeed * dt};
+        const Vector3 shotTravel{0.0f, 0.0f, 81.0f * dt};
         for (auto& shot : shots)
         {
             if (!shot.active)
             {
                 continue;
             }
-            const Point next = shot.position + shotTravel;
-            Entity* nearest = nullptr;
+            const Vector3 next = shot.position + shotTravel;
+            Entity* firstHit = nullptr;
+            double earliest = std::numeric_limits<double>::infinity();
             for (auto& enemy : enemies)
             {
-                if (enemy.active && (!nearest || enemy.position.z < nearest->position.z) &&
-                    SweptHit(shot.position, next, enemy.position, enemy.position + enemyTravel, 1.65f))
+                if (!enemy.active)
                 {
-                    nearest = &enemy;
+                    continue;
+                }
+                const auto contact = toygen::SweepSpheres(shot.position, next, 0.0f,
+                    enemy.position, enemy.position + enemyTravel, ShotHitDistance);
+                if (contact && *contact < earliest)
+                {
+                    earliest = *contact;
+                    firstHit = &enemy;
                 }
             }
-            if (nearest)
+            if (firstHit)
             {
-                nearest->active = false;
+                firstHit->active = false;
                 ++hits;
             }
             shot.position = next;
-            shot.active = !nearest && next.z < 125.0f;
+            shot.active = !firstHit && next.z < 125.0f;
         }
         for (auto& enemy : enemies)
         {
@@ -127,8 +117,9 @@ public:
             {
                 continue;
             }
-            const Point next = enemy.position + enemyTravel;
-            if (mInvulnerable == 0.0f && SweptHit(previousPlayer, player, enemy.position, next, 2.1f))
+            const Vector3 next = enemy.position + enemyTravel;
+            if (mInvulnerable == 0.0f &&
+                toygen::SweepSpheres(previousPlayer, player, 0.0f, enemy.position, next, PlayerHitDistance))
             {
                 --hull;
                 mInvulnerable = 1.0f;
@@ -139,7 +130,7 @@ public:
         }
     }
 
-    Point player;
+    Vector3 player;
     std::array<Entity, EnemyCount> enemies{};
     std::array<Entity, ShotCount> shots{};
     int hull = StartingHull;

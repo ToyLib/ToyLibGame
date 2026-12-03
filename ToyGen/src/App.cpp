@@ -203,6 +203,17 @@ bool App::KeyDown(const toy::InputState& input, SDL_Scancode key)
     return state == toy::EPressed || state == toy::EHeld;
 }
 
+Vector2 App::ReadMove2D(const toy::InputState& input)
+{
+    const auto down = [&](SDL_Scancode arrow, SDL_Scancode letter) {
+        return static_cast<float>(KeyDown(input, arrow) || KeyDown(input, letter));
+    };
+    const float x = down(SDL_SCANCODE_RIGHT, SDL_SCANCODE_D) - down(SDL_SCANCODE_LEFT, SDL_SCANCODE_A);
+    const float y = down(SDL_SCANCODE_UP, SDL_SCANCODE_W) - down(SDL_SCANCODE_DOWN, SDL_SCANCODE_S);
+    const float length = std::max(1.0f, std::hypot(x, y));
+    return Vector2{x / length, y / length};
+}
+
 bool App::MousePressed(const toy::InputState& input, Uint8 button)
 {
     return input.Mouse.GetButtonState(button) == toy::EPressed;

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Flight.h"
-#include "ToyGen/Scene3D.h"
+#include "ToyGen/ToyGen.h"
 
 namespace vectorwing {
 
@@ -24,8 +24,7 @@ private:
     std::optional<toygen::OrbitCamera> mCamera;
     std::optional<toygen::HudText> mStatus;
     std::optional<toygen::HudText> mMessage;
-    float mHorizontal = 0.0f;
-    float mVertical = 0.0f;
+    Vector2 mMove = Vector2::Zero;
     float mBank = 0.0f;
     bool mFire = false;
     bool mPaused = false;
