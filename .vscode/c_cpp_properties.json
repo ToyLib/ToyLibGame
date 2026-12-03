@@ -6,7 +6,7 @@
         "${workspaceFolder}/ToyLib/include/**",
         "${workspaceFolder}/ToyKit/include/**",
         "${workspaceFolder}/ToyLib/External/**",
-        "${workspaceFolder}/ToyGame/**",
+        "${workspaceFolder}/Game/**",
         "${env:VCPKG_ROOT}/installed/x64-windows/include"
       ],
       "cStandard": "c17",
@@ -20,7 +20,7 @@
         "${workspaceFolder}/ToyLib/include/**",
         "${workspaceFolder}/ToyKit/include/**",
         "${workspaceFolder}/ToyLib/External/**",
-        "${workspaceFolder}/ToyGame/**",
+        "${workspaceFolder}/Game/**",
         "/opt/homebrew/include/**",
         "/opt/homebrew/opt/openal-soft/include",
         "/opt/homebrew/opt/SDL3/include"
@@ -37,7 +37,7 @@
         "${workspaceFolder}/ToyLib/include/**",
         "${workspaceFolder}/ToyKit/include/**",
         "${workspaceFolder}/ToyLib/External/**",
-        "${workspaceFolder}/ToyGame/**",
+        "${workspaceFolder}/Game/**",
         "/usr/include/**",
         "/usr/local/include/**"
       ],

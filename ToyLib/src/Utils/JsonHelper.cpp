@@ -284,7 +284,7 @@ namespace JsonHelper
 
     bool SaveToFile(const std::string& path, const nlohmann::json& data, int indent)
     {
-        // 出力先ディレクトリが無ければ作成する（例: ToyGame/Settings/System/ の初回生成）
+        // 出力先ディレクトリが無ければ作成する（例: Game/Settings/System/ の初回生成）
         std::filesystem::path filePath(path);
         if (filePath.has_parent_path())
         {

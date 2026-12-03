@@ -6,7 +6,7 @@ toy::kit::ProjectileDesc MakeMagicBoltDesc()
 {
     toy::kit::ProjectileDesc desc;
     desc.particleTexture     = "fire.png";
-    desc.particleConfigPath  = "ToyGame/Settings/MagicParticle.json";
+    desc.particleConfigPath  = "Game/Settings/MagicParticle.json";
     desc.lightColor          = Vector3(1.0f, 0.8f, 0.1f);
     desc.lifeTime             = 5.0f; // 旧コードで移動が止まる（＝事実上の終了）タイミング
     return desc;

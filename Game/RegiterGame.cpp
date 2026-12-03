@@ -43,7 +43,7 @@ std::unique_ptr<toy::Application> CreateUserApplication()
     // Application::Initialize() より前にゲームを選ぶ。
     // 初回だけ共有の既定値を読み、編集用のローカル設定を作る。
     constexpr auto defaultPath = "ToyLib/Settings/Launch_Settings.json";
-    constexpr auto userPath = "ToyGame/Settings/System/Launch_Settings.json";
+    constexpr auto userPath = "Game/Settings/System/Launch_Settings.json";
     std::error_code error;
     const bool hasSettings = std::filesystem::exists(userPath, error);
     if (error)

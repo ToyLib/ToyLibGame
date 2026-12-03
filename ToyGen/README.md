@@ -4,7 +4,7 @@ ToyLib を基盤に、AI コーディングでゲームやシミュレーショ�
 
 ## 最小例
 
-このクラスを既存の `ToyGame/RegiterGame.cpp` の起動テーブルに登録します。シーン初期化は `InitGame`、入力は `ProcessInput`、毎フレームの更新は `UpdateGame` に書きます。
+このクラスを既存の `Game/RegiterGame.cpp` の起動テーブルに登録します。シーン初期化は `InitGame`、入力は `ProcessInput`、毎フレームの更新は `UpdateGame` に書きます。
 
 ```cpp
 #include "ToyGen/ToyGen.h"
@@ -48,7 +48,7 @@ cmake -S . -B build
 cmake --build build --target PrepareRun
 ```
 
-実行ディレクトリの `ToyGame/Settings/System/Launch_Settings.json` に `{"game":"SolarSystem"}` を指定し、そのディレクトリから `GameApp` を起動します。OpenGL または Vulkan は同じディレクトリの `ToyGame/Settings/System/Application_Settings.json` の `renderer_backend` に `GL` または `VK` を指定します。
+実行ディレクトリの `Game/Settings/System/Launch_Settings.json` に `{"game":"SolarSystem"}` を指定し、そのディレクトリから `GameApp` を起動します。OpenGL または Vulkan は同じディレクトリの `Game/Settings/System/Application_Settings.json` の `renderer_backend` に `GL` または `VK` を指定します。
 
 | 操作 | 入力 |
 |---|---|
@@ -58,7 +58,7 @@ cmake --build build --target PrepareRun
 | 軌道・名前の表示切替 | O・L |
 | 初期状態へ戻す | R |
 
-外観を差し替える場合は、実行ディレクトリの `ToyGame/Settings/System/SolarSystem_Appearance.json` を作ります。パスは実行ディレクトリからの相対パス、または絶対パスです。
+外観を差し替える場合は、実行ディレクトリの `Game/Settings/System/SolarSystem_Appearance.json` を作ります。パスは実行ディレクトリからの相対パス、または絶対パスです。
 
 ```json
 {

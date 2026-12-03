@@ -11,7 +11,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(TOYLIB_PATH ToyLib)
 set(TOYKIT_PATH ToyKit)
-set(GAME_PATH   ToyGame)
+set(GAME_PATH   Game)
 
 # ============================================================
 # Windows / vcpkg settings

@@ -4,7 +4,7 @@
 
 ## 起動
 
-既存の CMake 手順で `GameApp` をビルドする。実行ディレクトリの `ToyGame/Settings/System/Launch_Settings.json` で `{"game":"BlockCascade"}` を指定して起動する。
+既存の CMake 手順で `GameApp` をビルドする。実行ディレクトリの `Game/Settings/System/Launch_Settings.json` で `{"game":"BlockCascade"}` を指定して起動する。
 
 | 操作 | キー |
 |---|---|

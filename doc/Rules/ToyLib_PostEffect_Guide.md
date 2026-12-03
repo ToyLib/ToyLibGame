@@ -17,7 +17,7 @@ ToyLib のポストエフェクトは、シーン全体を描いた1枚のカラ
 ## 1. 基本の使い方
 
 Scene の `DefineEnvironment()` で `PostEffectDesc` を組み立てて `SetPostEffect()` に渡すのが基本パターン
-（[FieldScene.cpp:21-28](../../ToyGame/OniTaiji/Scenes/FieldScene.cpp)）。
+（[FieldScene.cpp:21-28](../../Game/OniTaiji/Scenes/FieldScene.cpp)）。
 
 ```cpp
 void FieldScene::DefineEnvironment()
@@ -57,7 +57,7 @@ struct PostEffectDesc
 `intensity` でクロスフェードする」か、各項の係数に `intensity` を掛けて 0 のとき恒等になるように
 作られているかのどちらか。どちらの方式でも呼び出し側からは同じ挙動に見えるので、
 **`intensity` を毎フレーム 0→1 でアニメーションさせて「フェードイン」させる、といった使い方をして問題ない**
-（[TitleScene.cpp](../../ToyGame/OniTaiji/Scenes/TitleScene.cpp) の `mIntensity` を減衰させる例を参照）。
+（[TitleScene.cpp](../../Game/OniTaiji/Scenes/TitleScene.cpp) の `mIntensity` を減衰させる例を参照）。
 
 ---
 

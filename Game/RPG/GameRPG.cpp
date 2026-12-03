@@ -6,7 +6,7 @@
 GameRPG::GameRPG()
     : toy::Application()
 {
-    GetAssetManager()->SetAssetsPath("ToyGame/Assets/RPG/");
+    GetAssetManager()->SetAssetsPath("Game/Assets/RPG/");
 }
 
 

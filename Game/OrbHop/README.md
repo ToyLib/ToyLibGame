@@ -4,7 +4,7 @@
 
 ## 起動
 
-起動アプリ選択ツールで `OrbHop` を選ぶか、ローカルの `ToyGame/Settings/System/Launch_Settings.json` で `"game": "OrbHop"` を指定します。
+起動アプリ選択ツールで `OrbHop` を選ぶか、ローカルの `Game/Settings/System/Launch_Settings.json` で `"game": "OrbHop"` を指定します。
 
 リポジトリのルートで以下を実行します。
 

@@ -53,12 +53,12 @@
 			path = doc;
 			sourceTree = "<group>";
 		};
-		7EDCE8F52ED72FC00069EE3D /* ToyGame */ = {
+		7EDCE8F52ED72FC00069EE3D /* Game */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			explicitFileTypes = {
 				OniTaiji/Scenes/TitleScene.cpp = sourcecode.cpp.cpp;
 			};
-			path = ToyGame;
+			path = Game;
 			sourceTree = "<group>";
 		};
 		7EDCE9852ED72FC00069EE3D /* ToyLib */ = {
@@ -112,7 +112,7 @@
 			children = (
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
 				7EE8FF072EE1D352002844FB /* ToyKit */,
-				7EDCE8F52ED72FC00069EE3D /* ToyGame */,
+				7EDCE8F52ED72FC00069EE3D /* Game */,
 				7EDCE9852ED72FC00069EE3D /* ToyLib */,
 				7EDCE9BE2ED72FD00069EE3D /* Frameworks */,
 				7EDCE8A12ED72F7F0069EE3D /* Products */,
@@ -153,7 +153,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				7EDCE8F52ED72FC00069EE3D /* ToyGame */,
+				7EDCE8F52ED72FC00069EE3D /* Game */,
 				7EDCE9852ED72FC00069EE3D /* ToyLib */,
 				7EE8FF072EE1D352002844FB /* ToyKit */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,

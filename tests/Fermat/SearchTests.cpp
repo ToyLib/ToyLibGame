@@ -1,6 +1,6 @@
 // Standalone test. Link with FermatMath.cpp, SearchEngine.cpp, and SearchWorker.cpp.
-#include "../../ToyGame/Fermat/Math/SearchWorker.h"
-#include "../../ToyGame/Fermat/FermatCinematic.h"
+#include "../../Game/Fermat/Math/SearchWorker.h"
+#include "../../Game/Fermat/FermatCinematic.h"
 
 #include <algorithm>
 #include <cassert>

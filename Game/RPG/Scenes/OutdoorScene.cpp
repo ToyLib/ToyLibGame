@@ -274,7 +274,7 @@ void OutdoorScene::DeployFire(const Vector3& pos)
     particleActor->SetPosition(fire->GetPosition());
     auto* particle = particleActor->CreateComponent<toy::ParticleComponent>();
     particle->SetTexture(GetApp()->GetAssetManager()->GetTexture("fire.png"));
-    particle->InitFromFile("ToyGame/Settings/Fire.json");
+    particle->InitFromFile("Game/Settings/Fire.json");
     particle->Start();
 }
 

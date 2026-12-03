@@ -43,7 +43,7 @@ void StoryScene::DefineWorld()
     choiceDesc.allowCancel = false;                   // どちらかを必ず選ばせる
     mMsgActor->AttachChoiceList(CreateActor<toy::ChoiceListActor>(choiceDesc));
 
-    mStory = StringUtil::ReadTextFileNormalized("ToyGame/Assets/OniTaiji/Text/Story.txt");
+    mStory = StringUtil::ReadTextFileNormalized("Game/Assets/OniTaiji/Text/Story.txt");
     OpenStory();
 
     // テスト用スプライト

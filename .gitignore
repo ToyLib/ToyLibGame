@@ -17,7 +17,9 @@ DerivedData/
 ToyLib/Shaders/VK/spv/
 
 # 実行環境ごとのアプリ設定（デフォルト値は ToyLib/Settings/ 側、これは各環境で生成される上書き用）
-ToyGame/Settings/System/
+Game/Settings/System/
+# 改名前のローカル設定も Git の管理対象外
+/ToyGame/Settings/System/
 
 # Xcode specific
 *.xcuserstate

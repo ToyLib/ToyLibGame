@@ -9,7 +9,7 @@ from tkinter import messagebox, ttk
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DIR = REPO_ROOT / "ToyLib/Settings"
-LOCAL_DIR = REPO_ROOT / "ToyGame/Settings/System"
+LOCAL_DIR = REPO_ROOT / "Game/Settings/System"
 LAUNCH_SETTINGS = "Launch_Settings.json"
 APPLICATION_SETTINGS = "Application_Settings.json"
 BACKENDS = ("VK", "GL")
@@ -109,7 +109,7 @@ class LaunchSelector(ttk.Frame):
         self.save_button = ttk.Button(self, text="保存", command=self.save)
         self.save_button.grid(row=1, column=2, padx=(8, 0), pady=(8, 0))
 
-        ttk.Label(self, text="ToyGame/Settings/System/").grid(
+        ttk.Label(self, text="Game/Settings/System/").grid(
             row=2, column=0, columnspan=3, sticky="w", pady=(12, 0)
         )
         ttk.Label(self, textvariable=self.status, wraplength=460).grid(

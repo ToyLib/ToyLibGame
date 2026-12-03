@@ -17,7 +17,7 @@ constexpr float SunRadius = 3.6f;
 constexpr toygen::OrbitView Overview{.pitch = 0.70f, .distance = 92.0f, .minDistance = 6.0f};
 const Vector3 TextColor{0.75f, 0.85f, 0.98f};
 constexpr float DegreesToRadians = std::numbers::pi_v<float> / 180.0f;
-constexpr auto AppearancePath = "ToyGame/Settings/System/SolarSystem_Appearance.json";
+constexpr auto AppearancePath = "Game/Settings/System/SolarSystem_Appearance.json";
 
 float DisplayOrbit(const Planet& planet)
 {

@@ -8,7 +8,7 @@ toy::kit::ProjectileDesc MakeHealBurstDesc()
 {
     toy::kit::ProjectileDesc desc;
     desc.particleTexture    = "parts.jpg";
-    desc.particleConfigPath = "ToyGame/Settings/HealMagicParticle.json";
+    desc.particleConfigPath = "Game/Settings/HealMagicParticle.json";
     desc.lightColor         = Vector3(0.3f, 0.8f, 0.4f);
     desc.lifeTime            = 2.0f; // 旧コードで演出が止まるタイミング
     return desc;

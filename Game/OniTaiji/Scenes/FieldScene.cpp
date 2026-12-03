@@ -370,7 +370,7 @@ void FieldScene::DeployFire(Vector3 pos)
         desc.warmStart = true;
 
         p->Init(desc);
-        // p->InitFromFile("ToyGame/Settings/Fire.json");
+        // p->InitFromFile("Game/Settings/Fire.json");
         p->Start();
     }
     {

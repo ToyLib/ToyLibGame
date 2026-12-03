@@ -1,6 +1,6 @@
 # settings_editor.py
 #
-# ToyGame/Settings/System/ 配下の実行環境ごとの設定ファイル
+# Game/Settings/System/ 配下の実行環境ごとの設定ファイル
 # (Application_Settings.json / Renderer_Settings.json / InputConfig.json)
 # を生成・編集するための開発者向け簡易ツール。
 #
@@ -447,21 +447,21 @@ def main():
     notebook.add(
         FormTab(notebook, "Application",
                 "ToyLib/Settings/Application_Settings.json",
-                "ToyGame/Settings/System/Application_Settings.json",
+                "Game/Settings/System/Application_Settings.json",
                 APPLICATION_FIELDS),
         text="Application",
     )
     notebook.add(
         FormTab(notebook, "Renderer",
                 "ToyLib/Settings/Renderer_Settings.json",
-                "ToyGame/Settings/System/Renderer_Settings.json",
+                "Game/Settings/System/Renderer_Settings.json",
                 RENDERER_FIELDS),
         text="Renderer",
     )
     notebook.add(
         ButtonTableTab(notebook, "InputConfig",
                        "ToyLib/Settings/InputConfig.json",
-                       "ToyGame/Settings/System/InputConfig.json"),
+                       "Game/Settings/System/InputConfig.json"),
         text="InputConfig",
     )
 

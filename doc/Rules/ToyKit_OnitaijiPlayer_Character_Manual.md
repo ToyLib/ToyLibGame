@@ -1,7 +1,7 @@
 # OnitaijiPlayer を題材にした Prefab / IBehavior キャラ作り実践マニュアル
 
 パターン別のカタログは [ToyKit_Prefab_Manual.md](ToyKit_Prefab_Manual.md) にまとまっている。
-本ドキュメントはそれを前提に、実際にリポジトリに存在する **`OnitaijiPlayer`（`ToyGame/OniTaiji/Actors/OnitaijiPlayer.h/.cpp`）
+本ドキュメントはそれを前提に、実際にリポジトリに存在する **`OnitaijiPlayer`（`Game/OniTaiji/Actors/OnitaijiPlayer.h/.cpp`）
 1体だけ**を題材にして、Prefab と IBehavior がどう組み合わさって1体のキャラになっているかを
 最初から最後まで通しで読めるようにしたもの。「自分でキャラを1体作る」実習を想定した構成。
 
@@ -17,7 +17,7 @@ OnitaijiPlayer  ( = toy::kit::Agent<toy::kit::Humanoid> の薄いサブクラス
   └─ IBehavior: PlayerControlBehavior（無名namespace内） … 「行動」。入力→アニメーション選択とカメラ切換え判断
 ```
 
-[OnitaijiPlayer.h:14-18](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.h)
+[OnitaijiPlayer.h:14-18](../../Game/OniTaiji/Actors/OnitaijiPlayer.h)
 ```cpp
 class OnitaijiPlayer : public toy::kit::Agent<toy::kit::Humanoid>
 {
@@ -37,7 +37,7 @@ public:
 
 移動そのもの（スティック入力→実際の位置更新）やロックオンの選択/解除、Free⇔Locked切換えは
 **Humanoid が自分で** `toy::InputState` を見て処理する。OnitaijiPlayer の IBehavior は移動を一切行わない
-（[OnitaijiPlayer.h:9-12](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.h) のコメント参照）。
+（[OnitaijiPlayer.h:9-12](../../Game/OniTaiji/Actors/OnitaijiPlayer.h) のコメント参照）。
 
 ---
 
@@ -47,7 +47,7 @@ Prefab の実体を作るには、まず「体の設計図」である `Desc` �
 `Desc` はプリミティブ型だけの構築情報で、実行時の参照やロジックは持たない
 （JSON化を見据えた設計方針。詳細は [ToyKit_Design_Guidelines_Revise.md](ToyKit_Design_Guidelines_Revise.md)）。
 
-OnitaijiPlayer の `Desc` を作る関数が `MakeOnitaijiPlayerDesc()`（[OnitaijiPlayer.cpp:5-42](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.cpp)）。
+OnitaijiPlayer の `Desc` を作る関数が `MakeOnitaijiPlayerDesc()`（[OnitaijiPlayer.cpp:5-42](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)）。
 フィールドを役割ごとに読み解く:
 
 ### 見た目
@@ -120,7 +120,7 @@ OnitaijiPlayer の場合は全フックのうち **`OnStart` と `OnInput` の2�
 
 ### 3-1. `OnStart`：カメラ切換えの「判断」を仕込む
 
-[OnitaijiPlayer.cpp:66-83](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.cpp)
+[OnitaijiPlayer.cpp:66-83](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
 ```cpp
 void OnStart(toy::kit::Prefab& body) override
 {
@@ -153,13 +153,13 @@ void OnStart(toy::kit::Prefab& body) override
 > （「切り替えたい条件」がまだ決まっていない、検討中の状態）。ロック解除時に OrbitCamera へ戻す
 > 処理だけが有効。このセクションを触るときは、まずこの条件が何であるべきかをチームで確認すること。
 
-同じパターン（Signal購読でカメラを切換える）は `Hero`（[Hero.cpp:40-51](../../ToyGame/RPG/Actors/Hero.cpp)）
+同じパターン（Signal購読でカメラを切換える）は `Hero`（[Hero.cpp:40-51](../../Game/RPG/Actors/Hero.cpp)）
 でも使われている。Hero版はロック時/解除時の両方が有効化されているので、実装の参考にするなら
 Hero側を見るとよい。
 
 ### 3-2. `OnInput`：ボタン入力をアニメーション・アクションに変換する
 
-[OnitaijiPlayer.cpp:85-102](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.cpp)
+[OnitaijiPlayer.cpp:85-102](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
 ```cpp
 void OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state) override
 {
@@ -185,7 +185,7 @@ void OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state) override
 IBehavior はこれらを「いつ呼ぶか」（＝どのボタンに割り当てるか）を決めるだけで、
 ロックオン選択のアルゴリズム自体は書かない。
 
-入力割り当ての一覧（[OnitaijiPlayer.cpp](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.cpp) 全体から抽出）:
+入力割り当ての一覧（[OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) 全体から抽出）:
 
 | 入力 | 処理 |
 |---|---|
@@ -197,7 +197,7 @@ IBehavior はこれらを「いつ呼ぶか」（＝どのボタンに割り当�
 
 ### 3-3. 攻撃処理の内訳
 
-[OnitaijiPlayer.cpp:135-160](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.cpp)
+[OnitaijiPlayer.cpp:135-160](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
 ```cpp
 void InputAttack(const toy::InputState& state)
 {
@@ -232,7 +232,7 @@ OnitaijiPlayer/NPC問わず同じロジックで処理する。IBehaviorが担�
 
 ## 4. 組み立てる：Factory 関数
 
-[OnitaijiPlayer.cpp:202-208](../../ToyGame/OniTaiji/Actors/OnitaijiPlayer.cpp)
+[OnitaijiPlayer.cpp:202-208](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
 ```cpp
 std::unique_ptr<OnitaijiPlayer> MakeOnitaijiPlayer(toy::Application* app)
 {
@@ -260,17 +260,17 @@ std::unique_ptr<OnitaijiPlayer> MakeOnitaijiPlayer(toy::Application* app)
 OnitaijiPlayer はどこかに置いておくだけでは動かない。Scene が毎フレーム明示的に
 `ProcessInput()` / `Update()` を呼ぶ必要がある。
 
-[FieldScene.h](../../ToyGame/OniTaiji/Scenes/FieldScene.h) 側でメンバとして保持:
+[FieldScene.h](../../Game/OniTaiji/Scenes/FieldScene.h) 側でメンバとして保持:
 ```cpp
 std::unique_ptr<class OnitaijiPlayer> mPlayer;
 ```
 
-[FieldScene.cpp:51](../../ToyGame/OniTaiji/Scenes/FieldScene.cpp)（`SpawnCharacters()` 内）:
+[FieldScene.cpp:51](../../Game/OniTaiji/Scenes/FieldScene.cpp)（`SpawnCharacters()` 内）:
 ```cpp
 mPlayer = MakeOnitaijiPlayer(GetApp());
 ```
 
-[FieldScene.cpp:98-122](../../ToyGame/OniTaiji/Scenes/FieldScene.cpp):
+[FieldScene.cpp:98-122](../../Game/OniTaiji/Scenes/FieldScene.cpp):
 ```cpp
 void FieldScene::ProcessInput(const toy::InputState& input)
 {
@@ -287,7 +287,7 @@ void FieldScene::Update(float deltaTime)
 ```
 
 他の敵キャラ（Noriko/Ninja/Bunny）を生成する際に `&mPlayer->GetBody()` を渡している点にも注目
-（[FieldScene.cpp:57,63,66,69,75,78](../../ToyGame/OniTaiji/Scenes/FieldScene.cpp)）。
+（[FieldScene.cpp:57,63,66,69,75,78](../../Game/OniTaiji/Scenes/FieldScene.cpp)）。
 これは「NPCのAI（ChaseBehavior/FleeBehavior/ChaseAttackBehavior）が追跡・逃走の対象として
 OnitaijiPlayerの `Prefab&` を参照する」ための受け渡しで、OnitaijiPlayer自身はこれを知らない
 （OnitaijiPlayer側からNPCへの参照は存在しない、一方向の依存）。
@@ -330,7 +330,7 @@ OnitaijiPlayerの `Prefab&` を参照する」ための受け渡しで、Onitaij
 OnitaijiPlayer の理解を、同じ `Humanoid` を使う NPC（`ChaseAttackBehavior` 適用のNinja）と対比すると
 「Prefab（体）は共有し、IBehavior（行動）だけが違う」という設計方針がより明確になる。
 
-| 観点 | OnitaijiPlayer（`PlayerControlBehavior`） | NPC（`ChaseAttackBehavior`、[ChaseAttackBehavior.h](../../ToyGame/OniTaiji/Actors/ChaseAttackBehavior.h)） |
+| 観点 | OnitaijiPlayer（`PlayerControlBehavior`） | NPC（`ChaseAttackBehavior`、[ChaseAttackBehavior.h](../../Game/OniTaiji/Actors/ChaseAttackBehavior.h)） |
 |---|---|---|
 | 体 | `Humanoid`（`enableLockOnCombat=true`） | `Humanoid`（`enableLockOnCombat=false`、代わりに`enableVision`系センサー） |
 | 攻撃の起点 | ボタン入力（`OnInput`） | センサーが対象を検知＋距離条件（`OnUpdate`内の状態機械） |

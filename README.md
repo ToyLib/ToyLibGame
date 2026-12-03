@@ -36,7 +36,7 @@ ToyLibは、***Modern C++（C++20）でゲームプログラミングを学ぶ�
 |---|---|
 | `ToyLib/` | エンジン本体（Actor/Component、描画、物理、音、UI など） |
 | `ToyKit/` | ゲーム開発用テンプレート（シーン管理、Prefab、Behavior、Signal） |
-| `ToyGame/` | サンプル（`OniTaiji` / `RPG` / `Fermat` / `SpiralGalaxy`）とそのアセット・設定 |
+| `Game/` | サンプル（`OniTaiji` / `RPG` / `Fermat` / `SpiralGalaxy`）とそのアセット・設定 |
 | `doc/` | 設計ルール・利用ガイド、CMake / VSCode 設定テンプレート |
 | `tools/` | 開発者向け補助ツール（設定エディタ、glTFアニメーション一覧） |
 | `toylib_api_reference.md` | 主要クラスの API リファレンス |
@@ -125,7 +125,7 @@ FERMAT の起動方法、操作キー、オートプレイの見方は [FERMAT �
 
 ---
 
-## ToyGame（サンプルゲーム）
+## Game（サンプルゲーム）
 
 - **OniTaiji** — ToyKit を使ったサンプル（タイトル / ストーリー / フィールド / 雪原シーン）
 - **RPG** — ToyLib を直接使ったサンプル
@@ -223,8 +223,8 @@ macOS / Linux では実行ファイルは `build/GameApp` に出力されます�
 | ファイル | 内容 |
 |---|---|
 | `ToyLib/Settings/*.json` | 起動ゲーム・アプリケーション・レンダラー・入力のデフォルト設定 |
-| `ToyGame/Settings/System/*.json` | 環境ごとの上書き設定（git 管理外。[`tools/settings_editor.py`](./tools/settings_editor.py) で生成・編集） |
-| `ToyGame/Settings/*.json` | ゲーム固有の設定（パーティクル、キャラクターなど） |
+| `Game/Settings/System/*.json` | 環境ごとの上書き設定（git 管理外。[`tools/settings_editor.py`](./tools/settings_editor.py) で生成・編集） |
+| `Game/Settings/*.json` | ゲーム固有の設定（パーティクル、キャラクターなど） |
 
 ## 起動するゲーム
 
@@ -236,9 +236,11 @@ python3 tools/launch_selector.py
 
 VS Code の「実行とデバッグ」からは **Tools: Launch App Selector** と **Tools: Settings Editor** を起動できます。Python Debugger 拡張機能を有効にし、Tkinter が使える Python インタープリターを選択してください。
 
-ゲームは `ToyGame/Settings/System/Launch_Settings.json` の `game` に、描画バックエンドは同じフォルダの `Application_Settings.json` の `renderer_backend` に保存されます。VS Code の GameApp 起動構成では、起動前の CMake タスクが両方の設定をビルド先にコピーします。
+ゲームは `Game/Settings/System/Launch_Settings.json` の `game` に、描画バックエンドは同じフォルダの `Application_Settings.json` の `renderer_backend` に保存されます。VS Code の GameApp 起動構成では、起動前の CMake タスクが両方の設定をビルド先にコピーします。
 
-初回起動時に [ToyLib の既定設定](./ToyLib/Settings/Launch_Settings.json) を読み、実行ディレクトリに `ToyGame/Settings/System/Launch_Settings.json` を作成します。起動するゲームを変えるには、このローカルファイルを編集します。Git の管理対象外です。
+旧構成から更新した場合は、ローカルの `ToyGame/Settings/System/` に残っている設定を `Game/Settings/System/` に移すと、以前のゲーム選択や描画バックエンドを引き継げます。
+
+初回起動時に [ToyLib の既定設定](./ToyLib/Settings/Launch_Settings.json) を読み、実行ディレクトリに `Game/Settings/System/Launch_Settings.json` を作成します。起動するゲームを変えるには、このローカルファイルを編集します。Git の管理対象外です。
 
 ```json
 {

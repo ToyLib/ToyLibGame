@@ -4,7 +4,7 @@ Spiral Galaxy は、1〜2601 の整数を星として描く 3D ビューアで�
 
 ## 起動と操作
 
-[起動するゲーム](../README.md#起動するゲーム)の手順に従って、実行ディレクトリにある `ToyGame/Settings/System/Launch_Settings.json` の `game` を `SpiralGalaxy` に設定し、`GameApp` を起動します。
+[起動するゲーム](../README.md#起動するゲーム)の手順に従って、実行ディレクトリにある `Game/Settings/System/Launch_Settings.json` の `game` を `SpiralGalaxy` に設定し、`GameApp` を起動します。
 
 ```json
 {
@@ -54,8 +54,8 @@ Spiral Galaxy は、1〜2601 の整数を星として描く 3D ビューアで�
 
 | コード | 役割 |
 | --- | --- |
-| [RegiterGame.cpp](../ToyGame/RegiterGame.cpp) | 起動設定の `SpiralGalaxy` をアプリの生成に結び付ける |
-| [SpiralGalaxyApplication.cpp](../ToyGame/SpiralGalaxy/SpiralGalaxyApplication.cpp) の `SpiralGalaxyApplication` | 入力、カメラ、演出のタイミング、HUD を管理する |
+| [RegiterGame.cpp](../Game/RegiterGame.cpp) | 起動設定の `SpiralGalaxy` をアプリの生成に結び付ける |
+| [SpiralGalaxyApplication.cpp](../Game/SpiralGalaxy/SpiralGalaxyApplication.cpp) の `SpiralGalaxyApplication` | 入力、カメラ、演出のタイミング、HUD を管理する |
 | 同ファイルの `StarField` | 素数判定、2 種類の座標、星の描画、右クリックでの選択を担当する |
 
 描画では変形率を 80 等分し、両端を含む 81 段階のメッシュを必要になった時点で生成して再利用します。星を色ごとにまとめて描き、変形中は前の位置に相当する素数のメッシュを薄く重ねて残光を表現します。右クリックでは、現在描画している段階の素数を画面に投影し、クリック位置に最も近い候補を選びます。

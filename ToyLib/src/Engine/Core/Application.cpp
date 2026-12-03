@@ -75,7 +75,7 @@ bool Application::Initialize()
     }
 
     LoadSettings("ToyLib/Settings/Application_Settings.json",
-                 "ToyGame/Settings/System/Application_Settings.json");
+                 "Game/Settings/System/Application_Settings.json");
     if (const auto* title = GetGameWindowTitle())
     {
         mApplicationTitle = title;
@@ -187,7 +187,7 @@ bool Application::Initialize()
     // 入力システム初期化
     mInputSys->Initialize(mWindow);
     mInputSys->LoadButtonConfig("ToyLib/Settings/InputConfig.json",
-                                 "ToyGame/Settings/System/InputConfig.json");
+                                 "Game/Settings/System/InputConfig.json");
 
     // 初回必要であれば起動時フルスクリーンに切り替え
     if (mIsFullScreen)

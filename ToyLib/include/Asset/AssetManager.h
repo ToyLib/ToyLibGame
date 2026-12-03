@@ -92,7 +92,7 @@ private:
     std::unordered_map<std::string, std::shared_ptr<class TextFont>>    mTextFonts;
 
     // アセットの基準パス（GameApp 側で設定）
-    std::string mAssetsPath { "ToyGame/Assets" };
+    std::string mAssetsPath { "Game/Assets" };
 
 };
 
