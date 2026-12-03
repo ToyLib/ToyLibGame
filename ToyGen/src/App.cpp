@@ -161,27 +161,23 @@ HudText App::AddHudText(const Vector2& position, const std::string& text, const 
 
 std::optional<Vector2> App::Project(const Vector3& position) const
 {
-    const auto screen = GetRenderer()->WorldToScreen(position);
-    return screen.visible ? std::optional{screen.virtualScreen} : std::nullopt;
+    const auto* renderer = GetRenderer();
+    const auto screen = renderer->WorldToScreen(position);
+    return screen.visible ? renderer->GetUIScaleInfo().PixelsToUI(screen.screen) : std::nullopt;
 }
 
 std::optional<Vector2> App::Pointer(const toy::InputState& input) const
 {
     int width = 0;
     int height = 0;
-    if (!SDL_GetWindowSize(GetSDLWindow(), &width, &height) || width <= 0 || height <= 0)
+    if (!SDL_GetWindowSize(GetSDLWindow(), &width, &height))
     {
         return std::nullopt;
     }
-    const auto* renderer = GetRenderer();
-    const float scale = renderer->GetUIScaleInfo().scale;
-    if (scale <= 0.0f)
-    {
-        return std::nullopt;
-    }
-    const auto& point = input.Mouse.GetPosition();
-    return Vector2{point.x * renderer->GetScreenWidth() / (width * scale),
-                   point.y * renderer->GetScreenHeight() / (height * scale)};
+    const auto ui = GetRenderer()->GetUIScaleInfo();
+    const Vector2 windowSize{static_cast<float>(width), static_cast<float>(height)};
+    const auto pixels = ui.WindowToPixels(input.Mouse.GetPosition(), windowSize);
+    return pixels ? ui.PixelsToUI(*pixels) : std::nullopt;
 }
 
 bool App::Pressed(const toy::InputState& input, SDL_Scancode key)

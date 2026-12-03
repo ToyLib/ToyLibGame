@@ -13,6 +13,7 @@
 // Render
 #include "Render/PostEffect.h"
 #include "Render/RenderQueue.h"
+#include "Render/UIScaleInfo.h"
 #include "Render/VisualLayer.h"
 
 
@@ -39,25 +40,6 @@ struct ScreenProjectResult
     Vector2 screen;         // スクリーン座標（0〜width / 0〜height）
     Vector2 virtualScreen;  // 仮想スクリーン座標
     float   depth;          // 深度（0〜1）
-};
-
-//==============================================================================
-// UIScaleInfo
-//  - 論理(仮想)解像度→実スクリーンへのスケーリング情報
-//==============================================================================
-struct UIScaleInfo
-{
-    float screenW  { 0.0f };
-    float screenH  { 0.0f };
-
-    float virtualW { 0.0f };
-    float virtualH { 0.0f };
-
-    float scaleX   { 1.0f };
-    float scaleY   { 1.0f };
-    float scale    { 1.0f };
-    float offsetX  { 0.0f };
-    float offsetY  { 0.0f };
 };
 
 //==============================================================================
