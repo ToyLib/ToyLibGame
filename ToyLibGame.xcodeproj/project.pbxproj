@@ -88,6 +88,11 @@
 			path = ToyKit;
 			sourceTree = "<group>";
 		};
+		7EF13EA430C18ADC007FC7B5 /* ToyGen */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ToyGen;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -105,6 +110,7 @@
 		7EDCE8972ED72F7F0069EE3D = {
 			isa = PBXGroup;
 			children = (
+				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
 				7EE8FF072EE1D352002844FB /* ToyKit */,
 				7EDCE8F52ED72FC00069EE3D /* ToyGame */,
 				7EDCE9852ED72FC00069EE3D /* ToyLib */,
@@ -150,6 +156,7 @@
 				7EDCE8F52ED72FC00069EE3D /* ToyGame */,
 				7EDCE9852ED72FC00069EE3D /* ToyLib */,
 				7EE8FF072EE1D352002844FB /* ToyKit */,
+				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
 			);
 			name = ToyLibGame;
 			packageProductDependencies = (
@@ -357,6 +364,7 @@
 					"$(SRCROOT)/ToyLib/include",
 					"$(SRCROOT)/ToyLib/External",
 					"$(SRCROOT)/ToyLib/External/glad/include",
+					"$(SRCROOT)/ToyGen/include",
 					"$(SRCROOT)/ToyKit/Include",
 				);
 				LIBRARY_SEARCH_PATHS = (
@@ -392,6 +400,7 @@
 					"$(SRCROOT)/ToyLib/include",
 					"$(SRCROOT)/ToyLib/External",
 					"$(SRCROOT)/ToyLib/External/glad/include",
+					"$(SRCROOT)/ToyGen/include",
 					"$(SRCROOT)/ToyKit/Include",
 				);
 				LIBRARY_SEARCH_PATHS = (
