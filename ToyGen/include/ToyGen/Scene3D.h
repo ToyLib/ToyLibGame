@@ -8,8 +8,9 @@
 
 namespace toygen {
 
-// Counterclockwise triangles with flat normals. Each triangle owns its vertices.
-inline std::shared_ptr<toy::VertexArray> MakeFlatMesh(std::span<const Vector3> triangles)
+// Flat normals follow the input order. Reverse winding to change culling without flipping normals.
+inline std::shared_ptr<toy::VertexArray> MakeFlatMesh(std::span<const Vector3> triangles,
+                                                     bool reverseWinding = false)
 {
     if (triangles.empty() || triangles.size() % 3 != 0 ||
         triangles.size() > std::numeric_limits<unsigned>::max())
@@ -29,13 +30,15 @@ inline std::shared_ptr<toy::VertexArray> MakeFlatMesh(std::span<const Vector3> t
             continue;
         }
         const auto direction = Vector3::Normalize(normal);
+        const auto first = static_cast<unsigned>(indices.size());
         for (std::size_t j = 0; j < 3; ++j)
         {
             const auto& point = triangles[i + j];
             vertices.insert(vertices.end(), {point.x, point.y, point.z,
                                               direction.x, direction.y, direction.z, 0.0f, 0.0f});
-            indices.push_back(static_cast<unsigned>(indices.size()));
         }
+        indices.insert(indices.end(), {first, first + (reverseWinding ? 2u : 1u),
+                                        first + (reverseWinding ? 1u : 2u)});
     }
     if (indices.empty())
     {

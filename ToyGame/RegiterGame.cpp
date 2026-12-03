@@ -2,6 +2,7 @@
 #include "BlockCascade/BlockCascade.h"
 #include "Fermat/FermatApplication.h"
 #include "OniTaiji/GameApp.h"
+#include "OrbHop/OrbHop.h"
 #include "RPG/GameRPG.h"
 #include "SolarSystem/SolarSystemApplication.h"
 #include "SpiralGalaxy/SpiralGalaxyApplication.h"
@@ -31,6 +32,7 @@ const std::unordered_map<std::string, GameFactory> gameFactories{
     {"SolarSystem", CreateGame<solarsystem::SolarSystemApplication>},
     {"SpiralGalaxy", CreateGame<spiralgalaxy::SpiralGalaxyApplication>},
     {"OniTaiji", CreateGame<onitaiji::GameApp>},
+    {"OrbHop", CreateGame<orbhop::Game>},
     {"RPG", CreateGame<GameRPG>},
     {"VectorWing", CreateGame<vectorwing::Game>},
 };

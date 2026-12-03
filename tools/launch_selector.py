@@ -18,6 +18,7 @@ GAMES = (
     "SolarSystem",
     "BlockCascade",
     "VectorWing",
+    "OrbHop",
 )
 
 
