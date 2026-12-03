@@ -24,11 +24,32 @@ MeshComponent::~MeshComponent()
 {
 }
 
+void MeshComponent::SetMesh(std::shared_ptr<Mesh> mesh)
+{
+    mGeometry.reset();
+    mGeometryMaterial.reset();
+    mMesh = std::move(mesh);
+}
+
+bool MeshComponent::SetGeometry(std::shared_ptr<VertexArray> geometry, std::shared_ptr<Material> material)
+{
+    if (mIsSkeletal || !geometry || !material || geometry->GetNumVerts() < 3 ||
+        geometry->GetNumIndices() < 3 || geometry->GetNumIndices() % 3 != 0)
+    {
+        return false;
+    }
+
+    mMesh.reset();
+    mGeometry = std::move(geometry);
+    mGeometryMaterial = std::move(material);
+    return true;
+}
+
 std::shared_ptr<VertexArray> MeshComponent::GetVertexArray(int id) const
 {
     if (!mMesh)
     {
-        return nullptr;
+        return id == 0 ? mGeometry : nullptr;
     }
     auto& list = mMesh->GetVertexArray();
     if (id < 0 || id >= (int)list.size())
@@ -40,7 +61,7 @@ std::shared_ptr<VertexArray> MeshComponent::GetVertexArray(int id) const
 
 void MeshComponent::GatherRenderItems(RenderQueue& queue)
 {
-    if (!mIsVisible || !mMesh)
+    if (!mIsVisible || (!mMesh && !mGeometry))
     {
         return;
     }
@@ -69,15 +90,8 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
     const Matrix4 proj     = renderer->GetProjectionMatrix();
     const Matrix4 viewProj = view * proj;
 
-    // サブメッシュごとに積む（Materialが違うため）
-    auto vaList = mMesh->GetVertexArray();
-    for (auto& v : vaList)
+    const auto queueGeometry = [&](VertexArray& geometry, const std::shared_ptr<Material>& material)
     {
-        if (!v)
-        {
-            continue;
-        }
-
         //=====================================================
         // 通常描画
         //=====================================================
@@ -101,8 +115,8 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
             it.payloadIndex = payloadIndex;
 
             it.topology     = PrimitiveTopology::Triangles;
-            it.geometry.ptr = v.get();
-            it.indexCount   = static_cast<int>(v->GetNumIndices());
+            it.geometry.ptr = &geometry;
+            it.indexCount   = static_cast<int>(geometry.GetNumIndices());
 
             it.pipeline = renderer->GetPipelineHandle("Mesh");
 
@@ -115,9 +129,8 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
             it.cull       = CullMode::Back;
             it.frontFace  = FrontFace::CCW;
 
-            auto mat = mMesh->GetMaterial(v->GetTextureID());
-            it.material = renderer->ToHandle(mat);
-            it.texture.ptr = mat->GetDiffuseMap().get();
+            it.material = renderer->ToHandle(material);
+            it.texture.ptr = material->GetDiffuseMap().get();
 
             queue.Push(it);
         }
@@ -145,8 +158,8 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
             o.payloadIndex = payloadIndex;
 
             o.topology     = PrimitiveTopology::Triangles;
-            o.geometry.ptr = v.get();
-            o.indexCount   = static_cast<int>(v->GetNumIndices());
+            o.geometry.ptr = &geometry;
+            o.indexCount   = static_cast<int>(geometry.GetNumIndices());
 
             o.pipeline = renderer->GetPipelineHandle("Mesh");
 
@@ -163,19 +176,32 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
             o.cull       = CullMode::Back;
             o.frontFace  = FrontFace::CW;
 
-            auto mat = mMesh->GetMaterial(v->GetTextureID());
-            o.material = renderer->ToHandle(mat);
-            o.texture.ptr = mat->GetDiffuseMap().get();
+            o.material = renderer->ToHandle(material);
+            o.texture.ptr = material->GetDiffuseMap().get();
 
 
             queue.Push(o);
+        }
+    };
+
+    if (mGeometry)
+    {
+        queueGeometry(*mGeometry, mGeometryMaterial);
+        return;
+    }
+
+    for (const auto& geometry : mMesh->GetVertexArray())
+    {
+        if (geometry)
+        {
+            queueGeometry(*geometry, mMesh->GetMaterial(geometry->GetTextureID()));
         }
     }
 }
 
 void MeshComponent::GatherShadowItems(RenderQueue& queue)
 {
-    if (!mIsVisible || !mEnableShadow || !mMesh)
+    if (!mIsVisible || !mEnableShadow || (!mMesh && !mGeometry))
     {
         return;
     }
@@ -198,14 +224,8 @@ void MeshComponent::GatherShadowItems(RenderQueue& queue)
         Matrix4::CreateScale(mLocalScale) *
         owner->GetRenderWorldTransform();
 
-    auto& vaList = mMesh->GetVertexArray();
-    for (auto& va : vaList)
+    const auto queueShadow = [&](VertexArray& geometry)
     {
-        if (!va)
-        {
-            continue;
-        }
-
         RenderItem it {};
         it.pass      = RenderPass::Shadow;
         it.layer     = GetLayer();
@@ -215,8 +235,8 @@ void MeshComponent::GatherShadowItems(RenderQueue& queue)
         it.dispatch = GetDispatch(it.type);
 
         it.topology     = PrimitiveTopology::Triangles;
-        it.geometry.ptr = va.get();
-        it.indexCount   = static_cast<int>(va->GetNumIndices());
+        it.geometry.ptr = &geometry;
+        it.indexCount   = static_cast<int>(geometry.GetNumIndices());
 
         it.world = world;
 
@@ -229,6 +249,20 @@ void MeshComponent::GatherShadowItems(RenderQueue& queue)
         it.pipeline = renderer->GetPipelineHandle("ShadowMesh");
 
         queue.Push(it);
+    };
+
+    if (mGeometry)
+    {
+        queueShadow(*mGeometry);
+        return;
+    }
+
+    for (const auto& geometry : mMesh->GetVertexArray())
+    {
+        if (geometry)
+        {
+            queueShadow(*geometry);
+        }
     }
 }
 

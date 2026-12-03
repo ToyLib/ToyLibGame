@@ -8,7 +8,6 @@
 #include "Engine/Core/Application.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "Graphics/Mesh/UnlitMeshComponent.h"
-#include "Render/IRenderer.h"
 
 #include <cmath>
 #include <iostream>
@@ -37,45 +36,6 @@ struct Geometry
             static_cast<unsigned>(vertices.size() / 8), indices.data(),
             static_cast<unsigned>(indices.size()));
     }
-};
-
-class LitGeometry final : public toy::VisualComponent
-{
-public:
-    LitGeometry(toy::Actor* actor, std::shared_ptr<toy::VertexArray> geometry,
-                std::shared_ptr<toy::Material> material)
-        : VisualComponent(actor, 100, toy::VisualLayer::Object3D),
-          mGeometry(std::move(geometry)), mMaterial(std::move(material))
-    {
-    }
-
-    void GatherRenderItems(toy::RenderQueue& queue) override
-    {
-        if (!IsVisible())
-        {
-            return;
-        }
-        auto* renderer = GetOwner()->GetApp()->GetRenderer();
-        toy::RenderItem item{};
-        item.type = toy::RenderItemType::Mesh;
-        item.dispatch = toy::GetDispatch(item.type);
-        item.pipeline = renderer->GetPipelineHandle("Mesh");
-        item.geometry.ptr = mGeometry.get();
-        item.indexCount = static_cast<int>(mGeometry->GetNumIndices());
-        item.material = renderer->ToHandle(mMaterial);
-        item.texture = renderer->ToHandle(mMaterial->GetDiffuseMap());
-        item.world = GetOwner()->GetRenderWorldTransform();
-        item.viewProj = renderer->GetViewProjMatrix();
-        item.layer = GetLayer();
-        item.drawOrder = GetDrawOrder();
-        item.cull = toy::CullMode::Back;
-        item.payloadIndex = queue.PushMeshPayload({});
-        queue.Push(item);
-    }
-
-private:
-    std::shared_ptr<toy::VertexArray> mGeometry;
-    std::shared_ptr<toy::Material> mMaterial;
 };
 
 } // namespace
@@ -189,7 +149,12 @@ VisualSource AttachVisual(toy::Actor& actor, std::shared_ptr<toy::VertexArray> g
         material->SetDiffuseColor(color);
         material->SetDiffuseMap(std::move(texture));
         material->SetSpecPower(24.0f);
-        actor.CreateComponent<LitGeometry>(std::move(geometry), std::move(material));
+        auto* visual = actor.CreateComponent<toy::MeshComponent>();
+        if (!visual->SetGeometry(std::move(geometry), std::move(material)))
+        {
+            return VisualSource::None;
+        }
+        visual->SetEnableShadow(false);
     }
     else
     {

@@ -6,6 +6,7 @@
 
 namespace toy {
 
+class Material;
 class Mesh;
 class VertexArray;
 class Texture;
@@ -34,7 +35,11 @@ public:
     virtual void GatherShadowItems(RenderQueue& out) override;
 
     // Mesh / Texture
-    virtual void SetMesh(std::shared_ptr<class Mesh> m) { mMesh = std::move(m); }
+    virtual void SetMesh(std::shared_ptr<Mesh> mesh);
+    // Static indexed triangles with position, normal and UV. Configure during
+    // scene setup, or after queued draws and GPU use of the old data have finished.
+    // Invalid inputs leave the current source intact. SetMesh clears this source.
+    bool SetGeometry(std::shared_ptr<VertexArray> geometry, std::shared_ptr<Material> material);
     const std::shared_ptr<class Mesh>& GetMesh() const { return mMesh; }
 
     void SetTextureIndex(unsigned int index) { mTextureIndex = index; }
@@ -88,6 +93,10 @@ protected:
     Vector3    mLocalPos   { Vector3::Zero };
     Quaternion mLocalRot   { Quaternion(Vector3::UnitY, 0.0f) };
     float      mLocalScale { 1.0f };
+
+private:
+    std::shared_ptr<VertexArray> mGeometry;
+    std::shared_ptr<Material> mGeometryMaterial;
 };
 
 } // namespace toy
