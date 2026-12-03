@@ -10,7 +10,15 @@ from tkinter import messagebox, ttk
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SETTINGS = REPO_ROOT / "ToyLib/Settings/Launch_Settings.json"
 LOCAL_SETTINGS = REPO_ROOT / "ToyGame/Settings/System/Launch_Settings.json"
-GAMES = ("Fermat", "SpiralGalaxy", "OniTaiji", "RPG", "SolarSystem", "BlockCascade")
+GAMES = (
+    "Fermat",
+    "SpiralGalaxy",
+    "OniTaiji",
+    "RPG",
+    "SolarSystem",
+    "BlockCascade",
+    "VectorWing",
+)
 
 
 def read_settings(local_path):
