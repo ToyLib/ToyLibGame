@@ -1,4 +1,5 @@
 #include "Engine/Core/ApplicationEntry.h"
+#include "BlockCascade/BlockCascade.h"
 #include "Fermat/FermatApplication.h"
 #include "OniTaiji/GameApp.h"
 #include "RPG/GameRPG.h"
@@ -24,6 +25,7 @@ std::unique_ptr<toy::Application> CreateGame()
 }
 
 const std::unordered_map<std::string, GameFactory> gameFactories{
+    {"BlockCascade", CreateGame<blockcascade::Game>},
     {"Fermat", CreateGame<fermat::FermatApplication>},
     {"SolarSystem", CreateGame<solarsystem::SolarSystemApplication>},
     {"SpiralGalaxy", CreateGame<spiralgalaxy::SpiralGalaxyApplication>},

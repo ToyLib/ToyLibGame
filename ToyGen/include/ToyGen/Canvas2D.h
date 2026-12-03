@@ -1,0 +1,102 @@
+#pragma once
+
+#include "ToyGen/ToyGen.h"
+#include "Asset/AssetManager.h"
+#include "Engine/Runtime/InputSystem.h"
+#include "Graphics/Sprite/SpriteComponent.h"
+#include "Render/IRenderer.h"
+
+namespace toygen {
+
+struct Grid2D
+{
+    Vector2 origin;
+    Vector2 pitch;
+
+    Vector2 Cell(int column, int row) const
+    {
+        return Vector2{origin.x + pitch.x * column, origin.y + pitch.y * row};
+    }
+};
+
+// A scene-owned rectangle in virtual UI coordinates, measured from the top left.
+class Rectangle
+{
+public:
+    void SetColor(const Vector3& color) { mSprite->SetColor(color); }
+    void SetVisible(bool visible) { mSprite->SetVisible(visible); }
+    void SetOpacity(float opacity) { mSprite->SetAlpha(opacity); }
+
+private:
+    friend class Canvas2D;
+    explicit Rectangle(toy::SpriteComponent& sprite) : mSprite(&sprite) {}
+    toy::SpriteComponent* mSprite;
+};
+
+class Canvas2D
+{
+public:
+    explicit Canvas2D(toy::Application& app)
+        : mActor(app.CreateActor<toy::Actor>()),
+          mWhite(app.GetAssetManager()->GetWhite1x1Texture())
+    {
+    }
+
+    Vector2 Size() const
+    {
+        const auto* renderer = mActor->GetApp()->GetRenderer();
+        return Vector2{renderer->GetVirtualWidth(), renderer->GetVirtualHeight()};
+    }
+
+    Rectangle Fill(const Vector2& position, const Vector2& size, const Vector3& color,
+                   int order = 0)
+    {
+        auto* sprite = mActor->CreateComponent<toy::SpriteComponent>(order);
+        sprite->SetTexture(mWhite);
+        sprite->SetIsTopLeft(true);
+        sprite->SetOffset(Vector3{position.x, position.y, 0.0f});
+        sprite->SetScale(size.x, size.y);
+        sprite->SetColor(color);
+        return Rectangle(*sprite);
+    }
+
+private:
+    toy::Actor* mActor;
+    std::shared_ptr<toy::Texture> mWhite;
+};
+
+// Use once per input frame and once per key. Emits at most one repeat per frame.
+class KeyRepeat
+{
+public:
+    bool Step(const toy::InputState& input, SDL_Scancode key, float seconds)
+    {
+        const auto state = input.Keyboard.GetKeyState(key);
+        if (state == toy::EPressed)
+        {
+            mRemaining = Delay;
+            return true;
+        }
+        if (state != toy::EHeld)
+        {
+            Reset();
+            return false;
+        }
+        mRemaining -= std::max(0.0f, seconds);
+        if (mRemaining > 0.0f)
+        {
+            return false;
+        }
+        mRemaining = Interval;
+        return true;
+    }
+
+    void Reset() { mRemaining = Delay; }
+
+private:
+    static constexpr float Delay = 0.16f;
+    static constexpr float Interval = 0.055f;
+    float mRemaining = Delay;
+};
+
+} // namespace toygen
