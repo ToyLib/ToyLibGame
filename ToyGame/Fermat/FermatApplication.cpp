@@ -29,13 +29,11 @@ constexpr Uint64 PinIntervalMs = 1'000;
 
 void FermatApplication::InitGame()
 {
-    SDL_SetWindowTitle(GetSDLWindow(), "FERMAT - The Infinite Search");
     const Vector3 background{8.0f / 255.0f, 14.0f / 255.0f, 25.0f / 255.0f};
     auto* renderer = GetRenderer();
     renderer->SetClearColor(background);
     renderer->GetLightingManager()->SetFogInfo({.MaxDist = 220.0f, .MinDist = 58.0f, .Color = background});
     renderer->SetPostEffect({.stage0 = {toy::PostEffectType::Bloom, 0.32f}});
-    SetEnableDebug(false);
 
     auto* assets = GetAssetManager();
     assets->SetAssetsPath("ToyGame/Assets/Fermat/");

@@ -20,6 +20,7 @@ class FermatHUD;
 class FermatApplication final : public toy::Application
 {
 protected:
+    const char* GetGameWindowTitle() const override { return "FERMAT - The Infinite Search"; }
     void InitGame() override;
     void ShutdownGame() override;
     void ProcessInput(const toy::InputState& input) override;

@@ -316,11 +316,9 @@ private:
 
 void SpiralGalaxyApplication::InitGame()
 {
-    SDL_SetWindowTitle(GetSDLWindow(), "Spiral Galaxy");
     auto* renderer = GetRenderer();
     renderer->SetClearColor(Vector3{0.012f, 0.017f, 0.045f});
     renderer->SetPostEffect({.stage0 = {toy::PostEffectType::Bloom, 0.38f}});
-    SetEnableDebug(false);
 
     mField = CreateActor<toy::Actor>()->CreateComponent<StarField>();
     mCamera = CreateActor<toy::Actor>()->CreateComponent<toy::FixedCameraComponent>();

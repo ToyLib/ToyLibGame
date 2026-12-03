@@ -16,6 +16,7 @@ class StarField;
 class SpiralGalaxyApplication final : public toy::Application
 {
 protected:
+    const char* GetGameWindowTitle() const override { return "Spiral Galaxy"; }
     void InitGame() override;
     void ProcessInput(const toy::InputState& input) override;
     void UpdateGame(float deltaTime) override;

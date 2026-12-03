@@ -76,6 +76,10 @@ bool Application::Initialize()
 
     LoadSettings("ToyLib/Settings/Application_Settings.json",
                  "ToyGame/Settings/System/Application_Settings.json");
+    if (const auto* title = GetGameWindowTitle())
+    {
+        mApplicationTitle = title;
+    }
     if (mScreenWidth  <= 0)
     {
         mScreenWidth  = 1280;

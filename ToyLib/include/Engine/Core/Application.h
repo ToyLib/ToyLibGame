@@ -81,6 +81,7 @@ protected:
     // ゲーム側でオーバーライドするフック関数
     //-----------------------------------------
     virtual void UpdateGame(float deltaTime) { }
+    virtual const char* GetGameWindowTitle() const { return nullptr; }
     virtual void InitGame() {}
     virtual void ShutdownGame() {}
     virtual void ProcessInput(const struct InputState& input) {}
