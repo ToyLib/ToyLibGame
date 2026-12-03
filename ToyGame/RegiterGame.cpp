@@ -5,6 +5,7 @@
 #include "RPG/GameRPG.h"
 #include "SolarSystem/SolarSystemApplication.h"
 #include "SpiralGalaxy/SpiralGalaxyApplication.h"
+#include "VectorWing/VectorWing.h"
 #include "Utils/JsonHelper.h"
 
 #include <algorithm>
@@ -31,6 +32,7 @@ const std::unordered_map<std::string, GameFactory> gameFactories{
     {"SpiralGalaxy", CreateGame<spiralgalaxy::SpiralGalaxyApplication>},
     {"OniTaiji", CreateGame<onitaiji::GameApp>},
     {"RPG", CreateGame<GameRPG>},
+    {"VectorWing", CreateGame<vectorwing::Game>},
 };
 }
 

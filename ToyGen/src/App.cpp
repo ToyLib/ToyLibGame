@@ -100,6 +100,18 @@ toy::Actor& App::AddSphere(const Vector3& position, float radius, const Appearan
     return actor;
 }
 
+ObjectVisual App::AddVisualObject(const Vector3& position, float scale,
+                                  std::shared_ptr<toy::VertexArray> geometry, const Appearance& appearance)
+{
+    auto& actor = AddObject(position, scale);
+    auto visual = AttachObjectVisual(actor, std::move(geometry), appearance);
+    if (visual.Source() == VisualSource::None)
+    {
+        DestroyActor(&actor);
+    }
+    return visual;
+}
+
 void App::AddPointLight(const Vector3& position, const PointLight& config)
 {
     auto* light = AddObject(position).CreateComponent<toy::PointLightComponent>();
@@ -183,6 +195,12 @@ std::optional<Vector2> App::Pointer(const toy::InputState& input) const
 bool App::Pressed(const toy::InputState& input, SDL_Scancode key)
 {
     return input.Keyboard.GetKeyState(key) == toy::EPressed;
+}
+
+bool App::KeyDown(const toy::InputState& input, SDL_Scancode key)
+{
+    const auto state = input.Keyboard.GetKeyState(key);
+    return state == toy::EPressed || state == toy::EHeld;
 }
 
 bool App::MousePressed(const toy::InputState& input, Uint8 button)

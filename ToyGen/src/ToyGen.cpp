@@ -110,8 +110,32 @@ std::shared_ptr<toy::VertexArray> MakeRing(float innerRadius, float outerRadius)
     return mesh.Upload();
 }
 
-VisualSource AttachVisual(toy::Actor& actor, std::shared_ptr<toy::VertexArray> geometry,
-                  const Appearance& appearance)
+void ObjectVisual::SetPosition(const Vector3& position) const
+{
+    if (mVisual)
+    {
+        mVisual->GetOwner()->SetPosition(position);
+    }
+}
+
+void ObjectVisual::SetRotation(const Quaternion& rotation) const
+{
+    if (mVisual)
+    {
+        mVisual->GetOwner()->SetRotation(rotation);
+    }
+}
+
+void ObjectVisual::SetVisible(bool visible) const
+{
+    if (mVisual)
+    {
+        mVisual->SetVisible(visible);
+    }
+}
+
+ObjectVisual AttachObjectVisual(toy::Actor& actor, std::shared_ptr<toy::VertexArray> geometry,
+                                const Appearance& appearance)
 {
     auto* assets = actor.GetApp()->GetAssetManager();
     if (!appearance.modelPath.empty())
@@ -121,14 +145,14 @@ VisualSource AttachVisual(toy::Actor& actor, std::shared_ptr<toy::VertexArray> g
         {
             auto* visual = actor.CreateComponent<toy::MeshComponent>();
             visual->SetMesh(std::move(model));
-            return VisualSource::Model;
+            return ObjectVisual(*visual, VisualSource::Model);
         }
         std::cerr << "[ToyGen] Cannot load model '" << appearance.modelPath
                   << "'; using procedural geometry.\n";
     }
     if (!geometry)
     {
-        return VisualSource::None;
+        return {};
     }
 
     std::shared_ptr<toy::Texture> texture;
@@ -152,18 +176,24 @@ VisualSource AttachVisual(toy::Actor& actor, std::shared_ptr<toy::VertexArray> g
         auto* visual = actor.CreateComponent<toy::MeshComponent>();
         if (!visual->SetGeometry(std::move(geometry), std::move(material)))
         {
-            return VisualSource::None;
+            actor.RemoveComponent(visual);
+            return {};
         }
         visual->SetEnableShadow(false);
+        return ObjectVisual(*visual, source);
     }
-    else
-    {
-        auto* visual = actor.CreateComponent<toy::UnlitMeshComponent>();
-        visual->SetVertexArray(std::move(geometry));
-        visual->SetTexture(std::move(texture));
-        visual->SetStyle({.color = color});
-    }
-    return source;
+
+    auto* visual = actor.CreateComponent<toy::UnlitMeshComponent>();
+    visual->SetVertexArray(std::move(geometry));
+    visual->SetTexture(std::move(texture));
+    visual->SetStyle({.color = color});
+    return ObjectVisual(*visual, source);
+}
+
+VisualSource AttachVisual(toy::Actor& actor, std::shared_ptr<toy::VertexArray> geometry,
+                          const Appearance& appearance)
+{
+    return AttachObjectVisual(actor, std::move(geometry), appearance).Source();
 }
 
 } // namespace toygen

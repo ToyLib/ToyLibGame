@@ -14,6 +14,7 @@ class TextBillboardComponent;
 class TextSpriteComponent;
 class WireframeComponent;
 class VertexArray;
+class VisualComponent;
 }
 
 namespace toygen {
@@ -47,6 +48,30 @@ struct Appearance
 };
 
 enum class VisualSource { None, Procedural, Texture, Model };
+
+// A non-owning handle valid for the lifetime of the attached visual.
+class ObjectVisual
+{
+public:
+    ObjectVisual() = default;
+
+    VisualSource Source() const { return mSource; }
+    void SetPosition(const Vector3& position) const;
+    void SetRotation(const Quaternion& rotation) const;
+    void SetVisible(bool visible) const;
+
+private:
+    friend ObjectVisual AttachObjectVisual(toy::Actor&, std::shared_ptr<toy::VertexArray>,
+                                           const Appearance&);
+    ObjectVisual(toy::VisualComponent& visual, VisualSource source)
+        : mVisual(&visual), mSource(source) {}
+
+    toy::VisualComponent* mVisual = nullptr;
+    VisualSource mSource = VisualSource::None;
+};
+
+ObjectVisual AttachObjectVisual(toy::Actor& actor, std::shared_ptr<toy::VertexArray> geometry,
+                                const Appearance& appearance);
 
 // Attach once during scene setup. A model takes priority over procedural geometry.
 VisualSource AttachVisual(toy::Actor& actor, std::shared_ptr<toy::VertexArray> geometry,
@@ -132,6 +157,9 @@ protected:
     void SetAssetRoot(const std::string& directory);
     toy::Actor& AddObject(const Vector3& position = Vector3::Zero, float scale = 1.0f);
     toy::Actor& AddSphere(const Vector3& position, float radius, const Appearance& appearance = {});
+    ObjectVisual AddVisualObject(const Vector3& position, float scale,
+                                 std::shared_ptr<toy::VertexArray> geometry,
+                                 const Appearance& appearance = {});
     void AddPointLight(const Vector3& position, const PointLight& light = {});
     Lines AddLines(std::span<const Vector3> endpoints, const Vector3& color);
     void AddTriangles(std::span<const Vector3> vertices, const Vector3& color,
@@ -145,6 +173,7 @@ protected:
     std::optional<Vector2> Pointer(const toy::InputState& input) const;
 
     static bool Pressed(const toy::InputState& input, SDL_Scancode key);
+    static bool KeyDown(const toy::InputState& input, SDL_Scancode key);
     static bool MousePressed(const toy::InputState& input, Uint8 button);
 };
 
