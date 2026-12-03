@@ -66,7 +66,7 @@ void DrawEntity(const toygen::ObjectVisual& visual, const Entity& entity)
 
 void Game::InitGame()
 {
-    SetEnableDebug(false);
+    SetEnableDebug(true);
     SetSceneStyle({.background = Vector3{0.023f, 0.046f, 0.09f},
                    .ambient = Vector3{0.38f, 0.42f, 0.52f}, .bloom = 0.18f});
     AddPointLight(Vector3{-8.0f, 14.0f, -14.0f},

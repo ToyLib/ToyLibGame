@@ -127,6 +127,7 @@
 #include "Physics/LaserColliderComponent.h"
 #include "Physics/PhysWorld.h"
 #include "Physics/SensorComponent.h"
+#include "Physics/SphereQueries.h"
 
 //======================================
 // Audio (再生系)

@@ -616,6 +616,7 @@ Actor のローカル座標に、照明計算を省いた三角形メッシュ�
 | `DiskGeometry MakeDisk(float radius, unsigned segments)` | 原点を中心とするXZ平面の円盤。半径は有限の正数、分割数は3以上。 `outline` は閉じる前の外周を `SetPolygonOutline()` へ、`triangles` は表が +Y 向きの塗り面を `SetTriangles()` へ渡す。 |
 | `std::vector<Vector3> MakeGridXZ(const Vector2& min, const Vector2& max, unsigned xDivisions, unsigned zDivisions, float y = 0.0f)` | XZ平面の格子線。 `min`、`max` の各成分は X/Z 座標で、各軸で `min < max` とする。座標と `y` は有限値、分割数は区画数で1以上。端の線を含む頂点列を `SetLines()` へ渡す。 |
 | `TetrahedronGeometry MakeTetrahedron(float radius)` | 原点を中心とする正四面体。半径は中心から各頂点までの距離で、有限の正数。 `lines` は6辺を `SetLines()` へ、`triangles` は表が外向きの4面を `SetTriangles()` へ渡す。 |
+| `std::vector<Vector3> MakeBox(const Vector3& size)` | 原点を中心とする直方体。各軸の全寸法に有限の正数を指定し、外向きの12三角形を3頂点ずつ返す。 |
 
 **使用例**
 

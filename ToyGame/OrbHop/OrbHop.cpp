@@ -37,7 +37,7 @@ Vector3 OrbPosition(std::size_t index, float time)
 
 void Game::InitGame()
 {
-    SetEnableDebug(false);
+    SetEnableDebug(true);
     SetSceneStyle({.background = Vector3{0.035f, 0.065f, 0.13f},
                    .ambient = Vector3{0.48f, 0.49f, 0.57f}, .bloom = 0.15f});
     AddPointLight(Vector3{-4, 12, -10}, {.color = Vector3{0.8f, 0.9f, 1.0f}, .intensity = 1.4f, .radius = 50});

@@ -31,6 +31,17 @@
 
 [PhysWorld.h](../../ToyLib/include/Physics/PhysWorld.h) · [GravityComponent.h](../../ToyLib/include/Physics/GravityComponent.h) · [SensorComponent.h](../../ToyLib/include/Physics/SensorComponent.h)
 
+## 球同士の問い合わせ
+
+`toy::physics` の関数は中心座標と半径を直接受け取ります。半径には有限の非負値を指定し、0 は点として扱います。接する場合も当たりとして扱います。
+
+| API | 挙動 |
+|---|---|
+| `SpheresOverlap(a, radiusA, b, radiusB)` | 現在の位置で球同士が重なっているかを返します。 |
+| `SweepSpheres(aStart, aEnd, radiusA, bStart, bEnd, radiusB)` | 直線移動する球同士の最初の接触時刻を 0〜1 で返します。開始時に接触していれば 0、区間内で接触しなければ空を返します。 |
+
+[SphereQueries.h](../../ToyLib/include/Physics/SphereQueries.h)
+
 ## 使用例
 
 指定した位置から Z 軸の正方向へレイを飛ばし、壁のフラグを持つコライダーとの衝突を調べます。

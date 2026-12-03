@@ -31,4 +31,8 @@ std::vector<Vector3> MakeGridXZ(const Vector2& min, const Vector2& max,
 // 原点を中心とする正四面体。radius は中心から各頂点までの距離。半径は正。
 TetrahedronGeometry MakeTetrahedron(float radius);
 
+// 原点を中心とする直方体。size は各軸の全寸法で、各成分は有限の正数。
+// 外向きの12三角形を返す。3頂点で1面。
+std::vector<Vector3> MakeBox(const Vector3& size);
+
 } // namespace toy::geometry

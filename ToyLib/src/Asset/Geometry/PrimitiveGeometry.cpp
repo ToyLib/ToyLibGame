@@ -1,5 +1,6 @@
 #include "Asset/Geometry/PrimitiveGeometry.h"
 
+#include <array>
 #include <cmath>
 #include <numbers>
 
@@ -80,6 +81,33 @@ TetrahedronGeometry MakeTetrahedron(float radius)
         {a, b, a, c, a, d, b, c, b, d, c, d},
         {a, c, b, a, b, d, a, d, c, b, c, d},
     };
+}
+
+std::vector<Vector3> MakeBox(const Vector3& size)
+{
+    if (!std::isfinite(size.x) || !std::isfinite(size.y) || !std::isfinite(size.z) ||
+        size.x <= 0.0f || size.y <= 0.0f || size.z <= 0.0f)
+    {
+        return {};
+    }
+
+    const auto [x, y, z] = size * 0.5f;
+    const std::array<Vector3, 8> corners{
+        Vector3{-x, y, -z}, Vector3{-x, y, z}, Vector3{x, y, z}, Vector3{x, y, -z},
+        Vector3{-x, -y, -z}, Vector3{-x, -y, z}, Vector3{x, -y, z}, Vector3{x, -y, -z},
+    };
+    constexpr unsigned faces[][4] = {
+        {0, 1, 2, 3}, {1, 0, 4, 5}, {2, 1, 5, 6},
+        {3, 2, 6, 7}, {0, 3, 7, 4}, {7, 6, 5, 4},
+    };
+    std::vector<Vector3> triangles;
+    triangles.reserve(36);
+    for (const auto& [a, b, c, d] : faces)
+    {
+        triangles.insert(triangles.end(), {corners[a], corners[b], corners[c],
+                                           corners[a], corners[c], corners[d]});
+    }
+    return triangles;
 }
 
 } // namespace toy::geometry
