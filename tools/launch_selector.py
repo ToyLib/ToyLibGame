@@ -22,6 +22,7 @@ GAMES = (
     "BlockCascade",
     "VectorWing",
     "OrbHop",
+    "LangtonsAnt",
 )
 
 
