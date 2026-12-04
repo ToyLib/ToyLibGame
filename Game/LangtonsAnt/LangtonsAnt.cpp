@@ -1,6 +1,5 @@
 #include "LangtonsAnt.h"
 
-#include "Graphics/Mesh/WireframeComponent.h"
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
 
@@ -93,19 +92,11 @@ void Game::InitGame()
         .SpecColor = Vector3{0.16f, 0.16f, 0.16f},
     });
     mCamera = AddOrbitCamera(DefaultView);
-    mGuide = &AddObject();
-    mGuideLines = mGuide->CreateComponent<toy::WireframeComponent>(20);
-    mGuideLines->SetLines(MakeGuide());
-    mGuideLines->SetColor(Vector3{0.18f, 0.28f, 0.40f});
-    mGuideLines->SetDepthWrite(false);
+    mGuide = AddLines(MakeGuide(), Vector3{0.18f, 0.28f, 0.40f});
 
-    mCursor = &AddObject();
-    auto* cursorLines = mCursor->CreateComponent<toy::WireframeComponent>(20);
     std::vector<Vector3> cursorEdges;
     AddBoxEdges(cursorEdges, 0.49f);
-    cursorLines->SetLines(cursorEdges);
-    cursorLines->SetColor(Amber);
-    cursorLines->SetDepthWrite(false);
+    mCursor = AddLines(cursorEdges, Amber);
 
     mTileMesh = toygen::MakeBox(Vector3{0.58f, 0.58f, 0.58f});
     const auto trailMesh = toygen::MakeBox(Vector3{0.044f, 0.044f, 1.0f});
@@ -167,7 +158,8 @@ void Game::ProcessInput(const toy::InputState& input)
     }
     if (Pressed(input, SDL_SCANCODE_G))
     {
-        mGuideLines->SetVisible(!mGuideLines->IsVisible());
+        mShowGuide = !mShowGuide;
+        mGuide->SetVisible(mShowGuide);
     }
 
     if (Pressed(input, SDL_SCANCODE_H))

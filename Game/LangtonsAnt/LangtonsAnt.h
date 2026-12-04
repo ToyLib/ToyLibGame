@@ -35,9 +35,9 @@ private:
     std::optional<toygen::HudText> mStatus;
     std::optional<toygen::HudText> mRule;
     static constexpr std::size_t TrailLength = 72;
-    toy::Actor* mGuide = nullptr;
-    toy::Actor* mCursor = nullptr;
-    toy::WireframeComponent* mGuideLines = nullptr;
+    std::optional<toygen::Lines> mGuide;
+    std::optional<toygen::Lines> mCursor;
+    bool mShowGuide = true;
     std::array<toygen::ObjectVisual, TrailLength> mTrail{};
     std::array<Cell, TrailLength> mTrailStarts{};
     std::vector<AntPart> mAnt;

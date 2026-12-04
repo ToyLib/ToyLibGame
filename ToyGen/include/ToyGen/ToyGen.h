@@ -181,6 +181,7 @@ private:
 class Lines
 {
 public:
+    void SetPosition(const Vector3& position);
     void SetVisible(bool visible);
 private:
     friend class App;

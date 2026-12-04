@@ -8,6 +8,7 @@
 | `AddObject` / `AddSphere` | シーンに Actor を追加する。球体の標準半径は 1。戻り値に位置・回転・倍率を設定できる |
 | `SetSceneStyle` / `AddPointLight` | 背景、環境光、ブルームと点光源を指定する |
 | `AddLines` / `AddTriangles` | 2 頂点で線分、3 頂点で三角形を描く |
+| `Lines::SetPosition` / `SetVisible` | `AddLines` で作った線分群のワールド位置と表示を変える。頂点は位置からの相対座標 |
 | `AddOrbitCamera` | カメラを有効にする。入力時に `Navigate`、更新時に `Aim` を呼ぶ |
 | `Pressed` / `KeyDown` / `MousePressed` | 押したフレーム、押下中（押した瞬間を含む）、マウスボタンを押したフレームをそれぞれ判定する |
 | `ReadMove2D` | WASD と矢印キーをまとめて読み取る。右が +X、上が +Y。同じ方向のキーは重複せず、反対方向は相殺する。斜め入力もベクトルの長さは 1 |

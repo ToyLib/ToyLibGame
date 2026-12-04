@@ -59,6 +59,11 @@ void HudText::SetText(const std::string& text)
     mText->SetText(text);
 }
 
+void Lines::SetPosition(const Vector3& position)
+{
+    mLines->GetOwner()->SetPosition(position);
+}
+
 void Lines::SetVisible(bool visible)
 {
     mLines->SetVisible(visible);
