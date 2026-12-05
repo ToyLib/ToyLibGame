@@ -4,13 +4,7 @@ Spiral Galaxy は、1〜2601 の整数を星として描く 3D ビューアで�
 
 ## 起動と操作
 
-`GameApp` を起動し、一覧から `SpiralGalaxy` を選びます。
-
-```json
-{
-  "game": "SpiralGalaxy"
-}
-```
+`GameApp` を起動し、一覧から **Spiral Galaxy** を選びます。
 
 | 操作 | キー・マウス |
 | --- | --- |
@@ -54,7 +48,7 @@ Spiral Galaxy は、1〜2601 の整数を星として描く 3D ビューアで�
 
 | コード | 役割 |
 | --- | --- |
-| [RegiterGame.cpp](../Game/RegiterGame.cpp) | 起動設定の `SpiralGalaxy` をアプリの生成に結び付ける |
+| [Entry.h](../Game/SpiralGalaxy/Entry.h) | ランチャーに表示する名前と起動クラスを定義する |
 | [SpiralGalaxyApplication.cpp](../Game/SpiralGalaxy/SpiralGalaxyApplication.cpp) の `SpiralGalaxyApplication` | 入力、カメラ、演出のタイミング、HUD を管理する |
 | 同ファイルの `StarField` | 素数判定、2 種類の座標、星の描画、右クリックでの選択を担当する |
 

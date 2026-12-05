@@ -4,7 +4,7 @@
 
 ## 起動
 
-既存の CMake 手順で `GameApp` をビルドし、起動時の一覧から `BlockCascade` を選びます。
+既存の CMake 手順で `GameApp` をビルドし、起動時の一覧から **Block Cascade** を選びます。
 
 | 操作 | キー |
 |---|---|

@@ -48,7 +48,7 @@ cmake -S . -B build
 cmake --build build --target PrepareRun
 ```
 
-`GameApp` を起動し、一覧から `SolarSystem` を選びます。 OpenGL または Vulkan は実行ディレクトリの `Game/Settings/System/Application_Settings.json` の `renderer_backend` に `GL` または `VK` を指定します。
+`GameApp` を起動し、一覧から **Solar System** を選びます。OpenGL または Vulkan は実行ディレクトリの `Game/Settings/System/Application_Settings.json` の `renderer_backend` に `GL` または `VK` を指定します。
 
 | 操作 | 入力 |
 |---|---|

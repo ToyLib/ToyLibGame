@@ -4,7 +4,7 @@ ToyGen の公開 API で作った、後方視点の 3D シューティング。�
 
 ## 起動と操作
 
-既存の CMake 手順で `GameApp` をビルドし、起動時の一覧から `VectorWing` を選びます。
+既存の CMake 手順で `GameApp` をビルドし、起動時の一覧から **Vector Wing** を選びます。
 
 | 操作 | キー |
 |---|---|
