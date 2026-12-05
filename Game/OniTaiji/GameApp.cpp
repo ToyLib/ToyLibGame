@@ -11,7 +11,7 @@ namespace onitaiji {
 GameApp::GameApp()
     : toy::Application()
 {
-    GetAssetManager()->SetAssetsPath("Game/Assets/OniTaiji/");
+    GetAssetManager()->SetAssetsPath("Game/OniTaiji/Assets/");
 
 }
 

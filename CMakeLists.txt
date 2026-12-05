@@ -788,30 +788,32 @@ add_dependencies(
 # Runtime resources
 # ============================================================
 
-set(
-    SOURCE_SHADER_DIR
-    "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/Shaders"
+file(GLOB GAME_ASSET_PATHS
+    LIST_DIRECTORIES true
+    RELATIVE "${CMAKE_SOURCE_DIR}"
+    CONFIGURE_DEPENDS
+    "${CMAKE_SOURCE_DIR}/${GAME_PATH}/*/Assets"
 )
 
-set(
-    SOURCE_SYSASSET_DIR
-    "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/Assets"
+set(RUNTIME_RESOURCE_PATHS
+    "${TOYLIB_PATH}/Shaders"
+    "${TOYLIB_PATH}/Assets"
+    "${GAME_PATH}/Settings"
+    "${TOYLIB_PATH}/Settings"
+    ${GAME_ASSET_PATHS}
 )
 
-set(
-    SOURCE_ASSET_DIR
-    "${CMAKE_SOURCE_DIR}/${GAME_PATH}/Assets"
-)
-
-set(
-    SOURCE_SETTINGS_DIR
-    "${CMAKE_SOURCE_DIR}/${GAME_PATH}/Settings"
-)
-
-set(
-    SOURCE_SYSSETTINGS_DIR
-    "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/Settings"
-)
+function(make_runtime_copy_commands output destination)
+    set(commands)
+    foreach(resource_path IN LISTS RUNTIME_RESOURCE_PATHS)
+        list(APPEND commands
+            COMMAND "${CMAKE_COMMAND}" -E copy_directory
+                "${CMAKE_SOURCE_DIR}/${resource_path}"
+                "${destination}/${resource_path}"
+        )
+    endforeach()
+    set(${output} "${commands}" PARENT_SCOPE)
+endfunction()
 
 # ------------------------------------------------------------
 # Runtime output directory
@@ -847,38 +849,12 @@ endif()
 # This target always runs when invoked.
 # ============================================================
 
+make_runtime_copy_commands(runtime_copy_commands "${RUNTIME_OUTPUT_DIR}")
+
 add_custom_target(
     CopyRuntimeResources
 
-    COMMAND
-        ${CMAKE_COMMAND}
-        -E copy_directory
-        "${SOURCE_SHADER_DIR}"
-        "${RUNTIME_OUTPUT_DIR}/${TOYLIB_PATH}/Shaders"
-
-    COMMAND
-        ${CMAKE_COMMAND}
-        -E copy_directory
-        "${SOURCE_SYSASSET_DIR}"
-        "${RUNTIME_OUTPUT_DIR}/${TOYLIB_PATH}/Assets"
-
-    COMMAND
-        ${CMAKE_COMMAND}
-        -E copy_directory
-        "${SOURCE_ASSET_DIR}"
-        "${RUNTIME_OUTPUT_DIR}/${GAME_PATH}/Assets"
-
-    COMMAND
-        ${CMAKE_COMMAND}
-        -E copy_directory
-        "${SOURCE_SETTINGS_DIR}"
-        "${RUNTIME_OUTPUT_DIR}/${GAME_PATH}/Settings"
-
-    COMMAND
-        ${CMAKE_COMMAND}
-        -E copy_directory
-        "${SOURCE_SYSSETTINGS_DIR}"
-        "${RUNTIME_OUTPUT_DIR}/${TOYLIB_PATH}/Settings"
+    ${runtime_copy_commands}
 
     COMMENT
         "Copying runtime resources to ${RUNTIME_OUTPUT_DIR}"
@@ -916,39 +892,13 @@ add_dependencies(
 # built directly instead of PrepareRun.
 # ============================================================
 
+make_runtime_copy_commands(post_build_copy_commands "$<TARGET_FILE_DIR:${PROJECT_NAME}>")
+
 add_custom_command(
     TARGET ${PROJECT_NAME}
     POST_BUILD
 
-    COMMAND
-        ${CMAKE_COMMAND}
-        -E copy_directory
-        "${SOURCE_SHADER_DIR}"
-        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/${TOYLIB_PATH}/Shaders"
-
-    COMMAND
-        ${CMAKE_COMMAND}
-        -E copy_directory
-        "${SOURCE_SYSASSET_DIR}"
-        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/${TOYLIB_PATH}/Assets"
-
-    COMMAND
-        ${CMAKE_COMMAND}
-        -E copy_directory
-        "${SOURCE_ASSET_DIR}"
-        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/${GAME_PATH}/Assets"
-
-    COMMAND
-        ${CMAKE_COMMAND}
-        -E copy_directory
-        "${SOURCE_SETTINGS_DIR}"
-        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/${GAME_PATH}/Settings"
-
-    COMMAND
-        ${CMAKE_COMMAND}
-        -E copy_directory
-        "${SOURCE_SYSSETTINGS_DIR}"
-        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/${TOYLIB_PATH}/Settings"
+    ${post_build_copy_commands}
 
     COMMENT
         "Copying runtime resources after GameApp build"
