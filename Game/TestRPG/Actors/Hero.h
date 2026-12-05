@@ -4,11 +4,11 @@
 
 #include <memory>
 
+namespace testrpg {
+
 //=============================================================================
 // アニメーションクリップ番号（Hero/hero_m.fbx に対応）
 //=============================================================================
-#ifndef __HEROMOTION
-#define __HEROMOTION
 enum HeroMotion
 {
     H_Dead    = 0,
@@ -22,7 +22,6 @@ enum HeroMotion
     H_Spin    = 14,
     H_Stab    = 15
 };
-#endif
 
 //=============================================================================
 // CastMagicEvent / CastHealEvent
@@ -102,3 +101,5 @@ public:
 };
 
 std::unique_ptr<Hero> MakeHero(toy::Application* app);
+
+} // namespace testrpg

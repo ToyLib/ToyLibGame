@@ -1,5 +1,7 @@
 #include "IslandActor.h"
 
+namespace testrpg {
+
 IslandActor::IslandActor(toy::Application* a)
 : Actor(a)
 , mSpeed(6.0f)
@@ -46,3 +48,5 @@ void IslandActor::UpdateActor(float deltaTime)
     
     SetPosition(Vector3(30, mPosY, mPosZ));
 }
+
+} // namespace testrpg

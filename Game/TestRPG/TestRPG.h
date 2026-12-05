@@ -2,16 +2,18 @@
 #include "Engine/Core/Application.h"
 #include "KitCore/GameFlow.h"
 
+namespace testrpg {
+
 //=============================================================================
-// GameRPG
-//  RPG ゲームアプリ。OniTaiji の GameApp と同じ GameFlow 方式を採用。
+// TestRPG
+//  TestRPG ゲームアプリ。OniTaiji の GameApp と同じ GameFlow 方式を採用。
 //  シーン管理は GameFlow → OutdoorScene (IScene) に委譲。
 //=============================================================================
 
-class GameRPG : public toy::Application
+class TestRPG : public toy::Application
 {
 public:
-    GameRPG();
+    TestRPG();
 protected:
     void InitGame() override;
     void ProcessInput(const toy::InputState& input) override;
@@ -20,3 +22,5 @@ protected:
 private:
     std::unique_ptr<toy::kit::GameFlow> mGameFlow;
 };
+
+} // namespace testrpg

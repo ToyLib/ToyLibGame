@@ -1,5 +1,7 @@
 #include "Shiro.h"
 
+namespace testrpg {
+
 namespace {
 
 toy::kit::HumanoidDesc MakeShiroDesc()
@@ -57,3 +59,5 @@ std::unique_ptr<Shiro> MakeShiro(toy::Application* app, toy::kit::Prefab* target
 
     return std::make_unique<Shiro>(app, std::move(behavior), MakeShiroDesc());
 }
+
+} // namespace testrpg

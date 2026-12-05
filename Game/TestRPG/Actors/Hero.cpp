@@ -1,5 +1,7 @@
 #include "Hero.h"
 
+namespace testrpg {
+
 namespace {
 
 toy::kit::HumanoidDesc MakeHeroDesc()
@@ -156,3 +158,5 @@ std::unique_ptr<Hero> MakeHero(toy::Application* app)
     hero->GetBody().SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(180.0f)));
     return hero;
 }
+
+} // namespace testrpg

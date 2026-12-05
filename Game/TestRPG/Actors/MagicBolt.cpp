@@ -1,5 +1,7 @@
 #include "MagicBolt.h"
 
+namespace testrpg {
+
 namespace {
 
 toy::kit::ProjectileDesc MakeMagicBoltDesc()
@@ -36,3 +38,5 @@ void MagicBolt::Update(float /*deltaTime*/)
         mBody.SetPosition(mBody.GetPosition() + mForward * kSpeed);
     }
 }
+
+} // namespace testrpg

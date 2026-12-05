@@ -1,22 +1,24 @@
-#include "GameRPG.h"
+#include "TestRPG.h"
 #include "Engine/Core/ApplicationEntry.h"
 #include "ToyLib.h"
 #include "Scenes/OutdoorScene.h"
 
-GameRPG::GameRPG()
+namespace testrpg {
+
+TestRPG::TestRPG()
     : toy::Application()
 {
-    GetAssetManager()->SetAssetsPath("Game/RPG/Assets/");
+    GetAssetManager()->SetAssetsPath("Game/TestRPG/Assets/");
 }
 
 
-void GameRPG::InitGame()
+void TestRPG::InitGame()
 {
     mGameFlow = std::make_unique<toy::kit::GameFlow>(this);
     mGameFlow->SetInitialScene(std::make_unique<OutdoorScene>());
 }
 
-void GameRPG::ProcessInput(const toy::InputState& input)
+void TestRPG::ProcessInput(const toy::InputState& input)
 {
     if (mGameFlow)
     {
@@ -24,7 +26,7 @@ void GameRPG::ProcessInput(const toy::InputState& input)
     }
 }
 
-void GameRPG::UpdateGame(float deltaTime)
+void TestRPG::UpdateGame(float deltaTime)
 {
     if (mGameFlow)
     {
@@ -32,7 +34,7 @@ void GameRPG::UpdateGame(float deltaTime)
     }
 }
 
-void GameRPG::ShutdownGame()
+void TestRPG::ShutdownGame()
 {
     if (mGameFlow)
     {
@@ -40,3 +42,5 @@ void GameRPG::ShutdownGame()
         mGameFlow.reset();
     }
 }
+
+} // namespace testrpg

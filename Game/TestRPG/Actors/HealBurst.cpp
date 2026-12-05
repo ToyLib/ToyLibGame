@@ -2,6 +2,8 @@
 
 #include <cmath>
 
+namespace testrpg {
+
 namespace {
 
 toy::kit::ProjectileDesc MakeHealBurstDesc()
@@ -35,3 +37,5 @@ void HealBurst::Update(float deltaTime)
 
     mBody.SetPosition(Vector3(x, mOrigin.y, z));
 }
+
+} // namespace testrpg

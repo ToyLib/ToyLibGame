@@ -151,7 +151,7 @@ Playerが持つLockon機構を発展させ、Behavior（AI制御キャラクタ�
    `TakeDamage()`を受けて実際に何がどう変化するか（HPを引く／シールドを削る／よろけゲージにする等）は、
    各Prefab派生クラス（`Player`, `Skirmisher`等）が自由に実装する。
    すばやさ・かしこさ・MPのような他のゲーム固有パラメータも、共通コンポーネント化はせず、
-   各ゲーム（OniTaiji / RPG）が自分の`Desc`構造体にプリミティブなフィールドとして自由に足す方針
+   各ゲーム（OniTaiji / TestRPG）が自分の`Desc`構造体にプリミティブなフィールドとして自由に足す方針
    （[[feedback_incremental_migration_workflow.md]]的な「2つ目の利用箇所が出るまで一般化しない」考え方）。
 
    - 例外的に、HP絡み（撃破判定・被弾リアクション・将来のHPバーUI等）はOniTaiji/RPG双方で

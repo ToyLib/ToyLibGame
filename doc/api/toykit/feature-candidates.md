@@ -8,11 +8,11 @@
 |---|---|---|
 | 対応済み | GameFlow の終了と遷移 | 明示終了、暗転を維持した予約の更新、新旧シーンを別フレームで切り替える処理を実装しました。 |
 | 1 | 解除できる Signal 購読 | `Connect()` はコールバックを保持し続けます。発行元と購読側の寿命が異なる構成でも使えるよう、購読トークンで解除できるようにします。既存の `Connect()` を使う呼び出しの挙動を考慮し、通知中の解除や追加の扱いも定義します。 |
-| 2 | シーンの環境設定と小さなUIヘルパー | OniTaiji の FieldScene と RPG の OutdoorScene に、時刻・BGM・ポストエフェクトの設定と、フォント取得から時刻表示を組み立てる処理があります。まず環境設定と、両方で使えるテキスト表示の生成を小さく共通化します。環境項目を省略した場合の引き継ぎも明示します。 |
+| 2 | シーンの環境設定と小さなUIヘルパー | OniTaiji の FieldScene と TestRPG の OutdoorScene に、時刻・BGM・ポストエフェクトの設定と、フォント取得から時刻表示を組み立てる処理があります。まず環境設定と、両方で使えるテキスト表示の生成を小さく共通化します。環境項目を省略した場合の引き継ぎも明示します。 |
 | 3 | 静的配置データのJSON読み込み | `StaticObjectPlacement` と `MakeStaticObjects()` が配置の入口として揃っています。最初はこの配置データに絞って外部ファイルから読み込み、必須フィールドや不正行の報告方法を決めます。 |
-| 実例が増えてから | Behavior と一時オブジェクトの共通化 | RPG の Stan はゲーム側に追従 Behavior を持ち、魔法と回復エフェクトはシーンがそれぞれ期限切れを回収します。同じ契約の利用箇所が増えた段階で、共通の追従 Behavior や寿命回収を検討します。 |
+| 実例が増えてから | Behavior と一時オブジェクトの共通化 | TestRPG の Stan はゲーム側に追従 Behavior を持ち、魔法と回復エフェクトはシーンがそれぞれ期限切れを回収します。同じ契約の利用箇所が増えた段階で、共通の追従 Behavior や寿命回収を検討します。 |
 
-根拠となる実装とサンプルは [GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp)、[OniTaiji の終了処理](../../../Game/OniTaiji/GameApp.cpp)、[RPG の終了処理](../../../Game/RPG/GameRPG.cpp)、[Signal.h](../../../ToyKit/include/KitSignal/Signal.h)、[FieldScene.cpp](../../../Game/OniTaiji/Scenes/FieldScene.cpp)、[OutdoorScene.cpp](../../../Game/RPG/Scenes/OutdoorScene.cpp)、[Stan.cpp](../../../Game/RPG/Actors/Stan.cpp) を参照してください。
+根拠となる実装とサンプルは [GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp)、[OniTaiji の終了処理](../../../Game/OniTaiji/GameApp.cpp)、[TestRPG の終了処理](../../../Game/TestRPG/TestRPG.cpp)、[Signal.h](../../../ToyKit/include/KitSignal/Signal.h)、[FieldScene.cpp](../../../Game/OniTaiji/Scenes/FieldScene.cpp)、[OutdoorScene.cpp](../../../Game/TestRPG/Scenes/OutdoorScene.cpp)、[Stan.cpp](../../../Game/TestRPG/Actors/Stan.cpp) を参照してください。
 
 Lua やホットリロードは、設計方針にある長期候補です。着手する場合は、Prefab の生存を確認できるハンドル、購読解除、安定したデータ読み込みを先に試すと、公開する操作と寿命の境界を決めやすくなります。 [ToyKit 設計方針](../../Rules/ToyKit_Design_Guidelines_Revise.md)
 

@@ -4,6 +4,8 @@
 
 #include <memory>
 
+namespace testrpg {
+
 //=============================================================================
 // Wolf
 //  Humanoid Prefab + ChaseBehavior（索敵→追跡の汎用AI）を組み合わせたNPC。
@@ -17,3 +19,5 @@ public:
 };
 
 std::unique_ptr<Wolf> MakeWolf(toy::Application* app, toy::kit::Prefab* target);
+
+} // namespace testrpg

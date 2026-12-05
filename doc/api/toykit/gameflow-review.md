@@ -8,18 +8,18 @@
 
 | 場面 | 現行の挙動と影響 |
 |---|---|
-| ゲーム終了 | OniTaiji と RPG の `ShutdownGame()` は `RequestChange(nullptr)` の後でフローを破棄する。`nullptr` は即時に無視されるため、`UnloadScene()` が呼ばれない。RPG の OutdoorScene には BGM を止める終了フックが実際にある。 |
+| ゲーム終了 | OniTaiji と TestRPG の `ShutdownGame()` は `RequestChange(nullptr)` の後でフローを破棄する。`nullptr` は即時に無視されるため、`UnloadScene()` が呼ばれない。TestRPG の OutdoorScene には BGM を止める終了フックが実際にある。 |
 | フェード中に追加要求 | `RequestChange()` は予約先を上書きし、フェード値も毎回0に戻す。暗転中に要求が重なると、一度明るく戻って暗転をやり直す。 |
 | 次のシーンの構築中に遷移を要求 | シーン初期化の前に遷移コールバックが接続される。構築フックが要求すると予約先は保存されるが、続く `FadeIn` の代入が遷移状態を上書きする。現在の更新処理には、その予約を通常状態で再開する経路がない。 |
 | シーンを入れ替えるフレーム | `UpdateGame()` 内で旧 Actor の破棄を予約し、新シーンを初期化する。初期化直後の物理処理では、旧 Actor のコライダーがまだ登録されている。Actor の破棄は物理処理より後なので、新旧の当たり判定が同フレームに混在し得る。 |
 | フェードとゲーム進行 | 非通常状態では `IScene` への入力と更新が止まる。通常 Actor の入力・更新や物理、時刻は `Application` が別に処理するため、UIのポーズなどが掛かっていなければ続く。 |
 
-[GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp) · [IScene.cpp](../../../ToyKit/src/KitCore/IScene.cpp) · [Application.cpp](../../../ToyLib/src/Engine/Core/Application.cpp) · [PhysWorld_Collision.cpp](../../../ToyLib/src/Physics/PhysWorld_Collision.cpp) · [OniTaiji の終了処理](../../../Game/OniTaiji/GameApp.cpp) · [RPG の終了処理](../../../Game/RPG/GameRPG.cpp) · [OutdoorScene.cpp](../../../Game/RPG/Scenes/OutdoorScene.cpp)
+[GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp) · [IScene.cpp](../../../ToyKit/src/KitCore/IScene.cpp) · [Application.cpp](../../../ToyLib/src/Engine/Core/Application.cpp) · [PhysWorld_Collision.cpp](../../../ToyLib/src/Physics/PhysWorld_Collision.cpp) · [OniTaiji の終了処理](../../../Game/OniTaiji/GameApp.cpp) · [TestRPG の終了処理](../../../Game/TestRPG/TestRPG.cpp) · [OutdoorScene.cpp](../../../Game/TestRPG/Scenes/OutdoorScene.cpp)
 
 ## APIと状態遷移
 
 - `Shutdown()` を追加する。呼び出しは `Application::ShutdownGame()` から行う。予約を取り消し、ポーズメニューを閉じて破棄を予約し、現シーンの `Unload()` を一度だけ呼んで所有権を解放する。フェードを0に戻す。終了後の入力・更新・遷移要求と、2回目以降の終了呼び出しは何もしない。
-- `SetInitialScene()` は最初の1回に限定する。OniTaiji と RPG はどちらも起動時に1回だけ使っている。空の `Init()` は互換性のため残し、サンプルの呼び出しは省ける。
+- `SetInitialScene()` は最初の1回に限定する。OniTaiji と TestRPG はどちらも起動時に1回だけ使っている。空の `Init()` は互換性のため残し、サンプルの呼び出しは省ける。
 - `RequestChange()` は行き先の予約だけを行い、フェードの開始・切り替えは `Update()` で処理する。予約は1件で、暗転中の追加要求は行き先だけを上書きする。構築中やフェードイン中の要求は、フェードイン完了後の更新で処理する。終了処理に入った旧シーンからの遷移フックは切り離す。
 - 初回は「起動 → フェードイン → 通常」、通常の交換は「通常 → フェードアウト → 切り替え → フェードイン → 通常」とする。各状態から明示終了できるようにする。`RequestChange(nullptr)` は引き続き無効な要求として扱う。
 

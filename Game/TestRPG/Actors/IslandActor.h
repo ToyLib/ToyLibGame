@@ -2,6 +2,8 @@
 
 #include "ToyLib.h"
 
+namespace testrpg {
+
 class IslandActor : public toy::Actor
 {
 public:
@@ -13,3 +15,5 @@ private:
     float mPosY;
     float mPosZ;
 };
+
+} // namespace testrpg

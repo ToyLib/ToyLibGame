@@ -4,6 +4,8 @@
 
 #include <memory>
 
+namespace testrpg {
+
 //=============================================================================
 // Shiro
 //  Humanoid Prefab + ChaseBehavior（索敵→追跡の汎用AI）を組み合わせたNPC。
@@ -18,3 +20,5 @@ public:
 };
 
 std::unique_ptr<Shiro> MakeShiro(toy::Application* app, toy::kit::Prefab* target);
+
+} // namespace testrpg

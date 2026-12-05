@@ -1,5 +1,7 @@
 #include "MinionActor.h"
 
+namespace testrpg {
+
 MinionActor::MinionActor(toy::Application* a)
 : Actor(a)
 , mCounter(0.0f)
@@ -34,3 +36,5 @@ void MinionActor::UpdateActor(float deltaTime)
     float z = 1.5f + 0.2f * sin(mCounter*3.0f);
     SetPosition(Vector3(x, y, z));
 }
+
+} // namespace testrpg

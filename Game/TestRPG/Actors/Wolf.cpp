@@ -1,5 +1,7 @@
 #include "Wolf.h"
 
+namespace testrpg {
+
 namespace {
 
 toy::kit::HumanoidDesc MakeWolfDesc()
@@ -55,3 +57,5 @@ std::unique_ptr<Wolf> MakeWolf(toy::Application* app, toy::kit::Prefab* target)
     wolf->GetBody().SetScale(3.0f);
     return wolf;
 }
+
+} // namespace testrpg

@@ -2,6 +2,8 @@
 
 #include "ToyKit.h"
 
+namespace testrpg {
+
 //=============================================================================
 // MagicBolt
 //  旧 MagicActor（toy::Actor 継承、Hero が使い回す単一インスタンス）を、
@@ -26,3 +28,5 @@ private:
     toy::kit::Projectile mBody;
     Vector3               mForward;
 };
+
+} // namespace testrpg

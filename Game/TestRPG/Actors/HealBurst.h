@@ -2,6 +2,8 @@
 
 #include "ToyKit.h"
 
+namespace testrpg {
+
 //=============================================================================
 // HealBurst
 //  旧 HealMagicActor（toy::Actor 継承、Hero が使い回す単一インスタンス）を、
@@ -24,3 +26,5 @@ private:
     Vector3               mOrigin; // x/z は固定、y だけ毎フレーム落下する
     float                  mAngle = 0.0f;
 };
+
+} // namespace testrpg

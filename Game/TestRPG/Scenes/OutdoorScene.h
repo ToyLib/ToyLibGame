@@ -6,9 +6,11 @@
 #include <memory>
 #include <vector>
 
+namespace testrpg {
+
 //=============================================================================
 // OutdoorScene
-//  RPG フィールドシーン。IScene を継承し GameFlow で管理される。
+//  TestRPG フィールドシーン。IScene を継承し GameFlow で管理される。
 //  OniTaiji の FieldScene と同じ形（IScene の4フェーズ：
 //  DefineEnvironment/DefineWorld/SpawnCharacters/DefineUI + Deploy* ヘルパー）
 //  で構成する。
@@ -67,3 +69,5 @@ private:
     // メッシュ+コライダーだけの静止物（設計方針の StaticObject Prefab）
     std::vector<std::unique_ptr<toy::kit::StaticObject>> mStaticObjects;
 };
+
+} // namespace testrpg

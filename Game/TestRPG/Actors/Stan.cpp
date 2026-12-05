@@ -1,6 +1,8 @@
 #include "Stan.h"
 #include "KitBehavior/MovementUtil.h"
 
+namespace testrpg {
+
 namespace {
 
 toy::kit::HumanoidDesc MakeStanDesc()
@@ -64,3 +66,5 @@ std::unique_ptr<Stan> MakeStan(toy::Application* app, toy::kit::Prefab* target)
     stan->GetBody().SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(-30.0f)));
     return stan;
 }
+
+} // namespace testrpg

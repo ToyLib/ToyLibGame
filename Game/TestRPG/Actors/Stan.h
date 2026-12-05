@@ -4,6 +4,8 @@
 
 #include <memory>
 
+namespace testrpg {
+
 //=============================================================================
 // Stan
 //  Humanoid Prefab + FollowBehavior（プレイヤーに付いて歩くだけのお供NPC）を
@@ -17,3 +19,5 @@ public:
 };
 
 std::unique_ptr<Stan> MakeStan(toy::Application* app, toy::kit::Prefab* target);
+
+} // namespace testrpg

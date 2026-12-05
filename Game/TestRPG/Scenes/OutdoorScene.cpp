@@ -10,6 +10,8 @@
 
 #include <vector>
 
+namespace testrpg {
+
 OutdoorScene::OutdoorScene()  = default;
 OutdoorScene::~OutdoorScene() = default;
 
@@ -377,3 +379,5 @@ void OutdoorScene::DeployMirror(const Vector3& pos)
     surface->SetFlip(true, false);
     surface->SetSurfaceMode(toy::SurfaceMode::Mirror);
 }
+
+} // namespace testrpg

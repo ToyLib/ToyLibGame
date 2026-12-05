@@ -2,6 +2,7 @@
 
 #include "ToyLib.h"
 
+namespace testrpg {
 
 class MinionActor : public toy::Actor
 {
@@ -14,3 +15,4 @@ private:
 
 };
 
+} // namespace testrpg

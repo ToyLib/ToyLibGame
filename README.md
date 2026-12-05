@@ -36,7 +36,7 @@ ToyLibは、***Modern C++（C++20）でゲームプログラミングを学ぶ�
 |---|---|
 | `ToyLib/` | エンジン本体（Actor/Component、描画、物理、音、UI など） |
 | `ToyKit/` | ゲーム開発用テンプレート（シーン管理、Prefab、Behavior、Signal） |
-| `Game/` | サンプル（`OniTaiji` / `RPG` / `Fermat` / `SpiralGalaxy`）とそのアセット・設定 |
+| `Game/` | サンプル（`OniTaiji` / `TestRPG` / `Fermat` / `SpiralGalaxy`）とそのアセット・設定 |
 | `doc/` | 設計ルール・利用ガイド、CMake / VSCode 設定テンプレート |
 | `tools/` | 開発者向け補助ツール（設定エディタ、glTFアニメーション一覧） |
 | `toylib_api_reference.md` | 主要クラスの API リファレンス |
@@ -128,7 +128,7 @@ FERMAT の起動方法、操作キー、オートプレイの見方は [FERMAT �
 ## Game（サンプルゲーム）
 
 - **OniTaiji** — ToyKit を使ったサンプル（タイトル / ストーリー / フィールド / 雪原シーン）
-- **RPG** — ToyLib を直接使ったサンプル
+- **TestRPG** — ToyLib を直接使ったサンプル
 
 `GameApp` の起動時に表示される一覧でゲームを選びます。 [ゲームの起動方法](#起動するゲーム)
 

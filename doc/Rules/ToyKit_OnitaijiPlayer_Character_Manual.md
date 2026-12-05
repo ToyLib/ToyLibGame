@@ -153,7 +153,7 @@ void OnStart(toy::kit::Prefab& body) override
 > （「切り替えたい条件」がまだ決まっていない、検討中の状態）。ロック解除時に OrbitCamera へ戻す
 > 処理だけが有効。このセクションを触るときは、まずこの条件が何であるべきかをチームで確認すること。
 
-同じパターン（Signal購読でカメラを切換える）は `Hero`（[Hero.cpp:40-51](../../Game/RPG/Actors/Hero.cpp)）
+同じパターン（Signal購読でカメラを切換える）は `Hero`（[Hero.cpp:40-51](../../Game/TestRPG/Actors/Hero.cpp)）
 でも使われている。Hero版はロック時/解除時の両方が有効化されているので、実装の参考にするなら
 Hero側を見るとよい。
 
