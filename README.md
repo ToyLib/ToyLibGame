@@ -223,7 +223,7 @@ macOS / Linux では実行ファイルは `build/GameApp` に出力されます�
 | ファイル | 内容 |
 |---|---|
 | `ToyLib/Settings/*.json` | アプリケーション・レンダラー・入力のデフォルト設定 |
-| `Game/Settings/System/*.json` | 環境ごとの上書き設定（git 管理外。[`tools/settings_editor.py`](./tools/settings_editor.py) で生成・編集） |
+| `Game/Settings/System/*.json` | 環境ごとの上書き設定（git 管理外。起動画面の「設定」メニューか [`tools/settings_editor.py`](./tools/settings_editor.py) で編集） |
 | `Game/Settings/*.json` | ゲーム固有の設定（パーティクル、キャラクターなど） |
 
 ## 起動するゲーム
@@ -232,7 +232,9 @@ macOS / Linux では実行ファイルは `build/GameApp` に出力されます�
 
 一覧には `Game/<ID>/Entry.h` のあるゲームが並びます。`ListPriority` は数字が小さいほど上に表示され、未指定のゲームは優先度を指定したゲームの後に並びます。同じ優先度ならフォルダ名順です。ゲームを追加するときは、ゲーム本体と `Entry.h` を置き、起動クラスの `Application` と表示名の `DisplayName` を定義してビルドします。
 
-描画バックエンドは一覧下部の `VK`（Vulkan）・`GL`（OpenGL）をクリックするか、左右キーで選べます。変更は `GameApp` を閉じるまで保持されます。次回起動時の初期値は `Game/Settings/System/Application_Settings.json` の `renderer_backend` で設定できます。[設定エディター](./tools/settings_editor.py)でも変更でき、VS Code の「実行とデバッグ」からは **Tools: Settings Editor** で開けます。
+描画バックエンドは、起動画面の左メニュー「設定」→ Application の「レンダラー」で `VK`（Vulkan）か `GL`（OpenGL）を選んで保存します。値は `Game/Settings/System/Application_Settings.json` の `renderer_backend` で、次にゲームを起動すると反映されます。[設定エディター](./tools/settings_editor.py)でも変更でき、VS Code の「実行とデバッグ」からは **Tools: Settings Editor** で開けます。
+
+起動画面左のメニューにある「設定」の Application・Renderer・InputConfig では、それぞれ `Application_Settings.json`・`Renderer_Settings.json`・`InputConfig.json` を編集できます。未保存の変更があるページには `*` が付き、そのままゲームを起動または終了しようとすると、保存するか破棄するかを確認します。保存した内容は、次にゲームを起動すると反映されます。CMake のビルドでは、実行ディレクトリとソースツリーの両方の `Game/Settings/System/` に保存するため、再ビルドしても内容は戻りません。起動画面は [Dear ImGui](./ToyLib/External/imgui)（MIT License）で描画しています。
 
 CMake の実行ディレクトリに生成された設定を直接編集すれば、次回起動時に反映されます。ソースツリー側のローカル設定を編集した場合は、 `cmake --build build --target CopyRuntimeResources` を実行すると、C++ の再コンパイルなしで次回起動に反映できます。
 

@@ -1,0 +1,4 @@
+Dear ImGui v1.92.9b
+https://github.com/ocornut/imgui
+
+必要なファイルだけを同梱しています。更新するときは同じ構成で差し替えてください。

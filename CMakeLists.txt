@@ -121,13 +121,47 @@ add_library(
 )
 
 # ============================================================
+# Dear ImGui (ランチャー画面用)
+# ============================================================
+
+set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/External/imgui")
+set(
+    IMGUI_SOURCES
+    "${IMGUI_DIR}/imgui.cpp"
+    "${IMGUI_DIR}/imgui_draw.cpp"
+    "${IMGUI_DIR}/imgui_tables.cpp"
+    "${IMGUI_DIR}/imgui_widgets.cpp"
+    "${IMGUI_DIR}/backends/imgui_impl_sdl3.cpp"
+    "${IMGUI_DIR}/backends/imgui_impl_sdlrenderer3.cpp"
+    "${IMGUI_DIR}/misc/cpp/imgui_stdlib.cpp"
+)
+
+# ============================================================
 # Game executable
 # ============================================================
 
 add_executable(
     ${PROJECT_NAME}
     ${SOURCES}
+    ${IMGUI_SOURCES}
 )
+
+# 設定画面は、実行ディレクトリに加えてソースツリー側のローカル設定にも保存する
+# (ビルド時のリソースコピーで、画面から保存した内容が戻らないようにする)
+set_source_files_properties(
+    "${CMAKE_SOURCE_DIR}/${GAME_PATH}/Launcher/SettingsFile.cpp"
+    PROPERTIES
+    COMPILE_DEFINITIONS "TOYLIB_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\""
+)
+
+# macOS: ランチャーのタイトルバーの設定 (Objective-C++)
+if(APPLE)
+    enable_language(OBJCXX)
+    set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/${GAME_PATH}/Launcher/MacWindow.mm")
+    target_sources(${PROJECT_NAME} PRIVATE "${MAC_WINDOW_SOURCE}")
+    set_source_files_properties("${MAC_WINDOW_SOURCE}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(${PROJECT_NAME} PRIVATE "-framework AppKit")
+endif()
 
 # ============================================================
 # Include directories
@@ -138,6 +172,9 @@ target_include_directories(
     PRIVATE
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/include"
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/External"
+    "${IMGUI_DIR}"
+    "${IMGUI_DIR}/backends"
+    "${IMGUI_DIR}/misc/cpp"
     "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include"
     "${CMAKE_SOURCE_DIR}/${GAME_PATH}"
     "${GAME_GENERATED_DIR}"

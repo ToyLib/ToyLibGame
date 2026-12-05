@@ -1,0 +1,44 @@
+#include "Launcher/MacWindow.h"
+
+#import <AppKit/AppKit.h>
+
+namespace
+{
+
+NSWindow* GetNSWindow(SDL_Window* window)
+{
+    return (__bridge NSWindow*)SDL_GetPointerProperty(
+        SDL_GetWindowProperties(window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
+}
+
+} // namespace
+
+namespace launcher
+{
+
+void ApplyMacTitleBarStyle(SDL_Window* window)
+{
+    NSWindow* nsWindow = GetNSWindow(window);
+    if (!nsWindow)
+    {
+        return;
+    }
+
+    nsWindow.styleMask |= NSWindowStyleMaskFullSizeContentView;
+    nsWindow.titlebarAppearsTransparent = YES;
+}
+
+float GetMacTitleBarHeight(SDL_Window* window)
+{
+    NSWindow* nsWindow = GetNSWindow(window);
+    if (!nsWindow)
+    {
+        return 0.0f;
+    }
+
+    // contentLayoutRect はタイトルバーに隠れない部分
+    return static_cast<float>(
+        NSHeight(nsWindow.contentView.bounds) - NSHeight(nsWindow.contentLayoutRect));
+}
+
+} // namespace launcher
