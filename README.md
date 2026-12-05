@@ -228,7 +228,9 @@ macOS / Linux では実行ファイルは `build/GameApp` に出力されます�
 
 ## 起動するゲーム
 
-`GameApp` を起動するとゲーム一覧が表示されます。初回は名前順の先頭が選ばれます。ゲーム名をクリックするか、上下キーで選んで Enter を押すと起動します。ゲームを終了すると一覧に戻り、直前のゲームが選択されます。一覧で Esc を押すかウィンドウを閉じると `GameApp` が終了します。
+`GameApp` を起動するとゲーム一覧が表示されます。初回は一覧の先頭が選ばれます。ゲーム名をクリックするか、上下キーで選んで Enter を押すと起動します。ゲームを終了すると一覧に戻り、直前のゲームが選択されます。一覧で Esc を押すかウィンドウを閉じると `GameApp` が終了します。
+
+[Game_List.json](./ToyLib/Settings/Game_List.json) の `games` が表示順を決めます。`id` は C++ 側の登録名、`label` は表示名です。未知の ID は飛ばし、有効な項目がなければ登録済みのゲームを名前順に表示します。ソース側で一覧を編集したら、`cmake --build build --target CopyRuntimeResources` で実行ディレクトリに反映できます。
 
 描画バックエンドは一覧下部の `VK`（Vulkan）・`GL`（OpenGL）をクリックするか、左右キーで選べます。変更は `GameApp` を閉じるまで保持されます。次回起動時の初期値は `Game/Settings/System/Application_Settings.json` の `renderer_backend` で設定できます。[設定エディター](./tools/settings_editor.py)でも変更でき、VS Code の「実行とデバッグ」からは **Tools: Settings Editor** で開けます。
 

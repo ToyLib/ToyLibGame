@@ -1,0 +1,14 @@
+{
+  "games": [
+    {"id": "BlockCascade", "label": "Block Cascade"},
+    {"id": "DoublePendulum", "label": "Double Pendulum"},
+    {"id": "Fermat", "label": "Fermat"},
+    {"id": "LangtonsAnt", "label": "Langton's Ant"},
+    {"id": "OniTaiji", "label": "Oni Taiji"},
+    {"id": "OrbHop", "label": "Orb Hop"},
+    {"id": "RPG", "label": "RPG"},
+    {"id": "SolarSystem", "label": "Solar System"},
+    {"id": "SpiralGalaxy", "label": "Spiral Galaxy"},
+    {"id": "VectorWing", "label": "Vector Wing"}
+  ]
+}

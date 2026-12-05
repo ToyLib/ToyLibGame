@@ -16,9 +16,9 @@
 
 ToyLib の `main()` は `CreateUserApplication(toy::LaunchMode& mode)` を呼び、インスタンスの生成と初期化に成功するとメインループへ進みます。ループ終了後は `Shutdown()` を呼びます。`mode` が `toy::LaunchMode::ReturnToLauncher` の場合は、ゲームを破棄してから再びファクトリを呼びます。実行ファイルごとにファクトリを1つ定義します。
 
-このリポジトリの `GameApp` は `gameFactories` に登録されたゲームを一覧表示し、選択されたゲームの生成関数を呼びます。同じプロセスで一覧に戻ったときは、直前に起動したゲームを選択します。 [ゲームの起動方法](../../README.md#起動するゲーム) · [ファクトリ実装](../../Game/RegiterGame.cpp)
+このリポジトリの `GameApp` は `Game_List.json` の順でゲームを一覧表示し、選択されたゲームの生成関数を呼びます。同じプロセスで一覧に戻ったときは、直前に起動したゲームを選択します。 [ゲームの起動方法](../../README.md#起動するゲーム) · [ファクトリ実装](../../Game/RegiterGame.cpp)
 
-ゲームを追加するには、`RegiterGame.cpp` でアプリクラスのヘッダーをインクルードし、`gameFactories` に `{"NewGame", CreateGame<NewGameApplication>}` のように登録します。
+ゲームを追加するには、`RegiterGame.cpp` でアプリクラスのヘッダーをインクルードし、`gameFactories` に `{"NewGame", CreateGame<NewGameApplication>}` のように登録し、`ToyLib/Settings/Game_List.json` に同じ ID を追加します。
 
 ### ゲーム側でオーバーライドするフック
 
