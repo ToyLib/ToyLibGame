@@ -3,10 +3,20 @@
 // Generated from Game/*/Entry.h.
 #include "Engine/Core/Application.h"
 @includes@
+#include <algorithm>
 #include <array>
 #include <memory>
+#include <optional>
 #include <string_view>
+#include <tuple>
 
+namespace toy::launcher_defaults
+{
+inline constexpr auto ListPriority = std::nullopt;
+}
+
+// An Entry.h declaration takes precedence over the imported default.
+@priority_defaults@
 namespace
 {
 using GameFactory = std::unique_ptr<toy::Application> (*)();
@@ -16,6 +26,7 @@ struct GameRegistration
     std::string_view id;
     std::string_view label;
     GameFactory create;
+    std::optional<int> priority;
 };
 
 template <typename Game>
@@ -24,6 +35,15 @@ std::unique_ptr<toy::Application> CreateGame()
     return std::make_unique<Game>();
 }
 
-constexpr std::array<GameRegistration, @count@> games{{
-@factories@}};
+constexpr auto games = []
+{
+    std::array<GameRegistration, @count@> entries{{
+@factories@    }};
+    std::sort(entries.begin(), entries.end(), [](const auto& left, const auto& right)
+    {
+        return std::tuple{!left.priority.has_value(), left.priority.value_or(0), left.id} <
+               std::tuple{!right.priority.has_value(), right.priority.value_or(0), right.id};
+    });
+    return entries;
+}();
 }

@@ -230,7 +230,7 @@ macOS / Linux では実行ファイルは `build/GameApp` に出力されます�
 
 `GameApp` を起動するとゲーム一覧が表示されます。初回は一覧の先頭が選ばれます。ゲーム名をクリックするか、上下キーで選んで Enter を押すと起動します。ゲームを終了すると一覧に戻り、直前のゲームが選択されます。一覧で Esc を押すかウィンドウを閉じると `GameApp` が終了します。
 
-一覧には `Game/<ID>/Entry.h` のあるゲームがフォルダ名順に並びます。ゲームを追加するときは、ゲーム本体と `Entry.h` を置き、起動クラスの `Application` と表示名の `DisplayName` を定義してビルドします。
+一覧には `Game/<ID>/Entry.h` のあるゲームが並びます。`ListPriority` は数字が小さいほど上に表示され、未指定のゲームは優先度を指定したゲームの後に並びます。同じ優先度ならフォルダ名順です。ゲームを追加するときは、ゲーム本体と `Entry.h` を置き、起動クラスの `Application` と表示名の `DisplayName` を定義してビルドします。
 
 描画バックエンドは一覧下部の `VK`（Vulkan）・`GL`（OpenGL）をクリックするか、左右キーで選べます。変更は `GameApp` を閉じるまで保持されます。次回起動時の初期値は `Game/Settings/System/Application_Settings.json` の `renderer_backend` で設定できます。[設定エディター](./tools/settings_editor.py)でも変更でき、VS Code の「実行とデバッグ」からは **Tools: Settings Editor** で開けます。
 

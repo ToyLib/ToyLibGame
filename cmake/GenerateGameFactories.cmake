@@ -10,13 +10,18 @@ function(generate_game_factories game_dir output)
     list(LENGTH entries count)
     set(includes "")
     set(factories "")
+    set(priority_defaults "")
     foreach(entry IN LISTS entries)
         get_filename_component(id "${entry}" DIRECTORY)
         if(NOT id MATCHES "^[A-Za-z_][A-Za-z0-9_]*$")
             message(FATAL_ERROR "Game folder '${id}' must be a C++ identifier (${entry})")
         endif()
         string(APPEND includes "#include \"${entry}\"\n")
-        string(APPEND factories "    {\"${id}\", game_entry::${id}::DisplayName, CreateGame<game_entry::${id}::Application>},\n")
+        string(APPEND priority_defaults "namespace game_entry::${id} { using namespace toy::launcher_defaults; }\n")
+        string(APPEND factories
+            "        {\"${id}\", game_entry::${id}::DisplayName,\n"
+            "         CreateGame<game_entry::${id}::Application>, game_entry::${id}::ListPriority},\n"
+        )
     endforeach()
 
     configure_file("${GAME_FACTORIES_TEMPLATE}" "${output}" @ONLY)
