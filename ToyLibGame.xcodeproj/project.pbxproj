@@ -143,6 +143,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 7EDCE8A72ED72F7F0069EE3D /* Build configuration list for PBXNativeTarget "ToyLibGame" */;
 			buildPhases = (
+				A341BAB673DD43B68B17B951 /* Generate Game Factories */,
 				7EDCE89C2ED72F7F0069EE3D /* Sources */,
 				7E67DADB2F3F9784009D7BE5 /* Run Script */,
 				7EDCE89D2ED72F7F0069EE3D /* Frameworks */,
@@ -218,6 +219,22 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "#!/bin/sh\n# 1. Homebrewのパスを明示的に追加 (Apple Silicon / Intel 両対応)\nexport PATH=\"/opt/homebrew/bin:/usr/local/bin:${PATH}\"\n\n# 2. パス設定\nSHADER_DIR=\"${PROJECT_DIR}/ToyLib/Shaders/VK/src\"\nOUTPUT_DIR=\"${PROJECT_DIR}/ToyLib/Shaders/VK/spv\"\n\nmkdir -p \"${OUTPUT_DIR}\"\necho \"${OUTPUT_DIR}\"\n\n# 3. コンパイル実行 (glslc を使用)\nfor shader in \"${SHADER_DIR}\"/*.{vert,frag,comp}; do\n    if [ -f \"$shader\" ]; then\n        filename=$(basename \"$shader\")\n        echo \"Compiling: ${filename} using glslc\"\n        # glslc を使用して SPIR-V に変換\n        glslc \"$shader\" -o \"${OUTPUT_DIR}/${filename}.spv\"\n    fi\ndone\n";
+		};
+		A341BAB673DD43B68B17B951 /* Generate Game Factories */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Generate Game Factories";
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/GameFactories.h",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "export PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\"\ncmake -DGAME_SOURCE_DIR=\"$SRCROOT/Game\" -DGAME_FACTORIES_HEADER=\"$DERIVED_FILE_DIR/GameFactories.h\" -P \"$SRCROOT/cmake/GenerateGameFactories.cmake\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -366,6 +383,8 @@
 					"$(SRCROOT)/ToyLib/External/glad/include",
 					"$(SRCROOT)/ToyGen/include",
 					"$(SRCROOT)/ToyKit/Include",
+					"$(SRCROOT)/Game",
+					"$(DERIVED_FILE_DIR)",
 				);
 				LIBRARY_SEARCH_PATHS = (
 					/opt/homebrew/lib,
@@ -402,6 +421,8 @@
 					"$(SRCROOT)/ToyLib/External/glad/include",
 					"$(SRCROOT)/ToyGen/include",
 					"$(SRCROOT)/ToyKit/Include",
+					"$(SRCROOT)/Game",
+					"$(DERIVED_FILE_DIR)",
 				);
 				LIBRARY_SEARCH_PATHS = (
 					/opt/homebrew/lib,

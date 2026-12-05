@@ -1,0 +1,29 @@
+#pragma once
+
+// Generated from Game/*/Entry.h.
+#include "Engine/Core/Application.h"
+@includes@
+#include <array>
+#include <memory>
+#include <string_view>
+
+namespace
+{
+using GameFactory = std::unique_ptr<toy::Application> (*)();
+
+struct GameRegistration
+{
+    std::string_view id;
+    std::string_view label;
+    GameFactory create;
+};
+
+template <typename Game>
+std::unique_ptr<toy::Application> CreateGame()
+{
+    return std::make_unique<Game>();
+}
+
+constexpr std::array<GameRegistration, @count@> games{{
+@factories@}};
+}

@@ -1,14 +1,5 @@
 #include "Engine/Core/ApplicationEntry.h"
-#include "BlockCascade/BlockCascade.h"
-#include "DoublePendulum/DoublePendulum.h"
-#include "Fermat/FermatApplication.h"
-#include "LangtonsAnt/LangtonsAnt.h"
-#include "OniTaiji/GameApp.h"
-#include "OrbHop/OrbHop.h"
-#include "RPG/GameRPG.h"
-#include "SolarSystem/SolarSystemApplication.h"
-#include "SpiralGalaxy/SpiralGalaxyApplication.h"
-#include "VectorWing/VectorWing.h"
+#include "GameFactories.h"
 #include "Render/RenderBackendState.h"
 #include "Utils/JsonHelper.h"
 
@@ -16,91 +7,12 @@
 #include <SDL3_ttf/SDL_ttf.h>
 
 #include <iostream>
-#include <set>
-#include <map>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace
 {
 using toy::RenderBackendType;
-using GameFactory = std::unique_ptr<toy::Application> (*)();
-
-template <typename Game>
-std::unique_ptr<toy::Application> CreateGame()
-{
-    return std::make_unique<Game>();
-}
-
-const std::map<std::string, GameFactory, std::less<>> gameFactories{
-    {"BlockCascade", CreateGame<blockcascade::Game>},
-    {"DoublePendulum", CreateGame<doublependulum::Game>},
-    {"Fermat", CreateGame<fermat::FermatApplication>},
-    {"LangtonsAnt", CreateGame<langtonsant::Game>},
-    {"SolarSystem", CreateGame<solarsystem::SolarSystemApplication>},
-    {"SpiralGalaxy", CreateGame<spiralgalaxy::SpiralGalaxyApplication>},
-    {"OniTaiji", CreateGame<onitaiji::GameApp>},
-    {"OrbHop", CreateGame<orbhop::Game>},
-    {"RPG", CreateGame<GameRPG>},
-    {"VectorWing", CreateGame<vectorwing::Game>},
-};
-struct GameListEntry
-{
-    std::string_view id;
-    std::string label;
-};
-
-std::vector<GameListEntry> ReadGameList()
-{
-    constexpr auto path = "ToyLib/Settings/Game_List.json";
-    std::vector<GameListEntry> entries;
-    nlohmann::json settings;
-    if (JsonHelper::LoadFromFile(path, settings) &&
-        settings.contains("games") && settings["games"].is_array())
-    {
-        std::set<std::string_view> seen;
-        for (const auto& item : settings["games"])
-        {
-            std::string id;
-            if (!JsonHelper::GetString(item, "id", id))
-            {
-                std::cerr << "[Launch] " << path << ": entry has no game ID\n";
-                continue;
-            }
-            const auto factory = gameFactories.find(id);
-            if (factory == gameFactories.end())
-            {
-                std::cerr << "[Launch] " << path << ": unknown game ID: " << id << '\n';
-                continue;
-            }
-            if (!seen.insert(factory->first).second)
-            {
-                continue;
-            }
-
-            std::string label;
-            JsonHelper::GetString(item, "label", label);
-            if (label.empty() || label.find_first_of("\r\n\t") != std::string::npos ||
-                label.find('\0') != std::string::npos)
-            {
-                label = factory->first;
-            }
-            entries.push_back({factory->first, std::move(label)});
-        }
-    }
-
-    if (entries.empty())
-    {
-        std::cerr << "[Launch] " << path << ": showing all registered games\n";
-        for (const auto& entry : gameFactories)
-        {
-            entries.push_back({entry.first, entry.first});
-        }
-    }
-    return entries;
-}
-
 RenderBackendType ReadPreferredBackend()
 {
     nlohmann::json settings;
@@ -114,15 +26,19 @@ RenderBackendType ReadPreferredBackend()
     return toy::ParseRenderBackend(backend);
 }
 
-std::string_view SelectGame(std::string_view initialGame, RenderBackendType& backend,
-                            bool& cancelled)
+const GameRegistration* SelectGame(const GameRegistration* initialGame,
+                                   RenderBackendType& backend, bool& cancelled)
 {
-    const auto entries = ReadGameList();
-    const int count = static_cast<int>(entries.size());
+    if (games.empty())
+    {
+        std::cerr << "[Launch] No games are registered\n";
+        return {};
+    }
+    const int count = static_cast<int>(games.size());
     int selected = 0;
     for (int row = 0; row < count; ++row)
     {
-        if (entries[row].id == initialGame)
+        if (&games[row] == initialGame)
         {
             selected = row;
             break;
@@ -155,13 +71,13 @@ std::string_view SelectGame(std::string_view initialGame, RenderBackendType& bac
     TTF_Font* font = ttfInitialized
         ? TTF_OpenFont("ToyLib/Assets/rounded-mplus-1c-bold.ttf", 16.0f) : nullptr;
     TTF_TextEngine* textEngine = font ? TTF_CreateRendererTextEngine(renderer) : nullptr;
-    std::vector<TTF_Text*> labels(entries.size(), nullptr);
+    std::vector<TTF_Text*> labels(games.size(), nullptr);
     if (textEngine)
     {
         for (int row = 0; row < count; ++row)
         {
-            const auto& label = entries[row].label;
-            labels[row] = TTF_CreateText(textEngine, font, label.c_str(), label.size());
+            const auto label = games[row].label;
+            labels[row] = TTF_CreateText(textEngine, font, label.data(), label.size());
             if (labels[row])
             {
                 TTF_SetTextColor(labels[row], 237, 242, 250, 255);
@@ -169,8 +85,8 @@ std::string_view SelectGame(std::string_view initialGame, RenderBackendType& bac
         }
     }
 
-    std::string_view choice;
-    while (!cancelled && choice.empty())
+    const GameRegistration* choice = nullptr;
+    while (!cancelled && !choice)
     {
         SDL_SetRenderDrawColor(renderer, 24, 30, 40, 255);
         SDL_RenderClear(renderer);
@@ -195,7 +111,7 @@ std::string_view SelectGame(std::string_view initialGame, RenderBackendType& bac
             }
             else
             {
-                SDL_RenderDebugText(renderer, 24, y + 10.0f, entries[row].id.data());
+                SDL_RenderDebugText(renderer, 24, y + 10.0f, games[row].id.data());
             }
         }
         SDL_SetRenderClipRect(renderer, nullptr);
@@ -235,7 +151,7 @@ std::string_view SelectGame(std::string_view initialGame, RenderBackendType& bac
             case SDLK_LEFT: backend = RenderBackendType::Vulkan; break;
             case SDLK_RIGHT: backend = RenderBackendType::OpenGL; break;
             case SDLK_RETURN:
-            case SDLK_KP_ENTER: choice = entries[selected].id; break;
+            case SDLK_KP_ENTER: choice = &games[selected]; break;
             case SDLK_ESCAPE: cancelled = true; break;
             default: break;
             }
@@ -258,7 +174,7 @@ std::string_view SelectGame(std::string_view initialGame, RenderBackendType& bac
             else if (point.x >= 12 && point.x < width - 12 &&
                      point.y >= firstRow && point.y < firstRow + count * rowHeight)
             {
-                choice = entries[static_cast<int>(point.y - firstRow) / rowHeight].id;
+                choice = &games[static_cast<int>(point.y - firstRow) / rowHeight];
             }
             break;
         }
@@ -293,7 +209,7 @@ std::string_view SelectGame(std::string_view initialGame, RenderBackendType& bac
 
 std::unique_ptr<toy::Application> CreateUserApplication(toy::LaunchMode& mode)
 {
-    static std::string_view lastGame;
+    static const GameRegistration* lastGame = nullptr;
     static auto backend = ReadPreferredBackend();
     bool cancelled = false;
     const auto choice = SelectGame(lastGame, backend, cancelled);
@@ -301,7 +217,7 @@ std::unique_ptr<toy::Application> CreateUserApplication(toy::LaunchMode& mode)
     {
         mode = toy::LaunchMode::Cancelled;
     }
-    if (choice.empty())
+    if (!choice)
     {
         return nullptr;
     }
@@ -309,5 +225,5 @@ std::unique_ptr<toy::Application> CreateUserApplication(toy::LaunchMode& mode)
     lastGame = choice;
     toy::RenderBackendState::Get().Set(backend);
     mode = toy::LaunchMode::ReturnToLauncher;
-    return gameFactories.find(choice)->second();
+    return choice->create();
 }

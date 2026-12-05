@@ -1,0 +1,9 @@
+#pragma once
+
+#include "OrbHop.h"
+
+namespace game_entry::OrbHop
+{
+using Application = orbhop::Game;
+inline constexpr char DisplayName[] = "Orb Hop";
+}

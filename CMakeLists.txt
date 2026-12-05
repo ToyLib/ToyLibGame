@@ -80,6 +80,13 @@ file(
     "${CMAKE_SOURCE_DIR}/${GAME_PATH}/*.cpp"
 )
 
+include(cmake/GenerateGameFactories.cmake)
+set(GAME_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+generate_game_factories(
+    "${CMAKE_CURRENT_SOURCE_DIR}/${GAME_PATH}"
+    "${GAME_GENERATED_DIR}/GameFactories.h"
+)
+
 set(
     SOURCES
     ${TOYLIB_SOURCES}
@@ -133,6 +140,7 @@ target_include_directories(
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/External"
     "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include"
     "${CMAKE_SOURCE_DIR}/${GAME_PATH}"
+    "${GAME_GENERATED_DIR}"
 )
 
 # ============================================================

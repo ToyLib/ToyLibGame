@@ -1,0 +1,9 @@
+#pragma once
+
+#include "VectorWing.h"
+
+namespace game_entry::VectorWing
+{
+using Application = vectorwing::Game;
+inline constexpr char DisplayName[] = "Vector Wing";
+}
