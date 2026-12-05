@@ -248,9 +248,15 @@ VS Code の「実行とデバッグ」からは **Tools: Launch App Selector** �
 }
 ```
 
-指定できる名前は `Fermat`、`SpiralGalaxy`、`OniTaiji`、`RPG`、`SolarSystem`、`BlockCascade`、`VectorWing`、`OrbHop`、`LangtonsAnt` です。現在の既定値は `Fermat` です。JSON の形式やゲーム名が不正な場合は、標準エラーに理由を表示して終了します。
+指定できる名前は `Fermat`、`SpiralGalaxy`、`OniTaiji`、`RPG`、`SolarSystem`、`BlockCascade`、`VectorWing`、`OrbHop`、`LangtonsAnt`、`DoublePendulum` です。現在の既定値は `Fermat` です。JSON の形式やゲーム名が不正な場合は、標準エラーに理由を表示して終了します。
 
 CMake の実行ディレクトリに生成された設定を直接編集すれば、次回起動時に反映されます。ソースツリー側のローカル設定を編集した場合は、 `cmake --build build --target CopyRuntimeResources` を実行すると、C++ の再コンパイルなしで次回起動に反映できます。
+
+### 3D 二重振り子
+
+起動設定で `DoublePendulum` を選ぶと、固定支点からつながった2個のおもりが、重力と慣性で立体的に動きます。水色が基準、橙色が上の棒の初期角度を0.1°変えた比較用の振り子です。それぞれの線は先端のおもりの軌跡で、画面の TIP GAP は先端同士の距離です。
+
+ドラッグで視点回転、ホイールでズーム、Spaceで一時停止、Sでスロー再生、Rで初期位置にリセットします。Tで軌跡、Cで比較表示を切り替えます。
 
 ### Langton's Ant 3D
 

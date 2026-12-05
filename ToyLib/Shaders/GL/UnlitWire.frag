@@ -84,7 +84,8 @@ out vec4 outColor;
 //-----------------------------------------------------------------------
 // Uniforms
 //-----------------------------------------------------------------------
-uniform vec3 uSolColor;     // 固定色（R,G,B）※アルファは常に1.0
+uniform vec3 uSolColor;     // 固定色（R,G,B）
+uniform float uAlpha;
 uniform bool uUseLight;
 
 //======================================================================
@@ -103,5 +104,5 @@ void main()
         col = uSolColor;
     }
 
-    outColor = vec4(col, 1.0);
+    outColor = vec4(col, uAlpha);
 }

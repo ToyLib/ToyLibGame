@@ -548,6 +548,7 @@ static bool DispatchDebug(IRenderer& r,
 
     // NOTE: Debugは contract(v1) 外なので従来名を維持
     sh->SetVectorUniform("uSolColor", color);
+    sh->SetFloatUniform("uAlpha", alpha);
 
     return false;
 }

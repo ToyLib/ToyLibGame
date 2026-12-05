@@ -1,0 +1,43 @@
+#pragma once
+
+#include "Pendulum.h"
+#include "ToyGen/ToyGen.h"
+
+#include <array>
+#include <deque>
+
+namespace doublependulum {
+
+class Game final : public toygen::App
+{
+protected:
+    const char* GetGameWindowTitle() const override { return "DOUBLE PENDULUM"; }
+    void InitGame() override;
+    void ProcessInput(const toy::InputState& input) override;
+    void UpdateGame(float deltaTime) override;
+
+private:
+    void Reset();
+    void UpdateScene();
+    void RefreshTrails();
+
+    std::array<Pendulum, 2> mPendulums;
+    std::array<std::deque<Vector3>, 2> mHistory;
+    std::array<toy::WireframeComponent*, 2> mTrails{};
+    struct Rig
+    {
+        std::array<toygen::ObjectVisual, 2> bobs;
+        std::array<toygen::ObjectVisual, 2> rods;
+    };
+    std::array<Rig, 2> mRigs;
+    std::optional<toygen::OrbitCamera> mCamera;
+    std::optional<toygen::HudText> mStatus;
+    double mStepBudget = 0.0;
+    unsigned mSteps = 0;
+    bool mPaused = false;
+    bool mSlow = false;
+    bool mShowTrails = true;
+    bool mShowComparison = true;
+};
+
+} // namespace doublependulum

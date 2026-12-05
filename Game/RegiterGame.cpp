@@ -1,5 +1,6 @@
 #include "Engine/Core/ApplicationEntry.h"
 #include "BlockCascade/BlockCascade.h"
+#include "DoublePendulum/DoublePendulum.h"
 #include "Fermat/FermatApplication.h"
 #include "LangtonsAnt/LangtonsAnt.h"
 #include "OniTaiji/GameApp.h"
@@ -29,6 +30,7 @@ std::unique_ptr<toy::Application> CreateGame()
 
 const std::unordered_map<std::string, GameFactory> gameFactories{
     {"BlockCascade", CreateGame<blockcascade::Game>},
+    {"DoublePendulum", CreateGame<doublependulum::Game>},
     {"Fermat", CreateGame<fermat::FermatApplication>},
     {"LangtonsAnt", CreateGame<langtonsant::Game>},
     {"SolarSystem", CreateGame<solarsystem::SolarSystemApplication>},

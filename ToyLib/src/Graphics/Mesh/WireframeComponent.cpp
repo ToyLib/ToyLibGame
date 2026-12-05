@@ -97,7 +97,7 @@ void WireframeComponent::QueueLines(RenderQueue& queue, VertexArray& geometry, b
     item.blend = BlendMode::Alpha;
     item.depthWrite = mDepthWrite;
     item.cull = CullMode::None;
-    item.payloadIndex = queue.PushDebugPayload({color, 1.0f});
+    item.payloadIndex = queue.PushDebugPayload({color, GetAlphaMultiplier()});
     queue.Push(item);
 }
 
