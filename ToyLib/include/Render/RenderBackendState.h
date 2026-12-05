@@ -2,6 +2,7 @@
 #pragma once
 #include <cstdint>
 #include <functional>
+#include <string_view>
 
 namespace toy {
 
@@ -13,6 +14,12 @@ enum class RenderBackendType : uint8_t
     OpenGL,
     Vulkan
 };
+
+inline RenderBackendType ParseRenderBackend(std::string_view name)
+{
+    return name == "VK" || name == "Vulkan" || name == "VULKAN"
+        ? RenderBackendType::Vulkan : RenderBackendType::OpenGL;
+}
 
 class RenderBackendState
 {

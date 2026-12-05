@@ -181,7 +181,8 @@ namespace JsonHelper
 
     bool LoadWithUserOverride(const std::string& defaultPath,
                               const std::string& userPath,
-                              nlohmann::json& out)
+                              nlohmann::json& out,
+                              bool createUserFile)
     {
         if (!LoadFromFile(defaultPath, out))
         {
@@ -197,7 +198,7 @@ namespace JsonHelper
                 out.merge_patch(userData);
             }
         }
-        else
+        else if (createUserFile)
         {
             // 初回起動時: デフォルト値をそのままユーザー設定として生成
             SaveToFile(userPath, out);

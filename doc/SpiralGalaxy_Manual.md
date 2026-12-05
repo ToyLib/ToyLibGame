@@ -4,7 +4,7 @@ Spiral Galaxy は、1〜2601 の整数を星として描く 3D ビューアで�
 
 ## 起動と操作
 
-[起動するゲーム](../README.md#起動するゲーム)の手順に従って、実行ディレクトリにある `Game/Settings/System/Launch_Settings.json` の `game` を `SpiralGalaxy` に設定し、`GameApp` を起動します。
+`GameApp` を起動し、一覧から `SpiralGalaxy` を選びます。
 
 ```json
 {

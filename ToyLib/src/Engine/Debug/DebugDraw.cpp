@@ -16,6 +16,7 @@ void DebugDraw::Initialize()
 
 void DebugDraw::Shutdown()
 {
+    sSystem.reset();
 }
 
 void DebugDraw::Clear()

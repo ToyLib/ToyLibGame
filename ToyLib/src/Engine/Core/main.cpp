@@ -35,22 +35,25 @@ int main(int argc, char** argv)
     {
         return 1;
     }
-    //---------------------------------------------------------
-    // ユーザーアプリ（Application 派生）を生成
-    // ・ゲーム側が CreateUserApplication() を定義する（登録マクロでも定義可能）
-    // ・ToyLib のメイン関数からゲーム実装を差し替える仕組み
-    //---------------------------------------------------------
-    std::unique_ptr<toy::Application> app = CreateUserApplication();
 
-    //---------------------------------------------------------
-    // 初期化 → メインループ → 終了処理
-    //---------------------------------------------------------
-    if (app && app->Initialize())
+    while (true)
     {
+        auto mode = toy::LaunchMode::RunOnce;
+        auto app = CreateUserApplication(mode);
+        if (mode == toy::LaunchMode::Cancelled)
+        {
+            return 0;
+        }
+        if (!app || !app->Initialize())
+        {
+            return 2;
+        }
+
         app->RunLoop();
         app->Shutdown();
-        return 0;      // 正常終了
+        if (mode != toy::LaunchMode::ReturnToLauncher)
+        {
+            return 0;
+        }
     }
-
-    return 2;          // 初期化失敗
 }

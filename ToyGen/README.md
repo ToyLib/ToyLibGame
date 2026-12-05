@@ -48,7 +48,7 @@ cmake -S . -B build
 cmake --build build --target PrepareRun
 ```
 
-実行ディレクトリの `Game/Settings/System/Launch_Settings.json` に `{"game":"SolarSystem"}` を指定し、そのディレクトリから `GameApp` を起動します。OpenGL または Vulkan は同じディレクトリの `Game/Settings/System/Application_Settings.json` の `renderer_backend` に `GL` または `VK` を指定します。
+`GameApp` を起動し、一覧から `SolarSystem` を選びます。 OpenGL または Vulkan は実行ディレクトリの `Game/Settings/System/Application_Settings.json` の `renderer_backend` に `GL` または `VK` を指定します。
 
 | 操作 | 入力 |
 |---|---|

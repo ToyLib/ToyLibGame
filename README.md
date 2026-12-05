@@ -130,7 +130,7 @@ FERMAT の起動方法、操作キー、オートプレイの見方は [FERMAT �
 - **OniTaiji** — ToyKit を使ったサンプル（タイトル / ストーリー / フィールド / 雪原シーン）
 - **RPG** — ToyLib を直接使ったサンプル
 
-起動するゲームはローカルの `Launch_Settings.json` で切り替えます。 [起動設定の編集方法](#起動するゲーム)
+`GameApp` の起動時に表示される一覧でゲームを選びます。 [起動設定の編集方法](#起動するゲーム)
 
 ---
 
@@ -222,45 +222,27 @@ macOS / Linux では実行ファイルは `build/GameApp` に出力されます�
 
 | ファイル | 内容 |
 |---|---|
-| `ToyLib/Settings/*.json` | 起動ゲーム・アプリケーション・レンダラー・入力のデフォルト設定 |
+| `ToyLib/Settings/*.json` | アプリケーション・レンダラー・入力のデフォルト設定 |
 | `Game/Settings/System/*.json` | 環境ごとの上書き設定（git 管理外。[`tools/settings_editor.py`](./tools/settings_editor.py) で生成・編集） |
 | `Game/Settings/*.json` | ゲーム固有の設定（パーティクル、キャラクターなど） |
 
 ## 起動するゲーム
 
-[起動アプリ選択ツール](./tools/launch_selector.py)を使うと、Tkinter の画面から起動するゲームと描画バックエンド（Vulkan の `VK` または OpenGL の `GL`）を変更できます。リポジトリのルートで実行してください。
+`GameApp` を起動するとゲーム一覧が表示されます。初回は名前順の先頭が選ばれます。ゲーム名をクリックするか、上下キーで選んで Enter を押すと起動します。ゲームを終了すると一覧に戻り、直前のゲームが選択されます。一覧で Esc を押すかウィンドウを閉じると `GameApp` が終了します。
 
-```sh
-python3 tools/launch_selector.py
-```
-
-VS Code の「実行とデバッグ」からは **Tools: Launch App Selector** と **Tools: Settings Editor** を起動できます。Python Debugger 拡張機能を有効にし、Tkinter が使える Python インタープリターを選択してください。
-
-ゲームは `Game/Settings/System/Launch_Settings.json` の `game` に、描画バックエンドは同じフォルダの `Application_Settings.json` の `renderer_backend` に保存されます。VS Code の GameApp 起動構成では、起動前の CMake タスクが両方の設定をビルド先にコピーします。
-
-旧構成から更新した場合は、ローカルの `ToyGame/Settings/System/` に残っている設定を `Game/Settings/System/` に移すと、以前のゲーム選択や描画バックエンドを引き継げます。
-
-初回起動時に [ToyLib の既定設定](./ToyLib/Settings/Launch_Settings.json) を読み、実行ディレクトリに `Game/Settings/System/Launch_Settings.json` を作成します。起動するゲームを変えるには、このローカルファイルを編集します。Git の管理対象外です。
-
-```json
-{
-  "game": "OniTaiji"
-}
-```
-
-指定できる名前は `Fermat`、`SpiralGalaxy`、`OniTaiji`、`RPG`、`SolarSystem`、`BlockCascade`、`VectorWing`、`OrbHop`、`LangtonsAnt`、`DoublePendulum` です。現在の既定値は `Fermat` です。JSON の形式やゲーム名が不正な場合は、標準エラーに理由を表示して終了します。
+描画バックエンドは一覧下部の `VK`（Vulkan）・`GL`（OpenGL）をクリックするか、左右キーで選べます。変更は `GameApp` を閉じるまで保持されます。次回起動時の初期値は `Game/Settings/System/Application_Settings.json` の `renderer_backend` で設定できます。[設定エディター](./tools/settings_editor.py)でも変更でき、VS Code の「実行とデバッグ」からは **Tools: Settings Editor** で開けます。
 
 CMake の実行ディレクトリに生成された設定を直接編集すれば、次回起動時に反映されます。ソースツリー側のローカル設定を編集した場合は、 `cmake --build build --target CopyRuntimeResources` を実行すると、C++ の再コンパイルなしで次回起動に反映できます。
 
 ### 3D 二重振り子
 
-起動設定で `DoublePendulum` を選ぶと、固定支点からつながった2個のおもりが、重力と慣性で立体的に動きます。水色が基準、橙色が上の棒の初期角度を0.1°変えた比較用の振り子です。それぞれの線は先端のおもりの軌跡で、画面の TIP GAP は先端同士の距離です。
+ゲーム一覧で `DoublePendulum` を選ぶと、固定支点からつながった2個のおもりが、重力と慣性で立体的に動きます。水色が基準、橙色が上の棒の初期角度を0.1°変えた比較用の振り子です。それぞれの線は先端のおもりの軌跡で、画面の TIP GAP は先端同士の距離です。
 
 ドラッグで視点回転、ホイールでズーム、Spaceで一時停止、Sでスロー再生、Rで初期位置にリセットします。Tで軌跡、Cで比較表示を切り替えます。
 
 ### Langton's Ant 3D
 
-起動設定で `LangtonsAnt` を選ぶと、アリが立体格子を上下左右に進みます。現在のセルの状態に応じて、アリ自身の向きを変え、セルの状態を切り替えて1マス進みます。色付きのボクセルは訪問の跡、金色の線は直近72歩の経路です。
+ゲーム一覧で `LangtonsAnt` を選ぶと、アリが立体格子を上下左右に進みます。現在のセルの状態に応じて、アリ自身の向きを変え、セルの状態を切り替えて1マス進みます。色付きのボクセルは訪問の跡、金色の線は直近72歩の経路です。
 
 | 現在のセル | Standard | Highway | 変更後の色 |
 |---|---|---|---|

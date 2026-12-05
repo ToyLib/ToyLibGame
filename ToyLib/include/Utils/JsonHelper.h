@@ -61,10 +61,11 @@ namespace JsonHelper
     //--------------------------------------------------------------------------
     // ・defaultPath を読み込んでベースとする（読み込めなければ false）。
     // ・userPath が存在すれば、その内容をベースにマージ（同じキーは上書き）。
-    // ・userPath が存在しなければ、デフォルト値をそのまま userPath に新規生成する。
+    // ・userPath が存在せず createUserFile が true なら、デフォルト値で新規生成する。
     bool LoadWithUserOverride(const std::string& defaultPath,
                               const std::string& userPath,
-                              nlohmann::json& out);
+                              nlohmann::json& out,
+                              bool createUserFile = true);
 
     //--------------------------------------------------------------------------
     // オブジェクト型のサブ要素取得

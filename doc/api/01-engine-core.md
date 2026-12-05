@@ -8,17 +8,17 @@
 
 | API | 役割 |
 |---|---|
-| `CreateUserApplication()` | ゲーム側が定義するファクトリです。起動する `Application` 派生インスタンスを `std::unique_ptr<toy::Application>` で返します。生成できない場合は `nullptr` を返せます。 |
-| `TOYLIB_REGISTER_APP(AppType, ...)` | 起動アプリが固定の場合に、`CreateUserApplication()` を定義するためのマクロです。追加引数は派生クラスのコンストラクタに渡ります。 |
+| `CreateUserApplication(toy::LaunchMode& mode)` | ゲーム側が定義するファクトリです。起動する `Application` 派生インスタンスを `std::unique_ptr<toy::Application>` で返します。生成できない場合は `nullptr` を返します。選択を取り消した場合は `mode` を `toy::LaunchMode::Cancelled` にすると正常終了します。 |
+| `TOYLIB_REGISTER_APP(AppType, ...)` | 起動アプリが固定の場合に、`CreateUserApplication(toy::LaunchMode& mode)` を定義するためのマクロです。追加引数は派生クラスのコンストラクタに渡ります。 |
 | `bool Initialize()` | SDL、レンダラー、各サブシステムを初期化し、`InitGame()` を呼びます。成功時に `true` を返します。 |
 | `void RunLoop()` | 入力処理、フレーム更新、描画を繰り返します。 |
 | `void Shutdown()` | `ShutdownGame()` を呼び、ゲームのデータやサブシステムを解放します。 |
 
-ToyLib の `main()` は `CreateUserApplication()` を呼び、インスタンスの生成と初期化に成功するとメインループへ進みます。ループ終了後は `Shutdown()` を呼びます。実行ファイルごとにファクトリを1つ定義します。
+ToyLib の `main()` は `CreateUserApplication(toy::LaunchMode& mode)` を呼び、インスタンスの生成と初期化に成功するとメインループへ進みます。ループ終了後は `Shutdown()` を呼びます。`mode` が `toy::LaunchMode::ReturnToLauncher` の場合は、ゲームを破棄してから再びファクトリを呼びます。実行ファイルごとにファクトリを1つ定義します。
 
-このリポジトリの `GameApp` は、設定の `game` をキーに `gameFactories`（`std::unordered_map`）を検索し、対応する生成関数を呼びます。登録済みのゲームは `Fermat`、`SpiralGalaxy`、`OniTaiji`、`RPG` です。未知の名前を指定すると、登録済みの名前を標準エラーに表示します。ローカル設定がなければ、共有の既定設定を読み、ローカル設定を生成します。現行の既定値は `Fermat` です。 [起動設定の編集方法](../../README.md#起動するゲーム) · [ファクトリ実装](../../Game/RegiterGame.cpp) · [既定設定](../../ToyLib/Settings/Launch_Settings.json)
+このリポジトリの `GameApp` は `gameFactories` に登録されたゲームを一覧表示し、選択されたゲームの生成関数を呼びます。同じプロセスで一覧に戻ったときは、直前に起動したゲームを選択します。 [ゲームの起動方法](../../README.md#起動するゲーム) · [ファクトリ実装](../../Game/RegiterGame.cpp)
 
-ゲームを追加するには、`RegiterGame.cpp` でアプリクラスのヘッダーをインクルードし、`gameFactories` に `{"NewGame", CreateGame<NewGameApplication>}` のように登録します。Tkinter の選択画面にも表示する場合は、`GAMES` に同じ名前を追加します。 [起動アプリ選択ツール](../../tools/launch_selector.py)
+ゲームを追加するには、`RegiterGame.cpp` でアプリクラスのヘッダーをインクルードし、`gameFactories` に `{"NewGame", CreateGame<NewGameApplication>}` のように登録します。
 
 ### ゲーム側でオーバーライドするフック
 

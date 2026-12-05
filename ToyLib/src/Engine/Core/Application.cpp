@@ -260,6 +260,7 @@ void Application::Shutdown()
     
     ShutdownGame();
     UnloadData();
+    DebugDraw::Shutdown();
 
     mInputSys->Shutdown();
     mSoundMixer->ShutdownOpenAL();

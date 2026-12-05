@@ -45,14 +45,7 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
     {
         std::string backend;
         JsonHelper::GetString(data, "renderer_backend", backend);
-        if (backend == "VK" || backend == "Vulkan" || backend == "VULKAN")
-        {
-            RenderBackendState::Get().Set(RenderBackendType::Vulkan);
-        }
-        else
-        {
-            RenderBackendState::Get().Set(RenderBackendType::OpenGL);
-        }
+        RenderBackendState::Get().Set(ParseRenderBackend(backend));
     }
 
     //---------------------------------------------------------

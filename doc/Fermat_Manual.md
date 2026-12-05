@@ -14,7 +14,7 @@ cd build
 ./GameApp
 ```
 
-起動設定の既定値は `Fermat` です。別のゲームを設定している場合は、実行ディレクトリの `Game/Settings/System/Launch_Settings.json` で `"game": "Fermat"` を指定します。 [起動設定の編集方法](../README.md#起動するゲーム)
+`GameApp` を起動し、一覧から `Fermat` を選びます。
 
 ## 操作する
 
