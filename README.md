@@ -170,10 +170,10 @@ CMake 3.15 以上と C++20 対応コンパイラが必要です。Vulkan SDK と
 
 - Visual Studio 2026 / Visual Studio Code
 - CMake
-- vcpkg（インストール先を環境変数 `VCPKG_ROOT` に設定しておくこと）
+- vcpkg（インストール先をユーザー環境変数 `TOYLIBGAME_VCPKG_ROOT` に設定し、Visual Studio またはターミナルを起動し直してください）
 
 ```bash
-vcpkg install sdl3 sdl3-image sdl3-ttf assimp openal-soft shaderc --triplet x64-windows
+vcpkg install sdl3 sdl3-image sdl3-ttf assimp openal-soft shaderc vulkan --triplet x64-windows
 ```
 
 ```bash

@@ -15,9 +15,13 @@
       "generator": "Visual Studio 18 2026",
       "binaryDir": "${sourceDir}/build",
 
+      "environment": {
+        "VCPKG_ROOT": "$penv{TOYLIBGAME_VCPKG_ROOT}"
+      },
+
       "cacheVariables": {
-        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
-        "VCPKG_INSTALLED_DIR": "$env{VCPKG_ROOT}/installed",
+        "CMAKE_TOOLCHAIN_FILE": "$penv{TOYLIBGAME_VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_INSTALLED_DIR": "$penv{TOYLIBGAME_VCPKG_ROOT}/installed",
         "CMAKE_CXX_STANDARD": "20",
         "CMAKE_CXX_STANDARD_REQUIRED": "ON"
       },
