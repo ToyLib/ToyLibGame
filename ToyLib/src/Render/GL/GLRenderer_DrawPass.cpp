@@ -218,6 +218,7 @@ void GLRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
 
 bool GLRenderer::BeginFrame()
 {
+    BeginPolylineFrame(0);
     const bool usePost = (mPost.stage0.type != PostEffectType::None) ||
                           (mPost.stage1.type != PostEffectType::None);
 

@@ -28,9 +28,75 @@
 
 // Std
 #include <algorithm>
+#include <bit>
+#include <limits>
 #include <iostream>
 
 namespace toy {
+
+void IRenderer::BeginPolylineFrame(std::size_t frameIndex)
+{
+    mPolylineFrameIndex = frameIndex;
+    mPolylineBufferCursor = 0;
+}
+
+void IRenderer::ClearPolylineBuffers()
+{
+    mPolylineFrames.clear();
+}
+
+VertexArray* IRenderer::UploadPolyline(std::span<const Vector3> points, bool closed)
+{
+    constexpr auto maxPoints = static_cast<std::size_t>(std::numeric_limits<int>::max() / 2);
+    if (points.size() < 2 || points.size() > maxPoints)
+    {
+        return nullptr;
+    }
+
+    mPolylineVertices.clear();
+    mPolylineVertices.reserve(points.size() * 8);
+    mPolylineIndices.clear();
+    mPolylineIndices.reserve(points.size() * 2);
+    for (const Vector3& point : points)
+    {
+        mPolylineVertices.insert(mPolylineVertices.end(), {point.x, point.y, point.z, 0, 1, 0, 0, 0});
+    }
+
+    const auto pointCount = static_cast<unsigned int>(points.size());
+    for (unsigned int i = 1; i < pointCount; ++i)
+    {
+        mPolylineIndices.push_back(i - 1);
+        mPolylineIndices.push_back(i);
+    }
+    if (closed && pointCount > 2)
+    {
+        mPolylineIndices.push_back(pointCount - 1);
+        mPolylineIndices.push_back(0);
+    }
+
+    if (mPolylineFrameIndex >= mPolylineFrames.size())
+    {
+        mPolylineFrames.resize(mPolylineFrameIndex + 1);
+    }
+    auto& buffers = mPolylineFrames[mPolylineFrameIndex];
+    if (mPolylineBufferCursor == buffers.size())
+    {
+        buffers.emplace_back();
+    }
+    auto& buffer = buffers[mPolylineBufferCursor];
+    if (!buffer.geometry || pointCount > buffer.pointCapacity)
+    {
+        buffer.pointCapacity = std::bit_ceil(pointCount);
+        buffer.geometry = std::make_unique<VertexArray>(buffer.pointCapacity);
+    }
+    if (!buffer.geometry->UploadStream(mPolylineVertices, mPolylineIndices))
+    {
+        buffer.geometry.reset();
+        return nullptr;
+    }
+    ++mPolylineBufferCursor;
+    return buffer.geometry.get();
+}
 
 //==============================================================================
 // Bucket draw helpers

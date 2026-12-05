@@ -23,6 +23,7 @@ GAMES = (
     "VectorWing",
     "OrbHop",
     "LangtonsAnt",
+    "DoublePendulum",
 )
 
 

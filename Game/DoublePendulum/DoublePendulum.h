@@ -4,7 +4,7 @@
 #include "ToyGen/ToyGen.h"
 
 #include <array>
-#include <deque>
+#include <vector>
 
 namespace doublependulum {
 
@@ -22,8 +22,8 @@ private:
     void RefreshTrails();
 
     std::array<Pendulum, 2> mPendulums;
-    std::array<std::deque<Vector3>, 2> mHistory;
-    std::array<toy::WireframeComponent*, 2> mTrails{};
+    std::array<std::vector<Vector3>, 2> mHistory;
+    std::array<std::optional<toygen::Lines>, 2> mTrails;
     struct Rig
     {
         std::array<toygen::ObjectVisual, 2> bobs;
@@ -32,7 +32,7 @@ private:
     std::array<Rig, 2> mRigs;
     std::optional<toygen::OrbitCamera> mCamera;
     std::optional<toygen::HudText> mStatus;
-    double mStepBudget = 0.0;
+    toygen::FixedStepper mStepper{Pendulum::StepSeconds, 48};
     unsigned mSteps = 0;
     bool mPaused = false;
     bool mSlow = false;

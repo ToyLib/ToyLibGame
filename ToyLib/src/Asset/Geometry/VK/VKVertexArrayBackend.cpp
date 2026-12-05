@@ -334,6 +334,25 @@ VKVertexArrayBackend::VKVertexArrayBackend(const float* verts,
     mIndexType = VK_INDEX_TYPE_UINT32;
 }
 
+VKVertexArrayBackend::VKVertexArrayBackend(unsigned int numVerts, unsigned int numIndices)
+    : mDevice(GetVKDevice())
+{
+    const VkDeviceSize vbSize = sizeof(float) * 8 * static_cast<VkDeviceSize>(numVerts);
+    const VkDeviceSize ibSize = sizeof(unsigned int) * static_cast<VkDeviceSize>(numIndices);
+    if (!CreateBufferHostVisible(vbSize, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, mVB, mVBMem) ||
+        !CreateBufferHostVisible(ibSize, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, mIB, mIBMem))
+    {
+        Unload();
+    }
+}
+
+bool VKVertexArrayBackend::UploadStream(std::span<const float> vertices,
+                                        std::span<const unsigned int> indices, unsigned int)
+{
+    return UploadToBuffer(mVBMem, vertices.data(), vertices.size_bytes()) &&
+           UploadToBuffer(mIBMem, indices.data(), indices.size_bytes());
+}
+
 // Vec2-only ctor
 VKVertexArrayBackend::VKVertexArrayBackend(const float* verts,
                                            unsigned int numVerts,

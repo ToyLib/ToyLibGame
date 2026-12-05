@@ -59,6 +59,16 @@ void HudText::SetText(const std::string& text)
     mText->SetText(text);
 }
 
+void Lines::SetEndpoints(std::span<const Vector3> endpoints)
+{
+    mLines->SetLines(endpoints);
+}
+
+void Lines::SetPolyline(std::span<const Vector3> points, bool closed)
+{
+    mLines->SetPolyline(points, closed);
+}
+
 void Lines::SetPosition(const Vector3& position)
 {
     mLines->GetOwner()->SetPosition(position);
@@ -128,11 +138,12 @@ void App::AddPointLight(const Vector3& position, const PointLight& config)
     light->SetRadius(config.radius);
 }
 
-Lines App::AddLines(std::span<const Vector3> endpoints, const Vector3& color)
+Lines App::AddLines(std::span<const Vector3> endpoints, const Vector3& color, float opacity)
 {
     auto* lines = AddObject().CreateComponent<toy::WireframeComponent>(20);
     lines->SetLines(endpoints);
     lines->SetColor(color);
+    lines->SetAlphaMultiplier(opacity);
     lines->SetDepthWrite(false);
     return Lines(*lines);
 }

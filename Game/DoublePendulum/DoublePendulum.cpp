@@ -1,8 +1,5 @@
 #include "DoublePendulum.h"
 
-#include "Graphics/Mesh/UnlitMeshComponent.h"
-#include "Graphics/Mesh/WireframeComponent.h"
-
 #include <algorithm>
 #include <cstdio>
 #include <numbers>
@@ -61,29 +58,18 @@ void Game::InitGame()
         const Vector3 color = comparison ? Amber : Cyan;
         const float thickness = comparison ? 0.027f : 0.053f;
         const float bobScale = comparison ? 0.62f : 1.0f;
-        const auto addPart = [&](float scale, const std::shared_ptr<toy::VertexArray>& mesh,
-                                 const Vector3& partColor) {
-            auto& actor = AddObject(Vector3::Zero, scale);
-            auto part = toygen::AttachObjectVisual(actor, mesh, {.color = partColor, .lit = !comparison});
-            if (auto* unlit = actor.GetComponent<toy::UnlitMeshComponent>())
-            {
-                unlit->SetStyle({.color = partColor, .opacity = ComparisonOpacity,
-                                 .depthWrite = false, .cullBackFaces = true});
-            }
-            return part;
-        };
+        toygen::Appearance appearance{.lit = !comparison,
+            .unlitStyle = {.opacity = ComparisonOpacity, .depthWrite = false, .cullBackFaces = true}};
         for (std::size_t joint = 0; joint < lengths.size(); ++joint)
         {
-            mRigs[i].bobs[joint] = addPart(radii[joint] * bobScale, sphere,
-                                          joint == 0 ? color * 0.70f : color);
-            mRigs[i].rods[joint] = addPart(1.0f,
-                toygen::MakeBox(Vector3{thickness, lengths[joint], thickness}),
-                comparison ? Amber * 0.75f : Muted);
+            appearance.color = joint == 0 ? color * 0.70f : color;
+            mRigs[i].bobs[joint] = AddVisualObject(Vector3::Zero, radii[joint] * bobScale, sphere,
+                                                  appearance);
+            appearance.color = comparison ? Amber * 0.75f : Muted;
+            mRigs[i].rods[joint] = AddVisualObject(Vector3::Zero, 1.0f,
+                toygen::MakeBox(Vector3{thickness, lengths[joint], thickness}), appearance);
         }
-        mTrails[i] = AddObject().CreateComponent<toy::WireframeComponent>(20);
-        mTrails[i]->SetDepthWrite(false);
-        mTrails[i]->SetColor(trailColors[i]);
-        mTrails[i]->SetAlphaMultiplier(comparison ? ComparisonTrailOpacity : 1.0f);
+        mTrails[i] = AddLines({}, trailColors[i], comparison ? ComparisonTrailOpacity : 1.0f);
     }
 
     mCamera = AddOrbitCamera({.yaw = 0.55f, .pitch = 0.30f, .distance = 12.0f,
@@ -103,9 +89,10 @@ void Game::Reset()
     mPendulums[0].Reset();
     mPendulums[1].Reset(std::numbers::pi_v<float> / 1800.0f);
     mSteps = 0;
-    mStepBudget = 0.0;
+    mStepper.Reset();
     for (std::size_t i = 0; i < mHistory.size(); ++i)
     {
+        mHistory[i].reserve(TrailPoints);
         mHistory[i].assign(1, mPendulums[i].lower);
     }
     RefreshTrails();
@@ -144,10 +131,10 @@ void Game::UpdateGame(float deltaTime)
     bool sampled = false;
     if (!mPaused)
     {
-        mStepBudget += std::clamp(deltaTime, 0.0f, 0.10f) * (mSlow ? 0.25 : 1.0);
-        while (mStepBudget >= Pendulum::StepSeconds)
+        const double seconds = std::clamp(deltaTime, 0.0f, 0.10f) * (mSlow ? 0.25 : 1.0);
+        const unsigned steps = mStepper.Advance(seconds);
+        for (unsigned step = 0; step < steps; ++step)
         {
-            mStepBudget -= Pendulum::StepSeconds;
             for (auto& pendulum : mPendulums)
             {
                 pendulum.Step();
@@ -158,11 +145,11 @@ void Game::UpdateGame(float deltaTime)
                 for (std::size_t i = 0; i < mHistory.size(); ++i)
                 {
                     auto& history = mHistory[i];
-                    history.push_back(mPendulums[i].lower);
-                    if (history.size() > TrailPoints)
+                    if (history.size() == TrailPoints)
                     {
-                        history.pop_front();
+                        history.erase(history.begin());
                     }
+                    history.push_back(mPendulums[i].lower);
                 }
             }
         }
@@ -178,15 +165,7 @@ void Game::RefreshTrails()
 {
     for (std::size_t i = 0; i < mHistory.size(); ++i)
     {
-        const auto& history = mHistory[i];
-        std::vector<Vector3> endpoints;
-        endpoints.reserve(2 * (history.size() - 1));
-        for (std::size_t j = 1; j < history.size(); ++j)
-        {
-            endpoints.push_back(history[j - 1]);
-            endpoints.push_back(history[j]);
-        }
-        mTrails[i]->SetLines(endpoints);
+        mTrails[i]->SetPolyline(mHistory[i]);
     }
 }
 

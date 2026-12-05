@@ -6,10 +6,11 @@
 
 #include <memory>
 #include <span>
+#include <vector>
 
 namespace toy {
 
-// 単色の線分と閉じた輪郭を、描画バックエンド共通の RenderQueue に登録する。
+// 単色の線分、ポリライン、閉じた輪郭を RenderQueue に登録する。
 class WireframeComponent : public VisualComponent
 {
 public:
@@ -26,11 +27,16 @@ public:
     {
         mWireGeometry = std::move(vertex);
         mIndexed = indexed;
+        mDrawPolyline = false;
+        mPolylinePoints.clear();
     }
 
     // Actor のローカル座標。SetLines は頂点を2個ずつ線分として扱う。
     // 空または組を作れない頂点列を渡すと描画を消す。
     void SetLines(std::span<const Vector3> endpoints);
+    // Actor のローカル座標を順につなぐ。3 頂点以上で closed を指定すると閉じる。
+    // 入力をコピーし、2 頂点未満なら描画を消す。GPU の更新は描画時に行う。
+    void SetPolyline(std::span<const Vector3> points, bool closed = false);
     // ローカル座標の頂点を順につなぎ、最後の頂点から先頭へ閉じる。3頂点未満で描画を消す。
     void SetPolygonOutline(std::span<const Vector3> vertices);
     // 深度テストは有効のまま、深度バッファへの書き込みだけを切り替える。
@@ -48,6 +54,9 @@ protected:
 
 private:
     std::shared_ptr<class VertexArray> mWireGeometry;
+    std::vector<Vector3> mPolylinePoints;
+    bool mDrawPolyline { false };
+    bool mClosedPolyline { false };
     bool mIndexed { false };
     bool mDepthWrite { true };
     Vector3 mColor { 1.0f, 1.0f, 1.0f };

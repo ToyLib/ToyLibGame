@@ -195,17 +195,17 @@ GLVertexArrayBackend::GLVertexArrayBackend(const float* verts,
     glGenBuffers(1, &mVBO[0]);
     glBindBuffer(GL_ARRAY_BUFFER, mVBO[0]);
     glBufferData(GL_ARRAY_BUFFER,
-                 numVerts * vertexSize,
+                 static_cast<GLsizeiptr>(numVerts) * vertexSize,
                  verts,
-                 GL_STATIC_DRAW);
+                 verts ? GL_STATIC_DRAW : GL_STREAM_DRAW);
 
     // EBO（スプライトは idx あり前提）
     glGenBuffers(1, &mEBO);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mEBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-                 numIndices * sizeof(unsigned int),
+                 static_cast<GLsizeiptr>(numIndices) * sizeof(unsigned int),
                  indices,
-                 GL_STATIC_DRAW);
+                 indices ? GL_STATIC_DRAW : GL_STREAM_DRAW);
 
     // attributes（pos3, normal3, uv2）
     glEnableVertexAttribArray(0);
@@ -260,6 +260,30 @@ GLVertexArrayBackend::GLVertexArrayBackend(const float* verts,
 
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
+}
+
+bool GLVertexArrayBackend::UploadStream(std::span<const float> vertices,
+                                        std::span<const unsigned int> indices,
+                                        unsigned int pointCapacity)
+{
+    if (!mVAO || !mVBO[0] || !mEBO)
+    {
+        return false;
+    }
+
+    // Orphan the previous stores so submitted draws can finish without a wait.
+    glBindVertexArray(mVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, mVBO[0]);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(pointCapacity) * 8 * sizeof(float),
+                 nullptr, GL_STREAM_DRAW);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, vertices.size_bytes(), vertices.data());
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mEBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(pointCapacity) * 2 * sizeof(unsigned int),
+                 nullptr, GL_STREAM_DRAW);
+    glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, 0, indices.size_bytes(), indices.data());
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindVertexArray(0);
+    return true;
 }
 
 //==============================================================

@@ -34,6 +34,8 @@ public:
                          const unsigned int* indices,
                          unsigned int numIndices);
 
+    VKVertexArrayBackend(unsigned int numVerts, unsigned int numIndices);
+
     // vec2 only
     VKVertexArrayBackend(const float* verts,
                          unsigned int numVerts,
@@ -44,6 +46,8 @@ public:
     ~VKVertexArrayBackend() override;
 
     void Unload() override;
+    bool UploadStream(std::span<const float> vertices, std::span<const unsigned int> indices,
+                      unsigned int pointCapacity) override;
 
     bool IsVK() const override { return true; }
 

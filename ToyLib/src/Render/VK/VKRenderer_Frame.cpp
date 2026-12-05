@@ -168,6 +168,7 @@ bool VKRenderer::BeginFrame()
     }
 
     mSkinnedSlotCursor[mFrameIndex] = 0;
+    BeginPolylineFrame(mFrameIndex);
 
     mCaptureSlotCursor = 0;
     mActiveCaptureSlot = -1;

@@ -152,6 +152,34 @@ VertexArray::VertexArray(const float* verts,
 //==============================================================
 // dtor
 //==============================================================
+VertexArray::VertexArray(unsigned int streamPointCapacity)
+    : mStreamPointCapacity(streamPointCapacity)
+{
+    const unsigned int indexCapacity = 2 * streamPointCapacity;
+    if (RenderBackendState::Get().IsGL())
+    {
+        mBackend = std::make_unique<GLVertexArrayBackend>(
+            nullptr, streamPointCapacity, nullptr, indexCapacity);
+    }
+    else if (RenderBackendState::Get().IsVK())
+    {
+        mBackend = std::make_unique<VKVertexArrayBackend>(streamPointCapacity, indexCapacity);
+    }
+}
+
+bool VertexArray::UploadStream(std::span<const float> vertices, std::span<const unsigned int> indices)
+{
+    if (!mBackend || mStreamPointCapacity == 0 || vertices.size() % 8 != 0 ||
+        vertices.size() / 8 > mStreamPointCapacity || indices.size() > 2 * mStreamPointCapacity ||
+        !mBackend->UploadStream(vertices, indices, mStreamPointCapacity))
+    {
+        return false;
+    }
+    mNumVerts = static_cast<unsigned int>(vertices.size() / 8);
+    mNumIndices = static_cast<unsigned int>(indices.size());
+    return true;
+}
+
 VertexArray::~VertexArray()
 {
     Unload();

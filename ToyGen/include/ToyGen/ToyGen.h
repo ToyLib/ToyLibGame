@@ -46,6 +46,22 @@ struct Substeps
 // Excess frame time beyond the step budget is dropped.
 Substeps PlanSubsteps(float seconds, float maxStepSeconds, unsigned maxSteps);
 
+class FixedStepper
+{
+public:
+    FixedStepper(double stepSeconds, unsigned maxSteps)
+        : mStepSeconds(stepSeconds), mMaxSteps(maxSteps) {}
+
+    // Returns whole steps to run now, carrying only the fractional step forward.
+    unsigned Advance(double seconds);
+    void Reset() { mFraction = 0.0; }
+
+private:
+    double mStepSeconds;
+    unsigned mMaxSteps;
+    double mFraction = 0.0;
+};
+
 struct PlatformTop
 {
     Vector3 center;
@@ -83,6 +99,14 @@ struct Appearance
     std::string texturePath;
     std::string modelPath;
     bool lit = true;
+
+    struct UnlitStyle
+    {
+        float opacity = 1.0f;
+        bool depthWrite = true;
+        bool cullBackFaces = false;
+    };
+    UnlitStyle unlitStyle;
 };
 
 enum class VisualSource { None, Procedural, Texture, Model };
@@ -181,6 +205,8 @@ private:
 class Lines
 {
 public:
+    void SetEndpoints(std::span<const Vector3> endpoints);
+    void SetPolyline(std::span<const Vector3> points, bool closed = false);
     void SetPosition(const Vector3& position);
     void SetVisible(bool visible);
 private:
@@ -200,7 +226,7 @@ protected:
                                  std::shared_ptr<toy::VertexArray> geometry,
                                  const Appearance& appearance = {});
     void AddPointLight(const Vector3& position, const PointLight& light = {});
-    Lines AddLines(std::span<const Vector3> endpoints, const Vector3& color);
+    Lines AddLines(std::span<const Vector3> endpoints, const Vector3& color, float opacity = 1.0f);
     void AddTriangles(std::span<const Vector3> vertices, const Vector3& color,
                       int drawOrder = 100, bool depthWrite = true);
     OrbitCamera AddOrbitCamera(OrbitView view = {});

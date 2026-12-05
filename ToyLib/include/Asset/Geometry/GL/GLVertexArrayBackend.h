@@ -49,6 +49,8 @@ public:
 
     void Bind() override;
     void Unload() override;
+    bool UploadStream(std::span<const float> vertices, std::span<const unsigned int> indices,
+                      unsigned int pointCapacity) override;
     
 private:
     void ResetIds();

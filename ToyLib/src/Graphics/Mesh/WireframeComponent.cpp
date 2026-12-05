@@ -48,6 +48,13 @@ void WireframeComponent::SetLines(std::span<const Vector3> endpoints)
     SetVertexArray(UploadLines(endpoints), true);
 }
 
+void WireframeComponent::SetPolyline(std::span<const Vector3> points, bool closed)
+{
+    mPolylinePoints.assign(points.begin(), points.end());
+    mDrawPolyline = true;
+    mClosedPolyline = closed;
+}
+
 void WireframeComponent::SetPolygonOutline(std::span<const Vector3> vertices)
 {
     std::vector<Vector3> endpoints;
@@ -70,7 +77,19 @@ void WireframeComponent::GatherRenderItems(RenderQueue& queue)
 
 void WireframeComponent::QueueLines(RenderQueue& queue, int drawOrder) const
 {
-    if (IsVisible() && mWireGeometry)
+    if (!IsVisible() || GetAlphaMultiplier() <= 0.0f)
+    {
+        return;
+    }
+    if (mDrawPolyline)
+    {
+        auto* renderer = GetOwner()->GetApp()->GetRenderer();
+        if (auto* geometry = renderer->UploadPolyline(mPolylinePoints, mClosedPolyline))
+        {
+            QueueLines(queue, *geometry, true, GetOwner()->GetWorldTransform(), mColor, drawOrder);
+        }
+    }
+    else if (mWireGeometry)
     {
         QueueLines(queue, *mWireGeometry, mIndexed, GetOwner()->GetWorldTransform(),
                    mColor, drawOrder);

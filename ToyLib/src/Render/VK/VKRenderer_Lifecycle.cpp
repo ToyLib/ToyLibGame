@@ -249,6 +249,7 @@ void VKRenderer::Shutdown()
     // vkDeviceWaitIdle済みなので、遅延中の破棄は全て即座に実行してよい。
     FlushRetiredTextures(/*force=*/true);
     FlushRetiredParticleGpu(/*force=*/true);
+    ClearPolylineBuffers();
 
     // コールバック解除（Texture デストラクタが Shutdown 後に走っても安全）
     RenderBackendState::Get().ClearTextureUnloadCallback();

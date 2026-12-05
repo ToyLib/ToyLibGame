@@ -23,6 +23,7 @@
 // Std
 #include <algorithm>
 #include <memory>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -133,6 +134,9 @@ public:
     //--------------------------------------------------------------------------
 
     void Draw();
+
+    // Uploads into a renderer-owned slot valid through the current frame.
+    class VertexArray* UploadPolyline(std::span<const Vector3> points, bool closed);
     virtual void DrawToRenderTarget(const struct SceneCaptureRequest& req) {};
 
     //--------------------------------------------------------------------------
@@ -481,6 +485,21 @@ protected:
     std::shared_ptr<class VertexArray> mFullScreenQuad;
     std::shared_ptr<class VertexArray> mSpriteQuad;
     std::shared_ptr<class VertexArray> mSurfaceQuad;
+
+    // Called once per frame, after the backend can safely reuse its slot.
+    void BeginPolylineFrame(std::size_t frameIndex);
+    void ClearPolylineBuffers();
+
+    struct PolylineBuffer
+    {
+        std::unique_ptr<class VertexArray> geometry;
+        unsigned int pointCapacity = 0;
+    };
+    std::vector<std::vector<PolylineBuffer>> mPolylineFrames;
+    std::size_t mPolylineFrameIndex = 0;
+    std::size_t mPolylineBufferCursor = 0;
+    std::vector<float> mPolylineVertices;
+    std::vector<unsigned int> mPolylineIndices;
 
     void CreateFullScreenQuad();
     void CreateSpriteVerts();

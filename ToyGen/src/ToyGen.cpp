@@ -79,6 +79,26 @@ Substeps PlanSubsteps(float seconds, float maxStepSeconds, unsigned maxSteps)
     return {count, static_cast<float>(simulated / count)};
 }
 
+unsigned FixedStepper::Advance(double seconds)
+{
+    if (!std::isfinite(seconds) || seconds <= 0.0 || !std::isfinite(mStepSeconds) ||
+        mStepSeconds <= 0.0 || mMaxSteps == 0)
+    {
+        return 0;
+    }
+
+    double wholeSteps;
+    mFraction = std::modf(mFraction + seconds / mStepSeconds, &wholeSteps);
+    // Frame-time division can land a few ULPs below an exact step boundary.
+    constexpr double BoundaryTolerance = 8.0 * std::numeric_limits<double>::epsilon();
+    if (mFraction >= 1.0 - BoundaryTolerance)
+    {
+        ++wholeSteps;
+        mFraction = 0.0;
+    }
+    return static_cast<unsigned>(std::min<double>(wholeSteps, mMaxSteps));
+}
+
 bool PlatformTop::ContainsXZ(const Vector3& point) const
 {
     return std::abs(point.x - center.x) <= halfWidth &&
@@ -291,7 +311,9 @@ ObjectVisual AttachObjectVisual(toy::Actor& actor, std::shared_ptr<toy::VertexAr
     auto* visual = actor.CreateComponent<toy::UnlitMeshComponent>();
     visual->SetVertexArray(std::move(geometry));
     visual->SetTexture(std::move(texture));
-    visual->SetStyle({.color = color});
+    visual->SetStyle({.color = color, .opacity = appearance.unlitStyle.opacity,
+                      .depthWrite = appearance.unlitStyle.depthWrite,
+                      .cullBackFaces = appearance.unlitStyle.cullBackFaces});
     return ObjectVisual(*visual, source);
 }
 

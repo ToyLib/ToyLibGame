@@ -3,6 +3,7 @@
 #include "Utils/MathUtil.h"
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace toy {
@@ -63,6 +64,11 @@ public:
                 bool isVec2Only);
 
     virtual ~VertexArray();
+
+    // Frame-owned interleaved geometry. The caller guarantees that the GPU
+    // has finished reading the slot before updating it.
+    explicit VertexArray(unsigned int streamPointCapacity);
+    bool UploadStream(std::span<const float> vertices, std::span<const unsigned int> indices);
 
     void Unload();
 
@@ -166,6 +172,7 @@ private:
     //-----------------------------------------------
     // GPU側：バックエンド実装へ委譲
     //-----------------------------------------------
+    unsigned int mStreamPointCapacity = 0;
     std::unique_ptr<class IVertexArrayBackend> mBackend;
 
     //=====================================================

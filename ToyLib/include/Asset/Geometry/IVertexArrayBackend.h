@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <span>
 
 namespace toy {
 
@@ -11,6 +12,10 @@ public:
     virtual ~IVertexArrayBackend() = default;
 
     virtual void Unload() = 0;
+    virtual bool UploadStream(std::span<const float>, std::span<const unsigned int>, unsigned int)
+    {
+        return false;
+    }
 
     // GL: glBindVertexArray etc.
     // VK: 基本 no-op（cmd が必要なので）
