@@ -2,6 +2,9 @@
 #include "Engine/Core/Application.h"
 #include "Engine/Runtime/SingleInstance.h"
 
+#include <iostream>
+#include <string_view>
+
 #ifdef _WIN32
 #include <Windows.h>
 #include <iostream>
@@ -19,6 +22,39 @@ static LONG WINAPI ToyLibUnhandledExceptionFilter(EXCEPTION_POINTERS* info)
 }
 #endif
 
+// --game <名前> または --game=<名前>
+// ほかの引数 (IDE が付けるものなど) は無視する
+static void ReadLaunchOptions(int argc, char** argv)
+{
+    constexpr std::string_view option = "--game";
+    for (int i = 1; i < argc; ++i)
+    {
+        const std::string_view argument = argv[i];
+        std::string_view value;
+        if (argument == option)
+        {
+            if (i + 1 < argc)
+            {
+                value = argv[++i];
+            }
+        }
+        else if (argument.starts_with("--game="))
+        {
+            value = argument.substr(option.size() + 1);
+        }
+        else
+        {
+            continue;
+        }
+
+        if (value.empty())
+        {
+            std::cerr << "[Launch] --game requires a name\n";
+        }
+        toy::GetLaunchOptions().game = value;
+    }
+}
+
 int main(int argc, char** argv)
 {
 #ifdef _WIN32
@@ -35,6 +71,8 @@ int main(int argc, char** argv)
     {
         return 1;
     }
+
+    ReadLaunchOptions(argc, argv);
 
     while (true)
     {

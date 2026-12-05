@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace launcher
+namespace toy::launcher
 {
 
 // 1つの設定ファイル (デフォルト値 + 実行環境ごとの上書き) の編集中の状態
@@ -28,4 +28,4 @@ void LoadDefaultSettings(SettingsFile& file);
 // Game/Settings/System/ に保存する。開発ビルドではソースツリー側にも書き出す
 bool SaveSettingsFile(SettingsFile& file);
 
-} // namespace launcher
+} // namespace toy::launcher

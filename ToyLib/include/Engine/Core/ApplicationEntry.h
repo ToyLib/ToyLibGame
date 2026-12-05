@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <string>
 #include "Engine/Core/Application.h"
 
 namespace toy
@@ -11,6 +12,18 @@ enum class LaunchMode
     ReturnToLauncher,
     Cancelled
 };
+
+// main() がコマンドライン引数から設定する起動の指定
+struct LaunchOptions
+{
+    std::string game; // --game で指定された名前 (指定が無ければ空)
+};
+
+inline LaunchOptions& GetLaunchOptions()
+{
+    static LaunchOptions options;
+    return options;
+}
 }
 
 //-------------------------------------------------------------

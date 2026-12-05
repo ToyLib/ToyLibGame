@@ -1,11 +1,11 @@
 #pragma once
 
-#include "Launcher/SettingsFile.h"
+#include "SettingsFile.h"
 
 #include <string>
 #include <vector>
 
-namespace launcher
+namespace toy::launcher
 {
 
 enum class SettingsPage
@@ -53,4 +53,4 @@ private:
     std::vector<ButtonRow> mButtonRows;
 };
 
-} // namespace launcher
+} // namespace toy::launcher

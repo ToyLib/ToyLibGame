@@ -2,7 +2,7 @@
 
 #include <span>
 
-namespace launcher
+namespace toy::launcher
 {
 
 // ゲーム一覧のウィンドウ (Dear ImGui + SDL_Renderer)
@@ -13,4 +13,4 @@ namespace launcher
 // 戻り値は選ばれた行。選ばれなかった場合は -1
 int RunLauncherWindow(std::span<const char* const> labels, int selected, bool& cancelled);
 
-} // namespace launcher
+} // namespace toy::launcher

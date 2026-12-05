@@ -1,4 +1,4 @@
-#include "Launcher/SettingsPanel.h"
+#include "SettingsPanel.h"
 
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -8,7 +8,7 @@
 #include <cmath>
 #include <span>
 
-namespace launcher
+namespace toy::launcher
 {
 namespace
 {
@@ -435,4 +435,4 @@ void SettingsPanel::Draw(SettingsPage page)
     ImGui::PopID();
 }
 
-} // namespace launcher
+} // namespace toy::launcher

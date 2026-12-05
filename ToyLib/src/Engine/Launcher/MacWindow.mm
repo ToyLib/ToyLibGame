@@ -1,4 +1,4 @@
-#include "Launcher/MacWindow.h"
+#include "MacWindow.h"
 
 #import <AppKit/AppKit.h>
 
@@ -13,7 +13,7 @@ NSWindow* GetNSWindow(SDL_Window* window)
 
 } // namespace
 
-namespace launcher
+namespace toy::launcher
 {
 
 void ApplyMacTitleBarStyle(SDL_Window* window)
@@ -41,4 +41,4 @@ float GetMacTitleBarHeight(SDL_Window* window)
         NSHeight(nsWindow.contentView.bounds) - NSHeight(nsWindow.contentLayoutRect));
 }
 
-} // namespace launcher
+} // namespace toy::launcher

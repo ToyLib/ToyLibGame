@@ -1,12 +1,12 @@
 // IME で変換中 (未確定) の文字列の表示
 
-#include "Launcher/ImeOverlay.h"
+#include "ImeOverlay.h"
 
 #include <imgui.h>
 
 #include <string>
 
-namespace launcher
+namespace toy::launcher
 {
 namespace
 {
@@ -143,4 +143,4 @@ void DrawComposition()
     }
 }
 
-} // namespace launcher
+} // namespace toy::launcher

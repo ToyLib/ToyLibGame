@@ -49,7 +49,7 @@
 
 ゲーム全体のエントリポイントとなるクラス。サブシステムの初期化・メインループ・Actor 管理を担う。ゲーム側では `Application` を継承し、仮想関数をオーバーライドして使う。
 
-起動するインスタンスは `CreateUserApplication(toy::LaunchMode& mode)` が返します。このリポジトリでは `GameApp` 起動時の一覧からゲームを選択します。固定の起動クラスを指定する `TOYLIB_REGISTER_APP` については、[Engine Core の起動API](./doc/api/01-engine-core.md#application-と起動アプリの選択) を参照してください。
+起動するインスタンスは `CreateUserApplication(toy::LaunchMode& mode)` が返します。このリポジトリでは `GameApp` 起動時の一覧からゲームを選択します。起動画面は `TOYLIB_REGISTER_LAUNCHER` で登録し、`--game <ID>` を指定すると起動画面を通さずに起動します。固定の起動クラスを指定する `TOYLIB_REGISTER_APP` と合わせて、[Engine Core の起動API](./doc/api/01-engine-core.md#application-と起動アプリの選択) を参照してください。
 
 #### ライフサイクル
 

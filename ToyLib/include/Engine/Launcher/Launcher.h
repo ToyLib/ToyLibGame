@@ -1,0 +1,38 @@
+#pragma once
+
+#include "Engine/Core/ApplicationEntry.h"
+
+#include <memory>
+#include <optional>
+#include <span>
+#include <string_view>
+
+namespace toy
+{
+
+// 起動画面に並べるゲーム
+struct GameRegistration
+{
+    std::string_view id;    // --game で指定する名前
+    std::string_view label; // 一覧の表示名 (終端のある文字列を指すこと)
+    std::unique_ptr<Application> (*create)();
+    std::optional<int> priority; // 並び順 (一覧を作る側で並べ替える)
+};
+
+// 起動画面でゲームを選んで生成する。ゲームの終了後は起動画面に戻る
+// --game <id> が指定されていれば、起動画面を出さずに生成し、終了したらアプリも終わる
+std::unique_ptr<Application> CreateLauncherApplication(
+    std::span<const GameRegistration> games, LaunchMode& mode);
+
+} // namespace toy
+
+//-------------------------------------------------------------
+// TOYLIB_REGISTER_LAUNCHER(games)
+// ・起動画面つきのアプリを登録するマクロ (TOYLIB_REGISTER_APP の代わりに使う)
+// ・games は toy::GameRegistration の配列
+//-------------------------------------------------------------
+#define TOYLIB_REGISTER_LAUNCHER(games) \
+    std::unique_ptr<toy::Application> CreateUserApplication(toy::LaunchMode& mode) \
+    { \
+        return toy::CreateLauncherApplication(games, mode); \
+    }

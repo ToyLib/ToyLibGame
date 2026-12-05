@@ -1,9 +1,9 @@
-#include "Launcher/LauncherWindow.h"
-#include "Launcher/ImeOverlay.h"
-#include "Launcher/SettingsPanel.h"
+#include "LauncherWindow.h"
+#include "ImeOverlay.h"
+#include "SettingsPanel.h"
 
 #if defined(__APPLE__)
-#include "Launcher/MacWindow.h"
+#include "MacWindow.h"
 #endif
 
 #include <SDL3/SDL.h>
@@ -15,7 +15,7 @@
 #include <optional>
 #include <string>
 
-namespace launcher
+namespace toy::launcher
 {
 namespace
 {
@@ -452,4 +452,4 @@ int RunLauncherWindow(std::span<const char* const> labels, int selected, bool& c
     return result;
 }
 
-} // namespace launcher
+} // namespace toy::launcher

@@ -1,7 +1,7 @@
 #pragma once
 
 // Generated from Game/*/Entry.h.
-#include "Engine/Core/Application.h"
+#include "Engine/Launcher/Launcher.h"
 @includes@
 #include <algorithm>
 #include <array>
@@ -19,16 +19,6 @@ inline constexpr auto ListPriority = std::nullopt;
 @priority_defaults@
 namespace
 {
-using GameFactory = std::unique_ptr<toy::Application> (*)();
-
-struct GameRegistration
-{
-    std::string_view id;
-    std::string_view label;
-    GameFactory create;
-    std::optional<int> priority;
-};
-
 template <typename Game>
 std::unique_ptr<toy::Application> CreateGame()
 {
@@ -37,7 +27,7 @@ std::unique_ptr<toy::Application> CreateGame()
 
 constexpr auto games = []
 {
-    std::array<GameRegistration, @count@> entries{{
+    std::array<toy::GameRegistration, @count@> entries{{
 @factories@    }};
     std::sort(entries.begin(), entries.end(), [](const auto& left, const auto& right)
     {

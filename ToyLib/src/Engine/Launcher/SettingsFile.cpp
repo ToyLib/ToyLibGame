@@ -1,11 +1,11 @@
-#include "Launcher/SettingsFile.h"
+#include "SettingsFile.h"
 
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <system_error>
 
-namespace launcher
+namespace toy::launcher
 {
 namespace
 {
@@ -158,4 +158,4 @@ bool SaveSettingsFile(SettingsFile& file)
     return true;
 }
 
-} // namespace launcher
+} // namespace toy::launcher

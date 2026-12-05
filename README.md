@@ -56,7 +56,7 @@ FERMAT の起動方法、操作キー、オートプレイの見方は [FERMAT �
 ### Engine Core
 
 - Actor / Component ベースの構成
-- `Application` を継承してゲームを作り、`CreateUserApplication(toy::LaunchMode& mode)` で起動するアプリを生成
+- `Application` を継承してゲームを作り、`TOYLIB_REGISTER_APP`（単体アプリ）か `TOYLIB_REGISTER_LAUNCHER`（起動画面つき）で登録
 - 入力システム（キーボード / ゲームパッド、JSON によるボタン割り当て）
 - 昼夜サイクル（TimeOfDaySystem）
 
@@ -230,11 +230,19 @@ macOS / Linux では実行ファイルは `build/GameApp` に出力されます�
 
 `GameApp` を起動するとゲーム一覧が表示されます。初回は一覧の先頭が選ばれます。ゲーム名をクリックするか、上下キーで選んで Enter を押すと起動します。ゲームを終了すると一覧に戻り、直前のゲームが選択されます。一覧で Esc を押すかウィンドウを閉じると `GameApp` が終了します。
 
+起動画面を通さずに起動するには、`--game` にフォルダ名（`<ID>`）を指定します。この場合、ゲームを終了すると `GameApp` も終了します。名前が見つからないときは、指定できる名前をログに出して一覧を表示します。
+
+```bash
+cd build && ./GameApp --game OniTaiji
+```
+
+VS Code や Xcode では、起動設定の引数に `--game OniTaiji` を追加します。
+
 一覧には `Game/<ID>/Entry.h` のあるゲームが並びます。`ListPriority` は数字が小さいほど上に表示され、未指定のゲームは優先度を指定したゲームの後に並びます。同じ優先度ならフォルダ名順です。ゲームを追加するときは、ゲーム本体と `Entry.h` を置き、起動クラスの `Application` と表示名の `DisplayName` を定義してビルドします。
 
 描画バックエンドは、起動画面の左メニュー「設定」→ Application の「レンダラー」で `VK`（Vulkan）か `GL`（OpenGL）を選んで保存します。値は `Game/Settings/System/Application_Settings.json` の `renderer_backend` で、次にゲームを起動すると反映されます。[設定エディター](./tools/settings_editor.py)でも変更でき、VS Code の「実行とデバッグ」からは **Tools: Settings Editor** で開けます。
 
-起動画面左のメニューにある「設定」の Application・Renderer・InputConfig では、それぞれ `Application_Settings.json`・`Renderer_Settings.json`・`InputConfig.json` を編集できます。未保存の変更があるページには `*` が付き、そのままゲームを起動または終了しようとすると、保存するか破棄するかを確認します。保存した内容は、次にゲームを起動すると反映されます。CMake のビルドでは、実行ディレクトリとソースツリーの両方の `Game/Settings/System/` に保存するため、再ビルドしても内容は戻りません。起動画面は [Dear ImGui](./ToyLib/External/imgui)（MIT License）で描画しています。
+起動画面左のメニューにある「設定」の Application・Renderer・InputConfig では、それぞれ `Application_Settings.json`・`Renderer_Settings.json`・`InputConfig.json` を編集できます。未保存の変更があるページには `*` が付き、そのままゲームを起動または終了しようとすると、保存するか破棄するかを確認します。保存した内容は、次にゲームを起動すると反映されます。CMake のビルドでは、実行ディレクトリとソースツリーの両方の `Game/Settings/System/` に保存するため、再ビルドしても内容は戻りません。起動画面と設定画面は ToyLib の機能（[`ToyLib/src/Engine/Launcher`](./ToyLib/src/Engine/Launcher)）で、[Dear ImGui](./ToyLib/External/imgui)（MIT License）で描画しています。
 
 CMake の実行ディレクトリに生成された設定を直接編集すれば、次回起動時に反映されます。ソースツリー側のローカル設定を編集した場合は、 `cmake --build build --target CopyRuntimeResources` を実行すると、C++ の再コンパイルなしで次回起動に反映できます。
 

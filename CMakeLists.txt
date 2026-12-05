@@ -149,7 +149,7 @@ add_executable(
 # 設定画面は、実行ディレクトリに加えてソースツリー側のローカル設定にも保存する
 # (ビルド時のリソースコピーで、画面から保存した内容が戻らないようにする)
 set_source_files_properties(
-    "${CMAKE_SOURCE_DIR}/${GAME_PATH}/Launcher/SettingsFile.cpp"
+    "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Launcher/SettingsFile.cpp"
     PROPERTIES
     COMPILE_DEFINITIONS "TOYLIB_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\""
 )
@@ -157,7 +157,7 @@ set_source_files_properties(
 # macOS: ランチャーのタイトルバーの設定 (Objective-C++)
 if(APPLE)
     enable_language(OBJCXX)
-    set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/${GAME_PATH}/Launcher/MacWindow.mm")
+    set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Launcher/MacWindow.mm")
     target_sources(${PROJECT_NAME} PRIVATE "${MAC_WINDOW_SOURCE}")
     set_source_files_properties("${MAC_WINDOW_SOURCE}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     target_link_libraries(${PROJECT_NAME} PRIVATE "-framework AppKit")

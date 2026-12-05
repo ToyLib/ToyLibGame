@@ -4,7 +4,7 @@ ToyLib を基盤に、AI コーディングでゲームやシミュレーショ�
 
 ## 最小例
 
-このクラスを既存の `Game/RegiterGame.cpp` の起動テーブルに登録します。シーン初期化は `InitGame`、入力は `ProcessInput`、毎フレームの更新は `UpdateGame` に書きます。
+このクラスを `Game/<ID>/Entry.h` で起動画面に登録します（[ゲームの起動方法](../README.md#起動するゲーム)）。シーン初期化は `InitGame`、入力は `ProcessInput`、毎フレームの更新は `UpdateGame` に書きます。
 
 ```cpp
 #include "ToyGen/ToyGen.h"
