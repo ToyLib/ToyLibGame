@@ -1,6 +1,7 @@
 #include "ToyGen/ToyGen.h"
 
 #include "Asset/AssetManager.h"
+#include "Asset/Material/Texture.h"
 #include "Camera/CameraManager.h"
 #include "Camera/FixedCameraComponent.h"
 #include "Engine/Runtime/InputSystem.h"
@@ -14,9 +15,81 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numbers>
+#include <vector>
 
 namespace toygen {
+
+namespace {
+
+class PixelArtOwner final : public toy::Actor
+{
+public:
+    PixelArtOwner(toy::Application* app, const std::shared_ptr<toy::Texture>& texture)
+        : Actor(app), mTexture(texture) {}
+
+private:
+    std::shared_ptr<toy::Texture> mTexture;
+};
+
+} // namespace
+
+void PixelArt::ApplyTo(toy::SpriteComponent& sprite) const
+{
+    sprite.SetTexture(mTexture.lock());
+}
+
+PixelArt App::MakePixelArt(std::initializer_list<std::string_view> rows,
+                          std::span<const PixelColor> palette)
+{
+    constexpr std::size_t maxColors = std::numeric_limits<std::uint8_t>::max() + 1;
+    if (rows.size() == 0 || rows.begin()->empty() || palette.empty() || palette.size() > maxColors)
+    {
+        return {};
+    }
+    const auto width = rows.begin()->size();
+    constexpr auto maxPixels = std::numeric_limits<int>::max() / 4;
+    if (rows.size() > maxPixels / width)
+    {
+        return {};
+    }
+
+    std::vector<toy::Rgba8> colors;
+    colors.reserve(palette.size());
+    for (const auto& entry : palette)
+    {
+        colors.push_back(entry.rgba);
+    }
+
+    std::vector<std::uint8_t> indices;
+    indices.reserve(width * rows.size());
+    for (const auto row : rows)
+    {
+        if (row.size() != width)
+        {
+            return {};
+        }
+        for (const char symbol : row)
+        {
+            const auto entry = std::ranges::find(palette, symbol, &PixelColor::symbol);
+            if (entry == palette.end())
+            {
+                return {};
+            }
+            indices.push_back(static_cast<std::uint8_t>(entry - palette.begin()));
+        }
+    }
+
+    auto texture = std::make_shared<toy::Texture>();
+    if (!texture->LoadIndexedPixels(static_cast<int>(width), static_cast<int>(rows.size()),
+                                    indices, colors))
+    {
+        return {};
+    }
+    CreateActor<PixelArtOwner>(texture);
+    return PixelArt(texture);
+}
 
 void OrbitCamera::Navigate(const toy::InputState& input)
 {

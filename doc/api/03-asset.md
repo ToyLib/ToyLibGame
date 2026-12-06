@@ -26,6 +26,7 @@
 | `Mesh` / `VertexArray` | モデルのデータと、頂点・インデックスのジオメトリを表します。 |
 | `Mesh::HasAnimation()` / `AnimationClip` | メッシュにアニメーションがあるかを調べます。`AnimationClip` はアニメーションデータを表します。 |
 | `Material::SetDiffuseMap(texture)` / `SetDiffuseColor(color)` | マテリアルの拡散テクスチャや色を設定します。 |
+| `Texture::LoadIndexedPixels(width, height, indices, palette)` | 左上から行順に並べた8ビット色番号と、最大256色の RGBA パレットからテクスチャを生成します。 |
 | `Texture::GetWidth()` / `GetHeight()` | テクスチャの寸法を取得します。 |
 | `TextFont::IsValid()` / `GetPointSize()` | フォントの有効性とポイントサイズを取得します。 |
 
@@ -49,3 +50,6 @@ void AttachModel(toy::Actor& actor, const std::string& path)
     }
 }
 ```
+
+
+`LoadIndexedPixels` には `width * height` 個の色番号と、1〜256色の `toy::Rgba8` を渡します。各色は赤・緑・青・アルファの順で、アルファ 0 は透明です。寸法、配列長、パレットのサイズ、色番号が不正な場合は既存のテクスチャを保持して `false` を返します。

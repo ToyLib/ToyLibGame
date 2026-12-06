@@ -1,12 +1,16 @@
 #pragma once
 
 #include "Utils/MathUtil.h" // Vector3 値渡しのため必須
+#include <array>
+#include <cstdint>
 #include <memory>
+#include <span>
 #include <string>
 
 namespace toy {
 
 class AssetManager;
+using Rgba8 = std::array<std::uint8_t, 4>;
 
 // forward decl
 class ITextureGPU;
@@ -36,6 +40,12 @@ public:
     // 読み込み：生のピクセルから作成（RGBA 前提）
     //============================================================
     bool LoadFromMemory(const void* data, int width, int height);
+
+    // Row-major, top-left first. Each index selects an RGBA entry in the palette.
+    // Invalid dimensions, palette, or indices leave the texture untouched.
+    bool LoadIndexedPixels(int width, int height,
+                           std::span<const std::uint8_t> indices,
+                           std::span<const Rgba8> palette);
 
     //============================================================
     // 生成：シャドウマップ用（depth）

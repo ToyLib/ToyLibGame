@@ -1,11 +1,9 @@
 #include "Minesweeper.h"
 
-#include "Asset/Material/Texture.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 
 #include <cstdlib>
 #include <string>
-#include <string_view>
 
 namespace minesweeper {
 namespace {
@@ -39,28 +37,12 @@ constexpr std::array LevelNames{"1  Beginner", "2  Intermediate", "3  Expert"};
 static_assert(LevelNames.size() == std::size(Levels));
 
 constexpr int IconSize = 9;
-using Icon = std::array<std::string_view, IconSize>;
-
-std::shared_ptr<toy::Texture> MakeIcon(const Icon& art)
-{
-    constexpr std::array<Uint8, 4> transparent{0, 0, 0, 0};
-    constexpr std::array<Uint8, 4> ink{23, 36, 38, 255};
-    constexpr std::array<Uint8, 4> red{174, 23, 23, 255};
-    constexpr std::array<Uint8, 4> shine{245, 247, 237, 255};
-    std::array<std::array<Uint8, 4>, IconSize * IconSize> pixels{};
-    for (int y = 0; y < IconSize; ++y)
-    {
-        for (int x = 0; x < IconSize; ++x)
-        {
-            const char pixel = art[y][x];
-            pixels[y * IconSize + x] = pixel == 'R' ? red : pixel == '#' ? ink :
-                                       pixel == '+' ? shine : transparent;
-        }
-    }
-    auto texture = std::make_shared<toy::Texture>();
-    texture->LoadFromMemory(pixels.data(), IconSize, IconSize);
-    return texture;
-}
+constexpr std::array IconPalette{
+    toygen::PixelColor{'.', {0, 0, 0, 0}},
+    toygen::PixelColor{'#', {23, 36, 38, 255}},
+    toygen::PixelColor{'R', {174, 23, 23, 255}},
+    toygen::PixelColor{'+', {245, 247, 237, 255}},
+};
 
 bool Inside(Vector2 point, Vector2 origin, Vector2 size)
 {
@@ -126,7 +108,7 @@ void Game::InitGame()
 
     AddHudText(mOrigin + Vector2{24, 536},
                "Left: open / clear around number     Right: flag", Ink, 16);
-    mFlagIcon = MakeIcon({
+    mFlagIcon = MakePixelArt({
         "....#....",
         "...R#....",
         "..RR#....",
@@ -136,8 +118,8 @@ void Game::InitGame()
         "...###...",
         "..#####..",
         ".........",
-    });
-    mMineIcon = MakeIcon({
+    }, IconPalette);
+    mMineIcon = MakePixelArt({
         "....#....",
         ".#..#..#.",
         "..#####..",
@@ -147,14 +129,8 @@ void Game::InitGame()
         "..#####..",
         ".#..#..#.",
         "....#....",
-    });
+    }, IconPalette);
     Reset(0);
-}
-
-void Game::ShutdownGame()
-{
-    mFlagIcon.reset();
-    mMineIcon.reset();
 }
 
 void Game::Reset(int difficulty)
@@ -185,19 +161,18 @@ void Game::BuildTiles()
     mTiles.clear();
     const auto level = Levels[mDifficulty];
     mPitch = mDifficulty == 0 ? 42.0f : mDifficulty == 1 ? 26.0f : 24.0f;
-    mGrid = mOrigin + FieldOffset + Vector2{
+    const auto gridOrigin = mOrigin + FieldOffset + Vector2{
         (FieldWidth - level.columns * mPitch) / 2.0f,
         (FieldHeight - level.rows * mPitch) / 2.0f,
     };
+    mGrid = {gridOrigin, Vector2{mPitch, mPitch}};
     const auto texture = GetAssetManager()->GetWhite1x1Texture();
     const int fontSize = mDifficulty == 0 ? 27 : 17;
     const auto font = GetSysAssetManager()->GetFont("Hermit-Bold.otf", fontSize);
 
     for (int i = 0; i < static_cast<int>(mBoard.Cells().size()); ++i)
     {
-        const Vector2 position = mGrid + Vector2{
-            (i % level.columns) * mPitch, (i / level.columns) * mPitch,
-        };
+        const auto position = mGrid.Cell(i % level.columns, i / level.columns);
         auto fill = [&](int order, float offset, float size, const Vector3& color)
         {
             auto* sprite = mTileActor->CreateComponent<toy::SpriteComponent>(order);
@@ -229,12 +204,12 @@ void Game::BuildTiles()
 std::optional<int> Game::TileAt(Vector2 pointer) const
 {
     const auto level = Levels[mDifficulty];
-    if (!Inside(pointer, mGrid, Vector2{level.columns * mPitch, level.rows * mPitch}))
+    const auto cell = mGrid.CellAt(pointer, level.columns, level.rows);
+    if (!cell)
     {
         return std::nullopt;
     }
-    const auto delta = pointer - mGrid;
-    return static_cast<int>(delta.y / mPitch) * level.columns + static_cast<int>(delta.x / mPitch);
+    return cell->row * level.columns + cell->column;
 }
 
 void Game::ProcessInput(const toy::InputState& input)
@@ -342,8 +317,8 @@ void Game::Refresh()
             color = NumberColors[cell.neighbors - 1];
         }
         const auto icon = cell.flagged && !wrongFlag ? mFlagIcon :
-                          lost && cell.mine ? mMineIcon : nullptr;
-        tile.icon->SetTexture(icon);
+                          lost && cell.mine ? mMineIcon : toygen::PixelArt{};
+        icon.ApplyTo(*tile.icon);
         if (tile.glyph->GetText() != glyph)
         {
             if (tile.glyph->GetColor() != color)

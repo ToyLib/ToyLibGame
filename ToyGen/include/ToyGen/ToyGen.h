@@ -3,14 +3,20 @@
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
 
+#include <array>
 #include <cstddef>
+#include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 
 namespace toy {
 class FixedCameraComponent;
+class SpriteComponent;
+class Texture;
 class TextBillboardComponent;
 class TextSpriteComponent;
 class WireframeComponent;
@@ -215,6 +221,25 @@ private:
     toy::WireframeComponent* mLines;
 };
 
+struct PixelColor
+{
+    char symbol;
+    std::array<std::uint8_t, 4> rgba;
+};
+
+// Copyable reference to a texture owned by the scene.
+class PixelArt
+{
+public:
+    PixelArt() = default;
+    void ApplyTo(toy::SpriteComponent& sprite) const;
+
+private:
+    friend class App;
+    explicit PixelArt(const std::shared_ptr<toy::Texture>& texture) : mTexture(texture) {}
+    std::weak_ptr<toy::Texture> mTexture;
+};
+
 class App : public toy::Application
 {
 protected:
@@ -234,6 +259,8 @@ protected:
                    float worldUnitsPerPixel = 0.065f);
     HudText AddHudText(const Vector2& position, const std::string& text, const Vector3& color,
                        int fontSize = 16);
+    PixelArt MakePixelArt(std::initializer_list<std::string_view> rows,
+                          std::span<const PixelColor> palette);
     std::optional<Vector2> Project(const Vector3& position) const;
     std::optional<Vector2> Pointer(const toy::InputState& input) const;
 

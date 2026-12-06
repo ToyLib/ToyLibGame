@@ -6,7 +6,15 @@
 #include "Graphics/Sprite/SpriteComponent.h"
 #include "Render/IRenderer.h"
 
+#include <cmath>
+
 namespace toygen {
+
+struct GridCell
+{
+    int column;
+    int row;
+};
 
 struct Grid2D
 {
@@ -16,6 +24,22 @@ struct Grid2D
     Vector2 Cell(int column, int row) const
     {
         return Vector2{origin.x + pitch.x * column, origin.y + pitch.y * row};
+    }
+
+    std::optional<GridCell> CellAt(Vector2 point, int columns, int rows) const
+    {
+        if (pitch.x <= 0.0f || pitch.y <= 0.0f ||
+            !std::isfinite(pitch.x) || !std::isfinite(pitch.y))
+        {
+            return std::nullopt;
+        }
+        const double column = (static_cast<double>(point.x) - origin.x) / pitch.x;
+        const double row = (static_cast<double>(point.y) - origin.y) / pitch.y;
+        if (column >= 0.0 && column < columns && row >= 0.0 && row < rows)
+        {
+            return GridCell{static_cast<int>(column), static_cast<int>(row)};
+        }
+        return std::nullopt;
     }
 };
 

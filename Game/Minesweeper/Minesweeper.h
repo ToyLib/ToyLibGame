@@ -17,7 +17,6 @@ class Game final : public toygen::App
 protected:
     const char* GetGameWindowTitle() const override { return "Minesweeper"; }
     void InitGame() override;
-    void ShutdownGame() override;
     void ProcessInput(const toy::InputState& input) override;
     void UpdateGame(float seconds) override;
 
@@ -39,14 +38,14 @@ private:
     Board mBoard{std::random_device{}()};
     toy::Actor* mTileActor = nullptr;
     std::vector<Tile> mTiles;
-    std::shared_ptr<toy::Texture> mFlagIcon;
-    std::shared_ptr<toy::Texture> mMineIcon;
+    toygen::PixelArt mFlagIcon;
+    toygen::PixelArt mMineIcon;
     std::vector<toygen::Rectangle> mLevelButtons;
     std::optional<toygen::HudText> mCounter;
     std::optional<toygen::HudText> mTimer;
     std::optional<toygen::HudText> mStatus;
     Vector2 mOrigin{};
-    Vector2 mGrid{};
+    toygen::Grid2D mGrid{};
     float mPitch = 24.0f;
     float mSeconds = 0.0f;
     int mDifficulty = 0;

@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <vector>
 
 namespace toy {
@@ -188,6 +189,32 @@ bool Texture::LoadFromMemory(const void* data, int width, int height)
 {
     // 既存運用：RGBA 前提
     return CreateFromPixels(data, width, height, true);
+}
+
+bool Texture::LoadIndexedPixels(int width, int height,
+                                std::span<const std::uint8_t> indices,
+                                std::span<const Rgba8> palette)
+{
+    constexpr int maxPixels = std::numeric_limits<int>::max() / 4;
+    constexpr std::size_t maxColors = std::numeric_limits<std::uint8_t>::max() + 1;
+    if (width <= 0 || height <= 0 || height > maxPixels / width ||
+        palette.empty() || palette.size() > maxColors ||
+        indices.size() != static_cast<std::size_t>(width) * height)
+    {
+        return false;
+    }
+    if (std::ranges::any_of(indices, [&](std::uint8_t index) { return index >= palette.size(); }))
+    {
+        return false;
+    }
+
+    std::vector<Rgba8> pixels;
+    pixels.reserve(indices.size());
+    for (const auto index : indices)
+    {
+        pixels.push_back(palette[index]);
+    }
+    return CreateFromPixels(pixels.data(), width, height, true);
 }
 
 //============================================================
