@@ -16,6 +16,9 @@ constexpr int GuideRadius = 12;
 constexpr int TileRadius = 15;
 constexpr toygen::OrbitView DefaultView{.yaw = 0.78f, .pitch = 0.43f, .distance = 17.0f,
                                         .minDistance = 3.0f, .maxDistance = 32.0f};
+constexpr toygen::OrbitView PlanarView{.yaw = 0.0f, .pitch = 1.46f, .distance = 20.0f,
+                                       .minDistance = 3.0f, .maxDistance = 48.0f};
+constexpr float PlanarGridHeight = -0.11f;
 constexpr float QuarterTurn = std::numbers::pi_v<float> * 0.5f;
 const Vector3 Ink{0.87f, 0.93f, 0.98f};
 const Vector3 Amber{1.0f, 0.62f, 0.24f};
@@ -65,6 +68,39 @@ std::vector<Vector3> MakeGuide()
     return endpoints;
 }
 
+std::vector<Vector3> MakePlanarGuide()
+{
+    std::vector<Vector3> endpoints;
+    const float edge = TileRadius + 0.5f;
+    for (int i = -TileRadius; i <= TileRadius + 1; ++i)
+    {
+        const float offset = i - 0.5f;
+        endpoints.insert(endpoints.end(), {Vector3{offset, PlanarGridHeight, -edge},
+                                           Vector3{offset, PlanarGridHeight, edge},
+                                           Vector3{-edge, PlanarGridHeight, offset},
+                                           Vector3{edge, PlanarGridHeight, offset}});
+    }
+    return endpoints;
+}
+
+std::vector<Vector3> MakeCursor(bool planar)
+{
+    std::vector<Vector3> endpoints;
+    constexpr float edge = 0.49f;
+    if (planar)
+    {
+        constexpr float height = PlanarGridHeight + 0.03f;
+        const Vector3 a{-edge, height, -edge}, b{edge, height, -edge};
+        const Vector3 c{edge, height, edge}, d{-edge, height, edge};
+        endpoints = {a, b, b, c, c, d, d, a};
+    }
+    else
+    {
+        AddBoxEdges(endpoints, edge);
+    }
+    return endpoints;
+}
+
 Quaternion TurnRotation(Turn turn)
 {
     switch (turn)
@@ -94,9 +130,7 @@ void Game::InitGame()
     mCamera = AddOrbitCamera(DefaultView);
     mGuide = AddLines(MakeGuide(), Vector3{0.18f, 0.28f, 0.40f});
 
-    std::vector<Vector3> cursorEdges;
-    AddBoxEdges(cursorEdges, 0.49f);
-    mCursor = AddLines(cursorEdges, Amber);
+    mCursor = AddLines(MakeCursor(false), Amber);
 
     mTileMesh = toygen::MakeBox(Vector3{0.58f, 0.58f, 0.58f});
     const auto trailMesh = toygen::MakeBox(Vector3{0.044f, 0.044f, 1.0f});
@@ -130,11 +164,12 @@ void Game::InitGame()
                 Vector3{0.065f, 0.042f, 0.035f});
     }
 
-    AddHudText(Vector2{28, 23}, "LANGTON'S ANT 3D", Ink, 32);
+    AddHudText(Vector2{28, 23}, "LANGTON'S ANT", Ink, 32);
     mStatus = AddHudText(Vector2{30, 70}, "", Ink, 17);
     mRule = AddHudText(Vector2{30, 100}, "", Teal, 17);
-    AddHudText(Vector2{30, 138}, "SPACE  Pause   N  Step   UP/DOWN  Speed   R  Reset   H  Switch mode", Ink, 15);
+    AddHudText(Vector2{30, 138}, "2  XZ plane   3  3D grid   H  3D rule   R  Reset", Ink, 15);
     AddHudText(Vector2{30, 161}, "DRAG  Orbit   WHEEL  Zoom   F  Center on ant   C  Reset view   G  Grid", Ink, 15);
+    AddHudText(Vector2{30, 184}, "SPACE  Pause   N  Step   UP/DOWN  Speed", Ink, 15);
     RefreshVolume();
     RefreshHud();
 }
@@ -149,7 +184,7 @@ void Game::ProcessInput(const toy::InputState& input)
     mCamera->Navigate(input);
     if (Pressed(input, SDL_SCANCODE_C))
     {
-        mCamera->SetView(DefaultView);
+        mCamera->SetView(mSimulation.IsPlanar() ? PlanarView : DefaultView);
         SetViewCenter({});
     }
     else if (Pressed(input, SDL_SCANCODE_F))
@@ -162,9 +197,20 @@ void Game::ProcessInput(const toy::InputState& input)
         mGuide->SetVisible(mShowGuide);
     }
 
-    if (Pressed(input, SDL_SCANCODE_H))
+    if (Pressed(input, SDL_SCANCODE_2) && !mSimulation.IsPlanar())
     {
-        ResetSimulation(mSimulation.GetMode() == Mode::Highway ? Mode::Standard : Mode::Highway);
+        ResetSimulation(Mode::Planar);
+        return;
+    }
+    if (Pressed(input, SDL_SCANCODE_3) && mSimulation.IsPlanar())
+    {
+        ResetSimulation(mSpatialMode);
+        return;
+    }
+    if (Pressed(input, SDL_SCANCODE_H) && !mSimulation.IsPlanar())
+    {
+        mSpatialMode = mSpatialMode == Mode::Highway ? Mode::Standard : Mode::Highway;
+        ResetSimulation(mSpatialMode);
         return;
     }
     if (Pressed(input, SDL_SCANCODE_R))
@@ -200,7 +246,15 @@ void Game::ProcessInput(const toy::InputState& input)
 
 void Game::ResetSimulation(Mode mode)
 {
+    const bool wasPlanar = mSimulation.IsPlanar();
     mSimulation = Simulation(mode);
+    const bool planar = mSimulation.IsPlanar();
+    if (planar != wasPlanar)
+    {
+        mCamera->SetView(planar ? PlanarView : DefaultView);
+        mGuide->SetEndpoints(planar ? MakePlanarGuide() : MakeGuide());
+        mCursor->SetEndpoints(MakeCursor(planar));
+    }
     mStepBudget = 0;
     mDisplayPosition = Vector3::Zero;
     mRotation = Quaternion::Identity;
@@ -250,7 +304,9 @@ void Game::SetViewCenter(Cell center)
 {
     mViewCenter = center;
     const auto snap = [](std::int64_t axis) { return axis - axis % 2; };
-    mGuide->SetPosition(ToWorld({snap(center.x), snap(center.y), snap(center.z)}));
+    const auto gridCenter = mSimulation.IsPlanar()
+        ? center : Cell{snap(center.x), snap(center.y), snap(center.z)};
+    mGuide->SetPosition(ToWorld(gridCenter));
     RefreshVolume();
 }
 
@@ -258,6 +314,9 @@ void Game::RefreshVolume()
 {
     const auto antCell = mSimulation.Position();
     mCursor->SetPosition(ToWorld(antCell));
+    const bool planar = mSimulation.IsPlanar();
+    const int heightRadius = planar ? 0 : TileRadius;
+    const Vector3 tileOffset{0.0f, planar ? PlanarGridHeight - 0.28f : 0.0f, 0.0f};
 
     std::array<std::size_t, 3> counts{};
     const auto showTile = [&](Cell cell, std::size_t state)
@@ -272,17 +331,17 @@ void Game::RefreshVolume()
         {
             tiles.push_back(AddVisualObject(Vector3::Zero, 1, mTileMesh, {.color = TileColors[state - 1]}));
         }
-        tiles[count].SetPosition(ToWorld(cell));
+        tiles[count].SetPosition(ToWorld(cell) + tileOffset);
         tiles[count++].SetVisible(true);
     };
     const auto& painted = mSimulation.PaintedCells();
     constexpr auto width = 2 * TileRadius + 1;
-    if (painted.size() < width * width * width)
+    if (painted.size() < width * width * (2 * heightRadius + 1))
     {
         for (const auto& [cell, state] : painted)
         {
             if (std::abs(cell.x - mViewCenter.x) <= TileRadius &&
-                std::abs(cell.y - mViewCenter.y) <= TileRadius &&
+                std::abs(cell.y - mViewCenter.y) <= heightRadius &&
                 std::abs(cell.z - mViewCenter.z) <= TileRadius)
             {
                 showTile(cell, state);
@@ -291,7 +350,7 @@ void Game::RefreshVolume()
     }
     else
     {
-        for (int y = -TileRadius; y <= TileRadius; ++y)
+        for (int y = -heightRadius; y <= heightRadius; ++y)
         {
             for (int z = -TileRadius; z <= TileRadius; ++z)
             {
@@ -345,16 +404,19 @@ void Game::RefreshVolume()
 void Game::RefreshHud()
 {
     const auto cell = mSimulation.Position();
-    const auto mode = mSimulation.GetMode() == Mode::Highway ? "HIGHWAY" : "STANDARD";
+    const bool planar = mSimulation.IsPlanar();
+    const char* mode = planar ? "2D / XZ" : mSimulation.GetMode() == Mode::Highway
+        ? "3D / HIGHWAY" : "3D / STANDARD";
+    const std::string position = (planar ? "XZ (" : "XYZ (") + std::to_string(cell.x) + ", "
+        + (planar ? std::string{} : std::to_string(cell.y) + ", ") + std::to_string(cell.z) + ")";
     mStatus->SetText(std::string(mode) + (mPaused ? "   PAUSED" : "   RUNNING")
                      + "   STEP " + std::to_string(mSimulation.Steps())
-                     + "   XYZ (" + std::to_string(cell.x) + ", " + std::to_string(cell.y)
-                     + ", " + std::to_string(cell.z) + ")"
+                     + "   " + position
                      + "   " + std::to_string(Rates[mSpeed]) + " STEPS/S");
     const auto state = mSimulation.StateAt(cell);
     const auto turn = static_cast<std::size_t>(mSimulation.NextTurn());
     mRule->SetText(std::string(StateLabels[state]) + "  >  " + TurnLabels[turn]
-                   + "  >  " + StateLabels[(state + 1) % StateLabels.size()]);
+                   + "  >  " + StateLabels[(state + 1) % mSimulation.StateCount()]);
 }
 
 } // namespace langtonsant

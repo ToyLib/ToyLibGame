@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <span>
 #include <unordered_map>
 
 namespace langtonsant {
@@ -33,7 +34,7 @@ struct CellHash
 };
 
 enum class Turn { Right, PitchUp, PitchDown, Left, CycleAxes };
-enum class Mode { Standard, Highway };
+enum class Mode { Standard, Highway, Planar };
 
 class Simulation
 {
@@ -41,12 +42,14 @@ public:
     explicit Simulation(Mode mode = Mode::Standard) : mMode(mode) {}
 
     Mode GetMode() const { return mMode; }
+    bool IsPlanar() const { return mMode == Mode::Planar; }
+    std::size_t StateCount() const { return Rules().size(); }
     Turn NextTurn() const { return Rules()[StateAt(mPosition)]; }
 
     Turn Step()
     {
         const auto cell = mCells.try_emplace(mPosition, 0).first;
-        const auto& rules = Rules();
+        const auto rules = Rules();
         const auto turn = rules[cell->second];
         if (++cell->second == rules.size())
         {
@@ -77,11 +80,17 @@ public:
     }
 
 private:
-    const std::array<Turn, 4>& Rules() const
+    std::span<const Turn> Rules() const
     {
         static constexpr std::array standard{Turn::Right, Turn::PitchUp, Turn::PitchDown, Turn::Left};
         static constexpr std::array highway{Turn::Right, Turn::PitchUp, Turn::PitchUp, Turn::CycleAxes};
-        return mMode == Mode::Highway ? highway : standard;
+        static constexpr std::array planar{Turn::Right, Turn::Left};
+        switch (mMode)
+        {
+        case Mode::Highway: return highway;
+        case Mode::Planar:  return planar;
+        default:            return standard;
+        }
     }
 
     Mode mMode;

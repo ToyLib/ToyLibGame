@@ -10,7 +10,7 @@ namespace langtonsant {
 class Game final : public toygen::App
 {
 protected:
-    const char* GetGameWindowTitle() const override { return "Langton's Ant 3D"; }
+    const char* GetGameWindowTitle() const override { return "Langton's Ant"; }
     void InitGame() override;
     void ShutdownGame() override;
     void ProcessInput(const toy::InputState& input) override;
@@ -31,6 +31,7 @@ private:
     void RefreshHud();
 
     Simulation mSimulation;
+    Mode mSpatialMode = Mode::Standard;
     std::optional<toygen::OrbitCamera> mCamera;
     std::optional<toygen::HudText> mStatus;
     std::optional<toygen::HudText> mRule;
