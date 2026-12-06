@@ -28,7 +28,6 @@ private:
     toygen::KeyRepeat mRight;
     toygen::KeyRepeat mDown;
     float mFrameSeconds = 0.0f;
-    float mGravity = 0.0f;
     bool mPaused = false;
 };
 

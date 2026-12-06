@@ -65,7 +65,7 @@ void Game::InitGame()
     mState = AddHudText(Vector2{panel, y + 284}, "", Ink, 20);
     AddHudText(Vector2{panel, y + 348}, "Left / Right   Move", Muted);
     AddHudText(Vector2{panel, y + 374}, "Up / Z         Rotate", Muted);
-    AddHudText(Vector2{panel, y + 400}, "Down / Space  Drop", Muted);
+    AddHudText(Vector2{panel, y + 400}, "Down  Soft drop   Space  Hard drop", Muted);
     AddHudText(Vector2{panel, y + 426}, "P              Pause", Muted);
     AddHudText(Vector2{panel, y + 452}, "R              Restart", Muted);
     Refresh();
@@ -76,7 +76,6 @@ void Game::ProcessInput(const toy::InputState& input)
     if (Pressed(input, SDL_SCANCODE_R) || (mBoard.Finished() && Pressed(input, SDL_SCANCODE_RETURN)))
     {
         mBoard.Reset();
-        mGravity = 0.0f;
         mPaused = false;
         mLeft.Reset();
         mRight.Reset();
@@ -109,28 +108,19 @@ void Game::ProcessInput(const toy::InputState& input)
     if (Pressed(input, SDL_SCANCODE_SPACE))
     {
         mBoard.Drop();
-        mGravity = -mFrameSeconds;
     }
     else if (mDown.Step(input, SDL_SCANCODE_DOWN, mFrameSeconds))
     {
-        mBoard.Fall();
-        mGravity = -mFrameSeconds;
+        mBoard.SoftDrop();
     }
 }
 
 void Game::UpdateGame(float seconds)
 {
     mFrameSeconds = std::min(seconds, 0.1f);
-    if (!mPaused && !mBoard.Finished())
+    if (!mPaused)
     {
-        const float level = static_cast<float>(std::min<std::uint64_t>(mBoard.Lines() / 6, 13));
-        const float interval = std::max(0.10f, 0.67f - 0.045f * level);
-        mGravity += mFrameSeconds;
-        if (mGravity >= interval)
-        {
-            mGravity -= interval;
-            mBoard.Fall();
-        }
+        mBoard.Advance(mFrameSeconds);
     }
     Refresh();
 }
@@ -172,7 +162,7 @@ void Game::Refresh()
         const auto [x, y] = Block(next, i);
         mPreview[y * PreviewWidth + x].SetColor(Palette[next.shape]);
     }
-    mStats->SetText("Score " + std::to_string(mBoard.Score()) + "   Lines " + std::to_string(mBoard.Lines()));
+    mStats->SetText("Score " + std::to_string(mBoard.Score()) + "   Lines " + std::to_string(mBoard.Lines()) + "   Lv " + std::to_string(mBoard.Level()));
     if (mBoard.Finished())
     {
         mState->SetText("Board full  /  Enter to restart");

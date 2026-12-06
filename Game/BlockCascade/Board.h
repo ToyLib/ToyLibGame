@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <random>
 
@@ -75,24 +76,41 @@ public:
     std::uint64_t Lines() const { return mLines; }
     std::uint64_t Score() const { return mScore; }
     bool Finished() const { return mFinished; }
+    std::uint64_t Level() const { return 1 + mLines / LinesPerLevel; }
+    float FallInterval() const
+    {
+        return std::max(0.10f, std::pow(0.86f, static_cast<float>(Level() - 1)));
+    }
+
+    bool Grounded() const { return !mFinished && !Fits(Below(mPiece)); }
 
     bool Move(int direction)
     {
         auto piece = mPiece;
         piece.position.x += direction;
-        return Place(piece);
+        return Adjust(piece);
     }
 
     bool Rotate(int direction)
     {
+        if (mFinished || mPiece.shape == Square)
+        {
+            return false;
+        }
+
         auto piece = mPiece;
         piece.turn = (piece.turn + direction + 4) % 4;
-        for (int offset : {0, -1, 1, -2, 2})
+        const int riseLimit = Grounded() ? 2 : 0;
+        for (int rise = 0; rise <= riseLimit; ++rise)
         {
-            piece.position.x = mPiece.position.x + offset;
-            if (Place(piece))
+            piece.position.y = mPiece.position.y - rise;
+            for (int offset : {0, -1, 1, -2, 2})
             {
-                return true;
+                piece.position.x = mPiece.position.x + offset;
+                if (Adjust(piece))
+                {
+                    return true;
+                }
             }
         }
         return false;
@@ -124,21 +142,53 @@ public:
         }
     }
 
-    void Fall()
+    void SoftDrop()
     {
-        if (mFinished)
+        const auto next = Below(mPiece);
+        if (!mFinished && Fits(next))
+        {
+            mPiece = next;
+            mFallElapsed = 0.0f;
+        }
+    }
+
+    void Advance(float seconds)
+    {
+        if (mFinished || seconds <= 0.0f)
         {
             return;
         }
-        auto next = mPiece;
-        ++next.position.y;
-        if (!Place(next))
+
+        if (Grounded())
         {
-            Lock();
+            mLockElapsed += seconds;
+            if (mLockElapsed >= LockDelay)
+            {
+                Lock();
+            }
+            return;
+        }
+
+        const float interval = FallInterval();
+        mFallElapsed += seconds;
+        if (mFallElapsed >= interval)
+        {
+            mFallElapsed -= interval;
+            mPiece = Below(mPiece);
         }
     }
 
 private:
+    static constexpr std::uint64_t LinesPerLevel = 8;
+    static constexpr float LockDelay = 0.55f;
+    static constexpr int MaxLockResets = 8;
+
+    static Piece Below(Piece piece)
+    {
+        ++piece.position.y;
+        return piece;
+    }
+
     bool Fits(const Piece& piece) const
     {
         for (int index = 0; index < BlocksPerPiece; ++index)
@@ -152,11 +202,16 @@ private:
         return true;
     }
 
-    bool Place(Piece piece)
+    bool Adjust(Piece piece)
     {
         if (mFinished || !Fits(piece))
         {
             return false;
+        }
+        if (Grounded() && mLockResets < MaxLockResets)
+        {
+            mLockElapsed = 0.0f;
+            ++mLockResets;
         }
         mPiece = piece;
         return true;
@@ -180,6 +235,8 @@ private:
     {
         mPiece = {mNext, 0, {Width / 2, 1}};
         mNext = Draw();
+        mFallElapsed = mLockElapsed = 0.0f;
+        mLockResets = 0;
         mFinished = !Fits(mPiece);
     }
 
@@ -217,7 +274,7 @@ private:
             --write;
         }
         mGrid = compacted;
-        const int cleared = Height - 1 - write +
+        const int cleared = write + 1 +
             static_cast<int>(std::count(fullColumns.begin(), fullColumns.end(), true));
         mLines += cleared;
         mScore += 5 + 100 * cleared * cleared;
@@ -232,6 +289,9 @@ private:
     int mNext = 0;
     std::uint64_t mLines = 0;
     std::uint64_t mScore = 0;
+    float mFallElapsed = 0.0f;
+    float mLockElapsed = 0.0f;
+    int mLockResets = 0;
     bool mFinished = false;
 };
 
