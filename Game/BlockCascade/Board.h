@@ -13,20 +13,20 @@ struct Cell
     int y;
 };
 
-struct Shape
-{
-    std::array<Cell, 5> cells;
-    int size;
-};
+using Shape = std::array<Cell, 4>;
+
+enum ShapeIndex { Straight, Square, Tee, Jay, Ell, Ess, Zee };
 
 inline constexpr std::array Shapes{
-    Shape{{Cell{0, 0}, {1, 0}, {0, 1}}, 3},
-    Shape{{Cell{-1, 0}, {0, 0}, {1, 0}}, 3},
-    Shape{{Cell{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}}, 5},
-    Shape{{Cell{-1, -1}, {-1, 0}, {0, 0}, {1, 0}, {1, 1}}, 5},
-    Shape{{Cell{-1, -1}, {1, -1}, {-1, 0}, {0, 0}, {1, 0}}, 5},
-    Shape{{Cell{-1, 0}, {0, 0}, {1, 0}, {-1, 1}, {1, -1}}, 5},
+    Shape{Cell{-1, 0}, {0, 0}, {1, 0}, {2, 0}},   // I
+    Shape{Cell{0, -1}, {1, -1}, {0, 0}, {1, 0}},  // O
+    Shape{Cell{0, -1}, {-1, 0}, {0, 0}, {1, 0}},  // T
+    Shape{Cell{-1, -1}, {-1, 0}, {0, 0}, {1, 0}}, // J
+    Shape{Cell{1, -1}, {-1, 0}, {0, 0}, {1, 0}},  // L
+    Shape{Cell{0, -1}, {1, -1}, {-1, 0}, {0, 0}}, // S
+    Shape{Cell{-1, -1}, {0, -1}, {0, 0}, {1, 0}}, // Z
 };
+inline constexpr int BlocksPerPiece = static_cast<int>(Shape{}.size());
 
 struct Piece
 {
@@ -37,10 +37,15 @@ struct Piece
 
 inline Cell Block(const Piece& piece, int index)
 {
-    auto cell = Shapes[piece.shape].cells[index];
-    for (int i = 0; i < piece.turn; ++i)
+    auto cell = Shapes[piece.shape][index];
+    if (piece.shape != Square)
     {
-        cell = {-cell.y, cell.x};
+        // The straight piece pivots between cells, keeping both rotations in its spawn area.
+        const int pivotOffset = piece.shape == Straight ? 1 : 0;
+        for (int i = 0; i < piece.turn; ++i)
+        {
+            cell = {pivotOffset - cell.y, cell.x};
+        }
     }
     return {cell.x + piece.position.x, cell.y + piece.position.y};
 }
@@ -48,8 +53,8 @@ inline Cell Block(const Piece& piece, int index)
 class Board
 {
 public:
-    static constexpr int Width = 9;
-    static constexpr int Height = 17;
+    static constexpr int Width = 10;
+    static constexpr int Height = 20;
     using Row = std::array<int, Width>;
     using Grid = std::array<Row, Height>;
 
@@ -136,7 +141,7 @@ public:
 private:
     bool Fits(const Piece& piece) const
     {
-        for (int index = 0; index < Shapes[piece.shape].size; ++index)
+        for (int index = 0; index < BlocksPerPiece; ++index)
         {
             const auto [x, y] = Block(piece, index);
             if (x < 0 || x >= Width || y < 0 || y >= Height || mGrid[y][x] != 0)
@@ -180,7 +185,7 @@ private:
 
     void Lock()
     {
-        for (int index = 0; index < Shapes[mPiece.shape].size; ++index)
+        for (int index = 0; index < BlocksPerPiece; ++index)
         {
             const auto [x, y] = Block(mPiece, index);
             mGrid[y][x] = mPiece.shape + 1;

@@ -10,10 +10,17 @@ const Vector3 Muted{0.53f, 0.68f, 0.66f};
 const Vector3 Empty{0.10f, 0.17f, 0.18f};
 const Vector3 Ghost{0.22f, 0.34f, 0.34f};
 const std::array Palette{
-    Vector3{0.34f, 0.83f, 0.62f}, Vector3{0.94f, 0.70f, 0.35f},
-    Vector3{0.72f, 0.61f, 0.90f}, Vector3{0.88f, 0.47f, 0.52f},
-    Vector3{0.38f, 0.73f, 0.87f}, Vector3{0.75f, 0.82f, 0.43f},
+    Vector3{0.32f, 0.98f, 0.80f}, // I
+    Vector3{0.98f, 0.95f, 0.24f}, // O
+    Vector3{0.74f, 0.32f, 0.96f}, // T
+    Vector3{0.18f, 0.42f, 0.99f}, // J
+    Vector3{1.00f, 0.57f, 0.12f}, // L
+    Vector3{0.41f, 0.94f, 0.17f}, // S
+    Vector3{0.98f, 0.22f, 0.34f}, // Z
 };
+static_assert(Palette.size() == Shapes.size());
+constexpr int PreviewWidth = 4;
+constexpr int PreviewHeight = 3;
 
 } // namespace
 
@@ -23,11 +30,15 @@ void Game::InitGame()
     SetSceneStyle({.background = Vector3{0.035f, 0.075f, 0.080f}});
     toygen::Canvas2D canvas(*this);
     const auto size = canvas.Size();
-    const float x = std::max(24.0f, (size.x - 620.0f) * 0.5f);
-    const float y = std::max(24.0f, (size.y - 522.0f) * 0.5f);
     constexpr float pitch = 29.0f;
+    constexpr float boardWidth = Board::Width * pitch + 18.0f;
+    constexpr float boardHeight = Board::Height * pitch + 18.0f;
+    constexpr float panelGap = 33.0f;
+    constexpr float panelWidth = 308.0f;
+    const float x = std::max(24.0f, (size.x - boardWidth - panelGap - panelWidth) * 0.5f);
+    const float y = std::max(24.0f, (size.y - boardHeight) * 0.5f);
     const toygen::Grid2D grid{Vector2{x + 10.0f, y + 10.0f}, Vector2{pitch, pitch}};
-    canvas.Fill(Vector2{x, y}, Vector2{Board::Width * pitch + 18.0f, Board::Height * pitch + 18.0f},
+    canvas.Fill(Vector2{x, y}, Vector2{boardWidth, boardHeight},
                 Vector3{0.062f, 0.125f, 0.13f});
     mCells.reserve(Board::Width * Board::Height);
     for (int row = 0; row < Board::Height; ++row)
@@ -38,15 +49,15 @@ void Game::InitGame()
         }
     }
 
-    const float panel = x + 312.0f;
+    const float panel = x + boardWidth + panelGap;
     AddHudText(Vector2{panel, y}, "BLOCK CASCADE", Ink, 30);
     AddHudText(Vector2{panel, y + 48}, "Fill entire rows or columns", Muted);
     mStats = AddHudText(Vector2{panel, y + 92}, "", Ink, 20);
     AddHudText(Vector2{panel, y + 161}, "NEXT", Muted);
     const toygen::Grid2D preview{Vector2{panel, y + 190.0f}, Vector2{22.0f, 22.0f}};
-    for (int row = 0; row < 3; ++row)
+    for (int row = 0; row < PreviewHeight; ++row)
     {
-        for (int column = 0; column < 3; ++column)
+        for (int column = 0; column < PreviewWidth; ++column)
         {
             mPreview.push_back(canvas.Fill(preview.Cell(column, row), Vector2{20.0f, 20.0f}, Empty, 5));
         }
@@ -131,12 +142,12 @@ void Game::Refresh()
     {
         const auto active = mBoard.Active();
         const auto ghost = mBoard.Landing();
-        for (int i = 0; i < Shapes[active.shape].size; ++i)
+        for (int i = 0; i < BlocksPerPiece; ++i)
         {
             const auto [x, y] = Block(ghost, i);
             display[y][x] = -1;
         }
-        for (int i = 0; i < Shapes[active.shape].size; ++i)
+        for (int i = 0; i < BlocksPerPiece; ++i)
         {
             const auto [x, y] = Block(active, i);
             display[y][x] = active.shape + 1;
@@ -156,10 +167,10 @@ void Game::Refresh()
         cell.SetColor(Empty);
     }
     const Piece next{mBoard.Next(), 0, {1, 1}};
-    for (int i = 0; i < Shapes[next.shape].size; ++i)
+    for (int i = 0; i < BlocksPerPiece; ++i)
     {
         const auto [x, y] = Block(next, i);
-        mPreview[y * 3 + x].SetColor(Palette[next.shape]);
+        mPreview[y * PreviewWidth + x].SetColor(Palette[next.shape]);
     }
     mStats->SetText("Score " + std::to_string(mBoard.Score()) + "   Lines " + std::to_string(mBoard.Lines()));
     if (mBoard.Finished())
