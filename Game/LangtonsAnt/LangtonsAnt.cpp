@@ -14,10 +14,11 @@ namespace {
 constexpr std::array Rates{2, 8, 32, 128, 512, 2048};
 constexpr int GuideRadius = 12;
 constexpr int TileRadius = 15;
+constexpr int PlanarTileRadius = 40;
 constexpr toygen::OrbitView DefaultView{.yaw = 0.78f, .pitch = 0.43f, .distance = 17.0f,
                                         .minDistance = 3.0f, .maxDistance = 32.0f};
-constexpr toygen::OrbitView PlanarView{.yaw = 0.0f, .pitch = 1.46f, .distance = 20.0f,
-                                       .minDistance = 3.0f, .maxDistance = 48.0f};
+constexpr toygen::OrbitView PlanarView{.yaw = 0.0f, .pitch = 1.46f, .distance = 34.0f,
+                                       .minDistance = 3.0f, .maxDistance = 125.0f};
 constexpr float PlanarGridHeight = -0.11f;
 constexpr float QuarterTurn = std::numbers::pi_v<float> * 0.5f;
 const Vector3 Ink{0.87f, 0.93f, 0.98f};
@@ -71,8 +72,8 @@ std::vector<Vector3> MakeGuide()
 std::vector<Vector3> MakePlanarGuide()
 {
     std::vector<Vector3> endpoints;
-    const float edge = TileRadius + 0.5f;
-    for (int i = -TileRadius; i <= TileRadius + 1; ++i)
+    const float edge = PlanarTileRadius + 0.5f;
+    for (int i = -PlanarTileRadius; i <= PlanarTileRadius + 1; ++i)
     {
         const float offset = i - 0.5f;
         endpoints.insert(endpoints.end(), {Vector3{offset, PlanarGridHeight, -edge},
@@ -315,6 +316,7 @@ void Game::RefreshVolume()
     const auto antCell = mSimulation.Position();
     mCursor->SetPosition(ToWorld(antCell));
     const bool planar = mSimulation.IsPlanar();
+    const int horizontalRadius = planar ? PlanarTileRadius : TileRadius;
     const int heightRadius = planar ? 0 : TileRadius;
     const Vector3 tileOffset{0.0f, planar ? PlanarGridHeight - 0.28f : 0.0f, 0.0f};
 
@@ -335,14 +337,14 @@ void Game::RefreshVolume()
         tiles[count++].SetVisible(true);
     };
     const auto& painted = mSimulation.PaintedCells();
-    constexpr auto width = 2 * TileRadius + 1;
+    const auto width = 2 * horizontalRadius + 1;
     if (painted.size() < width * width * (2 * heightRadius + 1))
     {
         for (const auto& [cell, state] : painted)
         {
-            if (std::abs(cell.x - mViewCenter.x) <= TileRadius &&
+            if (std::abs(cell.x - mViewCenter.x) <= horizontalRadius &&
                 std::abs(cell.y - mViewCenter.y) <= heightRadius &&
-                std::abs(cell.z - mViewCenter.z) <= TileRadius)
+                std::abs(cell.z - mViewCenter.z) <= horizontalRadius)
             {
                 showTile(cell, state);
             }
@@ -352,9 +354,9 @@ void Game::RefreshVolume()
     {
         for (int y = -heightRadius; y <= heightRadius; ++y)
         {
-            for (int z = -TileRadius; z <= TileRadius; ++z)
+            for (int z = -horizontalRadius; z <= horizontalRadius; ++z)
             {
-                for (int x = -TileRadius; x <= TileRadius; ++x)
+                for (int x = -horizontalRadius; x <= horizontalRadius; ++x)
                 {
                     const auto cell = mViewCenter + Cell{x, y, z};
                     showTile(cell, mSimulation.StateAt(cell));
