@@ -51,7 +51,6 @@ void Game::InitGame()
     constexpr std::array lengths{Pendulum::UpperLength, Pendulum::LowerLength};
     constexpr std::array radii{0.19f, 0.24f};
     const auto sphere = toygen::MakeSphere();
-    const std::array trailColors{Cyan * 0.70f, Amber * 0.68f};
     for (std::size_t i = 0; i < mRigs.size(); ++i)
     {
         const bool comparison = i == 1;
@@ -69,7 +68,16 @@ void Game::InitGame()
             mRigs[i].rods[joint] = AddVisualObject(Vector3::Zero, 1.0f,
                 toygen::MakeBox(Vector3{thickness, lengths[joint], thickness}), appearance);
         }
-        mTrails[i] = AddLines({}, trailColors[i], comparison ? ComparisonTrailOpacity : 1.0f);
+    }
+
+    const std::array trailColors{Cyan * 0.70f, Amber * 0.68f};
+    constexpr std::array opacityScales{1.0f, ComparisonTrailOpacity / PrimaryTrailOpacities.front()};
+    for (std::size_t i = 0; i < mTrails.size(); ++i)
+    {
+        for (std::size_t band = 0; band < mTrails[i].size(); ++band)
+        {
+            mTrails[i][band] = AddLines({}, trailColors[i], PrimaryTrailOpacities[band] * opacityScales[i]);
+        }
     }
 
     mCamera = AddOrbitCamera({.yaw = 0.55f, .pitch = 0.30f, .distance = 12.0f,
@@ -163,9 +171,19 @@ void Game::UpdateGame(float deltaTime)
 
 void Game::RefreshTrails()
 {
-    for (std::size_t i = 0; i < mHistory.size(); ++i)
+    constexpr std::size_t SegmentsPerBand =
+        (TrailPoints - 1 + PrimaryTrailOpacities.size() - 1) / PrimaryTrailOpacities.size();
+    for (std::size_t i = 0; i < mTrails.size(); ++i)
     {
-        mTrails[i]->SetPolyline(mHistory[i]);
+        const std::span<const Vector3> points{mHistory[i]};
+        std::size_t remaining = points.size() - 1;
+        // Adjacent bands share the point where their line segments meet.
+        for (auto& band : mTrails[i])
+        {
+            const std::size_t count = std::min(remaining, SegmentsPerBand);
+            band->SetPolyline(points.subspan(remaining - count, count + 1));
+            remaining -= count;
+        }
     }
 }
 
@@ -187,7 +205,10 @@ void Game::UpdateScene()
             rig.bobs[joint].SetVisible(visible);
             rig.rods[joint].SetVisible(visible);
         }
-        mTrails[i]->SetVisible(visible && mShowTrails);
+        for (auto& band : mTrails[i])
+        {
+            band->SetVisible(visible && mShowTrails);
+        }
     }
 
     char status[112];

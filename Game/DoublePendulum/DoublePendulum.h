@@ -23,7 +23,8 @@ private:
 
     std::array<Pendulum, 2> mPendulums;
     std::array<std::vector<Vector3>, 2> mHistory;
-    std::array<std::optional<toygen::Lines>, 2> mTrails;
+    static constexpr std::array PrimaryTrailOpacities{0.70f, 0.46f, 0.26f, 0.12f};
+    std::array<std::array<std::optional<toygen::Lines>, PrimaryTrailOpacities.size()>, 2> mTrails;
     struct Rig
     {
         std::array<toygen::ObjectVisual, 2> bobs;
