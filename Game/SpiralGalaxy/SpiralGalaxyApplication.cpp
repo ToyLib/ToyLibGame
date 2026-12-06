@@ -19,7 +19,10 @@
 namespace spiralgalaxy {
 namespace {
 
-constexpr int Count = 2601;
+constexpr int GridSide = 101;
+constexpr int Count = GridSide * GridSide;
+constexpr float GalaxyRadius = 30.0f;
+constexpr float RingSpacing = GalaxyRadius / (GridSide / 2);
 constexpr int MorphSteps = 80;
 constexpr float Top = 1.569f;
 constexpr float Pi = std::numbers::pi_v<float>;
@@ -103,9 +106,10 @@ public:
             // 最後の角は各周回の終端に置き、次の周回まで角度を連続させる。
             const float theta = n == 1 ? 0.0f : (ring - 1) * Tau
                 + (x == ring && z == -ring ? Tau : phase);
-            const float radius = theta / Tau * 1.2f;
+            const float radius = theta / Tau * RingSpacing;
             const float squareRadius = std::hypot(static_cast<float>(x), static_cast<float>(z));
-            mStars[n - 1] = {Vector3{1.2f * x, 0.29f * squareRadius, 1.2f * z},
+            mStars[n - 1] = {Vector3{RingSpacing * x, (0.29f / 1.2f) * RingSpacing * squareRadius,
+                                     RingSpacing * z},
                              Vector3{radius * std::cos(direction), 0.25f * radius,
                               radius * std::sin(direction)}, prime[n]};
 
@@ -287,15 +291,15 @@ private:
                 const auto position = Position(star, t);
                 if (star.IsDiagonalPrime())
                 {
-                    diagonal.AddStar(position, 0.19f);
+                    diagonal.AddStar(position, 0.17f);
                 }
                 else if (star.prime)
                 {
-                    prime.AddStar(position, 0.13f);
+                    prime.AddStar(position, 0.105f);
                 }
                 else
                 {
-                    ordinary.AddStar(position, 0.065f);
+                    ordinary.AddStar(position, 0.040f);
                 }
             }
             frame = {ordinary.Upload(), prime.Upload(), diagonal.Upload()};
