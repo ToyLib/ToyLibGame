@@ -120,6 +120,8 @@ void VKBaseMapDescriptorCache::Clear()
 {
     // cacheは "poolごと破棄" するので、個別 vkFree は不要
     mSetCache.clear();
+    mRetiredSets.clear();
+    mFreeSetsByPipe.clear();
 
     // fallback DS も baseMap pool 所有なので破棄対象
     mFallbackSetByPipe.clear();
@@ -140,7 +142,7 @@ void VKBaseMapDescriptorCache::Clear()
     mPoolCursor = 0;
 }
 
-void VKBaseMapDescriptorCache::RemoveTexture(const Texture* tex)
+void VKBaseMapDescriptorCache::RemoveTexture(const Texture* tex, uint32_t framesInFlight)
 {
     if (!tex)
     {
@@ -151,6 +153,7 @@ void VKBaseMapDescriptorCache::RemoveTexture(const Texture* tex)
     {
         if (it->first.tex == tex)
         {
+            mRetiredSets.push_back({it->first.pipelineName, it->second, framesInFlight});
             it = mSetCache.erase(it);
         }
         else
@@ -158,6 +161,19 @@ void VKBaseMapDescriptorCache::RemoveTexture(const Texture* tex)
             ++it;
         }
     }
+}
+
+void VKBaseMapDescriptorCache::AdvanceFrame()
+{
+    std::erase_if(mRetiredSets, [this](RetiredSet& retired)
+    {
+        if (retired.framesRemaining > 0 && --retired.framesRemaining > 0)
+        {
+            return false;
+        }
+        mFreeSetsByPipe[retired.pipelineName].push_back(retired.cached);
+        return true;
+    });
 }
 
 VkDescriptorSet VKBaseMapDescriptorCache::GetOrCreateBaseMapSet(VKPipelineLibrary& pipelines, const Texture* tex,
@@ -251,47 +267,58 @@ VkDescriptorSet VKBaseMapDescriptorCache::GetOrCreateBaseMapSet(VKPipelineLibrar
     }
 
     //----------------------------------------------------------
-    // alloc from active baseMap pool
+    // 再利用できるSetがあれば使い、無ければ baseMap pool から確保する
     //----------------------------------------------------------
-    VkDescriptorPool pool = GetActivePool();
-    if (pool == VK_NULL_HANDLE)
-    {
-        std::cerr << "[VK] BaseMapSet: baseMap pool null (" << pipelineName << ")\n";
-        return VK_NULL_HANDLE;
-    }
-
-    auto allocOnce = [&](VkDescriptorPool p, VkDescriptorSet& outSet) -> VkResult
-    {
-        VkDescriptorSetAllocateInfo ai{};
-        ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-        ai.descriptorPool = p;
-        ai.descriptorSetCount = 1;
-        ai.pSetLayouts = &set1;
-
-        return vkAllocateDescriptorSets(mDevice, &ai, &outSet);
-    };
-
+    VkDescriptorPool pool = VK_NULL_HANDLE;
     VkDescriptorSet ds = VK_NULL_HANDLE;
-    VkResult vr = allocOnce(pool, ds);
 
-    // 枯れたら増設してもう一回
-    if (vr == VK_ERROR_OUT_OF_POOL_MEMORY || vr == VK_ERROR_FRAGMENTED_POOL)
+    if (auto& freeSets = mFreeSetsByPipe[pipeName]; !freeSets.empty())
     {
-        pool = GrowPoolAndGet();
+        pool = freeSets.back().pool;
+        ds = freeSets.back().set;
+        freeSets.pop_back();
+    }
+    else
+    {
+        pool = GetActivePool();
         if (pool == VK_NULL_HANDLE)
         {
-            std::cerr << "[VK] BaseMapSet: grow pool failed (" << pipelineName << ")\n";
+            std::cerr << "[VK] BaseMapSet: baseMap pool null (" << pipelineName << ")\n";
             return VK_NULL_HANDLE;
         }
 
-        ds = VK_NULL_HANDLE;
-        vr = allocOnce(pool, ds);
-    }
+        auto allocOnce = [&](VkDescriptorPool p, VkDescriptorSet& outSet) -> VkResult
+        {
+            VkDescriptorSetAllocateInfo ai{};
+            ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+            ai.descriptorPool = p;
+            ai.descriptorSetCount = 1;
+            ai.pSetLayouts = &set1;
 
-    if (vr != VK_SUCCESS || ds == VK_NULL_HANDLE)
-    {
-        std::cerr << "[VK] BaseMapSet: alloc failed vr=" << vr << " (" << pipelineName << ")\n";
-        return VK_NULL_HANDLE;
+            return vkAllocateDescriptorSets(mDevice, &ai, &outSet);
+        };
+
+        VkResult vr = allocOnce(pool, ds);
+
+        // 枯れたら増設してもう一回
+        if (vr == VK_ERROR_OUT_OF_POOL_MEMORY || vr == VK_ERROR_FRAGMENTED_POOL)
+        {
+            pool = GrowPoolAndGet();
+            if (pool == VK_NULL_HANDLE)
+            {
+                std::cerr << "[VK] BaseMapSet: grow pool failed (" << pipelineName << ")\n";
+                return VK_NULL_HANDLE;
+            }
+
+            ds = VK_NULL_HANDLE;
+            vr = allocOnce(pool, ds);
+        }
+
+        if (vr != VK_SUCCESS || ds == VK_NULL_HANDLE)
+        {
+            std::cerr << "[VK] BaseMapSet: alloc failed vr=" << vr << " (" << pipelineName << ")\n";
+            return VK_NULL_HANDLE;
+        }
     }
 
     //----------------------------------------------------------

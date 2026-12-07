@@ -30,8 +30,12 @@ public:
     // tex==nullptr の場合は fallback(1x1 white) のセットを返す。
     VkDescriptorSet GetOrCreateBaseMapSet(VKPipelineLibrary& pipelines, const Texture* tex, const char* pipelineName);
 
-    // テクスチャ破棄時にキャッシュから該当エントリのみ除去する。
-    void RemoveTexture(const Texture* tex);
+    // テクスチャ破棄時にキャッシュから該当エントリを外し、そのSetを再利用待ちにする。
+    // framesInFlight 回の AdvanceFrame() を経るまでは再利用しない。
+    void RemoveTexture(const Texture* tex, uint32_t framesInFlight);
+
+    // フレームのfence待ち完了後に1回呼び、GPUが使い終えたSetを再利用可能にする。
+    void AdvanceFrame();
 
     // pool/cache/fallbackSetByPipe 一式を破棄する（DescriptorPool破棄前に呼ぶこと）。
     // fallbackの1x1 whiteテクスチャ自体は DestroyFallbackWhiteTexture() で別途破棄する。
@@ -82,6 +86,13 @@ private:
         VkDescriptorSet set = VK_NULL_HANDLE;
     };
 
+    struct RetiredSet
+    {
+        std::string pipelineName;
+        CachedDescriptorSet cached;
+        uint32_t framesRemaining = 0;
+    };
+
     VkDescriptorPool CreatePool(uint32_t maxSets, uint32_t samplerCount);
     VkDescriptorPool GetActivePool();
     VkDescriptorPool GrowPoolAndGet();
@@ -89,11 +100,16 @@ private:
     VkDevice mDevice{VK_NULL_HANDLE};
     VkPhysicalDevice mPhysicalDevice{VK_NULL_HANDLE};
 
-    // "専用DescriptorPoolを増設"して枯れを回避する運用。個別freeはしない。
+    // "専用DescriptorPoolを増設"して枯れを回避する運用。個別freeはせず、
+    // 不要になったSetは書き換えて再利用する。
     std::vector<VkDescriptorPool> mPools;
     uint32_t mPoolCursor = 0;
 
     std::unordered_map<BaseMapKey, CachedDescriptorSet, BaseMapKeyHash> mSetCache;
+
+    // 再利用待ち(GPU使用中の可能性あり)と、pipeline毎の再利用可能なSet
+    std::vector<RetiredSet> mRetiredSets;
+    std::unordered_map<std::string, std::vector<CachedDescriptorSet>> mFreeSetsByPipe;
 
     // Fallback 1x1 white texture
     VkImage mFallbackWhiteImg{VK_NULL_HANDLE};

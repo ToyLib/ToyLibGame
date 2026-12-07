@@ -427,7 +427,7 @@ void VKRenderer::SetVSync(bool enable)
 //--------------------------------------------------------------
 void VKRenderer::OnTextureUnloaded(const Texture* tex)
 {
-    mBaseMapCache.RemoveTexture(tex);
+    mBaseMapCache.RemoveTexture(tex, static_cast<uint32_t>(mFrames.size()));
 }
 
 //--------------------------------------------------------------
