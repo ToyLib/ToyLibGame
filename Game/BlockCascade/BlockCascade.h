@@ -4,7 +4,6 @@
 #include "ToyGen/Canvas2D.h"
 
 #include <optional>
-#include <vector>
 
 namespace blockcascade {
 
@@ -20,8 +19,8 @@ private:
     void Refresh();
 
     Board mBoard{std::random_device{}()};
-    std::vector<toygen::Rectangle> mCells;
-    std::vector<toygen::Rectangle> mPreview;
+    std::optional<toygen::CellGrid2D> mCells;
+    std::optional<toygen::CellGrid2D> mPreview;
     std::optional<toygen::HudText> mStats;
     std::optional<toygen::HudText> mState;
     toygen::KeyRepeat mLeft;

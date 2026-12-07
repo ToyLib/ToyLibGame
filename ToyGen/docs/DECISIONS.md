@@ -59,3 +59,9 @@ macOS で CMake のビルドに成功。実行中のアプリから分離した�
 macOS で CMake のビルドに成功。セルの境界と無効な入力を検証した。Vulkan と OpenGL の両方でマインスイーパと Block Cascade の描画ループを実行し、終了コード 0 を確認した。画面の目視確認は未実施。
 
 パレットから RGBA への展開は ToyLib の `Texture::LoadIndexedPixels` に移した。ToyGen は文字を色番号に変換し、シーン内の所有権を管理する。macOS の Vulkan と OpenGL でインデックス付きテクスチャの生成、不正入力の拒否、マインスイーパの起動と正常終了を確認した。
+
+## 色付きセルの格子
+
+Block Cascade と Sand Cascade は、矩形を配列で持って色を塗り直す処理をそれぞれ持っていたため、`CellGrid2D` にまとめた。ゲームは列・行と色を指定し、変化したセルの判定は ToyGen が行う。描画は 1 セル 1 矩形で、ToyLib は変更していない。描画方法を替えても、ゲーム側の呼び出しは変わらない。
+
+macOS で CMake のビルドに成功。Vulkan と OpenGL の両方で Block Cascade、Sand Cascade、Minesweeper を 6 秒間実行し、終了コード 0 を確認した。Vulkan で Block Cascade と Sand Cascade の画面を目視確認した。OpenGL の目視確認は未実施。

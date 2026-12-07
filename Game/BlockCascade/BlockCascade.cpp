@@ -37,31 +37,18 @@ void Game::InitGame()
     constexpr float panelWidth = 308.0f;
     const float x = std::max(24.0f, (size.x - boardWidth - panelGap - panelWidth) * 0.5f);
     const float y = std::max(24.0f, (size.y - boardHeight) * 0.5f);
-    const toygen::Grid2D grid{Vector2{x + 10.0f, y + 10.0f}, Vector2{pitch, pitch}};
     canvas.Fill(Vector2{x, y}, Vector2{boardWidth, boardHeight},
                 Vector3{0.062f, 0.125f, 0.13f});
-    mCells.reserve(Board::Width * Board::Height);
-    for (int row = 0; row < Board::Height; ++row)
-    {
-        for (int column = 0; column < Board::Width; ++column)
-        {
-            mCells.push_back(canvas.Fill(grid.Cell(column, row), Vector2{27.0f, 27.0f}, Empty, 5));
-        }
-    }
+    mCells = canvas.AddCellGrid(Vector2{x + 10.0f, y + 10.0f}, Board::Width, Board::Height,
+                                pitch - 2.0f, 2.0f, 5);
 
     const float panel = x + boardWidth + panelGap;
     AddHudText(Vector2{panel, y}, "BLOCK CASCADE", Ink, 30);
     AddHudText(Vector2{panel, y + 48}, "Fill entire rows or columns", Muted);
     mStats = AddHudText(Vector2{panel, y + 92}, "", Ink, 20);
     AddHudText(Vector2{panel, y + 161}, "NEXT", Muted);
-    const toygen::Grid2D preview{Vector2{panel, y + 190.0f}, Vector2{22.0f, 22.0f}};
-    for (int row = 0; row < PreviewHeight; ++row)
-    {
-        for (int column = 0; column < PreviewWidth; ++column)
-        {
-            mPreview.push_back(canvas.Fill(preview.Cell(column, row), Vector2{20.0f, 20.0f}, Empty, 5));
-        }
-    }
+    mPreview = canvas.AddCellGrid(Vector2{panel, y + 190.0f}, PreviewWidth, PreviewHeight,
+                                  20.0f, 2.0f, 5);
     mState = AddHudText(Vector2{panel, y + 284}, "", Ink, 20);
     AddHudText(Vector2{panel, y + 348}, "Left / Right   Move", Muted);
     AddHudText(Vector2{panel, y + 374}, "Up / Z         Rotate", Muted);
@@ -148,19 +135,22 @@ void Game::Refresh()
         for (int x = 0; x < Board::Width; ++x)
         {
             const int cell = display[y][x];
-            mCells[y * Board::Width + x].SetColor(cell == 0 ? Empty : cell < 0 ? Ghost : Palette[cell - 1]);
+            mCells->Set(x, y, cell == 0 ? Empty : cell < 0 ? Ghost : Palette[cell - 1]);
         }
     }
 
-    for (auto& cell : mPreview)
+    for (int y = 0; y < PreviewHeight; ++y)
     {
-        cell.SetColor(Empty);
+        for (int x = 0; x < PreviewWidth; ++x)
+        {
+            mPreview->Set(x, y, Empty);
+        }
     }
     const Piece next{mBoard.Next(), 0, {1, 1}};
     for (int i = 0; i < BlocksPerPiece; ++i)
     {
         const auto [x, y] = Block(next, i);
-        mPreview[y * PreviewWidth + x].SetColor(Palette[next.shape]);
+        mPreview->Set(x, y, Palette[next.shape]);
     }
     mStats->SetText("Score " + std::to_string(mBoard.Score()) + "   Lines " + std::to_string(mBoard.Lines()) + "   Lv " + std::to_string(mBoard.Level()));
     if (mBoard.Finished())

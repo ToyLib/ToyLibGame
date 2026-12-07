@@ -20,6 +20,6 @@
 
 ## ToyGen での 2D 描画
 
-`ToyGen/Canvas2D.h` の `Canvas2D::Fill` で、画面左上を原点とする UI 座標に矩形を置く。`Grid2D::Cell` で行と列から UI 座標を求める。描画用の矩形は初期化時に作り、プレイ中は色を更新する。`KeyRepeat` はキーごとにインスタンスを作り、入力フレームごとに `Step` を呼ぶ。スコアと操作説明は ToyGen の `AddHudText` を使う。
+`ToyGen/Canvas2D.h` の `Canvas2D::Fill` で、画面左上を原点とする UI 座標に矩形を置く。盤面と次のピースは `Canvas2D::AddCellGrid` で初期化時に作り、プレイ中はセルの色を指定する。`KeyRepeat` はキーごとにインスタンスを作り、入力フレームごとに `Step` を呼ぶ。スコアと操作説明は ToyGen の `AddHudText` を使う。
 
 盤面とピースのルールは、描画から独立した `Board.h` にある。

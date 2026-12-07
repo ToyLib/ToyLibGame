@@ -7,6 +7,8 @@
 #include "Render/IRenderer.h"
 
 #include <cmath>
+#include <optional>
+#include <vector>
 
 namespace toygen {
 
@@ -57,6 +59,53 @@ private:
     toy::SpriteComponent* mSprite;
 };
 
+// A scene-owned block of colored cells. Cells start empty; empty cells show what is behind.
+class CellGrid2D
+{
+public:
+    CellGrid2D(const CellGrid2D&) = delete;
+    CellGrid2D& operator=(const CellGrid2D&) = delete;
+    CellGrid2D(CellGrid2D&&) = default;
+    CellGrid2D& operator=(CellGrid2D&&) = default;
+
+    // Unchanged cells cost only a comparison. Cells outside the grid are ignored.
+    void Set(int column, int row, const Vector3& color) { Update(column, row, color); }
+    void Clear(int column, int row) { Update(column, row, std::nullopt); }
+
+private:
+    friend class Canvas2D;
+    struct Cell
+    {
+        Rectangle rectangle;
+        std::optional<Vector3> color;
+    };
+
+    CellGrid2D(int columns, int rows) : mColumns(columns), mRows(rows) {}
+
+    void Update(int column, int row, const std::optional<Vector3>& color)
+    {
+        if (column < 0 || column >= mColumns || row < 0 || row >= mRows)
+        {
+            return;
+        }
+        auto& cell = mCells[static_cast<std::size_t>(row) * mColumns + column];
+        if (cell.color == color)
+        {
+            return;
+        }
+        cell.color = color;
+        cell.rectangle.SetVisible(color.has_value());
+        if (color)
+        {
+            cell.rectangle.SetColor(*color);
+        }
+    }
+
+    int mColumns;
+    int mRows;
+    std::vector<Cell> mCells;
+};
+
 class Canvas2D
 {
 public:
@@ -82,6 +131,26 @@ public:
         sprite->SetScale(size.x, size.y);
         sprite->SetColor(color);
         return Rectangle(*sprite);
+    }
+
+    // Square cells of cellSize, separated by gap. position is the first cell's top left.
+    CellGrid2D AddCellGrid(const Vector2& position, int columns, int rows, float cellSize,
+                           float gap = 0.0f, int order = 0)
+    {
+        CellGrid2D cells(std::max(0, columns), std::max(0, rows));
+        const Grid2D grid{position, Vector2{cellSize + gap, cellSize + gap}};
+        cells.mCells.reserve(static_cast<std::size_t>(cells.mColumns) * cells.mRows);
+        for (int row = 0; row < cells.mRows; ++row)
+        {
+            for (int column = 0; column < cells.mColumns; ++column)
+            {
+                auto rectangle = Fill(grid.Cell(column, row), Vector2{cellSize, cellSize},
+                                      Vector3::Zero, order);
+                rectangle.SetVisible(false);
+                cells.mCells.push_back({rectangle, std::nullopt});
+            }
+        }
+        return cells;
     }
 
 private:

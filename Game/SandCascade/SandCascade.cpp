@@ -50,31 +50,15 @@ void Game::InitGame()
     canvas.Fill(Vector2{x + border, y + border},
                 Vector2{Width * GrainSize, Height * GrainSize}, Empty, 1);
 
-    const toygen::Grid2D grid{Vector2{x + border, y + border}, Vector2{GrainSize, GrainSize}};
-    mGrains.reserve(Width * Height);
-    for (int row = 0; row < Height; ++row)
-    {
-        for (int column = 0; column < Width; ++column)
-        {
-            auto grain = canvas.Fill(grid.Cell(column, row), Vector2{GrainSize, GrainSize}, Empty, 5);
-            grain.SetVisible(false);
-            mGrains.push_back(grain);
-        }
-    }
+    mGrains = canvas.AddCellGrid(Vector2{x + border, y + border}, Width, Height, GrainSize, 0.0f, 5);
 
     const float panel = x + boardWidth + panelGap;
     AddHudText(Vector2{panel, y}, "SAND CASCADE", Ink, 30);
     AddHudText(Vector2{panel, y + 48}, "Join both walls with one color", Muted);
     mStats = AddHudText(Vector2{panel, y + 92}, "", Ink, 20);
     AddHudText(Vector2{panel, y + 161}, "NEXT", Muted);
-    const toygen::Grid2D preview{Vector2{panel, y + 190.0f}, Vector2{22.0f, 22.0f}};
-    for (int row = 0; row < PreviewHeight; ++row)
-    {
-        for (int column = 0; column < PreviewWidth; ++column)
-        {
-            mPreview.push_back(canvas.Fill(preview.Cell(column, row), Vector2{20.0f, 20.0f}, Empty, 5));
-        }
-    }
+    mPreview = canvas.AddCellGrid(Vector2{panel, y + 190.0f}, PreviewWidth, PreviewHeight,
+                                  20.0f, 2.0f, 5);
     mState = AddHudText(Vector2{panel, y + 262}, "", Ink, 20);
     AddHudText(Vector2{panel, y + 348}, "Left / Right   Move", Muted);
     AddHudText(Vector2{panel, y + 374}, "Up / Z         Rotate", Muted);
@@ -180,30 +164,34 @@ void Game::Refresh()
         }
     }
 
-    for (std::size_t i = 0; i < display.size(); ++i)
+    for (int y = 0; y < Height; ++y)
     {
-        const Grain grain = display[i];
-        if (grain == mShown[i])
+        for (int x = 0; x < Width; ++x)
         {
-            continue;
+            const Grain grain = display[y * Width + x];
+            if (grain == 0)
+            {
+                mGrains->Clear(x, y);
+            }
+            else
+            {
+                mGrains->Set(x, y, grain == Flash ? White : GrainColor(grain));
+            }
         }
-        mGrains[i].SetVisible(grain != 0);
-        if (grain != 0)
-        {
-            mGrains[i].SetColor(grain == Flash ? White : GrainColor(grain));
-        }
-        mShown[i] = grain;
     }
 
-    for (auto& cell : mPreview)
+    for (int y = 0; y < PreviewHeight; ++y)
     {
-        cell.SetColor(Empty);
+        for (int x = 0; x < PreviewWidth; ++x)
+        {
+            mPreview->Set(x, y, Empty);
+        }
     }
     const auto next = mBoard.Next();
     for (int i = 0; i < BlocksPerPiece; ++i)
     {
         const auto [x, y] = blockcascade::Block({next.shape, 0, {1, 1}}, i);
-        mPreview[y * PreviewWidth + x].SetColor(Palette[next.color]);
+        mPreview->Set(x, y, Palette[next.color]);
     }
     mStats->SetText("Score " + std::to_string(mBoard.Score()) + "   Clears " + std::to_string(mBoard.Clears()) + "   Lv " + std::to_string(mBoard.Level()));
     if (mBoard.Finished())

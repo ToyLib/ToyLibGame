@@ -4,7 +4,6 @@
 #include "ToyGen/Canvas2D.h"
 
 #include <optional>
-#include <vector>
 
 namespace sandcascade {
 
@@ -21,9 +20,8 @@ private:
     void Refresh();
 
     Board mBoard{std::random_device{}()};
-    std::vector<toygen::Rectangle> mGrains;
-    Field mShown{}; // what each rectangle currently displays
-    std::vector<toygen::Rectangle> mPreview;
+    std::optional<toygen::CellGrid2D> mGrains;
+    std::optional<toygen::CellGrid2D> mPreview;
     std::optional<toygen::HudText> mStats;
     std::optional<toygen::HudText> mState;
     toygen::FixedStepper mStepper{Board::TickSeconds, 6};
