@@ -5,6 +5,7 @@
       "includePath": [
         "${workspaceFolder}/ToyLib/include/**",
         "${workspaceFolder}/ToyKit/include/**",
+        "${workspaceFolder}/ToyGen/include/**",
         "${workspaceFolder}/ToyLib/External/**",
         "${workspaceFolder}/Game/**",
         "${env:VCPKG_ROOT}/installed/x64-windows/include"
@@ -19,6 +20,7 @@
       "includePath": [
         "${workspaceFolder}/ToyLib/include/**",
         "${workspaceFolder}/ToyKit/include/**",
+        "${workspaceFolder}/ToyGen/include/**",
         "${workspaceFolder}/ToyLib/External/**",
         "${workspaceFolder}/Game/**",
         "/opt/homebrew/include/**",
@@ -36,6 +38,7 @@
       "includePath": [
         "${workspaceFolder}/ToyLib/include/**",
         "${workspaceFolder}/ToyKit/include/**",
+        "${workspaceFolder}/ToyGen/include/**",
         "${workspaceFolder}/ToyLib/External/**",
         "${workspaceFolder}/Game/**",
         "/usr/include/**",
