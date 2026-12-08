@@ -50,6 +50,7 @@ C++20 対応コンパイラと CMake を使います。依存ライブラリの�
 
 ## ドキュメント
 
+- [ToyLib シェーダー一覧](./doc/api/06-render.md#シェーダー一覧)
 - [ToyLib UI 利用ガイド](./doc/Rules/ToyLib_UI_Guide.md)
 - [ToyLib ポストエフェクト利用ガイド](./doc/Rules/ToyLib_PostEffect_Guide.md)
 - [ToyKit Prefab マニュアル](./doc/Rules/ToyKit_Prefab_Manual.md)
