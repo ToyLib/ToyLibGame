@@ -4,6 +4,38 @@
 
 座標や行列の計算、イージング、視錐台判定、JSON 設定、文字列操作のヘルパーです。数学型の `Vector2`、`Vector3`、`Quaternion`、`Matrix4` はグローバル名前空間にあります。
 
+## 座標系と変換
+
+| 対象 | ToyLib の規約 |
+|---|---|
+| 3D ワールド | 左手座標系・Y-up。回転していない Actor の右が `+X`、上が `+Y`、前が `+Z` です。地面に沿った移動は主に XZ 平面で扱います。 |
+| Actor のローカル軸 | `GetRight()`、`GetUpward()`、`GetForward()` は、Actor の回転をそれぞれ `UnitX`、`UnitY`、`UnitZ` に適用した方向を返します。 |
+| カメラのビュー空間 | `Matrix4::CreateLookAt(eye, target, up)` は、視点から注視点への向きをビュー空間の `+Z` に取ります。ワールドの上方向を指定するには `Vector3::UnitY` を渡します。 |
+| UI 論理座標 | 仮想解像度を基準に、左上が原点で `+X` は右、`+Y` は下です。UI の配置には `UILayout`、画面全体に対応する論理矩形の取得には `GetUIRootRect()` を使います。 |
+
+[Actor の方向 API](../../ToyLib/include/Engine/Core/Actor.h) · [カメラ](04-camera.md) · [UI レイアウト](11-ui.md)
+
+### 行列と角度
+
+`Matrix4` は行優先で格納し、行ベクトルの右から行列を掛ける規約です。Actor のワールド変換は `Scale * Rotation * Translation` で、点に拡大縮小、回転、平行移動の順に適用します。ビューと射影を合成するときは `view * projection` です。
+
+`Vector3::Transform(v, matrix)` は既定の `w = 1` で点を変換します。方向ベクトルを変換するときは `w = 0` を渡すと平行移動の影響を受けません。`Matrix4::CreateRotationY()` などの回転行列や `Matrix4::CreatePerspectiveFOV()` の画角にはラジアンを渡します。度で指定する場合は `Math::ToRadians()` で変換します。
+
+```cpp
+#include "Utils/MathUtil.h"
+
+const Matrix4 world =
+    Matrix4::CreateScale(2.0f) *
+    Matrix4::CreateRotationY(Math::ToRadians(90.0f)) *
+    Matrix4::CreateTranslation(Vector3{10.0f, 0.0f, 0.0f});
+
+const Vector3 position = Vector3::Transform(Vector3::UnitZ, world);
+const Vector3 direction = Vector3::Transform(Vector3::UnitZ, world, 0.0f);
+// position は約 (12, 0, 0)、direction は約 (2, 0, 0)。
+```
+
+[MathUtil.h](../../ToyLib/include/Utils/MathUtil.h) · [Actor のワールド変換](../../ToyLib/src/Engine/Core/Actor.cpp)
+
 ## 数学・補間・視錐台
 
 | API | 挙動 |

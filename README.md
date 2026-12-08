@@ -30,6 +30,8 @@ ToyLib は、C++20 でゲームプログラミングを学ぶための軽量ゲ�
 | [ToyKit](./ToyKit) | ToyLib を使うゲームの構成を組み立てるためのライブラリです。シーン遷移、Prefab、Behavior、Signal を提供します。名前空間は `toy::kit::` です。 | [API リファレンス](./doc/api/toykit/README.md) · [アーキテクチャ概要](./doc/Rules/ToyKit_Game_Architecture_Overview.md) |
 | [ToyGen](./ToyGen) | ToyLib を基盤に、AI コーディングでゲームやシミュレーションを組み立てるための C++20 ライブラリです。`ToyGen/ToyGen.h` から、形状、カメラ、ライトなどを追加する API を利用できます。名前空間は `toygen::` です。 | [使い方](./ToyGen/README.md) · [公開 API](./ToyGen/docs/SPEC.md) |
 
+3D ワールドは左手座標系・Y-up で、Actor の前方はローカルの `+Z` です。 [座標系と変換](./doc/api/13-utils.md#座標系と変換)
+
 ## ビルド
 
 C++20 対応コンパイラと CMake を使います。依存ライブラリのインストールからビルド・起動までの手順は、利用する OS の環境構築ガイドを参照してください。
