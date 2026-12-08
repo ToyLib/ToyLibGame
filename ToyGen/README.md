@@ -41,7 +41,7 @@ private:
 
 ## SOLAR SYSTEM を起動する
 
-リポジトリの [OS 別ビルド手順](../README.md#ビルド) に従って依存関係を準備し、ルートから CMake で `PrepareRun` をビルドします。macOS の例です。
+リポジトリの [環境構築ガイド](../doc/Setup.md) に従って依存関係を準備し、ルートから CMake で `PrepareRun` をビルドします。macOS の例です。
 
 ```sh
 cmake -S . -B build

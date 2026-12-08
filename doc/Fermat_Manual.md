@@ -5,7 +5,7 @@ FERMAT は、整数の格子点とフェルマーの式を満たす曲面を3D�
 ## 起動する
 
 - **Xcode** では、`ToyLibGame.xcodeproj` を開き、`ToyLibGame` スキームを実行します。
-- **CMake** の macOS・Linux ビルドでは、リポジトリのルートから次のコマンドを実行します。`PrepareRun` はシェーダー、設定、効果音などを実行先にコピーします。依存関係と Windows のビルド手順は [README のビルド手順](../README.md#ビルド) を参照してください。
+- **CMake** の macOS・Linux ビルドでは、リポジトリのルートから次のコマンドを実行します。`PrepareRun` はシェーダー、設定、効果音などを実行先にコピーします。依存関係と Windows のビルド手順は [環境構築ガイド](./Setup.md) を参照してください。
 
 ```sh
 cmake -B build

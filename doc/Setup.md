@@ -1,0 +1,117 @@
+# 開発環境のセットアップ
+
+- [Windows](#windows)
+- [macOS](#macos)
+- [Linux](#linux)
+
+## リポジトリの取得
+
+Git を用意し、リポジトリをクローンします。
+
+```sh
+git clone https://github.com/ToyLib/ToyLibGame.git
+cd ToyLibGame
+```
+
+ビルドには C++20 対応コンパイラと CMake が必要です。CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、Assimp、OpenAL は以下の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。
+
+以下の手順では `PrepareRun` ターゲットで `GameApp` をビルドし、実行に必要なシェーダーや設定、アセットを出力先にコピーします。起動コマンドは出力先のディレクトリで実行します。
+
+## Windows
+
+### ツールとライブラリをインストールする
+
+Visual Studio Installer で Visual Studio 2026 の「C++ によるデスクトップ開発」を選び、MSVC の x64 用ビルドツールと Windows SDK をインストールします。Windows 用プリセットには CMake 4.2 以上が必要です。 [CMake の Visual Studio 18 2026 ジェネレーター](https://cmake.org/cmake/help/latest/generator/Visual%20Studio%2018%202026.html)
+
+PowerShell で vcpkg を用意し、x64 用の依存ライブラリをインストールします。下の例はユーザーディレクトリに vcpkg を配置します。既に vcpkg がある場合は、そのディレクトリを `TOYLIBGAME_VCPKG_ROOT` に設定します。 [vcpkg のセットアップ手順](https://learn.microsoft.com/en-us/vcpkg/get_started/get-started-packaging)
+
+```powershell
+git clone https://github.com/microsoft/vcpkg.git "$env:USERPROFILE/vcpkg"
+$env:TOYLIBGAME_VCPKG_ROOT = "$env:USERPROFILE/vcpkg"
+& "$env:TOYLIBGAME_VCPKG_ROOT/bootstrap-vcpkg.bat"
+& "$env:TOYLIBGAME_VCPKG_ROOT/vcpkg.exe" install sdl3 sdl3-image sdl3-ttf assimp openal-soft shaderc vulkan --triplet x64-windows
+```
+
+`$env:TOYLIBGAME_VCPKG_ROOT` は現在の PowerShell に適用されます。別のターミナルや IDE からビルドする場合は、Windows のユーザー環境変数にも同じ値を設定し、対象のアプリを起動し直してください。
+
+### ビルドして起動する
+
+リポジトリのルートに戻り、Windows 用プリセットで構成します。
+
+```powershell
+cmake --preset windows -A x64
+cmake --build --preset windows-debug-run
+cd build/Debug
+.\GameApp.exe
+```
+
+Release 版は、リポジトリのルートで `cmake --build --preset windows-release-run` を実行します。出力先は `build/Release/` です。
+
+## macOS
+
+### ツールとライブラリをインストールする
+
+Xcode Command Line Tools が未導入の場合は、ターミナルで `xcode-select --install` を実行します。Homebrew を用意し、次のコマンドで依存ライブラリをインストールします。MoltenVK は Metal 上で Vulkan を実行するために使います。 [Homebrew](https://brew.sh/) · [MoltenVK](https://formulae.brew.sh/formula/molten-vk)
+
+```sh
+brew install cmake sdl3 sdl3_image sdl3_ttf assimp openal-soft shaderc vulkan-loader vulkan-headers molten-vk
+```
+
+### ビルドして起動する
+
+```sh
+cmake -S . -B build
+cmake --build build --target PrepareRun
+cd build
+./GameApp
+```
+
+## Linux
+
+### ツールとライブラリをインストールする
+
+C++20 対応の GCC または Clang、CMake、OpenGL と Vulkan の開発ファイル、Assimp、OpenAL、`glslc` を用意します。
+
+#### Debian 系（APT）
+
+以下は Debian 13 など、SDL3 系の開発パッケージを提供している APT 環境の例です。 [Debian の SDL3 パッケージ一覧](https://packages.debian.org/search?keywords=libsdl3&searchon=sourcenames) · [Debian の glslc パッケージ](https://packages.debian.org/trixie/glslc)
+
+```sh
+sudo apt update
+sudo apt install build-essential cmake libgl-dev libvulkan-dev glslc libassimp-dev libopenal-dev
+sudo apt install libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev
+```
+
+#### CachyOS（pacman）
+
+```sh
+sudo pacman -Syu --needed base-devel cmake libglvnd vulkan-headers vulkan-icd-loader shaderc \
+  assimp openal sdl3 sdl3_image sdl3_ttf
+```
+
+`glslc` は `shaderc` に含まれます。Vulkan で起動する場合は、GPU に対応する Vulkan ドライバーも必要です。 [shaderc のファイル一覧](https://archlinux.org/packages/extra/x86_64/shaderc/files/) · [Vulkan ドライバー一覧](https://archlinux.org/packages/extra/x86_64/vulkan-icd-loader/#pkgdeps)
+
+#### SDL3 系のパッケージがない場合
+
+不足するライブラリのソースを下表のディレクトリに配置します。各ディレクトリの直下に `CMakeLists.txt` がある状態で構成すると、ToyLib の CMake がシステムパッケージの見つからなかったライブラリをソースからビルドします。SDL3_image と SDL3_ttf は、使用する SDL3 と互換性のあるリリースを選んでください。
+
+| ライブラリ | ソースの配置先 |
+|---|---|
+| [SDL3](https://github.com/libsdl-org/SDL/releases) | `ToyLib/External/SDL3/` |
+| [SDL3_image](https://github.com/libsdl-org/SDL_image/releases) | `ToyLib/External/SDL3_image/` |
+| [SDL3_ttf](https://github.com/libsdl-org/SDL_ttf/releases) | `ToyLib/External/SDL3_ttf/` |
+
+### ビルドして起動する
+
+```sh
+cmake -S . -B build
+cmake --build build --target PrepareRun
+cd build
+./GameApp
+```
+
+## ビルドや起動でエラーが出る場合
+
+- `glslc was not found` が出たら、shaderc（Windows・macOS）または `glslc`（Linux）がインストールされているか確認します。macOS・Linux では `glslc --version` で確認できます。
+- Windows で `VCPKG_ROOT` が見つからない場合は、現在の PowerShell で `Test-Path "$env:TOYLIBGAME_VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"` が `True` になることを確認し、`cmake --preset windows -A x64` を実行します。
+- 実行時にシェーダーや設定が見つからない場合は、OS 別の手順で `PrepareRun` を実行し、実行ファイルのあるディレクトリに移動してから起動します。シェーダーのコンパイルも必要なときは `PrepareRun` を使います。設定やアセットの再コピーだけなら `CopyRuntimeResources` ターゲットを使えます。
