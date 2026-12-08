@@ -26,7 +26,7 @@ ToyLib は、C++20 でゲームプログラミングを学ぶための軽量ゲ�
 
 | ライブラリ | 役割 | ドキュメント |
 |---|---|---|
-| [ToyLib](./ToyLib) | Actor / Component を土台に、OpenGL・Vulkan 描画、入力、衝突判定、3D 音響、UI を提供するエンジン本体です。名前空間は `toy::` です。 | [API リファレンス](./doc/api/README.md) |
+| [ToyLib](./ToyLib) | Actor / Component を土台に、OpenGL・Vulkan 描画、入力、衝突判定、3D 音響、UI を提供するエンジン本体です。名前空間は `toy::` です。 | [公開 API 一覧](./doc/api/README.md#公開-api-一覧) · [API リファレンス](./doc/api/README.md) |
 | [ToyKit](./ToyKit) | ToyLib を使うゲームの構成を組み立てるためのライブラリです。シーン遷移、Prefab、Behavior、Signal を提供します。名前空間は `toy::kit::` です。 | [API リファレンス](./doc/api/toykit/README.md) · [アーキテクチャ概要](./doc/Rules/ToyKit_Game_Architecture_Overview.md) |
 | [ToyGen](./ToyGen) | ToyLib を基盤に、AI コーディングでゲームやシミュレーションを組み立てるための C++20 ライブラリです。`ToyGen/ToyGen.h` から、形状、カメラ、ライトなどを追加する API を利用できます。名前空間は `toygen::` です。 | [使い方](./ToyGen/README.md) · [公開 API](./ToyGen/docs/SPEC.md) |
 
