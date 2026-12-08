@@ -74,9 +74,14 @@ public:
         SDL_WindowFlags windowFlags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN |
                                       SDL_WINDOW_TRANSPARENT | SDL_WINDOW_HIGH_PIXEL_DENSITY;
 #ifdef __linux__
-        // コンポジタに縮められないよう固定サイズで作成し、表示後にリサイズ可にする
-        windowFlags &= ~SDL_WINDOW_RESIZABLE;
-        mFramesUntilResizable = 2;
+        // COSMIC に縮められないよう固定サイズで作成し、表示後にリサイズ可にする
+        // (Plasma では後から切り替えると閉じるボタンが消えるので COSMIC のみ)
+        const char* desktop = SDL_getenv("XDG_CURRENT_DESKTOP");
+        if (desktop && SDL_strstr(desktop, "COSMIC"))
+        {
+            windowFlags &= ~SDL_WINDOW_RESIZABLE;
+            mFramesUntilResizable = 2;
+        }
 #endif
 
         mWindow = SDL_CreateWindow(

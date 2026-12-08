@@ -144,10 +144,15 @@ bool Application::Initialize()
     }
 
 #ifdef __linux__
-    // COSMIC などのコンポジタは、新規のリサイズ可能ウィンドウを画面の一部の
-    // サイズまで縮めることがあるため、固定サイズで作成して後からリサイズ可にする
-    windowFlags &= ~static_cast<Uint32>(SDL_WINDOW_RESIZABLE);
-    mFramesUntilResizable = 10;
+    // COSMIC は新規のリサイズ可能ウィンドウを画面の一部のサイズまで縮めるため、
+    // 固定サイズで作成して後からリサイズ可にする
+    // （Plasma では後から切り替えると閉じるボタンが消えるので COSMIC のみ）
+    const char* desktop = SDL_getenv("XDG_CURRENT_DESKTOP");
+    if (desktop && SDL_strstr(desktop, "COSMIC"))
+    {
+        windowFlags &= ~static_cast<Uint32>(SDL_WINDOW_RESIZABLE);
+        mFramesUntilResizable = 10;
+    }
 #endif
 
     mWindow = SDL_CreateWindow(
