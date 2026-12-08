@@ -37,8 +37,7 @@ struct Field
 };
 
 constexpr Field APPLICATION_FIELDS[] = {
-    {"基本", "/title", "タイトル", Kind::Text},
-    {nullptr, "/asset_path", "アセットパス", Kind::Text},
+    {"基本", "/asset_path", "アセットパス", Kind::Text},
     {nullptr, "/renderer_backend", "レンダラー", Kind::Backend},
     {nullptr, "/target_fps", "目標FPS (0=無制限)", Kind::Int},
     {"画面", "/screen/screen_width", "幅", Kind::Int},

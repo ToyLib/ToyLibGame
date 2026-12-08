@@ -15,6 +15,7 @@ class TestRPG : public toy::Application
 public:
     TestRPG();
 protected:
+    const char* GetGameWindowTitle() const override { return "TestRPG"; }
     void InitGame() override;
     void ProcessInput(const toy::InputState& input) override;
     void UpdateGame(float deltaTime) override;

@@ -76,10 +76,6 @@ bool Application::Initialize()
 
     LoadSettings("ToyLib/Settings/Application_Settings.json",
                  "Game/Settings/System/Application_Settings.json");
-    if (const auto* title = GetGameWindowTitle())
-    {
-        mApplicationTitle = title;
-    }
     if (mScreenWidth  <= 0)
     {
         mScreenWidth  = 1280;
@@ -109,19 +105,21 @@ bool Application::Initialize()
     const int windowW = static_cast<int>(mWindowedWidth  * contentScale);
     const int windowH = static_cast<int>(mWindowedHeight * contentScale);
 
+    const auto* gameTitle = GetGameWindowTitle();
+    std::string windowTitle = gameTitle ? gameTitle : "ToyLib Game";
     Uint32 windowFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
     
     if (RenderBackendState::Get().IsVK())
     {
         mRenderer = std::make_unique<VKRenderer>();
         windowFlags = SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE;
-        mApplicationTitle = mApplicationTitle + " (Vulkan)";
+        windowTitle += " (Vulkan)";
     }
     else
     {
         mRenderer = std::make_unique<GLRenderer>();
         windowFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
-        mApplicationTitle = mApplicationTitle + " (OpenGL)";
+        windowTitle += " (OpenGL)";
 
         //-------------------------------------------------------
         // OpenGL コンテキスト属性設定
@@ -147,7 +145,7 @@ bool Application::Initialize()
 
 
     mWindow = SDL_CreateWindow(
-        mApplicationTitle.c_str(),
+        windowTitle.c_str(),
         windowW,
         windowH,
         windowFlags

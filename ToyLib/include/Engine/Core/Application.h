@@ -81,6 +81,7 @@ protected:
     // ゲーム側でオーバーライドするフック関数
     //-----------------------------------------
     virtual void UpdateGame(float deltaTime) { }
+    // nullptr の場合は "ToyLib Game" を使用する。
     virtual const char* GetGameWindowTitle() const { return nullptr; }
     virtual void InitGame() {}
     virtual void ShutdownGame() {}
@@ -101,7 +102,6 @@ private:
     //-----------------------------------------
     // ウィンドウ／アプリ設定
     //-----------------------------------------
-    std::string mApplicationTitle {}; // ウィンドウタイトル
     std::string mSystemAssetPath  { "ToyLib/Assets/" };
     bool  mIsFullScreen           { false };  // フルスクリーン状態
 

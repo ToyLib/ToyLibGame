@@ -8,7 +8,6 @@ namespace toy {
 
 //=============================================================
 // Application::LoadSettings
-//   - ウィンドウタイトル
 //   - デフォルトのウィンドウサイズ
 //=============================================================
 bool Application::LoadSettings(const std::string& defaultPath, const std::string& userPath)
@@ -26,14 +25,8 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
     }
 
     //---------------------------------------------------------
-    // タイトル
-    //   "title": "ToyLib App"
-    //---------------------------------------------------------
-    JsonHelper::GetString(data, "title", mApplicationTitle);
-    
-    //---------------------------------------------------------
     // アセットパス
-    //   "title": "ToyLib App"
+    //   "asset_path": "ToyLib/Assets/"
     //---------------------------------------------------------
     JsonHelper::GetString(data, "asset_path", mSystemAssetPath);
     

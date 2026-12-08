@@ -1,5 +1,4 @@
 {
-  "title": "ToyGame",
   "asset_path": "ToyLib/Assets/",
   "renderer_backend": "VK",
   "screen": {

@@ -8,6 +8,7 @@ class GameApp : public toy::Application
 public:
     GameApp();
 protected:
+    const char* GetGameWindowTitle() const override { return "Oni Taiji"; }
     void InitGame() override;
     void ProcessInput(const toy::InputState& input) override;
     void UpdateGame(float deltaTime) override;
