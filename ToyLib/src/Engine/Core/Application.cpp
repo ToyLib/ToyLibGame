@@ -143,6 +143,12 @@ bool Application::Initialize()
         SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
     }
 
+#ifdef __linux__
+    // COSMIC などのコンポジタは、新規のリサイズ可能ウィンドウを画面の一部の
+    // サイズまで縮めることがあるため、固定サイズで作成して後からリサイズ可にする
+    windowFlags &= ~static_cast<Uint32>(SDL_WINDOW_RESIZABLE);
+    mFramesUntilResizable = 10;
+#endif
 
     mWindow = SDL_CreateWindow(
         windowTitle.c_str(),
@@ -174,13 +180,9 @@ bool Application::Initialize()
     HandleWindowResized();
 
     
-    // 現在の論理サイズからアスペクト比を決める（16:9 ならほぼ 1.777... になる）
-    int w = 0, h = 0;
-    SDL_GetWindowSize(mWindow, &w, &h);
-    if (w > 0 && h > 0)
-    {
-        mTargetAspect = static_cast<float>(w) / static_cast<float>(h);
-    }
+    // 設定値からアスペクト比を決める
+    // （実ウィンドウは OS 側で縮められることがあるので基準にしない）
+    mTargetAspect = static_cast<float>(mWindowedWidth) / static_cast<float>(mWindowedHeight);
     
     // 入力システム初期化
     mInputSys->Initialize(mWindow);
@@ -240,6 +242,12 @@ void Application::RunLoop()
             float waitMs = mRenderer ? mRenderer->GetFrameWaitTimeMs() : 0.0f;
 
             mDebugStats.RenderTimeMs = static_cast<float>(renderMs) - waitMs;
+        }
+
+        // ウィンドウが画面に出てからリサイズ可にする
+        if (mFramesUntilResizable > 0 && --mFramesUntilResizable == 0)
+        {
+            SDL_SetWindowResizable(mWindow, true);
         }
     }
 }

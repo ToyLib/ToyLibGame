@@ -137,6 +137,7 @@ private:
     float mTargetAspect { 16.0f / 9.0f };  // 幅 / 高さ
     bool  mLockAspect { true };            // アスペクトロック有効か
     bool  mIsAdjustingSize { false} ;      // 自前でサイズ変更中か（イベントループ防止）
+    int   mFramesUntilResizable { 0 };     // 0 より大きい間はリサイズ不可（起動直後のみ）
     
     //-----------------------------------------
     // サブシステム

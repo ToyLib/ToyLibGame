@@ -71,12 +71,19 @@ public:
         const float contentScale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
         const float scale = contentScale > 0.0f ? contentScale : 1.0f;
 
+        SDL_WindowFlags windowFlags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN |
+                                      SDL_WINDOW_TRANSPARENT | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+#ifdef __linux__
+        // コンポジタに縮められないよう固定サイズで作成し、表示後にリサイズ可にする
+        windowFlags &= ~SDL_WINDOW_RESIZABLE;
+        mFramesUntilResizable = 2;
+#endif
+
         mWindow = SDL_CreateWindow(
             "ToyLib Game Launcher",
             static_cast<int>(WINDOW_WIDTH * scale),
             static_cast<int>(WINDOW_HEIGHT * scale),
-            SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN |
-                SDL_WINDOW_TRANSPARENT | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+            windowFlags);
         if (!mWindow)
         {
             return false;
@@ -151,6 +158,11 @@ public:
         SDL_RenderClear(mRenderer);
         ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), mRenderer);
         SDL_RenderPresent(mRenderer);
+
+        if (mFramesUntilResizable > 0 && --mFramesUntilResizable == 0)
+        {
+            SDL_SetWindowResizable(mWindow, true);
+        }
     }
 
     // タイトルバーに隠れる高さ
@@ -169,6 +181,7 @@ private:
     bool mSdlInitialized = false;
     bool mImGuiCreated = false;
     bool mBackendInitialized = false;
+    int mFramesUntilResizable = 0; // 0 より大きい間はリサイズ不可 (起動直後のみ)
 };
 
 constexpr const char* UNSAVED_POPUP = "未保存の設定";
