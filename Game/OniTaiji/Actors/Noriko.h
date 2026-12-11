@@ -25,16 +25,8 @@ namespace onitaiji {
 //  使い回したり（FleeBehavior/ChaseBehavior は Creature/Humanoid のどちらか
 //  専用ではない）できる。
 //
-//  Noriko クラス自体は Agent<Creature> の「using Agent::Agent;」だけの
-//  薄いサブクラス（＝Agent のコンストラクタをそのまま使う）。これは
-//  「Noriko」という名前でクラスを扱えるようにするための型名にすぎず、
-//  中身の実装は一切書かない（実装は全部 Agent 側・Behavior側にある）。
 //=============================================================================
-class Noriko : public toy::kit::Agent<toy::kit::Creature>
-{
-public:
-    using Agent::Agent;
-};
+using Noriko = toy::kit::Agent<toy::kit::Creature>;
 
 // Noriko の生成はコンストラクタを直接呼ばず、必ずこの Factory 関数を経由する。
 // 理由: Desc の組み立て（MakeNorikoDesc、Noriko.cpp 内）や、行動

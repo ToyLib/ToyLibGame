@@ -24,6 +24,7 @@
 // KitBehavior: 任意の振る舞いを差し込む仕組み
 #include "KitBehavior/IBehavior.h"
 #include "KitBehavior/Agent.h"
+#include "KitBehavior/MakeAgent.h"
 #include "KitBehavior/MovementUtil.h"
 #include "KitBehavior/ChaseBehaviorDesc.h"
 #include "KitBehavior/ChaseBehavior.h"

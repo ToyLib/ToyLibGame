@@ -1,6 +1,5 @@
 #include "Skirmisher.h"
 #include "ChaseAttackBehavior.h"
-#include "MakeAgent.h"
 
 namespace onitaiji {
 
@@ -11,7 +10,7 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
 {
     auto behavior = std::make_unique<toy::kit::FleeBehavior>(behaviorDesc);
     behavior->SetTarget(target);
-    return MakeAgent<Skirmisher>(app, position, bodyDesc, std::move(behavior));
+    return toy::kit::MakeAgent(app, bodyDesc, std::move(behavior), position);
 }
 
 //-----------------------------------------------------------------------------
@@ -21,7 +20,7 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
 {
     auto behavior = std::make_unique<toy::kit::ChaseBehavior>(behaviorDesc);
     behavior->SetTarget(target);
-    return MakeAgent<Skirmisher>(app, position, bodyDesc, std::move(behavior));
+    return toy::kit::MakeAgent(app, bodyDesc, std::move(behavior), position);
 }
 
 //-----------------------------------------------------------------------------
@@ -31,7 +30,7 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
 {
     auto behavior = std::make_unique<ChaseAttackBehavior>(behaviorDesc);
     behavior->SetTarget(target);
-    return MakeAgent<Skirmisher>(app, position, bodyDesc, std::move(behavior));
+    return toy::kit::MakeAgent(app, bodyDesc, std::move(behavior), position);
 }
 
 } // namespace onitaiji

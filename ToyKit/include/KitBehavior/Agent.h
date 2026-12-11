@@ -7,6 +7,12 @@
 
 namespace toy::kit {
 
+struct AgentPlacement
+{
+    Vector3 position;
+    Quaternion rotation = Quaternion::Identity;
+};
+
 //=============================================================================
 // Agent<TPrefab>
 //  TPrefab（Creature/Humanoid 等）1体分の Prefab と、その振る舞い
@@ -24,13 +30,18 @@ public:
         : mBody(app, std::forward<Args>(args)...)
         , mBehavior(std::move(behavior))
     {
-        mBody.OnCollision().Connect(
-            [this](const CollisionEvent& e)
-            {
-                if (mBehavior) mBehavior->OnCollision(mBody, e);
-            });
+        StartBehavior();
+    }
 
-        if (mBehavior) mBehavior->OnStart(mBody);
+    template<class... Args>
+    Agent(toy::Application* app, const AgentPlacement& placement,
+          std::unique_ptr<IBehavior> behavior, Args&&... args)
+        : mBody(app, std::forward<Args>(args)...)
+        , mBehavior(std::move(behavior))
+    {
+        mBody.SetPosition(placement.position);
+        mBody.SetRotation(placement.rotation);
+        StartBehavior();
     }
 
     void Update(float deltaTime)
@@ -52,6 +63,17 @@ public:
     const IBehavior* GetBehavior() const { return mBehavior.get(); }
 
 private:
+    void StartBehavior()
+    {
+        mBody.OnCollision().Connect(
+            [this](const CollisionEvent& e)
+            {
+                if (mBehavior) mBehavior->OnCollision(mBody, e);
+            });
+
+        if (mBehavior) mBehavior->OnStart(mBody);
+    }
+
     TPrefab                    mBody;
     std::unique_ptr<IBehavior> mBehavior;
 };

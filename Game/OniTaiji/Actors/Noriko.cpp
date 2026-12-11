@@ -1,5 +1,4 @@
 #include "Noriko.h"
-#include "MakeAgent.h"
 
 namespace onitaiji {
 
@@ -76,11 +75,6 @@ toy::kit::FleeBehaviorDesc MakeNorikoFleeDesc()
 
 //-----------------------------------------------------------------------------
 // MakeNoriko — Factory 関数
-//  Agent<TPrefab> のコンストラクタは (Application*, unique_ptr<IBehavior>,
-//  Prefabのコンストラクタ引数...) という形（Agent.h 参照）。ここでは
-//  Creature(Application*, const CreatureDesc&) 相当の第3引数として
-//  MakeNorikoDesc() の戻り値を渡している。
-//
 //  内部の Prefab（Creature）を直接触りたいときは GetBody() 経由で行う
 //  （SetPosition/SetRotation は Prefab の Interface、Agent 自体は持たない）。
 //-----------------------------------------------------------------------------
@@ -89,7 +83,7 @@ std::unique_ptr<Noriko> MakeNoriko(toy::Application* app, const Vector3& positio
     auto behavior = std::make_unique<toy::kit::FleeBehavior>(MakeNorikoFleeDesc());
     behavior->SetTarget(target);
 
-    return MakeAgent<Noriko>(app, position, MakeNorikoDesc(), std::move(behavior));
+    return toy::kit::MakeAgent(app, MakeNorikoDesc(), std::move(behavior), position);
 }
 
 } // namespace onitaiji

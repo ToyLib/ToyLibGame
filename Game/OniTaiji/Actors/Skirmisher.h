@@ -19,11 +19,7 @@ namespace onitaiji {
 //  MakeSkirmisher() は FleeBehaviorDesc/ChaseBehaviorDesc のどちらを渡すかで
 //  オーバーロード解決され、Flee/Chase のどちらを使うかを選ぶ。
 //=============================================================================
-class Skirmisher : public toy::kit::Agent<toy::kit::Humanoid>
-{
-public:
-    using Agent::Agent;
-};
+using Skirmisher = toy::kit::Agent<toy::kit::Humanoid>;
 
 std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
                                             const toy::kit::HumanoidDesc& bodyDesc,
