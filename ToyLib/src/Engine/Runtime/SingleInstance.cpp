@@ -2,7 +2,11 @@
 #include <iostream>
 
 #ifdef _WIN32
-    // Windows では CreateMutex を使うので追加のヘッダは不要
+    // windows.h のマクロが他へ漏れないよう、ヘッダではなくここで読み込む
+    #ifndef NOMINMAX
+    #define NOMINMAX
+    #endif
+    #include <windows.h>
 #else
     #include <fcntl.h>
     #include <unistd.h>

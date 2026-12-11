@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.16)
 
 project(GameApp)
 
@@ -146,6 +146,20 @@ add_executable(
     ${IMGUI_SOURCES}
 )
 
+# ToyLib.h の解析を 1 回にまとめてビルドを短縮する (プリコンパイル済みヘッダー)
+target_precompile_headers(
+    ${PROJECT_NAME}
+    PRIVATE
+    "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/include/ToyLib.h"
+)
+
+# ImGui は ToyLib に依存しないので対象外
+set_source_files_properties(
+    ${IMGUI_SOURCES}
+    PROPERTIES
+    SKIP_PRECOMPILE_HEADERS ON
+)
+
 # 設定画面は、実行ディレクトリに加えてソースツリー側のローカル設定にも保存する
 # (ビルド時のリソースコピーで、画面から保存した内容が戻らないようにする)
 set_source_files_properties(
@@ -159,7 +173,7 @@ if(APPLE)
     enable_language(OBJCXX)
     set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Launcher/MacWindow.mm")
     target_sources(${PROJECT_NAME} PRIVATE "${MAC_WINDOW_SOURCE}")
-    set_source_files_properties("${MAC_WINDOW_SOURCE}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    set_source_files_properties("${MAC_WINDOW_SOURCE}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc" SKIP_PRECOMPILE_HEADERS ON)
     target_link_libraries(${PROJECT_NAME} PRIVATE "-framework AppKit")
 endif()
 

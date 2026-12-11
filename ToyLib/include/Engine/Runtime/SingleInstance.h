@@ -6,16 +6,6 @@
 // ・Unix系: ファイルロック（fcntl/lockf）を使用
 //=============================================================
 
-#ifdef _WIN32
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#else
-#include <fcntl.h>
-#include <unistd.h>
-#endif
-
 namespace toy {
 
 //-------------------------------------------------------------
@@ -27,7 +17,7 @@ class SingleInstance
 {
 private:
 #ifdef _WIN32
-    HANDLE mMutex;  // Windows: 名前付き Mutex ハンドル
+    void* mMutex { nullptr };  // Windows: 名前付き Mutex ハンドル (HANDLE)
 #else
     int mFd {};        // Unix系: lock ファイルのファイルディスクリプタ
 #endif
