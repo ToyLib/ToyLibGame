@@ -14,6 +14,7 @@ class ColliderComponent;
 class GravityComponent;
 class GroundConformSpriteComponent;
 class SensorComponent;
+class TextBillboardComponent;
 } // namespace toy
 
 namespace toy::kit {
@@ -102,10 +103,10 @@ protected:
     //---------------------------------------------------------------
 
     // 頭上に名前ビルボードを表示する（別 Actor を内部生成し、追従させる）
-    void SetupNameBoard(const std::string& name, const std::string& fontPath,
-                        int fontSize = 40,
-                        float yOffset = 4.0f,
-                        const Vector3& color = Vector3(1.0f, 0.0f, 0.0f));
+    toy::TextBillboardComponent* SetupNameBoard(const std::string& name, const std::string& fontPath,
+                                               int fontSize = 40,
+                                               float yOffset = 4.0f,
+                                               const Vector3& color = Vector3(1.0f, 0.0f, 0.0f));
 
     // ロックオン候補/ロック中の足元スプライトを表示する
     // ※ 呼ぶ前に TrackCollider() 済みであること。空文字なら該当スプライトは作らない。

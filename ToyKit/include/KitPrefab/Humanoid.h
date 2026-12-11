@@ -47,9 +47,12 @@ public:
     void PlayAnimation(int clipIndex) override;
     void PlayAnimationBlend(int clipIndex, float blendDuration) override;
     void PlayAnimationOnce(int clipIndex, int returnClipIndex);
+    void PlayAnimationOnce(int clipIndex);
+    bool IsPlayingAnimationOnce() const;
     void SetAnimPlayRate(float rate);
 
     void TakeDamage(int amount) override;
+    Signal<DamageEvent>& OnDamaged() { return mOnDamaged; }
     bool IsDefeated() const override { return mDesc.maxHp > 0 && mHp <= 0; }
 
     // HP（HumanoidDesc::maxHp が0のままなら常に0）
@@ -83,6 +86,7 @@ protected:
     void OnUpdate(float deltaTime) override;
 
 private:
+    std::string GetNameBoardText() const;
     void SetupMesh(const HumanoidDesc& desc);
     void SetupCollider(const HumanoidDesc& desc);
     void SetupAttackCollider(const HumanoidDesc& desc);
@@ -140,6 +144,10 @@ private:
     bool                  mPlayModeEventEmitted = false; // 初回は値に関わらず必ず1回通知する
 
     int mHp = 0;
+    toy::TextBillboardComponent* mNameBoard = nullptr;
+    Signal<DamageEvent> mOnDamaged;
+    std::vector<toy::ColliderComponent*> mPreviousHitboxes;
+    std::vector<toy::ColliderComponent*> mCurrentHitboxes;
 };
 
 } // namespace toy::kit

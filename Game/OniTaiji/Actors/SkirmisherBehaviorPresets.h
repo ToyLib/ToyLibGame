@@ -11,6 +11,7 @@ inline toy::kit::FleeBehaviorDesc MakeSkirmisherFleeDesc()
     toy::kit::FleeBehaviorDesc desc;
     desc.loseDistance = 30.0f;
     desc.moveSpeed    = 6.0f;
+    desc.stopRange    = 4.0f;
     desc.idleAnim     = 3;
     desc.fleeAnim     = 9;
     return desc;

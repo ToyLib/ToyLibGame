@@ -19,6 +19,7 @@ struct FleeBehaviorDesc
     int fleeAnim = 0; // 逃走中に再生するアニメーションクリップ
 
     float animBlendSec = 0.3f; // Idle/Flee切換え時のアニメーションブレンド時間
+    float stopRange = 0.0f; // このXZ距離以内では逃げずに待機する。0以下で無効。
 };
 
 } // namespace toy::kit

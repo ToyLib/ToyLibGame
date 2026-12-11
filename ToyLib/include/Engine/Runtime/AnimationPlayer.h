@@ -65,6 +65,12 @@ public:
     bool IsPaused()   const { return mIsPaused; }
 
     int  GetAnimID() const { return mAnimID; }
+    int GetLoopAnimID() const
+    {
+        if (mBlend.isBlending) return mBlend.toAnimID;
+        if (mNextAnimID >= 0) return mNextAnimID;
+        return mAnimID;
+    }
 
     // PlayOnce が走っているか（nextAnimID が有効なら true）
     bool IsPlayingOnce() const { return mNextAnimID >= 0; }

@@ -5,6 +5,7 @@
 #include "Asset/AssetManager.h"
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
+#include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/GravityComponent.h"
@@ -56,7 +57,8 @@ Humanoid::Humanoid(toy::Application* app, const HumanoidDesc& desc)
 
     if (!desc.displayName.empty())
     {
-        SetupNameBoard(desc.displayName, desc.fontPath, desc.fontSize, desc.nameYOffset, desc.nameColor);
+        mNameBoard = SetupNameBoard(GetNameBoardText(), desc.fontPath, desc.fontSize,
+                                    desc.nameYOffset, desc.nameColor);
     }
     SetupTargetSprites(desc.candidateTexture, desc.lockedTexture);
     SetupAmbientSound(desc.ambientSound, desc.ambientSoundVolume);
@@ -116,9 +118,28 @@ void Humanoid::PlayAnimationOnce(int clipIndex, int returnClipIndex)
     if (mMesh) mMesh->GetAnimPlayer()->PlayOnce(clipIndex, returnClipIndex);
 }
 
+void Humanoid::PlayAnimationOnce(int clipIndex)
+{
+    if (!mMesh) return;
+    auto* anim = mMesh->GetAnimPlayer();
+    anim->PlayOnce(clipIndex, anim->GetLoopAnimID());
+}
+
+bool Humanoid::IsPlayingAnimationOnce() const
+{
+    return mMesh && mMesh->GetAnimPlayer()->IsPlayingOnce();
+}
+
 void Humanoid::SetAnimPlayRate(float rate)
 {
     if (mMesh) mMesh->GetAnimPlayer()->SetPlayRate(rate);
+}
+
+std::string Humanoid::GetNameBoardText() const
+{
+    if (mDesc.maxHp <= 0) return mDesc.displayName;
+
+    return mDesc.displayName + "  HP " + std::to_string(mHp) + "/" + std::to_string(mDesc.maxHp);
 }
 
 void Humanoid::TakeDamage(int amount)
@@ -132,8 +153,13 @@ void Humanoid::TakeDamage(int amount)
         return;
     }
 
-    mHp = std::max(0, mHp - amount);
+    if (amount <= 0 || mHp <= 0) return;
+
+    const int appliedDamage = std::min(amount, mHp);
+    mHp -= appliedDamage;
+    if (mNameBoard) mNameBoard->SetText(GetNameBoardText());
 	std::cout << "[Humanoid] " << name << " took " << amount << " damage (HP " << mHp << "/" << mDesc.maxHp << ")" << (mHp == 0 ? " - defeated" : "") << std::endl;
+    mOnDamaged.Emit(DamageEvent{appliedDamage, mHp});
 }
 
 void Humanoid::SetAttackColliderActive(bool active)
@@ -288,6 +314,9 @@ void Humanoid::SetupFootstep(const HumanoidDesc& desc)
 //=============================================================================
 void Humanoid::OnUpdate(float deltaTime)
 {
+    mPreviousHitboxes.swap(mCurrentHitboxes);
+    mCurrentHitboxes.clear();
+
     if (mDesc.enableLockOnCombat)
     {
         SearchTarget(deltaTime);
@@ -474,6 +503,10 @@ void Humanoid::HandleCollision(const CollisionEvent& event)
 
     const uint32_t selfTeam = mCollider->GetFlags() & (toy::C_PLAYER_TEAM | toy::C_ENEMY_TEAM);
     if (selfTeam != 0 && other->HasAnyFlag(selfTeam)) return; // 同じチームからの攻撃は無視
+
+    // 攻撃コライダーが接触し続けている間は、一度だけダメージを適用する。
+    mCurrentHitboxes.push_back(other);
+    if (std::find(mPreviousHitboxes.begin(), mPreviousHitboxes.end(), other) != mPreviousHitboxes.end()) return;
 
     TakeDamage(other->GetDamage());
 }

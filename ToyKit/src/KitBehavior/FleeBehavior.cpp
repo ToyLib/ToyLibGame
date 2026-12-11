@@ -15,10 +15,11 @@ void FleeBehavior::OnStart(Prefab& body)
     //        逃げる）。loseDistance より離れたら Idle へ戻る（Flee 中は背を向けて
     //        いるため、前方視野の Sensor では見失い判定ができない——距離のみで
     //        判定する。クラスコメント参照）。
+    // stopRange 内では Idle に戻り、ターゲットが離れるまで逃走を再開しない。
     mFSM.Register(State::Idle,
         /* onUpdate */ [this](float)
         {
-            if (HasTarget() && mBody->HasSensorHit())
+            if (HasTarget() && mBody->HasSensorHit() && !IsTargetTooClose())
             {
                 mFSM.To(State::Flee);
             }
@@ -38,14 +39,17 @@ void FleeBehavior::OnStart(Prefab& body)
     mFSM.Register(State::Flee,
         /* onUpdate */ [this](float dt)
         {
-            if (HasTarget())
+            if (!HasTarget() || IsTargetTooClose())
             {
-                const Vector3 dir = DirectionAwayFromPointXZ(*mBody, mTarget->GetPosition());
-                FaceDirectionXZ(*mBody, dir);
-                MoveInDirectionXZ(*mBody, dir, mDesc.moveSpeed, dt);
+                mFSM.To(State::Idle);
+                return;
             }
 
-            if (!HasTarget() || GetDistanceXZ(*mBody, mTarget->GetPosition()) > mDesc.loseDistance)
+            const Vector3 dir = DirectionAwayFromPointXZ(*mBody, mTarget->GetPosition());
+            FaceDirectionXZ(*mBody, dir);
+            MoveInDirectionXZ(*mBody, dir, mDesc.moveSpeed, dt);
+
+            if (GetDistanceXZ(*mBody, mTarget->GetPosition()) > mDesc.loseDistance)
             {
                 mFSM.To(State::Idle);
             }
@@ -54,6 +58,12 @@ void FleeBehavior::OnStart(Prefab& body)
     );
 
     mFSM.Start(State::Idle);
+}
+
+bool FleeBehavior::IsTargetTooClose() const
+{
+    return mDesc.stopRange > 0.0f
+        && GetDistanceXZ(*mBody, mTarget->GetPosition()) <= mDesc.stopRange;
 }
 
 //-----------------------------------------------------------------------------

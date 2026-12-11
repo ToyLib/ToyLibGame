@@ -26,6 +26,13 @@ struct GroundedEvent
     bool grounded = false;
 };
 
+// HPが減った後に通知する。amount は実際に減ったHP。
+struct DamageEvent
+{
+    int amount;
+    int remainingHp;
+};
+
 //=============================================================================
 // PlayModeEvent
 //  ロックオン機能の Free/Locked（ターゲットをロックしているか）モードが

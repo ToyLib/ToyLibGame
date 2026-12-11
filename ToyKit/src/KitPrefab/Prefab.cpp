@@ -139,8 +139,8 @@ void Prefab::DetectGroundedEvent()
 //=============================================================================
 // 名前ビルボード
 //=============================================================================
-void Prefab::SetupNameBoard(const std::string& name, const std::string& fontPath,
-                            int fontSize, float yOffset, const Vector3& color)
+toy::TextBillboardComponent* Prefab::SetupNameBoard(const std::string& name, const std::string& fontPath,
+                                                   int fontSize, float yOffset, const Vector3& color)
 {
     mNameYOffset = yOffset;
 
@@ -151,9 +151,10 @@ void Prefab::SetupNameBoard(const std::string& name, const std::string& fontPath
     auto* board = mNameActor->CreateComponent<toy::TextBillboardComponent>(101);
     auto  font  = mApp->GetAssetManager()->GetFont(fontPath, fontSize);
     board->SetFont(font);
-    board->SetFormat(name);
+    board->SetText(name);
     board->SetScale(0.01f);
     board->SetColor(color);
+    return board;
 }
 
 void Prefab::UpdateNameBoard()

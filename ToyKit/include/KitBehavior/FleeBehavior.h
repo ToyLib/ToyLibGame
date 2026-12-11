@@ -36,6 +36,7 @@ private:
     enum class State { Idle, Flee };
 
     bool HasTarget() const { return mTarget != nullptr; }
+    bool IsTargetTooClose() const;
 
     FleeBehaviorDesc mDesc;
 
