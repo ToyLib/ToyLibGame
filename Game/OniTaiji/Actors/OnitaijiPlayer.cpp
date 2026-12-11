@@ -32,6 +32,7 @@ toy::kit::HumanoidDesc MakeOnitaijiPlayerDesc()
     desc.enableGroundPose = false; // アニメは自前で制御
 
     desc.enableLockOnCombat = true; // プレイヤー操作: Free/Locked切換え・カメラ・索敵を有効化
+    desc.preferNearestLockOnTarget = true;
 
     desc.sensorFovDeg           = 60.0f;
     desc.sensorMaxDist          = 40.0f;
@@ -76,15 +77,14 @@ public:
         mBody->OnPlayModeChanged().Connect(
             [this](const toy::kit::PlayModeEvent& e)
             {
-                if (e.locked /* && 切り替えたい条件 */)
+                if (e.locked)
                 {
-                    //mApp->GetCameraManager()->SetActiveCamera(mBody->GetFollowCamera());
+                    mApp->GetCameraManager()->SetActiveCamera(mBody->GetFollowCamera());
                 }
-                else if (!e.locked)
+                else
                 {
                     mApp->GetCameraManager()->SetActiveCamera(mBody->GetOrbitCamera());
                 }
-                // 条件を満たさずロックした場合はカメラそのまま（何もしない）
             });
     }
 

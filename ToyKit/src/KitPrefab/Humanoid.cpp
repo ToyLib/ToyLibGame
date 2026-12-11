@@ -173,7 +173,7 @@ void Humanoid::SelectNextTarget() // R1: 右へ
 
     if (mSelectedTarget == NO_TARGET)
     {
-        mSelectedTarget = static_cast<int>(mCandidates.size()) / 2;
+        mSelectedTarget = FindInitialTarget();
     }
     else if (mSelectedTarget < static_cast<int>(mCandidates.size()) - 1)
     {
@@ -188,7 +188,7 @@ void Humanoid::SelectPrevTarget() // L1: 左へ
 
     if (mSelectedTarget == NO_TARGET)
     {
-        mSelectedTarget = static_cast<int>(mCandidates.size()) / 2;
+        mSelectedTarget = FindInitialTarget();
     }
     else if (mSelectedTarget > 0)
     {
@@ -404,6 +404,27 @@ void Humanoid::SearchTarget(float deltaTime)
         EnterFreeMode();
         mLockLostTime = 0.0f;
     }
+}
+
+int Humanoid::FindInitialTarget() const
+{
+    if (!mDesc.preferNearestLockOnTarget)
+    {
+        return static_cast<int>(mCandidates.size()) / 2;
+    }
+
+    const Vector3 playerPosition = GetPosition();
+    const auto distanceSquared = [&playerPosition](const TargetInfo& target)
+    {
+        const Vector3 offset = target.collider->GetOwner()->GetPosition() - playerPosition;
+        return offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
+    };
+    const auto nearest = std::min_element(mCandidates.begin(), mCandidates.end(),
+        [&distanceSquared](const TargetInfo& left, const TargetInfo& right)
+        {
+            return distanceSquared(left) < distanceSquared(right);
+        });
+    return static_cast<int>(nearest - mCandidates.begin());
 }
 
 void Humanoid::CommitSelectedTarget()

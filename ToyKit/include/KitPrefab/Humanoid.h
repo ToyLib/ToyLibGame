@@ -99,6 +99,7 @@ private:
     void HandleCollision(const CollisionEvent& event);
 
     void SearchTarget(float deltaTime);
+    int FindInitialTarget() const;
     void CommitSelectedTarget();
     void EnterFreeMode();
     void UpdateMode();

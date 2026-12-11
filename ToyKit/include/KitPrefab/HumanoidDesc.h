@@ -54,6 +54,7 @@ struct HumanoidDesc
     //  NPC の Humanoid（索敵/追跡は Game Logic 側の AI が行う）では false のまま。
     //-------------------------------------------------------------------
     bool enableLockOnCombat = false;
+    bool preferNearestLockOnTarget = false;
 
     float sensorFovDeg           = 60.0f;
     float sensorMaxDist          = 40.0f;
