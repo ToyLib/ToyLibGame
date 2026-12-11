@@ -1,6 +1,7 @@
 #include "FieldScene.h"
 #include "SnowScene.h"
 #include "ToyLib.h"
+#include "KitBehavior/MovementUtil.h"
 #include "../Actors/OnitaijiPlayer.h"
 #include "../Actors/Noriko.h"
 #include "../Actors/Ninja.h"
@@ -75,7 +76,10 @@ void FieldScene::SpawnCharacters()
         mBunnies.push_back(MakeBunny(GetApp(), fleePos, &mPlayer->GetBody(), BunnyBehaviorType::Flee));
 
         Vector3 chasePos(10.0f, 3.0f, 30.0f);
-        mBunnies.push_back(MakeBunny(GetApp(), chasePos, &mPlayer->GetBody(), BunnyBehaviorType::Chase));
+        auto bunny = MakeBunny(GetApp(), chasePos, &mPlayer->GetBody(), BunnyBehaviorType::Chase);
+        // 追跡は視界に入ると始まるので、プレイヤーの初期位置の方を向ける。
+        toy::kit::FaceTowardPointXZ(bunny->GetBody(), mPlayer->GetBody().GetPosition());
+        mBunnies.push_back(std::move(bunny));
     }
 }
 

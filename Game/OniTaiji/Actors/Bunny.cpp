@@ -1,4 +1,5 @@
 #include "Bunny.h"
+#include "SkirmisherBehaviorPresets.h"
 
 namespace onitaiji {
 
@@ -40,29 +41,6 @@ toy::kit::HumanoidDesc MakeBunnyDesc()
     return desc;
 }
 
-// Noriko と同じ FleeBehavior（見つかったら逃げる）用パラメータ
-toy::kit::FleeBehaviorDesc MakeBunnyFleeDesc()
-{
-    toy::kit::FleeBehaviorDesc desc;
-    desc.loseDistance = 30.0f; // visionMaxDist より少し大きめにしてヒステリシスを持たせる
-    desc.moveSpeed    = 6.0f;
-    desc.idleAnim     = 3; // Idle
-    desc.fleeAnim     = 9; // Run
-    return desc;
-}
-
-// Wolf/Shiro と同じ ChaseBehavior（見つかったら追いかける）用パラメータ
-toy::kit::ChaseBehaviorDesc MakeBunnyChaseDesc()
-{
-    toy::kit::ChaseBehaviorDesc desc;
-    desc.loseDistance = 25.0f;
-    desc.moveSpeed    = 8.0f;
-    desc.stopRange    = 4.0f;
-    desc.idleAnim     = 3; // Idle
-    desc.chaseAnim    = 9; // Run
-    return desc;
-}
-
 } // namespace
 
 //-----------------------------------------------------------------------------
@@ -71,9 +49,9 @@ std::unique_ptr<Skirmisher> MakeBunny(toy::Application* app, const Vector3& posi
 {
     if (behaviorType == BunnyBehaviorType::Chase)
     {
-        return MakeSkirmisher(app, position, target, MakeBunnyDesc(), MakeBunnyChaseDesc());
+        return MakeSkirmisher(app, position, target, MakeBunnyDesc(), MakeSkirmisherChaseDesc());
     }
-    return MakeSkirmisher(app, position, target, MakeBunnyDesc(), MakeBunnyFleeDesc());
+    return MakeSkirmisher(app, position, target, MakeBunnyDesc(), MakeSkirmisherFleeDesc());
 }
 
 } // namespace onitaiji

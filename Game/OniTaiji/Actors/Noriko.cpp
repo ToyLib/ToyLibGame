@@ -1,4 +1,5 @@
 #include "Noriko.h"
+#include "MakeAgent.h"
 
 namespace onitaiji {
 
@@ -88,9 +89,7 @@ std::unique_ptr<Noriko> MakeNoriko(toy::Application* app, const Vector3& positio
     auto behavior = std::make_unique<toy::kit::FleeBehavior>(MakeNorikoFleeDesc());
     behavior->SetTarget(target);
 
-    auto noriko = std::make_unique<Noriko>(app, std::move(behavior), MakeNorikoDesc());
-    noriko->GetBody().SetPosition(position);
-    return noriko;
+    return MakeAgent<Noriko>(app, position, MakeNorikoDesc(), std::move(behavior));
 }
 
 } // namespace onitaiji
