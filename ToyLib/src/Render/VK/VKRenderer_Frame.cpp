@@ -36,7 +36,9 @@ namespace toy
 //--------------------------------------------------------------
 bool VKRenderer::BeginFrame()
 {
-    if (mDevice == VK_NULL_HANDLE || mSwapchain == VK_NULL_HANDLE || mFrames.empty())
+    // ★mSwapchainが空でもここでは抜けない。再作成に失敗した直後は空になるので、
+    //   抜けてしまうと二度と作り直せなくなる。
+    if (mDevice == VK_NULL_HANDLE || mFrames.empty())
     {
         return false;
     }
@@ -52,7 +54,34 @@ bool VKRenderer::BeginFrame()
 
     //---------------------------------------------------------
     // swapchain recreate
+    //  ★macOSではウィンドウを縮めると、SDLのリサイズイベントを処理する前に
+    //    CAMetalLayerのdrawableが先に小さくなることがある。古いサイズの
+    //    renderArea/depthのまま描くとMetalがassertで落ちるので、
+    //    イベントに頼らず毎フレームsurfaceの実サイズと突き合わせる。
     //---------------------------------------------------------
+    VkSurfaceCapabilitiesKHR caps{};
+    if (vkGetPhysicalDeviceSurfaceCapabilitiesKHR(mPhysicalDevice, mSurface, &caps) == VK_SUCCESS)
+    {
+        const VkExtent2D cur = caps.currentExtent;
+
+        // 最小化などでサイズ0の間は作り直せないので、何も壊さずにスキップする
+        if (cur.width == 0 || cur.height == 0)
+        {
+            return false;
+        }
+
+        if (cur.width != UINT32_MAX &&
+            (cur.width != mSwapchainExtent.width || cur.height != mSwapchainExtent.height))
+        {
+            mNeedRecreateSwapchain = true;
+        }
+    }
+
+    if (mSwapchain == VK_NULL_HANDLE)
+    {
+        mNeedRecreateSwapchain = true;
+    }
+
     if (mNeedRecreateSwapchain)
     {
         if (!RecreateSwapchain())
