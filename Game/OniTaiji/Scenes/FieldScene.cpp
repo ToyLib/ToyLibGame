@@ -315,7 +315,7 @@ void FieldScene::DeployFire(Vector3 pos)
     fireActor->CreateComponent<toy::GravityComponent>();
 
     auto fireSound = fireActor->CreateComponent<toy::SoundComponent>();
-    fireSound->SetSound("Field/fire.wav");
+    fireSound->SetSound("SE/fire.wav");
     fireSound->SetLoop(true);
     fireSound->SetVolume(1.0f);
     fireSound->Enable3DSound(true);

@@ -54,7 +54,7 @@ toy::kit::HumanoidDesc MakeOnitaijiPlayerDesc()
     desc.lockBreakDist    = 35.0f;
     desc.lockLostGraceSec = 0.7f;
 
-    desc.footstepSound = "Hero/Walk.wav";
+    desc.footstepSound = "SE/Walk.wav";
 
     desc.freezeCameraYInAir = true;
 
@@ -153,7 +153,7 @@ public:
         {
             if (ball->Update(deltaTime, mBody->GetLockedTarget()))
             {
-                mApp->GetSoundMixer()->PlaySoundEffect("Hero/Attack.wav");
+                mApp->GetSoundMixer()->PlaySoundEffect("SE/Hit.wav");
             }
         }
         std::erase_if(mFireBalls, [](const auto& ball) { return ball->IsFinished(); });
@@ -196,7 +196,7 @@ private:
     void HandleAttackHit([[maybe_unused]] const toy::kit::AttackHitEvent& hit)
     {
         mBody->StartHitStop(0.08f);
-        mApp->GetSoundMixer()->PlaySoundEffect("Hero/Attack.wav");
+        mApp->GetSoundMixer()->PlaySoundEffect("SE/Attack.wav");
 #ifndef NDEBUG
         std::cout << "[OnitaijiPlayer] Hit: " << hit.damage
                   << " damage, remaining HP: " << hit.remainingHp << '\n';
@@ -266,13 +266,15 @@ private:
             mCastTarget = mBody->GetLockedTarget();
             FaceTowardPointXZ(*mBody, mCastTarget->GetCenterPosition());
             mBody->PlayAttack(H_Stab, H_Stand, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false });
+            mApp->GetSoundMixer()->PlaySoundEffect("SE/FireCast.wav", 0.5f);
+            return; // 下の剣の素振り音は鳴らさない
         }
         else
         {
             return;
         }
 
-        mApp->GetSoundMixer()->PlaySoundEffect("Hero/Shake.wav", 0.5f);
+        mApp->GetSoundMixer()->PlaySoundEffect("SE/Shake.wav", 0.5f);
     }
 
     void FallDown()
@@ -317,7 +319,7 @@ private:
 
         // 近接判定は出さず、hitStart の時点で OnAttackActive を受けて回復する。
         mBody->PlayAttack(H_Spin, H_Stand, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false });
-        mApp->GetSoundMixer()->PlaySoundEffect("Hero/Shake.wav", 0.5f);
+        mApp->GetSoundMixer()->PlaySoundEffect("SE/Cast.wav", 0.5f);
     }
 
     void ShootFireBall()

@@ -34,7 +34,7 @@ toy::ParticleDesc MakeHealParticleDesc()
 toy::kit::ProjectileDesc MakeHealDesc()
 {
     toy::kit::ProjectileDesc desc;
-    desc.particleTexture = "Field/parts.jpg";
+    desc.particleTexture = "Magic/parts.jpg";
     desc.particle        = MakeHealParticleDesc();
     desc.lightColor      = Vector3(0.3f, 0.8f, 0.4f);
     desc.lifeTime        = kDurationSec;
