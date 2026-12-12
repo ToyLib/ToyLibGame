@@ -5,7 +5,7 @@ namespace onitaiji {
 
 namespace {
 
-enum class FleeState { Idle, Wander, Flee, Observe, Return };
+enum class FleeState { Idle, Wander, Alert, Flee, Observe, Return };
 
 std::unique_ptr<toy::kit::IBehavior> MakeFleePattern(const toy::kit::FleeBehaviorDesc& desc,
                                                      toy::kit::Prefab* target)
@@ -17,10 +17,14 @@ std::unique_ptr<toy::kit::IBehavior> MakeFleePattern(const toy::kit::FleeBehavio
     constexpr int walkAnim = 10; // Bunny / Ninja の Walk
     constexpr float wanderRadius = 3.0f;
     constexpr float returnSpeed = 3.0f;
+    constexpr float immediateFleeChance = 0.70f;
+    constexpr float injuredFleeChance = 0.95f;
     constexpr float safeDistance = 15.0f;
     ai->AddAction(State::Idle, std::make_unique<IdleAction>(desc.idleAnim, desc.animBlendSec), 1.0f, 2.0f);
     ai->AddAction(State::Wander, std::make_unique<WanderAction>(
         walkAnim, desc.animBlendSec, wanderRadius), 2.0f, 3.0f);
+    ai->AddAction(State::Alert, std::make_unique<ObserveAction>(
+        desc.idleAnim, desc.animBlendSec, desc.loseDistance), 0.5f, 1.0f);
     ai->AddAction(State::Return, std::make_unique<ReturnAction>(walkAnim, desc.animBlendSec, returnSpeed));
     ai->AddAction(State::Flee, std::make_unique<FleeAction>(
         desc.fleeAnim, desc.animBlendSec, desc.moveSpeed, desc.stopRange),
@@ -42,12 +46,29 @@ std::unique_ptr<toy::kit::IBehavior> MakeFleePattern(const toy::kit::FleeBehavio
     {
         return ctx.target && ctx.body.HasSensorHit() && !tooClose(ctx);
     };
-    ai->AddTransition(State::Idle, State::Flee, detected);
+    // 発見時だけ判断し、警戒中は再抽選しない。近距離では即座に逃げる。
+    const auto fleeChance = [range = desc.resumeFleeDistance](const ActionContext& ctx)
+    {
+        if (ctx.TargetDistance() <= range) return 1.0f;
+        const auto& body = static_cast<const Humanoid&>(ctx.body);
+        return body.GetHp() < body.GetMaxHp() ? injuredFleeChance : immediateFleeChance;
+    };
+    for (State state : {State::Idle, State::Wander})
+    {
+        ai->AddChoice(state, State::Flee, State::Alert, detected, fleeChance);
+    }
+    ai->AddTransition(State::Alert, State::Return, lost);
+    ai->AddTransition(State::Alert, State::Idle, tooClose);
+    ai->AddTransition(State::Alert, State::Flee, [elapsed, range = desc.resumeFleeDistance](const ActionContext& ctx)
+    {
+        return ctx.TargetDistance() <= range || (elapsed(ctx) && ctx.body.HasSensorHit());
+    });
+    ai->AddTransition(State::Alert, State::Observe, elapsed);
+
     ai->AddTransition(State::Idle, State::Wander, [elapsed, tooClose](const ActionContext& ctx)
     {
         return elapsed(ctx) && !tooClose(ctx);
     });
-    ai->AddTransition(State::Wander, State::Flee, detected);
     ai->AddTransition(State::Wander, State::Idle, [elapsed, tooClose](const ActionContext& ctx)
     {
         return elapsed(ctx) || tooClose(ctx);

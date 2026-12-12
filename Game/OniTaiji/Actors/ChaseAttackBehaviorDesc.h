@@ -25,6 +25,12 @@ struct ChaseAttackBehaviorDesc
     float strafeSpeed = 3.0f;
     int strafeAnim = 10; // Walk
 
+    // 攻撃後の離脱確率。離脱しない場合は横移動して再接近する。
+    float retreatChance = 0.55f;
+    float lowHpRetreatChance = 0.90f;
+    float lowHpRatio = 0.40f;
+    float strafeAfterObserveChance = 0.60f;
+
     int idleAnim   = 0; // 索敵中/待機中に再生するアニメーションクリップ
     int chaseAnim  = 0; // 追跡中に再生するアニメーションクリップ
     int attackAnim = 0; // 攻撃時に再生するアニメーションクリップ

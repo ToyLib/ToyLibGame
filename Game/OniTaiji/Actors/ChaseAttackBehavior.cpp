@@ -82,18 +82,28 @@ ChaseAttackBehavior::ChaseAttackBehavior(const ChaseAttackBehaviorDesc& desc)
     {
         return !attackAction->Started();
     });
-    AddTransition(State::Attack, State::Retreat, [](const ActionContext& ctx)
+    // 相手がすでに離れていれば、さらに間合いを広げずに追い直す。
+    const auto recovered = [](const ActionContext& ctx)
     {
         return static_cast<const Humanoid&>(ctx.body).IsMovable();
+    };
+    AddTransition(State::Attack, State::Chase, [recovered, range = desc.attackRange](const ActionContext& ctx)
+    {
+        return recovered(ctx) && ctx.TargetDistance() > range * 2.0f;
+    });
+    AddChoice(State::Attack, State::Retreat, State::Strafe, recovered, [desc](const ActionContext& ctx)
+    {
+        const auto& body = static_cast<const Humanoid&>(ctx.body);
+        const bool lowHp = body.GetMaxHp() > 0 && body.GetHp() <= body.GetMaxHp() * desc.lowHpRatio;
+        return lowHp ? desc.lowHpRetreatChance : desc.retreatChance;
     });
     AddTransition(State::Retreat, State::Observe, [seconds = desc.retreatSec](const ActionContext& ctx)
     {
         return ctx.elapsedTime >= seconds;
     });
-    AddTransition(State::Observe, State::Strafe, [seconds = desc.observeSec](const ActionContext& ctx)
-    {
-        return ctx.elapsedTime >= seconds;
-    });
+    AddChoice(State::Observe, State::Strafe, State::Chase,
+        [seconds = desc.observeSec](const ActionContext& ctx) { return ctx.elapsedTime >= seconds; },
+        [chance = desc.strafeAfterObserveChance](const ActionContext&) { return chance; });
     AddTransition(State::Strafe, State::Chase, [seconds = desc.strafeSec](const ActionContext& ctx)
     {
         return ctx.elapsedTime >= seconds;

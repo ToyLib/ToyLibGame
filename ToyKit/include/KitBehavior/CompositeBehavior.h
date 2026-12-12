@@ -5,6 +5,7 @@
 #include "KitBehavior/IBehavior.h"
 #include "KitCore/KitStateMachine.h"
 
+#include <cstdlib>
 #include <functional>
 #include <memory>
 #include <unordered_map>
@@ -35,7 +36,15 @@ public:
     void AddTransition(State from, State to, Condition condition)
     {
         assert(!mBody && condition);
-        mTransitions.push_back({from, to, std::move(condition)});
+        mTransitions.push_back({from, to, std::move(condition), to, {}});
+    }
+
+    // 条件が成立した時点で一度だけ抽選する。外れた場合も必ず代替行動へ遷移する。
+    void AddChoice(State from, State first, State second, Condition ready,
+                   std::function<float(const ActionContext&)> firstChance)
+    {
+        assert(!mBody && ready && firstChance);
+        mTransitions.push_back({from, first, std::move(ready), second, std::move(firstChance)});
     }
 
     void OnStart(Prefab& body) override
@@ -45,7 +54,7 @@ public:
         assert(mActions.count(mInitial));
         for (const auto& rule : mTransitions)
         {
-            assert(mActions.count(rule.from) && mActions.count(rule.to));
+            assert(mActions.count(rule.from) && mActions.count(rule.to) && mActions.count(rule.alternative));
         }
 
         for (const auto& entry : mActions)
@@ -73,7 +82,16 @@ public:
         {
             if (rule.from == mFSM.GetState() && rule.condition(ctx))
             {
-                mFSM.To(rule.to);
+                State next = rule.to;
+                if (rule.firstChance)
+                {
+                    const float chance = rule.firstChance(ctx);
+                    if (chance <= 0.0f || (chance < 1.0f && std::rand() / (RAND_MAX + 1.0) >= chance))
+                    {
+                        next = rule.alternative;
+                    }
+                }
+                mFSM.To(next);
                 break;
             }
         }
@@ -92,6 +110,8 @@ private:
         State from;
         State to;
         Condition condition;
+        State alternative;
+        std::function<float(const ActionContext&)> firstChance;
     };
 
     ActionContext Context() const { return {*mBody, mTarget, mFSM.GetTimer(), mDuration, mHomePosition}; }
