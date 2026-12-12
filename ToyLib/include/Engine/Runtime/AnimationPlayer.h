@@ -64,6 +64,8 @@ public:
     bool IsLooping()  const { return mIsLooping; }
     bool IsPaused()   const { return mIsPaused; }
 
+    // 直近の姿勢を評価したクリップ上の位置（0～1、ブレンド中は遷移元）
+    float GetNormalizedTime() const { return mNormalizedTime; }
     int  GetAnimID() const { return mAnimID; }
     int GetLoopAnimID() const
     {
@@ -101,6 +103,7 @@ private:
 
     int   mAnimID      { 0 };
     float mPlayTime    { 0.0f };   // 秒
+    float mNormalizedTime { 0.0f };
     float mPlayRate    { 1.0f };
 
     bool  mIsLooping   { true };

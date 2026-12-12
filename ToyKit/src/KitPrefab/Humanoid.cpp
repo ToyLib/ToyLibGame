@@ -162,6 +162,20 @@ void Humanoid::TakeDamage(int amount)
     mOnDamaged.Emit(DamageEvent{appliedDamage, mHp});
 }
 
+void Humanoid::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing)
+{
+    if (!mMesh) return;
+
+    PlayAnimationOnce(clipIndex, returnClipIndex);
+    const auto* anim = mMesh->GetAnimPlayer();
+    if (anim->GetAnimID() != clipIndex || anim->IsLooping()) return;
+
+    mMovable = false;
+    mAttackClip = clipIndex;
+    mAttackTiming = timing;
+    SetAttackColliderActive(false);
+}
+
 void Humanoid::SetAttackColliderActive(bool active)
 {
     if (mAttackCollider) mAttackCollider->SetEnabled(active);
@@ -500,9 +514,24 @@ void Humanoid::UpdateMode()
 
 void Humanoid::UpdateMovableRecovery()
 {
-    if (mMovable || !mMesh) return;
+    if (!mMesh) return;
 
-    auto* anim = mMesh->GetAnimPlayer();
+    const auto* anim = mMesh->GetAnimPlayer();
+    if (mAttackClip >= 0)
+    {
+        if (mMovable || anim->GetAnimID() != mAttackClip || anim->IsLooping() || anim->IsFinished())
+        {
+            mAttackClip = -1;
+            SetAttackColliderActive(false);
+        }
+        else
+        {
+            const float progress = anim->GetNormalizedTime();
+            SetAttackColliderActive(progress >= mAttackTiming.hitStart && progress < mAttackTiming.hitEnd);
+        }
+    }
+
+    if (mMovable) return;
     if (anim->IsLooping() || anim->IsFinished())
     {
         mMovable = true;
@@ -526,10 +555,26 @@ void Humanoid::HandleCollision(const CollisionEvent& event)
     if (selfTeam != 0 && other->HasAnyFlag(selfTeam)) return; // 同じチームからの攻撃は無視
 
     // 攻撃コライダーが接触し続けている間は、一度だけダメージを適用する。
+    if (std::find(mCurrentHitboxes.begin(), mCurrentHitboxes.end(), other) != mCurrentHitboxes.end()) return;
     mCurrentHitboxes.push_back(other);
     if (std::find(mPreviousHitboxes.begin(), mPreviousHitboxes.end(), other) != mPreviousHitboxes.end()) return;
 
-    TakeDamage(other->GetDamage());
+    const auto body = mCollider->GetBoundingVolume()->GetWorldAABB();
+    const auto hitbox = other->GetBoundingVolume()->GetWorldAABB();
+    const Vector3 position(
+        (std::max(body.min.x, hitbox.min.x) + std::min(body.max.x, hitbox.max.x)) * 0.5f,
+        (std::max(body.min.y, hitbox.min.y) + std::min(body.max.y, hitbox.max.y)) * 0.5f,
+        (std::max(body.min.z, hitbox.min.z) + std::min(body.max.z, hitbox.max.z)) * 0.5f);
+    const int attackDamage = other->GetDamage();
+    mOnAttackReceived.Emit(AttackReceivedEvent{other->GetOwner(), position, attackDamage});
+
+    const int previousHp = mHp;
+    TakeDamage(attackDamage);
+    if (mHp >= previousHp) return;
+
+    auto* attacker = dynamic_cast<Humanoid*>(FromActor(other->GetOwner()));
+    if (!attacker || attacker->mAttackCollider != other) return;
+    attacker->mOnAttackHit.Emit(AttackHitEvent{GetActor(), position, previousHp - mHp, mHp});
 }
 
 void Humanoid::UpdateFootstepSound()

@@ -88,6 +88,7 @@ public:
 
 protected:
     explicit Prefab(toy::Application* app);
+    static Prefab* FromActor(toy::Actor* actor);
 
     toy::Application* GetApp()   const { return mApp; }
     toy::Actor*        GetActor() const { return mActor; }

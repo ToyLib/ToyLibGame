@@ -37,12 +37,19 @@ public:
     // 参照先が既に破棄されたあとの UpdateActor() 呼び出しに備えて
     // 逆参照を確実に断つ。
     void ClearOwner() { mOwner = nullptr; }
+    Prefab* GetPrefab() const { return mOwner; }
 
 private:
     Prefab* mOwner = nullptr;
 };
 
 } // namespace detail
+
+Prefab* Prefab::FromActor(toy::Actor* actor)
+{
+    auto* adapter = dynamic_cast<detail::PrefabActorAdapter*>(actor);
+    return adapter ? adapter->GetPrefab() : nullptr;
+}
 
 Prefab::Prefab(toy::Application* app)
     : mApp(app)

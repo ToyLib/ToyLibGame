@@ -1,4 +1,7 @@
 #include "OnitaijiPlayer.h"
+#include "Audio/SoundMixer.h"
+
+#include <iostream>
 
 namespace onitaiji {
 
@@ -74,6 +77,12 @@ public:
     {
         mBody = static_cast<toy::kit::Humanoid*>(&body);
 
+        mBody->OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& hit)
+        {
+            HandleAttackHit(hit);
+        });
+        mBody->OnAttackReceived().Connect(HandleAttackReceived);
+
         mBody->OnPlayModeChanged().Connect(
             [this](const toy::kit::PlayModeEvent& e)
             {
@@ -108,6 +117,22 @@ public:
     }
 
 private:
+    void HandleAttackHit([[maybe_unused]] const toy::kit::AttackHitEvent& hit)
+    {
+        mApp->GetSoundMixer()->PlaySoundEffect("Hero/Attack.wav");
+#ifndef NDEBUG
+        std::cout << "[OnitaijiPlayer] Hit: " << hit.damage
+                  << " damage, remaining HP: " << hit.remainingHp << '\n';
+#endif
+    }
+
+    static void HandleAttackReceived([[maybe_unused]] const toy::kit::AttackReceivedEvent& hit)
+    {
+#ifndef NDEBUG
+        std::cout << "[OnitaijiPlayer] Received attack: " << hit.attackDamage << '\n';
+#endif
+    }
+
     // アニメーションID（Hero/hero_f.gltf に対応）
     enum PlayerMotion
     {
@@ -147,21 +172,15 @@ private:
 
         if (state.IsButtonPressed(toy::GameButton::B))
         {
-            mBody->PlayAnimationOnce(H_Slash, H_Stand);
-            mBody->SetMovable(false);
-            mBody->SetAttackColliderActive(true);
+            mBody->PlayAttack(H_Slash, H_Stand, { 0.30f, 0.55f });
         }
         else if (state.IsButtonPressed(toy::GameButton::X))
         {
-            mBody->PlayAnimationOnce(H_Spin, H_Stand);
-            mBody->SetMovable(false);
-            mBody->SetAttackColliderActive(true);
+            mBody->PlayAttack(H_Spin, H_Stand, { 0.20f, 0.75f });
         }
         else if (state.IsButtonPressed(toy::GameButton::Y))
         {
-            mBody->PlayAnimationOnce(H_Stab, H_Stand);
-            mBody->SetMovable(false);
-            mBody->SetAttackColliderActive(true);
+            mBody->PlayAttack(H_Stab, H_Stand, { 0.35f, 0.55f });
         }
     }
 

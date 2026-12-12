@@ -82,6 +82,7 @@ void AnimationPlayer::Play(int animID, bool loop)
     }
 
     mAnimID      = animID;
+    mNormalizedTime = 0.0f;
     mPlayTime    = 0.0f;
     mIsLooping   = loop;
     mIsPaused    = false;
@@ -112,6 +113,7 @@ void AnimationPlayer::PlayOnce(int animID, int nextAnimID)
     }
 
     mAnimID      = animID;
+    mNormalizedTime = 0.0f;
     mPlayTime    = 0.0f;
     mIsLooping   = false;
     mIsPaused    = false;
@@ -151,6 +153,7 @@ void AnimationPlayer::PlayBlend(int fromAnimID, int toAnimID, float duration)
 
     // 見た目上の「現在アニメ」は from にしておく（デバッグ用）
     mAnimID     = fromAnimID;
+    mNormalizedTime = 0.0f;
     mPlayTime   = 0.0f;      // ここは好み：遷移直前の時刻から繋ぎたいなら維持でもOK
     mIsPaused   = false;
     mIsFinished = false;
@@ -217,6 +220,10 @@ void AnimationPlayer::UpdateBlend(float deltaTime)
     // wrap
     float animTimeA = (fromAnim->mDuration > 0.0) ? std::fmod(timeA, static_cast<float>(fromAnim->mDuration)) : 0.0f;
     float animTimeB = (toAnim->mDuration   > 0.0) ? std::fmod(timeB, static_cast<float>(toAnim->mDuration))   : 0.0f;
+
+    mNormalizedTime = fromAnim->mDuration > 0.0
+        ? std::max(0.0f, animTimeA) / static_cast<float>(fromAnim->mDuration)
+        : 0.0f;
 
     std::vector<Matrix4> poseA;
     std::vector<Matrix4> poseB;
@@ -291,6 +298,7 @@ void AnimationPlayer::UpdateNormal(float deltaTime)
             // duration - tiny で評価して最終フレーム近辺を作る
             float endTime = duration - 1e-3f;
             if (endTime < 0.0f) endTime = 0.0f;
+            mNormalizedTime = 1.0f;
             mMesh->ComputePoseAtTime(endTime, anim, mFinalMatrices);
         }
         return;
@@ -304,6 +312,7 @@ void AnimationPlayer::UpdateNormal(float deltaTime)
         if (animTime < 0.0f) animTime = 0.0f;
     }
 
+    mNormalizedTime = duration > 0.0f ? animTime / duration : 0.0f;
     mMesh->ComputePoseAtTime(animTime, anim, mFinalMatrices);
 
     // 時間更新

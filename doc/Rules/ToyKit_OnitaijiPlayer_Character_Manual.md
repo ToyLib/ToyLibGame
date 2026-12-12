@@ -113,7 +113,7 @@ OnitaijiPlayer の場合は全フックのうち **`OnStart` と `OnInput` の2�
 
 | フック | 呼ばれるタイミング | OnitaijiPlayerでの使い道 |
 |---|---|---|
-| `OnStart(Prefab&)` | Agent生成直後に1回 | カメラ切換えのSignal購読を仕込む |
+| `OnStart(Prefab&)` | Agent生成直後に1回 | カメラ切換え・命中・被弾のSignalを購読する |
 | `OnUpdate(Prefab&, dt)` | 毎フレーム | **使わない**（移動はHumanoidが自動処理するため不要） |
 | `OnInput(Prefab&, InputState&)` | 入力がある時 | ボタン入力→アニメーション選択・ロックオン操作・攻撃 |
 | `OnCollision(Prefab&, CollisionEvent&)` | 衝突検知時 | **使わない**（攻撃判定はHumanoid内部の共通コードが処理） |
@@ -197,36 +197,42 @@ IBehavior はこれらを「いつ呼ぶか」（＝どのボタンに割り当�
 
 ### 3-3. 攻撃処理の内訳
 
-[OnitaijiPlayer.cpp:135-160](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
+[PlayerControlBehavior::InputAttack](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) は、ロックオン中かつ移動可能なときに、技ごとの判定区間を `PlayAttack` に渡す。
+
 ```cpp
-void InputAttack(const toy::InputState& state)
-{
-    if (!mBody->IsTargetLocked()) return;  // ロックオン中でなければ攻撃不可
-    if (!mBody->IsMovable())      return;  // 既に攻撃/被弾等でロック中なら不可
-
-    mBody->SetAnimPlayRate(1.5f);
-
-    if (state.IsButtonPressed(toy::GameButton::B))
-    {
-        mBody->PlayAnimationOnce(H_Slash, H_Stand);
-        mBody->SetMovable(false);            // アニメ再生中は移動を止める
-        mBody->SetAttackColliderActive(true); // 攻撃用コライダーをこの間だけ有効化
-    }
-    // X→Spin, Y→Stab も同じ形
-}
+// B ボタンで Slash を再生する場合
+mBody->PlayAttack(H_Slash, H_Stand, { 0.30f, 0.55f });
 ```
 
-3つの技はすべて **「ロック中フラグを立てる→アニメーション再生→攻撃コライダー有効化」**という
-同じ3手順の繰り返し。技を増やす場合もこの形をコピーすればよい。
+Slash の攻撃判定は再生進捗が 30% 以上、55% 未満の間だけ有効になる。
+判定が閉じた後も、モーション終了までは移動制限が続く。
 
-攻撃コライダーを無効化するタイミング（＝いつ動けるようになるか）は IBehavior 側では**明示的に書かない**。
-`Humanoid::UpdateMovableRecovery()`（[Humanoid.h:101](../../ToyKit/include/KitPrefab/Humanoid.h)、非公開）が
-アニメーション終了を検知して自動的に `SetMovable(true)` に戻す。IBehavior は
-`if (!mBody->IsMovable()) return;` で「今は動けない期間」を検出するだけでよい。
+### 3-4. 命中・被弾の Signal と Slot
 
-**衝突判定そのもの（コライダーが当たってダメージが入る処理）は IBehavior には一切出てこない。**
-コライダー同士の衝突検知→ダメージ適用は `Humanoid::HandleCollision()`（Prefab側の共通コード）が
-OnitaijiPlayer/NPC問わず同じロジックで処理する。IBehaviorが担当するのは「いつ攻撃コライダーを開くか」だけ。
+`Humanoid` が発行する通知が **Signal**、`Connect` で登録する受け取り関数が **Slot**。
+プレイヤーは [PlayerControlBehavior::OnStart](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) で、自分の体に対して次の2つを一度だけ接続する。
+
+```cpp
+mBody->OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& hit)
+{
+    HandleAttackHit(hit);
+});
+mBody->OnAttackReceived().Connect(HandleAttackReceived);
+```
+
+| 拾いたい瞬間 | Signal | Slot と受け取る情報 |
+|---|---|---|
+| 自分の攻撃で相手の HP が減った | `OnAttackHit()` | `HandleAttackHit` が相手、命中位置、実ダメージ、相手の残り HP を受け取る |
+| 相手の攻撃が自分に触れた | `OnAttackReceived()` | `HandleAttackReceived` が攻撃者、命中位置、HP 適用前の攻撃値を受け取る |
+| 自分の HP が減った | `OnDamaged()` | [Ninja.cpp](../../Game/OniTaiji/Actors/Ninja.cpp) のラムダが実ダメージと残り HP を受け取り、被弾・死亡モーションを選ぶ |
+
+**プレイヤーが Ninja に攻撃した場合**、[Humanoid::HandleCollision](../../ToyKit/src/KitPrefab/Humanoid.cpp) は Ninja の `OnAttackReceived()`、HP 減少時に Ninja の `OnDamaged()`、続いてプレイヤーの `OnAttackHit()` の順で通知する。
+同じ攻撃コライダーが接触し続ける間は初回だけ処理し、離れて再接触すると再び処理する。
+
+**Ninja がプレイヤーに攻撃した場合**、現在のプレイヤーは HP 未設定なので、プレイヤーの `OnAttackReceived()` だけが発火する。
+`HandleAttackHit` は命中時に `Hero/Attack.wav` を再生する。被弾演出は `HandleAttackReceived` に追加できる。両 Slot はデバッグビルドでログを出力する。
+
+各イベントのフィールドは [KitSignal リファレンス](ToyKit_KitPrefab_KitSignal_Reference.md) を参照。
 
 ---
 

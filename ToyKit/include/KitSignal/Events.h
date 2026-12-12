@@ -1,6 +1,9 @@
 #pragma once
 
+#include "Utils/MathUtil.h"
+
 namespace toy {
+class Actor;
 class ColliderComponent;
 } // namespace toy
 
@@ -30,6 +33,23 @@ struct GroundedEvent
 struct DamageEvent
 {
     int amount;
+    int remainingHp;
+};
+
+// 敵の攻撃との接触開始時に、HPの有無にかかわらず被弾側に通知する。
+struct AttackReceivedEvent
+{
+    toy::Actor* attacker; // 通知中のみ参照
+    Vector3 position;
+    int attackDamage; // HPによる上限適用前の攻撃値
+};
+
+// 相手のHPを減らした攻撃側に通知する。
+struct AttackHitEvent
+{
+    toy::Actor* target; // 通知中のみ参照
+    Vector3 position;   // 両コライダーのワールドAABBの重なりの中心（近似）
+    int damage;
     int remainingHp;
 };
 

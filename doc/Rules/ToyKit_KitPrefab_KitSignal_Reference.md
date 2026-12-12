@@ -29,7 +29,7 @@ class Signal
 - 複数箇所から `Connect` されうる想定（`mHandlers` は `vector`）。`Disconnect` は無い＝一度つないだら
   そのオブジェクトの生存期間中はつなぎっぱなしになる設計。
 
-### `CollisionEvent` / `GroundedEvent` / `PlayModeEvent`（Events.h）
+### イベント一覧（Events.h）
 
 Prefab が Emit する「事実」のペイロード構造体。
 
@@ -38,8 +38,14 @@ Prefab が Emit する「事実」のペイロード構造体。
 | `CollisionEvent` | `toy::ColliderComponent* other` | 何と接触したか（そのフラグを見て攻撃/障害物等を Game Logic 側が判断） |
 | `GroundedEvent` | `bool grounded` | 接地状態が変化した（立ち上がり/立ち下がりの瞬間だけ発火） |
 | `PlayModeEvent` | `bool locked` | `Humanoid` のロックオン索敵がターゲットを Free⇔Locked（ロック中）へ切り替えた（立ち上がり/立ち下がりの瞬間だけ発火） |
+| `AttackReceivedEvent` | `attacker`, `position`, `attackDamage` | 被弾側の `OnAttackReceived()`。敵の攻撃との接触開始時に HP 適用前の攻撃値を通知。HP 未設定でも発火する |
+| `DamageEvent` | `amount`, `remainingHp` | 被弾側の `OnDamaged()`。HP が減ったときに実際の減少量と残り HP を通知 |
+| `AttackHitEvent` | `target`, `position`, `damage`, `remainingHp` | 攻撃側の `OnAttackHit()`。Humanoid の攻撃コライダーで相手の HP を減らしたときに実ダメージと相手の残り HP を通知 |
 
-新しい Signal ペイロードが必要になったら、この3つと同じ形（意味づけを含まないプレーンな事実データ）で
+`attacker` と `target` は通知中のみ参照する `toy::Actor*`。`position` は両コライダーのワールド AABB が重なる領域の中心を使った近似位置（`Vector3`）。
+[OnitaijiPlayer 実践マニュアルの 3-4 節](ToyKit_OnitaijiPlayer_Character_Manual.md#3-4-命中被弾の-signal-と-slot) に Slot の接続例と通知順を示す。
+
+新しい Signal ペイロードが必要になったら、既存のイベントと同じ形（意味づけを含まないプレーンな事実データ）で
 同じ `KitSignal/Events.h` に足すか、あるいは `CastMagicEvent`（`Hero.h`）のように
 ゲーム側ヘッダにローカルに置く（Scene連携用の一回性イベントは ToyKit に昇格させない）。
 

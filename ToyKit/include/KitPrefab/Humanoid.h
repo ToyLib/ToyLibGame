@@ -8,6 +8,12 @@
 
 namespace toy::kit {
 
+struct AttackTiming
+{
+    float hitStart;
+    float hitEnd;
+};
+
 //=============================================================================
 // Humanoid
 //  人間型キャラクターに使う基本 Prefab（設計方針 4）。
@@ -53,6 +59,8 @@ public:
 
     void TakeDamage(int amount) override;
     Signal<DamageEvent>& OnDamaged() { return mOnDamaged; }
+    Signal<AttackHitEvent>& OnAttackHit() { return mOnAttackHit; }
+    Signal<AttackReceivedEvent>& OnAttackReceived() { return mOnAttackReceived; }
     bool IsDefeated() const override { return mDesc.maxHp > 0 && mHp <= 0; }
 
     // HP（HumanoidDesc::maxHp が0のままなら常に0）
@@ -60,6 +68,7 @@ public:
     int GetMaxHp() const { return mDesc.maxHp; }
 
     // 近接攻撃用コライダーの有効/無効切り替え（攻撃モーション中だけ true にする想定）
+    void PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing);
     void SetAttackColliderActive(bool active);
 
     // ロックオン戦闘（L1/R1/B 相当）
@@ -138,6 +147,8 @@ private:
 
     enum class PlayMode { Free, Locked };
     PlayMode mPlayMode = PlayMode::Free;
+    int mAttackClip = -1;
+    AttackTiming mAttackTiming {};
     bool     mMovable  = true;
 
     Signal<PlayModeEvent> mOnPlayModeChanged;
@@ -147,6 +158,8 @@ private:
     int mHp = 0;
     toy::TextBillboardComponent* mNameBoard = nullptr;
     Signal<DamageEvent> mOnDamaged;
+    Signal<AttackHitEvent> mOnAttackHit;
+    Signal<AttackReceivedEvent> mOnAttackReceived;
     std::vector<toy::ColliderComponent*> mPreviousHitboxes;
     std::vector<toy::ColliderComponent*> mCurrentHitboxes;
 };
