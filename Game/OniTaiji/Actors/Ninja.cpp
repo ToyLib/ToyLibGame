@@ -95,9 +95,13 @@ std::unique_ptr<Skirmisher> MakeNinja(toy::Application* app, const Vector3& posi
         if (event.remainingHp == 0)
         {
             body.PlayAnimationOnce(deathClip, -1); // 遷移先なしで最後のポーズを保持する。
-            return;
         }
-        body.PlayAnimationOnce(hitReactClip);
+        else
+        {
+            body.PlayAnimationOnce(hitReactClip);
+        }
+        body.StartHitStop(0.08f);
+        body.StartKnockback(event.hitDirection, 1.2f, 0.15f);
     });
     return ninja;
 }

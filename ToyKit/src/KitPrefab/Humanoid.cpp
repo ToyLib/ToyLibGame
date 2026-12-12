@@ -8,6 +8,7 @@
 #include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Physics/ColliderComponent.h"
+#include "Physics/PhysWorld.h"
 #include "Physics/GravityComponent.h"
 #include "Physics/SensorComponent.h"
 #include "Movement/DirMoveComponent.h"
@@ -144,6 +145,11 @@ std::string Humanoid::GetNameBoardText() const
 
 void Humanoid::TakeDamage(int amount)
 {
+    ApplyDamage(amount, Vector3::Zero);
+}
+
+void Humanoid::ApplyDamage(int amount, const Vector3& hitDirection)
+{
     const char* name = mDesc.displayName.empty() ? "(unnamed)" : mDesc.displayName.c_str();
 
     if (mDesc.maxHp <= 0)
@@ -159,7 +165,53 @@ void Humanoid::TakeDamage(int amount)
     mHp -= appliedDamage;
     if (mNameBoard) mNameBoard->SetText(GetNameBoardText());
 	std::cout << "[Humanoid] " << name << " took " << amount << " damage (HP " << mHp << "/" << mDesc.maxHp << ")" << (mHp == 0 ? " - defeated" : "") << std::endl;
-    mOnDamaged.Emit(DamageEvent{appliedDamage, mHp});
+    mOnDamaged.Emit(DamageEvent{appliedDamage, mHp, hitDirection});
+}
+
+void Humanoid::StartHitStop(float duration)
+{
+    if (!mMesh || duration <= 0.0f) return;
+
+    // 同時に複数体へ命中しても停止時間は加算しない。
+    mHitStopRemaining = std::max(mHitStopRemaining, duration);
+    mMesh->GetAnimPlayer()->Pause(true);
+    if (mActiveMove) mActiveMove->SetIsMovable(false);
+}
+
+void Humanoid::StartKnockback(Vector3 direction, float distance, float duration)
+{
+    direction.y = 0.0f;
+    if (direction.LengthSq() < Math::NearZeroEpsilon || distance <= 0.0f || duration <= 0.0f) return;
+    direction.Normalize();
+    mKnockbackOffset = direction * distance;
+    mKnockbackDuration = duration;
+    mKnockbackRemaining = duration;
+}
+
+void Humanoid::UpdateKnockback(float deltaTime)
+{
+    if (mKnockbackRemaining <= 0.0f || deltaTime <= 0.0f) return;
+
+    // 残り時間の二乗の差で減速させ、接地補正後の現在位置に加算する。
+    const float before = mKnockbackRemaining / mKnockbackDuration;
+    mKnockbackRemaining = std::max(0.0f, mKnockbackRemaining - deltaTime);
+    const float after = mKnockbackRemaining / mKnockbackDuration;
+    Vector3 step = mKnockbackOffset * (before * before - after * after);
+
+    const auto box = mCollider->GetBoundingVolume()->GetWorldAABB();
+    const Vector3 center = (box.min + box.max) * 0.5f;
+    const Vector3 extent = (box.max - box.min) * 0.5f;
+    Vector3 direction = mKnockbackOffset;
+    direction.Normalize();
+    const float radius = std::fabs(direction.x) * extent.x + std::fabs(direction.z) * extent.z;
+    Vector3 hitPos, normal;
+    if (GetApp()->GetPhysWorld()->RayHitWallEx(center, center + step + direction * radius,
+                                               toy::C_WALL, GetActor(), 0.707f, hitPos, normal))
+    {
+        step = direction * std::max(0.0f, (hitPos - center).Length() - radius);
+        mKnockbackRemaining = 0.0f;
+    }
+    SetPosition(GetPosition() + step);
 }
 
 void Humanoid::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing)
@@ -331,6 +383,19 @@ void Humanoid::OnUpdate(float deltaTime)
     mPreviousHitboxes.swap(mCurrentHitboxes);
     mCurrentHitboxes.clear();
 
+    if (IsHitStopping())
+    {
+        if (deltaTime < mHitStopRemaining)
+        {
+            mHitStopRemaining -= deltaTime;
+            return;
+        }
+        deltaTime -= mHitStopRemaining;
+        mHitStopRemaining = 0.0f;
+        mMesh->GetAnimPlayer()->Pause(false);
+    }
+    UpdateKnockback(deltaTime);
+
     if (mDesc.enableLockOnCombat)
     {
         SearchTarget(deltaTime);
@@ -489,13 +554,13 @@ void Humanoid::UpdateMode()
         mDirMove->SetIsMovable(false);
 
         mOrbitMove->SetCenterActor(mTargetCollider->GetOwner());
-        mOrbitMove->SetIsMovable(mMovable);
+        mOrbitMove->SetIsMovable(IsMovable());
         mActiveMove = mOrbitMove;
     }
     else
     {
         mOrbitMove->SetIsMovable(false);
-        mDirMove->SetIsMovable(mMovable);
+        mDirMove->SetIsMovable(IsMovable());
 
         mActiveMove     = mDirMove;
         mPlayMode       = PlayMode::Free;
@@ -569,7 +634,15 @@ void Humanoid::HandleCollision(const CollisionEvent& event)
     mOnAttackReceived.Emit(AttackReceivedEvent{other->GetOwner(), position, attackDamage});
 
     const int previousHp = mHp;
-    TakeDamage(attackDamage);
+    Vector3 direction = GetPosition() - other->GetOwner()->GetPosition();
+    direction.y = 0.0f;
+    if (direction.LengthSq() < Math::NearZeroEpsilon)
+    {
+        direction = other->GetOwner()->GetForward();
+        direction.y = 0.0f;
+    }
+    if (direction.LengthSq() > Math::NearZeroEpsilon) direction.Normalize();
+    ApplyDamage(attackDamage, direction);
     if (mHp >= previousHp) return;
 
     auto* attacker = dynamic_cast<Humanoid*>(FromActor(other->GetOwner()));

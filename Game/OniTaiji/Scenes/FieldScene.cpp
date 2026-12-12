@@ -154,7 +154,7 @@ void FieldScene::Update(float deltaTime)
     for (auto &ninja : mNinjas)
     {
         const auto& body = ninja->GetBody();
-        if (!body.IsDefeated() && !body.IsPlayingAnimationOnce())
+        if (!body.IsDefeated() && body.IsMovable() && !body.IsPlayingAnimationOnce())
         {
             ninja->Update(deltaTime);
         }

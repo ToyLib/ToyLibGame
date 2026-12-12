@@ -39,7 +39,7 @@ Prefab が Emit する「事実」のペイロード構造体。
 | `GroundedEvent` | `bool grounded` | 接地状態が変化した（立ち上がり/立ち下がりの瞬間だけ発火） |
 | `PlayModeEvent` | `bool locked` | `Humanoid` のロックオン索敵がターゲットを Free⇔Locked（ロック中）へ切り替えた（立ち上がり/立ち下がりの瞬間だけ発火） |
 | `AttackReceivedEvent` | `attacker`, `position`, `attackDamage` | 被弾側の `OnAttackReceived()`。敵の攻撃との接触開始時に HP 適用前の攻撃値を通知。HP 未設定でも発火する |
-| `DamageEvent` | `amount`, `remainingHp` | 被弾側の `OnDamaged()`。HP が減ったときに実際の減少量と残り HP を通知 |
+| `DamageEvent` | `amount`, `remainingHp`, `hitDirection` | 被弾側の `OnDamaged()`。HP の減少量、残り HP、攻撃者から被弾者への水平方向を通知。方向不明時はゼロベクトル |
 | `AttackHitEvent` | `target`, `position`, `damage`, `remainingHp` | 攻撃側の `OnAttackHit()`。Humanoid の攻撃コライダーで相手の HP を減らしたときに実ダメージと相手の残り HP を通知 |
 
 `attacker` と `target` は通知中のみ参照する `toy::Actor*`。`position` は両コライダーのワールド AABB が重なる領域の中心を使った近似位置（`Vector3`）。

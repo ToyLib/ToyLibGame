@@ -99,6 +99,8 @@ public:
 
     void OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state) override
     {
+        if (mBody->IsHitStopping()) return;
+
         const int moveMotion = mBody->IsTargetLocked() ? H_WalkSS : H_Run;
         UpdateMovementAnimation(state, moveMotion);
 
@@ -119,6 +121,7 @@ public:
 private:
     void HandleAttackHit([[maybe_unused]] const toy::kit::AttackHitEvent& hit)
     {
+        mBody->StartHitStop(0.08f);
         mApp->GetSoundMixer()->PlaySoundEffect("Hero/Attack.wav");
 #ifndef NDEBUG
         std::cout << "[OnitaijiPlayer] Hit: " << hit.damage

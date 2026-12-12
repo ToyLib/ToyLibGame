@@ -48,7 +48,11 @@ public:
     bool  IsMoving() const;
 
     void SetMovable(bool movable) { mMovable = movable; }
-    bool IsMovable() const { return mMovable; }
+    bool IsMovable() const { return mMovable && !IsHitStopping() && mKnockbackRemaining <= 0.0f; }
+
+    void StartHitStop(float duration);
+    bool IsHitStopping() const { return mHitStopRemaining > 0.0f; }
+    void StartKnockback(Vector3 direction, float distance, float duration);
 
     void PlayAnimation(int clipIndex) override;
     void PlayAnimationBlend(int clipIndex, float blendDuration) override;
@@ -105,6 +109,8 @@ private:
     void SetupCombatSensor(const HumanoidDesc& desc);
     void SetupFootstep(const HumanoidDesc& desc);
 
+    void ApplyDamage(int amount, const Vector3& hitDirection);
+    void UpdateKnockback(float deltaTime);
     void HandleCollision(const CollisionEvent& event);
 
     void SearchTarget(float deltaTime);
@@ -147,6 +153,11 @@ private:
 
     enum class PlayMode { Free, Locked };
     PlayMode mPlayMode = PlayMode::Free;
+    float mHitStopRemaining = 0.0f;
+    Vector3 mKnockbackOffset = Vector3::Zero;
+    float mKnockbackDuration = 0.0f;
+    float mKnockbackRemaining = 0.0f;
+
     int mAttackClip = -1;
     AttackTiming mAttackTiming {};
     bool     mMovable  = true;
