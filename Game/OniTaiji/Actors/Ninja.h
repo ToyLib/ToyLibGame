@@ -19,6 +19,6 @@ enum class NinjaBehaviorType
 };
 
 std::unique_ptr<Skirmisher> MakeNinja(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
-                                       NinjaBehaviorType behaviorType);
+                                       NinjaBehaviorType behaviorType = NinjaBehaviorType::ChaseAttack);
 
 } // namespace onitaiji

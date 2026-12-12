@@ -1,0 +1,109 @@
+#pragma once
+
+#include "KitBehavior/ActionDuration.h"
+#include "KitBehavior/IAction.h"
+#include "KitBehavior/IBehavior.h"
+#include "KitCore/KitStateMachine.h"
+
+#include <functional>
+#include <memory>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+namespace toy::kit {
+
+// Agent に渡す前に行動と遷移を登録する。成立した最初の遷移を次フレームに適用する。
+template<class State>
+class CompositeBehavior : public IBehavior
+{
+public:
+    using Condition = std::function<bool(const ActionContext&)>;
+
+    explicit CompositeBehavior(State initial) : mInitial(initial) {}
+    CompositeBehavior(const CompositeBehavior&) = delete;
+    CompositeBehavior& operator=(const CompositeBehavior&) = delete;
+
+    void SetTarget(Prefab* target) { mTarget = target; }
+
+    void AddAction(State state, std::unique_ptr<IAction> action, float minSec = 0.0f, float maxSec = 0.0f)
+    {
+        assert(!mBody && action);
+        mActions[state] = {std::move(action), minSec, maxSec};
+    }
+
+    void AddTransition(State from, State to, Condition condition)
+    {
+        assert(!mBody && condition);
+        mTransitions.push_back({from, to, std::move(condition)});
+    }
+
+    void OnStart(Prefab& body) override
+    {
+        mBody = &body;
+        mHomePosition = body.GetPosition();
+        assert(mActions.count(mInitial));
+        for (const auto& rule : mTransitions)
+        {
+            assert(mActions.count(rule.from) && mActions.count(rule.to));
+        }
+
+        for (const auto& entry : mActions)
+        {
+            const State state = entry.first;
+            IAction* action = entry.second.action.get();
+            mFSM.Register(state,
+                [this, action](float dt) { action->OnUpdate(Context(), dt); },
+                [this, state, action]
+                {
+                    const auto& settings = mActions.at(state);
+                    mDuration = settings.maxSec > 0.0f ? RandomDuration(settings.minSec, settings.maxSec) : 0.0f;
+                    action->OnEnter(Context());
+                },
+                [this, action] { action->OnExit(Context()); });
+        }
+        mFSM.Start(mInitial);
+    }
+
+    void OnUpdate(Prefab&, float deltaTime) override
+    {
+        mFSM.Update(deltaTime);
+        const auto ctx = Context();
+        for (const auto& rule : mTransitions)
+        {
+            if (rule.from == mFSM.GetState() && rule.condition(ctx))
+            {
+                mFSM.To(rule.to);
+                break;
+            }
+        }
+    }
+
+private:
+    struct ActionEntry
+    {
+        std::unique_ptr<IAction> action;
+        float minSec;
+        float maxSec;
+    };
+
+    struct Transition
+    {
+        State from;
+        State to;
+        Condition condition;
+    };
+
+    ActionContext Context() const { return {*mBody, mTarget, mFSM.GetTimer(), mDuration, mHomePosition}; }
+
+    State mInitial;
+    Prefab* mBody = nullptr;
+    Prefab* mTarget = nullptr;
+    Vector3 mHomePosition = Vector3::Zero;
+    float mDuration = 0.0f;
+    std::unordered_map<State, ActionEntry> mActions;
+    std::vector<Transition> mTransitions;
+    KitStateMachine<State> mFSM;
+};
+
+} // namespace toy::kit

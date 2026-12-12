@@ -58,28 +58,20 @@ void FieldScene::SpawnCharacters()
         mMonsters.push_back(MakeNoriko(GetApp(), pos, &mPlayer->GetBody()));
     }
 
-    // Ninja（Humanoid + Flee/ChaseBehavior の Agent。個体ごとに Behavior を選択できる）
+    auto* player = &mPlayer->GetBody();
+
+    // Ninja は追跡・攻撃・離脱・観察を繰り返す。
+    for (const Vector3& pos : {Vector3(-10.0f, 3.0f, 20.0f),
+                               Vector3(10.0f, 3.0f, 20.0f),
+                               Vector3(0.0f, 3.0f, 25.0f)})
     {
-        Vector3 fleePos(-10.0f, 3.0f, 20.0f);
-        mNinjas.push_back(MakeNinja(GetApp(), fleePos, &mPlayer->GetBody(), NinjaBehaviorType::Flee));
-
-        Vector3 chasePos(10.0f, 3.0f, 20.0f);
-        mNinjas.push_back(MakeNinja(GetApp(), chasePos, &mPlayer->GetBody(), NinjaBehaviorType::Chase));
-
-        Vector3 chaseAttackPos(0.0f, 3.0f, 25.0f);
-        mNinjas.push_back(MakeNinja(GetApp(), chaseAttackPos, &mPlayer->GetBody(), NinjaBehaviorType::ChaseAttack));
+        mNinjas.push_back(MakeNinja(GetApp(), pos, player));
     }
 
-    // Bunny（Ninjaと同じSkirmisherにモデルだけ差し替えたキャラ。個体ごとにBehaviorを選択できる）
+    // Bunny は逃げた後に振り返って様子を見る。
+    for (float x : {-10.0f, 10.0f})
     {
-        Vector3 fleePos(-10.0f, 3.0f, 30.0f);
-        mBunnies.push_back(MakeBunny(GetApp(), fleePos, &mPlayer->GetBody(), BunnyBehaviorType::Flee));
-
-        Vector3 chasePos(10.0f, 3.0f, 30.0f);
-        auto bunny = MakeBunny(GetApp(), chasePos, &mPlayer->GetBody(), BunnyBehaviorType::Chase);
-        // 追跡は視界に入ると始まるので、プレイヤーの初期位置の方を向ける。
-        toy::kit::FaceTowardPointXZ(bunny->GetBody(), mPlayer->GetBody().GetPosition());
-        mBunnies.push_back(std::move(bunny));
+        mBunnies.push_back(MakeBunny(GetApp(), Vector3(x, 3.0f, 30.0f), player));
     }
 }
 

@@ -4,8 +4,7 @@ namespace onitaiji {
 
 //=============================================================================
 // ChaseAttackBehaviorDesc
-//  ChaseAttackBehavior の構築情報。ToyKit::ChaseBehaviorDesc と同じ形の
-//  フィールドに、attackRange/attackAnim を足しただけ（ゲーム層のDesc）。
+//  追跡・攻撃・離脱・観察を組み合わせるための設定。
 //=============================================================================
 struct ChaseAttackBehaviorDesc
 {
@@ -17,10 +16,14 @@ struct ChaseAttackBehaviorDesc
                                // （小さすぎるとコライダー同士の物理的な押し返しで到達できず
                                //   永久にAttackへ移行しない。ChaseBehaviorDescのstopRangeと同程度が目安）
 
-    // 攻撃終了後、再び攻撃できるようになるまでの間隔（秒）。
-    // Attack終了後は Chase に戻るため、Chase に入ってからこの秒数が経つまでは
-    // 間合い内でも Attack へ再突入しない（Chase の GetTimer() で判定する）。
+    // 追跡開始から攻撃を許可するまでの時間（秒）。
     float attackCooldownSec = 1.0f;
+    float retreatSpeed = 6.0f;
+    float retreatSec = 1.5f;
+    float observeSec = 1.0f;
+    float strafeSec = 0.8f;
+    float strafeSpeed = 3.0f;
+    int strafeAnim = 10; // Walk
 
     int idleAnim   = 0; // 索敵中/待機中に再生するアニメーションクリップ
     int chaseAnim  = 0; // 追跡中に再生するアニメーションクリップ

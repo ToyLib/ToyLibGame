@@ -2,20 +2,9 @@
 #include "KitPrefab/Prefab.h"
 #include "KitBehavior/MovementUtil.h"
 
-#include <algorithm>
-#include <cstdlib>
+#include "KitBehavior/ActionDuration.h"
 
 namespace toy::kit {
-
-namespace {
-float RandomDuration(float minimum, float maximum)
-{
-    const float upper = std::max(0.0f, maximum);
-    const float lower = std::clamp(minimum, 0.0f, upper);
-    const float fraction = static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX);
-    return lower + (upper - lower) * fraction;
-}
-} // namespace
 
 //-----------------------------------------------------------------------------
 void FleeBehavior::OnStart(Prefab& body)

@@ -4,86 +4,100 @@ namespace onitaiji {
 
 using namespace toy::kit;
 
+namespace {
 
-//-----------------------------------------------------------------------------
-void ChaseAttackBehavior::OnStart(Prefab& body)
+class AttackAction : public IAction
 {
-    mBody = static_cast<Humanoid*>(&body);
+public:
+    AttackAction(int clip, int idleClip, float range)
+        : mClip(clip), mIdleClip(idleClip), mRange(range) {}
 
-    // Idle: 視野センサーに捉えたら Chase へ。
-    mFSM.Register(State::Idle,
-        /* onUpdate */ [this](float)
-        {
-            if (HasTarget() && mBody->HasSensorHit())
-            {
-                mFSM.To(State::Chase);
-            }
-        },
-        /* onEnter */ [this] { mBody->PlayAnimationBlend(mDesc.idleAnim, mDesc.animBlendSec); }
-    );
+    void OnEnter(const ActionContext& ctx) override
+    {
+        mStarted = false;
+        // 遷移予約後に被弾して間合いが変わった場合は、追跡に戻す。
+        if (!ctx.target || ctx.target->IsDefeated() || ctx.TargetDistance() > mRange) return;
 
-    // Chase: 追従しつつ接近（＝Lockon的な振る舞いを兼ねる。センサーは再チェックしない）。
-    //   attackRange まで詰めたら Attack へ。見失ったら（離れすぎ／ターゲット消失・撃破）Idle へ。
-    //   間合い内（クールダウン待ち含む）はIdleアニメ、間合い外は追跡アニメに切り替える
-    //   （切り替わった時だけ PlayAnimationBlend を呼ぶ。毎フレーム呼ぶとブレンドが途切れるため）。
-    mFSM.Register(State::Chase,
-        /* onUpdate */ [this](float dt)
-        {
-            if (!HasTarget())
-            {
-                mFSM.To(State::Idle);
-                return;
-            }
+        auto& body = static_cast<Humanoid&>(ctx.body);
+        FaceTowardPointXZ(body, ctx.target->GetPosition());
+        body.PlayAnimationOnce(mClip, mIdleClip);
+        body.SetMovable(false);
+        body.SetAttackColliderActive(true);
+        mStarted = true;
+    }
 
-            MoveTowardPointXZ(*mBody, mTarget->GetPosition(), mDesc.moveSpeed, dt, mDesc.attackRange);
-            FaceTowardPointXZ(*mBody, mTarget->GetPosition());
+    void OnExit(const ActionContext& ctx) override
+    {
+        static_cast<Humanoid&>(ctx.body).SetAttackColliderActive(false);
+    }
 
-            const float dist    = GetDistanceXZ(*mBody, mTarget->GetPosition());
-            const bool  inRange = (dist <= mDesc.attackRange);
+    bool Started() const { return mStarted; }
 
-            if (inRange != mWasInAttackRange || mFSM.IsEnterFrame())
-            {
-                mBody->PlayAnimationBlend(inRange ? mDesc.idleAnim : mDesc.chaseAnim, mDesc.animBlendSec);
-            }
-            mWasInAttackRange = inRange;
+private:
+    bool mStarted = false;
+    int mClip;
+    int mIdleClip;
+    float mRange;
+};
 
-            if (inRange && mFSM.GetTimer() >= mDesc.attackCooldownSec)
-            {
-                mFSM.To(State::Attack);
-            }
-            else if (dist > mDesc.loseDistance * mDesc.loseRangeMultiplier)
-            {
-                mFSM.To(State::Idle);
-            }
-        }
-    );
+} // namespace
 
-    // Attack: 攻撃モーション＋攻撃コライダー有効化。movable復帰（＝アニメ終了、
-    //   Humanoid::UpdateMovableRecovery が自動でやってくれる）で Chase に戻る。
-    mFSM.Register(State::Attack,
-        /* onUpdate */ [this](float)
-        {
-            if (mBody->IsMovable())
-            {
-                mBody->SetAttackColliderActive(false);
-                mFSM.To(State::Chase);
-            }
-        },
-        /* onEnter */ [this]
-        {
-            mBody->SetMovable(false);
-            mBody->PlayAnimationOnce(mDesc.attackAnim, mDesc.idleAnim);
-            mBody->SetAttackColliderActive(true);
-        }
-    );
-
-    mFSM.Start(State::Idle);
-}
-
-//-----------------------------------------------------------------------------
-void ChaseAttackBehavior::OnUpdate(Prefab& /*body*/, float deltaTime)
+ChaseAttackBehavior::ChaseAttackBehavior(const ChaseAttackBehaviorDesc& desc)
+    : CompositeBehavior(ChaseAttackState::Idle)
 {
-    mFSM.Update(deltaTime);
+    using State = ChaseAttackState;
+    const float loseRange = desc.loseDistance * desc.loseRangeMultiplier;
+
+    AddAction(State::Idle, std::make_unique<IdleAction>(desc.idleAnim, desc.animBlendSec));
+    AddAction(State::Chase, std::make_unique<ChaseAction>(
+        desc.chaseAnim, desc.idleAnim, desc.animBlendSec, desc.moveSpeed, desc.attackRange));
+    auto attack = std::make_unique<AttackAction>(desc.attackAnim, desc.idleAnim, desc.attackRange);
+    const auto* attackAction = attack.get();
+    AddAction(State::Attack, std::move(attack));
+    AddAction(State::Retreat, std::make_unique<FleeAction>(
+        desc.chaseAnim, desc.animBlendSec, desc.retreatSpeed, 0.0f));
+    AddAction(State::Observe, std::make_unique<ObserveAction>(
+        desc.idleAnim, desc.animBlendSec, loseRange));
+
+    AddAction(State::Strafe, std::make_unique<StrafeAction>(
+        desc.strafeAnim, desc.animBlendSec, desc.strafeSpeed));
+
+    const auto lost = [loseRange](const ActionContext& ctx)
+    {
+        return !ctx.target || ctx.target->IsDefeated() || ctx.TargetDistance() > loseRange;
+    };
+    AddTransition(State::Idle, State::Chase, [lost](const ActionContext& ctx)
+    {
+        return !lost(ctx) && ctx.body.HasSensorHit();
+    });
+    for (State state : {State::Chase, State::Attack, State::Retreat, State::Observe, State::Strafe})
+    {
+        AddTransition(state, State::Idle, lost);
+    }
+    AddTransition(State::Chase, State::Attack, [desc](const ActionContext& ctx)
+    {
+        return ctx.elapsedTime >= desc.attackCooldownSec && ctx.TargetDistance() <= desc.attackRange;
+    });
+    AddTransition(State::Attack, State::Chase, [attackAction](const ActionContext&)
+    {
+        return !attackAction->Started();
+    });
+    AddTransition(State::Attack, State::Retreat, [](const ActionContext& ctx)
+    {
+        return static_cast<const Humanoid&>(ctx.body).IsMovable();
+    });
+    AddTransition(State::Retreat, State::Observe, [seconds = desc.retreatSec](const ActionContext& ctx)
+    {
+        return ctx.elapsedTime >= seconds;
+    });
+    AddTransition(State::Observe, State::Strafe, [seconds = desc.observeSec](const ActionContext& ctx)
+    {
+        return ctx.elapsedTime >= seconds;
+    });
+    AddTransition(State::Strafe, State::Chase, [seconds = desc.strafeSec](const ActionContext& ctx)
+    {
+        return ctx.elapsedTime >= seconds;
+    });
 }
 
 } // namespace onitaiji

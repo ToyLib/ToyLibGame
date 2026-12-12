@@ -17,6 +17,6 @@ enum class BunnyBehaviorType
 };
 
 std::unique_ptr<Skirmisher> MakeBunny(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
-                                       BunnyBehaviorType behaviorType);
+                                       BunnyBehaviorType behaviorType = BunnyBehaviorType::Flee);
 
 } // namespace onitaiji
