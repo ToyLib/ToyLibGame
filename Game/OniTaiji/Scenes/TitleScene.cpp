@@ -35,13 +35,13 @@ void TitleScene::DefineWorld()
     effectDesc.stage1.type = toy::PostEffectType::Grayscale;
     effectDesc.stage1.intensity = 1.0f;
     GetApp()->GetRenderer()->SetPostEffect(effectDesc);
-
+/*
     // テスト用スプライト
     auto a = CreateActor<toy::Actor>();
     auto sp = a->CreateComponent<toy::SpriteComponent>(1000);
     sp->SetTexture(GetApp()->GetAssetManager()->GetTexture("UI/target3.png"));
     a->SetPosition(Vector3(100.0f, 100.0f,0));
-
+*/
     // 開始確認メニュー（A / Start で開く）
     toy::ChoiceListActor::Desc menuDesc;
     menuDesc.font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 22);

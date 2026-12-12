@@ -47,11 +47,6 @@ void StoryScene::DefineWorld()
         GetApp()->GetAssetManager()->GetAssetsPath() + "Text/Story.txt");
     OpenStory();
 
-    // テスト用スプライト
-    auto ac = CreateActor<toy::Actor>();
-    auto sp = ac->CreateComponent<toy::SpriteComponent>(1000);
-    sp->SetTexture(GetApp()->GetAssetManager()->GetTexture("UI/target3.png"));
-    ac->SetPosition(Vector3(100.0f, 100.0f, 0));
 
     // 定点カメラ
     auto cameraActor = CreateActor<toy::Actor>();
