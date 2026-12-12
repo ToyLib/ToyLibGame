@@ -1,5 +1,5 @@
 #include "Skirmisher.h"
-#include "ChaseAttackBehavior.h"
+#include "CombatBehavior.h"
 
 namespace onitaiji {
 
@@ -31,31 +31,26 @@ std::unique_ptr<Skirmisher> CreateSkirmisher(toy::Application* app, const Vector
     return agent;
 }
 
-using FleePattern = toy::kit::CompositeBehavior<SkirmisherState>;
-
-std::unique_ptr<FleePattern> MakeFleePattern(const toy::kit::FleeBehaviorDesc& desc,
-                                                     toy::kit::Prefab* target)
+void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& desc)
 {
     using namespace toy::kit;
     using State = SkirmisherState;
-    auto ai = std::make_unique<FleePattern>(State::Idle);
-    ai->SetTarget(target);
     constexpr int walkAnim = 10; // Bunny / Ninja の Walk
     constexpr float wanderRadius = 3.0f;
     constexpr float returnSpeed = 3.0f;
     constexpr float immediateFleeChance = 0.70f;
     constexpr float injuredFleeChance = 0.95f;
     constexpr float safeDistance = 15.0f;
-    ai->AddAction(State::Idle, std::make_unique<IdleAction>(desc.idleAnim, desc.animBlendSec), 1.0f, 2.0f);
-    ai->AddAction(State::Wander, std::make_unique<WanderAction>(
+    ai.AddAction(State::Idle, std::make_unique<IdleAction>(desc.idleAnim, desc.animBlendSec), 1.0f, 2.0f);
+    ai.AddAction(State::Wander, std::make_unique<WanderAction>(
         walkAnim, desc.animBlendSec, wanderRadius), 2.0f, 3.0f);
-    ai->AddAction(State::Alert, std::make_unique<ObserveAction>(
+    ai.AddAction(State::Alert, std::make_unique<ObserveAction>(
         desc.idleAnim, desc.animBlendSec, desc.loseDistance), 0.5f, 1.0f);
-    ai->AddAction(State::Return, std::make_unique<ReturnAction>(walkAnim, desc.animBlendSec, returnSpeed));
-    ai->AddAction(State::Flee, std::make_unique<FleeAction>(
+    ai.AddAction(State::Return, std::make_unique<ReturnAction>(walkAnim, desc.animBlendSec, returnSpeed));
+    ai.AddAction(State::Flee, std::make_unique<FleeAction>(
         desc.fleeAnim, desc.animBlendSec, desc.moveSpeed, desc.stopRange),
         desc.fleeDurationMin, desc.fleeDurationMax);
-    ai->AddAction(State::Observe, std::make_unique<ObserveAction>(desc.idleAnim, desc.animBlendSec, desc.loseDistance),
+    ai.AddAction(State::Observe, std::make_unique<ObserveAction>(desc.idleAnim, desc.animBlendSec, desc.loseDistance),
                   desc.observeDurationMin, desc.observeDurationMax);
 
     const auto tooClose = [range = desc.stopRange](const ActionContext& ctx)
@@ -81,52 +76,51 @@ std::unique_ptr<FleePattern> MakeFleePattern(const toy::kit::FleeBehaviorDesc& d
     };
     for (State state : {State::Idle, State::Wander})
     {
-        ai->AddChoice(state, State::Flee, State::Alert, detected, fleeChance);
+        ai.AddChoice(state, State::Flee, State::Alert, detected, fleeChance);
     }
-    ai->AddTransition(State::Alert, State::Return, lost);
-    ai->AddTransition(State::Alert, State::Idle, tooClose);
-    ai->AddTransition(State::Alert, State::Flee, [elapsed, range = desc.resumeFleeDistance](const ActionContext& ctx)
+    ai.AddTransition(State::Alert, State::Return, lost);
+    ai.AddTransition(State::Alert, State::Idle, tooClose);
+    ai.AddTransition(State::Alert, State::Flee, [elapsed, range = desc.resumeFleeDistance](const ActionContext& ctx)
     {
         return ctx.TargetDistance() <= range || (elapsed(ctx) && ctx.body.HasSensorHit());
     });
-    ai->AddTransition(State::Alert, State::Observe, elapsed);
+    ai.AddTransition(State::Alert, State::Observe, elapsed);
 
-    ai->AddTransition(State::Idle, State::Wander, [elapsed, tooClose](const ActionContext& ctx)
+    ai.AddTransition(State::Idle, State::Wander, [elapsed, tooClose](const ActionContext& ctx)
     {
         return elapsed(ctx) && !tooClose(ctx);
     });
-    ai->AddTransition(State::Wander, State::Idle, [elapsed, tooClose](const ActionContext& ctx)
+    ai.AddTransition(State::Wander, State::Idle, [elapsed, tooClose](const ActionContext& ctx)
     {
         return elapsed(ctx) || tooClose(ctx);
     });
 
-    ai->AddTransition(State::Flee, State::Return, lost);
-    ai->AddTransition(State::Flee, State::Idle, tooClose);
-    ai->AddTransition(State::Flee, State::Observe, [elapsed](const ActionContext& ctx)
+    ai.AddTransition(State::Flee, State::Return, lost);
+    ai.AddTransition(State::Flee, State::Idle, tooClose);
+    ai.AddTransition(State::Flee, State::Observe, [elapsed](const ActionContext& ctx)
     {
         return ctx.duration > 0.0f && elapsed(ctx);
     });
-    ai->AddTransition(State::Observe, State::Return, lost);
-    ai->AddTransition(State::Observe, State::Flee,
+    ai.AddTransition(State::Observe, State::Return, lost);
+    ai.AddTransition(State::Observe, State::Flee,
         [tooClose, elapsed, range = desc.resumeFleeDistance](const ActionContext& ctx)
         {
             return elapsed(ctx) && ctx.TargetDistance() <= range && !tooClose(ctx);
         });
-    ai->AddTransition(State::Observe, State::Return, [elapsed](const ActionContext& ctx)
+    ai.AddTransition(State::Observe, State::Return, [elapsed](const ActionContext& ctx)
     {
         return elapsed(ctx) && ctx.TargetDistance() > safeDistance;
     });
 
     // 帰路でプレイヤーに近づいたら、安全な距離で立ち止まって様子を見る。
-    ai->AddTransition(State::Return, State::Observe, [](const ActionContext& ctx)
+    ai.AddTransition(State::Return, State::Observe, [](const ActionContext& ctx)
     {
         return ctx.TargetDistance() <= safeDistance;
     });
-    ai->AddTransition(State::Return, State::Idle, [](const ActionContext& ctx)
+    ai.AddTransition(State::Return, State::Idle, [](const ActionContext& ctx)
     {
         return GetDistanceXZ(ctx.body, ctx.homePosition) < 0.1f;
     });
-    return ai;
 }
 
 } // namespace
@@ -134,23 +128,41 @@ std::unique_ptr<FleePattern> MakeFleePattern(const toy::kit::FleeBehaviorDesc& d
 //-----------------------------------------------------------------------------
 std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
                                             const toy::kit::HumanoidDesc& bodyDesc,
-                                            const toy::kit::FleeBehaviorDesc& behaviorDesc,
-                                            const ChaseAttackBehaviorDesc* retaliation)
+                                            const SkirmisherBehaviorDesc& behaviorDesc)
 {
-    auto behavior = MakeFleePattern(behaviorDesc, target);
-    if (retaliation) AddCombatPattern(*behavior, *retaliation, SkirmisherState::Return);
+    using State = SkirmisherState;
+    const auto& combat = behaviorDesc.combat;
+    const State disengage = behaviorDesc.roaming ? State::Return : State::Idle;
+    auto behavior = std::make_unique<CombatBehavior>(combat, disengage);
+    behavior->SetTarget(target);
 
-    auto* pattern = behavior.get();
-    auto agent = CreateSkirmisher(app, position, bodyDesc, std::move(behavior));
-    if (retaliation)
+    // 発見による戦闘開始は、徘徊や逃走の判断より優先する。
+    if (combat.trigger == CombatTrigger::OnSight)
     {
-        agent->GetBody().OnDamaged().Connect([pattern](const toy::kit::DamageEvent& event)
+        const auto detected = [range = combat.disengageDistance](const toy::kit::ActionContext& ctx)
         {
-            // 被弾モーションとノックバックが終わると、次のAI更新で追跡を始める。
-            if (event.remainingHp > 0) pattern->RequestState(SkirmisherState::Chase);
-        });
+            return ctx.target && !ctx.target->IsDefeated() && ctx.TargetDistance() < range
+                && ctx.body.HasSensorHit();
+        };
+        behavior->AddTransition(State::Idle, State::Chase, detected);
+        if (behaviorDesc.roaming)
+        {
+            for (State state : {State::Wander, State::Alert, State::Flee, State::Observe, State::Return})
+            {
+                behavior->AddTransition(state, State::Chase, detected);
+            }
+        }
     }
-    return agent;
+
+    if (behaviorDesc.roaming)
+    {
+        AddRoamingPattern(*behavior, *behaviorDesc.roaming);
+    }
+    else
+    {
+        behavior->AddAction(State::Idle, std::make_unique<toy::kit::IdleAction>(combat.idleAnim, combat.animBlendSec));
+    }
+    return CreateSkirmisher(app, position, bodyDesc, std::move(behavior));
 }
 
 //-----------------------------------------------------------------------------
@@ -159,16 +171,6 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
                                             const toy::kit::ChaseBehaviorDesc& behaviorDesc)
 {
     auto behavior = std::make_unique<toy::kit::ChaseBehavior>(behaviorDesc);
-    behavior->SetTarget(target);
-    return CreateSkirmisher(app, position, bodyDesc, std::move(behavior));
-}
-
-//-----------------------------------------------------------------------------
-std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
-                                            const toy::kit::HumanoidDesc& bodyDesc,
-                                            const ChaseAttackBehaviorDesc& behaviorDesc)
-{
-    auto behavior = std::make_unique<ChaseAttackBehavior>(behaviorDesc);
     behavior->SetTarget(target);
     return CreateSkirmisher(app, position, bodyDesc, std::move(behavior));
 }

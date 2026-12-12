@@ -232,8 +232,12 @@ Behavior側の符号をいじって帳尻を合わせるのではなく、まず
 `toy::kit::FleeBehavior`（元は Noriko 専用のローカル実装だったが、Ninja が2人目の利用者に
 なった時点で ToyKit 側へ昇格。`HasSensorHit()` で検知・距離で見失う。ChaseBehaviorの「逆」）や
 `FollowBehavior`（Stan、ToTarget のみ・索敵/見失いなし）も同じ `MovementUtil` を使っている
-（[ToyKit_Prefab_Manual.md](ToyKit_Prefab_Manual.md) 参照）。Attack 相当の汎用 Behavior はまだ無い
-（実際に攻撃してくる敵が出てから、その形を見て設計する）。
+（[ToyKit_Prefab_Manual.md](ToyKit_Prefab_Manual.md) 参照）。
+
+Onitaiji の Ninja と Bunny は `CompositeBehavior` で複数の `IAction` を組み合わせる。
+`AddTransition`、`AddChoice`、`RequestState` の使い方と、ゲーム固有の `AttackAction` を組み込む例は
+[NPC の Behavior 実践ガイド](ToyKit_Onitaiji_NPC_Behavior_Manual.md) を参照。
+
 
 ---
 

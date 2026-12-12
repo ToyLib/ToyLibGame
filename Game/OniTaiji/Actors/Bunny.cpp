@@ -52,18 +52,13 @@ std::unique_ptr<Skirmisher> MakeBunny(toy::Application* app, const Vector3& posi
         return MakeSkirmisher(app, position, target, MakeBunnyDesc(), MakeSkirmisherChaseDesc());
     }
     auto body = MakeBunnyDesc();
-    body.enableAttackCollider = true;
-    body.attackColliderOffset = Vector3(0.0f, 0.0f, 1.0f);
-    body.attackColliderScale = Vector3(0.6f, 1.0f, 0.6f);
-    body.attackDamage = 10;
+    EnableSkirmisherPunch(body);
 
-    ChaseAttackBehaviorDesc retaliation;
-    retaliation.idleAnim = 3;
-    retaliation.chaseAnim = 9;
-    retaliation.attackAnim = 8;
-    retaliation.loseDistance = 30.0f;
-    retaliation.loseRangeMultiplier = 1.0f;
-    return MakeSkirmisher(app, position, target, body, MakeSkirmisherFleeDesc(), &retaliation);
+    SkirmisherBehaviorDesc behavior;
+    behavior.roaming = MakeSkirmisherFleeDesc();
+    behavior.combat.trigger = CombatTrigger::OnDamage;
+    behavior.combat.disengageDistance = 30.0f;
+    return MakeSkirmisher(app, position, target, body, behavior);
 }
 
 } // namespace onitaiji

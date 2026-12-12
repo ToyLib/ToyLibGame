@@ -13,9 +13,9 @@ namespace onitaiji {
 //=============================================================================
 enum class NinjaBehaviorType
 {
-    Flee,       // Noriko と同じ FleeBehavior（見つかったら逃げる）
+    Flee,       // 徘徊・逃走・観察・帰還
     Chase,      // Wolf/Shiro と同じ ChaseBehavior（見つかったら追いかける。攻撃はしない）
-    ChaseAttack // ChaseAttackBehavior（見つかったら追いかけ、近づいたら攻撃してくる）
+    ChaseAttack // CombatBehavior（見つかったら追いかけ、近づいたら攻撃してくる）
 };
 
 std::unique_ptr<Skirmisher> MakeNinja(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,

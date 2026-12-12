@@ -1,9 +1,18 @@
 #pragma once
 
+#include "KitPrefab/HumanoidDesc.h"
 #include "KitBehavior/ChaseBehaviorDesc.h"
 #include "KitBehavior/FleeBehaviorDesc.h"
 
 namespace onitaiji {
+
+inline void EnableSkirmisherPunch(toy::kit::HumanoidDesc& body)
+{
+    body.enableAttackCollider = true;
+    body.attackColliderOffset = Vector3(0.0f, 0.0f, 1.0f);
+    body.attackColliderScale = Vector3(0.6f, 1.0f, 0.6f);
+    body.attackDamage = 10;
+}
 
 // Ninja と Bunny のモデルは Idle が 3、Run が 9。
 inline toy::kit::FleeBehaviorDesc MakeSkirmisherFleeDesc()

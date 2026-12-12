@@ -67,12 +67,11 @@ desc.colliderScale  = Vector3(0.5f, 1.0f, 0.4f);
 desc.colliderFlags  = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
 
 desc.enableAttackCollider = true;                    // 攻撃用コライダーを別に生成する
-desc.attackColliderOffset = Vector3(0.0f, 0.0f, 1.0f); // 本体の少し前方
-desc.attackColliderScale  = Vector3(0.6f, 1.0f, 0.6f);
+desc.attackColliderOffset = Vector3(0.0f, 0.0f, 1.2f); // 本体の少し前方
+desc.attackColliderScale  = Vector3(0.6f, 1.0f, 0.9f);
 desc.attackDamage         = 10;
 ```
-攻撃用コライダーは常時は無効で、攻撃モーション中だけ IBehavior 側が
-`SetAttackColliderActive(true)` で有効化する（4章で後述）。
+プレイヤーの攻撃用コライダーは `PlayAttack` で指定した判定区間だけ有効になる（3-3 節）。
 
 ### プレイヤー操作専用の機能を有効化するフラグ
 ```cpp
@@ -224,7 +223,7 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
 |---|---|---|
 | 自分の攻撃で相手の HP が減った | `OnAttackHit()` | `HandleAttackHit` が相手、命中位置、実ダメージ、相手の残り HP を受け取る |
 | 相手の攻撃が自分に触れた | `OnAttackReceived()` | `HandleAttackReceived` が攻撃者、命中位置、HP 適用前の攻撃値を受け取る |
-| 自分の HP が減った | `OnDamaged()` | [Ninja.cpp](../../Game/OniTaiji/Actors/Ninja.cpp) のラムダが実ダメージと残り HP を受け取り、被弾・死亡モーションを選ぶ |
+| 自分の HP が減った | `OnDamaged()` | [Skirmisher.cpp](../../Game/OniTaiji/Actors/Skirmisher.cpp) の `CreateSkirmisher`が実ダメージと残り HP を受け取り、被弾・死亡モーションを選ぶ |
 
 **プレイヤーが Ninja に攻撃した場合**、[Humanoid::HandleCollision](../../ToyKit/src/KitPrefab/Humanoid.cpp) は Ninja の `OnAttackReceived()`、HP 減少時に Ninja の `OnDamaged()`、続いてプレイヤーの `OnAttackHit()` の順で通知する。
 同じ攻撃コライダーが接触し続ける間は初回だけ処理し、離れて再接触すると再び処理する。
@@ -294,7 +293,7 @@ void FieldScene::Update(float deltaTime)
 
 他の敵キャラ（Noriko/Ninja/Bunny）を生成する際に `&mPlayer->GetBody()` を渡している点にも注目
 （[FieldScene.cpp:57,63,66,69,75,78](../../Game/OniTaiji/Scenes/FieldScene.cpp)）。
-これは「NPCのAI（ChaseBehavior/FleeBehavior/ChaseAttackBehavior）が追跡・逃走の対象として
+これは「NPCのAI（ChaseBehavior/FleeBehavior/CombatBehavior）が追跡・逃走の対象として
 OnitaijiPlayerの `Prefab&` を参照する」ための受け渡しで、OnitaijiPlayer自身はこれを知らない
 （OnitaijiPlayer側からNPCへの参照は存在しない、一方向の依存）。
 
@@ -333,19 +332,19 @@ OnitaijiPlayerの `Prefab&` を参照する」ための受け渡しで、Onitaij
 
 ## 7. NPCとの対比で理解を固める
 
-OnitaijiPlayer の理解を、同じ `Humanoid` を使う NPC（`ChaseAttackBehavior` 適用のNinja）と対比すると
+OnitaijiPlayer の理解を、同じ `Humanoid` を使う NPC（`CombatBehavior` 適用のNinja）と対比すると
 「Prefab（体）は共有し、IBehavior（行動）だけが違う」という設計方針がより明確になる。
 
-| 観点 | OnitaijiPlayer（`PlayerControlBehavior`） | NPC（`ChaseAttackBehavior`、[ChaseAttackBehavior.h](../../Game/OniTaiji/Actors/ChaseAttackBehavior.h)） |
+| 観点 | OnitaijiPlayer（`PlayerControlBehavior`） | NPC（`CombatBehavior`、[CombatBehavior.h](../../Game/OniTaiji/Actors/CombatBehavior.h)） |
 |---|---|---|
 | 体 | `Humanoid`（`enableLockOnCombat=true`） | `Humanoid`（`enableLockOnCombat=false`、代わりに`enableVision`系センサー） |
 | 攻撃の起点 | ボタン入力（`OnInput`） | センサーが対象を検知＋距離条件（`OnUpdate`内の状態機械） |
-| 状態管理 | 状態機械なし。`IsMovable()`等をその場でチェック | `KitStateMachine<State>`でIdle/Chase/Attackを明示管理 |
-| 攻撃の実行方法 | `PlayAnimationOnce`+`SetMovable(false)`+`SetAttackColliderActive(true)` | 同じ3点セット（**Prefab側のAPIは完全に共通**） |
+| 状態管理 | 状態機械なし。`IsMovable()`等をその場でチェック | `CompositeBehavior` で追跡・攻撃・離脱・観察・横移動を管理 |
+| 攻撃の実行方法 | `PlayAttack` で判定区間・踏み込みを指定 | `AttackAction` で単発再生、移動制限、攻撃判定を制御 |
 | ダメージ判定 | `Humanoid::HandleCollision`（共通コード） | 同上（**OnitaijiPlayer/NPCで分岐なし**） |
 
-「攻撃コライダーを開いて閉じる」という Prefab 側のAPIはOnitaijiPlayer/NPCで完全に同一。
-違うのは「いつ開くかの意思決定ロジック」だけであり、それこそが IBehavior に切り出す価値そのもの。
+Ninja と Bunny の行動の組み立て方、被弾による反撃、Scene での更新条件は
+[NPC の Behavior 実践ガイド](ToyKit_Onitaiji_NPC_Behavior_Manual.md) を参照。
 
 ---
 
