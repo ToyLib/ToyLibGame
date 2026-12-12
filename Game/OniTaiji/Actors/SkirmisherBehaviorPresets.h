@@ -13,6 +13,7 @@ inline toy::kit::FleeBehaviorDesc MakeSkirmisherFleeDesc()
     desc.moveSpeed    = 6.0f;
     desc.stopRange    = 4.0f;
     desc.idleAnim     = 3;
+    desc.fleeDurationMax = 2.5f;
     desc.fleeAnim     = 9;
     return desc;
 }

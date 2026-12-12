@@ -67,6 +67,7 @@ toy::kit::FleeBehaviorDesc MakeNorikoFleeDesc()
     desc.loseDistance = 22.0f; // Sensorの検知距離＝visionMaxDist より少し大きめにしてヒステリシスを持たせる
     desc.moveSpeed    = 4.0f;
     desc.idleAnim     = 0;
+    desc.fleeDurationMax = 2.5f;
     desc.fleeAnim     = 1;
     return desc;
 }

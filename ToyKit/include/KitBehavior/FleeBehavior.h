@@ -18,6 +18,7 @@ namespace toy::kit {
 //  yawOffsetDeg=180 で見た目を GetForward() に揃える（Face*/Move* 関数は
 //  向き補正を意識せず素直に書ける）。
 //
+//  逃走時間を指定すると、途中で振り返って距離を確認する（Observe）。
 //  同じ「見つかったら逃げる」相手（Noriko/Ninja 等）は、体の Prefab Desc と
 //  この FleeBehaviorDesc の値だけを変えて使い回せる。
 //=============================================================================
@@ -33,12 +34,13 @@ public:
     void OnUpdate(Prefab& body, float deltaTime) override;
 
 private:
-    enum class State { Idle, Flee };
+    enum class State { Idle, Flee, Observe };
 
     bool HasTarget() const { return mTarget != nullptr; }
     bool IsTargetTooClose() const;
 
     FleeBehaviorDesc mDesc;
+    float mStateDuration = 0.0f;
 
     Prefab* mBody   = nullptr;
     Prefab* mTarget = nullptr;

@@ -2,7 +2,20 @@
 #include "KitPrefab/Prefab.h"
 #include "KitBehavior/MovementUtil.h"
 
+#include <algorithm>
+#include <cstdlib>
+
 namespace toy::kit {
+
+namespace {
+float RandomDuration(float minimum, float maximum)
+{
+    const float upper = std::max(0.0f, maximum);
+    const float lower = std::clamp(minimum, 0.0f, upper);
+    const float fraction = static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX);
+    return lower + (upper - lower) * fraction;
+}
+} // namespace
 
 //-----------------------------------------------------------------------------
 void FleeBehavior::OnStart(Prefab& body)
@@ -53,8 +66,50 @@ void FleeBehavior::OnStart(Prefab& body)
             {
                 mFSM.To(State::Idle);
             }
+            else if (mDesc.fleeDurationMax > 0.0f && mFSM.GetTimer() >= mStateDuration)
+            {
+                mFSM.To(State::Observe);
+            }
         },
-        /* onEnter */ [this] { mBody->PlayAnimationBlend(mDesc.fleeAnim, mDesc.animBlendSec); }
+        /* onEnter */ [this]
+        {
+            mBody->PlayAnimationBlend(mDesc.fleeAnim, mDesc.animBlendSec);
+            if (mDesc.fleeDurationMax > 0.0f)
+            {
+                mStateDuration = RandomDuration(mDesc.fleeDurationMin, mDesc.fleeDurationMax);
+            }
+        }
+    );
+
+    // Idle にすぐ戻すと視界内の相手を再検知するため、再接近まで Observe を維持する。
+    mFSM.Register(State::Observe,
+        /* onUpdate */ [this](float)
+        {
+            if (!HasTarget())
+            {
+                mFSM.To(State::Idle);
+                return;
+            }
+
+            const float distance = GetDistanceXZ(*mBody, mTarget->GetPosition());
+            if (distance > mDesc.loseDistance)
+            {
+                mFSM.To(State::Idle);
+                return;
+            }
+
+            FaceTowardPointXZ(*mBody, mTarget->GetPosition());
+            if (mFSM.GetTimer() >= mStateDuration && distance <= mDesc.resumeFleeDistance
+                && !IsTargetTooClose())
+            {
+                mFSM.To(State::Flee);
+            }
+        },
+        /* onEnter */ [this]
+        {
+            mBody->PlayAnimationBlend(mDesc.idleAnim, mDesc.animBlendSec);
+            mStateDuration = RandomDuration(mDesc.observeDurationMin, mDesc.observeDurationMax);
+        }
     );
 
     mFSM.Start(State::Idle);
