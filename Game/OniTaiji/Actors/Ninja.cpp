@@ -30,7 +30,7 @@ toy::kit::HumanoidDesc MakeNinjaDesc()
     desc.candidateTexture = "UI/candidate.png";
     desc.lockedTexture    = "UI/lockon.png";
 
-    // 視界に OnitaijiPlayer が入ったら選択された Behavior（Flee/Chase）が動き出す
+    // 既定の OnSight では、このセンサーがプレイヤーを検知すると待機から追跡に移る。
     desc.enableVision     = true;
     desc.visionFovDeg     = 60.0f;
     desc.visionMaxDist    = 15.0f;
@@ -52,6 +52,8 @@ std::unique_ptr<Skirmisher> MakeNinja(toy::Application* app, const Vector3& posi
     {
         auto body = MakeNinjaDesc();
         EnableSkirmisherPunch(body);
+        // roaming を省くので、戦闘終了後はその場で待機する。
+        // 発見距離（15m）より戦闘終了距離を長く取り、相手が少し離れても追跡を続ける。
         SkirmisherBehaviorDesc behavior;
         behavior.combat.trigger = CombatTrigger::OnSight;
         behavior.combat.disengageDistance = 37.5f;

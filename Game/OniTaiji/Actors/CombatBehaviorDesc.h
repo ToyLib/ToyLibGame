@@ -2,33 +2,52 @@
 
 namespace onitaiji {
 
+// None は通常行動のみ。OnSight は視界センサーでの発見、OnDamage は HP 減少がきっかけ。
+// OnSight には本体の enableVision と検知マスク、OnDamage には正の maxHp が必要。
+// 攻撃を命中させるには、本体側にも EnableSkirmisherPunch などで攻撃判定を用意する。
 enum class CombatTrigger { None, OnSight, OnDamage };
 
 // 戦闘中の間合い・テンポ・行動選択。距離はXZ平面、時間は秒、確率は0～1。
 struct CombatPersonality
 {
+    // 追跡を止めて攻撃を始める中心間距離。攻撃コライダーの奥行きは HumanoidDesc で調整する。
+    // 本体同士が押し合って到達できる距離より小さくすると、近づいても攻撃に移れない。
     float attackRange = 4.0f;
     float moveSpeed = 8.0f;
-    float attackCooldownSec = 1.0f; // 追跡開始から攻撃を許可するまで
+    // Chase に入るたびに計測し直す。接近中も時間が進むため、追跡に1秒以上かかった場合は
+    // 既定値なら間合いに入ったフレームで攻撃を予約できる。
+    float attackCooldownSec = 1.0f;
+
+    // 離脱は相手に背を向けて走り、その後に振り返る。移動距離の目安は速度 × 秒数。
+    // 既定値では約9m離れ、1秒間相手の様子を見る。
     float retreatSpeed = 6.0f;
     float retreatSec = 1.5f;
     float observeSec = 1.0f;
+
+    // 横移動は入場時に左右を決め、相手を中心に円弧を描く。速度は円周に沿った移動速度。
     float strafeSec = 0.8f;
     float strafeSpeed = 3.0f;
 
+    // 攻撃後、相手が間合いの2倍以内にいるときの離脱確率。残りの確率で横移動する。
+    // 残り HP が最大 HP × lowHpRatio 以下なら lowHpRetreatChance に切り替える。
     float retreatChance = 0.55f;
     float lowHpRetreatChance = 0.90f;
     float lowHpRatio = 0.40f;
+
+    // 離脱して観察を終えた後の抽選。横移動を挟む確率で、残りは直接追跡に戻る。
     float strafeAfterObserveChance = 0.60f;
 };
 
 struct CombatBehaviorDesc
 {
     CombatTrigger trigger = CombatTrigger::None;
+    // 戦闘中は背を向けて離脱することもあるため、視界から外れてもこの距離までは追跡を継続する。
+    // この値以上で戦闘終了。発見できる距離は本体の visionMaxDist でも制限される。
     float disengageDistance = 30.0f;
     CombatPersonality personality;
 
-    // Ninja / Bunny 共通のクリップ番号
+    // Ninja / Bunny 共通のクリップ番号。chaseAnim は追跡と離脱の両方で使う。
+    // 攻撃は attackAnim を1回再生して idleAnim に戻る。被弾・死亡は CreateSkirmisher で扱う。
     int idleAnim = 3;
     int chaseAnim = 9;
     int attackAnim = 8;

@@ -54,6 +54,8 @@ std::unique_ptr<Skirmisher> MakeBunny(toy::Application* app, const Vector3& posi
     auto body = MakeBunnyDesc();
     EnableSkirmisherPunch(body);
 
+    // 目で捉えたときは逃走か警戒を選び、HP が減った個体だけが反撃に移る。
+    // 戦闘中の間合いや離脱確率は Ninja と共通の既定値。30m 離れると出現位置へ帰る。
     SkirmisherBehaviorDesc behavior;
     behavior.roaming = MakeSkirmisherFleeDesc();
     behavior.combat.trigger = CombatTrigger::OnDamage;

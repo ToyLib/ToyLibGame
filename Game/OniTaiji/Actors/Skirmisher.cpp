@@ -132,15 +132,19 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
 {
     using State = SkirmisherState;
     const auto& combat = behaviorDesc.combat;
+    // 戦闘終了時の戻り先は通常行動に合わせる。Return は徘徊型だけが持つ状態。
     const State disengage = behaviorDesc.roaming ? State::Return : State::Idle;
     auto behavior = std::make_unique<CombatBehavior>(combat, disengage);
     behavior->SetTarget(target);
 
-    // 発見による戦闘開始は、徘徊や逃走の判断より優先する。
+    // OnSight は、通常行動のどこからでも戦闘に入れるよう、各状態に Chase への遷移を登録する。
+    // 複数の条件が同時に成立すると先に登録したものが選ばれるため、AddRoamingPattern より先に行う。
+    // OnDamage の場合は CombatBehavior::OnStart で被弾通知を購読する。
     if (combat.trigger == CombatTrigger::OnSight)
     {
         const auto detected = [range = combat.disengageDistance](const toy::kit::ActionContext& ctx)
         {
+            // 戦闘終了距離の境界で、発見と同時に戦闘終了になるのを避ける（開始は <、終了は >=）。
             return ctx.target && !ctx.target->IsDefeated() && ctx.TargetDistance() < range
                 && ctx.body.HasSensorHit();
         };
