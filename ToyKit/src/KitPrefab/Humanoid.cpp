@@ -1,4 +1,5 @@
 #include "KitPrefab/Humanoid.h"
+#include "KitBehavior/MovementUtil.h"
 
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
@@ -196,12 +197,20 @@ void Humanoid::UpdateKnockback(float deltaTime)
     const float before = mKnockbackRemaining / mKnockbackDuration;
     mKnockbackRemaining = std::max(0.0f, mKnockbackRemaining - deltaTime);
     const float after = mKnockbackRemaining / mKnockbackDuration;
-    Vector3 step = mKnockbackOffset * (before * before - after * after);
+    const Vector3 step = mKnockbackOffset * (before * before - after * after);
+    if (!MoveUntilWall(step)) mKnockbackRemaining = 0.0f;
+}
+
+// 壁で移動を打ち切った場合は false。高さは重力と接地処理に任せる。
+bool Humanoid::MoveUntilWall(Vector3 step)
+{
+    step.y = 0.0f;
+    if (step.LengthSq() < 1.0e-10f) return true;
 
     const auto box = mCollider->GetBoundingVolume()->GetWorldAABB();
     const Vector3 center = (box.min + box.max) * 0.5f;
     const Vector3 extent = (box.max - box.min) * 0.5f;
-    Vector3 direction = mKnockbackOffset;
+    Vector3 direction = step;
     direction.Normalize();
     const float radius = std::fabs(direction.x) * extent.x + std::fabs(direction.z) * extent.z;
     Vector3 hitPos, normal;
@@ -209,9 +218,11 @@ void Humanoid::UpdateKnockback(float deltaTime)
                                                toy::C_WALL, GetActor(), 0.707f, hitPos, normal))
     {
         step = direction * std::max(0.0f, (hitPos - center).Length() - radius);
-        mKnockbackRemaining = 0.0f;
+        SetPosition(GetPosition() + step);
+        return false;
     }
     SetPosition(GetPosition() + step);
+    return true;
 }
 
 void Humanoid::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing)
@@ -225,7 +236,62 @@ void Humanoid::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timin
     mMovable = false;
     mAttackClip = clipIndex;
     mAttackTiming = timing;
+    BeginAttackMovement();
     SetAttackColliderActive(false);
+}
+
+void Humanoid::BeginAttackMovement()
+{
+    mApproachOffset = Vector3::Zero;
+    mLastAttackProgress = 0.0f;
+    if (!IsTargetLocked() || !mTargetCollider || !mAttackCollider || mAttackTiming.maxApproach <= 0.0f) return;
+
+    mAttackOrigin = GetPosition();
+    const Vector3 target = mTargetCollider->GetOwner()->GetPosition();
+    FaceTowardPointXZ(*this, target);
+    const Vector3 direction = DirectionTowardPointXZ(*this, target);
+
+    // 相手の手前側の面と攻撃判定の先端が少し重なる間合いまで詰める。
+    const auto box = mTargetCollider->GetBoundingVolume()->GetOBB();
+    const float extent = std::fabs(Vector3::Dot(direction, box->axisX)) * box->radius.x
+                       + std::fabs(Vector3::Dot(direction, box->axisZ)) * box->radius.z;
+    const float nearSide = extent + Vector3::Dot(target - box->pos, direction);
+    const float reach = mAttackCollider->GetBoundingVolume()->GetAABB()->max.z * GetScale();
+    const float range = std::clamp(reach + nearSide - 0.1f, 0.0f, std::max(0.0f, mAttackTiming.attackRange));
+    const float distance = GetDistanceXZ(*this, target);
+    mApproachOffset = direction * std::clamp(distance - range, 0.0f, mAttackTiming.maxApproach);
+}
+
+void Humanoid::UpdateAttackMovement(float progress)
+{
+    if (mApproachOffset.LengthSq() == 0.0f || progress <= mLastAttackProgress) return;
+
+    const float previous = mLastAttackProgress;
+    mLastAttackProgress = progress;
+    const float start = mAttackTiming.hitStart;
+    const float end = mAttackTiming.hitEnd;
+
+    // 入力時に決めた地点へ進む。壁に当たったら、その場で踏み込みを終了する。
+    if (previous < start)
+    {
+        const float fraction = (std::min(progress, start) - previous) / (start - previous);
+        const Vector3 step = (mAttackOrigin + mApproachOffset - GetPosition()) * fraction;
+        if (!MoveUntilWall(step))
+        {
+            mApproachOffset = GetPosition() - mAttackOrigin;
+            mApproachOffset.y = 0.0f;
+        }
+    }
+
+    if (progress <= end) return;
+    const float from = std::max(previous, end);
+    const float remaining = (1.0f - progress) / (1.0f - from);
+    const float ratio = std::clamp(mAttackTiming.returnRatio, 0.0f, 1.0f);
+    const Vector3 destination = mAttackOrigin + mApproachOffset * (1.0f - ratio);
+    if (!MoveUntilWall((destination - GetPosition()) * (1.0f - remaining * remaining)))
+    {
+        mApproachOffset = Vector3::Zero;
+    }
 }
 
 void Humanoid::SetAttackColliderActive(bool active)
@@ -586,12 +652,18 @@ void Humanoid::UpdateMovableRecovery()
     {
         if (mMovable || anim->GetAnimID() != mAttackClip || anim->IsLooping() || anim->IsFinished())
         {
+            // PlayOnce は最終フレームで待機クリップへ戻り、進捗が0にリセットされる。
+            if (!mMovable && (anim->IsLooping() || anim->IsFinished()) && mLastAttackProgress >= mAttackTiming.hitEnd)
+            {
+                UpdateAttackMovement(1.0f);
+            }
             mAttackClip = -1;
             SetAttackColliderActive(false);
         }
         else
         {
             const float progress = anim->GetNormalizedTime();
+            UpdateAttackMovement(progress);
             SetAttackColliderActive(progress >= mAttackTiming.hitStart && progress < mAttackTiming.hitEnd);
         }
     }

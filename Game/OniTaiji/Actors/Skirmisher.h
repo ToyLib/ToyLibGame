@@ -23,7 +23,8 @@ using Skirmisher = toy::kit::Agent<toy::kit::Humanoid>;
 
 std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
                                             const toy::kit::HumanoidDesc& bodyDesc,
-                                            const toy::kit::FleeBehaviorDesc& behaviorDesc);
+                                            const toy::kit::FleeBehaviorDesc& behaviorDesc,
+                                            const ChaseAttackBehaviorDesc* retaliation = nullptr);
 
 std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
                                             const toy::kit::HumanoidDesc& bodyDesc,

@@ -5,14 +5,40 @@ namespace onitaiji {
 
 namespace {
 
-enum class FleeState { Idle, Wander, Alert, Flee, Observe, Return };
+// Ninja と Bunny は同じ HitReact / Death クリップを使う。
+std::unique_ptr<Skirmisher> CreateSkirmisher(toy::Application* app, const Vector3& position,
+                                            const toy::kit::HumanoidDesc& bodyDesc,
+                                            std::unique_ptr<toy::kit::IBehavior> behavior)
+{
+    auto agent = toy::kit::MakeAgent(app, bodyDesc, std::move(behavior), position);
+    auto& body = agent->GetBody();
+    body.OnDamaged().Connect([&body](const toy::kit::DamageEvent& event)
+    {
+        constexpr int deathClip = 0;
+        constexpr int hitReactClip = 2;
+        body.SetAttackColliderActive(false);
+        if (event.remainingHp == 0)
+        {
+            body.PlayAnimationOnce(deathClip, -1); // 遷移先なしで最後のポーズを保持する。
+        }
+        else
+        {
+            body.PlayAnimationOnce(hitReactClip);
+        }
+        body.StartHitStop(0.08f);
+        body.StartKnockback(event.hitDirection, 1.2f, 0.15f);
+    });
+    return agent;
+}
 
-std::unique_ptr<toy::kit::IBehavior> MakeFleePattern(const toy::kit::FleeBehaviorDesc& desc,
+using FleePattern = toy::kit::CompositeBehavior<SkirmisherState>;
+
+std::unique_ptr<FleePattern> MakeFleePattern(const toy::kit::FleeBehaviorDesc& desc,
                                                      toy::kit::Prefab* target)
 {
     using namespace toy::kit;
-    using State = FleeState;
-    auto ai = std::make_unique<CompositeBehavior<State>>(State::Idle);
+    using State = SkirmisherState;
+    auto ai = std::make_unique<FleePattern>(State::Idle);
     ai->SetTarget(target);
     constexpr int walkAnim = 10; // Bunny / Ninja の Walk
     constexpr float wanderRadius = 3.0f;
@@ -108,10 +134,23 @@ std::unique_ptr<toy::kit::IBehavior> MakeFleePattern(const toy::kit::FleeBehavio
 //-----------------------------------------------------------------------------
 std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
                                             const toy::kit::HumanoidDesc& bodyDesc,
-                                            const toy::kit::FleeBehaviorDesc& behaviorDesc)
+                                            const toy::kit::FleeBehaviorDesc& behaviorDesc,
+                                            const ChaseAttackBehaviorDesc* retaliation)
 {
     auto behavior = MakeFleePattern(behaviorDesc, target);
-    return toy::kit::MakeAgent(app, bodyDesc, std::move(behavior), position);
+    if (retaliation) AddCombatPattern(*behavior, *retaliation, SkirmisherState::Return);
+
+    auto* pattern = behavior.get();
+    auto agent = CreateSkirmisher(app, position, bodyDesc, std::move(behavior));
+    if (retaliation)
+    {
+        agent->GetBody().OnDamaged().Connect([pattern](const toy::kit::DamageEvent& event)
+        {
+            // 被弾モーションとノックバックが終わると、次のAI更新で追跡を始める。
+            if (event.remainingHp > 0) pattern->RequestState(SkirmisherState::Chase);
+        });
+    }
+    return agent;
 }
 
 //-----------------------------------------------------------------------------
@@ -121,7 +160,7 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
 {
     auto behavior = std::make_unique<toy::kit::ChaseBehavior>(behaviorDesc);
     behavior->SetTarget(target);
-    return toy::kit::MakeAgent(app, bodyDesc, std::move(behavior), position);
+    return CreateSkirmisher(app, position, bodyDesc, std::move(behavior));
 }
 
 //-----------------------------------------------------------------------------
@@ -131,7 +170,7 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
 {
     auto behavior = std::make_unique<ChaseAttackBehavior>(behaviorDesc);
     behavior->SetTarget(target);
-    return toy::kit::MakeAgent(app, bodyDesc, std::move(behavior), position);
+    return CreateSkirmisher(app, position, bodyDesc, std::move(behavior));
 }
 
 } // namespace onitaiji

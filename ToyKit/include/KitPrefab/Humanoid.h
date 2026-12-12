@@ -12,6 +12,9 @@ struct AttackTiming
 {
     float hitStart;
     float hitEnd;
+    float attackRange = 3.0f;
+    float maxApproach = 0.0f; // 0ならその場で攻撃
+    float returnRatio = 1.0f; // 実際に踏み込んだ距離のうち戻る割合
 };
 
 //=============================================================================
@@ -111,6 +114,9 @@ private:
 
     void ApplyDamage(int amount, const Vector3& hitDirection);
     void UpdateKnockback(float deltaTime);
+    bool MoveUntilWall(Vector3 step);
+    void BeginAttackMovement();
+    void UpdateAttackMovement(float progress);
     void HandleCollision(const CollisionEvent& event);
 
     void SearchTarget(float deltaTime);
@@ -160,6 +166,9 @@ private:
 
     int mAttackClip = -1;
     AttackTiming mAttackTiming {};
+    Vector3 mAttackOrigin = Vector3::Zero;
+    Vector3 mApproachOffset = Vector3::Zero;
+    float mLastAttackProgress = 0.0f;
     bool     mMovable  = true;
 
     Signal<PlayModeEvent> mOnPlayModeChanged;

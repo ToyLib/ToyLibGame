@@ -43,42 +43,50 @@ private:
 } // namespace
 
 ChaseAttackBehavior::ChaseAttackBehavior(const ChaseAttackBehaviorDesc& desc)
-    : CompositeBehavior(ChaseAttackState::Idle)
+    : CompositeBehavior(SkirmisherState::Idle)
 {
-    using State = ChaseAttackState;
-    const float loseRange = desc.loseDistance * desc.loseRangeMultiplier;
-
+    using State = SkirmisherState;
     AddAction(State::Idle, std::make_unique<IdleAction>(desc.idleAnim, desc.animBlendSec));
-    AddAction(State::Chase, std::make_unique<ChaseAction>(
+    const float loseRange = desc.loseDistance * desc.loseRangeMultiplier;
+    AddTransition(State::Idle, State::Chase, [loseRange](const ActionContext& ctx)
+    {
+        return ctx.target && !ctx.target->IsDefeated() && ctx.TargetDistance() <= loseRange
+            && ctx.body.HasSensorHit();
+    });
+    AddCombatPattern(*this, desc, State::Idle);
+}
+
+void AddCombatPattern(CompositeBehavior<SkirmisherState>& ai, const ChaseAttackBehaviorDesc& desc,
+                      SkirmisherState disengage)
+{
+    using State = SkirmisherState;
+    const float loseRange = desc.loseDistance * desc.loseRangeMultiplier;
+    ai.AddAction(State::Chase, std::make_unique<ChaseAction>(
         desc.chaseAnim, desc.idleAnim, desc.animBlendSec, desc.moveSpeed, desc.attackRange));
     auto attack = std::make_unique<AttackAction>(desc.attackAnim, desc.idleAnim, desc.attackRange);
     const auto* attackAction = attack.get();
-    AddAction(State::Attack, std::move(attack));
-    AddAction(State::Retreat, std::make_unique<FleeAction>(
+    ai.AddAction(State::Attack, std::move(attack));
+    ai.AddAction(State::Retreat, std::make_unique<FleeAction>(
         desc.chaseAnim, desc.animBlendSec, desc.retreatSpeed, 0.0f));
-    AddAction(State::Observe, std::make_unique<ObserveAction>(
+    ai.AddAction(State::CombatObserve, std::make_unique<ObserveAction>(
         desc.idleAnim, desc.animBlendSec, loseRange));
 
-    AddAction(State::Strafe, std::make_unique<StrafeAction>(
+    ai.AddAction(State::Strafe, std::make_unique<StrafeAction>(
         desc.strafeAnim, desc.animBlendSec, desc.strafeSpeed));
 
     const auto lost = [loseRange](const ActionContext& ctx)
     {
-        return !ctx.target || ctx.target->IsDefeated() || ctx.TargetDistance() > loseRange;
+        return !ctx.target || ctx.target->IsDefeated() || ctx.TargetDistance() >= loseRange;
     };
-    AddTransition(State::Idle, State::Chase, [lost](const ActionContext& ctx)
+    for (State state : {State::Chase, State::Attack, State::Retreat, State::CombatObserve, State::Strafe})
     {
-        return !lost(ctx) && ctx.body.HasSensorHit();
-    });
-    for (State state : {State::Chase, State::Attack, State::Retreat, State::Observe, State::Strafe})
-    {
-        AddTransition(state, State::Idle, lost);
+        ai.AddTransition(state, disengage, lost);
     }
-    AddTransition(State::Chase, State::Attack, [desc](const ActionContext& ctx)
+    ai.AddTransition(State::Chase, State::Attack, [desc](const ActionContext& ctx)
     {
         return ctx.elapsedTime >= desc.attackCooldownSec && ctx.TargetDistance() <= desc.attackRange;
     });
-    AddTransition(State::Attack, State::Chase, [attackAction](const ActionContext&)
+    ai.AddTransition(State::Attack, State::Chase, [attackAction](const ActionContext&)
     {
         return !attackAction->Started();
     });
@@ -87,24 +95,24 @@ ChaseAttackBehavior::ChaseAttackBehavior(const ChaseAttackBehaviorDesc& desc)
     {
         return static_cast<const Humanoid&>(ctx.body).IsMovable();
     };
-    AddTransition(State::Attack, State::Chase, [recovered, range = desc.attackRange](const ActionContext& ctx)
+    ai.AddTransition(State::Attack, State::Chase, [recovered, range = desc.attackRange](const ActionContext& ctx)
     {
         return recovered(ctx) && ctx.TargetDistance() > range * 2.0f;
     });
-    AddChoice(State::Attack, State::Retreat, State::Strafe, recovered, [desc](const ActionContext& ctx)
+    ai.AddChoice(State::Attack, State::Retreat, State::Strafe, recovered, [desc](const ActionContext& ctx)
     {
         const auto& body = static_cast<const Humanoid&>(ctx.body);
         const bool lowHp = body.GetMaxHp() > 0 && body.GetHp() <= body.GetMaxHp() * desc.lowHpRatio;
         return lowHp ? desc.lowHpRetreatChance : desc.retreatChance;
     });
-    AddTransition(State::Retreat, State::Observe, [seconds = desc.retreatSec](const ActionContext& ctx)
+    ai.AddTransition(State::Retreat, State::CombatObserve, [seconds = desc.retreatSec](const ActionContext& ctx)
     {
         return ctx.elapsedTime >= seconds;
     });
-    AddChoice(State::Observe, State::Strafe, State::Chase,
+    ai.AddChoice(State::CombatObserve, State::Strafe, State::Chase,
         [seconds = desc.observeSec](const ActionContext& ctx) { return ctx.elapsedTime >= seconds; },
         [chance = desc.strafeAfterObserveChance](const ActionContext&) { return chance; });
-    AddTransition(State::Strafe, State::Chase, [seconds = desc.strafeSec](const ActionContext& ctx)
+    ai.AddTransition(State::Strafe, State::Chase, [seconds = desc.strafeSec](const ActionContext& ctx)
     {
         return ctx.elapsedTime >= seconds;
     });

@@ -143,19 +143,17 @@ void FieldScene::Update(float deltaTime)
         monster->Update(deltaTime);
     }
 
-    for (auto &ninja : mNinjas)
+    // 被弾・死亡モーション中は行動による移動やアニメーションの上書きを防ぐ。
+    const auto updateSkirmisher = [deltaTime](Skirmisher& agent)
     {
-        const auto& body = ninja->GetBody();
+        const auto& body = agent.GetBody();
         if (!body.IsDefeated() && body.IsMovable() && !body.IsPlayingAnimationOnce())
         {
-            ninja->Update(deltaTime);
+            agent.Update(deltaTime);
         }
-    }
-
-    for (auto &bunny : mBunnies)
-    {
-        bunny->Update(deltaTime);
-    }
+    };
+    for (auto& ninja : mNinjas) updateSkirmisher(*ninja);
+    for (auto& bunny : mBunnies) updateSkirmisher(*bunny);
 
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
     auto m = GetApp()->GetTimeOfDaySystem()->GetMinute();

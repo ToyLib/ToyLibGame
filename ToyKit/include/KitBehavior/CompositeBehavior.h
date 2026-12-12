@@ -27,6 +27,13 @@ public:
 
     void SetTarget(Prefab* target) { mTarget = target; }
 
+    // 被弾など、通常の遷移条件より優先する外部イベント用。
+    void RequestState(State next)
+    {
+        assert(mBody && mActions.count(next));
+        mFSM.To(next);
+    }
+
     void AddAction(State state, std::unique_ptr<IAction> action, float minSec = 0.0f, float maxSec = 0.0f)
     {
         assert(!mBody && action);

@@ -175,15 +175,15 @@ private:
 
         if (state.IsButtonPressed(toy::GameButton::B))
         {
-            mBody->PlayAttack(H_Slash, H_Stand, { 0.30f, 0.55f });
+            mBody->PlayAttack(H_Slash, H_Stand, { 0.30f, 0.55f, 3.0f, 2.5f });
         }
         else if (state.IsButtonPressed(toy::GameButton::X))
         {
-            mBody->PlayAttack(H_Spin, H_Stand, { 0.20f, 0.75f });
+            mBody->PlayAttack(H_Spin, H_Stand, { 0.20f, 0.75f, 3.0f, 1.0f });
         }
         else if (state.IsButtonPressed(toy::GameButton::Y))
         {
-            mBody->PlayAttack(H_Stab, H_Stand, { 0.35f, 0.55f });
+            mBody->PlayAttack(H_Stab, H_Stand, { 0.35f, 0.55f, 3.0f, 4.0f });
         }
         else
         {

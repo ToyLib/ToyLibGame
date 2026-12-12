@@ -72,38 +72,15 @@ toy::kit::HumanoidDesc MakeNinjaChaseAttackBodyDesc()
 std::unique_ptr<Skirmisher> MakeNinja(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
                                        NinjaBehaviorType behaviorType)
 {
-    std::unique_ptr<Skirmisher> ninja;
     if (behaviorType == NinjaBehaviorType::ChaseAttack)
     {
-        ninja = MakeSkirmisher(app, position, target, MakeNinjaChaseAttackBodyDesc(), MakeNinjaChaseAttackDesc());
+        return MakeSkirmisher(app, position, target, MakeNinjaChaseAttackBodyDesc(), MakeNinjaChaseAttackDesc());
     }
-    else if (behaviorType == NinjaBehaviorType::Chase)
+    if (behaviorType == NinjaBehaviorType::Chase)
     {
-        ninja = MakeSkirmisher(app, position, target, MakeNinjaDesc(), MakeSkirmisherChaseDesc());
+        return MakeSkirmisher(app, position, target, MakeNinjaDesc(), MakeSkirmisherChaseDesc());
     }
-    else
-    {
-        ninja = MakeSkirmisher(app, position, target, MakeNinjaDesc(), MakeSkirmisherFleeDesc());
-    }
-
-    auto& body = ninja->GetBody();
-    body.OnDamaged().Connect([&body](const toy::kit::DamageEvent& event)
-    {
-        constexpr int deathClip = 0;
-        constexpr int hitReactClip = 2;
-        body.SetAttackColliderActive(false);
-        if (event.remainingHp == 0)
-        {
-            body.PlayAnimationOnce(deathClip, -1); // 遷移先なしで最後のポーズを保持する。
-        }
-        else
-        {
-            body.PlayAnimationOnce(hitReactClip);
-        }
-        body.StartHitStop(0.08f);
-        body.StartKnockback(event.hitDirection, 1.2f, 0.15f);
-    });
-    return ninja;
+    return MakeSkirmisher(app, position, target, MakeNinjaDesc(), MakeSkirmisherFleeDesc());
 }
 
 } // namespace onitaiji
