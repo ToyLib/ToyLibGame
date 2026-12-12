@@ -55,6 +55,7 @@ struct HumanoidDesc
     //-------------------------------------------------------------------
     bool enableLockOnCombat = false;
     bool preferNearestLockOnTarget = false;
+    bool autoRetargetOnDefeat = false; // 撃破時に限り、攻撃終了後に生存中の候補を選び直す
 
     float sensorFovDeg           = 60.0f;
     float sensorMaxDist          = 40.0f;

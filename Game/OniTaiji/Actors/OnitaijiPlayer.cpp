@@ -36,6 +36,7 @@ toy::kit::HumanoidDesc MakeOnitaijiPlayerDesc()
 
     desc.enableLockOnCombat = true; // プレイヤー操作: Free/Locked切換え・カメラ・索敵を有効化
     desc.preferNearestLockOnTarget = true;
+    desc.autoRetargetOnDefeat = true;
 
     desc.sensorFovDeg           = 60.0f;
     desc.sensorMaxDist          = 40.0f;
@@ -99,7 +100,12 @@ public:
 
     void OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state) override
     {
-        if (mBody->IsHitStopping()) return;
+        const bool release = state.IsButtonPressed(toy::GameButton::B) && !state.IsButtonDown(toy::GameButton::L2);
+        if (mBody->IsHitStopping())
+        {
+            if (release) mBody->ReleaseTarget();
+            return;
+        }
 
         const int moveMotion = mBody->IsTargetLocked() ? H_WalkSS : H_Run;
         UpdateMovementAnimation(state, moveMotion);
@@ -112,7 +118,7 @@ public:
         }
 
         // Bでロック解除（L2と競合しないようガード）
-        if (state.IsButtonPressed(toy::GameButton::B) && !state.IsButtonDown(toy::GameButton::L2))
+        if (release)
         {
             mBody->ReleaseTarget();
         }

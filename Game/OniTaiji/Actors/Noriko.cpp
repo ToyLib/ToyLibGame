@@ -17,7 +17,6 @@ namespace {
 //    - model / scale / yawOffsetDeg : メッシュとその見た目補正
 //    - colliderOffset/Scale/Flags   : 当たり判定の形と種別フラグ
 //    - displayName                  : 頭上の名前ビルボード（空文字なら非表示）
-//    - candidateTexture/lockedTexture : ロックオン候補/ロック中の足元スプライト
 //    - enableVision/visionFovDeg/visionMaxDist/visionTargetMask
 //        : 視界センサー（Humanoid のロックオン索敵と同じ toy::SensorComponent）。
 //          visionTargetMask で「何を見るか」を指定する——ここでは OnitaijiPlayer の
@@ -31,17 +30,14 @@ toy::kit::CreatureDesc MakeNorikoDesc()
     desc.yawOffsetDeg              = 180.0f; // モデルの正面がローカル-Z向きで作られているため、+Z(GetForward)に揃える補正
     desc.cancelRootTranslationBone = "Hip";
 
+    // 非戦闘NPCのため、敵チームと被弾判定のフラグは付けない。
+    desc.colliderFlags  = toy::C_GROUND | toy::C_WALL | toy::C_FOOT;
     desc.colliderOffset = Vector3(0.0f, 0.0f, 0.0f);
     desc.colliderScale  = Vector3(0.7f, 1.0f, 0.7f);
-    desc.colliderFlags  = toy::C_GROUND | toy::C_WALL | toy::C_FOOT
-                         | toy::C_HURTBOX | toy::C_ENEMY_TEAM;
 
     desc.displayName = "海苔子";
     desc.fontPath    = "Font/rounded-mplus-1c-bold.ttf";
     desc.nameYOffset = 3.0f;
-
-    desc.candidateTexture = "UI/candidate.png";
-    desc.lockedTexture    = "UI/lockon.png";
 
     desc.enableVision     = true;
     desc.visionFovDeg     = 60.0f;

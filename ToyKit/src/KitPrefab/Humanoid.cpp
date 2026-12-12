@@ -301,6 +301,8 @@ void Humanoid::SetAttackColliderActive(bool active)
 
 void Humanoid::SelectNextTarget() // R1: 右へ
 {
+    if (!mSensor || mPlayMode == PlayMode::Retargeting || IsDefeatedTarget(mTargetCollider)) return;
+    RefreshCandidates();
     if (mCandidates.empty()) return;
 
     if (mSelectedTarget == NO_TARGET)
@@ -316,6 +318,8 @@ void Humanoid::SelectNextTarget() // R1: 右へ
 
 void Humanoid::SelectPrevTarget() // L1: 左へ
 {
+    if (!mSensor || mPlayMode == PlayMode::Retargeting || IsDefeatedTarget(mTargetCollider)) return;
+    RefreshCandidates();
     if (mCandidates.empty()) return;
 
     if (mSelectedTarget == NO_TARGET)
@@ -449,6 +453,13 @@ void Humanoid::OnUpdate(float deltaTime)
     mPreviousHitboxes.swap(mCurrentHitboxes);
     mCurrentHitboxes.clear();
 
+    // ヒットストップ中でも撃破済みの相手を外す。再選択まではカメラを維持する。
+    if (IsDefeatedTarget(mTargetCollider))
+    {
+        EnterFreeMode();
+        if (mDesc.autoRetargetOnDefeat) mPlayMode = PlayMode::Retargeting;
+    }
+
     if (IsHitStopping())
     {
         if (deltaTime < mHitStopRemaining)
@@ -461,29 +472,39 @@ void Humanoid::OnUpdate(float deltaTime)
         mMesh->GetAnimPlayer()->Pause(false);
     }
     UpdateKnockback(deltaTime);
+    UpdateMovableRecovery();
 
     if (mDesc.enableLockOnCombat)
     {
         SearchTarget(deltaTime);
         UpdateMode();
     }
-    UpdateMovableRecovery();
     UpdateFootstepSound();
 }
 
 //-----------------------------------------------------------------------------
-// SearchTarget
-//  Sensor の検出結果を画面X順に並べ、ロック中ターゲットの解除条件を見る。
-//-----------------------------------------------------------------------------
-void Humanoid::SearchTarget(float deltaTime)
+// Prefab を持たない Actor も従来どおり選択可能。
+bool Humanoid::IsDefeatedTarget(toy::ColliderComponent* collider)
 {
-    const auto hits = mSensor->GetHits();
+    const auto* target = collider ? FromActor(collider->GetOwner()) : nullptr;
+    return target && target->IsDefeated();
+}
+
+// 入力時にも候補を更新し、前回の索敵後に倒れた敵を左右切り替えで選ばない。
+void Humanoid::RefreshCandidates()
+{
+    const auto& hits = mSensor->GetHits();
     mCandidates.clear();
 
     for (const auto& h : hits)
     {
         auto* col = h.collider;
-        if (!col) continue;
+        if (!col || !col->GetEnabled() || IsDefeatedTarget(col)) continue;
+        if (mPlayMode == PlayMode::Retargeting)
+        {
+            const Vector3 offset = col->GetOwner()->GetPosition() - GetPosition();
+            if (offset.LengthSq() > mDesc.lockBreakDist * mDesc.lockBreakDist) continue;
+        }
 
         const Vector3 pos    = col->GetCenterPosition();
         const auto     scInfo = GetApp()->GetRenderer()->WorldToScreen(pos);
@@ -517,6 +538,25 @@ void Humanoid::SearchTarget(float deltaTime)
             mSelectedTarget = i;
             break;
         }
+    }
+}
+
+void Humanoid::SearchTarget(float deltaTime)
+{
+    // 踏み込みから戻り切った位置で、新しい候補との距離を比較する。
+    if (mPlayMode == PlayMode::Retargeting && mAttackClip >= 0) return;
+
+    RefreshCandidates();
+    if (mPlayMode == PlayMode::Retargeting)
+    {
+        if (mCandidates.empty())
+        {
+            EnterFreeMode();
+            return;
+        }
+        mSelectedTarget = FindInitialTarget();
+        CommitSelectedTarget();
+        return;
     }
 
     if (!mTargetCollider)
@@ -593,14 +633,16 @@ void Humanoid::CommitSelectedTarget()
 
 void Humanoid::EnterFreeMode()
 {
-    if (mPlayMode == PlayMode::Locked && mTargetCollider)
+    if (mTargetCollider)
     {
-        mTargetCollider->SetTargetState(toy::TargetState::Candidate);
-        mTargetCollider = nullptr;
-        mSelectedTarget = NO_TARGET;
-        mPlayMode       = PlayMode::Free;
-        mLockLostTime   = 0.0f;
+        mTargetCollider->SetTargetState(IsDefeatedTarget(mTargetCollider)
+            ? toy::TargetState::None : toy::TargetState::Candidate);
     }
+    if (mOrbitMove) mOrbitMove->SetCenterActor(nullptr);
+    mTargetCollider = nullptr;
+    mSelectedTarget = NO_TARGET;
+    mPlayMode = PlayMode::Free;
+    mLockLostTime = 0.0f;
 }
 
 //-----------------------------------------------------------------------------
@@ -613,6 +655,14 @@ void Humanoid::EnterFreeMode()
 //-----------------------------------------------------------------------------
 void Humanoid::UpdateMode()
 {
+    // 再選択待ちの間は Free を通知せず、次の相手へ直接切り替える。
+    if (mPlayMode == PlayMode::Retargeting)
+    {
+        mOrbitMove->SetIsMovable(false);
+        mDirMove->SetIsMovable(false);
+        return;
+    }
+
     const bool locked = (mPlayMode == PlayMode::Locked && mTargetCollider != nullptr);
 
     if (locked)

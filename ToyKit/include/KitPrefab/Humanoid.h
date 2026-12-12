@@ -83,8 +83,8 @@ public:
     void SelectPrevTarget();
     void ReleaseTarget();
 
-    bool IsTargetLocked()  const { return mPlayMode == PlayMode::Locked; }
-    bool HasLockedTarget() const { return mTargetCollider != nullptr; }
+    bool IsTargetLocked()  const { return mPlayMode == PlayMode::Locked && HasLockedTarget(); }
+    bool HasLockedTarget() const { return mTargetCollider && !IsDefeatedTarget(mTargetCollider); }
 
     // Free/Lockedモードが切り替わった事実の通知。これが「カメラ切換え」を
     // 意味することは Humanoid は知らない——どのカメラを有効化するかの対応付けと
@@ -119,6 +119,8 @@ private:
     void UpdateAttackMovement(float progress);
     void HandleCollision(const CollisionEvent& event);
 
+    static bool IsDefeatedTarget(toy::ColliderComponent* collider);
+    void RefreshCandidates();
     void SearchTarget(float deltaTime);
     int FindInitialTarget() const;
     void CommitSelectedTarget();
@@ -157,7 +159,7 @@ private:
     int                     mSelectedTarget = NO_TARGET;
     float                   mLockLostTime   = 0.0f;
 
-    enum class PlayMode { Free, Locked };
+    enum class PlayMode { Free, Locked, Retargeting };
     PlayMode mPlayMode = PlayMode::Free;
     float mHitStopRemaining = 0.0f;
     Vector3 mKnockbackOffset = Vector3::Zero;

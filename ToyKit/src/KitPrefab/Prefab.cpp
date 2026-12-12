@@ -205,7 +205,8 @@ void Prefab::UpdateTargetSprites()
 {
     if (!mCollider) return;
 
-    const auto state = mCollider->GetTargetState();
+    // センサーが倒れた相手を再検出しても、候補・ロックのマークは表示しない。
+    const auto state = IsDefeated() ? toy::TargetState::None : mCollider->GetTargetState();
 
     if (mCandidateSigne)
     {
