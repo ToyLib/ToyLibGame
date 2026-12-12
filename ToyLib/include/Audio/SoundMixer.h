@@ -39,7 +39,7 @@ public:
     void StopBGM();
     
     // 効果音のワンショット再生
-    void PlaySoundEffect(const std::string& fileName);
+    void PlaySoundEffect(const std::string& fileName, float volumeScale = 1.0f);
     
     // 毎フレーム呼び出し
     //  - BGM のストリーミング更新

@@ -28,8 +28,8 @@ toy::kit::HumanoidDesc MakeOnitaijiPlayerDesc()
 
     // 近接攻撃用コライダー（本体の少し前方。値は検知確認用の仮値、要調整）
     desc.enableAttackCollider = true;
-    desc.attackColliderOffset = Vector3(0.0f, 0.0f, 1.0f);
-    desc.attackColliderScale  = Vector3(0.6f, 1.0f, 0.6f);
+    desc.attackColliderOffset = Vector3(0.0f, 0.0f, 1.2f);
+    desc.attackColliderScale  = Vector3(0.6f, 1.0f, 0.9f);
     desc.attackDamage         = 10;
 
     desc.enableGroundPose = false; // アニメは自前で制御
@@ -182,6 +182,12 @@ private:
         {
             mBody->PlayAttack(H_Stab, H_Stand, { 0.35f, 0.55f });
         }
+        else
+        {
+            return;
+        }
+
+        mApp->GetSoundMixer()->PlaySoundEffect("Hero/Shake.wav", 0.5f);
     }
 
     // UpdateMovementAnimation（旧 ApplyGroundMoveAndAnim 相当）
