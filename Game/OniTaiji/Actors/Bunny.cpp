@@ -33,7 +33,7 @@ toy::kit::HumanoidDesc MakeBunnyDesc()
     desc.enableVision     = true;
     desc.visionFovDeg     = 60.0f;
     desc.visionMaxDist    = 15.0f;
-    desc.visionTargetMask = toy::C_PLAYER_TEAM;
+    desc.visionTargetMask = toy::C_BODY; // プレイヤー本体だけを見る（弾は対象外）
 
     desc.toonRender = true;
     desc.contourFactor = 1.001f;

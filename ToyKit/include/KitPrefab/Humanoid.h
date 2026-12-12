@@ -15,6 +15,7 @@ struct AttackTiming
     float attackRange = 3.0f;
     float maxApproach = 0.0f; // 0ならその場で攻撃
     float returnRatio = 1.0f; // 実際に踏み込んだ距離のうち戻る割合
+    bool  useHitbox = true;   // false: 近接判定を出さない（飛び道具・魔法）
 };
 
 //=============================================================================
@@ -51,7 +52,7 @@ public:
     bool  IsMoving() const;
 
     void SetMovable(bool movable) { mMovable = movable; }
-    bool IsMovable() const { return mMovable && !IsHitStopping() && mKnockbackRemaining <= 0.0f; }
+    bool IsMovable() const { return mMovable && !IsDefeated() && !IsHitStopping() && mKnockbackRemaining <= 0.0f; }
 
     void StartHitStop(float duration);
     bool IsHitStopping() const { return mHitStopRemaining > 0.0f; }
@@ -65,9 +66,13 @@ public:
     void SetAnimPlayRate(float rate);
 
     void TakeDamage(int amount) override;
+    // HP を回復する（上限は maxHp）。HP 0 からも回復するため、
+    // 撃破済みの相手を回復させてよいかは呼び出し側が判断する。
+    void Heal(int amount);
     Signal<DamageEvent>& OnDamaged() { return mOnDamaged; }
     Signal<AttackHitEvent>& OnAttackHit() { return mOnAttackHit; }
     Signal<AttackReceivedEvent>& OnAttackReceived() { return mOnAttackReceived; }
+    Signal<AttackActiveEvent>& OnAttackActive() { return mOnAttackActive; }
     bool IsDefeated() const override { return mDesc.maxHp > 0 && mHp <= 0; }
 
     // HP（HumanoidDesc::maxHp が0のままなら常に0）
@@ -85,6 +90,9 @@ public:
 
     bool IsTargetLocked()  const { return mPlayMode == PlayMode::Locked && HasLockedTarget(); }
     bool HasLockedTarget() const { return mTargetCollider && !IsDefeatedTarget(mTargetCollider); }
+
+    // ロック中の相手の当たり判定。ロックしていなければ nullptr。
+    const toy::ColliderComponent* GetLockedTarget() const { return IsTargetLocked() ? mTargetCollider : nullptr; }
 
     // Free/Lockedモードが切り替わった事実の通知。これが「カメラ切換え」を
     // 意味することは Humanoid は知らない——どのカメラを有効化するかの対応付けと
@@ -171,6 +179,7 @@ private:
     Vector3 mAttackOrigin = Vector3::Zero;
     Vector3 mApproachOffset = Vector3::Zero;
     float mLastAttackProgress = 0.0f;
+    bool  mAttackActiveEmitted = false;
     bool     mMovable  = true;
 
     Signal<PlayModeEvent> mOnPlayModeChanged;
@@ -182,6 +191,7 @@ private:
     Signal<DamageEvent> mOnDamaged;
     Signal<AttackHitEvent> mOnAttackHit;
     Signal<AttackReceivedEvent> mOnAttackReceived;
+    Signal<AttackActiveEvent> mOnAttackActive;
     std::vector<toy::ColliderComponent*> mPreviousHitboxes;
     std::vector<toy::ColliderComponent*> mCurrentHitboxes;
 };

@@ -139,7 +139,7 @@ void Humanoid::SetAnimPlayRate(float rate)
 
 std::string Humanoid::GetNameBoardText() const
 {
-    if (mDesc.maxHp <= 0) return mDesc.displayName;
+    if (mDesc.maxHp <= 0 || !mDesc.showHpOnNameBoard) return mDesc.displayName;
 
     return mDesc.displayName + "  HP " + std::to_string(mHp) + "/" + std::to_string(mDesc.maxHp);
 }
@@ -147,6 +147,14 @@ std::string Humanoid::GetNameBoardText() const
 void Humanoid::TakeDamage(int amount)
 {
     ApplyDamage(amount, Vector3::Zero);
+}
+
+void Humanoid::Heal(int amount)
+{
+    if (mDesc.maxHp <= 0 || amount <= 0) return;
+
+    mHp = std::min(mHp + amount, mDesc.maxHp);
+    if (mNameBoard) mNameBoard->SetText(GetNameBoardText());
 }
 
 void Humanoid::ApplyDamage(int amount, const Vector3& hitDirection)
@@ -237,6 +245,7 @@ void Humanoid::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timin
     mAttackClip = clipIndex;
     mAttackTiming = timing;
     BeginAttackMovement();
+    mAttackActiveEmitted = false;
     SetAttackColliderActive(false);
 }
 
@@ -714,7 +723,13 @@ void Humanoid::UpdateMovableRecovery()
         {
             const float progress = anim->GetNormalizedTime();
             UpdateAttackMovement(progress);
-            SetAttackColliderActive(progress >= mAttackTiming.hitStart && progress < mAttackTiming.hitEnd);
+            SetAttackColliderActive(mAttackTiming.useHitbox
+                && progress >= mAttackTiming.hitStart && progress < mAttackTiming.hitEnd);
+            if (!mAttackActiveEmitted && progress >= mAttackTiming.hitStart)
+            {
+                mAttackActiveEmitted = true;
+                mOnAttackActive.Emit(AttackActiveEvent{ mAttackClip });
+            }
         }
     }
 
@@ -778,7 +793,7 @@ void Humanoid::UpdateFootstepSound()
 
     const bool airborne = (GetVerticalVelocity() != 0.0f);
 
-    if (mMovable && IsMoving() && !airborne)
+    if (mMovable && !IsDefeated() && IsMoving() && !airborne)
     {
         if (!mFootstepSound->IsPlaying()) mFootstepSound->Play();
     }

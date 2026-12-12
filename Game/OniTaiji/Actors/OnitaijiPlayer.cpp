@@ -1,7 +1,14 @@
 #include "OnitaijiPlayer.h"
+#include "FireBall.h"
+#include "HealEffect.h"
+#include "../UI/PlayerHud.h"
 #include "Audio/SoundMixer.h"
+#include "KitBehavior/MovementUtil.h"
+#include "Physics/ColliderComponent.h"
 
+#include <algorithm>
 #include <iostream>
+#include <vector>
 
 namespace onitaiji {
 
@@ -22,7 +29,9 @@ toy::kit::HumanoidDesc MakeOnitaijiPlayerDesc()
     desc.colliderScale  = Vector3(0.5f, 1.0f, 0.4f);
     desc.colliderFlags  = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
 
+    desc.maxHp       = 100; // 仮値
     desc.displayName = "Toby";
+    desc.showHpOnNameBoard = false; // HP は画面右下の HUD に表示する
     desc.fontPath    = "Font/rounded-mplus-1c-bold.ttf";
     desc.nameYOffset = 3.5f; // モデル実寸(scale 0.1fで頭頂高さ約2.7m)+他NPCと同程度の余白を見た仮値、要調整
 
@@ -57,7 +66,9 @@ toy::kit::HumanoidDesc MakeOnitaijiPlayerDesc()
 //  プレイヤーの入力（IBehavior::OnInput）を受けて、どのアニメーションを
 //  再生するか（ゲーム固有の意味づけ）だけを担当する。
 //  移動/ロックオンの選択・解除ロジックそのものは Humanoid が持つ
-//  （Humanoid::OnUpdate 経由で自動的に処理される）ため、OnUpdate は不要。
+//  （Humanoid::OnUpdate 経由で自動的に処理される）。
+//  OnUpdate では魔法（飛び道具の FireBall と回復）の発動と回収、
+//  および HP が0になった後の起き上がり、MP の管理と HUD の更新を扱う。
 //
 //  カメラの実際の切換え（CameraManager::SetActiveCamera）だけは、
 //  Humanoid が OnitaijiPlayer/NPC 共通の Prefab であるため Humanoid 自身では行わず、
@@ -77,12 +88,25 @@ public:
     void OnStart(toy::kit::Prefab& body) override
     {
         mBody = static_cast<toy::kit::Humanoid*>(&body);
+        mHud  = std::make_unique<PlayerHud>(mApp);
 
         mBody->OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& hit)
         {
             HandleAttackHit(hit);
         });
         mBody->OnAttackReceived().Connect(HandleAttackReceived);
+
+        mBody->OnDamaged().Connect([this](const toy::kit::DamageEvent& e)
+        {
+            if (e.remainingHp == 0) FallDown();
+        });
+
+        mBody->OnAttackActive().Connect([this](const toy::kit::AttackActiveEvent& e)
+        {
+            // 生成は OnUpdate で行う（Actor 更新中の通知なので予約だけする）。
+            if (e.clipIndex == H_Stab) mFireRequested = true;
+            if (e.clipIndex == H_Spin) mHealRequested = true;
+        });
 
         mBody->OnPlayModeChanged().Connect(
             [this](const toy::kit::PlayModeEvent& e)
@@ -98,8 +122,52 @@ public:
             });
     }
 
+    void OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime) override
+    {
+        mMagicCooldown = std::max(0.0f, mMagicCooldown - deltaTime);
+
+        if (mReviveRemaining > 0.0f)
+        {
+            mReviveRemaining -= deltaTime;
+            if (mReviveRemaining <= 0.0f) Revive();
+        }
+
+        if (mHealRequested)
+        {
+            mHealRequested = false;
+            CastHealNow(kHealAmount);
+        }
+        if (mHealEffect)
+        {
+            mHealEffect->Update(mBody->GetPosition());
+            if (mHealEffect->IsFinished()) mHealEffect.reset();
+        }
+
+        if (mFireRequested)
+        {
+            mFireRequested = false;
+            ShootFireBall();
+        }
+
+        for (auto& ball : mFireBalls)
+        {
+            if (ball->Update(deltaTime, mBody->GetLockedTarget()))
+            {
+                mApp->GetSoundMixer()->PlaySoundEffect("Hero/Attack.wav");
+            }
+        }
+        std::erase_if(mFireBalls, [](const auto& ball) { return ball->IsFinished(); });
+
+        // MP は時間で回復する。倒れている間は回復しない。
+        if (!mBody->IsDefeated()) mMp = std::min(kMaxMp, mMp + kMpRegenPerSec * deltaTime);
+        mHud->SetValues(mBody->GetHp(), mBody->GetMaxHp(), static_cast<int>(mMp), static_cast<int>(kMaxMp));
+        mHud->SetMagicProgress(1.0f - mMagicCooldown / mMagicCooldownDuration);
+    }
+
     void OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state) override
     {
+        if (mBody->IsDefeated()) return; // 倒れている間は操作を受け付けない
+
         const bool release = state.IsButtonPressed(toy::GameButton::B) && !state.IsButtonDown(toy::GameButton::L2);
         if (mBody->IsHitStopping())
         {
@@ -174,22 +242,30 @@ private:
 
     void InputAttack(const toy::InputState& state)
     {
-        if (!mBody->IsTargetLocked()) return;
-        if (!mBody->IsMovable())  return;
+        if (!mBody->IsMovable()) return;
 
         mBody->SetAnimPlayRate(1.5f);
+
+        // 回復魔法はロックしていなくても使える。
+        if (state.IsButtonPressed(toy::GameButton::X))
+        {
+            CastHeal();
+            return;
+        }
+        if (!mBody->IsTargetLocked()) return;
 
         if (state.IsButtonPressed(toy::GameButton::B))
         {
             mBody->PlayAttack(H_Slash, H_Stand, { 0.30f, 0.55f, 3.0f, 2.5f });
         }
-        else if (state.IsButtonPressed(toy::GameButton::X))
-        {
-            mBody->PlayAttack(H_Spin, H_Stand, { 0.20f, 0.75f, 3.0f, 1.0f });
-        }
         else if (state.IsButtonPressed(toy::GameButton::Y))
         {
-            mBody->PlayAttack(H_Stab, H_Stand, { 0.35f, 0.55f, 3.0f, 4.0f });
+            if (!TryUseMagic(kFireMpCost, kFireCooldownSec)) return;
+
+            // 飛び道具: 近接判定は出さず、hitStart の時点で OnAttackActive を受けて撃つ。
+            mCastTarget = mBody->GetLockedTarget();
+            FaceTowardPointXZ(*mBody, mCastTarget->GetCenterPosition());
+            mBody->PlayAttack(H_Stab, H_Stand, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false });
         }
         else
         {
@@ -197,6 +273,65 @@ private:
         }
 
         mApp->GetSoundMixer()->PlaySoundEffect("Hero/Shake.wav", 0.5f);
+    }
+
+    void FallDown()
+    {
+        // 発動前の魔法は取り消し、ロックを外して最後のポーズで倒れたままにする。
+        mFireRequested = false;
+        mHealRequested = false;
+        mBody->SetAttackColliderActive(false);
+        mBody->ReleaseTarget();
+        mBody->SetAnimPlayRate(1.0f);
+        mBody->PlayAnimationOnce(H_Dead, -1);
+        mReviveRemaining = kReviveSec;
+    }
+
+    void Revive()
+    {
+        CastHealNow(mBody->GetMaxHp());
+        mMp = kMaxMp;
+        mMagicCooldown = 0.0f;
+        mBody->PlayAnimation(H_Stand);
+    }
+
+    void CastHealNow(int amount)
+    {
+        mBody->Heal(amount);
+        mHealEffect = std::make_unique<HealEffect>(mApp, mBody->GetPosition());
+    }
+
+    // 待ち時間は全魔法で共通。長さは直前に使った魔法で決まる。
+    bool TryUseMagic(float mpCost, float cooldownSec)
+    {
+        if (mMagicCooldown > 0.0f || mMp < mpCost) return false;
+        mMp -= mpCost;
+        mMagicCooldown         = cooldownSec;
+        mMagicCooldownDuration = cooldownSec;
+        return true;
+    }
+
+    void CastHeal()
+    {
+        if (!TryUseMagic(kHealMpCost, kHealCooldownSec)) return;
+
+        // 近接判定は出さず、hitStart の時点で OnAttackActive を受けて回復する。
+        mBody->PlayAttack(H_Spin, H_Stand, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false });
+        mApp->GetSoundMixer()->PlaySoundEffect("Hero/Shake.wav", 0.5f);
+    }
+
+    void ShootFireBall()
+    {
+        const Vector3 position = mBody->GetPosition() + mBody->GetForward() * kFireForwardOffset
+                               + Vector3(0.0f, kFireHeight, 0.0f);
+
+        // 撃つ前にロックが外れた・切り替わった場合は正面へ直進する。
+        const auto* target = mBody->GetLockedTarget() == mCastTarget ? mCastTarget : nullptr;
+        Vector3 direction = target ? target->GetCenterPosition() - position : mBody->GetForward();
+        if (direction.LengthSq() < Math::NearZeroEpsilon) direction = mBody->GetForward();
+        direction.Normalize();
+
+        mFireBalls.push_back(std::make_unique<FireBall>(mApp, position, direction, target));
     }
 
     // UpdateMovementAnimation（旧 ApplyGroundMoveAndAnim 相当）
@@ -232,8 +367,33 @@ private:
         }
     }
 
+    static constexpr float kFireCooldownSec = 2.0f; // 仮値
+    static constexpr float kFireHeight      = 1.6f; // 胸の高さ（仮値）
+    static constexpr int   kHealAmount      = 30;   // 仮値
+    static constexpr float kHealCooldownSec = 4.0f; // 仮値
+    static constexpr float kReviveSec       = 4.0f; // 倒れてから起き上がるまで（仮値）
+    static constexpr float kMaxMp           = 100.0f; // MP 関連はすべて仮値
+    static constexpr float kMpRegenPerSec   = 4.0f;
+    static constexpr float kFireMpCost      = 10.0f;
+    static constexpr float kHealMpCost      = 25.0f;
+    static constexpr float kFireForwardOffset = 0.4f; // 体の前方への距離（仮値）
+
     toy::kit::Humanoid* mBody = nullptr;
     toy::Application*   mApp  = nullptr;
+
+    std::vector<std::unique_ptr<FireBall>> mFireBalls;
+    const toy::ColliderComponent*          mCastTarget    = nullptr; // 比較用
+    bool                                   mFireRequested = false;
+
+    std::unique_ptr<HealEffect> mHealEffect;
+    bool                        mHealRequested = false;
+
+    float mReviveRemaining = 0.0f; // 0より大きい間は倒れている
+
+    float mMp = kMaxMp;
+    float mMagicCooldown         = 0.0f;
+    float mMagicCooldownDuration = kFireCooldownSec;
+    std::unique_ptr<PlayerHud> mHud;
 };
 
 } // namespace

@@ -72,6 +72,7 @@ struct HumanoidDesc
 
     // 名前ビルボード（空文字なら非表示。fontPath はゲーム側アセットなので必ず指定する）
     std::string displayName;
+    bool        showHpOnNameBoard = true; // false: maxHp があっても名前だけを表示する
     std::string fontPath    = "";
     int         fontSize    = 40;
     float       nameYOffset = 4.0f;

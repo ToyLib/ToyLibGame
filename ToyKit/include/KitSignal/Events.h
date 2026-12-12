@@ -29,6 +29,13 @@ struct GroundedEvent
     bool grounded = false;
 };
 
+// 攻撃モーションが判定開始位置（AttackTiming::hitStart）に達した事実を一度だけ通知する。
+// 飛び道具や魔法の発動タイミングに使う。
+struct AttackActiveEvent
+{
+    int clipIndex = -1;
+};
+
 // HPが減った後に通知する。amount は実際に減ったHP。
 struct DamageEvent
 {

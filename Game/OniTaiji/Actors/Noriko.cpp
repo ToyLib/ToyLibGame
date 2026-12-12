@@ -20,7 +20,7 @@ namespace {
 //    - enableVision/visionFovDeg/visionMaxDist/visionTargetMask
 //        : 視界センサー（Humanoid のロックオン索敵と同じ toy::SensorComponent）。
 //          visionTargetMask で「何を見るか」を指定する——ここでは OnitaijiPlayer の
-//          コライダーが持つ toy::C_PLAYER_TEAM を指定し、OnitaijiPlayer を検知対象にする。
+//          コライダーが持つ toy::C_BODY を指定し、OnitaijiPlayer を検知対象にする。
 //=============================================================================
 toy::kit::CreatureDesc MakeNorikoDesc()
 {
@@ -42,7 +42,7 @@ toy::kit::CreatureDesc MakeNorikoDesc()
     desc.enableVision     = true;
     desc.visionFovDeg     = 60.0f;
     desc.visionMaxDist    = 10.0f;
-    desc.visionTargetMask = toy::C_PLAYER_TEAM;
+    desc.visionTargetMask = toy::C_BODY; // プレイヤー本体だけを見る（弾は対象外）
 
     return desc;
 }

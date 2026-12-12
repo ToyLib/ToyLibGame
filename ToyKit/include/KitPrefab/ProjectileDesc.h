@@ -1,7 +1,10 @@
 #pragma once
 
+#include "Graphics/Effect/ParticleDesc.h"
 #include "Utils/MathUtil.h"
 
+#include <cstdint>
+#include <optional>
 #include <string>
 
 namespace toy::kit {
@@ -18,6 +21,7 @@ struct ProjectileDesc
     // パーティクル
     std::string particleTexture;
     std::string particleConfigPath; // ParticleComponent::InitFromFile に渡すJSON
+    std::optional<toy::ParticleDesc> particle; // コードで直接指定する場合。指定時は JSON より優先
 
     // ライト
     Vector3 lightColor = Vector3::One;
@@ -25,6 +29,12 @@ struct ProjectileDesc
     // 寿命（秒）。経過したら IsExpired() が true になる。
     // 実際に破棄するかどうか（Scene側で回収するか等）は Game Logic が判断する。
     float lifeTime = 1.0f;
+
+    // 当たり判定（任意）。colliderHalfSize が 0 なら当たり判定を持たない。
+    // colliderFlags には発射側のチームと C_HITBOX を指定する。
+    float    colliderHalfSize = 0.0f;
+    uint32_t colliderFlags    = 0;
+    int      damage           = 0;
 };
 
 } // namespace toy::kit

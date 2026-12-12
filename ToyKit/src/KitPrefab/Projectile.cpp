@@ -4,6 +4,8 @@
 #include "Asset/AssetManager.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Graphics/Light/PointLightComponent.h"
+#include "Physics/BoundingVolumeComponent.h"
+#include "Physics/ColliderComponent.h"
 
 namespace toy::kit {
 
@@ -18,7 +20,11 @@ Projectile::Projectile(toy::Application* app, const ProjectileDesc& desc)
     {
         mParticle->SetTexture(GetApp()->GetAssetManager()->GetTexture(desc.particleTexture));
     }
-    if (!desc.particleConfigPath.empty())
+    if (desc.particle)
+    {
+        mParticle->Init(*desc.particle);
+    }
+    else if (!desc.particleConfigPath.empty())
     {
         mParticle->InitFromFile(desc.particleConfigPath);
     }
@@ -27,6 +33,20 @@ Projectile::Projectile(toy::Application* app, const ProjectileDesc& desc)
     mLight = GetActor()->CreateComponent<toy::PointLightComponent>();
     mLight->SetColor(mLightColor);
     mLight->SetEnabled(false);
+
+    if (desc.colliderHalfSize > 0.0f)
+    {
+        const float h = desc.colliderHalfSize;
+        mHitbox = GetActor()->CreateComponent<toy::ColliderComponent>();
+        mHitbox->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-h, -h, -h), Vector3(h, h, h));
+        mHitbox->SetFlags(desc.colliderFlags);
+        mHitbox->SetDamage(desc.damage);
+        mHitbox->SetIsTrigger(true); // 敵や壁を押し出さない
+        mHitbox->SetEnabled(false);
+
+        TrackCollider(mHitbox);
+        OnCollision().Connect([this](const CollisionEvent& e) { HandleCollision(e); });
+    }
 }
 
 //=============================================================================
@@ -48,12 +68,46 @@ void Projectile::SetVisible(bool visible)
     }
 }
 
+void Projectile::SetCollisionEnabled(bool enabled)
+{
+    mCollisionRequested = enabled;
+    if (mHitbox && !enabled) mHitbox->SetEnabled(false);
+}
+
+//-----------------------------------------------------------------------------
+void Projectile::HandleCollision(const CollisionEvent& event)
+{
+    toy::ColliderComponent* other = event.other;
+    if (mHit || !other) return;
+
+    const uint32_t teams = toy::C_PLAYER_TEAM | toy::C_ENEMY_TEAM;
+    const uint32_t selfTeam  = mHitbox->GetFlags() & teams;
+    const uint32_t otherTeam = other->GetFlags() & teams;
+
+    bool character = false;
+    if (other->HasFlag(toy::C_HURTBOX) && otherTeam != 0 && otherTeam != selfTeam)
+    {
+        const auto* target = FromActor(other->GetOwner());
+        if (target && target->IsDefeated()) return; // 倒れた相手はすり抜ける
+        character = true;
+    }
+    else if (!other->HasFlag(toy::C_WALL) || otherTeam != 0)
+    {
+        return; // キャラ本体に C_WALL が付いていても壁扱いしない
+    }
+
+    mHit = true;
+    mHitCharacter = character;
+    SetCollisionEnabled(false);
+}
+
 //=============================================================================
 // 毎フレーム処理
 //=============================================================================
 void Projectile::OnUpdate(float deltaTime)
 {
     mElapsed += deltaTime;
+    if (mHitbox && mCollisionRequested) mHitbox->SetEnabled(true);
 }
 
 } // namespace toy::kit
