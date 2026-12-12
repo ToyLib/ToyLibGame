@@ -33,6 +33,27 @@ Actor::~Actor()
 //-------------------------------------------------------------
 // ワールド行列を再計算する必要があることを通知
 //-------------------------------------------------------------
+void Actor::SetPosition(const Vector3& pos)
+{
+    mPosition = pos;
+    if (mPositionBoundsXZ)
+    {
+        const auto& bounds = *mPositionBoundsXZ;
+        mPosition.x = std::clamp(mPosition.x, bounds.min.x, bounds.max.x);
+        mPosition.z = std::clamp(mPosition.z, bounds.min.z, bounds.max.z);
+    }
+    MarkWorldDirty();
+}
+
+void Actor::SetPositionBoundsXZ(const Vector3& min, const Vector3& max)
+{
+    mPositionBoundsXZ = PositionBoundsXZ{
+        Vector3{std::min(min.x, max.x), 0.0f, std::min(min.z, max.z)},
+        Vector3{std::max(min.x, max.x), 0.0f, std::max(min.z, max.z)},
+    };
+    SetPosition(mPosition);
+}
+
 void Actor::MarkWorldDirty()
 {
     if (!mIsRecomputeWorldTransform)

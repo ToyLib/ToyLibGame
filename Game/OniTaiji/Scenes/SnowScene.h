@@ -32,7 +32,6 @@ protected:
 private:
 
     void InitField();
-    void DeployGround();
     void DeploySky();
     void DeployFire(Vector3 pos);
     std::unique_ptr<class toy::WeatherManager> mWeather;

@@ -105,12 +105,14 @@ void SnowScene::DefineWorld()
 void SnowScene::SpawnCharacters()
 {
     mPlayer = MakeOnitaijiPlayer(GetApp());
+    ConstrainToPlayArea(mPlayer->GetBody());
 
     // Noriko（プレイヤーが視界に入ったら逃げる。Creature + FleeBehavior の Agent）
     for (int i = 0; i < 10; ++i)
     {
         Vector3 pos(-30.0f + static_cast<float>(i * 10), 3.0f, 10.0f);
         mMonsters.push_back(MakeNoriko(GetApp(), pos, &mPlayer->GetBody()));
+        ConstrainToPlayArea(mMonsters.back()->GetBody());
     }
 }
 
@@ -195,6 +197,7 @@ void SnowScene::Update(float deltaTime)
     toy::DebugDraw::Ray(Vector3(-100, 5, 0), Vector3::UnitX, 200.0f);
 
     Vector3 pos = mPlayer->GetBody().GetPosition();
+    UpdatePlayAreaBoundary(pos);
     toy::DebugDraw::Sphere(pos, 5.0f, 32);
     // toy::DebugDraw::Box(min, max);
 
@@ -206,7 +209,8 @@ void SnowScene::Update(float deltaTime)
 
 void SnowScene::InitField()
 {
-    DeployGround();
+    SetPlayArea(PlaceGround({.model = "Field_snow/snow_ground.glb"}));
+    CreatePlayAreaBoundary(Vector3(0.16f, 0.42f, 0.95f));
     DeploySky();
     DeployFire(Vector3::Zero);
 }
@@ -223,28 +227,6 @@ void SnowScene::DeploySky()
     mWeather->SetWeatherDome(dome);
     mWeather->SetWeatherOverlay(overlay);
     mWeather->ChangeWeather(toy::WeatherType::SNOW);
-}
-
-void SnowScene::DeployGround()
-{
-    // 地面
-    auto actor = CreateActor<toy::Actor>();
-    auto meshComp = actor->CreateComponent<toy::MeshComponent>();
-    meshComp->SetMesh(GetApp()->GetAssetManager()->GetMesh("Field_snow/snow_ground.glb"));
-    actor->SetPosition(Vector3(0, 0, 0));
-    actor->SetScale(1);
-    meshComp->SetToonRender(false);
-    meshComp->SetEnableShadow(false);
-
-    auto groundMesh = GetApp()->GetAssetManager()->GetMesh("Field_snow/snow_ground.glb");
-    auto va = groundMesh->GetVertexArray();
-    auto vaList = groundMesh->GetVertexArray();
-    for (auto &va : vaList)
-    {
-        actor->ComputeWorldTransform();
-        const auto &polys = va->GetWorldPolygons(actor->GetWorldTransform());
-        GetApp()->GetPhysWorld()->SetGroundPolygons(polys);
-    }
 }
 
 void SnowScene::DeployFire(Vector3 pos)

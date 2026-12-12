@@ -44,6 +44,7 @@ public:
     //-------------------------------------------------------------------
     void              SetPosition(const Vector3& pos);
     const Vector3&    GetPosition() const;
+    void SetPositionBoundsXZ(const Vector3& min, const Vector3& max);
 
     void              SetRotation(const Quaternion& rot);
     const Quaternion& GetRotation() const;

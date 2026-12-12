@@ -33,7 +33,6 @@ protected:
 private:
 
     void InitField();
-    void DeployGround();
     void DeploySky();
     void DeployBricks();
     void DeployFire(Vector3 pos);

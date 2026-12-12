@@ -50,12 +50,14 @@ void FieldScene::DefineWorld()
 void FieldScene::SpawnCharacters()
 {
     mPlayer = MakeOnitaijiPlayer(GetApp());
+    ConstrainToPlayArea(mPlayer->GetBody());
 
     // Noriko（プレイヤーが視界に入ったら逃げる。Creature + FleeBehavior の Agent）
     for (int i = 0; i < 2; ++i)
     {
         Vector3 pos(-30.0f + static_cast<float>(i * 10), 3.0f, 10.0f);
         mMonsters.push_back(MakeNoriko(GetApp(), pos, &mPlayer->GetBody()));
+        ConstrainToPlayArea(mMonsters.back()->GetBody());
     }
 
     auto* player = &mPlayer->GetBody();
@@ -66,12 +68,14 @@ void FieldScene::SpawnCharacters()
                                Vector3(0.0f, 3.0f, 25.0f)})
     {
         mNinjas.push_back(MakeNinja(GetApp(), pos, player));
+        ConstrainToPlayArea(mNinjas.back()->GetBody());
     }
 
     // Bunny は逃げた後に振り返って様子を見る。
     for (float x : {-10.0f, 10.0f})
     {
         mBunnies.push_back(MakeBunny(GetApp(), Vector3(x, 3.0f, 30.0f), player));
+        ConstrainToPlayArea(mBunnies.back()->GetBody());
     }
 }
 
@@ -168,13 +172,15 @@ void FieldScene::Update(float deltaTime)
     toy::DebugDraw::Ray(Vector3(-100, 5, 0), Vector3::UnitX, 200.0f);
 
     Vector3 pos = mPlayer->GetBody().GetPosition();
+    UpdatePlayAreaBoundary(pos);
     toy::DebugDraw::Sphere(pos, 4.0f, 32);
     // toy::DebugDraw::Box(min, max);
 }
 
 void FieldScene::InitField()
 {
-    DeployGround();
+    SetPlayArea(PlaceGround({.model = "Field/ground.glb"}));
+    CreatePlayAreaBoundary(Vector3(1.0f, 0.84f, 0.46f));
     DeploySky();
     DeployFire(Vector3::Zero);
     DeployBricks();
@@ -242,28 +248,6 @@ void FieldScene::DeploySky()
     mWeather->SetWeatherDome(dome);
     mWeather->SetWeatherOverlay(overlay);
     mWeather->ChangeWeather(toy::WeatherType::CLEAR);
-}
-
-void FieldScene::DeployGround()
-{
-    // 地面
-    auto actor = CreateActor<toy::Actor>();
-    auto meshComp = actor->CreateComponent<toy::MeshComponent>();
-    meshComp->SetMesh(GetApp()->GetAssetManager()->GetMesh("Field/ground.glb"));
-    actor->SetPosition(Vector3(0, 0, 0));
-    actor->SetScale(1);
-    meshComp->SetToonRender(false);
-    meshComp->SetEnableShadow(false);
-
-    auto groundMesh = GetApp()->GetAssetManager()->GetMesh("Field/ground.glb");
-    auto va = groundMesh->GetVertexArray();
-    auto vaList = groundMesh->GetVertexArray();
-    for (auto &va : vaList)
-    {
-        actor->ComputeWorldTransform();
-        const auto &polys = va->GetWorldPolygons(actor->GetWorldTransform());
-        GetApp()->GetPhysWorld()->SetGroundPolygons(polys);
-    }
 }
 
 //-----------------------------------------------------------------------------

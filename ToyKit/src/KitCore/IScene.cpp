@@ -1,5 +1,16 @@
 #include "KitCore/IScene.h"
 
+#include "Asset/AssetManager.h"
+#include "Asset/Geometry/Mesh.h"
+#include "Asset/Geometry/VertexArray.h"
+#include "Graphics/Mesh/MeshComponent.h"
+#include "Graphics/Mesh/UnlitMeshComponent.h"
+#include "KitPrefab/Prefab.h"
+#include "Physics/PhysWorld.h"
+
+#include <algorithm>
+#include <cmath>
+
 namespace toy::kit {
 
 //============================================================
@@ -23,6 +34,155 @@ void IScene::InitScene()
     DefineUI();
 }
 
+std::optional<PlayArea> IScene::PlaceGround(const GroundDesc& desc)
+{
+    auto mesh = mApp->GetAssetManager()->GetMesh(desc.model);
+    if (!mesh)
+    {
+        return std::nullopt;
+    }
+
+    auto* actor = CreateActor<toy::Actor>();
+    actor->SetPosition(desc.position);
+    actor->SetRotation(desc.rotation);
+    actor->SetScale(desc.scale);
+
+    auto* meshComponent = actor->CreateComponent<toy::MeshComponent>();
+    meshComponent->SetMesh(mesh);
+    meshComponent->SetToonRender(false);
+    meshComponent->SetEnableShadow(false);
+
+    actor->ComputeWorldTransform();
+    std::vector<Polygon> polygons;
+    for (const auto& vertexArray : mesh->GetVertexArray())
+    {
+        const auto part = vertexArray->GetWorldPolygons(actor->GetWorldTransform());
+        polygons.insert(polygons.end(), part.begin(), part.end());
+    }
+    mApp->GetPhysWorld()->SetGroundPolygons(polygons);
+    mHasGround = true;
+
+    if (polygons.empty())
+    {
+        return std::nullopt;
+    }
+
+    const auto& first = polygons.front().a;
+    const Vector3 origin{first.x, 0.0f, first.z};
+    PlayArea bounds{origin, origin};
+    for (const auto& polygon : polygons)
+    {
+        for (const auto& point : {polygon.a, polygon.b, polygon.c})
+        {
+            bounds.min.x = std::min(bounds.min.x, point.x);
+            bounds.min.z = std::min(bounds.min.z, point.z);
+            bounds.max.x = std::max(bounds.max.x, point.x);
+            bounds.max.z = std::max(bounds.max.z, point.z);
+        }
+    }
+    return bounds;
+}
+
+void IScene::ConstrainToPlayArea(Prefab& prefab) const
+{
+    if (mPlayArea)
+    {
+        prefab.SetPositionBoundsXZ(mPlayArea->min, mPlayArea->max);
+    }
+}
+
+void IScene::CreatePlayAreaBoundary(const Vector3& color)
+{
+    if (!mPlayArea || !mPlayAreaBoundary.empty())
+    {
+        return;
+    }
+
+    const auto& [min, max] = *mPlayArea;
+    const float width = max.x - min.x;
+    const float depth = max.z - min.z;
+    if (width <= 0.0f || depth <= 0.0f)
+    {
+        return;
+    }
+
+    constexpr int dashesPerSection = 4;
+    constexpr float dashSpacing = 2.0f;
+    constexpr float dashLength = 1.25f;
+    constexpr float edgeInset = 0.04f;
+    constexpr float stripWidth = 0.28f;
+    constexpr float heightOffset = 0.08f;
+
+    auto* actor = CreateActor<Actor>();
+    const auto* world = mApp->GetPhysWorld();
+    const auto addEdge = [&](const Vector3& start, const Vector3& along,
+                             const Vector3& inward, float length)
+    {
+        constexpr float sectionLength = dashesPerSection * dashSpacing;
+        for (float offset = 0.0f; offset < length; offset += sectionLength)
+        {
+            const float end = std::min(offset + sectionLength, length);
+            std::vector<Vector3> triangles;
+            for (float dash = offset; dash < end; dash += dashSpacing)
+            {
+                const auto a = start + along * (dash + std::min(0.25f, (end - dash) * 0.25f))
+                                     + inward * edgeInset;
+                const auto b = start + along * std::min(dash + 0.25f + dashLength, end)
+                                     + inward * edgeInset;
+                const auto strip = inward * stripWidth;
+                Vector3 corners[] = {a, b, b + strip, a + strip};
+                bool onGround = true;
+                for (auto& corner : corners)
+                {
+                    GroundHit hit;
+                    if (!world->GetGroundHitAt(corner, hit))
+                    {
+                        onGround = false;
+                        break;
+                    }
+                    corner.y = hit.y + heightOffset;
+                }
+                if (onGround)
+                {
+                    triangles.insert(triangles.end(), {
+                        corners[0], corners[1], corners[2],
+                        corners[0], corners[2], corners[3],
+                    });
+                }
+            }
+
+            if (!triangles.empty())
+            {
+                auto* mesh = actor->CreateComponent<UnlitMeshComponent>(100, VisualLayer::Effect3D);
+                mesh->SetStyle({.color = color, .depthWrite = false, .useFog = true});
+                mesh->SetAlphaMultiplier(0.0f);
+                mesh->SetTriangles(triangles);
+                mPlayAreaBoundary.push_back({mesh, start + along * offset, start + along * end});
+            }
+        }
+    };
+
+    addEdge(Vector3(min.x, 0.0f, min.z), Vector3::UnitX, Vector3::UnitZ, width);
+    addEdge(Vector3(min.x, 0.0f, max.z), Vector3::UnitX, Vector3::UnitZ * -1.0f, width);
+    addEdge(Vector3(min.x, 0.0f, min.z), Vector3::UnitZ, Vector3::UnitX, depth);
+    addEdge(Vector3(max.x, 0.0f, min.z), Vector3::UnitZ, Vector3::UnitX * -1.0f, depth);
+}
+
+void IScene::UpdatePlayAreaBoundary(const Vector3& observerPosition)
+{
+    constexpr float visibleDistance = 22.0f;
+    constexpr float fullOpacityDistance = 6.0f;
+    for (const auto& section : mPlayAreaBoundary)
+    {
+        const float dx = observerPosition.x - std::clamp(observerPosition.x, section.start.x, section.end.x);
+        const float dz = observerPosition.z - std::clamp(observerPosition.z, section.start.z, section.end.z);
+        const float distance = std::sqrt(dx * dx + dz * dz);
+        const float t = std::clamp((visibleDistance - distance) / (visibleDistance - fullOpacityDistance),
+                                   0.0f, 1.0f);
+        section.mesh->SetAlphaMultiplier(t * t * (3.0f - 2.0f * t));
+    }
+}
+
 //============================================================
 // Unload
 //============================================================
@@ -30,6 +190,14 @@ void IScene::Unload()
 {
     UnloadScene();
     
+    if (mHasGround)
+    {
+        mApp->GetPhysWorld()->SetGroundPolygons({});
+        mHasGround = false;
+    }
+
+    mPlayAreaBoundary.clear();
+    mPlayArea.reset();
     DestroyAllActors();
     mApp = nullptr;
 }

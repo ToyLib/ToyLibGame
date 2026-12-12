@@ -5,11 +5,17 @@
 #include "Engine/Runtime/InputSystem.h"
 #include "KitCore/PauseMenu.h"
 
+#include <optional>
+#include <string>
 #include <vector>
 #include <utility>
 #include <functional>
 
+namespace toy { class UnlitMeshComponent; }
+
 namespace toy::kit {
+
+class Prefab;
 
 //============================================================
 // SceneContext
@@ -18,6 +24,21 @@ namespace toy::kit {
 struct SceneContext
 {
     toy::Application* app   = nullptr;
+};
+
+// ワールド座標の XZ 矩形。Y は使用しない。
+struct PlayArea
+{
+    Vector3 min;
+    Vector3 max;
+};
+
+struct GroundDesc
+{
+    std::string model;
+    Vector3 position = Vector3::Zero;
+    Quaternion rotation = Quaternion::Identity;
+    float scale = 1.0f;
 };
 
 //============================================================
@@ -73,6 +94,19 @@ protected:
         return actor;
     }
 
+    // 地面を描画し、メッシュのポリゴンで物理ワールドの地形を置き換える。
+    // 登録した地形はシーン終了時に解除する。
+    // 地形ポリゴンから求めた XZ の外接矩形を返す。
+    std::optional<PlayArea> PlaceGround(const GroundDesc& desc);
+
+    // スポーン時に ConstrainToPlayArea() で指定した Actor に適用する。
+    void SetPlayArea(std::optional<PlayArea> area) { mPlayArea = area; }
+    void ConstrainToPlayArea(Prefab& prefab) const;
+
+    // 地形と PlayArea の設定後に点線を生成し、視点の基準位置で表示を更新する。
+    void CreatePlayAreaBoundary(const Vector3& color);
+    void UpdatePlayAreaBoundary(const Vector3& observerPosition);
+
     void RequestChange(std::unique_ptr<IScene> next)
     {
         if (mRequestChange) mRequestChange(std::move(next));
@@ -100,6 +134,16 @@ protected:
 
 private:
     toy::Application* mApp = nullptr;
+    bool mHasGround = false;
+    std::optional<PlayArea> mPlayArea;
+
+    struct PlayAreaBoundarySection
+    {
+        UnlitMeshComponent* mesh;
+        Vector3 start;
+        Vector3 end;
+    };
+    std::vector<PlayAreaBoundarySection> mPlayAreaBoundary;
     // Scene が生成した Actor 一覧
     std::vector<Actor*> mActors;
 

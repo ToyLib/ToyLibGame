@@ -77,6 +77,11 @@ void Prefab::SetPosition(const Vector3& pos)
     mActor->SetPosition(pos);
 }
 
+void Prefab::SetPositionBoundsXZ(const Vector3& min, const Vector3& max)
+{
+    mActor->SetPositionBoundsXZ(min, max);
+}
+
 const Vector3& Prefab::GetPosition() const
 {
     return mActor->GetPosition();

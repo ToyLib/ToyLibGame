@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -69,7 +70,10 @@ public:
     //=========================================================================
     // 変更が入ったら MarkWorldDirty() を立て、WorldTransform は遅延再計算する
     const Vector3& GetPosition() const { return mPosition; }
-    void SetPosition(const Vector3& pos) { mPosition = pos; MarkWorldDirty(); }
+    void SetPosition(const Vector3& pos);
+
+    // Actor の中心をワールド座標の XZ 矩形内に保つ。
+    void SetPositionBoundsXZ(const Vector3& min, const Vector3& max);
 
     const float& GetScale() const { return mScale; }
     void SetScale(float sc) { mScale = sc; MarkWorldDirty(); }
@@ -185,6 +189,13 @@ private:
     // ・mPosition/mRotation/mScale は「保持値」（ワールド基準）
     // ・mWorldTransform は dirty のときだけ ComputeWorldTransform で再構築
     Matrix4     mWorldTransform { Matrix4::Identity };     // ワールド行列
+    struct PositionBoundsXZ
+    {
+        Vector3 min;
+        Vector3 max;
+    };
+    std::optional<PositionBoundsXZ> mPositionBoundsXZ;
+
     Vector3     mPosition       { Vector3::Zero };         // 位置（ワールド）
     Quaternion  mRotation       { Quaternion::Identity };  // 回転（ワールド）
     float       mScale          { 1.0f };                  // スケール（ワールド）
