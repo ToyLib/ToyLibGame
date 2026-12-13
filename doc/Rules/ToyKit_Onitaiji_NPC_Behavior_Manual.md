@@ -1,11 +1,12 @@
 # Onitaiji の NPC を作る — Ninja と Bunny の Behavior 実践ガイド
 
-Ninja と Bunny はどちらも `Skirmisher`（`Agent<Humanoid>`）。見た目や当たり判定は
+Ninja・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。見た目や当たり判定は
 `HumanoidDesc`、行動の順序と判断条件は Behavior、配置と毎フレームの更新は Scene が担当する。
 
 | 作りたいもの | 最初に見る場所 |
 |---|---|
 | 既存の敵を追加したい | [FieldScene.json](../../Game/OniTaiji/Assets/Field/FieldScene.json) の `points` |
+| 雪原の敵を追加したい | [SnowScene.json](../../Game/OniTaiji/Assets/Field_snow/SnowScene.json) の `points` |
 | 見つけたら攻撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeNinja` |
 | 普段は逃げ、被弾したら反撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeBunny` |
 | 行動の順番や確率を変えたい | [Skirmisher.cpp](../../Game/OniTaiji/Actors/Skirmisher.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../Game/OniTaiji/Actors/CombatBehavior.cpp) の `CombatBehavior` |
@@ -27,22 +28,30 @@ Ninja と Bunny はどちらも `Skirmisher`（`Agent<Humanoid>`）。見た目�
 `HasSensorHit()` は視界に対象マスクと一致するものがあるかを判定し、実際に追う相手は `SetTarget()` で指定する。
 複数のプレイヤーから攻撃者を選び直す処理は現在の構成にはない。
 
-行動を個別指定する場合は従来の `Ninja.h` または `Bunny.h` を読み込む。
+### 生成関数と行動の選び方
 
-| Factory の第4引数 | 実際の動き |
-|---|---|
-| `NinjaBehaviorType::ChaseAttack`（既定） | 発見から戦闘を開始。見失うと待機 |
-| `NinjaBehaviorType::Flee` | 徘徊・逃走・観察・帰還。反撃設定なし |
-| `BunnyBehaviorType::Flee`（既定） | 徘徊・逃走に被弾後の反撃を追加 |
-| 各型の `Chase` | 接近して間合いで止まる。攻撃なし |
+既存の Prefab と Behavior で作れる敵は、ステージごとのヘッダーに生成関数を追加する。
+専用の状態や操作を持つ Player、独自の演出を管理するボスなどは個別のファイルに分ける。
+
+| ヘッダー | 生成関数 | 戦闘開始 | 特徴 |
+|---|---|---|---|
+| [FieldEnemies.h](../../Game/OniTaiji/Actors/FieldEnemies.h) | `MakeNinja` | 発見 | 待機から追跡し、37.5m 離れると待機に戻る |
+| FieldEnemies.h | `MakeBunny` | 被弾 | 普段は徘徊・逃走し、戦闘終了後に帰還する |
+| [SnowEnemies.h](../../Game/OniTaiji/Actors/SnowEnemies.h) | `MakeDino` | 発見 | 素早く接近し、攻撃後に離脱しやすい |
+| SnowEnemies.h | `MakeOrc` | 発見 | 移動は遅く、近距離にとどまりやすい |
+
+旧 API から移行するときは上記のヘッダーを読み込み、生成関数には `app, pos, target` の3引数を渡す。
+第4引数による行動指定は廃止した。別の行動が必要なら生成関数内の `SkirmisherBehaviorDesc` を調整する。
+例えば逃走だけを行う個体には `roaming` を設定し、`combat.trigger` を `None` にする。
+追跡だけを行う場合は ToyKit の `ChaseBehavior` を使える。
 
 ## 2. 既存の行動で新しい敵を作る
 
 例として、普段は逃げるが、被弾すると反撃し、傷つくと離脱しやすい「斥候」を作る。
-モデルとクリップ番号は Bunny のものを使う。以下は `Game/OniTaiji/Actors/Scout.cpp` に置ける Factory の例。
+モデルとクリップ番号は Bunny のものを使う。以下は `Game/OniTaiji/Actors/FieldEnemies.cpp` に置ける Factory の例。
 
 ```cpp
-#include "Skirmisher.h"
+#include "FieldEnemies.h"
 #include "SkirmisherBehaviorPresets.h"
 
 namespace onitaiji {
@@ -68,8 +77,8 @@ std::unique_ptr<Skirmisher> MakeScout(toy::Application* app, const Vector3& posi
 } // namespace onitaiji
 ```
 
-1. `Scout.h` で `Skirmisher.h` を読み込み、同じ名前空間で `MakeScout` を宣言する。
-2. `EnemyPopulation.cpp` で `Scout.h` を読み込み、`desc.type == "Scout"` の分岐で `addSpawner(desc, MakeScout)` を呼ぶ。
+1. `FieldEnemies.h` の `onitaiji` 名前空間で `MakeScout` を宣言する。
+2. `EnemyPopulation.cpp` に `desc.type == "Scout"` の分岐を追加し、 `addSpawner(desc, MakeScout)` を呼ぶ。
 3. シーンの JSON に `"type": "Scout"` の設定を追加する。
 
 [SkirmisherBehaviorDesc](../../Game/OniTaiji/Actors/Skirmisher.h) で次の3点を指定する。

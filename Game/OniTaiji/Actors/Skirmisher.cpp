@@ -170,14 +170,4 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
     return CreateSkirmisher(app, position, bodyDesc, std::move(behavior));
 }
 
-//-----------------------------------------------------------------------------
-std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
-                                            const toy::kit::HumanoidDesc& bodyDesc,
-                                            const toy::kit::ChaseBehaviorDesc& behaviorDesc)
-{
-    auto behavior = std::make_unique<toy::kit::ChaseBehavior>(behaviorDesc);
-    behavior->SetTarget(target);
-    return CreateSkirmisher(app, position, bodyDesc, std::move(behavior));
-}
-
 } // namespace onitaiji

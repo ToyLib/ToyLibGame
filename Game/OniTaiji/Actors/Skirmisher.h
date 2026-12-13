@@ -20,8 +20,4 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
                                             const toy::kit::HumanoidDesc& bodyDesc,
                                             const SkirmisherBehaviorDesc& behaviorDesc);
 
-std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
-                                            const toy::kit::HumanoidDesc& bodyDesc,
-                                            const toy::kit::ChaseBehaviorDesc& behaviorDesc);
-
 } // namespace onitaiji

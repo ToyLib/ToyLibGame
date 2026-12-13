@@ -131,7 +131,7 @@ Onitaijiでは、通常フィールドの `PlaceCampfire()` が台の `StaticObj
 
 ```cpp
 #include "ToyKit.h"
-#include "OniTaiji/Actors/Ninja.h"
+#include "OniTaiji/Actors/FieldEnemies.h"
 #include "OniTaiji/Actors/OnitaijiPlayer.h"
 #include "OniTaiji/Scenes/SnowScene.h"
 #include "OniTaiji/Scenes/TitleScene.h"
