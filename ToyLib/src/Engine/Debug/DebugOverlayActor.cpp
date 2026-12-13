@@ -5,6 +5,7 @@
 #include "Render/IRenderer.h"
 #include <imgui.h>
 #include <algorithm>
+#include <cmath>
 
 namespace toy {
 
@@ -27,6 +28,7 @@ void DebugOverlayActor::SetEnabled(bool enabled)
         return;
     }
 
+    mNextSample = mSampleCount = 0;
     mSmoothedFPS = GetApp()->GetDebugStats().FPS;
     SampleStats();
     mPanel = GetApp()->GetImGuiSystem()->RegisterPanel([this] { DrawPanel(); });
@@ -49,16 +51,48 @@ void DebugOverlayActor::SampleStats()
     mSnapshot.FPS = mSmoothedFPS;
 }
 
-void DebugOverlayActor::UpdateActor(float deltaTime)
+void DebugOverlayActor::UpdateActor(float)
 {
     if (!IsEnabled()) return;
-    const float fps = GetApp()->GetDebugStats().FPS;
-    if (fps > 0.0f)
-        mSmoothedFPS = mSmoothedFPS == 0.0f ? fps : mSmoothedFPS * 0.8f + fps * 0.2f;
+    const auto& stats = GetApp()->GetDebugStats();
+    const float fps = stats.FPS;
+    if (fps <= 0.0f) return;
 
-    // 操作への応答は毎フレーム、表示値は従来と同じく 0.25 秒ごとに更新する。
-    mRefreshAccum += deltaTime;
+    // 瞬間的な落ち込みを残すためグラフは実測値、見出しは平滑化した値を使う。
+    mFPSHistory[mNextSample] = fps;
+    mNextSample = (mNextSample + 1) % HistorySize;
+    mSampleCount = std::min(mSampleCount + 1, HistorySize);
+    mSmoothedFPS = mSmoothedFPS == 0.0f ? fps : mSmoothedFPS * 0.8f + fps * 0.2f;
+
+    mRefreshAccum += stats.DeltaTimeMs * 0.001f;
     if (mRefreshAccum >= mRefreshInterval) SampleStats();
+}
+
+void DebugOverlayActor::DrawFPSHistory(const Vector3& color) const
+{
+    if (mSampleCount < 2) return;
+    const auto [low, high] = std::minmax_element(mFPSHistory.begin(), mFPSHistory.begin() + mSampleCount);
+    const float top = std::max(60.0f, std::ceil(*high / 30.0f) * 30.0f);
+    // 一周後は次の書き込み先が最古のサンプル。右端を常に最新にする。
+    const int oldest = mSampleCount == HistorySize ? mNextSample : 0;
+    ImGui::PushStyleColor(ImGuiCol_PlotLines, ImVec4(color.x, color.y, color.z, 1));
+    ImGui::PlotLines("##fps", mFPSHistory.data(), mSampleCount, oldest, nullptr,
+                     0.0f, top, {-1, 60});
+    ImGui::PopStyleColor();
+    ImGui::TextDisabled("%d frames   %.1f - %.1f FPS", mSampleCount, *low, *high);
+}
+
+void DebugOverlayActor::DrawRendererSettings()
+{
+    // キー操作やシーン遷移で変更された設定も反映するため、値は毎フレーム取得する。
+    auto* renderer = GetApp()->GetRenderer();
+    bool vsync = renderer->IsVSyncEnavle();
+    bool wire = IsWireVisible();
+    bool shadows = renderer->GetEnableShadow();
+    if (ImGui::Checkbox("VSync (F2)", &vsync)) renderer->SetVSync(vsync);
+    ImGui::SameLine(147);
+    if (ImGui::Checkbox("Wireframe (F4)", &wire)) SetWireVisible(wire);
+    if (ImGui::Checkbox("Shadows", &shadows)) renderer->SetEnableShadow(shadows);
 }
 
 void DebugOverlayActor::DrawPanel()
@@ -95,10 +129,13 @@ void DebugOverlayActor::DrawPanel()
         };
         if (ImGui::CollapsingHeader("Performance", ImGuiTreeNodeFlags_DefaultOpen))
         {
+            DrawFPSHistory(mTextColor);
             timing("Frame", stats.DeltaTimeMs);
             timing("Update total", stats.UpdateTotalTimeMs);
             timing("Render", stats.RenderTimeMs);
         }
+        if (ImGui::CollapsingHeader("Renderer", ImGuiTreeNodeFlags_DefaultOpen))
+            DrawRendererSettings();
         if (ImGui::CollapsingHeader("Scene", ImGuiTreeNodeFlags_DefaultOpen))
         {
             count("Actors", stats.ActorCount);
@@ -116,10 +153,6 @@ void DebugOverlayActor::DrawPanel()
             timing("Time of day", stats.TimeOfDayTimeMs);
             timing("Debug stats", stats.DebugStatsTimeMs);
         }
-        ImGui::Separator();
-        ImGui::Text("F2 VSync %s   F4 Wireframe %s",
-                    GetApp()->GetRenderer()->IsVSyncEnavle() ? "ON" : "OFF",
-                    IsWireVisible() ? "ON" : "OFF");
     }
     ImGui::End();
 }

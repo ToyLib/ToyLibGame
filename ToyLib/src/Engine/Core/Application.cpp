@@ -540,10 +540,11 @@ void Application::UpdateFrame()
         }
     }
 
-    float deltaTime =
+    const float frameSeconds =
         static_cast<float>(now - mTicksCount) / 1'000'000'000.0f;
 
-    // 極端なフレーム落ちによる暴走防止
+    // 統計には実測時間を使い、ゲーム更新だけに上限を設ける。
+    float deltaTime = frameSeconds;
     if (deltaTime > 0.025f)
     {
         deltaTime = 0.025f;
@@ -669,8 +670,8 @@ void Application::UpdateFrame()
     Uint64 statsBegin = SDL_GetPerformanceCounter();
 
     auto& stats = mDebugStats;
-    stats.DeltaTimeMs      = deltaTime * 1000.0f;
-    stats.FPS              = (deltaTime > 0.0f) ? (1.0f / deltaTime) : 0.0f;
+    stats.DeltaTimeMs      = frameSeconds * 1000.0f;
+    stats.FPS              = frameSeconds > 0.0f ? 1.0f / frameSeconds : 0.0f;
 
     stats.ActorCount       = static_cast<int>(mActors.size());
     stats.ColliderCount    = mPhysWorld ? static_cast<int>(mPhysWorld->GetColliderCount()) : 0;

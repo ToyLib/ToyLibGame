@@ -28,7 +28,13 @@
 
 組み込みのデバッグ用 Actor は、デバッグを有効にした `Application` が初期化時に作成します。
 
-F3 で右上の ImGui パネルを開閉します。ゲームを止めずに、フレーム時間、シーンのオブジェクト数、更新処理の内訳を確認できます。各見出しはクリックで折りたためます。統計値は 0.25 秒ごとに更新し、FPS は平滑化した値を表示します。F2 で VSync、F4 でデバッグ用ワイヤ表示を切り替えます。
+F3 で右上の ImGui パネルを開閉します。ゲームを止めずに統計を確認でき、各見出しはクリックで折りたためます。
+
+- **Performance** のグラフは直近 180 フレームの実測 FPS を左から右へ表示します。下の数値は表示中のフレーム数と最低・最高 FPS です。F3 を開き直すと履歴をリセットします。見出しの FPS は平滑化した値で、ほかの統計値とともに約 0.25 秒ごとに更新します。
+- **Renderer** のチェックボックスで VSync、デバッグ用ワイヤ、影を切り替えます。設定ファイルには保存しません。F2 は VSync、F4 はワイヤ表示に対応します。Onitaiji ではプレイ中に F6 で影を切り替えることもできます。
+- **Scene** には Actor 数や描画回数、**Update breakdown** には物理やゲーム更新などの処理時間を表示します。
+
+`DebugStats::DeltaTimeMs` と `FPS` は実際のフレーム間隔から算出します。ゲーム更新には従来どおり最大 25 ms の時間刻みを使用します。
 
 [Application.h](../../ToyLib/include/Engine/Core/Application.h) · [DebugStats.h](../../ToyLib/include/Engine/Debug/DebugStats.h) · [DebugOverlayActor.h](../../ToyLib/include/Engine/Debug/DebugOverlayActor.h) · [DebugWireframeComponent.h](../../ToyLib/include/Engine/Debug/DebugWireframeComponent.h)
 

@@ -4,6 +4,7 @@
 #include "Engine/Debug/DebugStats.h"
 #include "Engine/Debug/ImGuiSystem.h"
 #include "Utils/MathUtil.h"
+#include <array>
 #include <string>
 
 namespace toy {
@@ -15,7 +16,7 @@ public:
     DebugOverlayActor(class Application* app);
     ~DebugOverlayActor() override = default;
 
-    void UpdateActor(float deltaTime) override;
+    void UpdateActor(float) override;
     void ActorInput(const struct InputState& state) override;
 
     void SetEnabled(bool enabled);
@@ -29,9 +30,15 @@ public:
 private:
     void DrawPanel();
     void SampleStats();
+    void DrawFPSHistory(const Vector3& color) const;
+    void DrawRendererSettings();
 
     ImGuiSystem::PanelHandle mPanel;
     DebugStats mSnapshot;
+    static constexpr int HistorySize = 180;
+    std::array<float, HistorySize> mFPSHistory{};
+    int mNextSample = 0;
+    int mSampleCount = 0;
     float mSmoothedFPS { 0.0f };
     Vector3 mTextColor { 0.4f, 0.86f, 0.8f };
 
