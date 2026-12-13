@@ -83,6 +83,7 @@ void FieldSceneBase::PlaceObject(const toy::kit::ScenePlacement& item)
     else if (item.type == "WaterEffect")
     {
         auto* effect = CreateActor<toy::kit::EffectObject>(WaterEffect(), item.position);
+        effect->SetActorID(item.type);
         BindPreview(item.position, effect);
         effect->SetRotation(item.rotation);
         if (item.scale) effect->SetScale(*item.scale);
@@ -177,9 +178,9 @@ void FieldSceneBase::PlaceCampfire(const toy::kit::ScenePlacement& item)
                 .emitterOffset = Vector3(0.0f, -1.0f, 0.0f),
             },
         },
-        .pointLight = EffectObjectDesc::PointLight{.color = Vector3(1.0f, 0.5f, 0.0f)},
     };
     auto* effect = CreateActor<EffectObject>(flame, *base);
+    effect->SetActorID(item.type);
     auto* sound = effect->CreateComponent<toy::SoundComponent>();
     sound->SetSound("SE/fire.wav");
     sound->SetLoop(true);

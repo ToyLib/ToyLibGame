@@ -23,6 +23,12 @@ void WeatherManager::Update(float deltaTime)
     ApplyWeatherParams();
 }
 
+void WeatherManager::SetLayers(bool dome, bool overlay)
+{
+    if (mWeatherDome) mWeatherDome->SetWeatherEnabled(dome);
+    if (mWeatherOverlay) mWeatherOverlay->SetVisible(overlay);
+}
+
 void WeatherManager::ChangeWeather(WeatherType weather)
 {
     mWeather = weather;
@@ -30,6 +36,7 @@ void WeatherManager::ChangeWeather(WeatherType weather)
     if (mWeatherDome)
     {
         mWeatherDome->SetWeatherType(mWeather);
+        mWeatherDome->Update(0.0f);
     }
 
     if (mWeatherOverlay && mWeatherDome)

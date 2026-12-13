@@ -13,6 +13,7 @@
 #include "UI/UIStack.h"
 #include "UI/UIScreen.h"
 #include "Engine/Debug/DebugMonitor.h"
+#include "Engine/Debug/LightingEditor.h"
 #include "Engine/Debug/ImGuiSystem.h"
 #include "Utils/MathUtil.h"
 #include "Engine/Debug/DebugDrawActor.h"
@@ -219,6 +220,8 @@ bool Application::Initialize()
     
     if (mEnableDebug)
     {
+        mLightingEditor = std::make_unique<LightingEditor>(*this);
+        mLightingEditor->SetEnvironment(mSceneEnvironment);
         mDebugMonitor = std::make_unique<DebugMonitor>(*this);
         CreateActor<toy::DebugDrawActor>();
         DebugDraw::Initialize();
@@ -265,6 +268,12 @@ void Application::Draw()
     mRenderer->Draw(mImGuiSystem.get());
 }
 
+void Application::SetSceneEnvironment(SceneEnvironment* env)
+{
+    mSceneEnvironment = env;
+    if (mLightingEditor) mLightingEditor->SetEnvironment(env);
+}
+
 void Application::Shutdown()
 {
     if (mRenderer)
@@ -273,6 +282,7 @@ void Application::Shutdown()
     }
     
     ShutdownGame();
+    mLightingEditor.reset();
     mDebugMonitor.reset();
     mImGuiSystem->Shutdown();
     UnloadData();
@@ -442,6 +452,7 @@ void Application::ProcessInput()
     const bool uiCaptured = mUIStack->ProcessInput(state);
     // モーダル画面の表示中もデバッグキーを受け付ける。
     if (mDebugMonitor) mDebugMonitor->ProcessInput(state);
+    if (mLightingEditor) mLightingEditor->ProcessInput(state);
 
     for (auto& actor : mActors)
     {

@@ -52,6 +52,8 @@ public:
     class InputSystem*     GetInputSystem()     const { return mInputSys.get(); }
     class TimeOfDaySystem* GetTimeOfDaySystem() const { return mTimeOfDaySys.get(); }
     class CameraManager*   GetCameraManager()   const { return mCameraManager.get(); }
+    void SetSceneEnvironment(class SceneEnvironment* env);
+    class LightingEditor*  GetLightingEditor() const { return mLightingEditor.get(); }
     class DebugMonitor*    GetDebugMonitor()   const { return mDebugMonitor.get(); }
     class ImGuiSystem*     GetImGuiSystem()    const { return mImGuiSystem.get(); }
     class UIStack*         GetUIStack()         const { return mUIStack.get(); }
@@ -153,6 +155,8 @@ private:
     std::unique_ptr<class CameraManager>   mCameraManager;
     // UIScreen のデストラクタから参照されるため、mActors より先に宣言する（後に破棄される）
     std::unique_ptr<class ImGuiSystem>     mImGuiSystem;
+    SceneEnvironment* mSceneEnvironment = nullptr; // InitGame 中はエディタが未生成
+    std::unique_ptr<class LightingEditor>  mLightingEditor;
     std::unique_ptr<class DebugMonitor>    mDebugMonitor;
     std::unique_ptr<class UIStack>         mUIStack;
 

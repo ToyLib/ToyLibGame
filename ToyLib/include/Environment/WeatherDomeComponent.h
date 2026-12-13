@@ -17,7 +17,10 @@ class WeatherDomeComponent : public SkyDomeComponent
 public:
     WeatherDomeComponent(class Actor* owner, int drawOrder = 0);
 
+    ~WeatherDomeComponent() override;
+
     // 元挙動：TimeOfDaySystem から時刻を取り ApplyTime()
+    void SetWeatherEnabled(bool enabled);
     void Update(float deltaTime) override;
 
     // 新パス：RenderItem を積む
@@ -31,6 +34,7 @@ public:
     const Vector3& GetMoonDir() const { return mMoonDir; }
 
 private:
+    bool mWeatherEnabled = true;
     //==============================================================
     // 元の内部状態（そのまま）
     //==============================================================

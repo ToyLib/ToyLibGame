@@ -59,6 +59,8 @@ public:
     //---------------------------------------------------------
     
     // 時間の進行倍率（例: 60 → 1秒で1分進む）
+    bool IsRunning() const { return mRunning; }
+    float GetTimeScale() const { return mTimeScale; }
     void SetTimeScale(float scale) { mTimeScale = scale; } // 0 なら停止
     
     // 時間の進行ON/OFF

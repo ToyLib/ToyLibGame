@@ -3,7 +3,6 @@
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/VertexArray.h"
-#include "Environment/WeatherManager.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "Graphics/Mesh/UnlitMeshComponent.h"
 #include "KitPrefab/Prefab.h"
@@ -17,8 +16,8 @@ namespace toy::kit {
 class IScene::SkyWeatherActor : public Actor
 {
 public:
-    explicit SkyWeatherActor(Application* app)
-        : Actor(app)
+    explicit SkyWeatherActor(Application* app, WeatherManager& weather)
+        : Actor(app), mWeather(weather)
     {
         mWeather.SetWeatherDome(CreateComponent<WeatherDomeComponent>());
         mWeather.SetWeatherOverlay(CreateComponent<WeatherOverlayComponent>());
@@ -28,14 +27,29 @@ public:
     void UpdateActor(float deltaTime) override { mWeather.Update(deltaTime); }
 
 private:
-    WeatherManager mWeather;
+    WeatherManager& mWeather;
 };
+
+bool IScene::LoadEnvironment(const std::string& file)
+{
+    if (mEnvironment) return mEnvironment->Path() == mApp->GetAssetManager()->GetAssetsPath() + file && mEnvironment->Reload();
+    auto env = std::make_unique<SceneEnvironment>(*mApp, mWeather, mApp->GetAssetManager()->GetAssetsPath() + file);
+    if (!mSkyWeather) mSkyWeather = CreateActor<SkyWeatherActor>(mWeather);
+    if (!env->Reload())
+    {
+        SDL_Log("Failed to load environment %s", env->Path().c_str());
+        return false;
+    }
+    mEnvironment = std::move(env);
+    mApp->SetSceneEnvironment(mEnvironment.get());
+    return true;
+}
 
 void IScene::SetSkyWeather(WeatherType weather)
 {
     if (!mSkyWeather)
     {
-        mSkyWeather = CreateActor<SkyWeatherActor>();
+        mSkyWeather = CreateActor<SkyWeatherActor>(mWeather);
     }
     mSkyWeather->ChangeWeather(weather);
 }
@@ -225,6 +239,14 @@ void IScene::Unload()
 
     mPlayAreaBoundary.clear();
     mPlayArea.reset();
+    if (mEnvironment)
+    {
+        mApp->SetSceneEnvironment(nullptr);
+        mEnvironment.reset();
+    }
+    mWeather.SetLayers(false, false);
+    mWeather.SetWeatherDome(nullptr);
+    mWeather.SetWeatherOverlay(nullptr);
     DestroyAllActors();
     mSkyWeather = nullptr;
     mApp = nullptr;

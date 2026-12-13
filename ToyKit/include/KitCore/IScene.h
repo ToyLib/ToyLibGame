@@ -3,7 +3,8 @@
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
 #include "Engine/Runtime/InputSystem.h"
-#include "Environment/WeatherTypes.h"
+#include "Environment/WeatherManager.h"
+#include "Environment/SceneEnvironment.h"
 #include "KitCore/PauseMenu.h"
 
 #include <optional>
@@ -61,6 +62,7 @@ public:
     // シーン終了時に呼ばれる
     // 生成した Actor はここで全て破棄される
     void Unload();
+    WeatherManager& GetWeatherManager() { return mWeather; }
 
     // 入力処理（必要な Scene のみ override）
     virtual void ProcessInput(const InputState&) {}
@@ -114,6 +116,7 @@ protected:
     }
 
     // 空と天候演出を作る。2回目以降は同じ空の天候を切り替える。
+    bool LoadEnvironment(const std::string& file);
     void SetSkyWeather(WeatherType weather);
 
     //========================================================
@@ -168,6 +171,8 @@ protected:
     toy::Application* GetApp() { return mApp; }
 
 private:
+    WeatherManager mWeather;
+    std::unique_ptr<SceneEnvironment> mEnvironment;
     class SkyWeatherActor;
     SkyWeatherActor* mSkyWeather = nullptr;
     toy::Application* mApp = nullptr;

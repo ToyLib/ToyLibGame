@@ -29,6 +29,12 @@ WeatherDomeComponent::WeatherDomeComponent(Actor* owner, int drawOrder)
     mSkyVAO = SkyDomeMeshGenerator::CreateSkyDomeVAO(32, 16, 1.0f);
 
     mPipelineName = "SkyDome";
+    if (mLightingManager) ++mLightingManager->mWeatherDomeCount;
+}
+
+WeatherDomeComponent::~WeatherDomeComponent()
+{
+    if (mWeatherEnabled && mLightingManager) --mLightingManager->mWeatherDomeCount;
 }
 
 //==============================================================
@@ -128,8 +134,17 @@ float WeatherDomeComponent::SmoothStep(float edge0, float edge1, float x)
 //======================================
 // Update
 //======================================
+void WeatherDomeComponent::SetWeatherEnabled(bool enabled)
+{
+    if (enabled == mWeatherEnabled) return;
+    mWeatherEnabled = enabled;
+    SetVisible(enabled);
+    if (mLightingManager) mLightingManager->mWeatherDomeCount += enabled ? 1 : -1;
+}
+
 void WeatherDomeComponent::Update(float deltaTime)
 {
+    if (!mWeatherEnabled) return;
     (void)deltaTime;
 
     auto* app = GetOwner()->GetApp();
