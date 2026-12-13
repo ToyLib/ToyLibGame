@@ -1,0 +1,158 @@
+#pragma once
+
+#include "KitCore/SceneDesc.h"
+#include "Utils/JsonHelper.h"
+
+namespace toy::kit {
+
+// ゲーム側の配列は不変。編集用の行が移動しても source は元の配置を指し続ける。
+// JSON を行ごとに保持し、ゲーム固有の属性も複製・保存時に引き継ぐ。
+class LayoutDraft
+{
+public:
+    using Json = nlohmann::json;
+    enum Kind { Player, NPC, Static, Enemy };
+    struct Row
+    {
+        Json data;
+        Json initial;
+        const Vector3* source;
+
+        Vector3 Position() const
+        {
+            const auto& p = data.at("position");
+            return Vector3(p[0].get<float>(), p[1].get<float>(), p[2].get<float>());
+        }
+        void Move(Vector3 p)
+        {
+            if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z)) return;
+            auto number = [](float value) {
+                double rounded = std::round(double(value) * 1000) / 1000;
+                return static_cast<float>(rounded) == value ? rounded : double(value);
+            };
+            data["position"] = {number(p.x), number(p.y), number(p.z)};
+        }
+    };
+    struct Group
+    {
+        Kind kind;
+        std::string name;
+        std::vector<Row> rows;
+        Json spawner;
+    };
+    std::vector<Group> groups;
+    size_t group = 0, index = 0;
+    bool selected = false;
+
+    explicit LayoutDraft(const SceneDesc& scene) : root(Json::parse(scene.sourceJson))
+    {
+        groups.push_back({Player, "Player", {}, {}});
+        if (scene.player)
+            groups.back().rows.push_back({root.at("player"), root.at("player"), &scene.player->position});
+
+        auto placements = [&](Kind kind, const char* key, const char* name, const auto& items) {
+            groups.push_back({kind, name, {}, {}});
+            if (!root.contains(key)) return;
+            auto& rows = groups.back().rows;
+            for (auto entry : root.at(key))
+            {
+                // 旧形式も読み込み、最初の保存で独立した配置に変換する。
+                const bool repeat = entry.contains("repeat");
+                size_t count = repeat ? entry.at("repeat").at("count").get<size_t>() : 1;
+                entry.erase("repeat");
+                for (size_t i = 0; i < count; ++i)
+                {
+                    const auto& p = items.at(rows.size()).position;
+                    auto& row = rows.emplace_back(Row{entry, entry, &p});
+                    if (repeat) { row.Move(p); row.initial = row.data; }
+                }
+            }
+        };
+        placements(NPC, "npcs", "NPCs", scene.npcs);
+        placements(Static, "staticObjects", "Static objects", scene.staticObjects);
+        for (size_t i = 0; i < scene.spawners.size(); ++i)
+        {
+            const auto& src = scene.spawners[i];
+            const auto& obj = root.at("spawners").at(i);
+            groups.push_back({Enemy, src.type, {}, obj});
+            for (size_t j = 0; j < src.points.size(); ++j)
+            {
+                const auto& point = obj.at("points").at(j);
+                groups.back().rows.push_back({point, point, &src.points[j].position});
+            }
+        }
+    }
+
+    Row& Current() { return groups.at(group).rows.at(index); }
+
+    void Add(Kind kind, const std::string& type)
+    {
+        const Vector3 pos = selected ? Current().Position() : Vector3::Zero;
+        size_t dest = 0;
+        for (; dest < groups.size(); ++dest)
+            if (groups[dest].kind == kind && (kind != Enemy || groups[dest].name == type)) break;
+        if (dest == groups.size())
+            groups.push_back({Enemy, type, {}, {{"type", type}, {"respawnDelaySec", 10.0}}});
+        Json data = Json::object();
+        if (kind != Enemy) data["type"] = type;
+        Append(dest, data, pos);
+    }
+
+    void Duplicate()
+    {
+        auto pos = Current().Position();
+        pos.x += 1.0f;
+        Append(group, Current().data, pos);
+    }
+
+    void Delete()
+    {
+        auto& rows = groups.at(group).rows;
+        rows.erase(rows.begin() + index);
+        selected = false;
+    }
+
+    Json Serialize() const
+    {
+        auto out = root;
+        Json spawners = Json::array();
+        for (const auto& g : groups)
+        {
+            if (g.kind == Player)
+            {
+                if (!g.rows.empty()) out["player"] = g.rows.front().data;
+                continue;
+            }
+            Json items = Json::array();
+            for (const auto& r : g.rows) items.push_back(r.data);
+            if (g.kind == Enemy)
+            {
+                auto spawner = g.spawner;
+                spawner["points"] = std::move(items);
+                spawners.push_back(std::move(spawner));
+            }
+            else
+            {
+                const char* key = g.kind == NPC ? "npcs" : "staticObjects";
+                if (!items.empty() || out.contains(key)) out[key] = std::move(items);
+            }
+        }
+        if (!spawners.empty() || out.contains("spawners")) out["spawners"] = std::move(spawners);
+        return out;
+    }
+
+private:
+    Json root;
+    void Append(size_t dest, Json data, Vector3 pos)
+    {
+        group = dest;
+        auto& rows = groups[group].rows;
+        index = rows.size();
+        rows.push_back({std::move(data), {}, nullptr});
+        Current().Move(pos);
+        Current().initial = Current().data;
+        selected = true;
+    }
+};
+
+} // namespace toy::kit

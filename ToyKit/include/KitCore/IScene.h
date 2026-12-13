@@ -7,6 +7,8 @@
 #include "Environment/SceneEnvironment.h"
 #include "KitCore/PauseMenu.h"
 
+#include "KitCore/SceneDesc.h"
+#include <map>
 #include <optional>
 #include <unordered_map>
 #include <string>
@@ -17,8 +19,6 @@
 namespace toy { class UnlitMeshComponent; }
 
 namespace toy::kit {
-
-struct SceneDesc;
 
 class Prefab;
 
@@ -82,20 +82,31 @@ public:
     virtual bool AllowsPause() const { return true; }
 
     // 配置を公開するシーンだけ Viewer を開ける。
-    virtual const SceneDesc* GetSceneDesc() const { return nullptr; }
+    const SceneDesc* GetSceneDesc() const { return mLayout ? &*mLayout : nullptr; }
+    using PlacementFactory = std::function<void(const ScenePlacement&)>;
+    using EnemyFactory = std::function<void(const SpawnerDesc&)>;
+    const auto& StaticObjects() const { return mStaticFactories; }
+    const auto& NPCs() const { return mNPCFactories; }
+    const auto& Enemies() const { return mEnemyFactories; }
 
     // この Scene の間だけ出す項目（「再開」の次に並ぶ）
     virtual std::vector<PauseMenuItem> GetPauseMenuItems() { return {}; }
     
     
     // 保存後は通常のシーン遷移で物理・スポーン枠も再構築する。
-    virtual std::unique_ptr<IScene> CreateEditorReload() const { return {}; }
+    std::unique_ptr<IScene> CreateEditorReload() const { return mReload ? mReload() : nullptr; }
     void ReloadFromEditor(std::unique_ptr<IScene> next) { RequestChange(std::move(next)); }
 
+    struct PreviewTransform
+    {
+        Vector3 position;
+        Quaternion rotation;
+        float scale;
+    };
     struct PreviewTarget
     {
-        std::function<Vector3()> get;
-        std::function<void(const Vector3&)> set;
+        std::function<PreviewTransform()> get;
+        std::function<void(const PreviewTransform&)> set;
     };
     const PreviewTarget* FindPreviewTarget(const Vector3& position) const
     {
@@ -115,9 +126,26 @@ protected:
     void BindPreview(const Vector3& position, T* object)
     {
         mPreviewTargets[&position] = {
-            [object] { return object->GetPosition(); },
-            [object](const Vector3& p) { object->SetPosition(p); }
+            [object] { return PreviewTransform{object->GetPosition(), object->GetRotation(), object->GetScale()}; },
+            [object](const PreviewTransform& t) {
+                object->SetPosition(t.position);
+                object->SetRotation(t.rotation);
+                object->SetScale(t.scale);
+            }
         };
+    }
+
+    // 登録した生成処理を実行時の配置と F10 の追加候補で共有する。
+    void RegisterStaticObject(std::string type, PlacementFactory fn) { mStaticFactories.emplace(std::move(type), std::move(fn)); }
+    void RegisterNPC(std::string type, PlacementFactory fn) { mNPCFactories.emplace(std::move(type), std::move(fn)); }
+    void RegisterEnemy(std::string type, EnemyFactory fn) { mEnemyFactories.emplace(std::move(type), std::move(fn)); }
+
+    template<class Scene>
+    bool LoadLayout(const std::string& file)
+    {
+        if (!ReadLayout(file)) return false;
+        mReload = [] { return std::make_unique<Scene>(); };
+        return true;
     }
 
     // 空と天候演出を作る。2回目以降は同じ空の天候を切り替える。
@@ -176,6 +204,11 @@ protected:
     toy::Application* GetApp() { return mApp; }
 
 private:
+    bool ReadLayout(const std::string& file);
+    std::optional<SceneDesc> mLayout;
+    std::map<std::string, PlacementFactory> mStaticFactories, mNPCFactories;
+    std::map<std::string, EnemyFactory> mEnemyFactories;
+    std::function<std::unique_ptr<IScene>()> mReload;
     WeatherManager mWeather;
     std::unique_ptr<SceneEnvironment> mEnvironment;
     class SkyWeatherActor;

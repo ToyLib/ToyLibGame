@@ -78,8 +78,8 @@ std::unique_ptr<Skirmisher> MakeScout(toy::Application* app, const Vector3& posi
 ```
 
 1. `FieldEnemies.h` の `onitaiji` 名前空間で `MakeScout` を宣言する。
-2. `EnemyPopulation.cpp` に `desc.type == "Scout"` の分岐を追加し、 `addSpawner(desc, MakeScout)` を呼ぶ。
-3. シーンの JSON に `"type": "Scout"` の設定を追加する。
+2. 対象シーンの `DefineWorld()` で、`LoadLayout` の前に `RegisterEnemy("Scout", MakeScout);` を追加する。
+3. F10 の **+ Spawn** から Scout を選び、座標を調整して **Save JSON + restart** で保存する。
 
 [SkirmisherBehaviorDesc](../../Game/OniTaiji/Actors/Skirmisher.h) で次の3点を指定する。
 

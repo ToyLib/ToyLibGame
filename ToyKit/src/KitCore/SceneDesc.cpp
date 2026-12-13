@@ -133,10 +133,8 @@ std::vector<ScenePlacement> ReadPlacements(const Json& root, const char* key, st
 
 } // namespace
 
-std::optional<SceneDesc> LoadSceneDesc(const std::string& path)
+static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& root)
 {
-    Json root;
-    if (!JsonHelper::LoadFromFile(path, root)) return std::nullopt;
     std::string location = "root";
     try
     {
@@ -158,71 +156,23 @@ std::optional<SceneDesc> LoadSceneDesc(const std::string& path)
     }
 }
 
-bool SaveScenePositions(const SceneDesc& scene, const PositionEdits& edits)
+std::optional<SceneDesc> LoadSceneDesc(const std::string& path)
 {
-    if (edits.empty() || scene.sourcePath.empty()) return false;
+    Json root;
+    if (!JsonHelper::LoadFromFile(path, root)) return std::nullopt;
+    return ParseScene(path, root);
+}
+
+bool SaveSceneLayout(const SceneDesc& scene, const std::string& json)
+{
+    const auto root = Json::parse(json, nullptr, false);
+    if (root.is_discarded() || !ParseScene(scene.sourcePath, root)) return false;
+
     std::ifstream input(scene.sourcePath);
     if (!input) return false;
-    auto root = Json::parse(input, nullptr, false);
+    auto current = Json::parse(input, nullptr, false);
     input.close();
-    if (root.is_discarded() || root.dump() != scene.sourceJson) return false;
-
-    size_t applied = 0;
-    auto put = [&](Json& entry, const Vector3& original, bool expand = false)
-    {
-        auto it = edits.find(&original);
-        if (it == edits.end() && !expand) return;
-        const auto& p = it == edits.end() ? original : it->second;
-        if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z)) return;
-        // 表示精度で調整した値に float から double への変換誤差を残さない。
-        const auto number = [](float v)
-        {
-            const double rounded = std::round(double(v) * 100.0) / 100.0;
-            return float(rounded) == v ? rounded : double(v);
-        };
-        entry["position"] = {number(p.x), number(p.y), number(p.z)};
-        if (it != edits.end()) ++applied;
-    };
-    if (scene.player) put(root.at("player"), scene.player->position);
-    // repeat の一部を移動した列だけ展開する。未知の属性や他の列は残す。
-    auto patch = [&](const char* key, const std::vector<ScenePlacement>& items)
-    {
-        if (items.empty()) return;
-        Json result = Json::array();
-        size_t first = 0;
-        for (const auto& entry : root.at(key))
-        {
-            const size_t count = entry.contains("repeat") ?
-                entry.at("repeat").at("count").get<size_t>() : 1;
-            bool changed = false;
-            for (size_t i = first; i < first + count; ++i)
-                changed |= edits.contains(&items.at(i).position);
-            if (!changed)
-            {
-                result.push_back(entry);
-                first += count;
-                continue;
-            }
-            for (size_t i = first; i < first + count; ++i)
-            {
-                auto copy = entry;
-                copy.erase("repeat");
-                put(copy, items.at(i).position, true);
-                result.push_back(std::move(copy));
-            }
-            first += count;
-        }
-        root[key] = std::move(result);
-    };
-    patch("npcs", scene.npcs);
-    patch("staticObjects", scene.staticObjects);
-    for (size_t i = 0; i < scene.spawners.size(); ++i)
-    {
-        const auto& points = scene.spawners[i].points;
-        for (size_t j = 0; j < points.size(); ++j)
-            put(root.at("spawners").at(i).at("points").at(j), points[j].position);
-    }
-    if (applied != edits.size()) return false;
+    if (current.is_discarded() || current.dump() != scene.sourceJson) return false;
 
     // 書き込み途中のファイルをゲームから読ませない。
     const auto temp = scene.sourcePath + ".tmp";

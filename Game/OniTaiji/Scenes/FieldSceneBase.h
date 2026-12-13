@@ -11,22 +11,32 @@ namespace onitaiji {
 class FieldSceneBase : public toy::kit::IScene
 {
 public:
-    const toy::kit::SceneDesc* GetSceneDesc() const override { return &mSceneDesc; }
     void ProcessInput(const toy::InputState& input) override;
 
 protected:
-    void LoadLayout(const std::string& sceneFile);
+    using ObjectPlacer = void (FieldSceneBase::*)(const toy::kit::ScenePlacement&);
+    using IScene::RegisterStaticObject;
+    void RegisterStaticObject(const std::string& type, ObjectPlacer place)
+    {
+        IScene::RegisterStaticObject(type, [this, place](const auto& item) { (this->*place)(item); });
+    }
+    void RegisterNPC(const std::string& type, decltype(&MakeNoriko) create);
+    void RegisterEnemy(const std::string& type, EnemyPopulation::Factory create);
     void SpawnCharacters() override;
     void UpdateCharacters(float deltaTime);
 
     // NPC と敵が参照するため、Player は最後に破棄する。
     std::unique_ptr<OnitaijiPlayer> mPlayer;
 
-private:
-    void PlaceObject(const toy::kit::ScenePlacement& item);
+    void PlaceBrick(const toy::kit::ScenePlacement& item);
+    void PlaceTree(const toy::kit::ScenePlacement& item);
+    void PlaceWaterEffect(const toy::kit::ScenePlacement& item);
+    void PlaceWater(const toy::kit::ScenePlacement& item);
+    void PlaceMirror(const toy::kit::ScenePlacement& item);
     void PlaceCampfire(const toy::kit::ScenePlacement& item);
 
-    toy::kit::SceneDesc mSceneDesc;
+private:
+    void PlaceCharacter(toy::kit::Prefab& body, const toy::kit::ScenePlacement& item);
     std::vector<std::unique_ptr<Noriko>> mNPCs;
     EnemyPopulation mEnemies;
     std::vector<std::unique_ptr<toy::kit::StaticObject>> mStaticObjects;

@@ -7,7 +7,6 @@ namespace onitaiji {
 class FieldScene : public FieldSceneBase
 {
 public:
-    std::unique_ptr<toy::kit::IScene> CreateEditorReload() const override { return std::make_unique<FieldScene>(); }
     void Update(float deltaTime) override;
     std::vector<toy::kit::PauseMenuItem> GetPauseMenuItems() override;
 

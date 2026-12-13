@@ -1,44 +1,578 @@
 {
-  "player": { "position": [0, 30, 0], "yaw": 180 },
   "npcs": [
-    { "type": "Noriko", "position": [-30, 3, 10] },
-    { "type": "Noriko", "position": [-20, 3, 10] }
-  ],
-  "staticObjects": [
-    { "type": "Campfire", "position": [-8, 0, -30] },
-    { "type": "WaterEffect", "position": [8, 4, -30] },
-    { "type": "Brick", "position": [-80, 20, 20],   "repeat": { "count": 8, "offset": [15, 0, 0] } },
-    { "type": "Brick", "position": [-73, 20, 27.5], "repeat": { "count": 8, "offset": [15, 0, 0] } },
-    { "type": "Brick", "position": [-65, 20, 35],   "repeat": { "count": 8, "offset": [15, 0, 0] } },
-    { "type": "Brick", "position": [-58, 20, 42.5], "repeat": { "count": 8, "offset": [15, 0, 0] } },
-    { "type": "Brick", "position": [-50, 20, 50],   "repeat": { "count": 8, "offset": [15, 0, 0] } },
-    { "type": "Brick", "position": [0, -3, -20],    "repeat": { "count": 12, "offset": [0, 2, 4] } },
-    { "type": "Tree", "position": [20, 4.5, -50] },
-    { "type": "Mirror", "position": [20, 0, 15], "yaw": 45 },
-    { "type": "Water", "position": [20, -4, 40] }
-  ],
-  "spawners": [
     {
-      "type": "Ninja",
-      "respawnDelaySec": 15,
-      "points": [
-        { "position": [-14, 0, -8] },
-        { "position": [50, 0, 32] },
-        { "position": [-32, 0, 68] },
-        { "position": [38, 0, -24] },
-        { "position": [-72, 0, -6] },
-        { "position": [56, 0, -72] }
-      ]
+      "position": [
+        -30,
+        3,
+        10
+      ],
+      "type": "Noriko"
     },
     {
-      "type": "Bunny",
-      "respawnDelaySec": 8,
+      "position": [
+        -20,
+        3,
+        10
+      ],
+      "type": "Noriko"
+    }
+  ],
+  "player": {
+    "position": [
+      0,
+      30,
+      0
+    ],
+    "yaw": 180
+  },
+  "spawners": [
+    {
       "points": [
-        { "position": [-54, 0, -40] },
-        { "position": [8, 0, -64] },
-        { "position": [36, 0, 76] },
-        { "position": [76, 0, 4] }
-      ]
+        {
+          "position": [
+            -14,
+            0,
+            -8
+          ]
+        },
+        {
+          "position": [
+            50,
+            0,
+            32
+          ]
+        },
+        {
+          "position": [
+            -32,
+            0,
+            68
+          ]
+        },
+        {
+          "position": [
+            38,
+            0,
+            -24
+          ]
+        },
+        {
+          "position": [
+            -72,
+            0,
+            -6
+          ]
+        },
+        {
+          "position": [
+            56,
+            0,
+            -72
+          ]
+        }
+      ],
+      "respawnDelaySec": 15,
+      "type": "Ninja"
+    },
+    {
+      "points": [
+        {
+          "position": [
+            -54,
+            0,
+            -40
+          ]
+        },
+        {
+          "position": [
+            8,
+            0,
+            -64
+          ]
+        },
+        {
+          "position": [
+            36,
+            0,
+            76
+          ]
+        },
+        {
+          "position": [
+            76,
+            0,
+            4
+          ]
+        },
+        {
+          "position": [
+            -54.0,
+            0.0,
+            -40.0
+          ]
+        }
+      ],
+      "respawnDelaySec": 8,
+      "type": "Bunny"
+    }
+  ],
+  "staticObjects": [
+    {
+      "position": [
+        -8,
+        0,
+        -30
+      ],
+      "type": "Campfire"
+    },
+    {
+      "position": [
+        8,
+        4,
+        -30
+      ],
+      "type": "WaterEffect"
+    },
+    {
+      "position": [
+        -80,
+        20,
+        20
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -65,
+        20,
+        20
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -50,
+        20,
+        20
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -35,
+        20,
+        20
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -20,
+        20,
+        20
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -5,
+        20,
+        20
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        10,
+        20,
+        20
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        25,
+        20,
+        20
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -73,
+        20,
+        27.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -58,
+        20,
+        27.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -43,
+        20,
+        27.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -28,
+        20,
+        27.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -13,
+        20,
+        27.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        2,
+        20,
+        27.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        17,
+        20,
+        27.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        32,
+        20,
+        27.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -65,
+        20,
+        35
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -50,
+        20,
+        35
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -35,
+        20,
+        35
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -20,
+        20,
+        35
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -5,
+        20,
+        35
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        10,
+        20,
+        35
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        25,
+        20,
+        35
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        40,
+        20,
+        35
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -58,
+        20,
+        42.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -43,
+        20,
+        42.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -28,
+        20,
+        42.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -13,
+        20,
+        42.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        2,
+        20,
+        42.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        17,
+        20,
+        42.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        32,
+        20,
+        42.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        47,
+        20,
+        42.5
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -50,
+        20,
+        50
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -35,
+        20,
+        50
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -20,
+        20,
+        50
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        -5,
+        20,
+        50
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        10,
+        20,
+        50
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        25,
+        20,
+        50
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        40,
+        20,
+        50
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        55,
+        20,
+        50
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        0,
+        -3,
+        -20
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        0,
+        -1,
+        -16
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        0,
+        1,
+        -12
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        0,
+        3,
+        -8
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        0,
+        5,
+        -4
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        0,
+        7,
+        0
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        0,
+        9,
+        4
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        0,
+        11,
+        8
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        0,
+        13,
+        12
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        0,
+        15,
+        16
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        0,
+        17,
+        20
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        0,
+        19,
+        24
+      ],
+      "type": "Brick"
+    },
+    {
+      "position": [
+        20,
+        4.5,
+        -50
+      ],
+      "type": "Tree"
+    },
+    {
+      "position": [
+        20,
+        0,
+        15
+      ],
+      "type": "Mirror",
+      "yaw": 45
+    },
+    {
+      "position": [
+        20,
+        -4,
+        40
+      ],
+      "type": "Water"
     }
   ]
 }

@@ -1,3 +1,4 @@
+#include "../Actors/FieldEnemies.h"
 #include "FieldScene.h"
 #include "SnowScene.h"
 #include "ToyLib.h"
@@ -30,7 +31,16 @@ void FieldScene::DefineWorld()
     SetPlayArea(PlaceGround({.model = "Field/ground.glb"}));
     CreatePlayAreaBoundary(Vector3(1.0f, 0.2f, 0.2f));
 
-    LoadLayout("Field/FieldScene.json");
+    RegisterStaticObject("Brick", &FieldScene::PlaceBrick);
+    RegisterStaticObject("Campfire", &FieldScene::PlaceCampfire);
+    RegisterStaticObject("Tree", &FieldScene::PlaceTree);
+    RegisterStaticObject("Mirror", &FieldScene::PlaceMirror);
+    RegisterStaticObject("Water", &FieldScene::PlaceWater);
+    RegisterStaticObject("WaterEffect", &FieldScene::PlaceWaterEffect);
+    RegisterNPC("Noriko", MakeNoriko);
+    RegisterEnemy("Ninja", MakeNinja);
+    RegisterEnemy("Bunny", MakeBunny);
+    LoadLayout<FieldScene>("Field/FieldScene.json");
 }
 
 //-----------------------------------------------------------------------------

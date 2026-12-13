@@ -194,3 +194,30 @@ class BattleFieldScene final : public toy::kit::IScene
 このシーンを起動時に表示するには、`GameFlow::SetInitialScene(std::make_unique<BattleFieldScene>())` を呼びます。既存シーンから入る場合は、そのシーンで `RequestChange(std::make_unique<BattleFieldScene>())` を呼びます。
 
 `RequestChange()` は遷移を予約し、フェードとシーンの切り替えは `GameFlow` が進めます。この例では、両方が同じ更新で倒れた場合は敗北を優先します。複数の敵の全滅、ゴール到達、制限時間などを使う場合は、`Update()` の判定と遷移先をゲームに合わせて変更します。[GameFlowの使い方](01-kit-core.md#シーンの構築と遷移)
+
+## F10 でシーンの配置を編集する
+
+OniTaiji では、デバッグ用の F10 が有効で `LoadLayout` に成功したシーンだけで Viewer が開きます。F9 の `LoadEnvironment` とは独立しています。ゲーム側はキー入力を `GameFlow::ToggleSceneEditor()` に渡します。Viewer は初回に生成されます。
+
+[FieldScene](../../../Game/OniTaiji/Scenes/FieldScene.cpp) の例を抜粋します。地形の設定後、配置ファイルを読む前に、そのシーンで使う種類をすべて登録します。
+
+```cpp
+RegisterStaticObject("Brick", &FieldScene::PlaceBrick);
+RegisterNPC("Noriko", MakeNoriko);
+RegisterEnemy("Ninja", MakeNinja);
+LoadLayout<FieldScene>("Field/FieldScene.json");
+```
+
+- `IScene` は静的オブジェクトと NPC に `const ScenePlacement&`、敵に `const SpawnerDesc&` を渡します。`FieldSceneBase` が上記の生成関数をこの形式に変換します。名前は配置 JSON の `type` と一致させます。未登録の種類はログを出して生成をスキップします。
+- 静的オブジェクトは読み込み時に生成します。`SpawnCharacters()` で Player を作った後に NPC、敵の順で生成します。既存の個体をその場でプレビューするには、生成時に `BindPreview(item.position, object)` を呼びます。参照先はシーン終了まで保持します。
+- `LoadLayout<Scene>` の型は保存後に再生成するシーンです。引数なしで構築できる具体的な型を指定します。パスはゲームの Assets からの相対指定です。
+
+### 配置と保存
+
+1. F10 でゲームを止めます。行を選ぶとカメラが配置座標を向きます。Orbit と Distance で見やすい角度にします。
+2. **+ Static**、**+ NPC**、**+ Spawn** で種類を選びます。選択中の座標、未選択なら原点に追加します。**Duplicate** は X を 1 ずらして複製します。Player は追加・複製・削除できません。
+3. XYZ をドラッグするか、左右のボタンで 0.1 ずつ動かします。**Ground Snap** は原点の Y を地形の高さに合わせます。モデルの中心と足元が異なる場合は Y を微調整します。Yaw は度数法です。
+4. 敵は難易度補正前の出現地点を編集します。Radius は複数体の配置半径、Max alive は同時出現数です。**Use group delay** で地点固有の待ち時間を解除します。新しい種類の初期再出現時間は 10 秒です。
+5. **Save JSON + restart** で配置を保存し、ステージを再起動します。追加・削除や出現設定は再起動後に反映します。外部変更があると上書きを中止します。ボタンにカーソルを置くと保存パスが分かります。実行用コピーに保存した場合は再ビルド前にソース側にも反映してください。
+
+**Reset** は選択行、**Reset All** は全配置を編集前に戻します。F10 で閉じると未保存の変更を破棄してゲームを再開します。**Reload** はディスクの設定でステージを再起動します。旧形式の `repeat` は読み込めますが、保存時は個別の配置に展開されます。

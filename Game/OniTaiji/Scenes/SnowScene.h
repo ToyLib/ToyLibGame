@@ -7,7 +7,6 @@ namespace onitaiji {
 class SnowScene : public FieldSceneBase
 {
 public:
-    std::unique_ptr<toy::kit::IScene> CreateEditorReload() const override { return std::make_unique<SnowScene>(); }
     void Update(float deltaTime) override;
     std::vector<toy::kit::PauseMenuItem> GetPauseMenuItems() override;
 

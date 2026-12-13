@@ -147,7 +147,6 @@ bool GameFlow::IsSceneEditorOpen() const
 
 void GameFlow::ToggleSceneEditor()
 {
-    if (!mViewer) return;
     if (IsSceneEditorOpen())
     {
         mViewer->Close();
@@ -156,7 +155,9 @@ void GameFlow::ToggleSceneEditor()
     if (!mCurrentScene || mState != FlowState::Running || mPendingScene) return;
     auto* ui = mApp->GetUIStack();
     if (ui->IsInputCaptured() || ui->IsGamePaused()) return;
-    if (mCurrentScene->GetSceneDesc()) mViewer->Open(*mCurrentScene);
+    if (!mCurrentScene->GetSceneDesc()) return;
+    EnableSceneEditor();
+    mViewer->Open(*mCurrentScene);
 }
 
 void GameFlow::ProcessInput(const InputState& input)

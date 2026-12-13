@@ -1,7 +1,6 @@
 #pragma once
 
 #include "KitBehavior/Spawner.h"
-#include <unordered_map>
 
 namespace toy::kit {
 
@@ -26,9 +25,8 @@ struct SceneDesc
     std::string sourceJson;
 };
 
-// シーンの生存中だけ有効。配置配列を変更せず、同種・同座標の個体も区別する。
-using PositionEdits = std::unordered_map<const Vector3*, Vector3>;
-bool SaveScenePositions(const SceneDesc& scene, const PositionEdits& edits);
+// 読み込み時と同じ検証を行い、外部で変更されていない場合だけ置き換える。
+bool SaveSceneLayout(const SceneDesc& scene, const std::string& json);
 
 std::optional<SceneDesc> LoadSceneDesc(const std::string& path);
 

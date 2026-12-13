@@ -63,6 +63,27 @@ void IScene::Init(const SceneContext& ctx)
     InitScene();
 }
 
+namespace {
+void PlaceRegistered(const auto& items, const auto& factories)
+{
+    for (const auto& item : items)
+    {
+        const auto it = factories.find(item.type);
+        if (it != factories.end()) it->second(item);
+        else SDL_Log("Unregistered layout type: %s", item.type.c_str());
+    }
+}
+}
+
+bool IScene::ReadLayout(const std::string& file)
+{
+    if (mLayout) return false; // プレビューが参照している配置配列を差し替えない。
+    mLayout = LoadSceneDesc(mApp->GetAssetManager()->GetAssetsPath() + file);
+    if (!mLayout) return false;
+    PlaceRegistered(mLayout->staticObjects, mStaticFactories);
+    return true;
+}
+
 //============================================================
 // InitScene
 //  4フェーズをこの順で呼ぶ。派生Sceneは各フェーズだけを override する。
@@ -72,6 +93,12 @@ void IScene::InitScene()
     DefineEnvironment();
     DefineWorld();
     SpawnCharacters();
+    // Player が生成されてから、Player を参照する NPC と敵を生成する。
+    if (mLayout)
+    {
+        PlaceRegistered(mLayout->npcs, mNPCFactories);
+        PlaceRegistered(mLayout->spawners, mEnemyFactories);
+    }
     DefineUI();
 }
 

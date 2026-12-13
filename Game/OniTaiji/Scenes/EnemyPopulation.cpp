@@ -1,48 +1,27 @@
 #include "EnemyPopulation.h"
-#include "../Difficulty.h"
-#include "../Actors/FieldEnemies.h"
-#include "../Actors/SnowEnemies.h"
-#include <iostream>
 
 namespace onitaiji {
 
-void EnemyPopulation::Spawn(toy::Application* app, std::vector<toy::kit::SpawnerDesc> settings,
+void EnemyPopulation::Spawn(toy::Application* app, toy::kit::SpawnerDesc desc, Factory create,
                             toy::kit::Prefab* player, std::function<void(toy::kit::Prefab&)> constrain)
 {
-    const auto assets = app->GetAssetManager()->GetAssetsPath();
-    const auto difficulty = LoadDifficulty(assets + "Settings/Difficulty.json");
+    if (!mDifficulty)
+        mDifficulty = LoadDifficulty(app->GetAssetManager()->GetAssetsPath() + "Settings/Difficulty.json");
+    mDifficulty->Apply(desc); // 編集元を変更せず、実行用のコピーにだけ適用する。
 
     // 再出現でも各個体の生成位置に合わせて地面の高さを取り直す。
-    const auto addSpawner = [&](const toy::kit::SpawnerDesc& desc, auto create)
+    auto& spawner = mSpawners.emplace_back(desc.respawnDelaySec, [app, player, constrain, create](Vector3 pos)
     {
-        auto& spawner = mSpawners.emplace_back(desc.respawnDelaySec, [app, player, constrain, create](Vector3 pos)
-        {
-            toy::GroundHit ground;
-            if (!app->GetPhysWorld()->GetGroundHitAt(pos, ground))
-                return std::unique_ptr<Skirmisher>{};
-            pos.y = ground.y + 0.2f;
-            auto enemy = create(app, pos, player);
-            constrain(enemy->GetBody());
-            return enemy;
-        });
-        for (const auto& point : desc.points) spawner.AddPoint(point);
-    };
-
-    for (auto& desc : settings)
-    {
-        difficulty.Apply(desc);
-        if (desc.type == "Ninja")
-            addSpawner(desc, MakeNinja);
-        else if (desc.type == "Bunny")
-            addSpawner(desc, MakeBunny);
-        else if (desc.type == "Dino")
-            addSpawner(desc, MakeDino);
-        else if (desc.type == "Orc")
-            addSpawner(desc, MakeOrc);
-        else
-            std::cerr << "[EnemyPopulation] Unknown spawner type: " << desc.type << '\n';
-    }
-    for (auto& spawner : mSpawners) spawner.Update(0.0f, mEnemies);
+        toy::GroundHit ground;
+        if (!app->GetPhysWorld()->GetGroundHitAt(pos, ground))
+            return std::unique_ptr<Skirmisher>{};
+        pos.y = ground.y + 0.2f;
+        auto enemy = create(app, pos, player);
+        constrain(enemy->GetBody());
+        return enemy;
+    });
+    for (const auto& point : desc.points) spawner.AddPoint(point);
+    spawner.Update(0.0f, mEnemies);
 }
 
 void EnemyPopulation::Update(float deltaTime)
