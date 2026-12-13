@@ -1,13 +1,9 @@
 #include "Engine/Debug/ImGuiSystem.h"
 #include "Engine/Core/Application.h"
-#include "Engine/Core/Actor.h"
-#include "Graphics/Sprite/SpriteComponent.h"
 #include "Render/IRenderer.h"
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
-#include <imgui_impl_sdlrenderer3.h>
 #include <algorithm>
-#include <cstring>
 
 namespace toy {
 namespace {
@@ -36,98 +32,33 @@ void ImGuiSystem::ConfigureContext()
     style.Colors[ImGuiCol_Header] = {0.12f, 0.22f, 0.29f, 1};
 }
 
-// 暫定の描画バックエンド。SDL のウィンドウ座標で描画し、GL / Vulkan 共通の
-// UI スプライトとして合成する。ゲームの Actor 更新やポーズ状態には依存しない。
 struct ImGuiSystem::Backend
 {
+    IRenderer& renderer;
     ImGuiContext* context = nullptr;
-    SDL_Surface* surface = nullptr;
-    SDL_Renderer* renderer = nullptr;
     bool platformReady = false;
+    bool ready = false;
     bool mouse = false;
     bool keyboard = false;
-    Actor overlay;
-    SpriteComponent* sprite;
-    std::shared_ptr<Texture> texture = std::make_shared<Texture>();
-    std::vector<unsigned char> previous;
 
-    explicit Backend(Application& app) : overlay(&app)
+    explicit Backend(Application& app) : renderer(*app.GetRenderer())
     {
-        sprite = overlay.CreateComponent<SpriteComponent>(1000000);
-        sprite->SetVisible(false);
         ContextScope scope;
         context = ImGui::CreateContext();
         ImGui::SetCurrentContext(context);
         ImGuiSystem::ConfigureContext();
         platformReady = ImGui_ImplSDL3_InitForOther(app.GetSDLWindow());
+        ready = platformReady && renderer.InitImGui();
+        if (!ready) SDL_Log("ImGuiSystem: backend initialization failed: %s", SDL_GetError());
     }
 
     ~Backend()
     {
         ContextScope scope;
         ImGui::SetCurrentContext(context);
-        ReleaseSurface();
+        if (ready) renderer.ShutdownImGui();
         if (platformReady) ImGui_ImplSDL3_Shutdown();
         ImGui::DestroyContext(context);
-    }
-
-    void ReleaseSurface()
-    {
-        if (renderer)
-        {
-            ImGui_ImplSDLRenderer3_Shutdown();
-            SDL_DestroyRenderer(renderer);
-            renderer = nullptr;
-        }
-        if (surface) SDL_DestroySurface(surface);
-        surface = nullptr;
-        previous.clear();
-    }
-
-    bool Resize(int w, int h)
-    {
-        if (renderer && surface->w == w && surface->h == h) return true;
-        ReleaseSurface();
-        surface = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_RGBA32);
-        if (!surface) return false;
-        auto* next = SDL_CreateSoftwareRenderer(surface);
-        if (!next) return false;
-        if (!ImGui_ImplSDLRenderer3_Init(next))
-        {
-            SDL_DestroyRenderer(next);
-            return false;
-        }
-        renderer = next;
-        return true;
-    }
-
-    void Present(const UIScaleInfo& ui)
-    {
-        auto* data = ImGui::GetDrawData();
-        if (!data || !data->TotalVtxCount || ui.scale <= 0) return;
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0);
-        SDL_RenderClear(renderer);
-        ImGui_ImplSDLRenderer3_RenderDrawData(data, renderer);
-        SDL_RenderPresent(renderer);
-
-        // 内容が静止している間は GPU の画像を再作成しない。
-        auto* pixels = static_cast<const unsigned char*>(surface->pixels);
-        const size_t bytes = size_t(surface->w) * surface->h * 4;
-        if (previous.size() != bytes || std::memcmp(previous.data(), pixels, bytes) != 0)
-        {
-            if (!texture->LoadFromMemory(pixels, surface->w, surface->h))
-            {
-                previous.clear();
-                SDL_Log("ImGuiSystem: texture upload failed");
-                return;
-            }
-            previous.assign(pixels, pixels + bytes);
-            sprite->SetTexture(texture);
-        }
-        // SDL の入力と同じ原点・サイズになるように仮想 UI の余白と倍率を打ち消す。
-        sprite->SetOffset(Vector3(-ui.offsetX / ui.scale, -ui.offsetY / ui.scale, 0));
-        sprite->SetScale(ui.screenW / (surface->w * ui.scale), ui.screenH / (surface->h * ui.scale));
-        sprite->SetVisible(true);
     }
 };
 
@@ -165,22 +96,15 @@ void ImGuiSystem::Render()
 {
     if (!mBackend) return;
     auto& backend = *mBackend;
-    backend.sprite->SetVisible(false);
     backend.mouse = backend.keyboard = false;
-    if (!backend.platformReady) return;
+    if (!backend.ready) return;
 
     ContextScope scope;
     ImGui::SetCurrentContext(backend.context);
+    backend.renderer.BeginImGuiFrame();
     ImGui_ImplSDL3_NewFrame();
     auto& io = ImGui::GetIO();
-    if (io.DisplaySize.x <= 0 || io.DisplaySize.y <= 0) return;
-    if (!backend.Resize(int(io.DisplaySize.x), int(io.DisplaySize.y)))
-    {
-        SDL_Log("ImGuiSystem: %s", SDL_GetError());
-        return;
-    }
-    io.DisplayFramebufferScale = {1, 1};
-    ImGui_ImplSDLRenderer3_NewFrame();
+    // HiDPI の倍率は SDL3 バックエンドが設定する。
     ImGui::NewFrame();
 
     // コールバック中に追加されたパネルは次フレームから。解除済みのものは呼ばない。
@@ -191,7 +115,16 @@ void ImGuiSystem::Render()
     ImGui::Render();
     backend.mouse = io.WantCaptureMouse;
     backend.keyboard = io.WantCaptureKeyboard;
-    backend.Present(mApp.GetRenderer()->GetUIScaleInfo());
+}
+
+// カメラ変更などをゲーム描画前に確定し、描画コマンドだけを最終パスで発行する。
+void ImGuiSystem::Submit()
+{
+    if (!mBackend || !mBackend->ready) return;
+    ContextScope scope;
+    ImGui::SetCurrentContext(mBackend->context);
+    auto* data = ImGui::GetDrawData();
+    if (data && data->TotalVtxCount) mBackend->renderer.DrawImGui();
 }
 
 bool ImGuiSystem::WantsMouse() const { return mBackend && mBackend->mouse; }

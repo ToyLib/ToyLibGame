@@ -31,6 +31,8 @@ public:
 
 private:
     friend class Application;
+    friend class IRenderer;
+    void Submit();
     void PrepareInput();
     void ProcessEvent(const SDL_Event& event);
     void Render();

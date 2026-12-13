@@ -262,7 +262,7 @@ void Application::RunLoop()
 
 void Application::Draw()
 {
-    mRenderer->Draw();
+    mRenderer->Draw(mImGuiSystem.get());
 }
 
 void Application::Shutdown()

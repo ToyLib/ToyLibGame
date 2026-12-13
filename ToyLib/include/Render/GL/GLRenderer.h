@@ -21,6 +21,10 @@ public:
     //--------------------------------------------------------------------------
     bool Initialize(const class Application* app) override;
     void Shutdown() override;
+    bool InitImGui() override;
+    void BeginImGuiFrame() override;
+    void DrawImGui() override;
+    void ShutdownImGui() override;
     void UnloadData() override;
     
     void OnWindowResized(int pixelW, int pixelH) override;

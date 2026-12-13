@@ -60,6 +60,10 @@ public:
 
     bool Initialize(const Application* app) override;
     void Shutdown() override;
+    bool InitImGui() override;
+    void BeginImGuiFrame() override;
+    void DrawImGui() override;
+    void ShutdownImGui() override;
 
     void WaitIdle() override;
 
@@ -281,6 +285,7 @@ private:
     // ★vkQueueSubmit/vkWaitForFences等が致命的に失敗した場合に立てる。
     //   一度立ったら以降のBeginFrame()は即falseを返し、
     //   signalされないfenceをUINT64_MAXで待ち続けて無限フリーズするのを防ぐ。
+    bool mImGuiPipelineDirty{false};
     bool mDeviceLost{false};
 
     float mWindowDisplayScale{1.0f};

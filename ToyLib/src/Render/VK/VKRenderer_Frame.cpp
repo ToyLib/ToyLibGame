@@ -486,6 +486,9 @@ bool VKRenderer::RecreateSwapchain()
         return false;
     }
 
+    // 新しい描画パスの最初の ImGui 描画でパイプラインを作り直す。
+    mImGuiPipelineDirty = true;
+
     // pipeline は renderpass/extent に依存
     if (!BuildDefaultPipelines())
     {
