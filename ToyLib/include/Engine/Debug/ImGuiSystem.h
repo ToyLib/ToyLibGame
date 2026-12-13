@@ -4,6 +4,7 @@
 #include <functional>
 #include <memory>
 #include <vector>
+#include <string>
 
 namespace toy {
 
@@ -22,6 +23,10 @@ public:
 
     [[nodiscard]] PanelHandle RegisterPanel(DrawPanel draw);
 
+    // 外部ウィンドウを閉じたときは各ツール自身にプレビュー解除等を任せる。
+    [[nodiscard]] PanelHandle RegisterEditorPanel(std::string title, DrawPanel draw, DrawPanel close);
+    bool HasEditorWindow() const { return bool(mEditor); }
+
     // 直前のフレームで ImGui が必要とした入力。ゲームの停止・入力制御は呼び出し側が決める。
     bool WantsMouse() const;
     bool WantsKeyboard() const;
@@ -34,9 +39,22 @@ private:
     friend class IRenderer;
     void Submit();
     void PrepareInput();
-    void ProcessEvent(const SDL_Event& event);
+    bool ProcessEvent(const SDL_Event& event);
     void Render();
     void Shutdown();
+
+    struct EditorPanel
+    {
+        std::string title;
+        std::weak_ptr<const DrawPanel> draw;
+        DrawPanel close;
+    };
+    struct EditorWindow;
+    std::unique_ptr<EditorWindow> mEditor;
+    std::vector<EditorPanel> mTools;
+    std::weak_ptr<const DrawPanel> mActiveTool;
+    bool mFallback = false;
+    void RenderEditor();
 
     struct Backend;
     Application& mApp;

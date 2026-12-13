@@ -439,9 +439,23 @@ void InputSystem::ProcessEvent(const SDL_Event& event)
 //   - SDL_PollEvent による内部更新後に呼び出される想定
 //   - Gamepad 状態を SDL から取得
 //=============================================================
-void InputSystem::Update()
+void InputSystem::Update(bool editorFocused)
 {
-    // SDL_PollEvent で内部キーボード状態は更新済み前提
+    // SDL のキーボード状態は全ウィンドウで共有される。エディタで入力した
+    // 文字や Esc をゲームへ渡さず、ツールの開閉キーだけは両方で受け付ける。
+    const auto* keys = reinterpret_cast<const Uint8*>(SDL_GetKeyboardState(nullptr));
+    auto& keyboard = mState.Keyboard;
+    if (editorFocused)
+    {
+        for (int i = 0; i < SDL_SCANCODE_COUNT; ++i)
+        {
+            if (i == SDL_SCANCODE_F3 || i == SDL_SCANCODE_F9 || i == SDL_SCANCODE_F10)
+                mEditorKeys[i] = keys[i];
+            else
+                keyboard.mPrevState[i] = 0;
+        }
+    }
+    keyboard.mCurrState = editorFocused ? mEditorKeys : keys;
 
     if (mState.Controller.mIsConnected && mGamepad)
     {

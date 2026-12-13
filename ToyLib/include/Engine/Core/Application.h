@@ -72,6 +72,7 @@ public:
     //-----------------------------------------
     DebugStats&       GetDebugStats()        { return mDebugStats; }
     const DebugStats& GetDebugStats()  const { return mDebugStats; }
+    bool UsesEditorWindow() const { return mEnableDebug && mEditorWindow; }
     bool GetEnableDebug()              const { return mEnableDebug; }
     void SetEnableDebug(const bool b)        { mEnableDebug = b; }
     bool GetVisibleDebugWire()         const { return mVisibleDebugWire; }
@@ -173,6 +174,7 @@ private:
     // デバッグ情報
     //-----------------------------------------
     DebugStats mDebugStats {};
+    bool mEditorWindow { false };
     bool mEnableDebug      { false };
     bool mVisibleDebugWire { false };
     

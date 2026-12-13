@@ -21,10 +21,12 @@ public:
 
 private:
     void DrawPanel();
+    void DrawMarker();
 
     struct Session;
     std::unique_ptr<Session> mSession;
     ImGuiSystem::PanelHandle mPanel;
+    ImGuiSystem::PanelHandle mMarker;
     const SceneDesc* mScene = nullptr;
 };
 

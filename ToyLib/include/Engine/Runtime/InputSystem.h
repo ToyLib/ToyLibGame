@@ -183,7 +183,7 @@ public:
     void ProcessEvent(const SDL_Event& event);
 
     // SDL_PollEvents 後に呼ぶ（実際の入力更新）
-    void Update();
+    void Update(bool editorFocused = false);
     
     // 現在の入力状態（フレームスナップショット）を取得
     const InputState& GetState() const { return mState; }
@@ -207,6 +207,7 @@ private:
     
     SDL_Gamepad* mGamepad { nullptr };  // SDL3 Gamepad ハンドル
     InputState   mState {};             // 現在の入力状態
+    Uint8 mEditorKeys[SDL_SCANCODE_COUNT]{};
     
     // GameButton ごとのバインディング
     std::array<ButtonBinding, static_cast<size_t>(GameButton::Count)> mButtonBindings;

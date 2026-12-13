@@ -194,18 +194,21 @@ struct SceneViewer::Session
         ImGui::PopID();
     }
 
-    bool Layout(const SceneDesc& scene, PhysWorld& world)
+    bool Layout(const SceneDesc& scene, PhysWorld& world, bool separate)
     {
         // 共通フレームのウィンドウ座標を使う。縮小時も中央の注視点を隠さず、
         // 右側の F3 パネルにはフォントや余白の変更を持ち越さない。
         const auto size = ImGui::GetIO().DisplaySize;
-        const float scale = std::clamp((size.x * 0.5f - 36) / 510, 0.65f, 1.0f);
+        const float scale = separate ? 1.f : std::clamp((size.x * 0.5f - 36) / 510, 0.65f, 1.0f);
         ImGui::PushFont(nullptr, 16 * scale);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {14 * scale, 12 * scale});
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {8 * scale, 5 * scale});
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {6 * scale, 6 * scale});
-        ImGui::SetNextWindowPos({12, 12});
-        ImGui::SetNextWindowSize({510 * scale, std::clamp(size.y - 24, 1.0f, 660 * scale)});
+        if (!separate)
+        {
+            ImGui::SetNextWindowPos({12, 12});
+            ImGui::SetNextWindowSize({510 * scale, std::clamp(size.y - 24, 1.0f, 660 * scale)});
+        }
         ImGui::Begin("Scene Viewer", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
         ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "SCENE VIEWER");
@@ -281,7 +284,8 @@ void SceneViewer::Open(IScene& owner)
     mSession = std::make_unique<Session>(*mScene);
     mSession->owner = &owner;
     mSession->view = GetApp()->GetRenderer()->GetViewMatrix();
-    mPanel = GetApp()->GetImGuiSystem()->RegisterPanel([this] { DrawPanel(); });
+    mPanel = GetApp()->GetImGuiSystem()->RegisterEditorPanel("F10  Scene",
+        [this] { DrawPanel(); }, [this] { Close(); });
     PushToUIStack();
 }
 
@@ -289,6 +293,7 @@ void SceneViewer::Close()
 {
     if (!mScene) return;
     mPanel.reset();
+    mMarker.reset();
     mSession->Restore();
     GetApp()->GetRenderer()->SetViewMatrix(mSession->view);
     mSession.reset();
@@ -300,7 +305,8 @@ void SceneViewer::DrawPanel()
 {
     if (!mScene || !HasFocus()) return;
     auto& session = *mSession;
-    if (session.Layout(*mScene, *GetApp()->GetPhysWorld()))
+    auto* ui = GetApp()->GetImGuiSystem();
+    if (session.Layout(*mScene, *GetApp()->GetPhysWorld(), ui->HasEditorWindow()))
     {
         // Close でセッションを破棄する前に遷移先を取り出す。
         auto* owner = session.owner;
@@ -310,7 +316,19 @@ void SceneViewer::DrawPanel()
         return;
     }
 
-    if (!session.draft.selected) return;
+    if (!session.draft.selected)
+    {
+        if (mMarker) GetApp()->GetRenderer()->SetViewMatrix(session.view);
+        mMarker.reset();
+        return;
+    }
+    if (!mMarker) mMarker = ui->RegisterPanel([this] { DrawMarker(); });
+}
+
+void SceneViewer::DrawMarker()
+{
+    if (!mSession || !HasFocus() || !mSession->draft.selected) return;
+    auto& session = *mSession;
     const auto target = session.draft.Current().Position();
     const float a = Math::ToRadians(session.angle);
     const auto eye = target + Vector3(std::sin(a), 0.6f, std::cos(a)) * session.distance;
