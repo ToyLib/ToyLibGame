@@ -1,4 +1,5 @@
 #include "KitCore/GameFlow.h"
+#include "KitEditor/SceneViewer.h"
 #include "KitCore/IScene.h"
 #include "Engine/Runtime/InputSystem.h"
 #include "Render/IRenderer.h"
@@ -48,6 +49,12 @@ void GameFlow::Shutdown()
 
     // 終了フックが呼ばれる前に状態を確定し、新しい遷移要求を止める。
     mState = FlowState::Stopped;
+    if (mViewer)
+    {
+        mViewer->Close();
+        mViewer->DestroyActor();
+        mViewer = nullptr;
+    }
     mPendingScene.reset();
     ClosePauseMenu();
     if (mPauseMenu)
@@ -108,6 +115,7 @@ void GameFlow::RequestChange(std::unique_ptr<IScene> next)
 
     // UI の選択コールバックやシーン構築中からも呼ばれる。
     // ここでは予約に徹し、フェードとシーンの差し替えは Update() で進める。
+    if (IsSceneEditorOpen()) mViewer->Close();
     mPendingScene = std::move(next);
 }
 
@@ -126,12 +134,38 @@ void GameFlow::UnloadCurrentScene()
     mCurrentScene.reset();
 }
 
+void GameFlow::EnableSceneEditor()
+{
+    if (!mViewer && mState != FlowState::Stopped)
+        mViewer = mApp->CreateActor<SceneViewer>();
+}
+
+bool GameFlow::IsSceneEditorOpen() const
+{
+    return mViewer && mViewer->IsOnUIStack();
+}
+
+void GameFlow::ToggleSceneEditor()
+{
+    if (!mViewer) return;
+    if (IsSceneEditorOpen())
+    {
+        mViewer->Close();
+        return;
+    }
+    if (!mCurrentScene || mState != FlowState::Running || mPendingScene) return;
+    auto* ui = mApp->GetUIStack();
+    if (ui->IsInputCaptured() || ui->IsGamePaused()) return;
+    if (const auto* desc = mCurrentScene->GetSceneDesc()) mViewer->Open(*desc);
+}
+
 void GameFlow::ProcessInput(const InputState& input)
 {
     if (mState != FlowState::Running || mPendingScene)
     {
         return;
     }
+    if (IsSceneEditorOpen()) return;
     // ポーズメニューの開閉（Scene には流さない）
     if (HandlePauseToggle(input))
     {

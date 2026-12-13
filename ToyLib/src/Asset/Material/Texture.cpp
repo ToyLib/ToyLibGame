@@ -378,6 +378,13 @@ bool Texture::CreateFromPixels(const void* pixels, int width, int height, bool h
         return false;
     }
 
+    // 同じ Texture に再転送すると GPU 側の画像とサンプラーが入れ替わる。
+    // Texture のアドレスをキーにした Vulkan の古い記述子を再利用させない。
+    if (mWidth > 0)
+    {
+        RenderBackendState::Get().NotifyTextureUnloaded(this);
+    }
+
     mWidth  = width;
     mHeight = height;
 

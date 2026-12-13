@@ -46,6 +46,11 @@ public:
     bool IsPauseMenuOpen() const;
     void ClosePauseMenu();
 
+    // 操作キーはゲーム側が決める。未対応のシーンや遷移中は開かない。
+    void EnableSceneEditor();
+    void ToggleSceneEditor();
+    bool IsSceneEditorOpen() const;
+
 private:
     void UnloadCurrentScene();
     void AttachSceneHooks(class IScene* scene);
@@ -66,6 +71,8 @@ private:
     bool                     mPauseEnabled { false };
     PauseMenuDesc            mPauseDesc;
     toy::ChoiceListActor*    mPauseMenu { nullptr };
+
+    class SceneViewer* mViewer = nullptr; // Application が所有する UIScreen
 
     float mFadeAlpha;
     float mFadeOutSec;

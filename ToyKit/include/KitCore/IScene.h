@@ -16,6 +16,8 @@ namespace toy { class UnlitMeshComponent; }
 
 namespace toy::kit {
 
+struct SceneDesc;
+
 class Prefab;
 
 //============================================================
@@ -70,6 +72,9 @@ public:
     //========================================================
     // この Scene でポーズメニューを開けるか（タイトル / ムービー等は false にする）
     virtual bool AllowsPause() const { return true; }
+
+    // 配置を公開するシーンだけ Viewer を開ける。実行中の Actor は編集しない。
+    virtual const SceneDesc* GetSceneDesc() const { return nullptr; }
 
     // この Scene の間だけ出す項目（「再開」の次に並ぶ）
     virtual std::vector<PauseMenuItem> GetPauseMenuItems() { return {}; }
