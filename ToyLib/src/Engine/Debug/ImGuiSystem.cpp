@@ -89,6 +89,37 @@ void ImGuiSystem::ProcessEvent(const SDL_Event& event)
     if (!mBackend || !mBackend->platformReady) return;
     ContextScope scope;
     ImGui::SetCurrentContext(mBackend->context);
+    // SDL のマウス位置はウィンドウ座標。ゲーム側に渡すイベントは変更しない。
+    // ボタン・ホイール操作だけが届いた場合も、その地点を先に ImGui に伝える。
+    const auto sendPosition = [&](SDL_WindowID id, float x, float y, SDL_MouseID mouse)
+    {
+        auto* window = mApp.GetSDLWindow();
+        if (id != SDL_GetWindowID(window)) return;
+        int w = 0, h = 0;
+        if (!SDL_GetWindowSize(window, &w, &h)) return;
+        const auto ui = mBackend->renderer.GetUIScaleInfo();
+        auto pixels = ui.WindowToPixels(Vector2(x, y), Vector2(float(w), float(h)));
+        if (!pixels) return;
+        if (auto pos = ui.PixelsToUI(*pixels))
+        {
+            auto& io = ImGui::GetIO();
+            io.AddMouseSourceEvent(mouse == SDL_TOUCH_MOUSEID ? ImGuiMouseSource_TouchScreen : ImGuiMouseSource_Mouse);
+            io.AddMousePosEvent(pos->x, pos->y);
+        }
+    };
+    switch (event.type)
+    {
+    case SDL_EVENT_MOUSE_MOTION:
+        sendPosition(event.motion.windowID, event.motion.x, event.motion.y, event.motion.which);
+        return; // SDL バックエンドに変換前の位置を再送させない
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+        sendPosition(event.button.windowID, event.button.x, event.button.y, event.button.which);
+        break;
+    case SDL_EVENT_MOUSE_WHEEL:
+        sendPosition(event.wheel.windowID, event.wheel.mouse_x, event.wheel.mouse_y, event.wheel.which);
+        break;
+    }
     ImGui_ImplSDL3_ProcessEvent(&event);
 }
 
@@ -104,7 +135,16 @@ void ImGuiSystem::Render()
     backend.renderer.BeginImGuiFrame();
     ImGui_ImplSDL3_NewFrame();
     auto& io = ImGui::GetIO();
-    // HiDPI の倍率は SDL3 バックエンドが設定する。
+    // SDL の論理サイズをゲーム UI の座標系に置き換える。実ピクセルとの比率には
+    // 既に DPI が含まれるため、SDL の倍率やフォント倍率を重ねて適用しない。
+    // 画面比率が異なる場合も縦横を同倍率にし、余った領域までパネルを配置できる。
+    const auto ui = backend.renderer.GetUIScaleInfo();
+    if (io.DisplaySize.x > 0 && io.DisplaySize.y > 0 &&
+        ui.screenW > 0 && ui.screenH > 0 && ui.scale > 0)
+    {
+        io.DisplaySize = {ui.screenW / ui.scale, ui.screenH / ui.scale};
+        io.DisplayFramebufferScale = {ui.scale, ui.scale};
+    }
     ImGui::NewFrame();
 
     // コールバック中に追加されたパネルは次フレームから。解除済みのものは呼ばない。
