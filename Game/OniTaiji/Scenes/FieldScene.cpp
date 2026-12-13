@@ -1,5 +1,5 @@
 #include "FieldScene.h"
-#include <array>
+#include <iostream>
 #include "SnowScene.h"
 #include "ToyLib.h"
 #include "KitBehavior/MovementUtil.h"
@@ -64,29 +64,14 @@ void FieldScene::SpawnCharacters()
         ConstrainToPlayArea(mMonsters.back()->GetBody());
     }
 
-    // ステージの難易度は種類ごとの採用地点数で調整する。
-    // 先頭の 3 / 2 地点は従来の配置。地点を増やしても既存の配置は変わらない。
-    constexpr size_t ninjaPointCount = 6;
-    constexpr size_t bunnyPointCount = 4;
-    const std::array<toy::kit::SpawnPointDesc, 6> ninjaPoints{{
-        {.position = Vector3(-14, 0,  -8)},
-        {.position = Vector3( 50, 0,  32)},
-        {.position = Vector3(-32, 0,  68)},
-        {.position = Vector3( 38, 0, -24)},
-        {.position = Vector3(-72, 0,  -6)},
-        {.position = Vector3( 56, 0, -72)},
-    }};
-    const std::array<toy::kit::SpawnPointDesc, 4> bunnyPoints{{
-        {.position = Vector3(-54, 0, -40)},
-        {.position = Vector3(  8, 0, -64)},
-        {.position = Vector3( 36, 0,  76)},
-        {.position = Vector3( 76, 0,   4)},
-    }};
-    static_assert(ninjaPointCount <= ninjaPoints.size() && bunnyPointCount <= bunnyPoints.size());
+    mSpawners.clear();
+    const auto settings = toy::kit::LoadSpawners(
+        GetApp()->GetAssetManager()->GetAssetsPath() + "Field/FieldScene.json");
+    if (!settings) return;
 
-    const auto addSpawner = [this](const auto& points, size_t count, float delay, auto create)
+    const auto addSpawner = [this](const toy::kit::SpawnerDesc& desc, auto create)
     {
-        auto& spawner = mSpawners.emplace_back(delay, [this, create](Vector3 pos)
+        auto& spawner = mSpawners.emplace_back(desc.respawnDelaySec, [this, create](Vector3 pos)
         {
             // 複数体の地点でも各個体の足元で地形を調べる。
             toy::GroundHit ground;
@@ -97,21 +82,18 @@ void FieldScene::SpawnCharacters()
             ConstrainToPlayArea(enemy->GetBody());
             return enemy;
         });
-        for (size_t i = 0; i < count; ++i)
-        {
-            spawner.AddPoint(points[i]);
-        }
+        for (const auto& point : desc.points) spawner.AddPoint(point);
     };
 
-    mSpawners.clear();
-    addSpawner(ninjaPoints, ninjaPointCount, 15.0f, [this](const Vector3& pos, auto* player)
+    for (const auto& desc : *settings)
     {
-        return MakeNinja(GetApp(), pos, player);
-    });
-    addSpawner(bunnyPoints, bunnyPointCount, 8.0f, [this](const Vector3& pos, auto* player)
-    {
-        return MakeBunny(GetApp(), pos, player);
-    });
+        if (desc.type == "Ninja")
+            addSpawner(desc, [this](const Vector3& pos, auto* player) { return MakeNinja(GetApp(), pos, player); });
+        else if (desc.type == "Bunny")
+            addSpawner(desc, [this](const Vector3& pos, auto* player) { return MakeBunny(GetApp(), pos, player); });
+        else
+            std::cerr << "[FieldScene] Unknown spawner type: " << desc.type << '\n';
+    }
 
     for (auto& spawner : mSpawners) spawner.Update(0.0f, mEnemies);
 }
