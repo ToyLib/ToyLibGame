@@ -2,7 +2,6 @@
 #include "Utils/JsonHelper.h"
 
 #include <iostream>
-#include <filesystem>
 #include <fstream>
 #include <stdexcept>
 
@@ -174,18 +173,7 @@ bool SaveSceneLayout(const SceneDesc& scene, const std::string& json)
     input.close();
     if (current.is_discarded() || current.dump() != scene.sourceJson) return false;
 
-    // 書き込み途中のファイルをゲームから読ませない。
-    const auto temp = scene.sourcePath + ".tmp";
-    std::error_code ec;
-    if (std::filesystem::exists(temp, ec) || ec) return false;
-    std::ofstream out(temp);
-    if (!out) return false;
-    out << root.dump(2) << '\n';
-    out.close();
-    if (out) std::filesystem::rename(temp, scene.sourcePath, ec);
-    if (out && !ec) return true;
-    std::filesystem::remove(temp, ec);
-    return false;
+    return JsonHelper::ReplaceWithBackup(scene.sourcePath, root);
 }
 
 std::optional<std::vector<SpawnerDesc>> LoadSpawners(const std::string& path)

@@ -148,10 +148,6 @@ add_executable(
     ${IMGUI_SOURCES}
 )
 
-# Xcode プロジェクトの DEBUG と同じく、Onitaiji の Debug 構成でだけ F10 を有効にする。
-set_property(SOURCE "${CMAKE_SOURCE_DIR}/${GAME_PATH}/OniTaiji/GameApp.cpp"
-    APPEND PROPERTY COMPILE_DEFINITIONS "$<$<CONFIG:Debug>:TOY_ENABLE_SCENE_VIEWER>")
-
 # ToyLib.h の解析を 1 回にまとめてビルドを短縮する (プリコンパイル済みヘッダー)
 target_precompile_headers(
     ${PROJECT_NAME}

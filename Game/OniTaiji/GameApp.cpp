@@ -36,14 +36,12 @@ void GameApp::ProcessInput(const toy::InputState& input)
 {
     if (mGameFlow)
     {
-#if defined(DEBUG) || defined(TOY_ENABLE_SCENE_VIEWER)
-        if (input.Keyboard.GetKeyState(SDL_SCANCODE_F10) == toy::EPressed)
+        if (GetEnableDebug() && input.Keyboard.GetKeyState(SDL_SCANCODE_F10) == toy::EPressed)
         {
             mGameFlow->ToggleSceneEditor();
             return;
         }
         if (mGameFlow->IsSceneEditorOpen()) return;
-#endif
         mGameFlow->ProcessInput(input);
     }
     

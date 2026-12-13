@@ -60,3 +60,6 @@ Icon?
 
 # Obsidian
 .obsidian
+
+# F9 / F10 editor backups
+*.json.bak[0-9][0-9]*

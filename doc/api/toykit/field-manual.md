@@ -197,7 +197,7 @@ class BattleFieldScene final : public toy::kit::IScene
 
 ## F10 でシーンの配置を編集する
 
-OniTaiji では、デバッグ用の F10 が有効で `LoadLayout` に成功したシーンだけで Viewer が開きます。F9 の `LoadEnvironment` とは独立しています。ゲーム側はキー入力を `GameFlow::ToggleSceneEditor()` に渡します。Viewer は初回に生成されます。
+OniTaiji の F10 は F3・F9 と同じく、Debug / Release ともに `Application_Settings.json` の `debug.enabled` が true のときに有効です。`LoadLayout` に成功したシーンだけで Viewer が開きます。F9 の `LoadEnvironment` とは独立しています。ゲーム側はキー入力を `GameFlow::ToggleSceneEditor()` に渡します。Viewer は初回に生成されます。
 
 [FieldScene](../../../Game/OniTaiji/Scenes/FieldScene.cpp) の例を抜粋します。地形の設定後、配置ファイルを読む前に、そのシーンで使う種類をすべて登録します。
 

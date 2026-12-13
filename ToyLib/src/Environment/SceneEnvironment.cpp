@@ -9,7 +9,6 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
-#include <filesystem>
 #include <fstream>
 #include <stdexcept>
 
@@ -272,9 +271,6 @@ void SceneEnvironment::Reset()
 bool SceneEnvironment::Save()
 {
     SyncLights();
-    const auto tmp = mPath + ".tmp";
-    std::error_code ec;
-    if (std::filesystem::exists(tmp, ec) || ec) return false;
     try
     {
         std::ifstream in(mPath);
@@ -286,18 +282,10 @@ bool SceneEnvironment::Save()
         root.erase("postEffect");
         root.merge_patch(Encode(mSettings));
         Decode(root);
-        std::ofstream out(tmp);
-        if (!out) return false;
-        out << root.dump(2) << '\n';
-        out.close();
-        if (out) std::filesystem::rename(tmp, mPath, ec);
-        if (out && !ec)
-        {
-            mSaved = mSettings;
-            mSource = root.dump();
-            return true;
-        }
-        std::filesystem::remove(tmp, ec);
+        if (!JsonHelper::ReplaceWithBackup(mPath, root)) return false;
+        mSaved = mSettings;
+        mSource = root.dump();
+        return true;
     }
     catch (const std::exception& e)
     {
