@@ -32,7 +32,6 @@ protected:
 private:
 
     void InitField();
-    void DeployFire(Vector3 pos);
 
     class toy::TextSpriteComponent* mTextComp;
     class toy::ConfirmDialogActor*  mConfirm = nullptr;

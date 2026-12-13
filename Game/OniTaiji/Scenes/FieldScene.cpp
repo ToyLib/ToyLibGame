@@ -2,6 +2,7 @@
 #include "SnowScene.h"
 #include "ToyLib.h"
 #include "KitBehavior/MovementUtil.h"
+#include "../Actors/FieldEffects.h"
 #include "../Actors/OnitaijiPlayer.h"
 #include "../Actors/Noriko.h"
 #include "../Actors/Ninja.h"
@@ -178,7 +179,8 @@ void FieldScene::InitField()
 {
     SetPlayArea(PlaceGround({.model = "Field/ground.glb"}));
     CreatePlayAreaBoundary(Vector3(1.0f, 0.2f, 0.2f));
-    DeployFire(Vector3::Zero);
+    PlaceCampfire(Vector3(-8.0f, 0.0f, -30.0f));
+    CreateActor<toy::kit::EffectObject>(WaterEffect(), Vector3(8.0f, 4.0f, -30.0f));
     DeployBricks();
 
     // 木（ビルボード）
@@ -265,121 +267,45 @@ void FieldScene::DeployBricks()
     }
 }
 
-void FieldScene::DeployFire(Vector3 pos)
+void FieldScene::PlaceCampfire(const Vector3& position)
 {
-    // 焚き火
-    auto fireActor = CreateActor<toy::Actor>();
-    auto fireMesh = fireActor->CreateComponent<toy::MeshComponent>();
-    fireMesh->SetMesh(GetApp()->GetAssetManager()->GetMesh("Field/campfire.glb"));
+    using namespace toy::kit;
 
-    fireActor->SetPosition(Vector3(-8, 0, -30));
-    fireActor->SetScale(0.02f);
-    auto fireCollider = fireActor->CreateComponent<toy::ColliderComponent>();
-    fireCollider->GetBoundingVolume()->ComputeBoundingVolume(GetApp()->GetAssetManager()->GetMesh("Field/campfire.glb")->GetVertexArray());
-    fireCollider->SetEnabled(true);
-    fireCollider->SetFlags(toy::C_GROUND | toy::C_WALL | toy::C_FOOT);
-    fireActor->CreateComponent<toy::GravityComponent>();
+    auto base = MakeStaticObject(GetApp(), {
+        .desc = {
+            .model = "Field/campfire.glb",
+            .actorScale = 0.02f,
+            .colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT,
+            .useGravity = true,
+        },
+        .position = position,
+    });
 
-    auto fireSound = fireActor->CreateComponent<toy::SoundComponent>();
-    fireSound->SetSound("SE/fire.wav");
-    fireSound->SetLoop(true);
-    fireSound->SetVolume(1.0f);
-    fireSound->Enable3DSound(true);
-    fireSound->Play();
+    const EffectObjectDesc flame{
+        .particles = EffectObjectDesc::Particles{
+            .texture = "Field/fire.png",
+            .desc = {
+                .mode = toy::ParticleMode::Smoke,
+                .maxParticles = 10,
+                .particleLife = 0.6f,
+                .size = 5.5f,
+                .spawnRatePerSec = 30.0f,
+                .spawnRampSec = 0.6f,
+                .lift = 2.0f,
+                .emitterOffset = Vector3(0.0f, -1.0f, 0.0f),
+            },
+        },
+        .pointLight = EffectObjectDesc::PointLight{.color = Vector3(1.0f, 0.5f, 0.0f)},
+    };
+    auto* effect = CreateActor<EffectObject>(flame, *base);
+    auto* sound = effect->CreateComponent<toy::SoundComponent>();
+    sound->SetSound("SE/fire.wav");
+    sound->SetLoop(true);
+    sound->SetVolume(1.0f);
+    sound->Enable3DSound(true);
+    sound->Play();
 
-    // ライト
-    auto fireLight = fireActor->CreateComponent<toy::PointLightComponent>();
-    fireLight->SetColor(Vector3(1.0f, 0.5f, 0.0f));
-
-    {
-
-        // Actor
-        auto a = CreateActor<toy::Actor>();
-        a->SetPosition(fireActor->GetPosition());
-        // Component
-        auto *p = a->CreateComponent<toy::ParticleComponent>();
-
-        p->SetTexture(
-            GetApp()->GetAssetManager()->GetTexture("Field/fire.png"));
-
-        //==============================
-        // Desc で全設定
-        //==============================
-        toy::ParticleDesc desc;
-
-        // --- 基本 ---
-        desc.maxParticles = 10;   // 旧 num
-        desc.particleLife = 0.6f; // 旧 partLife
-        desc.size = 5.5f;         // 旧 size
-        desc.mode = toy::ParticleMode::Smoke;
-
-        // --- エミッタ ---
-        desc.emitterOffset = Vector3(0.0f, -1.0f, 0.0f); // Actor ローカル
-        desc.spawnRatePerSec = 30.0f;                    // 1秒あたりの発生数
-        desc.spawnRampSec = 0.6f;                        // 立ち上がり時間
-
-        // --- 見た目 ---
-        desc.additiveBlend = true; // SetAddBlend(true) 相当
-
-        // --- 物理 ---
-        desc.gravity = 0.0f; // Smoke
-        desc.lift = 2.0f;    // 上昇力
-        desc.spread = 2.0f;  // 拡散速度
-
-        // --- コンポーネント寿命 ---
-        // 0 = 無限（焚き火用）
-        desc.componentLife = 0.0f;
-
-        // --- 初期分散（塊回避） ---
-        desc.warmStart = true;
-
-        p->Init(desc);
-        // p->InitFromFile("Game/Settings/Fire.json");
-        p->Start();
-    }
-    {
-        auto a = CreateActor<toy::Actor>();
-        a->SetPosition(Vector3(8, 4, -30));
-        a->SetScale(0.2f);
-        auto p = a->CreateComponent<toy::ParticleComponent>();
-        p->SetTexture(GetApp()->GetAssetManager()->GetTexture("Field/parts.jpg"));
-        auto l = a->CreateComponent<toy::PointLightComponent>();
-        l->SetColor(Vector3(0.5f, 0.5f, 1.0f));
-
-        //==============================
-        // Desc で全設定
-        //==============================
-        toy::ParticleDesc desc;
-
-        // --- 基本 ---
-        desc.maxParticles = 60;   // 旧 num
-        desc.particleLife = 1.5f; // 旧 partLife
-        desc.size = 2.0f;         // 旧 size
-        desc.mode = toy::ParticleMode::Water;
-
-        // --- エミッタ ---
-        desc.emitterOffset = Vector3(0.0f, -1.0f, 0.0f); // Actor ローカル
-        desc.spawnRatePerSec = 5.0f;                     // 1秒あたりの発生数
-        desc.spawnRampSec = 1.6f;                        // 立ち上がり時間
-
-        // --- 見た目 ---
-        desc.additiveBlend = true; // SetAddBlend(true) 相当
-
-        // --- 物理 ---
-        desc.gravity = 6.0f; // Smoke
-        desc.lift = 0.0f;    // 上昇力
-        desc.spread = 1.0f;  // 拡散速度
-
-        // --- コンポーネント寿命 ---
-        // 0 = 無限（焚き火用）
-        desc.componentLife = 0.0f;
-
-        // --- 初期分散（塊回避） ---
-        desc.warmStart = true;
-
-        p->Init(desc);
-        p->Start();
-    }
+    mStaticObjects.push_back(std::move(base));
 }
 
 } // namespace onitaiji

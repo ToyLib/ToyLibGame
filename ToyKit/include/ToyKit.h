@@ -20,6 +20,7 @@
 #include "KitPrefab/StaticObjectDesc.h"
 #include "KitPrefab/StaticObject.h"
 #include "KitPrefab/StaticObjectPlacement.h"
+#include "KitPrefab/EffectObject.h"
 
 // KitBehavior: 任意の振る舞いを差し込む仕組み
 #include "KitBehavior/IBehavior.h"

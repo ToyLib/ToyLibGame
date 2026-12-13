@@ -30,6 +30,8 @@ public:
     void PlayAnimationBlend(int /*clipIndex*/, float /*blendDuration*/) override {}
 
 private:
+    friend class EffectObject;
+
     toy::MeshComponent*     mMesh     = nullptr;
     toy::ColliderComponent* mCollider = nullptr;
 };

@@ -34,7 +34,7 @@ private:
 
     void InitField();
     void DeployBricks();
-    void DeployFire(Vector3 pos);
+    void PlaceCampfire(const Vector3& position);
     
     class toy::TextSpriteComponent* mTextComp;
     class toy::ConfirmDialogActor*  mConfirm = nullptr;
