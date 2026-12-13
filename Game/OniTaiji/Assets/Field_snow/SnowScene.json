@@ -1,4 +1,11 @@
 {
+  "player": { "position": [0, 30, 0], "yaw": 180 },
+  "npcs": [
+    { "type": "Noriko", "position": [-30, 3, 10], "repeat": { "count": 10, "offset": [10, 0, 0] } }
+  ],
+  "staticObjects": [
+    { "type": "WaterEffect", "position": [8, 4, -30] }
+  ],
   "spawners": [
     {
       "type": "Dino",

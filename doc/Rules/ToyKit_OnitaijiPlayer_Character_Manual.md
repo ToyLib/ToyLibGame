@@ -265,37 +265,25 @@ std::unique_ptr<OnitaijiPlayer> MakeOnitaijiPlayer(toy::Application* app)
 OnitaijiPlayer はどこかに置いておくだけでは動かない。Scene が毎フレーム明示的に
 `ProcessInput()` / `Update()` を呼ぶ必要がある。
 
-[FieldScene.h](../../Game/OniTaiji/Scenes/FieldScene.h) 側でメンバとして保持:
-```cpp
-std::unique_ptr<class OnitaijiPlayer> mPlayer;
+草原と雪原では [FieldSceneBase.h](../../Game/OniTaiji/Scenes/FieldSceneBase.h) が Player を所有する。
+各シーンの `DefineWorld()` が地形を登録し、`LoadLayout()` で配置を一度だけ読み込む。
+
+- 草原は [FieldScene.json](../../Game/OniTaiji/Assets/Field/FieldScene.json)
+- 雪原は [SnowScene.json](../../Game/OniTaiji/Assets/Field_snow/SnowScene.json)
+
+`player.position` はワールド座標、`player.yaw` は度数法で指定する。
+
+```json
+{ "player": { "position": [0, 30, 0], "yaw": 180 } }
 ```
 
-[FieldScene.cpp:51](../../Game/OniTaiji/Scenes/FieldScene.cpp)（`SpawnCharacters()` 内）:
-```cpp
-mPlayer = MakeOnitaijiPlayer(GetApp());
-```
+[FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) の `SpawnCharacters()` は
+`MakeOnitaijiPlayer(GetApp())` で Player を生成し、配置と移動範囲を適用する。
+続いて Noriko と敵に `&mPlayer->GetBody()` を渡す。追跡・逃走の対象が先に破棄されないよう、
+Player を NPC と敵より先にメンバー宣言している。
 
-[FieldScene.cpp:98-122](../../Game/OniTaiji/Scenes/FieldScene.cpp):
-```cpp
-void FieldScene::ProcessInput(const toy::InputState& input)
-{
-    if (mPlayer) mPlayer->ProcessInput(input);   // → PlayerControlBehavior::OnInput
-    ...
-}
-
-void FieldScene::Update(float deltaTime)
-{
-    ...
-    if (mPlayer) mPlayer->Update(deltaTime);     // → PlayerControlBehavior::OnUpdate（OnitaijiPlayerは空実装）
-    ...
-}
-```
-
-他の敵キャラ（Noriko/Ninja/Bunny）を生成する際に `&mPlayer->GetBody()` を渡している点にも注目
-（[FieldScene.cpp:57,63,66,69,75,78](../../Game/OniTaiji/Scenes/FieldScene.cpp)）。
-これは「NPCのAI（ChaseBehavior/FleeBehavior/CombatBehavior）が追跡・逃走の対象として
-OnitaijiPlayerの `Prefab&` を参照する」ための受け渡しで、OnitaijiPlayer自身はこれを知らない
-（OnitaijiPlayer側からNPCへの参照は存在しない、一方向の依存）。
+入力は `FieldSceneBase::ProcessInput()` から Player に渡す。
+各シーンの `Update()` は `UpdateCharacters()` を呼び、Player、NPC、敵の順に更新する。
 
 ---
 

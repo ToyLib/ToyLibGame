@@ -6,15 +6,6 @@
 
 namespace onitaiji {
 
-void EnemyPopulation::Spawn(toy::Application* app, const std::string& sceneFile, toy::kit::Prefab* player,
-                            std::function<void(toy::kit::Prefab&)> constrain)
-{
-    const auto assets = app->GetAssetManager()->GetAssetsPath();
-    auto settings = toy::kit::LoadSpawners(assets + sceneFile);
-    if (!settings) return;
-    Spawn(app, std::move(*settings), player, std::move(constrain));
-}
-
 void EnemyPopulation::Spawn(toy::Application* app, std::vector<toy::kit::SpawnerDesc> settings,
                             toy::kit::Prefab* player, std::function<void(toy::kit::Prefab&)> constrain)
 {

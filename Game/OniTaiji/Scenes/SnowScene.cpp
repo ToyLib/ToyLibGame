@@ -1,17 +1,8 @@
 #include "SnowScene.h"
 #include "FieldScene.h"
 #include "ToyLib.h"
-#include "../Actors/FieldEffects.h"
-#include "../Actors/OnitaijiPlayer.h"
-#include "../Actors/Noriko.h"
 
 namespace onitaiji {
-
-SnowScene::SnowScene()
-{
-}
-
-SnowScene::~SnowScene() = default;
 
 //-----------------------------------------------------------------------------
 // DefineEnvironment — ポストエフェクト / 時間帯 / BGM
@@ -34,12 +25,15 @@ void SnowScene::DefineEnvironment()
 }
 
 //-----------------------------------------------------------------------------
-// DefineWorld — 地形/プロップ（InitField）+ 鏡 + 主人公視点カメラ + 雪
+// DefineWorld — 地形・配置データ・降雪
 //-----------------------------------------------------------------------------
 void SnowScene::DefineWorld()
 {
-    InitField();
+    SetPlayArea(PlaceGround({.model = "Field_snow/snow_ground.glb"}));
+    CreatePlayAreaBoundary(Vector3(0.16f, 0.42f, 0.95f));
+    LoadLayout("Field_snow/SnowScene.json");
 
+/*
     // 鏡を出す
     auto mirrorActor = CreateActor<toy::Actor>();
     mirrorActor->SetPosition(Vector3(20.0f, 0.0f, 15.0f));
@@ -65,10 +59,10 @@ void SnowScene::DefineWorld()
     playerCapture->SetSurfaceInfo({.scWidth = 10.f, .scHeight = 10.0f});
 
     auto tobyCameraDisplay = CreateActor<toy::Actor>();
-    tobyCameraDisplay->SetPosition(Vector3(800, 400, 0));
+    tobyCameraDisplay->SetPosition(Vector3(100, 400, 0));
     auto tobyCameraSprite = tobyCameraDisplay->CreateComponent<toy::SpriteComponent>();
     tobyCameraSprite->SetTexture(playerCapture->GetColorTexture());
-
+*/
     // 雪
     auto snowActor = CreateActor<toy::Actor>();
     auto snow = snowActor->CreateComponent<toy::ParticleComponent>();
@@ -103,26 +97,6 @@ void SnowScene::DefineWorld()
 }
 
 //-----------------------------------------------------------------------------
-// SpawnCharacters — プレイヤー + エネミー
-//-----------------------------------------------------------------------------
-void SnowScene::SpawnCharacters()
-{
-    mPlayer = MakeOnitaijiPlayer(GetApp());
-    ConstrainToPlayArea(mPlayer->GetBody());
-
-    // Noriko（プレイヤーが視界に入ったら逃げる。Creature + FleeBehavior の Agent）
-    for (int i = 0; i < 10; ++i)
-    {
-        Vector3 pos(-30.0f + static_cast<float>(i * 10), 3.0f, 10.0f);
-        mMonsters.push_back(MakeNoriko(GetApp(), pos, &mPlayer->GetBody()));
-        ConstrainToPlayArea(mMonsters.back()->GetBody());
-    }
-
-    mEnemies.Spawn(GetApp(), "Field_snow/SnowScene.json", &mPlayer->GetBody(),
-                   [this](toy::kit::Prefab& body) { ConstrainToPlayArea(body); });
-}
-
-//-----------------------------------------------------------------------------
 // DefineUI — 時刻表示・移動確認ダイアログ
 //-----------------------------------------------------------------------------
 void SnowScene::DefineUI()
@@ -142,14 +116,6 @@ void SnowScene::DefineUI()
     confirmDesc.font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 22);
     confirmDesc.pauseGame = true;   // 確認中はキャラや時間を止める
     mConfirm = CreateActor<toy::ConfirmDialogActor>(confirmDesc);
-}
-
-void SnowScene::ProcessInput(const struct toy::InputState &input)
-{
-    if (mPlayer)
-    {
-        mPlayer->ProcessInput(input);
-    }
 }
 
 // ポーズメニューの「草原へ移動」→ 確認ダイアログ（メニューの上に重ねる）
@@ -175,16 +141,7 @@ std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()
 
 void SnowScene::Update(float deltaTime)
 {
-    if (mPlayer)
-    {
-        mPlayer->Update(deltaTime);
-    }
-
-    for (auto &monster : mMonsters)
-    {
-        monster->Update(deltaTime);
-    }
-    mEnemies.Update(deltaTime);
+    UpdateCharacters(deltaTime);
 
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
     auto m = GetApp()->GetTimeOfDaySystem()->GetMinute();
@@ -203,17 +160,12 @@ void SnowScene::Update(float deltaTime)
     toy::DebugDraw::Sphere(pos, 5.0f, 32);
     // toy::DebugDraw::Box(min, max);
 
+    /*
     mPlayerCamera->SetPosition(mPlayer->GetBody().GetPosition() + Vector3(0.0f, 3.0f, 0.0f));
     auto mat = mPlayer->GetBody().GetWorldTransform();
     mat *= Matrix4::CreateRotationY(Math::ToRadians(180.0f));
     mPlayerCamera->SetRotation(Quaternion::CreateFromMatrix(mat));
-}
-
-void SnowScene::InitField()
-{
-    SetPlayArea(PlaceGround({.model = "Field_snow/snow_ground.glb"}));
-    CreatePlayAreaBoundary(Vector3(0.16f, 0.42f, 0.95f));
-    CreateActor<toy::kit::EffectObject>(WaterEffect(), Vector3(8.0f, 4.0f, -30.0f));
+     */
 }
 
 } // namespace onitaiji

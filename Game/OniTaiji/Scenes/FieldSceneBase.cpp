@@ -1,0 +1,186 @@
+#include "FieldSceneBase.h"
+#include "../Actors/FieldEffects.h"
+#include <iostream>
+
+namespace onitaiji {
+
+// DefineWorld で地面を登録した後に一度読み込み、キャラクターの配置は次のフェーズで使う。
+void FieldSceneBase::LoadLayout(const std::string& sceneFile)
+{
+    const auto path = GetApp()->GetAssetManager()->GetAssetsPath() + sceneFile;
+    mSceneDesc = toy::kit::LoadSceneDesc(path).value_or(toy::kit::SceneDesc{});
+    for (const auto& item : mSceneDesc.staticObjects) PlaceObject(item);
+}
+
+void FieldSceneBase::SpawnCharacters()
+{
+    mPlayer = MakeOnitaijiPlayer(GetApp());
+    const auto place = [this](toy::kit::Prefab& body, const toy::kit::ScenePlacement& item)
+    {
+        body.SetPosition(item.position);
+        body.SetRotation(item.rotation);
+        if (item.scale) body.SetScale(*item.scale);
+        ConstrainToPlayArea(body);
+    };
+    if (mSceneDesc.player) place(mPlayer->GetBody(), *mSceneDesc.player);
+    else ConstrainToPlayArea(mPlayer->GetBody());
+
+    for (const auto& item : mSceneDesc.npcs)
+    {
+        if (item.type != "Noriko")
+        {
+            std::cerr << "[FieldSceneBase] Unknown NPC: " << item.type << '\n';
+            continue;
+        }
+        auto npc = MakeNoriko(GetApp(), item.position, &mPlayer->GetBody());
+        place(npc->GetBody(), item);
+        mNPCs.push_back(std::move(npc));
+    }
+
+    mEnemies.Spawn(GetApp(), mSceneDesc.spawners, &mPlayer->GetBody(),
+                   [this](toy::kit::Prefab& body) { ConstrainToPlayArea(body); });
+}
+
+void FieldSceneBase::ProcessInput(const struct toy::InputState &input)
+{
+    if (mPlayer)
+    {
+        mPlayer->ProcessInput(input);
+    }
+}
+
+void FieldSceneBase::UpdateCharacters(float deltaTime)
+{
+    if (mPlayer)
+    {
+        mPlayer->Update(deltaTime);
+    }
+
+    for (auto& npc : mNPCs)
+    {
+        npc->Update(deltaTime);
+    }
+    mEnemies.Update(deltaTime);
+}
+
+void FieldSceneBase::PlaceObject(const toy::kit::ScenePlacement& item)
+{
+    if (item.type == "Brick")
+    {
+        toy::kit::StaticObjectDesc brick;
+        brick.model = "Field/brick.glb";
+        brick.actorScale = item.scale.value_or(4.0f);
+        brick.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_CEILING;
+        mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {brick, item.position, item.rotation}));
+    }
+    else if (item.type == "Campfire")
+    {
+        PlaceCampfire(item);
+    }
+    else if (item.type == "WaterEffect")
+    {
+        auto* effect = CreateActor<toy::kit::EffectObject>(WaterEffect(), item.position);
+        effect->SetRotation(item.rotation);
+        if (item.scale) effect->SetScale(*item.scale);
+    }
+    else if (item.type == "Tree")
+    {
+        auto treeActor = CreateActor<toy::Actor>();
+        treeActor->SetPosition(item.position);
+        treeActor->SetRotation(item.rotation);
+        treeActor->SetScale(item.scale.value_or(0.02f));
+        auto treeBillboard = treeActor->CreateComponent<toy::BillboardComponent>();
+        treeBillboard->SetTexture(GetApp()->GetAssetManager()->GetTexture("Field/tree.png"));
+        treeBillboard->SetVisible(true);
+        treeActor->CreateComponent<toy::GravityComponent>();
+        auto treeCollider = treeActor->CreateComponent<toy::ColliderComponent>();
+        treeCollider->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-100, -256, -4), Vector3(100, 200, 4));
+        treeCollider->SetFlags(toy::C_WALL | toy::C_FOOT);
+    }
+    else if (item.type == "Mirror")
+    {
+        // 鏡を出す
+        auto mirrorActor = CreateActor<toy::Actor>();
+        mirrorActor->SetPosition(item.position);
+        mirrorActor->SetScale(item.scale.value_or(1.0f));
+        mirrorActor->SetRotation(item.rotation);
+        auto capture = mirrorActor->CreateComponent<toy::SceneCaptureComponent>();
+        capture->Init({.width = 512, .height = 512, .updateHz = 30});
+        capture->SetCaptureMode(toy::CaptureMode::Mirror);
+
+        auto mirrorComp = mirrorActor->CreateComponent<toy::RenderSurfaceComponent>();
+        mirrorComp->SetTexture(capture->GetColorTexture());
+        mirrorComp->SetScale(10.0f, 10.0f);
+        capture->SetSurfaceInfo({.scWidth = 10.f, .scHeight = 10.0f});
+        mirrorComp->SetFlip(true, false);
+        mirrorComp->SetSurfaceMode(toy::SurfaceMode::Mirror);
+    }
+    else if (item.type == "Water")
+    {
+        // 水面を出す
+        auto waterActor = CreateActor<toy::Actor>();
+        waterActor->SetPosition(item.position);
+        waterActor->SetScale(item.scale.value_or(1.0f));
+        Quaternion q = Quaternion(Vector3::UnitX, Math::ToRadians(90.0f));
+        waterActor->SetRotation(Quaternion::Concatenate(q, item.rotation));
+        auto waterCapture = waterActor->CreateComponent<toy::SceneCaptureComponent>();
+        waterCapture->Init({.width = 512, .height = 512, .updateHz = 30});
+        waterCapture->SetCaptureMode(toy::CaptureMode::Water);
+
+        auto waterComp = waterActor->CreateComponent<toy::RenderSurfaceComponent>();
+        waterComp->SetTexture(waterCapture->GetColorTexture());
+        waterComp->SetScale(40.0f, 40.0f);
+        waterCapture->SetSurfaceInfo({.scWidth = 20.f, .scHeight = 20.0f});
+        waterComp->SetFlip(true, false);
+        waterComp->SetSurfaceMode(toy::SurfaceMode::Water);
+        waterComp->SetOpacity(0.7f);
+    }
+    else
+    {
+        std::cerr << "[FieldSceneBase] Unknown static object: " << item.type << '\n';
+    }
+}
+
+void FieldSceneBase::PlaceCampfire(const toy::kit::ScenePlacement& item)
+{
+    using namespace toy::kit;
+
+    auto base = MakeStaticObject(GetApp(), {
+        .desc = {
+            .model = "Field/campfire.glb",
+            .actorScale = item.scale.value_or(0.02f),
+            .colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT,
+            .useGravity = true,
+        },
+        .position = item.position,
+        .rotation = item.rotation,
+    });
+
+    const EffectObjectDesc flame{
+        .particles = EffectObjectDesc::Particles{
+            .texture = "Field/fire.png",
+            .desc = {
+                .mode = toy::ParticleMode::Smoke,
+                .maxParticles = 10,
+                .particleLife = 0.6f,
+                .size = 5.5f,
+                .spawnRatePerSec = 30.0f,
+                .spawnRampSec = 0.6f,
+                .lift = 2.0f,
+                .emitterOffset = Vector3(0.0f, -1.0f, 0.0f),
+            },
+        },
+        .pointLight = EffectObjectDesc::PointLight{.color = Vector3(1.0f, 0.5f, 0.0f)},
+    };
+    auto* effect = CreateActor<EffectObject>(flame, *base);
+    auto* sound = effect->CreateComponent<toy::SoundComponent>();
+    sound->SetSound("SE/fire.wav");
+    sound->SetLoop(true);
+    sound->SetVolume(1.0f);
+    sound->Enable3DSound(true);
+    sound->Play();
+
+    mStaticObjects.push_back(std::move(base));
+}
+
+} // namespace onitaiji

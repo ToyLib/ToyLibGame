@@ -9,8 +9,6 @@ namespace onitaiji {
 class EnemyPopulation
 {
 public:
-    void Spawn(toy::Application* app, const std::string& sceneFile, toy::kit::Prefab* player,
-               std::function<void(toy::kit::Prefab&)> constrain);
     void Spawn(toy::Application* app, std::vector<toy::kit::SpawnerDesc> settings, toy::kit::Prefab* player,
                std::function<void(toy::kit::Prefab&)> constrain);
     void Update(float deltaTime);
