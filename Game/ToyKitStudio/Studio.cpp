@@ -1,4 +1,6 @@
 #include "Entry.h"
+#include "BehaviorTest.h"
+#include "Physics/PhysWorld.h"
 #include "Factory.h"
 #include "Guides.h"
 #include "ToyLib.h"
@@ -26,6 +28,10 @@ struct Studio::Workspace
     bool showGrid = true;
     bool showAxes = true;
     Character character;
+    std::unique_ptr<BehaviorTest> test;
+    Vector3 targetPosition{0, 0, 8};
+    bool testTop = true;
+    float testRadius = 18;
     toy::Cube meshBounds;
     bool showBody = true;
     bool showAttack = false;
@@ -337,8 +343,11 @@ struct Studio::Workspace
         }
         ImGui::SameLine();
         toggle("Sensor", showSensor, VisionColor);
-        ImGui::SameLine();
-        if (ImGui::Checkbox("Top view", &top) && top) showSensor = true;
+        if (!test)
+        {
+            ImGui::SameLine();
+            if (ImGui::Checkbox("Top view", &top) && top) showSensor = true;
+        }
         ImGui::Checkbox("Grid", &showGrid);
         ImGui::SameLine();
         ImGui::Checkbox("Axes", &showAxes);
@@ -347,7 +356,7 @@ struct Studio::Workspace
             ImGui::SameLine();
             ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(NearColor), "Near  %.1f", NearRadius(character.sight));
         }
-        if (ImGui::TreeNode("Camera"))
+        if (!test && ImGui::TreeNode("Camera"))
         {
             ImGui::BeginDisabled(top);
             ImGui::SliderFloat("Height", &height, -2, 8, "%.1f");
@@ -432,6 +441,129 @@ struct Studio::Workspace
         ImGui::EndTable();
     }
 
+    void StartTest()
+    {
+        if (!skin->GetMesh()) return;
+        if (!app.GetAssetManager()->GetMesh("Hero/hero_f.gltf"))
+        {
+            error = "Cannot load the test target.";
+            return;
+        }
+        app.GetRenderer()->WaitIdle();
+        test.reset();
+        test = std::make_unique<BehaviorTest>(app, character, targetPosition);
+        skin->SetVisible(false);
+    }
+
+    void StopTest()
+    {
+        app.GetRenderer()->WaitIdle();
+        test.reset();
+        skin->SetVisible(true);
+    }
+
+    void TestControls()
+    {
+        if (ImGui::Button("Stop test")) { StopTest(); return; }
+        ImGui::SameLine();
+        if (ImGui::Button("Restart")) StartTest();
+        ImGui::SameLine();
+        ImGui::Checkbox("Top view", &testTop);
+        ImGui::SeparatorText("Target");
+        ImGui::TextWrapped("Click or drag in top view to move the player. Scroll to zoom.");
+        bool moved = ImGui::SliderFloat("Target X", &targetPosition.x, -48, 48, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        moved |= ImGui::SliderFloat("Target Z", &targetPosition.z, -48, 48, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        auto place = [&](const char* label, float z)
+        {
+            if (ImGui::Button(label))
+            {
+                targetPosition = test->Body().GetPosition() + test->Body().GetForward() * z;
+                moved = true;
+            }
+        };
+        place("Close", 1);
+        ImGui::SameLine();
+        place("In front", std::min(8.f, character.sight * .7f));
+        ImGui::SameLine();
+        place("Behind", -7);
+        ImGui::SameLine();
+        place("Far", character.sight + 5);
+        if (moved)
+        {
+            test->MoveTarget(targetPosition);
+            targetPosition = test->TargetPosition();
+        }
+        if (testTop)
+            ImGui::SliderFloat("View radius", &testRadius, 5, 70, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        test->DrawStatus();
+        if (character.CanAttack() && showAttack)
+            ImGui::TextWrapped("Ring: attack starts within %.2f. Box: hit area, bright when active.",
+                               character.behavior.personality.attackRange);
+        ImGui::SeparatorText("Guides");
+        GuideControls();
+    }
+
+    void TestViewport(const ImVec2& size, float width, const Matrix4& projection)
+    {
+        const auto& io = ImGui::GetIO();
+        const auto& body = test->Body();
+        const float w = size.x - width;
+        ImGui::Text("%s   /   %s", test->StateName(), testTop ? "Click to move target" : "Drag to orbit");
+        const auto area = ImGui::GetContentRegionAvail();
+        ImGui::InvisibleButton("Test area", {std::max(area.x, 1.f), std::max(area.y, 1.f)});
+        Matrix4 view;
+        if (testTop)
+        {
+            if (ImGui::IsItemHovered()) testRadius = std::clamp(testRadius - io.MouseWheel, 5.f, 70.f);
+            // 真上から +Z を上に表示。ガイドと同じ投影倍率でマウスを地面のXZへ戻す。
+            const float scale = std::max(projection.mat[0][0] * size.x / w, projection.mat[1][1]);
+            const float elevation = testRadius * scale;
+            view = Matrix4::CreateLookAt(Vector3(0, elevation, 0), Vector3::Zero, Vector3::UnitZ);
+            if (ImGui::IsItemActive())
+            {
+                const float x = (2 * io.MousePos.x - w) / (size.x * projection.mat[0][0]);
+                const float z = (1 - 2 * io.MousePos.y / size.y) / projection.mat[1][1];
+                test->MoveTarget(Vector3(x * elevation, 0, z * elevation));
+                targetPosition = test->TargetPosition();
+            }
+        }
+        else
+        {
+            if (ImGui::IsItemActive()) angle += io.MouseDelta.x * .01f;
+            if (ImGui::IsItemHovered()) distance = std::clamp(distance - io.MouseWheel, 2.f, 30.f);
+            const Vector3 at = body.GetPosition() + Vector3(0, height, 0);
+            view = Matrix4::CreateLookAt(at + Vector3(std::sin(angle) * distance, 3, std::cos(angle) * distance),
+                                         at, Vector3::UnitY);
+        }
+        app.GetRenderer()->SetViewMatrix(view);
+        Guides world{view, projection, size, ImGui::GetWindowDrawList()};
+        if (showGrid) world.Grid(48);
+        if (showAxes) world.Axes();
+        const auto target = test->TargetPosition();
+        constexpr auto color = IM_COL32(255, 136, 210, 255);
+        world.Line(target - Vector3::UnitX, target + Vector3::UnitX, color);
+        world.Line(target - Vector3::UnitZ, target + Vector3::UnitZ, color);
+        world.Line(target, target + Vector3(0, 3.5f, 0), color);
+        if (body.IsDespawned()) return;
+        // 本体のローカル座標で作った判定と視野を、移動・回転後の位置に重ねる。
+        Guides local{body.GetWorldTransform() * view, projection, size, world.draw};
+        local.Line(Vector3::Zero, Vector3(0, 0, 2), VisionColor);
+        DrawGuides(local, testTop);
+    }
+
+    void DrawGuides(const Guides& guides, bool overhead)
+    {
+        const auto& c = character;
+        if (showSensor) guides.Sensor(c.fov, c.sight, overhead);
+        if (showBody) guides.Box(ColliderBounds(meshBounds, c.scale, c.body), BodyColor);
+        if (showAttack && c.CanAttack())
+        {
+            if (test) guides.Range(c.behavior.personality.attackRange);
+            const auto color = test && !test->AttackActive() ? IM_COL32(255, 112, 86, 100) : AttackColor;
+            guides.Box(ColliderBounds(meshBounds, c.scale, c.attack), color);
+        }
+    }
+
     void OpenControls()
     {
         controls = app.GetImGuiSystem()->RegisterEditorPanel("ToyKit Studio",
@@ -457,7 +589,23 @@ struct Studio::Workspace
             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
         if (ImGui::Begin("Studio controls", nullptr, flags))
         {
+            if (test)
+            {
+                TestControls();
+                ImGui::End();
+                return;
+            }
             Files();
+            ImGui::SameLine();
+            ImGui::BeginDisabled(!skin->GetMesh());
+            if (ImGui::Button("Test AI"))
+            {
+                StartTest();
+                ImGui::EndDisabled();
+                ImGui::End();
+                return;
+            }
+            ImGui::EndDisabled();
             if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
             if (!ValidId(character.id))
                 ImGui::TextWrapped("Start ID with a letter. Use A-Z, a-z, digits and single underscores.");
@@ -494,6 +642,11 @@ struct Studio::Workspace
         auto projection = app.GetRenderer()->GetProjectionMatrix();
         projection.mat[2][0] = -width / size.x;
         app.GetRenderer()->SetProjectionMatrix(projection);
+        if (test)
+        {
+            TestViewport(size, width, projection);
+            return;
+        }
         Matrix4 view;
         if (top)
         {
@@ -523,9 +676,7 @@ struct Studio::Workspace
         Guides guides{view, projection, size, ImGui::GetWindowDrawList()};
         if (showGrid) guides.Grid(top ? c.sight : distance);
         if (showAxes) guides.Axes();
-        if (showSensor) guides.Sensor(c.fov, c.sight, top);
-        if (showBody) guides.Box(ColliderBounds(meshBounds, c.scale, c.body), BodyColor);
-        if (showAttack && c.CanAttack()) guides.Box(ColliderBounds(meshBounds, c.scale, c.attack), AttackColor);
+        DrawGuides(guides, top);
     }
 
     void Draw()
@@ -562,7 +713,15 @@ void Studio::InitGame()
         .DiffuseColor = Vector3{0.65f, 0.62f, 0.58f},
         .SpecColor = Vector3{0.18f, 0.18f, 0.18f},
     });
+    // テスト中もゲームと同じ接地・重力処理を通すための水平な床。
+    const Vector3 a(-60, 0, -60), b(-60, 0, 60), c(60, 0, 60), d(60, 0, -60);
+    GetPhysWorld()->SetGroundPolygons({{a, b, c}, {a, c, d}});
     mWorkspace = std::make_unique<Workspace>(*this);
+}
+
+void Studio::UpdateGame(float deltaTime)
+{
+    if (mWorkspace->test) mWorkspace->test->Update(deltaTime);
 }
 
 void Studio::ShutdownGame() { mWorkspace.reset(); }

@@ -33,8 +33,10 @@ public:
     void OnStart(Prefab& body) override;
     void OnUpdate(Prefab& body, float deltaTime) override;
 
-private:
     enum class State { Idle, Flee, Observe };
+    State GetState() const { return mFSM.GetState(); }
+
+private:
 
     bool HasTarget() const { return mTarget != nullptr; }
     bool IsTargetTooClose() const;

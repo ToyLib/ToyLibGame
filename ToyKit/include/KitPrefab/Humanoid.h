@@ -86,6 +86,7 @@ public:
     void PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing,
                     toy::AnimFlags flags = toy::AnimFlags::None);
     void SetAttackColliderActive(bool active);
+    bool IsAttackColliderActive() const;
 
     // ロックオン戦闘（L1/R1/B 相当）
     // 現在のロックを優先し、未選択なら範囲内の候補を初回選択ルールで選ぶ。

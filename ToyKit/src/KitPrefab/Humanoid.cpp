@@ -314,6 +314,11 @@ void Humanoid::StopAttacking()
     SetAttackColliderActive(false);
 }
 
+bool Humanoid::IsAttackColliderActive() const
+{
+    return mAttackCollider && mAttackCollider->GetEnabled();
+}
+
 void Humanoid::SetAttackColliderActive(bool active)
 {
     if (mAttackCollider) mAttackCollider->SetEnabled(active);

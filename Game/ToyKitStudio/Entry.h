@@ -14,6 +14,7 @@ public:
 private:
     const char* GetGameWindowTitle() const override { return "ToyKit Studio"; }
     void InitGame() override;
+    void UpdateGame(float deltaTime) override;
     void ShutdownGame() override;
 
     struct Workspace;

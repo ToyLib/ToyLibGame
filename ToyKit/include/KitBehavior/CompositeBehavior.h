@@ -27,6 +27,8 @@ public:
 
     void SetTarget(Prefab* target) { mTarget = target; }
 
+    State GetState() const { return mFSM.GetState(); }
+
     // 被弾など、通常の遷移条件より優先する外部イベント用。
     void RequestState(State next)
     {

@@ -84,6 +84,18 @@ struct Guides
                 if (!(i & axis)) Line(corner(i), corner(i | axis), color);
     }
 
+    void Range(float radius) const
+    {
+        Vector3 previous(0, 0, radius);
+        for (int i = 1; i <= 64; ++i)
+        {
+            const float angle = Math::TwoPi * i / 64.f;
+            const Vector3 next(std::sin(angle) * radius, 0, std::cos(angle) * radius);
+            Line(previous, next, IM_COL32(255, 140, 90, 165));
+            previous = next;
+        }
+    }
+
     void Sensor(float fov, float sight, bool top) const
     {
         const float half = Math::ToRadians(fov * .5f);
