@@ -1,15 +1,11 @@
 #include "Engine/Debug/DebugOverlayActor.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Runtime/InputSystem.h"
-#include "Engine/Debug/DebugStats.h"
-#include "Asset/Font/TextFont.h"
-#include "Asset/AssetManager.h"
-#include "Graphics/Sprite/TextSpriteComponent.h"
-#include "Graphics/Sprite/SpriteComponent.h"
-#include "Asset/Material/Texture.h"
 #include "Render/RenderBackendState.h"
 #include "Render/IRenderer.h"
-#include "Utils/StringUtil.h"
+#include <imgui.h>
+#include <algorithm>
+#include <cmath>
 
 namespace toy {
 
@@ -17,148 +13,160 @@ DebugOverlayActor::DebugOverlayActor(Application* app)
     : Actor(app)
 {
     SetActorID("DebugOverlay");
-    SetAlwaysReceiveInput(true); // UI 表示中もデバッグキーは効かせる
-    SetUpdateWhilePaused(true);  // UI による一時停止中も統計表示を更新する
-
-    SetPosition(Vector3::Zero);
-
-    mTextComp = CreateComponent<TextSpriteComponent>(1000, VisualLayer::UI);
-
-    auto debugFont = app->mSystemAssetManager->GetFont("Hermit-Bold.otf", 18);
-    mTextComp->SetFont(debugFont);
-    mTextComp->SetColor(mTextColor);
-
-    auto white = app->mSystemAssetManager->GetWhite1x1Texture();
-    mBgSprite = CreateComponent<SpriteComponent>(999, VisualLayer::UI);
-    mBgSprite->SetTexture(white);
-    mBgSprite->SetColor(Vector3(0.2f, 0.2f, 0.2f));
-    mBgSprite->SetAlpha(0.6f);
-
+    SetAlwaysReceiveInput(true);
+    SetUpdateWhilePaused(true);
     mBackendName = RenderBackendState::Get().IsVK() ? "Vulkan" : "OpenGL";
-
-    SetEnabled(false);
-}
-
-const std::string& DebugOverlayActor::GetBackendName() const
-{
-    return mBackendName;
+    mDeviceName = app->GetRenderer()->GetDeviceName();
 }
 
 void DebugOverlayActor::SetEnabled(bool enabled)
 {
-    mEnabled = enabled;
-
-    if (mTextComp)
+    if (enabled == IsEnabled()) return;
+    if (!enabled)
     {
-        mTextComp->SetVisible(enabled);
-    }
-    if (mBgSprite)
-    {
-        mBgSprite->SetVisible(enabled);
+        mPanel.reset();
+        return;
     }
 
-    if (enabled)
-    {
-        mRefreshAccum = mRefreshInterval;
-        RefreshOverlayText();
-    }
+    mNextSample = mSampleCount = 0;
+    mSmoothedFPS = GetApp()->GetDebugStats().FPS;
+    SampleStats();
+    mPanel = GetApp()->GetImGuiSystem()->RegisterPanel([this] { DrawPanel(); });
 }
 
 void DebugOverlayActor::SetWireVisible(bool visible)
 {
-    mWireVisible = visible;
-    GetApp()->SetVisibleDebuWire(mWireVisible);
+    GetApp()->SetVisibleDebuWire(visible);
 }
 
-void DebugOverlayActor::RefreshOverlayText()
+bool DebugOverlayActor::IsWireVisible() const
 {
-    auto* app   = GetApp();
-    auto& stats = app->GetDebugStats();
-
-    if (!mEnabled || !mTextComp || !mBgSprite)
-    {
-        return;
-    }
-
-    std::string text;
-    text.clear();
-    text.reserve(512);
-    
-    std::string deviceName = GetApp()->GetRenderer()->GetDeviceName();
-
-    text += "=== Debug ===\n";
-    text += StringUtil::Format("<<\n",                    deviceName);
-    text += StringUtil::Format("<<\n",                    GetBackendName());
-    text += "-------------\n";
-    text += StringUtil::Format("FPS          : <<\n",     mSmoothedFPS);
-    text += StringUtil::Format("DeltaTime    : << ms\n",  stats.DeltaTimeMs);
-    text += StringUtil::Format("Actors       : <<\n",     stats.ActorCount);
-    text += StringUtil::Format("Colliders    : <<\n",     stats.ColliderCount);
-    text += StringUtil::Format("DrawCalls    : <<\n",     stats.DrawCallCount);
-    text += StringUtil::Format("RTTCalls     : <<\n",     stats.OffDrawCallCount);
-    text += StringUtil::Format("RenderTime   : << ms\n",  stats.RenderTimeMs);
-    text += StringUtil::Format("VSync(F2)    : <<\n",     GetApp()->GetRenderer()->IsVSyncEnavle() ? "ON" : "OFF");
-    text += StringUtil::Format("UpdateTTL    : << ms\n",  stats.UpdateTotalTimeMs);
-    text += "-------------\n";
-    text += StringUtil::Format("UpdateGame   : << ms\n",  stats.UpdateGameTimeMs);
-    text += StringUtil::Format("ActorUpdate  : << ms\n",  stats.ActorUpdateTimeMs);
-    text += StringUtil::Format("ActorFinalize: << ms\n",  stats.ActorFinalizeTimeMs);
-    text += StringUtil::Format("SoundTime    : << ms\n",  stats.SoundTimeMs);
-    text += StringUtil::Format("TimeOfDay    : << ms\n",  stats.TimeOfDayTimeMs);
-    text += StringUtil::Format("DebugStats   : << ms\n",  stats.DebugStatsTimeMs);
-    text += StringUtil::Format("PhysTime     : << ms\n",  stats.PhysicsTimeMs);
-    text += "-------------\n";
-    text += StringUtil::Format("Resolution   : << x <<",  stats.ScreenW, stats.ScreenH);
-
-    mTextComp->SetText(text);
-
-    auto tex = mTextComp->GetTexture();
-    if (!tex)
-    {
-        return;
-    }
-
-    const float pad = 6.0f;
-    const float w = static_cast<float>(tex->GetWidth());
-    const float h = static_cast<float>(tex->GetHeight());
-
-    mBgSprite->SetScale(w + pad * 2.0f, h + pad * 2.0f);
+    return GetApp()->GetVisibleDebugWire();
 }
 
-void DebugOverlayActor::UpdateActor(float deltaTime)
+void DebugOverlayActor::SampleStats()
 {
-    if (!mEnabled || !mTextComp || !mBgSprite)
-    {
-        return;
-    }
+    mRefreshAccum = 0.0f;
+    mSnapshot = GetApp()->GetDebugStats();
+    mSnapshot.FPS = mSmoothedFPS;
+}
 
-    auto& stats = GetApp()->GetDebugStats();
+void DebugOverlayActor::UpdateActor(float)
+{
+    if (!IsEnabled()) return;
+    const auto& stats = GetApp()->GetDebugStats();
+    const float fps = stats.FPS;
+    if (fps <= 0.0f) return;
 
-    if (stats.FPS > 0.0f)
-    {
-        mSmoothedFPS = (mSmoothedFPS == 0.0f)
-                     ? stats.FPS
-                     : (mSmoothedFPS * 0.8f + stats.FPS * 0.2f);
-    }
+    // 瞬間的な落ち込みを残すためグラフは実測値、見出しは平滑化した値を使う。
+    mFPSHistory[mNextSample] = fps;
+    mNextSample = (mNextSample + 1) % HistorySize;
+    mSampleCount = std::min(mSampleCount + 1, HistorySize);
+    mSmoothedFPS = mSmoothedFPS == 0.0f ? fps : mSmoothedFPS * 0.8f + fps * 0.2f;
 
-    mRefreshAccum += deltaTime;
-    if (mRefreshAccum >= mRefreshInterval)
+    mRefreshAccum += stats.DeltaTimeMs * 0.001f;
+    if (mRefreshAccum >= mRefreshInterval) SampleStats();
+}
+
+void DebugOverlayActor::DrawFPSHistory(const Vector3& color) const
+{
+    if (mSampleCount < 2) return;
+    const auto [low, high] = std::minmax_element(mFPSHistory.begin(), mFPSHistory.begin() + mSampleCount);
+    const float top = std::max(60.0f, std::ceil(*high / 30.0f) * 30.0f);
+    // 一周後は次の書き込み先が最古のサンプル。右端を常に最新にする。
+    const int oldest = mSampleCount == HistorySize ? mNextSample : 0;
+    ImGui::PushStyleColor(ImGuiCol_PlotLines, ImVec4(color.x, color.y, color.z, 1));
+    ImGui::PlotLines("##fps", mFPSHistory.data(), mSampleCount, oldest, nullptr,
+                     0.0f, top, {-1, 60});
+    ImGui::PopStyleColor();
+    ImGui::TextDisabled("%d frames   %.1f - %.1f FPS", mSampleCount, *low, *high);
+}
+
+void DebugOverlayActor::DrawRendererSettings()
+{
+    // キー操作やシーン遷移で変更された設定も反映するため、値は毎フレーム取得する。
+    auto* renderer = GetApp()->GetRenderer();
+    bool vsync = renderer->IsVSyncEnavle();
+    bool wire = IsWireVisible();
+    bool shadows = renderer->GetEnableShadow();
+    if (ImGui::Checkbox("VSync (F2)", &vsync)) renderer->SetVSync(vsync);
+    ImGui::SameLine(147);
+    if (ImGui::Checkbox("Wireframe (F4)", &wire)) SetWireVisible(wire);
+    if (ImGui::Checkbox("Shadows", &shadows)) renderer->SetEnableShadow(shadows);
+}
+
+void DebugOverlayActor::DrawPanel()
+{
+    // 左側の Scene Viewer と並べる。小さい画面では高さを制限してスクロールさせる。
+    const auto size = ImGui::GetIO().DisplaySize;
+    const float width = std::min(310.0f, std::max(1.0f, size.x - 24));
+    ImGui::SetNextWindowPos({size.x - 12, 10}, ImGuiCond_Always, {1, 0});
+    ImGui::SetNextWindowSizeConstraints({width, 0}, {width, std::max(1.0f, size.y - 20)});
+    ImGui::SetNextWindowBgAlpha(0.90f);
+    constexpr auto flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing;
+    if (ImGui::Begin("Debug Monitor##ToyLib", nullptr, flags))
     {
-        mRefreshAccum = 0.0f;
-        RefreshOverlayText();
+        const auto& stats = mSnapshot;
+        const ImVec4 accent(mTextColor.x, mTextColor.y, mTextColor.z, 1);
+        ImGui::TextColored(accent, "F3  DEBUG MONITOR");
+        ImGui::SameLine(202);
+        ImGui::TextColored(accent, "%.1f FPS", stats.FPS);
+        ImGui::TextWrapped("%s", mDeviceName.c_str());
+        ImGui::TextDisabled("%s   %d x %d", mBackendName.c_str(), stats.ScreenW, stats.ScreenH);
+
+        const auto timing = [](const char* label, float ms)
+        {
+            ImGui::TextUnformatted(label);
+            ImGui::SameLine(170);
+            ImGui::Text("%9.3f ms", ms);
+        };
+        const auto count = [](const char* label, int value)
+        {
+            ImGui::TextUnformatted(label);
+            ImGui::SameLine(170);
+            ImGui::Text("%9d", value);
+        };
+        if (ImGui::CollapsingHeader("Performance", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            DrawFPSHistory(mTextColor);
+            timing("Frame", stats.DeltaTimeMs);
+            timing("Update total", stats.UpdateTotalTimeMs);
+            timing("Render", stats.RenderTimeMs);
+        }
+        if (ImGui::CollapsingHeader("Renderer", ImGuiTreeNodeFlags_DefaultOpen))
+            DrawRendererSettings();
+        if (ImGui::CollapsingHeader("Scene", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            count("Actors", stats.ActorCount);
+            count("Colliders", stats.ColliderCount);
+            count("Draw calls", stats.DrawCallCount);
+            count("RTT calls", stats.OffDrawCallCount);
+        }
+        if (ImGui::CollapsingHeader("Update breakdown", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            timing("Game", stats.UpdateGameTimeMs);
+            timing("Physics", stats.PhysicsTimeMs);
+            timing("Actors", stats.ActorUpdateTimeMs);
+            timing("Actor finalize", stats.ActorFinalizeTimeMs);
+            timing("Sound", stats.SoundTimeMs);
+            timing("Time of day", stats.TimeOfDayTimeMs);
+            timing("Debug stats", stats.DebugStatsTimeMs);
+        }
     }
+    ImGui::End();
 }
 
 void DebugOverlayActor::ActorInput(const InputState& state)
 {
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F3) == EPressed)
     {
-        SetEnabled(!mEnabled);
+        SetEnabled(!IsEnabled());
     }
 
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F4) == EPressed)
     {
-        SetWireVisible(!mWireVisible);
+        SetWireVisible(!IsWireVisible());
     }
 
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F2) == EPressed)

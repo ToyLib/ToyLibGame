@@ -133,7 +133,13 @@ public:
     // Main draw
     //--------------------------------------------------------------------------
 
-    void Draw();
+    void Draw(class ImGuiSystem* gui = nullptr);
+
+    // ゲーム内ツール用。ImGuiSystem が対象のコンテキストを選択して呼ぶ。
+    virtual bool InitImGui() { return false; }
+    virtual void BeginImGuiFrame() {}
+    virtual void DrawImGui() {}
+    virtual void ShutdownImGui() {}
 
     // Uploads into a renderer-owned slot valid through the current frame.
     class VertexArray* UploadPolyline(std::span<const Vector3> points, bool closed);

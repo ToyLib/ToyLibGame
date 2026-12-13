@@ -7,6 +7,7 @@
 //==============================================================================
 
 #include "Render/IRenderer.h"
+#include "Engine/Debug/ImGuiSystem.h"
 
 // Engine / Render
 #include "Render/LightingManager.h"
@@ -155,7 +156,7 @@ void IRenderer::DrawBucket_Shadow(const std::vector<uint32_t>& bucket, int casca
 //==============================================================================
 // Main Draw
 //==============================================================================
-void IRenderer::Draw()
+void IRenderer::Draw(ImGuiSystem* gui)
 {
     ResetDebugCounter();
 
@@ -195,6 +196,7 @@ void IRenderer::Draw()
 
     DrawUIPass();
     DrawFadePass();
+    if (gui) gui->Submit();
     EndFrame();
 }
 

@@ -1,9 +1,8 @@
 #pragma once
 
 #include "UI/UIScreen.h"
+#include "Engine/Debug/ImGuiSystem.h"
 #include <memory>
-
-namespace toy { class SpriteComponent; class Texture; }
 
 namespace toy::kit {
 
@@ -19,14 +18,13 @@ public:
     ~SceneViewer() override;
     void Open(IScene& owner);
     void Close();
-    void UpdateActor(float deltaTime) override;
 
 private:
-    struct Panel;
-    std::unique_ptr<Panel> mPanel;
-    toy::SpriteComponent* mSprite;
-    toy::SpriteComponent* mMarker;
-    std::shared_ptr<toy::Texture> mMarkerTexture;
+    void DrawPanel();
+
+    struct Session;
+    std::unique_ptr<Session> mSession;
+    ImGuiSystem::PanelHandle mPanel;
     const SceneDesc* mScene = nullptr;
 };
 

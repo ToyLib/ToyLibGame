@@ -28,6 +28,14 @@
 
 組み込みのデバッグ用 Actor は、デバッグを有効にした `Application` が初期化時に作成します。
 
+F3 で右上の ImGui パネルを開閉します。ゲームを止めずに統計を確認でき、各見出しはクリックで折りたためます。
+
+- **Performance** のグラフは直近 180 フレームの実測 FPS を左から右へ表示します。下の数値は表示中のフレーム数と最低・最高 FPS です。F3 を開き直すと履歴をリセットします。見出しの FPS は平滑化した値で、ほかの統計値とともに約 0.25 秒ごとに更新します。
+- **Renderer** のチェックボックスで VSync、デバッグ用ワイヤ、影を切り替えます。設定ファイルには保存しません。F2 は VSync、F4 はワイヤ表示に対応します。Onitaiji ではプレイ中に F6 で影を切り替えることもできます。
+- **Scene** には Actor 数や描画回数、**Update breakdown** には物理やゲーム更新などの処理時間を表示します。
+
+`DebugStats::DeltaTimeMs` と `FPS` は実際のフレーム間隔から算出します。ゲーム更新には従来どおり最大 25 ms の時間刻みを使用します。
+
 [Application.h](../../ToyLib/include/Engine/Core/Application.h) · [DebugStats.h](../../ToyLib/include/Engine/Debug/DebugStats.h) · [DebugOverlayActor.h](../../ToyLib/include/Engine/Debug/DebugOverlayActor.h) · [DebugWireframeComponent.h](../../ToyLib/include/Engine/Debug/DebugWireframeComponent.h)
 
 ## 使用例
@@ -42,3 +50,38 @@ void DrawForward(const toy::Actor& actor)
     toy::DebugDraw::Arrow(actor.GetPosition(), actor.GetForward(), 2.0f);
 }
 ```
+
+## ImGui の開発用パネル
+
+[ImGuiSystem.h](../../ToyLib/include/Engine/Debug/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
+
+```cpp
+#include "ToyLib.h"
+#include <imgui.h>
+
+class StatsPanel
+{
+public:
+    void Open(toy::Application& app)
+    {
+        mPanel = app.GetImGuiSystem()->RegisterPanel([&app]
+        {
+            if (ImGui::Begin("Frame stats"))
+                ImGui::Text("%.1f FPS", app.GetDebugStats().FPS);
+            ImGui::End();
+        });
+    }
+
+    void Close() { mPanel.reset(); }
+
+private:
+    toy::ImGuiSystem::PanelHandle mPanel;
+};
+```
+
+- 登録・解除はメインスレッドで行います。コールバックが参照するオブジェクトを破棄する前に登録を解除してください。
+- `Application` が入力処理の開始時に初期化し、ゲーム更新後に全パネルを登録順に描画します。描画中に追加したパネルは次のフレームから表示されます。
+- パネルの登録だけではゲームを停止せず、入力も遮断しません。`WantsMouse()` と `WantsKeyboard()` は直前のフレームで ImGui が入力を必要としていたかを返します。モーダル画面の一時停止や入力制御には既存の `UIStack` を使います。
+- SDL3 が入力と HiDPI 倍率を提供します。ゲーム内では OpenGL 3 または Vulkan 用の Dear ImGui 公式バックエンドが、通常 UI とフェードの後に直接描画します。ランチャーは引き続き SDL Renderer を使用します。
+- パネルのコールバックはゲーム更新後、シーンの描画前に実行されます。F3 の Render 時間には ImGui の描画コマンド発行が含まれます。パネルのレイアウト計算は Render の計測開始前に行います。
+- Vulkan ではリサイズや VSync 切り替えに伴いスワップチェーンが再作成されると、次のパネル描画時にパイプラインを更新します。最後のパネルを閉じる際は GPU の処理完了を待ってリソースを解放します。
