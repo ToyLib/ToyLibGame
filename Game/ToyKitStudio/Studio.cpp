@@ -251,8 +251,6 @@ struct Studio::Workspace
     void Inspector()
     {
         auto& c = character;
-        ImGui::TextDisabled("%s   /   CHARACTER", project.name.c_str());
-        ImGui::Separator();
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##model", c.model.c_str()))
         {
@@ -655,6 +653,11 @@ struct Studio::Workspace
             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
         if (ImGui::Begin("Studio controls", nullptr, flags))
         {
+            if (!project.name.empty())
+            {
+                ImGui::Text("Game: %s", project.name.c_str());
+                ImGui::Separator();
+            }
             if (test)
             {
                 TestControls();
