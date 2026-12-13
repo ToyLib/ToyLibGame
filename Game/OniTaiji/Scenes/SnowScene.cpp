@@ -31,6 +31,7 @@ void SnowScene::DefineWorld()
     SetPlayArea(PlaceGround({.model = "Field_snow/snow_ground.glb"}));
     CreatePlayAreaBoundary(Vector3(0.16f, 0.42f, 0.95f));
     RegisterStaticObject("WaterEffect", &SnowScene::PlaceWaterEffect);
+    RegisterCharacterFiles();
     RegisterNPC("Noriko", MakeNoriko);
     RegisterEnemy("Dino", MakeDino);
     RegisterEnemy("Orc", MakeOrc);

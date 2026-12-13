@@ -10,7 +10,7 @@ namespace onitaiji {
 class EnemyPopulation
 {
 public:
-    using Factory = std::unique_ptr<Skirmisher> (*)(toy::Application*, const Vector3&, toy::kit::Prefab*);
+    using Factory = std::function<std::unique_ptr<Skirmisher>(toy::Application*, const Vector3&, toy::kit::Prefab*)>;
     void Spawn(toy::Application* app, toy::kit::SpawnerDesc desc, Factory create, toy::kit::Prefab* player,
                std::function<void(toy::kit::Prefab&)> constrain);
     void Update(float deltaTime);

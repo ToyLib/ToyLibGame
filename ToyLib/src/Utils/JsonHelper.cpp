@@ -284,13 +284,18 @@ namespace JsonHelper
     // JSONファイル書き込み
     //==========================================================================
 
-    bool ReplaceWithBackup(const std::string& path, const nlohmann::json& data)
+    bool ReplaceWithBackup(const std::filesystem::path& path, const nlohmann::json& data)
     {
         namespace fs = std::filesystem;
         const auto contents = data.dump(2) + "\n";
-        const auto temp = path + ".tmp";
+        auto temp = path;
+        temp += ".tmp";
         // 排他作成し、他の保存処理が使っている一時ファイルには触れない。
+#ifdef _WIN32
+        auto* file = _wfopen(temp.c_str(), L"wbx");
+#else
         auto* file = std::fopen(temp.c_str(), "wbx");
+#endif
         if (!file) return false;
         const bool written = std::fwrite(contents.data(), 1, contents.size(), file) == contents.size();
         const bool closed = std::fclose(file) == 0;
@@ -301,7 +306,8 @@ namespace JsonHelper
             // 整形前の空白や改行も含め、元ファイルをそのまま保存する。
             for (size_t n = 1; ; ++n)
             {
-                const auto backup = path + (n < 10 ? ".bak0" : ".bak") + std::to_string(n);
+                auto backup = path;
+                backup += (n < 10 ? ".bak0" : ".bak") + std::to_string(n);
                 if (fs::copy_file(path, backup, fs::copy_options::none, ec))
                 {
                     fs::rename(temp, path, ec);

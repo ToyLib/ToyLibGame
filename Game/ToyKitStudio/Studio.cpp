@@ -30,6 +30,8 @@ struct Studio::Workspace
     bool top = false;
     std::vector<std::string> models;
     std::string error;
+    std::string status;
+    std::vector<fs::path> files;
     int clip = 0;
     float rate = 1;
     float angle = 0;
@@ -42,6 +44,8 @@ struct Studio::Workspace
         skin = app.CreateActor<toy::Actor>()->CreateComponent<toy::SkeletalMeshComponent>();
         const fs::path root = app.GetAssetManager()->GetAssetsPath();
         std::error_code ec;
+        const auto font = root / "Font/rounded-mplus-1c-bold.ttf";
+        if (fs::is_regular_file(font, ec)) app.GetImGuiSystem()->SetPanelFallbackFont(font.string());
         for (fs::directory_iterator it(root / "Monsters/Big", ec), end; !ec && it != end; it.increment(ec))
             if (it->path().extension() == ".gltf")
                 models.push_back(it->path().lexically_relative(root).generic_string());
@@ -51,7 +55,7 @@ struct Studio::Workspace
         panel = app.GetImGuiSystem()->RegisterPanel([this] { Draw(); });
     }
 
-    void Load(const std::string& path)
+    void Load(const std::string& path, const Character* saved = nullptr)
     {
         auto mesh = app.GetAssetManager()->GetMesh(path);
         if (!mesh || mesh->GetAnimationClips().size() < 2)
@@ -59,24 +63,18 @@ struct Studio::Workspace
             error = "Cannot load character: " + path;
             return;
         }
+        if (saved && saved->npc && size_t(std::max(saved->idle, saved->flee)) >= mesh->GetAnimationClips().size())
+        {
+            error = "Invalid NPC clip index.";
+            return;
+        }
         error.clear();
-        Character next;
-        next.model = path;
-        next.npc = path == "Field/noriko.glb";
-        next.id = next.npc ? "Noriko" : fs::path(path).stem().string();
-        next.name = next.id;
+        status.clear();
+        const auto next = saved ? *saved : onitaiji::DefaultCharacter(path);
         if (next.npc)
         {
-            next.scale = 3;
-            next.body.scale = {0.7f, 1, 0.7f};
-            next.sight = 10;
             mesh->SetCancelRootTranslation(true);
             mesh->SetCancelNodeName("Hip");
-        }
-        else if (next.id == "Bunny")
-        {
-            next.retaliate = true;
-            next.disengage = 30;
         }
 
         app.GetRenderer()->WaitIdle();
@@ -84,6 +82,7 @@ struct Studio::Workspace
         skin->SetMesh(mesh);
         meshBounds = toy::BoundingVolumeComponent::MeshBounds(mesh->GetVertexArray());
         clip = !next.npc && mesh->GetAnimationClips().size() > 3 ? 3 : 0;
+        if (character.npc) clip = character.idle;
         skin->GetAnimPlayer()->Play(clip, true);
         rate = 1;
     }
@@ -95,6 +94,87 @@ struct Studio::Workspace
         ImGui::DragFloat3("Scale", collider.scale.data(), .01f, .01f, 10, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         if (ImGui::SmallButton("Reset collider")) collider = defaults;
         ImGui::TreePop();
+    }
+
+    void OpenCharacter(const fs::path& file)
+    {
+        auto saved = onitaiji::ReadCharacter(file);
+        if (std::find(models.begin(), models.end(), saved.model) == models.end())
+            throw std::runtime_error("Model is not available.");
+        Load(saved.model, &saved);
+        if (error.empty()) status = "Loaded " + file.filename().string();
+    }
+
+    void Files()
+    {
+        if (ImGui::Button("Load JSON"))
+        {
+            try
+            {
+                files = onitaiji::CharacterFiles(onitaiji::CharacterDirectory());
+                ImGui::OpenPopup("Load character");
+            }
+            catch (const std::exception& e) { error = e.what(); }
+        }
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!skin->GetMesh() || !ValidId(character.id));
+        if (ImGui::Button("Save JSON")) ImGui::OpenPopup("Save character");
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button("Path"))
+        {
+            try
+            {
+                auto path = onitaiji::CharacterDirectory().u8string();
+                if (SDL_SetClipboardText(reinterpret_cast<const char*>(path.c_str()))) status = "Folder path copied.";
+                else error = SDL_GetError();
+            }
+            catch (const std::exception& e) { error = e.what(); }
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Copy character folder path");
+
+        if (ImGui::BeginPopupModal("Load character", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::TextUnformatted("Loading replaces the current edits.");
+            if (files.empty()) ImGui::TextDisabled("No saved characters.");
+            if (ImGui::BeginListBox("##files", {360, 200}))
+            {
+                for (const auto& file : files)
+                    if (ImGui::Selectable(file.filename().string().c_str()))
+                    {
+                        try { OpenCharacter(file); }
+                        catch (const std::exception& e) { error = e.what(); }
+                        ImGui::CloseCurrentPopup();
+                    }
+                ImGui::EndListBox();
+            }
+            if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+        if (ImGui::BeginPopupModal("Save character", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            try
+            {
+                const auto directory = onitaiji::CharacterDirectory();
+                const auto file = directory / (character.id + ".json");
+                const bool exists = fs::exists(file);
+                ImGui::Text("Save %s.json", character.id.c_str());
+                ImGui::TextDisabled("OniTaiji loads this ID on scene entry.");
+                if (exists) ImGui::TextUnformatted("The previous file will be backed up.");
+                if (ImGui::Button(exists ? "Overwrite" : "Save"))
+                {
+                    SaveCharacter(directory, character, exists);
+                    error.clear();
+                    status = "Saved " + file.filename().string();
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            catch (const std::exception& e) { error = e.what(); ImGui::CloseCurrentPopup(); }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+        if (error.empty() && !status.empty()) ImGui::TextDisabled("%s", status.c_str());
     }
 
     void Inspector()
@@ -109,6 +189,7 @@ struct Studio::Workspace
                 if (ImGui::Selectable(path.c_str(), path == c.model)) Load(path);
             ImGui::EndCombo();
         }
+        Files();
         if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
         if (!skin->GetMesh()) return;
         ImGui::TextDisabled("Changing model resets settings.");

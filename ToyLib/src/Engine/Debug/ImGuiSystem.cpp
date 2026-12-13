@@ -60,12 +60,18 @@ struct ImGuiSystem::Backend
     bool mouse = false;
     bool keyboard = false;
 
-    explicit Backend(Application& app) : renderer(*app.GetRenderer())
+    Backend(Application& app, const std::string& font) : renderer(*app.GetRenderer())
     {
         ContextScope scope;
         context = ImGui::CreateContext();
         ImGui::SetCurrentContext(context);
         ImGuiSystem::ConfigureContext();
+        if (!font.empty())
+        {
+            ImFontConfig config;
+            config.MergeMode = true;
+            ImGui::GetIO().Fonts->AddFontFromFileTTF(font.c_str(), 0, &config);
+        }
         platformReady = ImGui_ImplSDL3_InitForOther(app.GetSDLWindow());
         ready = platformReady && renderer.InitImGui();
         if (!ready) SDL_Log("ImGuiSystem: backend initialization failed: %s", SDL_GetError());
@@ -211,7 +217,7 @@ void ImGuiSystem::PrepareInput()
     }
     std::erase_if(mPanels, [](const auto& panel) { return panel.expired(); });
     if (mPanels.empty()) mBackend.reset();
-    else if (!mBackend) mBackend = std::make_unique<Backend>(mApp);
+    else if (!mBackend) mBackend = std::make_unique<Backend>(mApp, mPanelFallbackFont);
 }
 
 bool ImGuiSystem::ProcessEvent(const SDL_Event& event)

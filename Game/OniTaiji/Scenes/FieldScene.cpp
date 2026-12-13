@@ -38,6 +38,7 @@ void FieldScene::DefineWorld()
     RegisterStaticObject("Mirror", &FieldScene::PlaceMirror);
     RegisterStaticObject("Water", &FieldScene::PlaceWater);
     RegisterStaticObject("WaterEffect", &FieldScene::PlaceWaterEffect);
+    RegisterCharacterFiles();
     RegisterNPC("Noriko", MakeNoriko);
     RegisterEnemy("Ninja", MakeNinja);
     RegisterEnemy("Bunny", MakeBunny);

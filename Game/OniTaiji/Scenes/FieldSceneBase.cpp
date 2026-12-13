@@ -1,4 +1,7 @@
 #include "FieldSceneBase.h"
+#include "../Actors/CharacterFactory.h"
+#include "Asset/Animation/AnimationClip.h"
+#include <iostream>
 #include "../Actors/FieldEffects.h"
 
 namespace onitaiji {
@@ -17,6 +20,54 @@ void FieldSceneBase::SpawnCharacters()
     const auto* scene = GetSceneDesc();
     if (scene && scene->player) PlaceCharacter(mPlayer->GetBody(), *scene->player);
     else ConstrainToPlayArea(mPlayer->GetBody());
+}
+
+// IScene は同じIDの最初の登録を保持する。ユーザー設定、配布用JSON、
+// 各シーンの標準Factoryの順で登録し、再スポーン時にも同じ設定を使う。
+void FieldSceneBase::RegisterCharacterFiles()
+{
+    namespace fs = std::filesystem;
+    const fs::path root = GetApp()->GetAssetManager()->GetAssetsPath();
+    auto registerFile = [&](const fs::path& file)
+    {
+        const auto c = ReadCharacter(file);
+        const fs::path model(c.model);
+        if (file.stem() != c.id ||
+            (!c.npc && (model.parent_path() != "Monsters/Big" || model.extension() != ".gltf" ||
+                        !ValidId(model.stem().string()))) ||
+            !fs::is_regular_file(root / model))
+            throw std::runtime_error("Invalid character ID or model");
+        if (c.npc)
+        {
+            auto mesh = GetApp()->GetAssetManager()->GetMesh(c.model);
+            if (!mesh || size_t(std::max(c.idle, c.flee)) >= mesh->GetAnimationClips().size())
+                throw std::runtime_error("Invalid NPC animation");
+            RegisterNPC(c.id, [c](auto* app, const auto& pos, auto* target) {
+                return CreateNPC(c, app, pos, target);
+            });
+        }
+        else
+        {
+            RegisterEnemy(c.id, [c](auto* app, const auto& pos, auto* target) {
+                return CreateEnemy(c, app, pos, target);
+            });
+        }
+    };
+
+    auto load = [&](auto directory)
+    {
+        try
+        {
+            for (const auto& file : CharacterFiles(directory()))
+            {
+                try { registerFile(file); }
+                catch (const std::exception& e) { std::cerr << file << " : " << e.what() << '\n'; }
+            }
+        }
+        catch (const std::exception& e) { std::cerr << "Character directory: " << e.what() << '\n'; }
+    };
+    load(CharacterDirectory);
+    load([&] { return root / "Characters"; });
 }
 
 void FieldSceneBase::RegisterNPC(const std::string& type, NPCFactory create)

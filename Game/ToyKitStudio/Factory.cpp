@@ -5,14 +5,6 @@
 
 namespace studio {
 
-bool ValidId(const std::string& id)
-{
-    constexpr auto letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-    return id.find_first_of(letters) == 0 &&
-           id.find_first_not_of(std::string(letters) + "_0123456789") == std::string::npos &&
-           id.find("__") == std::string::npos;
-}
-
 static std::string Literal(const std::string& text)
 {
     std::ostringstream out;

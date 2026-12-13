@@ -21,6 +21,8 @@ public:
     explicit ImGuiSystem(Application& app);
     ~ImGuiSystem();
 
+    // 最初のパネルを描画する前に、標準フォントにない文字用のフォントを指定する。
+    void SetPanelFallbackFont(const std::string& path) { mPanelFallbackFont = path; }
     [[nodiscard]] PanelHandle RegisterPanel(DrawPanel draw);
 
     // 外部ウィンドウを閉じたときは各ツール自身にプレビュー解除等を任せる。
@@ -59,6 +61,7 @@ private:
     struct Backend;
     Application& mApp;
     std::vector<std::weak_ptr<const DrawPanel>> mPanels;
+    std::string mPanelFallbackFont;
     std::unique_ptr<Backend> mBackend;
 };
 

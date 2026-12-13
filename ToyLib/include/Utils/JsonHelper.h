@@ -2,6 +2,7 @@
 
 #include "json.hpp" // nlohmann::json の単一ヘッダ
 #include <string>
+#include <filesystem>
 #include <vector>
 #include "Utils/MathUtil.h"
 
@@ -116,7 +117,7 @@ namespace JsonHelper
     //--------------------------------------------------------------------------
 
     // エディタ用。既存ファイルを .bak01 からの空き番号へコピーしてから差し替える。
-    bool ReplaceWithBackup(const std::string& path, const nlohmann::json& data);
+    bool ReplaceWithBackup(const std::filesystem::path& path, const nlohmann::json& data);
 
     // data を整形済み(indentスペース)JSONとして path に書き出す。
     // 失敗時は false（ファイルオープン失敗など）。
