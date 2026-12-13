@@ -1,4 +1,5 @@
 #include "FieldScene.h"
+#include <array>
 #include "SnowScene.h"
 #include "ToyLib.h"
 #include "KitBehavior/MovementUtil.h"
@@ -63,23 +64,56 @@ void FieldScene::SpawnCharacters()
         ConstrainToPlayArea(mMonsters.back()->GetBody());
     }
 
-    auto* player = &mPlayer->GetBody();
+    // ステージの難易度は種類ごとの採用地点数で調整する。
+    // 先頭の 3 / 2 地点は従来の配置。地点を増やしても既存の配置は変わらない。
+    constexpr size_t ninjaPointCount = 6;
+    constexpr size_t bunnyPointCount = 4;
+    const std::array<toy::kit::SpawnPointDesc, 6> ninjaPoints{{
+        {.position = Vector3(-14, 0,  -8)},
+        {.position = Vector3( 50, 0,  32)},
+        {.position = Vector3(-32, 0,  68)},
+        {.position = Vector3( 38, 0, -24)},
+        {.position = Vector3(-72, 0,  -6)},
+        {.position = Vector3( 56, 0, -72)},
+    }};
+    const std::array<toy::kit::SpawnPointDesc, 4> bunnyPoints{{
+        {.position = Vector3(-54, 0, -40)},
+        {.position = Vector3(  8, 0, -64)},
+        {.position = Vector3( 36, 0,  76)},
+        {.position = Vector3( 76, 0,   4)},
+    }};
+    static_assert(ninjaPointCount <= ninjaPoints.size() && bunnyPointCount <= bunnyPoints.size());
 
-    // Ninja は追跡・攻撃・離脱・観察を繰り返す。
-    for (const Vector3& pos : {Vector3(-10.0f, 3.0f, 20.0f),
-                               Vector3(10.0f, 3.0f, 20.0f),
-                               Vector3(0.0f, 3.0f, 25.0f)})
+    const auto addSpawner = [this](const auto& points, size_t count, float delay, auto create)
     {
-        auto& enemy = mEnemies.Spawn(MakeNinja(GetApp(), pos, player));
-        ConstrainToPlayArea(enemy.GetBody());
-    }
+        auto& spawner = mSpawners.emplace_back(delay, [this, create](Vector3 pos)
+        {
+            // 複数体の地点でも各個体の足元で地形を調べる。
+            toy::GroundHit ground;
+            if (!GetApp()->GetPhysWorld()->GetGroundHitAt(pos, ground))
+                return std::unique_ptr<Skirmisher>{};
+            pos.y = ground.y + 0.2f;
+            auto enemy = create(pos, &mPlayer->GetBody());
+            ConstrainToPlayArea(enemy->GetBody());
+            return enemy;
+        });
+        for (size_t i = 0; i < count; ++i)
+        {
+            spawner.AddPoint(points[i]);
+        }
+    };
 
-    // Bunny は逃げた後に振り返って様子を見る。
-    for (float x : {-10.0f, 10.0f})
+    mSpawners.clear();
+    addSpawner(ninjaPoints, ninjaPointCount, 15.0f, [this](const Vector3& pos, auto* player)
     {
-        auto& enemy = mEnemies.Spawn(MakeBunny(GetApp(), Vector3(x, 3.0f, 30.0f), player));
-        ConstrainToPlayArea(enemy.GetBody());
-    }
+        return MakeNinja(GetApp(), pos, player);
+    });
+    addSpawner(bunnyPoints, bunnyPointCount, 8.0f, [this](const Vector3& pos, auto* player)
+    {
+        return MakeBunny(GetApp(), pos, player);
+    });
+
+    for (auto& spawner : mSpawners) spawner.Update(0.0f, mEnemies);
 }
 
 //-----------------------------------------------------------------------------
@@ -144,6 +178,8 @@ void FieldScene::Update(float deltaTime)
     {
         monster->Update(deltaTime);
     }
+
+    for (auto& spawner : mSpawners) spawner.Update(deltaTime, mEnemies);
 
     // 出現・退場はグループに任せ、被弾モーション中も AI に上書きさせない。
     mEnemies.Update(deltaTime, [](const toy::kit::Humanoid& body)

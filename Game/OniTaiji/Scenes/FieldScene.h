@@ -43,6 +43,7 @@ private:
     // Scene 側で寿命を管理する）
     std::unique_ptr<class OnitaijiPlayer> mPlayer;
     std::vector<std::unique_ptr<Noriko>> mMonsters;
+    std::vector<toy::kit::Spawner<Skirmisher>> mSpawners;
     toy::kit::SpawnGroup<Skirmisher> mEnemies{{
         .spawnFadeSec = 0.5f, .despawnDelaySec = 0.5f, .despawnFadeSec = 1.5f
     }};

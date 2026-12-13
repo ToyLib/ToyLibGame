@@ -1,0 +1,90 @@
+#pragma once
+
+#include "KitBehavior/SpawnGroup.h"
+#include <cmath>
+#include <functional>
+#include <optional>
+#include <utility>
+
+namespace toy::kit {
+
+struct SpawnPointDesc
+{
+    Vector3 position;
+    size_t maxAlive = 1;
+    float radius = 3.0f; // 複数体の場合は中心からこの距離の円周上に等間隔で配置
+    std::optional<float> respawnDelaySec; // 未指定なら種類ごとの待ち時間を使う
+};
+
+// 1種類の生成方法を複数地点で共有する。個体の所有と回収は SpawnGroup が担当。
+template<class TAgent>
+class Spawner
+{
+public:
+    using Factory = std::function<std::unique_ptr<TAgent>(const Vector3&)>;
+
+    Spawner(float respawnDelaySec, Factory factory)
+        : mRespawnDelaySec(respawnDelaySec), mFactory(std::move(factory)) {}
+
+    void AddPoint(const SpawnPointDesc& desc)
+    {
+        // 生成枠ごとに待ち時間を持つ。ほかの個体が倒れてもタイマーはリセットしない。
+        auto& point = mPoints.emplace_back();
+        point.delay = desc.respawnDelaySec.value_or(mRespawnDelaySec);
+        for (size_t i = 0; i < desc.maxAlive; ++i)
+        {
+            Vector3 pos = desc.position;
+            if (desc.maxAlive > 1)
+            {
+                const float angle = Math::TwoPi * static_cast<float>(i) / desc.maxAlive;
+                pos.x += desc.radius * std::cos(angle);
+                pos.z += desc.radius * std::sin(angle);
+            }
+            point.slots.push_back({pos});
+        }
+    }
+
+    void Update(float deltaTime, SpawnGroup<TAgent>& group)
+    {
+        for (auto& point : mPoints)
+        {
+            for (auto& slot : point.slots)
+            {
+                // 初回は待ち時間ゼロ。退場演出が完了するまで同じ枠には生成しない。
+                auto& remaining = *slot.timer;
+                if (!remaining) continue;
+                *remaining -= deltaTime;
+                if (*remaining > 0.0f) continue;
+
+                auto agent = mFactory(slot.position);
+                if (!agent) continue;
+                remaining.reset();
+                // 地点の追加で vector が再配置されても Signal から安全に通知できる。
+                agent->GetBody().OnDespawned().Connect(
+                    [timer = slot.timer, delay = point.delay](const LifecycleEvent&)
+                    {
+                        *timer = delay;
+                    });
+                group.Spawn(std::move(agent));
+            }
+        }
+    }
+
+private:
+    struct Slot
+    {
+        Vector3 position;
+        std::shared_ptr<std::optional<float>> timer = std::make_shared<std::optional<float>>(0.0f);
+    };
+    struct Point
+    {
+        float delay;
+        std::vector<Slot> slots;
+    };
+
+    float mRespawnDelaySec;
+    Factory mFactory;
+    std::vector<Point> mPoints;
+};
+
+} // namespace toy::kit
