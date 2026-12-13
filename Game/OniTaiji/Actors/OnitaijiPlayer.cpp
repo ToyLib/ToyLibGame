@@ -88,6 +88,8 @@ public:
     void OnStart(toy::kit::Prefab& body) override
     {
         mBody = static_cast<toy::kit::Humanoid*>(&body);
+        // 最初の入力処理を待つと、モデル先頭の H_Dead が再生されてしまう。
+        mBody->PlayAnimation(H_Stand);
         mHud  = std::make_unique<PlayerHud>(mApp);
 
         mBody->OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& hit)
@@ -252,14 +254,14 @@ private:
             CastHeal();
             return;
         }
-        if (!mBody->IsTargetLocked()) return;
-
         if (state.IsButtonPressed(toy::GameButton::B))
         {
+            if (!mBody->TryLockOnTarget()) return;
             mBody->PlayAttack(H_Slash, H_Stand, { 0.30f, 0.55f, 3.0f, 2.5f }, toy::AnimFlags::Trail);
         }
         else if (state.IsButtonPressed(toy::GameButton::Y))
         {
+            if (!mBody->TryLockOnTarget()) return;
             if (!TryUseMagic(kFireMpCost, kFireCooldownSec)) return;
 
             // 飛び道具: 近接判定は出さず、hitStart の時点で OnAttackActive を受けて撃つ。

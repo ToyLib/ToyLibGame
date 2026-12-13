@@ -313,6 +313,20 @@ void Humanoid::SetAttackColliderActive(bool active)
     if (mAttackCollider) mAttackCollider->SetEnabled(active);
 }
 
+bool Humanoid::TryLockOnTarget()
+{
+    if (IsTargetLocked()) return true;
+    if (!mDesc.enableLockOnCombat || !mSensor || mAttackClip >= 0) return false;
+
+    if (mTargetCollider) EnterFreeMode();
+    RefreshCandidates(true);
+    if (mCandidates.empty()) return false;
+
+    mSelectedTarget = FindInitialTarget();
+    CommitSelectedTarget();
+    return IsTargetLocked();
+}
+
 void Humanoid::SelectNextTarget() // R1: 右へ
 {
     if (!mSensor || mPlayMode == PlayMode::Retargeting || IsDefeatedTarget(mTargetCollider)) return;
@@ -505,7 +519,7 @@ bool Humanoid::IsDefeatedTarget(toy::ColliderComponent* collider)
 }
 
 // 入力時にも候補を更新し、前回の索敵後に倒れた敵を左右切り替えで選ばない。
-void Humanoid::RefreshCandidates()
+void Humanoid::RefreshCandidates(bool limitToLockRange)
 {
     const auto& hits = mSensor->GetHits();
     mCandidates.clear();
@@ -514,7 +528,7 @@ void Humanoid::RefreshCandidates()
     {
         auto* col = h.collider;
         if (!col || !col->GetEnabled() || IsDefeatedTarget(col)) continue;
-        if (mPlayMode == PlayMode::Retargeting)
+        if (limitToLockRange)
         {
             const Vector3 offset = col->GetOwner()->GetPosition() - GetPosition();
             if (offset.LengthSq() > mDesc.lockBreakDist * mDesc.lockBreakDist) continue;
@@ -558,21 +572,14 @@ void Humanoid::RefreshCandidates()
 void Humanoid::SearchTarget(float deltaTime)
 {
     // 踏み込みから戻り切った位置で、新しい候補との距離を比較する。
-    if (mPlayMode == PlayMode::Retargeting && mAttackClip >= 0) return;
-
-    RefreshCandidates();
     if (mPlayMode == PlayMode::Retargeting)
     {
-        if (mCandidates.empty())
-        {
-            EnterFreeMode();
-            return;
-        }
-        mSelectedTarget = FindInitialTarget();
-        CommitSelectedTarget();
+        if (mAttackClip >= 0) return;
+        if (!TryLockOnTarget()) EnterFreeMode();
         return;
     }
 
+    RefreshCandidates();
     if (!mTargetCollider)
     {
         mLockLostTime = 0.0f;

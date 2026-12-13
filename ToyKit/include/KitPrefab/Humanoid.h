@@ -88,6 +88,8 @@ public:
     void SetAttackColliderActive(bool active);
 
     // ロックオン戦闘（L1/R1/B 相当）
+    // 現在のロックを優先し、未選択なら範囲内の候補を初回選択ルールで選ぶ。
+    bool TryLockOnTarget();
     void SelectNextTarget();
     void SelectPrevTarget();
     void ReleaseTarget();
@@ -132,7 +134,7 @@ private:
     void HandleCollision(const CollisionEvent& event);
 
     static bool IsDefeatedTarget(toy::ColliderComponent* collider);
-    void RefreshCandidates();
+    void RefreshCandidates(bool limitToLockRange = false);
     void SearchTarget(float deltaTime);
     int FindInitialTarget() const;
     void CommitSelectedTarget();
