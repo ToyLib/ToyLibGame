@@ -36,6 +36,7 @@ public:
     //   - SkyDome   : 空色、雲、太陽/月の描画方針
     //   - Overlay   : 雨量、霧量、雪量、フレア許可条件
     //==================================================================
+    void SetLayers(bool dome, bool overlay);
     void ChangeWeather(WeatherType weather);
 
     WeatherType GetWeatherType() const { return mWeather; }

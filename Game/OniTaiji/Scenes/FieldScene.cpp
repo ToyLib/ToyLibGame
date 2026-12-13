@@ -17,14 +17,16 @@ void FieldScene::DefineEnvironment()
     effectDesc.stage1.intensity = 1.0f;
     GetApp()->GetRenderer()->SetPostEffect(effectDesc);
 
-    GetApp()->GetTimeOfDaySystem()->SetTimeScale(6000.0f);
-    GetApp()->GetTimeOfDaySystem()->SetTime(10.0f, 0.0f);
+    if (!LoadEnvironment("Field/Environment.json"))
+    {
+        GetApp()->GetTimeOfDaySystem()->SetTimeScale(6000.0f);
+        GetApp()->GetTimeOfDaySystem()->SetTime(10.0f, 0.0f);
+        SetSkyWeather(toy::WeatherType::CLEAR);
+    }
 
     GetApp()->GetSoundMixer()->LoadBGM("BGM/MusMus-BGM-112.ogg");
     GetApp()->GetSoundMixer()->PlayBGM();
     GetApp()->GetSoundMixer()->SetBgmVolume(0.5f);
-
-    SetSkyWeather(toy::WeatherType::CLEAR);
 }
 
 //-----------------------------------------------------------------------------

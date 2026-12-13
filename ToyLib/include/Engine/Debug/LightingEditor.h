@@ -12,6 +12,7 @@ public:
     LightingEditor(const LightingEditor&) = delete;
     LightingEditor& operator=(const LightingEditor&) = delete;
 
+    void SetEnvironment(class SceneEnvironment* env) { mEnvironment = env; mStatus = ""; }
     void ProcessInput(const struct InputState& state);
     void SetEnabled(bool enabled);
     bool IsEnabled() const { return bool(mPanel); }
@@ -19,6 +20,8 @@ public:
 private:
     void DrawPanel();
 
+    SceneEnvironment* mEnvironment = nullptr;
+    const char* mStatus = "";
     Application& mApp;
     ImGuiSystem::PanelHandle mPanel;
 };

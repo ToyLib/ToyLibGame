@@ -1,0 +1,96 @@
+{
+  "time": {
+    "hour": 10,
+    "minute": 0,
+    "timeScale": 6000,
+    "running": true
+  },
+  "weather": {
+    "type": "CLEAR",
+    "dome": true,
+    "overlay": true
+  },
+  "lighting": {
+    "ambient": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "directional": {
+      "position": [
+        0,
+        10,
+        -20
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "diffuse": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "specular": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "intensity": 1
+    }
+  },
+  "fog": {
+    "color": [
+      0.4,
+      0.4,
+      0.4
+    ],
+    "near": 0.001,
+    "far": 200
+  },
+  "pointLights": [
+    {
+      "name": "Campfire",
+      "enabled": true,
+      "position": [
+        -8,
+        0,
+        -30
+      ],
+      "color": [
+        1,
+        0.5,
+        0
+      ],
+      "intensity": 3,
+      "radius": 28,
+      "attenuation": {
+        "constant": 1,
+        "linear": 0.09,
+        "quadratic": 0.032
+      }
+    },
+    {
+      "name": "WaterEffect",
+      "enabled": true,
+      "position": [
+        8,
+        4,
+        -30
+      ],
+      "color": [
+        0.5,
+        0.5,
+        1
+      ],
+      "intensity": 3,
+      "radius": 28,
+      "attenuation": {
+        "constant": 1,
+        "linear": 0.09,
+        "quadratic": 0.032
+      }
+    }
+  ]
+}

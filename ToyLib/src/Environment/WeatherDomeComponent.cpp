@@ -34,7 +34,7 @@ WeatherDomeComponent::WeatherDomeComponent(Actor* owner, int drawOrder)
 
 WeatherDomeComponent::~WeatherDomeComponent()
 {
-    if (mLightingManager) --mLightingManager->mWeatherDomeCount;
+    if (mWeatherEnabled && mLightingManager) --mLightingManager->mWeatherDomeCount;
 }
 
 //==============================================================
@@ -134,8 +134,17 @@ float WeatherDomeComponent::SmoothStep(float edge0, float edge1, float x)
 //======================================
 // Update
 //======================================
+void WeatherDomeComponent::SetWeatherEnabled(bool enabled)
+{
+    if (enabled == mWeatherEnabled) return;
+    mWeatherEnabled = enabled;
+    SetVisible(enabled);
+    if (mLightingManager) mLightingManager->mWeatherDomeCount += enabled ? 1 : -1;
+}
+
 void WeatherDomeComponent::Update(float deltaTime)
 {
+    if (!mWeatherEnabled) return;
     (void)deltaTime;
 
     auto* app = GetOwner()->GetApp();

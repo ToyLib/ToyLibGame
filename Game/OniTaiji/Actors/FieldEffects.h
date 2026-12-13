@@ -21,7 +21,6 @@ inline toy::kit::EffectObjectDesc WaterEffect()
                 .emitterOffset = Vector3(0.0f, -1.0f, 0.0f),
             },
         },
-        .pointLight = toy::kit::EffectObjectDesc::PointLight{.color = Vector3(0.5f, 0.5f, 1.0f)},
         .scale = 0.2f,
     };
 }

@@ -1,0 +1,70 @@
+#pragma once
+
+#include "Environment/WeatherTypes.h"
+#include "Render/LightingManager.h"
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace toy {
+
+class Actor;
+class Application;
+class WeatherManager;
+
+struct EnvironmentLight
+{
+    std::string name = "Point light";
+    bool enabled = true;
+    PointLightData data{Vector3::Zero, Vector3(1, 1, 1), 3, 1, 0.09f, 0.032f, 28};
+};
+
+struct EnvironmentDesc
+{
+    int hour = 12;
+    int minute = 0;
+    float timeScale = 60;
+    bool running = true;
+    WeatherType weather = WeatherType::CLEAR;
+    bool dome = true;
+    bool overlay = true;
+    // 自動制御中も手動設定は変更せず、Dome を切ったときに復元する。
+    DirectionalLight sun;
+    float intensity = 1;
+    Vector3 ambient{0.5f, 0.5f, 0.5f};
+    FogInfo fog;
+    std::vector<EnvironmentLight> pointLights;
+};
+
+inline constexpr const char* WeatherNames[] = {"SIMPLE", "CLEAR", "CLOUDY", "RAIN", "STORM", "SNOW"};
+
+// シーン固定の光源だけを所有する。移動するエフェクトの光源は保存対象外。
+class SceneEnvironment
+{
+public:
+    SceneEnvironment(Application& app, WeatherManager& weather, std::string path);
+    ~SceneEnvironment();
+    bool Reload();
+    bool Save();
+    void Reset();
+    void Apply(bool setClock);
+    EnvironmentDesc& Settings() { return mSettings; }
+    const std::string& Path() const { return mPath; }
+    bool AddLight(const EnvironmentLight& light);
+    void RemoveLight(size_t index);
+    PointLightComponent* Light(size_t index) const;
+    bool Owns(const PointLightComponent* light) const;
+    void SyncLights();
+
+private:
+    Application& mApp;
+    WeatherManager& mWeather;
+    std::string mPath;
+    std::string mSource;
+    EnvironmentDesc mSettings;
+    EnvironmentDesc mSaved;
+    EnvironmentDesc mPrevious;
+    std::vector<std::unique_ptr<Actor>> mLights;
+};
+
+} // namespace toy

@@ -86,10 +86,14 @@ private:
 - パネルのコールバックはゲーム更新後、シーンの描画前に実行されます。F3 の Render 時間には ImGui の描画コマンド発行が含まれます。パネルのレイアウト計算は Render の計測開始前に行います。
 - Vulkan ではリサイズや VSync 切り替えに伴いスワップチェーンが再作成されると、次のパネル描画時にパイプラインを更新します。最後のパネルを閉じる際は GPU の処理完了を待ってリソースを解放します。
 
-## Lighting Editor
+## Environment Editor（F9）
 
 デバッグ有効時に F9 で [LightingEditor](../../ToyLib/include/Engine/Debug/LightingEditor.h) を開閉します。ゲーム進行は止まりません。タイトルバーをドラッグすると F3 や F10 と並べて使えます。`Application::GetLightingEditor()` はデバッグ無効時に `nullptr` を返します。
 
-- **Environment details** は参照専用です。`LightingManager::IsWeatherControlled()` は WeatherDomeComponent の登録中に true を返し、パネルに「AUTO / Weather」と表示されます。環境光、平行光源、太陽の強さ、霧の現在値を確認できます。
-- **Point lights** は登録済みの光源を所有 Actor の名前で一覧表示します。見出しを開いて有効状態、色、強度、半径、距離減衰の定数項・一次項・二次項を変更できます。位置は所有 Actor に追従するため参照専用です。無効にした光源も再度有効にできます。
-- 変更はシーン内の光源に即時反映し、パネルを閉じても維持します。ファイルには保存しないため、シーンを読み直すと初期設定に戻ります。
+シーンの `DefineEnvironment()` で `LoadEnvironment("Field/Environment.json")` を呼びます。パスはゲームの Assets からの相対指定です。[Field](../../Game/OniTaiji/Assets/Field/Environment.json) と [SnowField](../../Game/OniTaiji/Assets/Field_snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
+
+- **Time & weather** の Start は保存する開始時刻です。操作すると現在時刻にも反映します。Now は進行中の時刻で、保存しても Start に上書きしません。Running を外すと時計だけが止まります。
+- **Dome** は空の描画と天候による照明制御を切り替えます。オフにすると Manual lighting & fog で環境光、平行光源、太陽の強さ、霧の色を調整できます。霧の距離は常に編集できます。**Overlay** は雨や雪などの画面効果を独立して切り替えます。
+- **Add point light** で固定光源を追加します。名前、位置、有効状態、色、強度、半径、距離減衰を設定できます。F10 で焚き火などを移動しても固定光源の位置は変わりません。
+- 固定光源は無効なものを含めて最大8灯です。描画対象は動的光源と合わせて登録順に有効な8灯までです。Dynamic の編集はプレビューのみです。
+- **Save** はパネル上部のファイルに保存します。実行用にコピーされた Assets を使用している場合は、再ビルド前に変更した JSON をソース側に反映してください。外部変更を検出すると保存を中止します。**Reload** はディスクから再読込し、**Reset** は最後に読み込みまたは保存した状態へ戻します。どちらも未保存の変更を破棄します。

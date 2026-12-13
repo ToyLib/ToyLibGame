@@ -178,7 +178,6 @@ void FieldSceneBase::PlaceCampfire(const toy::kit::ScenePlacement& item)
                 .emitterOffset = Vector3(0.0f, -1.0f, 0.0f),
             },
         },
-        .pointLight = EffectObjectDesc::PointLight{.color = Vector3(1.0f, 0.5f, 0.0f)},
     };
     auto* effect = CreateActor<EffectObject>(flame, *base);
     effect->SetActorID(item.type);

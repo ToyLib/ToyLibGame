@@ -5,7 +5,10 @@
 #include "Graphics/Light/PointLightComponent.h"
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
+#include "Environment/SceneEnvironment.h"
+#include "Engine/Runtime/TimeOfDaySystem.h"
 #include <imgui.h>
+#include <imgui_stdlib.h>
 #include <algorithm>
 #include <cmath>
 
@@ -37,11 +40,66 @@ void ShowEnvironment(LightingManager& lighting)
     ImGui::Text("Fog range   %.2f - %.2f", lighting.GetFogMinDist(), lighting.GetFogMaxDist());
 }
 
-void EditLight(PointLightComponent& light)
+void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
+{
+    auto& d = env.Settings();
+    ImGui::Text("Now %02d:%02d", clock.GetHour(), clock.GetMinute());
+    ImGui::SameLine();
+    bool changed = ImGui::Checkbox("Running", &d.running);
+    bool setClock = false;
+    if (ImGui::CollapsingHeader("Time & weather", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        int minutes = d.hour * 60 + d.minute;
+        char label[16];
+        std::snprintf(label, sizeof(label), "%02d:%02d", d.hour, d.minute);
+        if (ImGui::SliderInt("Start", &minutes, 0, 1439, label, ImGuiSliderFlags_AlwaysClamp))
+        {
+            d.hour = minutes / 60;
+            d.minute = minutes % 60;
+            setClock = true;
+        }
+        changed |= ImGui::DragFloat("Time scale", &d.timeScale, 10, 0, 86400, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        int type = static_cast<int>(d.weather);
+        if (ImGui::Combo("Weather", &type, WeatherNames, IM_ARRAYSIZE(WeatherNames)))
+        {
+            d.weather = static_cast<WeatherType>(type);
+            changed = true;
+        }
+        changed |= ImGui::Checkbox("Dome", &d.dome);
+        ImGui::SameLine();
+        changed |= ImGui::Checkbox("Overlay", &d.overlay);
+    }
+    if (ImGui::CollapsingHeader("Manual lighting & fog"))
+    {
+        if (d.dome) ImGui::TextDisabled("Turn off Dome to edit lighting.");
+        ImGui::BeginDisabled(d.dome);
+        changed |= ImGui::ColorEdit3("Ambient", &d.ambient.x);
+        changed |= ImGui::DragFloat3("Sun position", &d.sun.Position.x, 0.1f);
+        changed |= ImGui::DragFloat3("Sun target", &d.sun.Target.x, 0.1f);
+        changed |= ImGui::ColorEdit3("Diffuse", &d.sun.DiffuseColor.x);
+        changed |= ImGui::ColorEdit3("Specular", &d.sun.SpecColor.x);
+        changed |= ImGui::DragFloat("Sun intensity", &d.intensity, 0.01f, 0, 100, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        changed |= ImGui::ColorEdit3("Fog color", &d.fog.Color.x);
+        ImGui::EndDisabled();
+        changed |= ImGui::DragFloatRange2("Fog range", &d.fog.MinDist, &d.fog.MaxDist, 0.1f, 0, 100000, "%.3f", nullptr, ImGuiSliderFlags_AlwaysClamp);
+    }
+    if (d.sun.Position == d.sun.Target || d.fog.MinDist >= d.fog.MaxDist)
+        ImGui::TextColored({1,0.6f,0.3f,1}, "Check sun direction and fog range");
+    else if (changed || setClock) env.Apply(setClock);
+}
+
+void EditLight(PointLightComponent& light, bool fixed)
 {
     bool enabled = light.IsEnabled();
     if (ImGui::Checkbox("Enabled", &enabled)) light.SetEnabled(enabled);
-    ShowVector("Position", light.GetPosition());
+    if (fixed)
+    {
+        auto name = light.GetOwner()->GetActorID();
+        if (ImGui::InputText("Name", &name)) light.GetOwner()->SetActorID(name);
+        auto pos = light.GetPosition();
+        if (ImGui::DragFloat3("Position", &pos.x, 0.1f)) light.GetOwner()->SetPosition(pos);
+    }
+    else ShowVector("Position", light.GetPosition());
 
     ImGui::PushItemWidth(210);
     const auto& c = light.GetColor();
@@ -90,16 +148,44 @@ void LightingEditor::DrawPanel()
     // F3 / F10 と併用できるようにタイトルバーをドラッグして移動できる。
     const auto size = ImGui::GetIO().DisplaySize;
     ImGui::SetNextWindowPos({24, 28}, ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize({382, std::min(490.f, size.y - 48)}, ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize({430, std::min(640.f, size.y - 48)}, ImGuiCond_FirstUseEver);
     bool open = true;
-    if (ImGui::Begin("F9  Lighting Editor", &open, ImGuiWindowFlags_NoSavedSettings))
+    if (ImGui::Begin("F9  Environment Editor", &open, ImGuiWindowFlags_NoSavedSettings))
     {
+        auto* env = mEnvironment;
+        if (env)
+        {
+            ImGui::TextWrapped("%s", env->Path().c_str());
+            if (ImGui::Button("Save")) mStatus = env->Save() ? "Saved" : "Save failed - check file and values";
+            ImGui::SameLine();
+            if (ImGui::Button("Reload")) mStatus = env->Reload() ? "Reloaded" : "Reload failed - preview unchanged";
+            ImGui::SameLine();
+            if (ImGui::Button("Reset")) { env->Reset(); mStatus = "Restored last saved settings"; }
+            if (*mStatus) ImGui::TextWrapped("%s", mStatus);
+            EditEnvironment(*env, *mApp.GetTimeOfDaySystem());
+        }
         ShowEnvironment(*lighting);
         ImGui::Separator();
         // ライトの生成・破棄に追従するため、フレームをまたいで参照を保持しない。
         const auto& lights = lighting->GetPointLights();
-        ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "Point lights  (%zu)", lights.size());
-        ImGui::TextDisabled("Live preview / not saved");
+        const auto fixed = [&](auto* l) { return env && env->Owns(l); };
+        if (env)
+        {
+            int used = 0, dynamic = 0;
+            for (auto* l : lights)
+            {
+                if (!l || !l->IsEnabled()) continue;
+                ++used;
+                if (!fixed(l)) ++dynamic;
+            }
+            const auto count = env->Settings().pointLights.size();
+            ImGui::Text("Fixed %d   Dynamic %d   Free %d / %d", used - dynamic, dynamic,
+                        std::max(0, kMaxScenePointLights - used), kMaxScenePointLights);
+            ImGui::BeginDisabled(count >= kMaxScenePointLights || used >= kMaxScenePointLights);
+            if (ImGui::Button("Add point light")) env->AddLight({});
+            ImGui::EndDisabled();
+        }
+        else ImGui::TextDisabled("Point lights / live preview only");
         if (lights.empty()) ImGui::TextDisabled("No point lights in this scene.");
         int active = 0;
         for (size_t i = 0; i < lights.size(); ++i)
@@ -110,11 +196,23 @@ void LightingEditor::DrawPanel()
             const auto name = light->GetOwner()->GetActorID();
             const bool expanded = ImGui::TreeNodeEx("light", i == 0 ? ImGuiTreeNodeFlags_DefaultOpen : 0,
                                                     "%02zu  %s", i + 1, name.c_str());
-            if (expanded) EditLight(*light);
+            bool remove = false;
+            if (expanded)
+            {
+                if (!fixed(light)) ImGui::TextDisabled("Dynamic / not saved");
+                EditLight(*light, fixed(light));
+                if (fixed(light)) remove = ImGui::Button("Remove light");
+            }
             if (light->IsEnabled() && ++active > kMaxScenePointLights)
                 ImGui::TextDisabled("Outside renderer limit (%d)", kMaxScenePointLights);
             if (expanded) ImGui::TreePop();
             ImGui::PopID();
+            if (remove)
+            {
+                for (size_t j = 0; j < env->Settings().pointLights.size(); ++j)
+                    if (env->Light(j) == light) { env->RemoveLight(j); break; }
+                break; // 登録リストが変わるので次フレームで再列挙する。
+            }
         }
     }
     ImGui::End();

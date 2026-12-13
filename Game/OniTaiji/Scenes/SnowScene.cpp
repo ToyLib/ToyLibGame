@@ -14,14 +14,16 @@ void SnowScene::DefineEnvironment()
     effectDesc.stage0.intensity = 1.0f;
     GetApp()->GetRenderer()->SetPostEffect(effectDesc);
 
-    GetApp()->GetTimeOfDaySystem()->SetTimeScale(3000.0f);
-    GetApp()->GetTimeOfDaySystem()->SetTime(22.0f, 0.0f);
+    if (!LoadEnvironment("Field_snow/Environment.json"))
+    {
+        GetApp()->GetTimeOfDaySystem()->SetTimeScale(3000.0f);
+        GetApp()->GetTimeOfDaySystem()->SetTime(22.0f, 0.0f);
+        SetSkyWeather(toy::WeatherType::SNOW);
+    }
 
     GetApp()->GetSoundMixer()->LoadBGM("BGM/MusMus-BGM-112.ogg");
     GetApp()->GetSoundMixer()->PlayBGM();
     GetApp()->GetSoundMixer()->SetBgmVolume(0.5f);
-
-    SetSkyWeather(toy::WeatherType::SNOW);
 }
 
 //-----------------------------------------------------------------------------

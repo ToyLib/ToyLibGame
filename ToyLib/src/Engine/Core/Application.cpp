@@ -221,6 +221,7 @@ bool Application::Initialize()
     if (mEnableDebug)
     {
         mLightingEditor = std::make_unique<LightingEditor>(*this);
+        mLightingEditor->SetEnvironment(mSceneEnvironment);
         mDebugMonitor = std::make_unique<DebugMonitor>(*this);
         CreateActor<toy::DebugDrawActor>();
         DebugDraw::Initialize();
@@ -265,6 +266,12 @@ void Application::RunLoop()
 void Application::Draw()
 {
     mRenderer->Draw(mImGuiSystem.get());
+}
+
+void Application::SetSceneEnvironment(SceneEnvironment* env)
+{
+    mSceneEnvironment = env;
+    if (mLightingEditor) mLightingEditor->SetEnvironment(env);
 }
 
 void Application::Shutdown()
