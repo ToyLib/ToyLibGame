@@ -6,6 +6,7 @@
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace toy {
 
@@ -89,26 +90,29 @@ void DebugMonitor::DrawRendererSettings()
     if (ImGui::Checkbox("VSync (F2)", &vsync)) renderer->SetVSync(vsync);
     ImGui::SameLine(147);
     if (ImGui::Checkbox("Wireframe (F4)", &wire)) SetWireVisible(wire);
-    if (ImGui::Checkbox("Shadows", &shadows)) renderer->SetEnableShadow(shadows);
+    ImGui::Checkbox("Lines (F5)", &mDebugLines);
+    ImGui::SameLine(147);
+    if (ImGui::Checkbox("Shadows (F6)", &shadows)) renderer->SetEnableShadow(shadows);
 }
 
 void DebugMonitor::DrawPanel()
 {
-    // 左側の Scene Viewer と並べる。小さい画面では高さを制限してスクロールさせる。
+    // F3 を閉じて ImGui が再生成されても、ゲーム起動中は移動先を保つ。
     const auto size = ImGui::GetIO().DisplaySize;
     const float width = std::min(310.0f, std::max(1.0f, size.x - 24));
-    ImGui::SetNextWindowPos({size.x - 12, 10}, ImGuiCond_Always, {1, 0});
+    ImGui::SetNextWindowPos({std::clamp(mPanelPosition.x, 0.f, std::max(0.f, size.x - width)),
+                             std::clamp(mPanelPosition.y, 0.f, std::max(0.f, size.y - 36.f))},
+                            ImGuiCond_Appearing);
     ImGui::SetNextWindowSizeConstraints({width, 0}, {width, std::max(1.0f, size.y - 20)});
     ImGui::SetNextWindowBgAlpha(0.90f);
-    constexpr auto flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar |
-        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing;
-    if (ImGui::Begin("Debug Monitor##ToyLib", nullptr, flags))
+    constexpr auto flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
+                           ImGuiWindowFlags_NoFocusOnAppearing;
+    const auto& stats = mSnapshot;
+    // FPS が変わっても同じウィンドウとして扱う。
+    char title[96];
+    std::snprintf(title, sizeof(title), "F3  Debug Monitor    %.1f FPS###ToyLibDebugMonitor", stats.FPS);
+    if (ImGui::Begin(title, nullptr, flags))
     {
-        const auto& stats = mSnapshot;
-        const ImVec4 accent(mTextColor.x, mTextColor.y, mTextColor.z, 1);
-        ImGui::TextColored(accent, "F3  DEBUG MONITOR");
-        ImGui::SameLine(202);
-        ImGui::TextColored(accent, "%.1f FPS", stats.FPS);
         ImGui::TextWrapped("%s", mDeviceName.c_str());
         ImGui::TextDisabled("%s   %d x %d", mBackendName.c_str(), stats.ScreenW, stats.ScreenH);
 
@@ -151,6 +155,8 @@ void DebugMonitor::DrawPanel()
             timing("Debug stats", stats.DebugStatsTimeMs);
         }
     }
+    const auto pos = ImGui::GetWindowPos();
+    mPanelPosition = Vector2(pos.x, pos.y);
     ImGui::End();
 }
 
@@ -164,6 +170,15 @@ void DebugMonitor::ProcessInput(const InputState& state)
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F4) == EPressed)
     {
         SetWireVisible(!IsWireVisible());
+    }
+
+    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F5) == EPressed)
+        mDebugLines = !mDebugLines;
+
+    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F6) == EPressed)
+    {
+        if (auto* renderer = mApp.GetRenderer())
+            renderer->SetEnableShadow(!renderer->GetEnableShadow());
     }
 
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F2) == EPressed)

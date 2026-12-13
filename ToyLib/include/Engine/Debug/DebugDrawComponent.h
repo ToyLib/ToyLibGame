@@ -15,8 +15,6 @@ public:
 
     void GatherRenderItems(class RenderQueue& q) override;
     void PreDraw();
-    
-    void ProcessInput(const struct InputState& state) override;
 
 private:
     std::shared_ptr<class VertexArray> mVertexArray;

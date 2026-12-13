@@ -65,7 +65,6 @@ std::string Digits(int value)
 
 void Game::InitGame()
 {
-    SetEnableDebug(false);
     SetSceneStyle({.background = Desktop});
     toygen::Canvas2D canvas(*this);
     const auto size = canvas.Size();

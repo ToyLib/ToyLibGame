@@ -1,5 +1,5 @@
 #include "Engine/Debug/DebugDrawComponent.h"
-#include "Engine/Runtime/InputSystem.h"
+#include "Engine/Debug/DebugMonitor.h"
 
 #include "Engine/Debug/DebugDraw.h"
 #include "Engine/Debug/DebugDrawSystem.h"
@@ -21,7 +21,6 @@ DebugDrawComponent::DebugDrawComponent(Actor* owner,
                                        VisualLayer layer)
     : WireframeComponent(owner, drawOrder, layer)
 {
-    mIsVisible = false;
 }
 
 void DebugDrawComponent::PreDraw()
@@ -99,15 +98,6 @@ void DebugDrawComponent::PreDraw()
     );
 }
 
-void DebugDrawComponent::ProcessInput(const struct InputState& state)
-{
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F5) == EPressed)
-    {
-        mIsVisible = !mIsVisible;
-    }
-}
-
-
 void DebugDrawComponent::GatherRenderItems(RenderQueue& q)
 {
     if (!mIsVisible)
@@ -126,6 +116,9 @@ void DebugDrawComponent::GatherRenderItems(RenderQueue& q)
     {
         return;
     }
+
+    const auto* monitor = app->GetDebugMonitor();
+    if (!monitor || !monitor->AreDebugLinesVisible()) return;
 
     toy::IRenderer* renderer = app->GetRenderer();
     if (!renderer)

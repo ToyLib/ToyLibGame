@@ -166,12 +166,6 @@ void OutdoorScene::ProcessInput(const toy::InputState& input)
     {
         mHero->ProcessInput(input);
     }
-
-    if (input.Keyboard.GetKeyState(SDL_SCANCODE_F6) == toy::EPressed)
-    {
-        bool s = GetApp()->GetRenderer()->GetEnableShadow();
-        GetApp()->GetRenderer()->SetEnableShadow(!s);
-    }
 }
 
 //=============================================================================

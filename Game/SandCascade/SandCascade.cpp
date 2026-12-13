@@ -35,7 +35,6 @@ Vector3 GrainColor(Grain grain)
 
 void Game::InitGame()
 {
-    SetEnableDebug(false);
     SetSceneStyle({.background = Vector3{0.055f, 0.043f, 0.038f}});
     toygen::Canvas2D canvas(*this);
     const auto size = canvas.Size();

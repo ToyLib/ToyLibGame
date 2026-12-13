@@ -31,7 +31,6 @@ void PlaceRod(const toygen::ObjectVisual& rod, const Vector3& start, const Vecto
 
 void Game::InitGame()
 {
-    SetEnableDebug(false);
     SetSceneStyle({.background = Vector3{0.012f, 0.020f, 0.036f},
                    .ambient = Vector3{0.40f, 0.43f, 0.49f}, .bloom = 0.24f});
     AddPointLight(Vector3{3.0f, 5.0f, 4.0f},

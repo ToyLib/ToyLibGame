@@ -120,7 +120,6 @@ Quaternion TurnRotation(Turn turn)
 
 void Game::InitGame()
 {
-    SetEnableDebug(false);
     SetSceneStyle({.background = Vector3{0.023f, 0.036f, 0.052f},
                    .ambient = Vector3{0.43f, 0.49f, 0.54f}});
     GetRenderer()->GetLightingManager()->SetDirectionalLight({

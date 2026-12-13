@@ -26,7 +26,6 @@ constexpr int PreviewHeight = 3;
 
 void Game::InitGame()
 {
-    SetEnableDebug(false);
     SetSceneStyle({.background = Vector3{0.035f, 0.075f, 0.080f}});
     toygen::Canvas2D canvas(*this);
     const auto size = canvas.Size();

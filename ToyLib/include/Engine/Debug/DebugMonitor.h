@@ -26,6 +26,7 @@ public:
 
     void SetWireVisible(bool visible);
     bool IsWireVisible() const;
+    bool AreDebugLinesVisible() const { return mDebugLines; }
 
     void SetTextColor(const Vector3& color) { mTextColor = color; }
 
@@ -36,6 +37,7 @@ private:
     void DrawRendererSettings();
 
     Application& mApp;
+    bool mDebugLines = false;
     DebugStats mSnapshot;
     static constexpr int HistorySize = 180;
     std::array<float, HistorySize> mFPSHistory{};
@@ -49,6 +51,7 @@ private:
     std::string mBackendName;
     std::string mDeviceName;
     ImGuiSystem::PanelHandle mPanel;
+    Vector2 mPanelPosition{12.f, 10.f};
 };
 
 } // namespace toy
