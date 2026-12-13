@@ -3,6 +3,7 @@
 
 # Build artifacts
 build/
+build-release/
 DerivedData/
 *.o
 *.obj

@@ -30,6 +30,16 @@
       "preLaunchTask": "Prepare Run (Unix)"
     },
     {
+      "name": "Launch GameApp (Linux, Release)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build-release/GameApp",
+      "cwd": "${workspaceFolder}/build-release",
+      "MIMode": "gdb",
+      "console": "internalConsole",
+      "preLaunchTask": "Prepare Run Release (Unix)"
+    },
+    {
       "name": "Launch GameApp (macOS)",
       "type": "cppdbg",
       "request": "launch",
@@ -38,6 +48,16 @@
       "MIMode": "lldb",
       "console": "internalConsole",
       "preLaunchTask": "Prepare Run (macOS)"
+    },
+    {
+      "name": "Launch GameApp (macOS, Release)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build-release/GameApp",
+      "cwd": "${workspaceFolder}/build-release",
+      "MIMode": "lldb",
+      "console": "internalConsole",
+      "preLaunchTask": "Prepare Run Release (macOS)"
     },
     {
       "name": "Tools: Settings Editor",
