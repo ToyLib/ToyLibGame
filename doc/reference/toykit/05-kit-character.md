@@ -35,7 +35,7 @@ return CreateEnemy(c, app, pos, target);
 
 ## 3. コードだけで作る
 
-JSONを使わない場合は `Character` を直接組み立てる。Onitaiji はモデルに合わせた初期値を [CharacterModels.cpp](../../../Game/OniTaiji/Actors/CharacterModels.cpp) にまとめ、違う値を生成関数で書き足している。Studioの **Export** が出力するC++も同じ生成関数を使う。
+JSONを使わない場合は `Character` を直接組み立てる。Onitaiji はモデルに合わせた初期値を [CharacterModels.cpp](../../../Game/OniTaiji/Actors/CharacterModels.cpp) にまとめ、違う値を生成関数で書き足している。
 
 ```cpp
 auto c = DefaultDino();
@@ -49,7 +49,7 @@ Studio は起動時に `Game/*/Assets/studio.json` を探す（例: [Onitaiji �
 
 | キー | 内容 |
 |---|---|
-| `name`、`cppNamespace` | パネルの表示名と、C++出力の名前空間 |
+| `name` | パネルの表示名 |
 | `initialModel`、`panelFont` | 起動時に選ぶモデルと、操作パネルのフォント |
 | `enemyModelDirectory` | この中の `.gltf` を敵のモデルとして一覧に出す |
 | `enemy` | 敵のモデルに共通の初期値 |

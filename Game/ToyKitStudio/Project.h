@@ -6,11 +6,14 @@
 #include <vector>
 
 namespace studio {
+using toy::kit::character::Character;
+using toy::kit::character::Collider;
+using toy::kit::character::ValidId;
+
 // Studioで1つのゲームを編集するための設定。ゲームの Assets/studio.json から読み込み、ゲームのコードは参照しない。
 struct Project
 {
     std::string name;
-    std::string cppNamespace;
     std::string assets;
     std::string initialModel;
     std::string panelFont;

@@ -2,7 +2,6 @@
 #include "Project.h"
 #include "BehaviorTest.h"
 #include "Physics/PhysWorld.h"
-#include "Factory.h"
 #include "Guides.h"
 #include "ToyLib.h"
 #include "Render/LightingManager.h"
@@ -357,34 +356,19 @@ struct Studio::Workspace
         ImGui::PopID();
     }
 
-    void Export()
+    void Json()
     {
         if (!ValidId(character.id))
         {
             ImGui::TextWrapped("Choose a valid ID in Character.");
             return;
         }
-        auto code = Generate(character, project.cppNamespace);
-        if (ImGui::BeginTabBar("Snippets"))
-        {
-            auto tab = [&](const char* label, std::string& text)
-            {
-                if (!ImGui::BeginTabItem(label)) return;
-                if (ImGui::IsItemActivated()) copyStatus.clear();
-                if (ImGui::Button("Copy to clipboard"))
-                    copyStatus = SDL_SetClipboardText(text.c_str()) ? std::string("Copied ") + label : SDL_GetError();
-                ImGui::SameLine();
-                ImGui::TextUnformatted(copyStatus.c_str());
-                ImGui::InputTextMultiline("##cpp", &text, {-1, -1}, ImGuiInputTextFlags_ReadOnly);
-                ImGui::EndTabItem();
-            };
-            auto json = CharacterJson(character);
-            tab("JSON", json);
-            tab("Header", code.header);
-            tab("Source", code.source);
-            tab("Registration", code.registration);
-            ImGui::EndTabBar();
-        }
+        auto json = CharacterJson(character);
+        if (ImGui::Button("Copy to clipboard"))
+            copyStatus = SDL_SetClipboardText(json.c_str()) ? "Copied JSON" : SDL_GetError();
+        ImGui::SameLine();
+        ImGui::TextUnformatted(copyStatus.c_str());
+        ImGui::InputTextMultiline("##json", &json, {-1, -1}, ImGuiInputTextFlags_ReadOnly);
     }
 
     void GuideControls()
@@ -698,7 +682,7 @@ struct Studio::Workspace
                 tab("Collider", &Workspace::Colliders);
                 tab("Sensor", &Workspace::Sensor);
                 tab("Behavior", &Workspace::Behavior);
-                tab("Export", &Workspace::Export);
+                tab("JSON", &Workspace::Json);
                 ImGui::EndTabBar();
             }
         }

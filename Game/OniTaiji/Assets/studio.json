@@ -1,6 +1,5 @@
 {
   "name": "OniTaiji",
-  "cppNamespace": "onitaiji",
   "initialModel": "Monsters/Big/Ninja.gltf",
   "panelFont": "Font/rounded-mplus-1c-bold.ttf",
   "enemyModelDirectory": "Monsters/Big",

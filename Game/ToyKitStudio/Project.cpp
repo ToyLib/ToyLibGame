@@ -51,7 +51,6 @@ Project Load(const fs::path& file)
 
     Project project;
     data.at("name").get_to(project.name);
-    data.at("cppNamespace").get_to(project.cppNamespace);
     // パスはプロジェクトファイルのあるフォルダが基準。
     project.assets = file.parent_path().generic_string() + "/";
     data.at("initialModel").get_to(project.initialModel);
