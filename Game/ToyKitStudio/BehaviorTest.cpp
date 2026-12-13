@@ -1,5 +1,6 @@
 #include "BehaviorTest.h"
-#include "../OniTaiji/Actors/CombatBehavior.h"
+#include "Project.h"
+#include "KitCharacter/CombatBehavior.h"
 #include "KitBehavior/FleeBehavior.h"
 #include "KitBehavior/MovementUtil.h"
 #include <imgui.h>
@@ -7,26 +8,18 @@
 
 namespace studio {
 
-BehaviorTest::BehaviorTest(toy::Application& app, const onitaiji::Character& c, Vector3 position)
+BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Character& c, Vector3 position)
 {
-    // プレイヤーと同じ体格とチームで索敵・接触判定を受ける。操作やカメラはStudioが担当する。
-    toy::kit::HumanoidDesc desc;
-    desc.model = "Hero/hero_f.gltf";
-    desc.scale = 0.1f;
-    desc.yawOffsetDeg = 180;
-    desc.colliderScale = Vector3(.5f, 1, .4f);
-    desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
-    desc.enableGroundPose = false;
-    desc.maxHp = 100;
-    mTarget = std::make_unique<toy::kit::Humanoid>(&app, desc);
-    mTarget->PlayAnimation(16);
+    const auto& project = Project();
+    mTarget = std::make_unique<toy::kit::Humanoid>(&app, project.target);
+    mTarget->PlayAnimation(project.targetIdle);
     MoveTarget(position);
 
     if (c.npc)
-        mNPC = onitaiji::CreateNPC(c, &app, Vector3::Zero, mTarget.get());
+        mNPC = toy::kit::character::CreateNPC(c, &app, Vector3::Zero, mTarget.get());
     else
     {
-        mEnemy = onitaiji::CreateEnemy(c, &app, Vector3::Zero, mTarget.get());
+        mEnemy = toy::kit::character::CreateEnemy(c, &app, Vector3::Zero, mTarget.get());
         mEnemy->GetBody().OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& e) {
             if (e.damage > 0) ++mHits;
         });
@@ -83,8 +76,8 @@ const char* BehaviorTest::StateName() const
     }
     const auto& body = mEnemy->GetBody();
     if (body.IsDefeated()) return "Defeated";
-    using State = onitaiji::SkirmisherState;
-    const auto* ai = dynamic_cast<const onitaiji::CombatBehavior*>(mEnemy->GetBehavior());
+    using State = toy::kit::character::SkirmisherState;
+    const auto* ai = dynamic_cast<const toy::kit::character::CombatBehavior*>(mEnemy->GetBehavior());
     if (!ai) return "Idle";
     if (body.IsPlayingAnimationOnce() && !AttackActive()) return "Hit reaction";
     switch (ai->GetState())

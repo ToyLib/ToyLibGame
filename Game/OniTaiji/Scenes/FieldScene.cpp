@@ -1,5 +1,5 @@
-#include "../Actors/FieldEnemies.h"
-#include "../Actors/FieldNPCs.h"
+// #include "../Actors/FieldEnemies.h"
+// #include "../Actors/FieldNPCs.h"
 #include "FieldScene.h"
 #include "SnowScene.h"
 #include "ToyLib.h"
@@ -38,10 +38,16 @@ void FieldScene::DefineWorld()
     RegisterStaticObject("Mirror", &FieldScene::PlaceMirror);
     RegisterStaticObject("Water", &FieldScene::PlaceWater);
     RegisterStaticObject("WaterEffect", &FieldScene::PlaceWaterEffect);
-    RegisterCharacterFiles();
-    RegisterNPC("Noriko", MakeNoriko);
-    RegisterEnemy("Ninja", MakeNinja);
-    RegisterEnemy("Bunny", MakeBunny);
+    RegisterCharacterFile("Characters/Noriko.json");
+    RegisterCharacterFile("Characters/Ninja.json");
+    RegisterCharacterFile("Characters/Bunny.json");
+
+    // 従来の C++ 生成関数を使う場合は、同じ ID の RegisterCharacterFile を外し、
+    // 冒頭の対応するヘッダーと下の登録行を有効にする。
+    // RegisterNPC("Noriko", MakeNoriko);
+    // RegisterEnemy("Ninja", MakeNinja);
+    // RegisterEnemy("Bunny", MakeBunny);
+
     LoadLayout<FieldScene>("Field/FieldScene.json");
 }
 

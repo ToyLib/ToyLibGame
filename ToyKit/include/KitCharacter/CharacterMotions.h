@@ -1,8 +1,8 @@
 #pragma once
 
-namespace onitaiji {
+namespace toy::kit::character {
 
-// Monsters/Big の標準クリップ。NPC は idle と flee だけを使う。
+// 既存の戦闘モデル用の既定値。プロジェクトのモデル定義で上書きできる。NPC は idle と flee だけを使う。
 struct CharacterMotions
 {
     int idle = 3;
@@ -50,4 +50,4 @@ inline constexpr MotionBinding MotionBindings[] = {
     {"death", "Death", &CharacterMotions::death, true},
 };
 
-} // namespace onitaiji
+} // namespace toy::kit::character

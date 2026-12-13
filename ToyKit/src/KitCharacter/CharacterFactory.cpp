@@ -1,9 +1,10 @@
-#include "CharacterFactory.h"
-#include "SkirmisherBehaviorPresets.h"
+#include "KitCharacter/CharacterFactory.h"
 #include "KitBehavior/FleeBehavior.h"
 #include "KitBehavior/MakeAgent.h"
+#include "Asset/Animation/AnimationClip.h"
+#include <iostream>
 
-namespace onitaiji {
+namespace toy::kit::character {
 namespace {
 Vector3 XYZ(const std::array<float, 3>& v)
 {
@@ -13,7 +14,15 @@ Vector3 XYZ(const std::array<float, 3>& v)
 void ApplyBody(const Character& c, auto& body)
 {
     body.model = c.model;
-    body.displayName = c.name;
+    body.displayName = c.appearance.font.empty() ? "" : c.name;
+    body.fontPath = c.appearance.font;
+    body.candidateTexture = c.appearance.candidateTexture;
+    body.lockedTexture = c.appearance.lockedTexture;
+    body.nameYOffset = c.appearance.nameHeight;
+    body.cancelRootTranslationBone = c.appearance.rootBone;
+    body.toonRender = c.appearance.toon;
+    body.contourFactor = c.appearance.contour;
+    body.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT;
     body.scale = c.scale;
     body.yawOffsetDeg = c.yaw;
     body.colliderOffset = XYZ(c.body.offset);
@@ -25,16 +34,43 @@ void ApplyBody(const Character& c, auto& body)
 }
 } // namespace
 
+std::optional<Character> LoadCharacter(toy::Application& app, const CharacterProject& project,
+                                       const std::filesystem::path& relativePath)
+{
+    namespace fs = std::filesystem;
+    auto* assets = app.GetAssetManager();
+    const fs::path root = assets->GetAssetsPath();
+    try
+    {
+        if (relativePath.has_root_path() || relativePath.extension() != ".json" ||
+            *relativePath.lexically_normal().begin() == "..")
+            throw std::runtime_error("Expected a JSON path relative to Assets");
+        auto c = project.Read(root / relativePath);
+        if (relativePath.stem() != c.id || !fs::is_regular_file(root / c.model))
+            throw std::runtime_error("Invalid character ID or model");
+        auto mesh = assets->GetMesh(c.model);
+        if (!mesh || !ValidMotions(c, mesh->GetAnimationClips().size()))
+            throw std::runtime_error("Invalid character animation");
+        return c;
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << relativePath << " : " << e.what() << '\n';
+        return std::nullopt;
+    }
+}
+
 std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, toy::Application* app,
                                         const Vector3& pos, toy::kit::Prefab* target)
 {
-    auto body = MakeSkirmisherBody(c.model.c_str(), c.name.c_str());
+    HumanoidDesc body;
     ApplyBody(c, body);
+    body.colliderFlags |= toy::C_HURTBOX | toy::C_ENEMY_TEAM;
     body.maxHp = c.hp;
     const auto& b = c.behavior;
     if (c.CanAttack())
     {
-        EnableSkirmisherPunch(body);
+        body.enableAttackCollider = true;
         body.attackColliderOffset = XYZ(c.attack.offset);
         body.attackColliderScale = XYZ(c.attack.scale);
         body.attackDamage = c.damage;
@@ -48,13 +84,6 @@ std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, toy::Application* ap
     ai.combat.disengageDistance = b.disengage;
     ai.combat.personality = b.personality;
 
-    if (c.model == "Monsters/Big/Bunny.gltf")
-    {
-        body.toonRender = true;
-        body.contourFactor = 1.001f;
-    }
-    else if (c.model == "Monsters/Big/Dino.gltf" || c.model == "Monsters/Big/Orc.gltf")
-        body.nameYOffset = 4.2f;
     return MakeSkirmisher(app, pos, target, body, ai);
 }
 
@@ -63,10 +92,6 @@ std::unique_ptr<NPC> CreateNPC(const Character& c, toy::Application* app,
 {
     toy::kit::CreatureDesc body;
     ApplyBody(c, body);
-    body.fontPath = "Font/rounded-mplus-1c-bold.ttf";
-    body.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT;
-    body.cancelRootTranslationBone = "Hip";
-    body.nameYOffset = 3.0f;
     std::unique_ptr<toy::kit::FleeBehavior> behavior;
     if (c.behavior.routine == Routine::Flee)
     {
@@ -80,4 +105,4 @@ std::unique_ptr<NPC> CreateNPC(const Character& c, toy::Application* app,
     npc->GetBody().PlayAnimation(c.motions.idle);
     return npc;
 }
-} // namespace onitaiji
+} // namespace toy::kit::character

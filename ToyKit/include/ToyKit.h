@@ -38,3 +38,7 @@
 #include "KitBehavior/ChaseBehavior.h"
 #include "KitBehavior/FleeBehaviorDesc.h"
 #include "KitBehavior/FleeBehavior.h"
+
+// KitCharacter: プロジェクトの定義から敵と非戦闘NPCを生成する
+#include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/CombatBehavior.h"

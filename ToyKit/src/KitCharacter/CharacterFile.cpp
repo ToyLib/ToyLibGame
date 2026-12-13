@@ -1,71 +1,17 @@
-#include "CharacterFile.h"
+#include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
-#include <SDL3/SDL.h>
-#include <algorithm>
 #include <cstdio>
 #include <limits>
 #include <type_traits>
 #include <fstream>
 #include <stdexcept>
 
-namespace onitaiji {
-Character DefaultCharacter(const std::string& model)
+namespace toy::kit::character {
+const Character& CharacterProject::Defaults(const std::string& model) const
 {
-    Character c;
-    c.model = model;
-    c.npc = model == "Field/noriko.glb";
-    c.id = c.npc ? "Noriko" : std::filesystem::path(model).stem().string();
-    c.name = c.id;
-    auto& b = c.behavior;
-    if (c.npc)
-    {
-        c.name = "海苔子";
-        b.routine = Routine::Flee;
-        b.trigger = CombatTrigger::None;
-        b.flee = {};
-        b.flee.fleeDurationMax = 2.5f;
-        c.motions.idle = 0;
-        c.motions.flee = 1;
-        c.scale = 3;
-        c.body.scale = {0.7f, 1, 0.7f};
-        c.sight = 10;
-    }
-    else if (c.id == "Ninja") c.name = "忍者";
-    else if (c.id == "Bunny")
-    {
-        c.name = "ウサギ団";
-        b.routine = Routine::Flee;
-        b.wander = 3;
-        b.trigger = CombatTrigger::OnDamage;
-        b.disengage = 30;
-    }
-    else if (c.id == "Dino" || c.id == "Orc")
-    {
-        const bool dino = c.id == "Dino";
-        c.name = dino ? "ディノ" : "オーク";
-        c.hp = dino ? 30 : 50;
-        c.damage = dino ? 10 : 15;
-        c.fov = 90;
-        c.sight = dino ? 20 : 15;
-        b.routine = Routine::Idle;
-        b.disengage = dino ? 40 : 30;
-        auto& style = b.personality;
-        if (dino)
-        {
-            style.moveSpeed = 9;
-            style.retreatChance = .75f;
-            style.retreatSec = 1;
-        }
-        else
-        {
-            style.moveSpeed = 5;
-            style.attackCooldownSec = 1.6f;
-            style.retreatChance = .15f;
-            style.lowHpRetreatChance = .3f;
-            style.strafeSpeed = 2;
-        }
-    }
-    return c;
+    const auto it = models.find(model);
+    if (it == models.end()) throw std::runtime_error("Unknown character model: " + model);
+    return it->second;
 }
 
 bool ValidMotions(const Character& c, std::size_t clipCount)
@@ -85,26 +31,6 @@ bool ValidId(const std::string& id)
     return id.find_first_of(letters) == 0 &&
            id.find_first_not_of(std::string(letters) + "_0123456789") == std::string::npos &&
            id.find("__") == std::string::npos;
-}
-
-std::filesystem::path CharacterDirectory()
-{
-    char* dir = SDL_GetPrefPath("ToyLib", "ToyKitStudio");
-    if (!dir) throw std::runtime_error(SDL_GetError());
-    std::u8string base(reinterpret_cast<const char8_t*>(dir));
-    SDL_free(dir);
-    return std::filesystem::path(base) / "Characters";
-}
-
-std::vector<std::filesystem::path> CharacterFiles(const std::filesystem::path& directory)
-{
-    std::vector<std::filesystem::path> files;
-    if (std::filesystem::exists(directory))
-        for (const auto& item : std::filesystem::directory_iterator(directory))
-            if (item.path().extension() == ".json" && item.is_regular_file())
-                files.push_back(item.path());
-    std::sort(files.begin(), files.end());
-    return files;
 }
 
 namespace {
@@ -175,17 +101,17 @@ Enum Choice(const Json& value, const char* const (&names)[N])
     throw std::runtime_error("Unknown behavior: " + value.dump());
 }
 
-Character Decode(const Json& data)
+Character Decode(const CharacterProject& project, const Json& data)
 {
     const int version = Number(data.at("version"), 1, 3);
-    Character c = DefaultCharacter(data.at("model").get<std::string>());
+    Character c = project.Defaults(data.at("model").get<std::string>());
     auto& b = c.behavior;
     data.at("id").get_to(c.id);
     data.at("name").get_to(c.name);
     if (!ValidId(c.id) || c.name.find('\0') != std::string::npos)
         throw std::runtime_error("Invalid character ID or name.");
-    if ((c.npc && (c.id == "Ninja" || c.id == "Bunny" || c.id == "Dino" || c.id == "Orc")) ||
-        (!c.npc && c.id == "Noriko"))
+    const auto reserved = project.reservedNpcIds.find(c.id);
+    if (reserved != project.reservedNpcIds.end() && reserved->second != c.npc)
         throw std::runtime_error("ID reserved for another character type.");
     if (data.at("type") != (c.npc ? "npc" : "enemy"))
         throw std::runtime_error("Character type does not match model.");
@@ -259,17 +185,17 @@ std::string CharacterJson(const Character& character)
     return Encode(character).dump(2) + "\n";
 }
 
-Character ReadCharacter(const std::filesystem::path& file)
+Character CharacterProject::Read(const std::filesystem::path& file) const
 {
     std::ifstream input(file);
     if (!input) throw std::runtime_error("Cannot open character file.");
-    return Decode(Json::parse(input));
+    return Decode(*this, Json::parse(input));
 }
 
-void SaveCharacter(const std::filesystem::path& directory, const Character& c, bool overwrite)
+void CharacterProject::Save(const std::filesystem::path& directory, const Character& c, bool overwrite) const
 {
     const auto data = Encode(c);
-    Decode(data);
+    Decode(*this, data);
     std::filesystem::create_directories(directory);
     const auto file = directory / (c.id + ".json");
     if (std::filesystem::exists(file))
@@ -292,4 +218,4 @@ void SaveCharacter(const std::filesystem::path& directory, const Character& c, b
         throw std::runtime_error("Failed to write character file.");
     }
 }
-} // namespace onitaiji
+} // namespace toy::kit::character

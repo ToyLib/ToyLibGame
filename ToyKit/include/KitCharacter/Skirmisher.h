@@ -1,0 +1,27 @@
+#pragma once
+
+#include "KitBehavior/Agent.h"
+#include "KitBehavior/FleeBehaviorDesc.h"
+#include "KitPrefab/Humanoid.h"
+#include "CombatBehaviorDesc.h"
+#include <memory>
+#include <optional>
+
+namespace toy::kit::character {
+
+using Skirmisher = toy::kit::Agent<toy::kit::Humanoid>;
+
+struct SkirmisherBehaviorDesc
+{
+    // 逃走型を指定しない場合、正の半径で出現地点の周囲を歩く。0 なら待機。
+    float wanderRadius = 0.0f;
+    // 指定時は逃走・観察を含む徘徊パターンを優先する。
+    std::optional<toy::kit::FleeBehaviorDesc> roaming;
+    CombatBehaviorDesc combat;
+};
+
+std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
+                                            const toy::kit::HumanoidDesc& bodyDesc,
+                                            const SkirmisherBehaviorDesc& behaviorDesc);
+
+} // namespace toy::kit::character

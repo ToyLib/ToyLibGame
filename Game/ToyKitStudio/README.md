@@ -4,10 +4,12 @@
 
 1. **ID** にキャラクターの種類を入力する。既存の忍者とは別に作る場合は、例えば `NinjaScout` にする。ゲーム内に表示する名前は **Name** に入力する。
 2. **Collider** タブの **Body** と **Attack** で判定の位置と大きさを、**Sensor** タブで視野角と索敵距離を調整する。パネル上部のチェックボックスで範囲を確認できる。黄色は視野角の外でも検知する距離を表す。
-3. **Save JSON** で保存する。ファイル名は `NinjaScout.json` のようにIDで決まる。上書き時は直前のファイルを `.json.bak01`、`.json.bak02` の順に残す。
-4. OnitaijiのFieldまたはSnowFieldに入る。既存IDならシーン内の同じ種類の個体に反映される。新しいIDならF10のScene Viewerで敵のスポーンポイントまたはNPCを追加し、配置を保存する。
+3. **Save JSON** で任意の作業フォルダを選び、保存先を確認して **Save** または **Overwrite** を押す。ファイル名は `NinjaScout.json` のようにIDで決まる。上書き時は直前のファイルを `.json.bak01`、`.json.bak02` の順に残す。
+4. 採用する JSON をソース側の `Game/OniTaiji/Assets/Characters/` 直下に手動でコピーする。
+5. 新しい ID は使うシーンの `DefineWorld()` で、`LoadLayout` より前に `RegisterCharacterFile("Characters/NinjaScout.json");` を追加する。既存ファイルの差し替えだけなら登録の変更は不要。CMake では [環境構築](../../doc/setup/README.md) と同じ手順で `PrepareRun` を実行する。
+6. OnitaijiのFieldまたはSnowFieldに入る。既存IDならシーン内の同じ種類の個体に反映される。新しいIDならF10のScene Viewerで敵のスポーンポイントまたはNPCを追加し、配置を保存する。
 
-**Load JSON** でユーザー設定を再編集できる。**Path** で保存フォルダのパスをコピーできる。保存対象はモデル、名前、判定、索敵、戦闘または逃走の設定。カメラ、ガイド、プレビュー用の再生状態は含まない。**Export** タブで保存前のJSONやC++の宣言・実装・登録コードを確認し、個別にコピーできる。
+**Load JSON** で任意の場所の JSON を選んで再編集できる。開くと編集中の内容が置き換わる。保存対象はモデル、名前、判定、索敵、戦闘または逃走の設定。カメラ、ガイド、プレビュー用の再生状態は含まない。**Export** タブで保存前のJSONやC++の宣言・実装・登録コードを確認し、個別にコピーできる。
 
 ## 操作パネルとプレビュー
 
@@ -61,16 +63,16 @@
 4. **Attack** をオンにすると、攻撃開始距離を円、実際の攻撃範囲を箱で表示する。判定が有効な間は箱が明るくなる。攻撃を始めても届かない場合は、Behavior の Attack range と Collider の Attack を見比べる。
 5. **Restart** でターゲットの指定位置を維持したまま両者を再生成する。**Stop test** で編集に戻る。テスト用の位置、HPやヒット数はJSONには保存されない。
 
-## 読み込み順
+## 保存とゲームへの反映
 
-シーン初期化時に同じIDの定義を次の優先順で読み込む。再スポーンにはそのシーンで読み取った設定を使う。
+作業フォルダに保存しただけではゲームに反映されない。シーンの開始時に、ゲームはそのシーンで指定した JSON だけを Assets から読み込む。ファイル名と JSON 内の `id` は大文字小文字まで揃える。読み込みに失敗した定義はログに残し、登録をスキップする。再スポーンにはシーン開始時の定義を使うため、更新後はシーンを開き直す。
 
-1. SDLのユーザー設定フォルダ `ToyLib/ToyKitStudio/Characters/`
-2. 配布用の `Game/OniTaiji/Assets/Characters/`
-3. シーンに登録された既存の生成関数
+以前のユーザー設定フォルダは自動で読み書きしない。旧版で保存した JSON を使う場合は、必要なファイルだけを手動でコピーする。
 
-他の開発環境に共有するときは、保存したJSONを配布用フォルダにコピーする。ファイル名とJSON内の `id` は大文字小文字まで揃える。ローカル設定を解除するときは、ユーザー設定の該当JSONを別のフォルダに移してシーンを開き直す。
+## 他のゲームで使う
 
-## 対応モデル
+キャラクターの定義、JSON、生成、AIは [KitCharacter](../../doc/reference/toykit/05-kit-character.md) で共有する。接続先は [Game/StudioProject.cpp](../StudioProject.cpp) でビルド時に選ぶ。現在は [Onitaijiの設定](../OniTaiji/Actors/CharacterProject.cpp) を使用する。
+
+## Onitaijiの対応モデル
 
 敵には `Monsters/Big/*.gltf` の共通アニメーション構成、非戦闘NPCには `Field/noriko.glb` を使用する。Bunnyの輪郭はモデルに応じて適用する。Dino・Orcの戦闘特性は編集可能な初期値として使う。JSONのバージョンは `3`。行動は `routine`、`flee`、敵専用の `wanderRadius` と `combat` で表し、モデル内のクリップ番号は `motions` に保存する。バージョン1・2の敵は従来の反撃設定と徘徊半径から行動を復元する。バージョン `1` の敵は従来の標準値、NPCは `flee.idleClip` と `flee.fleeClip` を引き継ぎ、次の保存時に新形式へ移行する。各シーンの地形、個体の座標、再出現の設定は従来どおりシーンのJSONで管理する。

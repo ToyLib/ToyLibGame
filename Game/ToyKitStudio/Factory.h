@@ -1,11 +1,11 @@
 #pragma once
 
-#include "../OniTaiji/Actors/CharacterFile.h"
+#include "KitCharacter/CharacterFile.h"
 
 namespace studio {
-using onitaiji::Character;
-using onitaiji::Collider;
-using onitaiji::ValidId;
+using toy::kit::character::Character;
+using toy::kit::character::Collider;
+using toy::kit::character::ValidId;
 
 struct Snippets
 {
@@ -14,6 +14,6 @@ struct Snippets
     std::string registration;
 };
 
-Snippets Generate(const Character& character);
+Snippets Generate(const Character& character, const std::string& cppNamespace);
 
 } // namespace studio

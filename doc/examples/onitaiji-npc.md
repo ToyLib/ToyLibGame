@@ -7,15 +7,16 @@ Ninja・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。�
 |---|---|
 | 既存の敵を追加したい | [FieldScene.json](../../Game/OniTaiji/Assets/Field/FieldScene.json) の `points` |
 | 雪原の敵を追加したい | [SnowScene.json](../../Game/OniTaiji/Assets/Field_snow/SnowScene.json) の `points` |
-| 見つけたら攻撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeNinja` |
-| 普段は逃げ、被弾したら反撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeBunny` |
-| 行動の順番や確率を変えたい | [Skirmisher.cpp](../../Game/OniTaiji/Actors/Skirmisher.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../Game/OniTaiji/Actors/CombatBehavior.cpp) の `CombatBehavior` |
+| 見つけたら攻撃する敵 | [Ninja.json](../../Game/OniTaiji/Assets/Characters/Ninja.json) |
+| 普段は逃げ、被弾したら反撃する敵 | [Bunny.json](../../Game/OniTaiji/Assets/Characters/Bunny.json) |
+| 行動の順番や確率を変えたい | [Skirmisher.cpp](../../ToyKit/src/KitCharacter/Skirmisher.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) の `CombatBehavior` |
 | 新しい動きを作りたい | [IAction.h](../../ToyKit/include/KitBehavior/IAction.h) と [CompositeBehavior.h](../../ToyKit/include/KitBehavior/CompositeBehavior.h) |
+
+モデル別の初期値は [CharacterProject.cpp](../../Game/OniTaiji/Actors/CharacterProject.cpp) にある。[ToyKit Studio](../../Game/ToyKitStudio/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。各シーンで指定したファイルだけが登録される。
 
 ## 1. まず既存の NPC を配置する
 
-通常フィールドは [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp)、雪原は
-[SnowEnemies.cpp](../../Game/OniTaiji/Actors/SnowEnemies.cpp) に敵の生成関数をまとめている。
+[通常フィールド](../../Game/OniTaiji/Scenes/FieldScene.cpp) は Ninja・Bunny・Noriko、[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) は Dino・Orc・Noriko を登録する。
 配置はシーンの JSON の `spawners` に種類別に指定する。
 
 ```json
@@ -23,81 +24,20 @@ Ninja・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。�
 ```
 
 [EnemyPopulation.cpp](../../Game/OniTaiji/Scenes/EnemyPopulation.cpp) が難易度を適用し、
-各地点の地面の高さを求めて `MakeNinja(app, pos, target)` などの生成関数を呼ぶ。
-第3引数は行動対象への非所有ポインタ。NPC の更新中は対象の寿命を保証する。
+各地点の地面の高さを求めて 登録済みの生成関数を呼ぶ。
+NPC の更新中は対象の寿命を保証する。
 `HasSensorHit()` は視界に対象マスクと一致するものがあるかを判定し、実際に追う相手は `SetTarget()` で指定する。
 複数のプレイヤーから攻撃者を選び直す処理は現在の構成にはない。
 
-### 生成関数と行動の選び方
-
-既存の Prefab と Behavior で作れる敵は、ステージごとのヘッダーに生成関数を追加する。
-専用の状態や操作を持つ Player、独自の演出を管理するボスなどは個別のファイルに分ける。
-
-| ヘッダー | 生成関数 | 戦闘開始 | 特徴 |
-|---|---|---|---|
-| [FieldEnemies.h](../../Game/OniTaiji/Actors/FieldEnemies.h) | `MakeNinja` | 発見 | 徘徊中に追跡し、37.5m 離れると出現地点へ戻る |
-| FieldEnemies.h | `MakeBunny` | 被弾 | 普段は徘徊・逃走し、戦闘終了後に帰還する |
-| [SnowEnemies.h](../../Game/OniTaiji/Actors/SnowEnemies.h) | `MakeDino` | 発見 | 素早く接近し、攻撃後に離脱しやすい |
-| SnowEnemies.h | `MakeOrc` | 発見 | 移動は遅く、近距離にとどまりやすい |
-
-旧 API から移行するときは上記のヘッダーを読み込み、生成関数には `app, pos, target` の3引数を渡す。
-第4引数による行動指定は廃止した。別の行動が必要なら生成関数内の `SkirmisherBehaviorDesc` を調整する。
-例えば逃走だけを行う個体には `roaming` を設定し、`combat.trigger` を `None` にする。
-追跡だけを行う場合は ToyKit の `ChaseBehavior` を使える。
-
 ## 2. 既存の行動で新しい敵を作る
 
-例として、普段は逃げるが、被弾すると反撃し、傷つくと離脱しやすい「斥候」を作る。
-モデルとクリップ番号は Bunny のものを使う。以下は `Game/OniTaiji/Actors/FieldEnemies.cpp` に置ける Factory の例。
-
-```cpp
-#include "FieldEnemies.h"
-#include "SkirmisherBehaviorPresets.h"
-
-namespace onitaiji {
-
-std::unique_ptr<Skirmisher> MakeScout(toy::Application* app, const Vector3& position,
-                                     toy::kit::Prefab* target)
-{
-    auto body = MakeSkirmisherBody("Monsters/Big/Bunny.gltf", "斥候");
-    body.maxHp = 30;
-    EnableSkirmisherPunch(body);
-    SkirmisherBehaviorDesc behavior;
-    behavior.roaming = MakeSkirmisherFleeDesc();
-    behavior.roaming->moveSpeed = 7.0f;
-    behavior.roaming->fleeDurationMax = 1.8f;
-    behavior.combat.trigger = CombatTrigger::OnDamage;
-    behavior.combat.disengageDistance = 25.0f;
-    auto& style = behavior.combat.personality;
-    style.retreatChance = 0.65f;
-    style.lowHpRetreatChance = 0.95f;
-    return MakeSkirmisher(app, position, target, body, behavior);
-}
-
-} // namespace onitaiji
-```
-
-1. `FieldEnemies.h` の `onitaiji` 名前空間で `MakeScout` を宣言する。
-2. 対象シーンの `DefineWorld()` で、`LoadLayout` の前に `RegisterEnemy("Scout", MakeScout);` を追加する。
-3. F10 の **+ Spawn** から Scout を選び、座標を調整して **Save JSON + restart** で保存する。
-
-[SkirmisherBehaviorDesc](../../Game/OniTaiji/Actors/Skirmisher.h) で次の3点を指定する。
-
-| 設定 | 選び方 | Ninja | Bunny |
-|---|---|---|---|
-| `wanderRadius` | 通常の徘徊半径。0 なら待機 | 4m | 逃走型を優先 |
-| `roaming` | `MakeSkirmisherFleeDesc()` で徘徊・逃走 | 未指定 | 徘徊・逃走 |
-| `combat.trigger` | `None`（既定）、`OnSight`（発見）、`OnDamage`（被弾） | OnSight | OnDamage |
-| `combat.personality` | 間合い、速度、各行動の時間、HPによる確率 | 共通の既定値 | 共通の既定値 |
-
-例えば斥候の `trigger` を `OnSight` にすると、徘徊中に相手を発見した時点で追跡を優先する。
-`None` なら戦闘用の行動を登録せず、`EnableSkirmisherPunch` も省略できる。
-戦闘終了後は徘徊する個体は出現地点に帰還し、待機型はその場で待機する。
-攻撃クリップは `combat.attackAnim`、判定の大きさやダメージは `HumanoidDesc` で設定する。
+1. Studio で [Bunny.json](../../Game/OniTaiji/Assets/Characters/Bunny.json) を開き、ID を `Scout`、名前を「斥候」にする。Behavior で逃走速度や反撃条件を調整する。
+2. **Save JSON** で作業フォルダに保存し、`Scout.json` を `Game/OniTaiji/Assets/Characters/` にコピーする。
+3. 対象シーンの `DefineWorld()` で `LoadLayout` より前に `RegisterCharacterFile("Characters/Scout.json");` を追加して再ビルドする。
+4. F10 の **+ Spawn** から Scout を選び、座標を調整して **Save JSON + restart** で保存する。
 
 **モデルを替えるとき**は、Ninja と Bunny が共有する Death=0、HitReact=2、Idle=3、Punch=8、Run=9、Walk=10 を照合する。
-特に `CreateSkirmisher` の被弾・死亡と `AddRoamingPattern` の歩行は番号が固定されている。
-異なるクリップ順のモデルを混在させる場合は、この3つも個体の設定として渡せるようにする。
+被弾・死亡・歩行も含め、各クリップは Studio の Animation タブまたは `CharacterMotions` でモデルごとに指定する。
 向きは Actor の +Z が前方。見た目が逆向きなら `yawOffsetDeg` を確認する。
 
 ## 3. 行動と遷移を組み立てる
@@ -146,7 +86,7 @@ std::unique_ptr<toy::kit::IBehavior> MakeLookout(toy::kit::Prefab* target)
 | [IdleAction・ObserveAction・FleeAction](../../ToyKit/include/KitBehavior/Actions/FleeActions.h) | 入場時に対象を向く、継続して対象を向く、背を向けて逃げる |
 | [ChaseAction](../../ToyKit/include/KitBehavior/Actions/ChaseAction.h) | 距離を詰め、間合いでは待機モーションに切り替える |
 | [WanderAction・ReturnAction・StrafeAction](../../ToyKit/include/KitBehavior/Actions/MovementActions.h) | 出現位置周辺を歩く、帰還する、相手を中心に回り込む |
-| [AttackAction](../../Game/OniTaiji/Actors/CombatBehavior.cpp) | Humanoid の攻撃モーション、移動制限、攻撃コライダーを制御する |
+| [AttackAction](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) | Humanoid の攻撃モーション、移動制限、攻撃コライダーを制御する |
 
 ## 4. Ninja と Bunny の判断を追う
 
@@ -168,7 +108,7 @@ flowchart LR
 ```
 
 離脱確率は通常55%、HPが40%以下なら90%。戦闘終了距離 `combat.disengageDistance` は Ninja が 37.5m、Bunny が 30m。
-[戦闘設定の既定値](../../Game/OniTaiji/Actors/CombatBehaviorDesc.h) と [Ninja の上書き値](../../Game/OniTaiji/Actors/FieldEnemies.cpp) を合わせて確認する。
+[戦闘設定の既定値](../../ToyKit/include/KitCharacter/CombatBehaviorDesc.h) と [Ninja の上書き値](../../Game/OniTaiji/Actors/CharacterProject.cpp) を合わせて確認する。
 
 ### Bunny の逃走と反撃
 
@@ -180,16 +120,16 @@ flowchart LR
 | HPが減って生存 | その個体だけが `RequestState(Chase)` を予約。被弾から復帰した後、視界判定を待たず戦闘に入る |
 | 戦闘中に30m以上離れる | `Return` を経由して元の場所へ戻る。次に発見したときは再び逃走型として判断する |
 
-逃走速度や停止距離は [SkirmisherBehaviorPresets.h](../../Game/OniTaiji/Actors/SkirmisherBehaviorPresets.h)、
-警戒確率や帰還の距離は `AddRoamingPattern`、反撃開始時の装備・戦闘設定は `MakeBunny` で調整する。
+逃走速度や停止距離は [CharacterBehavior.h](../../ToyKit/include/KitCharacter/CharacterBehavior.h)、
+警戒確率や帰還の距離は `AddRoamingPattern`、反撃開始時の戦闘設定は Studio の Behavior タブ で調整する。
 
 ### 非戦闘 NPC の Noriko
 
-[FieldNPCs.cpp](../../Game/OniTaiji/Actors/FieldNPCs.cpp) の `MakeNoriko` も、敵と同じ順番で身体の設定と行動の設定を作り、生成関数に渡す。非戦闘 NPC は [NPC.h](../../Game/OniTaiji/Actors/NPC.h) の `NPC`（`Agent<Creature>`）を共有する。
+[Noriko.json](../../Game/OniTaiji/Assets/Characters/Noriko.json) は両ステージで共有する。非戦闘 NPC は [NPC.h](../../ToyKit/include/KitCharacter/NPC.h) の `NPC`（`Agent<Creature>`）を共有する。
 
-- `MakeNPCBody` は地形用の判定だけを付ける。敵チームと被弾判定のフラグを持たないので、Player のロックオンや攻撃の対象にならない。
-- `MakeNoriko` はモデル、視界、アニメーション番号、逃走速度を設定する。`MakeFleeingNPC` が [FleeBehavior](../../ToyKit/src/KitBehavior/FleeBehavior.cpp) に Player を渡してから Agent を生成する。
-- 新しい NPC は `FieldNPCs.h` と `FieldNPCs.cpp` に生成関数を追加し、使うシーンの `DefineWorld()` で `LoadLayout` より前に登録する。例は `RegisterNPC("Noriko", MakeNoriko);`。F10 の **+ NPC** で追加できる。
+- `CreateNPC` は地形用の判定だけを付ける。敵チームと被弾判定のフラグを持たないので、Player のロックオンや攻撃の対象にならない。
+- 逃走型では `CreateNPC` が [FleeBehavior](../../ToyKit/src/KitBehavior/FleeBehavior.cpp) に Player を渡してから Agent を生成する。
+- 新しい NPC は JSON を配置し、使うシーンの `DefineWorld()` で `LoadLayout` より前に登録する。例は `RegisterCharacterFile("Characters/Noriko.json");`。F10 の **+ NPC** で追加できる。
 
 ## 5. 被弾時の更新と動作確認
 

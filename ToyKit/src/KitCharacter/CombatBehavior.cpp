@@ -1,13 +1,14 @@
-#include "CombatBehavior.h"
+#include "KitBehavior/Actions/ChaseAction.h"
+#include "KitPrefab/Humanoid.h"
+#include "KitCharacter/CombatBehavior.h"
+#include "KitBehavior/Actions/FleeActions.h"
+#include "KitBehavior/Actions/MovementActions.h"
 
-namespace onitaiji {
-
-using namespace toy::kit;
-
+namespace toy::kit::character {
 namespace {
 
 // 攻撃の開始と後始末を担当する。攻撃後にどの行動を選ぶかは下の遷移規則で決める。
-// Humanoid 固有の移動制限と攻撃判定を使うため、Onitaiji 側の Action として定義している。
+// Humanoid 固有の移動制限と攻撃判定を使うため、Humanoid 用の Action として定義する。
 class AttackAction : public IAction
 {
 public:
@@ -141,4 +142,4 @@ CombatBehavior::CombatBehavior(const CombatBehaviorDesc& desc, SkirmisherState d
     });
 }
 
-} // namespace onitaiji
+} // namespace toy::kit::character

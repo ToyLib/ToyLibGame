@@ -1,0 +1,84 @@
+{
+  "body": {
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "combat": {
+    "attack": {
+      "offset": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        0.6000000238418579,
+        1.0,
+        0.6000000238418579
+      ]
+    },
+    "damage": 10,
+    "disengage": 37.5,
+    "hp": 30,
+    "personality": {
+      "attackCooldownSec": 1.0,
+      "attackRange": 4.0,
+      "lowHpRatio": 0.4000000059604645,
+      "lowHpRetreatChance": 0.8999999761581421,
+      "moveSpeed": 8.0,
+      "observeSec": 1.0,
+      "retreatChance": 0.550000011920929,
+      "retreatSec": 1.5,
+      "retreatSpeed": 6.0,
+      "strafeAfterObserveChance": 0.6000000238418579,
+      "strafeSec": 0.800000011920929,
+      "strafeSpeed": 3.0
+    },
+    "trigger": "OnSight"
+  },
+  "flee": {
+    "fleeDurationMax": 2.5,
+    "fleeDurationMin": 1.0,
+    "loseDistance": 30.0,
+    "moveSpeed": 6.0,
+    "observeDurationMax": 2.0,
+    "observeDurationMin": 0.5,
+    "resumeFleeDistance": 10.0,
+    "stopRange": 4.0
+  },
+  "id": "Ninja",
+  "model": "Monsters/Big/Ninja.gltf",
+  "motions": {
+    "alert": 3,
+    "attack": 8,
+    "chase": 9,
+    "combatObserve": 3,
+    "death": 0,
+    "flee": 9,
+    "hitReact": 2,
+    "idle": 3,
+    "observe": 3,
+    "retreat": 9,
+    "returnHome": 10,
+    "strafe": 10,
+    "wander": 10
+  },
+  "name": "忍者",
+  "routine": "Wander",
+  "scale": 1.0,
+  "type": "enemy",
+  "version": 3,
+  "vision": {
+    "distance": 15.0,
+    "fov": 60.0
+  },
+  "wanderRadius": 4.0,
+  "yaw": 180.0
+}

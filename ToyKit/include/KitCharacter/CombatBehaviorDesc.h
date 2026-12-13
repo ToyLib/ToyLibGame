@@ -2,7 +2,7 @@
 
 #include "CharacterMotions.h"
 
-namespace onitaiji {
+namespace toy::kit::character {
 
 // None は通常行動のみ。OnSight は視界センサーでの発見、OnDamage は HP 減少がきっかけ。
 // OnSight には本体の enableVision と検知マスク、OnDamage には正の maxHp が必要。
@@ -53,4 +53,4 @@ struct CombatBehaviorDesc
     float animBlendSec = 0.5f;
 };
 
-} // namespace onitaiji
+} // namespace toy::kit::character

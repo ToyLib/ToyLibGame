@@ -223,7 +223,7 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
 |---|---|---|
 | 自分の攻撃で相手の HP が減った | `OnAttackHit()` | `HandleAttackHit` が相手、命中位置、実ダメージ、相手の残り HP を受け取る |
 | 相手の攻撃が自分に触れた | `OnAttackReceived()` | `HandleAttackReceived` が攻撃者、命中位置、HP 適用前の攻撃値を受け取る |
-| 自分の HP が減った | `OnDamaged()` | [Skirmisher.cpp](../../Game/OniTaiji/Actors/Skirmisher.cpp) の `CreateSkirmisher`が実ダメージと残り HP を受け取り、被弾・死亡モーションを選ぶ |
+| 自分の HP が減った | `OnDamaged()` | [Skirmisher.cpp](../../ToyKit/src/KitCharacter/Skirmisher.cpp) の `CreateSkirmisher`が実ダメージと残り HP を受け取り、被弾・死亡モーションを選ぶ |
 
 **プレイヤーが Ninja に攻撃した場合**、[Humanoid::HandleCollision](../../ToyKit/src/KitPrefab/Humanoid.cpp) は Ninja の `OnAttackReceived()`、HP 減少時に Ninja の `OnDamaged()`、続いてプレイヤーの `OnAttackHit()` の順で通知する。
 同じ攻撃コライダーが接触し続ける間は初回だけ処理し、離れて再接触すると再び処理する。
@@ -323,7 +323,7 @@ Player を NPC と敵より先にメンバー宣言している。
 OnitaijiPlayer の理解を、同じ `Humanoid` を使う NPC（`CombatBehavior` 適用のNinja）と対比すると
 「Prefab（体）は共有し、IBehavior（行動）だけが違う」という設計方針がより明確になる。
 
-| 観点 | OnitaijiPlayer（`PlayerControlBehavior`） | NPC（`CombatBehavior`、[CombatBehavior.h](../../Game/OniTaiji/Actors/CombatBehavior.h)） |
+| 観点 | OnitaijiPlayer（`PlayerControlBehavior`） | NPC（`CombatBehavior`、[CombatBehavior.h](../../ToyKit/include/KitCharacter/CombatBehavior.h)） |
 |---|---|---|
 | 体 | `Humanoid`（`enableLockOnCombat=true`） | `Humanoid`（`enableLockOnCombat=false`、代わりに`enableVision`系センサー） |
 | 攻撃の起点 | ボタン入力（`OnInput`） | センサーが対象を検知＋距離条件（`OnUpdate`内の状態機械） |

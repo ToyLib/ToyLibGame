@@ -1,9 +1,10 @@
 #pragma once
 
 #include "KitPrefab/HumanoidDesc.h"
-#include "CharacterBehavior.h"
+#include "KitCharacter/CharacterBehavior.h"
 
 namespace onitaiji {
+using toy::kit::character::MakeSkirmisherFleeDesc;
 
 // Monsters/Big の4種で共通の向き・判定・索敵・表示。攻撃判定は戦闘する個体だけに追加する。
 inline toy::kit::HumanoidDesc MakeSkirmisherBody(const char* model, const char* name)

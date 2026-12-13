@@ -1,5 +1,5 @@
-#include "../Actors/SnowEnemies.h"
-#include "../Actors/FieldNPCs.h"
+// #include "../Actors/SnowEnemies.h"
+// #include "../Actors/FieldNPCs.h"
 #include "SnowScene.h"
 #include "FieldScene.h"
 #include "ToyLib.h"
@@ -31,10 +31,16 @@ void SnowScene::DefineWorld()
     SetPlayArea(PlaceGround({.model = "Field_snow/snow_ground.glb"}));
     CreatePlayAreaBoundary(Vector3(0.16f, 0.42f, 0.95f));
     RegisterStaticObject("WaterEffect", &SnowScene::PlaceWaterEffect);
-    RegisterCharacterFiles();
-    RegisterNPC("Noriko", MakeNoriko);
-    RegisterEnemy("Dino", MakeDino);
-    RegisterEnemy("Orc", MakeOrc);
+    RegisterCharacterFile("Characters/Noriko.json");
+    RegisterCharacterFile("Characters/Dino.json");
+    RegisterCharacterFile("Characters/Orc.json");
+
+    // 従来の C++ 生成関数を使う場合は、同じ ID の RegisterCharacterFile を外し、
+    // 冒頭の対応するヘッダーと下の登録行を有効にする。
+    // RegisterNPC("Noriko", MakeNoriko);
+    // RegisterEnemy("Dino", MakeDino);
+    // RegisterEnemy("Orc", MakeOrc);
+
     LoadLayout<SnowScene>("Field_snow/SnowScene.json");
 
 /*

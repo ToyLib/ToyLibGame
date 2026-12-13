@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../OniTaiji/Actors/CharacterFactory.h"
+#include "KitCharacter/CharacterFactory.h"
 
 namespace studio {
 
@@ -8,7 +8,7 @@ namespace studio {
 class BehaviorTest
 {
 public:
-    BehaviorTest(toy::Application& app, const onitaiji::Character& character, Vector3 position);
+    BehaviorTest(toy::Application& app, const toy::kit::character::Character& character, Vector3 position);
     ~BehaviorTest();
     void Update(float dt);
     toy::kit::Prefab& Body() const;
@@ -20,8 +20,8 @@ public:
 
 private:
     std::unique_ptr<toy::kit::Humanoid> mTarget;
-    std::unique_ptr<onitaiji::Skirmisher> mEnemy;
-    std::unique_ptr<onitaiji::NPC> mNPC;
+    std::unique_ptr<toy::kit::character::Skirmisher> mEnemy;
+    std::unique_ptr<toy::kit::character::NPC> mNPC;
     int mHits = 0;
     int mDamage = 1;
 };

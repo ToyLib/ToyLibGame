@@ -1,9 +1,9 @@
 #pragma once
 
-#include "ToyKit.h"
+#include "KitBehavior/CompositeBehavior.h"
 #include "CombatBehaviorDesc.h"
 
-namespace onitaiji {
+namespace toy::kit::character {
 
 // 通常時と戦闘中で一つの状態機械を共有する。前半の状態は Skirmisher.cpp、
 // Chase 以降は CombatBehavior.cpp で登録する。
@@ -30,4 +30,4 @@ private:
     CombatTrigger mTrigger;
 };
 
-} // namespace onitaiji
+} // namespace toy::kit::character

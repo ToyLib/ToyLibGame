@@ -1,0 +1,40 @@
+{
+  "body": {
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": [
+      0.699999988079071,
+      1.0,
+      0.699999988079071
+    ]
+  },
+  "flee": {
+    "fleeDurationMax": 2.5,
+    "fleeDurationMin": 1.0,
+    "loseDistance": 22.0,
+    "moveSpeed": 4.0,
+    "observeDurationMax": 2.0,
+    "observeDurationMin": 0.5,
+    "resumeFleeDistance": 10.0,
+    "stopRange": 0.0
+  },
+  "id": "Noriko",
+  "model": "Field/noriko.glb",
+  "motions": {
+    "flee": 1,
+    "idle": 0
+  },
+  "name": "海苔子",
+  "routine": "Flee",
+  "scale": 3.0,
+  "type": "npc",
+  "version": 3,
+  "vision": {
+    "distance": 10.0,
+    "fov": 60.0
+  },
+  "yaw": 180.0
+}

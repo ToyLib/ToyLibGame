@@ -1,7 +1,10 @@
-#include "Skirmisher.h"
-#include "CombatBehavior.h"
+#include "KitBehavior/MakeAgent.h"
+#include "KitCharacter/Skirmisher.h"
+#include "KitCharacter/CombatBehavior.h"
+#include "KitBehavior/Actions/FleeActions.h"
+#include "KitBehavior/Actions/MovementActions.h"
 
-namespace onitaiji {
+namespace toy::kit::character {
 
 namespace {
 
@@ -33,10 +36,9 @@ std::unique_ptr<Skirmisher> CreateSkirmisher(toy::Application* app, const Vector
     return agent;
 }
 
-// Ninja と Bunny の共通動作。どこで歩行を中断するかは各パターンで決める。
+// 徘徊と帰還の共通動作。どこで歩行を中断するかは各パターンで決める。
 void AddWanderActions(CombatBehavior& ai, const CharacterMotions& motions, float blend, float radius)
 {
-    using namespace toy::kit;
     using State = SkirmisherState;
     ai.AddAction(State::Idle, std::make_unique<IdleAction>(motions.idle, blend), 1.0f, 2.0f);
     ai.AddAction(State::Wander, std::make_unique<WanderAction>(motions.wander, blend, radius), 2.0f, 3.0f);
@@ -46,7 +48,6 @@ void AddWanderActions(CombatBehavior& ai, const CharacterMotions& motions, float
 void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& desc,
                        const CharacterMotions& motions, float radius)
 {
-    using namespace toy::kit;
     using State = SkirmisherState;
     constexpr float immediateFleeChance = 0.70f;
     constexpr float injuredFleeChance = 0.95f;
@@ -194,4 +195,4 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
     return CreateSkirmisher(app, position, bodyDesc, combat.motions, std::move(behavior));
 }
 
-} // namespace onitaiji
+} // namespace toy::kit::character

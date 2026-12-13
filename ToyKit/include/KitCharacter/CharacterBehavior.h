@@ -3,7 +3,7 @@
 #include "CombatBehaviorDesc.h"
 #include "KitBehavior/FleeBehaviorDesc.h"
 
-namespace onitaiji {
+namespace toy::kit::character {
 
 // 平常時の行動と戦闘開始条件は別に選択する。NPC は待機・逃走のみ。
 enum class Routine { Idle, Wander, Flee };
@@ -70,4 +70,4 @@ inline constexpr BehaviorParameter<CombatPersonality> CombatParameters[] = {
     {"strafeAfterObserveChance", "Watch to strafe", &CombatPersonality::strafeAfterObserveChance, 0, 1},
 };
 
-} // namespace onitaiji
+} // namespace toy::kit::character
