@@ -5,17 +5,18 @@ namespace onitaiji {
 
 namespace {
 
-// Ninja と Bunny は同じ HitReact / Death クリップを使う。
+// 生成時の設定は一時オブジェクトの場合があるため、被弾通知にはクリップ番号を値で渡す。
 std::unique_ptr<Skirmisher> CreateSkirmisher(toy::Application* app, const Vector3& position,
-                                            const toy::kit::HumanoidDesc& bodyDesc,
+                                            const toy::kit::HumanoidDesc& bodyDesc, const CharacterMotions& motions,
                                             std::unique_ptr<toy::kit::IBehavior> behavior)
 {
     auto agent = toy::kit::MakeAgent(app, bodyDesc, std::move(behavior), position);
     auto& body = agent->GetBody();
-    body.OnDamaged().Connect([&body](const toy::kit::DamageEvent& event)
+    // 初回の待機は既定のクリップ0（死亡）からブレンドせず、指定した姿勢で出現させる。
+    body.PlayAnimation(motions.idle);
+    body.OnDamaged().Connect([&body, deathClip = motions.death, hitReactClip = motions.hitReact]
+                             (const toy::kit::DamageEvent& event)
     {
-        constexpr int deathClip = 0;
-        constexpr int hitReactClip = 2;
         body.SetAttackColliderActive(false);
         if (event.remainingHp == 0)
         {
@@ -33,30 +34,29 @@ std::unique_ptr<Skirmisher> CreateSkirmisher(toy::Application* app, const Vector
 }
 
 // Ninja と Bunny の共通動作。どこで歩行を中断するかは各パターンで決める。
-void AddWanderActions(CombatBehavior& ai, int idleAnim, float blend, float radius)
+void AddWanderActions(CombatBehavior& ai, const CharacterMotions& motions, float blend, float radius)
 {
     using namespace toy::kit;
     using State = SkirmisherState;
-    constexpr int walkAnim = 10;
-    ai.AddAction(State::Idle, std::make_unique<IdleAction>(idleAnim, blend), 1.0f, 2.0f);
-    ai.AddAction(State::Wander, std::make_unique<WanderAction>(walkAnim, blend, radius), 2.0f, 3.0f);
-    ai.AddAction(State::Return, std::make_unique<ReturnAction>(walkAnim, blend, 3.0f));
+    ai.AddAction(State::Idle, std::make_unique<IdleAction>(motions.idle, blend), 1.0f, 2.0f);
+    ai.AddAction(State::Wander, std::make_unique<WanderAction>(motions.wander, blend, radius), 2.0f, 3.0f);
+    ai.AddAction(State::Return, std::make_unique<ReturnAction>(motions.returnHome, blend, 3.0f));
 }
 
-void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& desc)
+void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& desc, const CharacterMotions& motions)
 {
     using namespace toy::kit;
     using State = SkirmisherState;
     constexpr float immediateFleeChance = 0.70f;
     constexpr float injuredFleeChance = 0.95f;
     constexpr float safeDistance = 15.0f;
-    AddWanderActions(ai, desc.idleAnim, desc.animBlendSec, 3.0f);
+    AddWanderActions(ai, motions, desc.animBlendSec, 3.0f);
     ai.AddAction(State::Alert, std::make_unique<ObserveAction>(
-        desc.idleAnim, desc.animBlendSec, desc.loseDistance), 0.5f, 1.0f);
+        motions.alert, desc.animBlendSec, desc.loseDistance), 0.5f, 1.0f);
     ai.AddAction(State::Flee, std::make_unique<FleeAction>(
-        desc.fleeAnim, desc.animBlendSec, desc.moveSpeed, desc.stopRange),
+        motions.flee, desc.animBlendSec, desc.moveSpeed, desc.stopRange),
         desc.fleeDurationMin, desc.fleeDurationMax);
-    ai.AddAction(State::Observe, std::make_unique<ObserveAction>(desc.idleAnim, desc.animBlendSec, desc.loseDistance),
+    ai.AddAction(State::Observe, std::make_unique<ObserveAction>(motions.observe, desc.animBlendSec, desc.loseDistance),
                   desc.observeDurationMin, desc.observeDurationMax);
 
     const auto tooClose = [range = desc.stopRange](const ActionContext& ctx)
@@ -172,11 +172,11 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
 
     if (behaviorDesc.roaming)
     {
-        AddRoamingPattern(*behavior, *behaviorDesc.roaming);
+        AddRoamingPattern(*behavior, *behaviorDesc.roaming, combat.motions);
     }
     else if (wanders)
     {
-        AddWanderActions(*behavior, combat.idleAnim, combat.animBlendSec, behaviorDesc.wanderRadius);
+        AddWanderActions(*behavior, combat.motions, combat.animBlendSec, behaviorDesc.wanderRadius);
         const auto elapsed = [](const toy::kit::ActionContext& ctx) { return ctx.elapsedTime >= ctx.duration; };
         behavior->AddTransition(State::Idle, State::Wander, elapsed);
         behavior->AddTransition(State::Wander, State::Idle, elapsed);
@@ -188,9 +188,9 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
     }
     else
     {
-        behavior->AddAction(State::Idle, std::make_unique<toy::kit::IdleAction>(combat.idleAnim, combat.animBlendSec));
+        behavior->AddAction(State::Idle, std::make_unique<toy::kit::IdleAction>(combat.motions.idle, combat.animBlendSec));
     }
-    return CreateSkirmisher(app, position, bodyDesc, std::move(behavior));
+    return CreateSkirmisher(app, position, bodyDesc, combat.motions, std::move(behavior));
 }
 
 } // namespace onitaiji

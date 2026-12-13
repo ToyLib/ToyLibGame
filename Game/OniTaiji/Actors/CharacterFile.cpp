@@ -19,6 +19,8 @@ Character DefaultCharacter(const std::string& model)
     if (c.npc)
     {
         c.name = "海苔子";
+        c.motions.idle = 0;
+        c.motions.flee = 1;
         c.scale = 3;
         c.body.scale = {0.7f, 1, 0.7f};
         c.sight = 10;
@@ -42,6 +44,17 @@ Character DefaultCharacter(const std::string& model)
         c.disengage = dino ? 40 : 30;
     }
     return c;
+}
+
+bool ValidMotions(const Character& c, std::size_t clipCount)
+{
+    for (const auto& binding : MotionBindings)
+    {
+        if (!binding.AppliesTo(c.npc)) continue;
+        const int index = c.motions.*binding.member;
+        if (index < 0 || static_cast<std::size_t>(index) >= clipCount) return false;
+    }
+    return true;
 }
 
 bool ValidId(const std::string& id)
@@ -83,12 +96,14 @@ Json Box(const Collider& collider)
 Json Encode(const Character& c)
 {
     Json data = {
-        {"version", 1}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"version", 2}, {"id", c.id}, {"name", c.name}, {"model", c.model},
         {"type", c.npc ? "npc" : "enemy"}, {"scale", c.scale}, {"yaw", c.yaw},
         {"body", Box(c.body)}, {"vision", {{"fov", c.fov}, {"distance", c.sight}}}
     };
+    for (const auto& binding : MotionBindings)
+        if (binding.AppliesTo(c.npc)) data["motions"][binding.key] = c.motions.*binding.member;
     if (c.npc)
-        data["flee"] = {{"speed", c.speed}, {"idleClip", c.idle}, {"fleeClip", c.flee}};
+        data["flee"] = {{"speed", c.speed}};
     else
         data["combat"] = {
             {"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)},
@@ -127,8 +142,7 @@ Collider ReadBox(const Json& box)
 
 Character Decode(const Json& data)
 {
-    if (data.at("version") != 1 || !data.at("version").is_number_integer())
-        throw std::runtime_error("Unsupported character version.");
+    const int version = Number(data.at("version"), 1, 2);
     Character c;
     data.at("id").get_to(c.id);
     data.at("name").get_to(c.name);
@@ -151,8 +165,12 @@ Character Decode(const Json& data)
     {
         const auto& flee = data.at("flee");
         c.speed = Number(flee.at("speed"), .1f, 12.f);
-        c.idle = Number(flee.at("idleClip"), 0, std::numeric_limits<int>::max());
-        c.flee = Number(flee.at("fleeClip"), 0, std::numeric_limits<int>::max());
+        // v1 は NPC のみ逃走設定にクリップ番号を保存していた。敵は標準値を引き継ぐ。
+        if (version == 1)
+        {
+            c.motions.idle = Number(flee.at("idleClip"), 0, std::numeric_limits<int>::max());
+            c.motions.flee = Number(flee.at("fleeClip"), 0, std::numeric_limits<int>::max());
+        }
     }
     else
     {
@@ -163,6 +181,13 @@ Character Decode(const Json& data)
         combat.at("retaliate").get_to(c.retaliate);
         c.wander = Number(combat.at("wander"), 0.f, 25.f);
         c.disengage = Number(combat.at("disengage"), 1.f, 100.f);
+    }
+    if (version == 2)
+    {
+        const auto& motions = data.at("motions");
+        for (const auto& binding : MotionBindings)
+            if (binding.AppliesTo(c.npc))
+                c.motions.*binding.member = Number(motions.at(binding.key), 0, std::numeric_limits<int>::max());
     }
     return c;
 }

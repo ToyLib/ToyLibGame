@@ -72,14 +72,16 @@ Snippets Generate(const Character& c)
     if (c.npc)
     {
         out << "    toy::kit::FleeBehaviorDesc ai;\n"
-            << "    ai.idleAnim = " << c.idle << ";\n"
-            << "    ai.fleeAnim = " << c.flee << ";\n"
+            << "    ai.idleAnim = " << c.motions.idle << ";\n"
+            << "    ai.fleeAnim = " << c.motions.flee << ";\n"
             << "    ai.moveSpeed = " << c.speed << "f;\n"
             << "    ai.loseDistance = " << c.sight * 2.2f << "f;\n"
             << "    ai.fleeDurationMax = 2.5f;\n"
             << "    auto behavior = std::make_unique<toy::kit::FleeBehavior>(ai);\n"
             << "    behavior->SetTarget(target);\n"
-            << "    return toy::kit::MakeAgent(app, body, std::move(behavior), pos);\n";
+            << "    auto npc = toy::kit::MakeAgent(app, body, std::move(behavior), pos);\n"
+            << "    npc->GetBody().PlayAnimation(ai.idleAnim);\n"
+            << "    return npc;\n";
     }
     else
     {
@@ -89,6 +91,8 @@ Snippets Generate(const Character& c)
         vectorSetting("attackColliderScale", c.attack.scale);
         out << "    body.attackDamage = " << c.damage << ";\n"
             << "    SkirmisherBehaviorDesc ai;\n";
+        for (const auto& binding : onitaiji::MotionBindings)
+            out << "    ai.combat.motions." << binding.key << " = " << (c.motions.*binding.member) << ";\n";
         if (c.retaliate)
             out << "    ai.roaming = MakeSkirmisherFleeDesc();\n    ai.combat.trigger = CombatTrigger::OnDamage;\n";
         else

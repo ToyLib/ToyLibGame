@@ -37,11 +37,11 @@ void FieldSceneBase::RegisterCharacterFiles()
                         !ValidId(model.stem().string()))) ||
             !fs::is_regular_file(root / model))
             throw std::runtime_error("Invalid character ID or model");
+        auto mesh = GetApp()->GetAssetManager()->GetMesh(c.model);
+        if (!mesh || !ValidMotions(c, mesh->GetAnimationClips().size()))
+            throw std::runtime_error("Invalid character animation");
         if (c.npc)
         {
-            auto mesh = GetApp()->GetAssetManager()->GetMesh(c.model);
-            if (!mesh || size_t(std::max(c.idle, c.flee)) >= mesh->GetAnimationClips().size())
-                throw std::runtime_error("Invalid NPC animation");
             RegisterNPC(c.id, [c](auto* app, const auto& pos, auto* target) {
                 return CreateNPC(c, app, pos, target);
             });

@@ -37,6 +37,7 @@ std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, toy::Application* ap
     body.attackDamage = c.damage;
 
     SkirmisherBehaviorDesc ai;
+    ai.combat.motions = c.motions;
     if (c.retaliate) ai.roaming = MakeSkirmisherFleeDesc();
     else ai.wanderRadius = c.wander;
     ai.combat.trigger = c.retaliate ? CombatTrigger::OnDamage : CombatTrigger::OnSight;
@@ -80,11 +81,13 @@ std::unique_ptr<NPC> CreateNPC(const Character& c, toy::Application* app,
     toy::kit::FleeBehaviorDesc ai;
     ai.loseDistance = c.sight * 2.2f;
     ai.moveSpeed = c.speed;
-    ai.idleAnim = c.idle;
-    ai.fleeAnim = c.flee;
+    ai.idleAnim = c.motions.idle;
+    ai.fleeAnim = c.motions.flee;
     ai.fleeDurationMax = 2.5f;
     auto behavior = std::make_unique<toy::kit::FleeBehavior>(ai);
     behavior->SetTarget(target);
-    return toy::kit::MakeAgent(app, body, std::move(behavior), pos);
+    auto npc = toy::kit::MakeAgent(app, body, std::move(behavior), pos);
+    npc->GetBody().PlayAnimation(c.motions.idle);
+    return npc;
 }
 } // namespace onitaiji

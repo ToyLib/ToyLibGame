@@ -67,14 +67,14 @@ struct Studio::Workspace
             error = "Cannot load character: " + path;
             return;
         }
-        if (saved && saved->npc && size_t(std::max(saved->idle, saved->flee)) >= mesh->GetAnimationClips().size())
+        const auto next = saved ? *saved : onitaiji::DefaultCharacter(path);
+        if (!ValidMotions(next, mesh->GetAnimationClips().size()))
         {
-            error = "Invalid NPC clip index.";
+            error = "An assigned clip does not exist in " + path;
             return;
         }
         error.clear();
         status.clear();
-        const auto next = saved ? *saved : onitaiji::DefaultCharacter(path);
         if (next.npc)
         {
             mesh->SetCancelRootTranslation(true);
@@ -85,8 +85,7 @@ struct Studio::Workspace
         character = next;
         skin->SetMesh(mesh);
         meshBounds = toy::BoundingVolumeComponent::MeshBounds(mesh->GetVertexArray());
-        clip = !next.npc && mesh->GetAnimationClips().size() > 3 ? 3 : 0;
-        if (character.npc) clip = character.idle;
+        clip = character.motions.idle;
         skin->GetAnimPlayer()->Play(clip, true);
         rate = 1;
     }
@@ -227,9 +226,6 @@ struct Studio::Workspace
         if (c.npc)
         {
             ImGui::SeparatorText("NPC   /   Flee");
-            const int last = int(skin->GetMesh()->GetAnimationClips().size()) - 1;
-            ImGui::SliderInt("Idle clip", &c.idle, 0, last, "%d", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SliderInt("Flee clip", &c.flee, 0, last, "%d", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SliderFloat("Speed", &c.speed, 0.1f, 12, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         }
         else
@@ -316,24 +312,74 @@ struct Studio::Workspace
     {
         auto* player = skin->GetAnimPlayer();
         if (!player) return;
-        ImGui::SeparatorText("Animation");
-        ImGui::Separator();
-        if (ImGui::Button(player->IsPaused() ? "Play" : "Pause")) player->Pause(!player->IsPaused());
+        const auto& clips = skin->GetMesh()->GetAnimationClips();
+        auto label = [&](int i) { return std::to_string(i) + "   " + clips[i].mName; };
+        auto preview = [&](int index, bool once)
+        {
+            clip = index;
+            // 単発モーションは終端で止め、同じ行の再生ボタンで何度でも確認できる。
+            if (once) player->PlayOnce(clip, -1);
+            else player->Play(clip, true);
+            player->Pause(false);
+        };
+        ImGui::Text("Preview   %s", label(clip).c_str());
+        if (player->IsFinished() && !player->IsLooping())
+        {
+            if (ImGui::Button("Replay")) preview(clip, true);
+        }
+        else if (ImGui::Button(player->IsPaused() ? "Play" : "Pause"))
+            player->Pause(!player->IsPaused());
         ImGui::SameLine();
         ImGui::SetNextItemWidth(-50);
         ImGui::SliderFloat("Rate", &rate, .1f, 2, "%.1fx", ImGuiSliderFlags_AlwaysClamp);
         player->SetPlayRate(rate);
-        const auto& clips = skin->GetMesh()->GetAnimationClips();
-        for (int i = 0; i < int(clips.size()); ++i)
+
+        if (ImGui::BeginCombo("Browse clips", label(clip).c_str()))
         {
-            std::string label = std::to_string(i) + "   " + clips[i].mName;
-            if (ImGui::Selectable(label.c_str(), clip == i))
-            {
-                clip = i;
-                player->Play(i, true);
-                player->Pause(false);
-            }
+            for (int i = 0; i < int(clips.size()); ++i)
+                if (ImGui::Selectable(label(i).c_str(), clip == i)) preview(i, false);
+            ImGui::EndCombo();
         }
+        ImGui::SeparatorText("Action assignments");
+        if (ImGui::Button("Reset assignments"))
+        {
+            character.motions = onitaiji::DefaultCharacter(character.model).motions;
+            preview(character.motions.idle, false);
+        }
+        if (!ImGui::BeginTable("Motion clips", 3, ImGuiTableFlags_RowBg)) return;
+        ImGui::TableSetupColumn("Action", ImGuiTableColumnFlags_WidthFixed, 112);
+        ImGui::TableSetupColumn("Clip", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("Preview", ImGuiTableColumnFlags_WidthFixed, 58);
+        ImGui::TableHeadersRow();
+        for (const auto& binding : onitaiji::MotionBindings)
+        {
+            if (!binding.AppliesTo(character.npc)) continue;
+            int& index = character.motions.*binding.member;
+            ImGui::PushID(binding.key);
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(binding.label);
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-1);
+            if (ImGui::BeginCombo("##clip", label(index).c_str()))
+            {
+                for (int i = 0; i < int(clips.size()); ++i)
+                {
+                    if (ImGui::Selectable(label(i).c_str(), index == i))
+                    {
+                        index = i;
+                        preview(index, binding.once);
+                    }
+                    if (i == index) ImGui::SetItemDefaultFocus();
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::TableNextColumn();
+            if (ImGui::Button(binding.once ? "Once" : "Loop", {-1, 0})) preview(index, binding.once);
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
     }
 
     void OpenControls()

@@ -75,19 +75,19 @@ CombatBehavior::CombatBehavior(const CombatBehaviorDesc& desc, SkirmisherState d
     const float loseRange = desc.disengageDistance;
     const auto& style = desc.personality;
     AddAction(State::Chase, std::make_unique<ChaseAction>(
-        desc.chaseAnim, desc.idleAnim, desc.animBlendSec, style.moveSpeed, style.attackRange));
-    auto attack = std::make_unique<AttackAction>(desc.attackAnim, desc.idleAnim, style.attackRange);
+        desc.motions.chase, desc.motions.idle, desc.animBlendSec, style.moveSpeed, style.attackRange));
+    auto attack = std::make_unique<AttackAction>(desc.motions.attack, desc.motions.idle, style.attackRange);
     // AddAction に所有権を渡す前に参照先を保存し、遷移条件からこの個体の開始結果を読む。
     const auto* attackAction = attack.get();
     AddAction(State::Attack, std::move(attack));
     // 通常の逃走と違い、密着状態からも離脱したいので FleeAction の stopRange は 0 にする。
     AddAction(State::Retreat, std::make_unique<FleeAction>(
-        desc.chaseAnim, desc.animBlendSec, style.retreatSpeed, 0.0f));
+        desc.motions.retreat, desc.animBlendSec, style.retreatSpeed, 0.0f));
     AddAction(State::CombatObserve, std::make_unique<ObserveAction>(
-        desc.idleAnim, desc.animBlendSec, loseRange));
+        desc.motions.combatObserve, desc.animBlendSec, loseRange));
 
     AddAction(State::Strafe, std::make_unique<StrafeAction>(
-        desc.strafeAnim, desc.animBlendSec, style.strafeSpeed));
+        desc.motions.strafe, desc.animBlendSec, style.strafeSpeed));
 
     // CompositeBehavior は行動更新後に登録順で条件を調べ、最初に成立した遷移を次回適用する。
     // 全戦闘状態で対象の消失・撃破・距離超過を先に判定し、攻撃や抽選より戦闘終了を優先する。

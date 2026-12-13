@@ -33,16 +33,14 @@ inline void EnableSkirmisherPunch(toy::kit::HumanoidDesc& body)
     body.attackDamage = 10;
 }
 
-// Monsters/Big の4種は Idle が 3、Run が 9。
+// 逃走パターンの距離と時間。クリップは CharacterMotions から各 Action に渡す。
 inline toy::kit::FleeBehaviorDesc MakeSkirmisherFleeDesc()
 {
     toy::kit::FleeBehaviorDesc desc;
     desc.loseDistance = 30.0f;
     desc.moveSpeed    = 6.0f;
     desc.stopRange    = 4.0f;
-    desc.idleAnim     = 3;
     desc.fleeDurationMax = 2.5f;
-    desc.fleeAnim     = 9;
     return desc;
 }
 

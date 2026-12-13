@@ -1,5 +1,7 @@
 #pragma once
 
+#include "CharacterMotions.h"
+
 namespace onitaiji {
 
 // None は通常行動のみ。OnSight は視界センサーでの発見、OnDamage は HP 減少がきっかけ。
@@ -46,12 +48,8 @@ struct CombatBehaviorDesc
     float disengageDistance = 30.0f;
     CombatPersonality personality;
 
-    // Ninja / Bunny 共通のクリップ番号。chaseAnim は追跡と離脱の両方で使う。
-    // 攻撃は attackAnim を1回再生して idleAnim に戻る。被弾・死亡は CreateSkirmisher で扱う。
-    int idleAnim = 3;
-    int chaseAnim = 9;
-    int attackAnim = 8;
-    int strafeAnim = 10;
+    // 戦闘と通常行動で待機を共有する。攻撃終了後もこの待機へ戻る。
+    CharacterMotions motions;
     float animBlendSec = 0.5f;
 };
 

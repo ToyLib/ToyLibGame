@@ -1,5 +1,7 @@
 #pragma once
 
+#include "CharacterMotions.h"
+
 #include <array>
 #include <string>
 #include <vector>
@@ -31,11 +33,11 @@ struct Character
     float wander = 4;
     float disengage = 37.5f;
     float speed = 4;
-    int idle = 0;
-    int flee = 1;
+    CharacterMotions motions;
 };
 
 Character DefaultCharacter(const std::string& model);
+bool ValidMotions(const Character& character, std::size_t clipCount);
 bool ValidId(const std::string& id);
 std::filesystem::path CharacterDirectory();
 std::vector<std::filesystem::path> CharacterFiles(const std::filesystem::path& directory);
