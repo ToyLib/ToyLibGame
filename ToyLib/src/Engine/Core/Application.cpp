@@ -13,6 +13,7 @@
 #include "UI/UIStack.h"
 #include "UI/UIScreen.h"
 #include "Engine/Debug/DebugOverlayActor.h"
+#include "Engine/Debug/ImGuiSystem.h"
 #include "Utils/MathUtil.h"
 #include "Engine/Debug/DebugDrawActor.h"
 #include "Engine/Debug/DebugDraw.h"
@@ -39,6 +40,7 @@ Application::Application()
     mSoundMixer    = std::make_unique<SoundMixer>(mAssetManager.get());
     mTimeOfDaySys  = std::make_unique<TimeOfDaySystem>();
     mCameraManager = std::make_unique<CameraManager>();
+    mImGuiSystem   = std::make_unique<ImGuiSystem>(*this);
     mUIStack       = std::make_unique<UIStack>();
     
     mSystemAssetManager = std::make_unique<AssetManager>();
@@ -231,6 +233,7 @@ void Application::RunLoop()
     {
         ProcessInput();
         UpdateFrame();
+        mImGuiSystem->Render();
         {
             // 描画時間の計測開始
             Uint64 renderBegin = SDL_GetPerformanceCounter();
@@ -270,6 +273,7 @@ void Application::Shutdown()
     }
     
     ShutdownGame();
+    mImGuiSystem->Shutdown();
     UnloadData();
     DebugDraw::Shutdown();
 
@@ -302,11 +306,13 @@ void Application::Shutdown()
 
 void Application::ProcessInput()
 {
+    mImGuiSystem->PrepareInput();
     mInputSys->PrepareForUpdate();
     
     SDL_Event event;
     while (SDL_PollEvent(&event))
     {
+        mImGuiSystem->ProcessEvent(event);
         mInputSys->ProcessEvent(event);
         switch (event.type)
         {

@@ -3,6 +3,7 @@
 #include "KitCore/IScene.h"
 #include <cstdio>
 #include "Engine/Core/Application.h"
+#include "Engine/Debug/ImGuiSystem.h"
 #include "Engine/Runtime/InputSystem.h"
 #include "Graphics/Sprite/SpriteComponent.h"
 #include "Asset/Material/Texture.h"
@@ -206,18 +207,8 @@ struct SceneViewer::Panel
         ContextScope scope;
         context = ImGui::CreateContext();
         ImGui::SetCurrentContext(context);
-        auto& io = ImGui::GetIO();
-        io.IniFilename = nullptr;
-        io.LogFilename = nullptr;
-        io.DisplaySize = {Width, Height};
-        io.Fonts->AddFontDefaultVector();
-        auto& style = ImGui::GetStyle();
-        style.FontSizeBase = 16;
-        style.WindowPadding = {14, 12};
-        style.FramePadding = {8, 5};
-        style.ItemSpacing = {6, 6};
-        style.Colors[ImGuiCol_WindowBg] = {0.06f, 0.08f, 0.11f, 1};
-        style.Colors[ImGuiCol_Header] = {0.12f, 0.22f, 0.29f, 1};
+        ImGuiSystem::ConfigureContext();
+        ImGui::GetIO().DisplaySize = {Width, Height};
         ready = ImGui_ImplSDLRenderer3_Init(renderer);
     }
 

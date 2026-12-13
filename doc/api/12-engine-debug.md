@@ -42,3 +42,36 @@ void DrawForward(const toy::Actor& actor)
     toy::DebugDraw::Arrow(actor.GetPosition(), actor.GetForward(), 2.0f);
 }
 ```
+
+## ImGui の開発用パネル
+
+[ImGuiSystem.h](../../ToyLib/include/Engine/Debug/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
+
+```cpp
+#include "ToyLib.h"
+#include <imgui.h>
+
+class StatsPanel
+{
+public:
+    void Open(toy::Application& app)
+    {
+        mPanel = app.GetImGuiSystem()->RegisterPanel([&app]
+        {
+            if (ImGui::Begin("Frame stats"))
+                ImGui::Text("%.1f FPS", app.GetDebugStats().FPS);
+            ImGui::End();
+        });
+    }
+
+    void Close() { mPanel.reset(); }
+
+private:
+    toy::ImGuiSystem::PanelHandle mPanel;
+};
+```
+
+- 登録・解除はメインスレッドで行います。コールバックが参照するオブジェクトを破棄する前に登録を解除してください。
+- `Application` が入力処理の開始時に初期化し、ゲーム更新後に全パネルを登録順に描画します。描画中に追加したパネルは次のフレームから表示されます。
+- パネルの登録だけではゲームを停止せず、入力も遮断しません。`WantsMouse()` と `WantsKeyboard()` は直前のフレームで ImGui が入力を必要としていたかを返します。モーダル画面の一時停止や入力制御には既存の `UIStack` を使います。
+- 現在は SDL のウィンドウ座標でソフトウェア描画し、表示内容が変化したときに画面全体のテクスチャを更新します。計測パネルを常時更新すると、その処理負荷もフレーム時間に含まれます。
