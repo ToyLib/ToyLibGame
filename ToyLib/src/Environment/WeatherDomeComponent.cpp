@@ -29,6 +29,12 @@ WeatherDomeComponent::WeatherDomeComponent(Actor* owner, int drawOrder)
     mSkyVAO = SkyDomeMeshGenerator::CreateSkyDomeVAO(32, 16, 1.0f);
 
     mPipelineName = "SkyDome";
+    if (mLightingManager) ++mLightingManager->mWeatherDomeCount;
+}
+
+WeatherDomeComponent::~WeatherDomeComponent()
+{
+    if (mLightingManager) --mLightingManager->mWeatherDomeCount;
 }
 
 //==============================================================

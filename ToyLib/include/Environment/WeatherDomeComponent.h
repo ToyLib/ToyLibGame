@@ -17,6 +17,8 @@ class WeatherDomeComponent : public SkyDomeComponent
 public:
     WeatherDomeComponent(class Actor* owner, int drawOrder = 0);
 
+    ~WeatherDomeComponent() override;
+
     // 元挙動：TimeOfDaySystem から時刻を取り ApplyTime()
     void Update(float deltaTime) override;
 

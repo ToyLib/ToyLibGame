@@ -238,6 +238,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `DebugStats` | [`Engine/Debug/DebugStats.h`](../../ToyLib/include/Engine/Debug/DebugStats.h) | — |
 | `DebugWireframeComponent` | [`Engine/Debug/DebugWireframeComponent.h`](../../ToyLib/include/Engine/Debug/DebugWireframeComponent.h) | — |
 | `ImGuiSystem` | [`Engine/Debug/ImGuiSystem.h`](../../ToyLib/include/Engine/Debug/ImGuiSystem.h) | 直接 |
+| `LightingEditor` | [`Engine/Debug/LightingEditor.h`](../../ToyLib/include/Engine/Debug/LightingEditor.h) | — |
 
 ### ユーティリティ
 
