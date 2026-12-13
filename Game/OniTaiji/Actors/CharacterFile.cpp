@@ -168,6 +168,11 @@ Character Decode(const Json& data)
 }
 } // namespace
 
+std::string CharacterJson(const Character& character)
+{
+    return Encode(character).dump(2) + "\n";
+}
+
 Character ReadCharacter(const std::filesystem::path& file)
 {
     std::ifstream input(file);

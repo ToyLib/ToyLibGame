@@ -34,7 +34,7 @@ public:
     bool WantsKeyboard() const;
 
     // 現在の ImGui コンテキストにゲーム内ツール共通のフォントと配色を設定する。
-    static void ConfigureContext();
+    static void ConfigureContext(const std::string& font = {});
 
 private:
     friend class Application;

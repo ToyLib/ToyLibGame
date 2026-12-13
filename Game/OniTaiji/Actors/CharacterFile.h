@@ -42,6 +42,7 @@ std::vector<std::filesystem::path> CharacterFiles(const std::filesystem::path& d
 
 
 // ファイルには生成対象だけを記録し、カメラやガイド表示は含めない。
+std::string CharacterJson(const Character& character);
 void SaveCharacter(const std::filesystem::path& directory, const Character& character, bool overwrite);
 Character ReadCharacter(const std::filesystem::path& file);
 

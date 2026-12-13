@@ -22,6 +22,9 @@ struct Studio::Workspace
     Studio& app;
     toy::SkeletalMeshComponent* skin;
     toy::ImGuiSystem::PanelHandle panel;
+    toy::ImGuiSystem::PanelHandle controls;
+    bool showGrid = true;
+    bool showAxes = true;
     Character character;
     toy::Cube meshBounds;
     bool showBody = true;
@@ -52,6 +55,7 @@ struct Studio::Workspace
         std::sort(models.begin(), models.end());
         models.push_back("Field/noriko.glb");
         Load("Monsters/Big/Ninja.gltf");
+        OpenControls();
         panel = app.GetImGuiSystem()->RegisterPanel([this] { Draw(); });
     }
 
@@ -189,8 +193,6 @@ struct Studio::Workspace
                 if (ImGui::Selectable(path.c_str(), path == c.model)) Load(path);
             ImGui::EndCombo();
         }
-        Files();
-        if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
         if (!skin->GetMesh()) return;
         ImGui::TextDisabled("Changing model resets settings.");
         ImGui::Spacing();
@@ -198,18 +200,30 @@ struct Studio::Workspace
         ImGui::InputText("Name", &c.name);
         ImGui::SliderFloat("Scale", &c.scale, 0.1f, 6, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SliderFloat("Yaw", &c.yaw, -180, 180, "%.0f", ImGuiSliderFlags_AlwaysClamp);
-        skin->SetLocalScale(c.scale);
-        skin->SetYawOffset(Math::ToRadians(c.yaw));
+    }
 
-        ImGui::Spacing();
+    void Colliders()
+    {
+        auto& c = character;
         ImGui::SeparatorText("Collider   /   X Y Z");
         Collider defaults;
         if (c.npc) defaults.scale = {0.7f, 1, 0.7f};
         ColliderEditor("Body", c.body, defaults);
         if (!c.npc) ColliderEditor("Attack", c.attack, Character{}.attack);
+    }
+
+    void Sensor()
+    {
+        auto& c = character;
         ImGui::SeparatorText("Vision");
         ImGui::SliderFloat("FOV", &c.fov, 1, 180, "%.0f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SliderFloat("Distance", &c.sight, 1, 50, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::TextWrapped("Near range: %.1f units in all directions.", NearRadius(c.sight));
+    }
+
+    void Behavior()
+    {
+        auto& c = character;
         if (c.npc)
         {
             ImGui::SeparatorText("NPC   /   Flee");
@@ -229,28 +243,15 @@ struct Studio::Workspace
                 ImGui::SliderFloat("Wander", &c.wander, 0, 25, "%.1f", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SliderFloat("Disengage", &c.disengage, 1, 100, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         }
-        ImGui::Spacing();
-        ImGui::Separator();
-        if (!ValidId(c.id))
-        {
-            ImGui::TextWrapped("Start ID with a letter. Use A-Z, a-z, digits and single underscores.");
-            return;
-        }
-        ImGui::Text("Make%s", c.id.c_str());
-        if (ImGui::Button("Preview C++", ImVec2(-1, 34)))
-        {
-            copyStatus.clear();
-            ImGui::OpenPopup("Generated C++");
-        }
-        CodePreview();
     }
 
-    void CodePreview()
+    void Export()
     {
-        const auto size = ImGui::GetIO().DisplaySize;
-        ImGui::SetNextWindowSize({size.x * .83f, size.y * .83f});
-        bool open = true;
-        if (!ImGui::BeginPopupModal("Generated C++", &open)) return;
+        if (!ValidId(character.id))
+        {
+            ImGui::TextWrapped("Choose a valid ID in Character.");
+            return;
+        }
         auto code = Generate(character);
         if (ImGui::BeginTabBar("Snippets"))
         {
@@ -261,25 +262,21 @@ struct Studio::Workspace
                 if (ImGui::Button("Copy to clipboard"))
                     copyStatus = SDL_SetClipboardText(text.c_str()) ? std::string("Copied ") + label : SDL_GetError();
                 ImGui::SameLine();
-                if (ImGui::Button("Close")) ImGui::CloseCurrentPopup();
-                ImGui::SameLine();
                 ImGui::TextUnformatted(copyStatus.c_str());
                 ImGui::InputTextMultiline("##cpp", &text, {-1, -1}, ImGuiInputTextFlags_ReadOnly);
                 ImGui::EndTabItem();
             };
+            auto json = CharacterJson(character);
+            tab("JSON", json);
             tab("Header", code.header);
             tab("Source", code.source);
             tab("Registration", code.registration);
             ImGui::EndTabBar();
         }
-        ImGui::EndPopup();
     }
 
-    void Animations()
+    void GuideControls()
     {
-        auto* player = skin->GetAnimPlayer();
-        if (!player) return;
-        ImGui::TextDisabled("GUIDES   /   PREVIEW ONLY");
         auto toggle = [](const char* label, bool& value, ImU32 color)
         {
             ImGui::PushStyleColor(ImGuiCol_Text, color);
@@ -290,15 +287,35 @@ struct Studio::Workspace
         if (!character.npc)
         {
             ImGui::SameLine();
-            toggle("Attack range", showAttack, AttackColor);
+            toggle("Attack", showAttack, AttackColor);
         }
+        ImGui::SameLine();
         toggle("Sensor", showSensor, VisionColor);
+        ImGui::SameLine();
+        if (ImGui::Checkbox("Top view", &top) && top) showSensor = true;
+        ImGui::Checkbox("Grid", &showGrid);
+        ImGui::SameLine();
+        ImGui::Checkbox("Axes", &showAxes);
         if (showSensor)
         {
             ImGui::SameLine();
             ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(NearColor), "Near  %.1f", NearRadius(character.sight));
         }
-        if (ImGui::Checkbox("Top view  /  fit sensor", &top) && top) showSensor = true;
+        if (ImGui::TreeNode("Camera"))
+        {
+            ImGui::BeginDisabled(top);
+            ImGui::SliderFloat("Height", &height, -2, 8, "%.1f");
+            ImGui::SliderFloat("Zoom", &distance, 2, 30, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+            if (ImGui::Button("Reset view")) { height = 1.6f; distance = 8; angle = 0; }
+            ImGui::EndDisabled();
+            ImGui::TreePop();
+        }
+    }
+
+    void Animations()
+    {
+        auto* player = skin->GetAnimPlayer();
+        if (!player) return;
         ImGui::SeparatorText("Animation");
         ImGui::Separator();
         if (ImGui::Button(player->IsPaused() ? "Play" : "Pause")) player->Pause(!player->IsPaused());
@@ -317,19 +334,70 @@ struct Studio::Workspace
                 player->Pause(false);
             }
         }
-        ImGui::SeparatorText("Camera");
-        ImGui::BeginDisabled(top);
-        ImGui::SliderFloat("Height", &height, -2, 8, "%.1f");
-        ImGui::SliderFloat("Zoom", &distance, 2, 30, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        if (ImGui::Button("Reset view")) { height = 1.6f; distance = 8; angle = 0; }
-        ImGui::EndDisabled();
+    }
+
+    void OpenControls()
+    {
+        controls = app.GetImGuiSystem()->RegisterEditorPanel("ToyKit Studio",
+            [this] { DrawControls(); }, [this] { controls.reset(); });
+    }
+
+    static float PanelWidth(float width)
+    {
+        return std::min(480.f, width * .46f);
+    }
+
+    void DrawControls()
+    {
+        // 別ウィンドウでは共通エディタがツールバー下の描画領域を指定する。
+        if (!app.GetImGuiSystem()->HasEditorWindow())
+        {
+            const auto size = ImGui::GetIO().DisplaySize;
+            const float w = PanelWidth(size.x);
+            ImGui::SetNextWindowPos({size.x - w, 0});
+            ImGui::SetNextWindowSize({w, size.y});
+        }
+        constexpr auto flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+            ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
+        if (ImGui::Begin("Studio controls", nullptr, flags))
+        {
+            Files();
+            if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
+            if (!ValidId(character.id))
+                ImGui::TextWrapped("Start ID with a letter. Use A-Z, a-z, digits and single underscores.");
+            ImGui::SeparatorText(character.id.c_str());
+            GuideControls();
+            if (ImGui::BeginTabBar("Settings", ImGuiTabBarFlags_FittingPolicyScroll))
+            {
+                auto tab = [&](const char* title, auto method)
+                {
+                    if (!ImGui::BeginTabItem(title)) return;
+                    if (ImGui::BeginChild(title, {0, 0})) (this->*method)();
+                    ImGui::EndChild();
+                    ImGui::EndTabItem();
+                };
+                tab("Character", &Workspace::Inspector);
+                tab("Animation", &Workspace::Animations);
+                tab("Collider", &Workspace::Colliders);
+                tab("Sensor", &Workspace::Sensor);
+                tab("Behavior", &Workspace::Behavior);
+                tab("Export", &Workspace::Export);
+                ImGui::EndTabBar();
+            }
+        }
+        ImGui::End();
     }
 
     void Viewport(const ImVec2& size, float width)
     {
         const auto& io = ImGui::GetIO();
         const auto& c = character;
-        const auto projection = app.GetRenderer()->GetProjectionMatrix();
+        skin->SetLocalScale(c.scale);
+        skin->SetYawOffset(Math::ToRadians(c.yaw));
+        // 統合表示は投影中心だけを左へ移す。ガイドも同じ投影行列を使う。
+        auto projection = app.GetRenderer()->GetProjectionMatrix();
+        projection.mat[2][0] = -width / size.x;
+        app.GetRenderer()->SetProjectionMatrix(projection);
         Matrix4 view;
         if (top)
         {
@@ -337,7 +405,7 @@ struct Studio::Workspace
             // サイドパネルを除いた表示領域に、全方位の近距離判定も含めて収める。
             const float r = NearRadius(c.sight);
             const float extent = std::max(r, c.sight * std::sin(Math::ToRadians(c.fov * .5f)));
-            const float dx = extent * projection.mat[0][0] * size.x / (size.x - 2 * width);
+            const float dx = extent * projection.mat[0][0] * size.x / (size.x - width);
             const float dy = (c.sight + r) * .5f * projection.mat[1][1];
             const Vector3 target(0, 0, (c.sight - r) * .5f);
             const float above = std::max(meshBounds.max.y * c.scale + 2, 1.2f * std::max(dx, dy));
@@ -346,7 +414,8 @@ struct Studio::Workspace
         else
         {
             ImGui::TextUnformatted("Drag to orbit   /   Scroll to zoom");
-            ImGui::InvisibleButton("Orbit", ImGui::GetContentRegionAvail());
+            const auto area = ImGui::GetContentRegionAvail();
+            ImGui::InvisibleButton("Orbit", {std::max(area.x, 1.f), std::max(area.y, 1.f)});
             if (ImGui::IsItemActive()) angle += io.MouseDelta.x * .01f;
             if (ImGui::IsItemHovered()) distance = std::clamp(distance - io.MouseWheel, 2.f, 30.f);
             const Vector3 at(0, height, 0);
@@ -356,6 +425,8 @@ struct Studio::Workspace
         app.GetRenderer()->SetViewMatrix(view);
         if (!skin->GetMesh()) return;
         Guides guides{view, projection, size, ImGui::GetWindowDrawList()};
+        if (showGrid) guides.Grid(top ? c.sight : distance);
+        if (showAxes) guides.Axes();
         if (showSensor) guides.Sensor(c.fov, c.sight, top);
         if (showBody) guides.Box(ColliderBounds(meshBounds, c.scale, c.body), BodyColor);
         if (showAttack && !c.npc) guides.Box(ColliderBounds(meshBounds, c.scale, c.attack), AttackColor);
@@ -363,23 +434,18 @@ struct Studio::Workspace
 
     void Draw()
     {
-        const auto& io = ImGui::GetIO();
-        const auto size = io.DisplaySize;
-        const float width = std::min(310.f, size.x * .3f);
-        constexpr auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
+        const auto size = ImGui::GetIO().DisplaySize;
+        if (size.x <= 0 || size.y <= 0) return;
+        const float width = controls && !app.GetImGuiSystem()->HasEditorWindow() ? PanelWidth(size.x) : 0;
+        constexpr auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+            ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground;
         ImGui::SetNextWindowPos({0, 0});
-        ImGui::SetNextWindowSize({width, size.y});
-        if (ImGui::Begin("Character", nullptr, flags)) Inspector();
-        ImGui::End();
-        ImGui::SetNextWindowPos({size.x - width, 0});
-        ImGui::SetNextWindowSize({width, size.y});
-        if (ImGui::Begin("Playback", nullptr, flags)) Animations();
-        ImGui::End();
-
-        ImGui::SetNextWindowPos({width, 0});
-        ImGui::SetNextWindowSize({size.x - 2 * width, size.y});
-        if (ImGui::Begin("Viewport", nullptr, flags | ImGuiWindowFlags_NoBackground))
+        ImGui::SetNextWindowSize({size.x - width, size.y});
+        if (ImGui::Begin("Viewport", nullptr, flags))
+        {
+            if (!controls && ImGui::Button("Controls")) OpenControls();
             Viewport(size, width);
+        }
         ImGui::End();
     }
 };

@@ -54,6 +54,24 @@ struct Guides
         draw->AddLine(screen(a), screen(b), color, 1.8f);
     }
 
+    void Grid(float range) const
+    {
+        const int extent = int(std::ceil(range));
+        for (int i = -extent; i <= extent; ++i)
+        {
+            const auto color = IM_COL32(186, 210, 227, i % 5 ? 32 : 75);
+            Line(Vector3(i, 0, -extent), Vector3(i, 0, extent), color);
+            Line(Vector3(-extent, 0, i), Vector3(extent, 0, i), color);
+        }
+    }
+
+    void Axes() const
+    {
+        Line(Vector3::Zero, Vector3::UnitX, IM_COL32(255, 87, 77, 255));
+        Line(Vector3::Zero, Vector3::UnitY, IM_COL32(100, 240, 119, 255));
+        Line(Vector3::Zero, Vector3::UnitZ, IM_COL32(73, 147, 255, 255));
+    }
+
     void Box(const toy::Cube& box, ImU32 color) const
     {
         auto corner = [&](int i)

@@ -36,12 +36,18 @@ void BeginPlatformFrame(SDL_Window* window)
 
 } // namespace
 
-void ImGuiSystem::ConfigureContext()
+void ImGuiSystem::ConfigureContext(const std::string& font)
 {
     auto& io = ImGui::GetIO();
     io.IniFilename = nullptr;
     io.LogFilename = nullptr;
     io.Fonts->AddFontDefaultVector();
+    if (!font.empty())
+    {
+        ImFontConfig config;
+        config.MergeMode = true;
+        ImGui::GetIO().Fonts->AddFontFromFileTTF(font.c_str(), 0, &config);
+    }
     auto& style = ImGui::GetStyle();
     style.FontSizeBase = 16;
     style.WindowPadding = {14, 12};
@@ -65,13 +71,7 @@ struct ImGuiSystem::Backend
         ContextScope scope;
         context = ImGui::CreateContext();
         ImGui::SetCurrentContext(context);
-        ImGuiSystem::ConfigureContext();
-        if (!font.empty())
-        {
-            ImFontConfig config;
-            config.MergeMode = true;
-            ImGui::GetIO().Fonts->AddFontFromFileTTF(font.c_str(), 0, &config);
-        }
+        ImGuiSystem::ConfigureContext(font);
         platformReady = ImGui_ImplSDL3_InitForOther(app.GetSDLWindow());
         ready = platformReady && renderer.InitImGui();
         if (!ready) SDL_Log("ImGuiSystem: backend initialization failed: %s", SDL_GetError());
@@ -117,7 +117,7 @@ struct ImGuiSystem::EditorWindow
             SDL_SetWindowSize(window, Scaled(w / previous), Scaled(h / previous));
     }
 
-    explicit EditorWindow(SDL_Window* game)
+    EditorWindow(SDL_Window* game, const std::string& font)
     {
         ContextScope scope;
         const auto display = SDL_GetDisplayForWindow(game);
@@ -152,7 +152,7 @@ struct ImGuiSystem::EditorWindow
         if (!renderer) return;
         context = ImGui::CreateContext();
         ImGui::SetCurrentContext(context);
-        ImGuiSystem::ConfigureContext();
+        ImGuiSystem::ConfigureContext(font);
         platformReady = ImGui_ImplSDL3_InitForSDLRenderer(window, renderer);
         ready = platformReady && ImGui_ImplSDLRenderer3_Init(renderer);
         if (ready) SDL_ShowWindow(window);
@@ -205,7 +205,7 @@ void ImGuiSystem::PrepareInput()
     }
     else if (!mEditor)
     {
-        mEditor = std::make_unique<EditorWindow>(mApp.GetSDLWindow());
+        mEditor = std::make_unique<EditorWindow>(mApp.GetSDLWindow(), mPanelFallbackFont);
         if (!mEditor->ready)
         {
             SDL_Log("ToyKit Editor: %s. Using game overlay.", SDL_GetError());
