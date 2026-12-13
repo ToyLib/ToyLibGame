@@ -1,5 +1,7 @@
 #include "KitEditor/SceneViewer.h"
 #include "KitCore/SceneDesc.h"
+#include "KitCore/IScene.h"
+#include <cstdio>
 #include "Engine/Core/Application.h"
 #include "Engine/Runtime/InputSystem.h"
 #include "Graphics/Sprite/SpriteComponent.h"
@@ -24,76 +26,163 @@ struct ContextScope
     ~ContextScope() { ImGui::SetCurrentContext(previous); }
 };
 
-void ShowPosition(const char* type, size_t index, const Vector3& p)
+// 編集値とプレイ中の座標は分ける。重力などで JSON から移動済みの個体も
+// キャンセル時には Viewer を開いた時点の位置に戻す。
+struct Session
 {
-    ImGui::TextDisabled("%02zu", index + 1);
-    ImGui::SameLine(48);
-    ImGui::TextUnformatted(type);
-    ImGui::SameLine(215);
-    ImGui::Text("%7.2f   %7.2f   %7.2f", p.x, p.y, p.z);
-}
+    IScene* owner = nullptr;
+    const Vector3* selected = nullptr;
+    std::string label;
+    PositionEdits edits;
+    PositionEdits originals;
+    Matrix4 view = Matrix4::Identity;
+    float angle = 0, distance = 18;
+    bool failed = false;
+    std::unique_ptr<IScene> reload;
 
-void ShowPlacement(const ScenePlacement& item, size_t index)
-{
-    ShowPosition(item.type.empty() ? "Player" : item.type.c_str(), index, item.position);
-    const float yaw = 360.0f * std::atan2(item.rotation.y, item.rotation.w) / Math::Pi;
-    if (ImGui::IsItemHovered())
+    Vector3 Value(const Vector3& p) const
     {
-        ImGui::BeginTooltip();
-        ImGui::Text("Yaw: %.1f deg", yaw);
-        if (item.scale) ImGui::Text("Scale: %.2f", *item.scale);
-        else ImGui::TextUnformatted("Scale: default");
-        ImGui::EndTooltip();
+        auto it = edits.find(&p);
+        return it == edits.end() ? p : it->second;
     }
-}
 
-bool DrawLayout(const SceneDesc& scene)
-{
-    ImGui::SetNextWindowPos({0, 0});
-    ImGui::SetNextWindowSize({Width, Height});
-    ImGui::Begin("Scene Viewer", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
-    ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "SCENE VIEWER");
-    ImGui::SameLine(180);
-    ImGui::TextDisabled("PAUSED   /   READ ONLY");
-    ImGui::SameLine(390);
-    const bool resume = ImGui::Button("F10  Resume");
-    ImGui::Separator();
-    ImGui::TextDisabled("Source layout");
-    ImGui::SameLine(215);
-    ImGui::TextDisabled("     X         Y         Z");
-    ImGui::BeginChild("Layout", {0, -32});
-    if (scene.player) ShowPlacement(*scene.player, 0);
-    const auto group = [](const char* label, const std::vector<ScenePlacement>& items, bool open)
+    void Move(const Vector3& p)
     {
-        const auto title = std::string(label) + "  (" + std::to_string(items.size()) + ")";
-        if (ImGui::CollapsingHeader(title.c_str(), open ? ImGuiTreeNodeFlags_DefaultOpen : 0))
-            for (size_t i = 0; i < items.size(); ++i) ShowPlacement(items[i], i);
-    };
-    group("NPCs", scene.npcs, true);
-    group("Static objects", scene.staticObjects, false);
-    for (size_t i = 0; i < scene.spawners.size(); ++i)
-    {
-        const auto& spawner = scene.spawners[i];
-        ImGui::PushID(static_cast<int>(i));
-        const auto title = "Spawn / " + spawner.type + "  (" + std::to_string(spawner.points.size()) + ")";
-        if (ImGui::CollapsingHeader(title.c_str(), ImGuiTreeNodeFlags_DefaultOpen))
+        if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z)) return;
+        if (p == *selected) edits.erase(selected);
+        else edits[selected] = p;
+        if (auto* target = owner->FindPreviewTarget(*selected))
         {
-            for (size_t j = 0; j < spawner.points.size(); ++j)
-            {
-                const auto& point = spawner.points[j];
-                ShowPosition(spawner.type.c_str(), j, point.position);
-                ImGui::TextDisabled("     Max %zu    Radius %.1f    Respawn %.1fs", point.maxAlive,
-                                    point.radius, point.respawnDelaySec.value_or(spawner.respawnDelaySec));
-            }
+            auto it = originals.try_emplace(selected, target->get()).first;
+            target->set(p == *selected ? it->second : p);
+        }
+    }
+
+    void Row(const std::string& type, size_t index, const Vector3& source)
+    {
+        const auto p = Value(source);
+        char text[160];
+        std::snprintf(text, sizeof(text), "%c %02zu  %-16s %8.2f %8.2f %8.2f",
+                      edits.contains(&source) ? '*' : ' ', index + 1, type.c_str(), p.x, p.y, p.z);
+        ImGui::PushID(&source);
+        if (ImGui::Selectable(text, selected == &source))
+        {
+            selected = &source;
+            label = type + "  #" + std::to_string(index + 1);
         }
         ImGui::PopID();
     }
-    ImGui::EndChild();
-    ImGui::Separator();
-    ImGui::TextDisabled("Before difficulty scaling  /  Hover XYZ for details");
-    ImGui::End();
-    return resume;
-}
+
+    void Placement(const ScenePlacement& item, size_t index)
+    {
+        Row(item.type.empty() ? "Player" : item.type, index, item.position);
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::BeginTooltip();
+            ImGui::Text("Yaw: %.1f deg", 360.0f * std::atan2(item.rotation.y, item.rotation.w) / Math::Pi);
+            if (item.scale) ImGui::Text("Scale: %.2f", *item.scale);
+            else ImGui::TextUnformatted("Scale: default");
+            ImGui::EndTooltip();
+        }
+    }
+
+    bool Layout(const SceneDesc& scene)
+    {
+        ImGui::SetNextWindowPos({0, 0});
+        ImGui::SetNextWindowSize({Width, Height});
+        ImGui::Begin("Scene Viewer", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
+        ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "SCENE VIEWER");
+        ImGui::SameLine(160);
+        ImGui::TextDisabled("PAUSED  /  %zu edits", edits.size());
+        ImGui::SameLine(365);
+        bool resume = ImGui::Button(edits.empty() ? "F10  Resume" : "F10  Discard");
+        ImGui::Separator();
+        ImGui::TextDisabled("     Source layout          X        Y        Z");
+        ImGui::BeginChild("Layout", {0, -185});
+        if (scene.player) Placement(*scene.player, 0);
+        const auto group = [this](const char* name, const std::vector<ScenePlacement>& items, bool open)
+        {
+            const auto title = std::string(name) + "  (" + std::to_string(items.size()) + ")";
+            if (ImGui::CollapsingHeader(title.c_str(), open ? ImGuiTreeNodeFlags_DefaultOpen : 0))
+                for (size_t i = 0; i < items.size(); ++i) Placement(items[i], i);
+        };
+        group("NPCs", scene.npcs, true);
+        group("Static objects", scene.staticObjects, false);
+        for (size_t i = 0; i < scene.spawners.size(); ++i)
+        {
+            const auto& spawner = scene.spawners[i];
+            ImGui::PushID(static_cast<int>(i));
+            const auto title = "Spawn / " + spawner.type + "  (" + std::to_string(spawner.points.size()) + ")";
+            if (ImGui::CollapsingHeader(title.c_str(), ImGuiTreeNodeFlags_DefaultOpen))
+            {
+                for (size_t j = 0; j < spawner.points.size(); ++j)
+                {
+                    const auto& point = spawner.points[j];
+                    Row(spawner.type, j, point.position);
+                    ImGui::TextDisabled("     Max %zu    Radius %.1f    Respawn %.1fs", point.maxAlive,
+                                        point.radius, point.respawnDelaySec.value_or(spawner.respawnDelaySec));
+                }
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndChild();
+        ImGui::Separator();
+        if (selected)
+        {
+            ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "%s", label.c_str());
+            ImGui::SameLine();
+            ImGui::TextDisabled(owner->FindPreviewTarget(*selected) ? "Position" : "Spawn position");
+            ImGui::SameLine(410);
+            if (ImGui::Button("Reset")) Move(*selected);
+            auto p = Value(*selected);
+            float xyz[] = {p.x, p.y, p.z};
+            for (int i = 0; i < 3; ++i)
+            {
+                ImGui::PushID(i);
+                const float before = xyz[i];
+                if (i) ImGui::SameLine();
+                ImGui::Text("%c", 'X' + i);
+                ImGui::SameLine();
+                if (ImGui::Button("-")) xyz[i] -= 0.1f;
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(76);
+                ImGui::DragFloat("##axis", &xyz[i], 0.1f, 0, 0, "%.2f", ImGuiSliderFlags_NoInput);
+                ImGui::SameLine();
+                if (ImGui::Button("+")) xyz[i] += 0.1f;
+                if (before != xyz[i]) xyz[i] = float(std::round(double(xyz[i]) * 100.0) / 100.0);
+                ImGui::PopID();
+            }
+            Vector3 next(xyz[0], xyz[1], xyz[2]);
+            if (next != p) Move(next);
+            ImGui::SetNextItemWidth(150);
+            ImGui::SliderFloat("Orbit", &angle, -180, 180, "%.0f");
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(150);
+            ImGui::SliderFloat("Distance", &distance, 3, 100, "%.1f");
+        }
+        else ImGui::TextDisabled("Select a row to focus. Drag X, Y or Z to move.");
+        ImGui::Separator();
+        ImGui::BeginDisabled(edits.empty() || scene.sourcePath.empty());
+        if (ImGui::Button("Save JSON + restart"))
+        {
+            auto next = owner->CreateEditorReload();
+            if (next && SaveScenePositions(scene, edits))
+            {
+                reload = std::move(next);
+                resume = true;
+            }
+            else failed = true;
+        }
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", scene.sourcePath.c_str());
+        ImGui::SameLine();
+        ImGui::TextDisabled("Before difficulty scaling");
+        if (!failed && !edits.empty()) ImGui::TextDisabled("Save restarts the stage. F10 discards all edits.");
+        if (failed) ImGui::TextColored({1,0.5f,0.4f,1}, "Save failed. Check file changes / permissions.");
+        ImGui::End();
+        return resume;
+    }
+};
 
 } // namespace
 
@@ -105,6 +194,7 @@ struct SceneViewer::Panel
     SDL_Renderer* renderer = surface ? SDL_CreateSoftwareRenderer(surface) : nullptr;
     ImGuiContext* context = nullptr;
     bool ready = false;
+    Session session;
     Vector2 lastCursor = Vector2::Zero;
     int redrawFrames = 0;
     std::vector<unsigned char> previousPixels;
@@ -155,7 +245,7 @@ struct SceneViewer::Panel
         if (wheel != 0) io.AddMouseWheelEvent(0, wheel);
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui::NewFrame();
-        const bool resume = DrawLayout(scene);
+        const bool resume = session.Layout(scene);
         ImGui::Render();
         SDL_SetRenderDrawColor(renderer, 15, 20, 28, 255);
         SDL_RenderClear(renderer);
@@ -171,11 +261,14 @@ SceneViewer::SceneViewer(toy::Application* app) : UIScreen(app)
     SetModal(true);
     mSprite = CreateComponent<toy::SpriteComponent>(12000);
     mSprite->SetVisible(false);
+    mMarker = CreateComponent<toy::SpriteComponent>(11999);
+    mMarker->SetIsTopLeft(false);
+    mMarker->SetVisible(false);
 }
 
 SceneViewer::~SceneViewer() = default;
 
-void SceneViewer::Open(const SceneDesc& scene)
+void SceneViewer::Open(IScene& owner)
 {
     if (mScene) return;
     if (!mPanel) mPanel = std::make_unique<Panel>();
@@ -185,13 +278,41 @@ void SceneViewer::Open(const SceneDesc& scene)
         mPanel.reset();
         return;
     }
+    mScene = owner.GetSceneDesc();
+    if (!mScene) return;
+    mPanel->session.owner = &owner;
+    mPanel->session.view = GetApp()->GetRenderer()->GetViewMatrix();
     mPanel->redrawFrames = 3;
-    mScene = &scene;
+    if (!mMarkerTexture)
+    {
+        // 注視点を示すリング。地形に埋まった出現地点でも見失わない。
+        unsigned char rgba[41 * 41 * 4]{};
+        for (int i = 0; i < 41 * 41; ++i)
+        {
+            int x = i % 41 - 20, y = i / 41 - 20;
+            int r = x*x + y*y;
+            if (r > 9 && (r < 225 || r > 289)) continue;
+            rgba[4*i] = 255;
+            rgba[4*i+1] = 205;
+            rgba[4*i+2] = 60;
+            rgba[4*i+3] = 255;
+        }
+        mMarkerTexture = std::make_shared<toy::Texture>();
+        if (mMarkerTexture->LoadFromMemory(rgba, 41, 41)) mMarker->SetTexture(mMarkerTexture);
+        else mMarkerTexture.reset();
+    }
     PushToUIStack();
 }
 
 void SceneViewer::Close()
 {
+    if (!mScene) return;
+    auto& session = mPanel->session;
+    for (const auto& [key, pos] : session.originals)
+        if (auto* target = session.owner->FindPreviewTarget(*key)) target->set(pos);
+    GetApp()->GetRenderer()->SetViewMatrix(session.view);
+    mMarker->SetVisible(false);
+    session = Session{};
     mScene = nullptr;
     mSprite->SetVisible(false);
     RemoveFromUIStack();
@@ -215,18 +336,31 @@ void SceneViewer::UpdateActor(float deltaTime)
     const auto pos = px ? ui.PixelsToUI(*px) : std::nullopt;
     Vector2 cursor(-1, -1);
     if (pos && HasFocus()) cursor = Vector2((pos->x - origin.x) / zoom, (pos->y - origin.y) / zoom);
-    // 読み取り専用なので、操作がない間はソフトウェア描画も省く。
+    // パネルの操作がない間はソフトウェア描画を省く。
     // 入力後はスクロールやツールチップの確定まで数フレーム進める。
     const bool pressed = HasFocus() && mouse.GetButtonValue(SDL_BUTTON_LEFT);
     const float wheel = HasFocus() ? mouse.GetWheelDelta().y : 0.0f;
     if (pressed || wheel != 0 || cursor.x != mPanel->lastCursor.x || cursor.y != mPanel->lastCursor.y)
         mPanel->redrawFrames = 3;
+    auto& session = mPanel->session;
+    if (session.selected)
+    {
+        const auto target = session.Value(*session.selected);
+        const float a = Math::ToRadians(session.angle);
+        const auto eye = target + Vector3(std::sin(a), 0.6f, std::cos(a)) * session.distance;
+        app->GetRenderer()->SetViewMatrix(Matrix4::CreateLookAt(eye, target, Vector3::UnitY));
+        mMarker->SetOffset(Vector3(ui.virtualW * 0.5f, ui.virtualH * 0.5f, 0) - origin);
+        mMarker->SetVisible(mMarkerTexture != nullptr);
+    }
     if (mPanel->redrawFrames == 0) return;
     --mPanel->redrawFrames;
     mPanel->lastCursor = cursor;
     if (mPanel->Draw(*mScene, deltaTime, cursor, pressed, wheel))
     {
+        auto* owner = session.owner;
+        auto reload = std::move(session.reload);
         Close();
+        if (reload) owner->ReloadFromEditor(std::move(reload));
         return;
     }
 

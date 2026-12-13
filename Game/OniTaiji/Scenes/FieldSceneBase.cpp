@@ -34,6 +34,7 @@ void FieldSceneBase::SpawnCharacters()
         }
         auto npc = MakeNoriko(GetApp(), item.position, &mPlayer->GetBody());
         place(npc->GetBody(), item);
+        BindPreview(item.position, &npc->GetBody());
         mNPCs.push_back(std::move(npc));
     }
 
@@ -72,14 +73,17 @@ void FieldSceneBase::PlaceObject(const toy::kit::ScenePlacement& item)
         brick.actorScale = item.scale.value_or(4.0f);
         brick.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_CEILING;
         mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {brick, item.position, item.rotation}));
+        BindPreview(item.position, mStaticObjects.back().get());
     }
     else if (item.type == "Campfire")
     {
         PlaceCampfire(item);
+        BindPreview(item.position, mStaticObjects.back().get());
     }
     else if (item.type == "WaterEffect")
     {
         auto* effect = CreateActor<toy::kit::EffectObject>(WaterEffect(), item.position);
+        BindPreview(item.position, effect);
         effect->SetRotation(item.rotation);
         if (item.scale) effect->SetScale(*item.scale);
     }
@@ -87,6 +91,7 @@ void FieldSceneBase::PlaceObject(const toy::kit::ScenePlacement& item)
     {
         auto treeActor = CreateActor<toy::Actor>();
         treeActor->SetPosition(item.position);
+        BindPreview(item.position, treeActor);
         treeActor->SetRotation(item.rotation);
         treeActor->SetScale(item.scale.value_or(0.02f));
         auto treeBillboard = treeActor->CreateComponent<toy::BillboardComponent>();
@@ -102,6 +107,7 @@ void FieldSceneBase::PlaceObject(const toy::kit::ScenePlacement& item)
         // 鏡を出す
         auto mirrorActor = CreateActor<toy::Actor>();
         mirrorActor->SetPosition(item.position);
+        BindPreview(item.position, mirrorActor);
         mirrorActor->SetScale(item.scale.value_or(1.0f));
         mirrorActor->SetRotation(item.rotation);
         auto capture = mirrorActor->CreateComponent<toy::SceneCaptureComponent>();
@@ -120,6 +126,7 @@ void FieldSceneBase::PlaceObject(const toy::kit::ScenePlacement& item)
         // 水面を出す
         auto waterActor = CreateActor<toy::Actor>();
         waterActor->SetPosition(item.position);
+        BindPreview(item.position, waterActor);
         waterActor->SetScale(item.scale.value_or(1.0f));
         Quaternion q = Quaternion(Vector3::UnitX, Math::ToRadians(90.0f));
         waterActor->SetRotation(Quaternion::Concatenate(q, item.rotation));

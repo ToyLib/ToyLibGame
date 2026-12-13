@@ -7,6 +7,7 @@
 #include "KitCore/PauseMenu.h"
 
 #include <optional>
+#include <unordered_map>
 #include <string>
 #include <vector>
 #include <utility>
@@ -73,13 +74,28 @@ public:
     // この Scene でポーズメニューを開けるか（タイトル / ムービー等は false にする）
     virtual bool AllowsPause() const { return true; }
 
-    // 配置を公開するシーンだけ Viewer を開ける。実行中の Actor は編集しない。
+    // 配置を公開するシーンだけ Viewer を開ける。
     virtual const SceneDesc* GetSceneDesc() const { return nullptr; }
 
     // この Scene の間だけ出す項目（「再開」の次に並ぶ）
     virtual std::vector<PauseMenuItem> GetPauseMenuItems() { return {}; }
     
     
+    // 保存後は通常のシーン遷移で物理・スポーン枠も再構築する。
+    virtual std::unique_ptr<IScene> CreateEditorReload() const { return {}; }
+    void ReloadFromEditor(std::unique_ptr<IScene> next) { RequestChange(std::move(next)); }
+
+    struct PreviewTarget
+    {
+        std::function<Vector3()> get;
+        std::function<void(const Vector3&)> set;
+    };
+    const PreviewTarget* FindPreviewTarget(const Vector3& position) const
+    {
+        auto it = mPreviewTargets.find(&position);
+        return it == mPreviewTargets.end() ? nullptr : &it->second;
+    }
+
     using RequestChangeFn = std::function<void(std::unique_ptr<IScene>)>;
 
     void SetRequestChange(RequestChangeFn fn) { mRequestChange = std::move(fn); }
@@ -87,6 +103,16 @@ public:
     
 
 protected:
+    // Scene の所有する、配置配列と同じ寿命の Actor / Prefab だけを登録する。
+    template<class T>
+    void BindPreview(const Vector3& position, T* object)
+    {
+        mPreviewTargets[&position] = {
+            [object] { return object->GetPosition(); },
+            [object](const Vector3& p) { object->SetPosition(p); }
+        };
+    }
+
     // 空と天候演出を作る。2回目以降は同じ空の天候を切り替える。
     void SetSkyWeather(WeatherType weather);
 
@@ -165,6 +191,7 @@ private:
     // Scene 終了時の一括破棄
     void DestroyAllActors();
     
+    std::unordered_map<const Vector3*, PreviewTarget> mPreviewTargets;
     RequestChangeFn mRequestChange;
 };
 
