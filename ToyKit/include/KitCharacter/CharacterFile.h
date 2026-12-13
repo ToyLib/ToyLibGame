@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CharacterBehavior.h"
-#include "KitPrefab/HumanoidDesc.h"
 
 #include <array>
 #include <map>
@@ -16,7 +15,7 @@ struct Collider
     std::array<float, 3> scale = {1, 1, 1};
 };
 
-// 共有するゲーム側の表示設定。ユーザーのJSONから任意のアセットを指定させない。
+// 表示設定。パスはアセットルートからの相対指定だけを受け付ける。
 struct Appearance
 {
     std::string font;
@@ -49,25 +48,14 @@ struct Character
     bool CanAttack() const { return !npc && behavior.trigger != CombatTrigger::None; }
 };
 
-// 1プロジェクトで利用できるモデルと初期値を、ゲームとStudioの双方に渡す。
-// models のキーはアセットルートからの相対パス。読み込み時もこの一覧で照合する。
-struct CharacterProject
-{
-    std::string name;
-    std::string cppNamespace;
-    std::string assets;
-    std::string initialModel;
-    std::string panelFont;
-    std::map<std::string, Character> models;
-    // 組み込みIDを異なる種類の個体で上書きしない。true は NPC、false は敵。
-    std::map<std::string, bool> reservedNpcIds;
-    HumanoidDesc target;
-    int targetIdle = 0;
+// モデルの相対パスごとの初期値。version 3 以前のJSONに無い設定を補うために使う。
+using CharacterPresets = std::map<std::string, Character>;
 
-    const Character& Defaults(const std::string& model) const;
-    Character Read(const std::filesystem::path& file) const;
-    void Save(const std::filesystem::path& directory, const Character& character, bool overwrite) const;
-};
+// キャラクターJSONの読み書き。version 4 は1ファイルで完結するので presets は不要。
+// 失敗した場合は例外を投げる。
+Character ParseCharacter(const std::string& json, const CharacterPresets& presets = {});
+Character ReadCharacter(const std::filesystem::path& file, const CharacterPresets& presets = {});
+void SaveCharacter(const std::filesystem::path& directory, const Character& character, bool overwrite);
 
 bool ValidMotions(const Character& character, std::size_t clipCount);
 bool ValidId(const std::string& id);

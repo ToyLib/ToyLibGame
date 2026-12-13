@@ -8,11 +8,12 @@
 
 namespace studio {
 
-BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Character& c, Vector3 position)
+BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Character& c, Vector3 position,
+                           int targetIdle)
 {
-    const auto& project = Project();
+    const auto& project = CurrentProject();
     mTarget = std::make_unique<toy::kit::Humanoid>(&app, project.target);
-    mTarget->PlayAnimation(project.targetIdle);
+    mTarget->PlayAnimation(targetIdle);
     MoveTarget(position);
 
     if (c.npc)

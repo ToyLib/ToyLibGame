@@ -9,13 +9,17 @@
 #include "Engine/Debug/ImGuiSystem.h"
 #include "Engine/Runtime/AnimationPlayer.h"
 #include "Asset/Animation/AnimationClip.h"
+#include "Utils/JsonHelper.h"
 #include <SDL3/SDL.h>
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <future>
+#include <map>
+#include <set>
 #include <vector>
 
 namespace studio {
@@ -24,10 +28,14 @@ namespace fs = std::filesystem;
 struct Studio::Workspace
 {
     Studio& app;
-    const toy::kit::character::CharacterProject& project = Project();
+    const Project& project = CurrentProject();
     toy::SkeletalMeshComponent* skin;
     toy::ImGuiSystem::PanelHandle panel;
     toy::ImGuiSystem::PanelHandle controls;
+    // クリップ名を番号に直した初期値。モデルを読む時点で解決する。
+    toy::kit::character::CharacterPresets presets = project.presets;
+    std::set<std::string> resolved;
+    std::map<std::string, std::string> missingClips;
     bool showGrid = true;
     bool showAxes = true;
     Character character;
@@ -60,12 +68,39 @@ struct Studio::Workspace
         std::error_code ec;
         const auto font = root / project.panelFont;
         if (fs::is_regular_file(font, ec)) app.GetImGuiSystem()->SetPanelFallbackFont(font.string());
-        for (const auto& [path, preset] : project.models) models.push_back(path);
+        for (const auto& [path, preset] : presets) models.push_back(path);
         if (!models.empty())
-            Load(project.models.contains(project.initialModel) ? project.initialModel : models.front());
-        else error = "No character models registered.";
+            Load(project.presets.contains(project.initialModel) ? project.initialModel : models.front());
+        else if (!project.error.empty()) error = project.error;
+        else error = project.assets.empty() ? "No Game/*/Assets/studio.json found." : "No character models found.";
         OpenControls();
         panel = app.GetImGuiSystem()->RegisterPanel([this] { Draw(); });
+    }
+
+    std::vector<std::string> ClipNames(const std::string& model)
+    {
+        std::vector<std::string> names;
+        if (auto mesh = app.GetAssetManager()->GetMesh(model))
+            for (const auto& item : mesh->GetAnimationClips()) names.push_back(item.mName);
+        return names;
+    }
+
+    const Character& Defaults(const std::string& model)
+    {
+        auto& preset = presets.at(model);
+        const auto wanted = project.motionNames.find(model);
+        if (wanted == project.motionNames.end() || !resolved.insert(model).second) return preset;
+        const auto clips = ClipNames(model);
+        for (const auto& binding : toy::kit::character::MotionBindings)
+        {
+            if (!binding.AppliesTo(preset.npc)) continue;
+            const auto name = wanted->second.find(binding.key);
+            if (name == wanted->second.end()) continue;
+            const int index = FindClip(clips, name->second);
+            preset.motions.*binding.member = std::max(index, 0);
+            if (index < 0) missingClips[model] += std::string(" ") + binding.label + "=" + name->second;
+        }
+        return preset;
     }
 
     void Load(const std::string& path, const Character* saved = nullptr)
@@ -76,7 +111,7 @@ struct Studio::Workspace
             error = "Cannot load character: " + path;
             return;
         }
-        const auto next = saved ? *saved : project.Defaults(path);
+        const auto next = saved ? *saved : Defaults(path);
         if (!ValidMotions(next, mesh->GetAnimationClips().size()))
         {
             error = "An assigned clip does not exist in " + path;
@@ -143,7 +178,13 @@ struct Studio::Workspace
 
     void OpenCharacter(const fs::path& file)
     {
-        auto saved = project.Read(file);
+        // 旧形式のJSONはモデルの初期値で補うので、先にクリップ名を解決しておく。
+        std::ifstream input(file);
+        const auto data = nlohmann::json::parse(input, nullptr, false);
+        if (data.is_object() && data.contains("model") && data["model"].is_string() &&
+            presets.contains(data["model"].get<std::string>()))
+            Defaults(data["model"].get<std::string>());
+        auto saved = toy::kit::character::ReadCharacter(file, presets);
         if (std::find(models.begin(), models.end(), saved.model) == models.end())
             throw std::runtime_error("Model is not available.");
         Load(saved.model, &saved);
@@ -193,7 +234,7 @@ struct Studio::Workspace
                 if (exists) ImGui::TextUnformatted("The previous file will be backed up.");
                 if (ImGui::Button(exists ? "Overwrite" : "Save"))
                 {
-                    project.Save(directory, character, exists);
+                    toy::kit::character::SaveCharacter(directory, character, exists);
                     error.clear();
                     status = "Saved " + Utf8(file);
                     ImGui::CloseCurrentPopup();
@@ -233,7 +274,7 @@ struct Studio::Workspace
         auto& c = character;
         ImGui::SeparatorText("Collider   /   X Y Z");
         if (!skin->GetMesh()) return;
-        const auto& defaults = project.Defaults(c.model);
+        const auto& defaults = Defaults(c.model);
         ColliderEditor("Body", c.body, defaults.body);
         if (c.CanAttack()) ColliderEditor("Attack", c.attack, defaults.attack);
     }
@@ -253,7 +294,7 @@ struct Studio::Workspace
         auto& c = character;
         auto& b = c.behavior;
         constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
-        if (ImGui::Button("Reset behavior")) b = project.Defaults(c.model).behavior;
+        if (ImGui::Button("Reset behavior")) b = Defaults(c.model).behavior;
         ImGui::SeparatorText("Normal behavior");
         if (ImGui::BeginCombo("Routine", RoutineNames[static_cast<int>(b.routine)]))
         {
@@ -423,7 +464,7 @@ struct Studio::Workspace
         ImGui::SeparatorText("Action assignments");
         if (ImGui::Button("Reset assignments"))
         {
-            character.motions = project.Defaults(character.model).motions;
+            character.motions = Defaults(character.model).motions;
             preview(character.motions.idle, false);
         }
         if (!ImGui::BeginTable("Motion clips", 3, ImGuiTableFlags_RowBg)) return;
@@ -467,14 +508,16 @@ struct Studio::Workspace
         if (!skin->GetMesh()) return;
         const auto mesh = project.target.model.empty() ? nullptr :
             app.GetAssetManager()->GetMesh(project.target.model, project.target.isRightHanded);
-        if (!mesh || project.targetIdle < 0 || size_t(project.targetIdle) >= mesh->GetAnimationClips().size())
+        const int idle = !mesh ? -1 : project.targetIdleName.empty() ? project.targetIdle
+            : FindClip(ClipNames(project.target.model), project.targetIdleName);
+        if (idle < 0 || size_t(idle) >= mesh->GetAnimationClips().size())
         {
             error = "Cannot load the test target.";
             return;
         }
         app.GetRenderer()->WaitIdle();
         test.reset();
-        test = std::make_unique<BehaviorTest>(app, character, targetPosition);
+        test = std::make_unique<BehaviorTest>(app, character, targetPosition, idle);
         skin->SetVisible(false);
     }
 
@@ -631,6 +674,8 @@ struct Studio::Workspace
             ImGui::EndDisabled();
             if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
             else if (!status.empty()) ImGui::TextWrapped("%s", status.c_str());
+            if (const auto it = missingClips.find(character.model); it != missingClips.end())
+                ImGui::TextWrapped("Clips not found, using clip 0:%s", it->second.c_str());
             if (!ValidId(character.id))
                 ImGui::TextWrapped("Start ID with a letter. Use A-Z, a-z, digits and single underscores.");
             ImGui::SeparatorText(character.id.c_str());
@@ -722,12 +767,29 @@ struct Studio::Workspace
     }
 };
 
+struct Studio::Chooser
+{
+    std::vector<fs::path> files;
+    fs::path selected;
+    toy::ImGuiSystem::PanelHandle panel;
+};
+
 Studio::Studio()
 {
-    GetAssetManager()->SetAssetsPath(Project().assets);
+    // 1つだけならすぐに開く。複数ある場合は InitGame で選ぶ。
+    const auto projects = FindProjects();
+    if (projects.size() == 1) Open(projects.front());
+    else if (projects.size() > 1) mChooser = std::make_unique<Chooser>(Chooser{projects, {}, {}});
 }
 
 Studio::~Studio() = default;
+
+void Studio::Open(const fs::path& projectFile)
+{
+    OpenProject(projectFile);
+    GetAssetManager()->SetAssetsPath(CurrentProject().assets);
+}
+
 void Studio::InitGame()
 {
     GetRenderer()->SetClearColor(Vector3(0.085f, 0.105f, 0.14f));
@@ -741,14 +803,37 @@ void Studio::InitGame()
     // テスト中もゲームと同じ接地・重力処理を通すための水平な床。
     const Vector3 a(-60, 0, -60), b(-60, 0, 60), c(60, 0, 60), d(60, 0, -60);
     GetPhysWorld()->SetGroundPolygons({{a, b, c}, {a, c, d}});
-    mWorkspace = std::make_unique<Workspace>(*this);
+    if (!mChooser)
+    {
+        mWorkspace = std::make_unique<Workspace>(*this);
+        return;
+    }
+    mChooser->panel = GetImGuiSystem()->RegisterPanel([this]
+    {
+        ImGui::SetNextWindowPos({24, 24}, ImGuiCond_Appearing);
+        if (ImGui::Begin("Open project", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            for (const auto& file : mChooser->files)
+                if (ImGui::Button(file.generic_string().c_str())) mChooser->selected = file;
+        ImGui::End();
+    });
 }
 
 void Studio::UpdateGame(float deltaTime)
 {
-    if (mWorkspace->test) mWorkspace->test->Update(deltaTime);
+    // パネルの登録を変えるので、選択の反映は描画の外で行う。
+    if (mChooser && !mChooser->selected.empty())
+    {
+        Open(mChooser->selected);
+        mChooser.reset();
+        mWorkspace = std::make_unique<Workspace>(*this);
+    }
+    if (mWorkspace && mWorkspace->test) mWorkspace->test->Update(deltaTime);
 }
 
-void Studio::ShutdownGame() { mWorkspace.reset(); }
+void Studio::ShutdownGame()
+{
+    mChooser.reset();
+    mWorkspace.reset();
+}
 
 } // namespace studio

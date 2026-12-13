@@ -1,4 +1,13 @@
 {
+  "appearance": {
+    "candidateTexture": "",
+    "contour": 1.0,
+    "font": "Font/rounded-mplus-1c-bold.ttf",
+    "lockedTexture": "",
+    "nameHeight": 3.0,
+    "rootBone": "Hip",
+    "toon": false
+  },
   "body": {
     "offset": [
       0.0,
@@ -31,7 +40,7 @@
   "routine": "Flee",
   "scale": 3.0,
   "type": "npc",
-  "version": 3,
+  "version": 4,
   "vision": {
     "distance": 10.0,
     "fov": 60.0

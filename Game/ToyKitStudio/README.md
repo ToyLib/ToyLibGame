@@ -65,14 +65,14 @@
 
 ## 保存とゲームへの反映
 
-作業フォルダに保存しただけではゲームに反映されない。シーンの開始時に、ゲームはそのシーンで指定した JSON だけを Assets から読み込む。ファイル名と JSON 内の `id` は大文字小文字まで揃える。読み込みに失敗した定義はログに残し、登録をスキップする。再スポーンにはシーン開始時の定義を使うため、更新後はシーンを開き直す。
+作業フォルダに保存しただけではゲームに反映されない。シーンの開始時に、ゲームは `RegisterCharacterFile` で指定した JSON だけを Assets から読み込む。Ninja、Bunny、Noriko は生成関数が生成のたびに読み込み、失敗した場合はモデルの初期値を使う。以下の登録スキップと再スポーンの扱いは `RegisterCharacterFile` の場合。ファイル名と JSON 内の `id` は大文字小文字まで揃える。読み込みに失敗した定義はログに残し、登録をスキップする。再スポーンにはシーン開始時の定義を使うため、更新後はシーンを開き直す。
 
 以前のユーザー設定フォルダは自動で読み書きしない。旧版で保存した JSON を使う場合は、必要なファイルだけを手動でコピーする。
 
-## 他のゲームで使う
+## ゲームとの関係と、他のゲームで使う
 
-キャラクターの定義、JSON、生成、AIは [KitCharacter](../../doc/reference/toykit/05-kit-character.md) で共有する。接続先は [Game/StudioProject.cpp](../StudioProject.cpp) でビルド時に選ぶ。現在は [Onitaijiの設定](../OniTaiji/Actors/CharacterProject.cpp) を使用する。
+Studio とゲームが共有するのは [キャラクターJSON](../../doc/reference/toykit/05-kit-character.md) の形式だけで、互いのコードは参照しない。Studio は起動時に `Game/*/Assets/studio.json` を探して、編集するゲームの情報を読む（[Onitaijiの例](../OniTaiji/Assets/studio.json)）。別のゲームはこのファイルを置けば追加でき、複数ある場合は **Open project** で選ぶ。書式は [KitCharacter](../../doc/reference/toykit/05-kit-character.md) を参照する。
 
 ## Onitaijiの対応モデル
 
-敵には `Monsters/Big/*.gltf` の共通アニメーション構成、非戦闘NPCには `Field/noriko.glb` を使用する。Bunnyの輪郭はモデルに応じて適用する。Dino・Orcの戦闘特性は編集可能な初期値として使う。JSONのバージョンは `3`。行動は `routine`、`flee`、敵専用の `wanderRadius` と `combat` で表し、モデル内のクリップ番号は `motions` に保存する。バージョン1・2の敵は従来の反撃設定と徘徊半径から行動を復元する。バージョン `1` の敵は従来の標準値、NPCは `flee.idleClip` と `flee.fleeClip` を引き継ぎ、次の保存時に新形式へ移行する。各シーンの地形、個体の座標、再出現の設定は従来どおりシーンのJSONで管理する。
+敵には `Monsters/Big/*.gltf` の共通アニメーション構成、非戦闘NPCには `Field/noriko.glb` を使用する。Bunnyの輪郭はモデルに応じて適用する。敵のモデルの初期値には名前や戦闘特性などキャラクターごとの値を含めない。作成済みのキャラクターを編集する場合は **Load JSON** で `Characters/*.json` を開く。Dino・Orcはゲームでは `MakeDino`・`MakeOrc` の値を使う。JSONのバージョンは `4`。表示設定（フォント、ロックオン画像、名前の高さ、輪郭など）は `appearance` に保存する。行動は `routine`、`flee`、敵専用の `wanderRadius` と `combat` で表し、モデル内のクリップ番号は `motions` に保存する。バージョン1・2の敵は従来の反撃設定と徘徊半径から行動を復元する。バージョン `1` の敵は従来の標準値、NPCは `flee.idleClip` と `flee.fleeClip` を引き継ぎ、次の保存時に新形式へ移行する。バージョン3以前のファイルはゲームでは読み込めないため、Studioで開いて保存し直す。各シーンの地形、個体の座標、再出現の設定は従来どおりシーンのJSONで管理する。

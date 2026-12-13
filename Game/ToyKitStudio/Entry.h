@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Engine/Core/Application.h"
+#include <filesystem>
 #include <memory>
 
 namespace studio {
@@ -17,8 +18,13 @@ private:
     void UpdateGame(float deltaTime) override;
     void ShutdownGame() override;
 
+    void Open(const std::filesystem::path& projectFile);
+
     struct Workspace;
     std::unique_ptr<Workspace> mWorkspace;
+    // プロジェクトが複数ある場合の選択画面。
+    struct Chooser;
+    std::unique_ptr<Chooser> mChooser;
 };
 
 } // namespace studio

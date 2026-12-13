@@ -1,0 +1,58 @@
+{
+  "name": "OniTaiji",
+  "cppNamespace": "onitaiji",
+  "initialModel": "Monsters/Big/Ninja.gltf",
+  "panelFont": "Font/rounded-mplus-1c-bold.ttf",
+  "enemyModelDirectory": "Monsters/Big",
+  "enemy": {
+    "appearance": {
+      "font": "Font/rounded-mplus-1c-bold.ttf",
+      "candidateTexture": "UI/candidate.png",
+      "lockedTexture": "UI/lockon.png"
+    },
+    "motions": {
+      "idle": "Idle",
+      "wander": "Walk",
+      "returnHome": "Walk",
+      "alert": "Idle",
+      "flee": "Run",
+      "observe": "Idle",
+      "chase": "Run",
+      "attack": "Punch",
+      "retreat": "Run",
+      "combatObserve": "Idle",
+      "strafe": "Walk",
+      "hitReact": "HitReact",
+      "death": "Death"
+    }
+  },
+  "models": {
+    "Monsters/Big/Ninja.gltf": {},
+    "Monsters/Big/Bunny.gltf": { "appearance": { "toon": true, "contour": 1.001 } },
+    "Monsters/Big/Dino.gltf": { "appearance": { "nameHeight": 4.2 } },
+    "Monsters/Big/Orc.gltf": { "appearance": { "nameHeight": 4.2 } },
+    "Field/noriko.glb": {
+      "type": "npc",
+      "id": "Noriko",
+      "name": "海苔子",
+      "scale": 3.0,
+      "body": { "scale": [0.7, 1.0, 0.7] },
+      "vision": { "distance": 10.0 },
+      "routine": "Flee",
+      "flee": { "moveSpeed": 4.0, "loseDistance": 22.0, "stopRange": 0.0, "fleeDurationMax": 2.5 },
+      "motions": { "idle": "Idle", "flee": "Walk" },
+      "appearance": {
+        "font": "Font/rounded-mplus-1c-bold.ttf",
+        "rootBone": "Hip",
+        "nameHeight": 3.0
+      }
+    }
+  },
+  "testTarget": {
+    "model": "Hero/hero_f.gltf",
+    "scale": 0.1,
+    "yaw": 180.0,
+    "colliderScale": [0.5, 1.0, 0.4],
+    "idle": "standing"
+  }
+}

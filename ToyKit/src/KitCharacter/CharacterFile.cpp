@@ -7,13 +7,6 @@
 #include <stdexcept>
 
 namespace toy::kit::character {
-const Character& CharacterProject::Defaults(const std::string& model) const
-{
-    const auto it = models.find(model);
-    if (it == models.end()) throw std::runtime_error("Unknown character model: " + model);
-    return it->second;
-}
-
 bool ValidMotions(const Character& c, std::size_t clipCount)
 {
     for (const auto& binding : MotionBindings)
@@ -44,9 +37,15 @@ Json Box(const Collider& collider)
 Json Encode(const Character& c)
 {
     Json data = {
-        {"version", 3}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"version", 4}, {"id", c.id}, {"name", c.name}, {"model", c.model},
         {"type", c.npc ? "npc" : "enemy"}, {"scale", c.scale}, {"yaw", c.yaw},
         {"body", Box(c.body)}, {"vision", {{"fov", c.fov}, {"distance", c.sight}}}
+    };
+    const auto& look = c.appearance;
+    data["appearance"] = {
+        {"font", look.font}, {"candidateTexture", look.candidateTexture},
+        {"lockedTexture", look.lockedTexture}, {"rootBone", look.rootBone},
+        {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
     };
     for (const auto& binding : MotionBindings)
         if (binding.AppliesTo(c.npc)) data["motions"][binding.key] = c.motions.*binding.member;
@@ -101,26 +100,55 @@ Enum Choice(const Json& value, const char* const (&names)[N])
     throw std::runtime_error("Unknown behavior: " + value.dump());
 }
 
-Character Decode(const CharacterProject& project, const Json& data)
+// アセットルートの外を指すパスは受け付けない。
+std::string AssetPath(const Json& value, bool allowEmpty)
 {
-    const int version = Number(data.at("version"), 1, 3);
-    Character c = project.Defaults(data.at("model").get<std::string>());
+    const auto text = value.get<std::string>();
+    const std::filesystem::path path(text);
+    bool outside = path.has_root_path() || (text.empty() && !allowEmpty);
+    for (const auto& part : path) outside = outside || part == "..";
+    if (outside) throw std::runtime_error("Invalid asset path: " + text);
+    return text;
+}
+
+Character Decode(const Json& data, const CharacterPresets& presets)
+{
+    const int version = Number(data.at("version"), 1, 4);
+    const auto model = AssetPath(data.at("model"), false);
+    const auto preset = presets.find(model);
+    // version 3 以前は表示設定などをファイルに持たないため、モデルの初期値が必要。
+    if (version < 4 && preset == presets.end())
+        throw std::runtime_error("Old character file. Open and save it in ToyKit Studio: " + model);
+    Character c = preset != presets.end() ? preset->second : Character{};
+    c.model = model;
+    const auto type = data.at("type").get<std::string>();
+    if ((type != "npc" && type != "enemy") || (version < 4 && (type == "npc") != c.npc))
+        throw std::runtime_error("Character type does not match model.");
+    c.npc = type == "npc";
     auto& b = c.behavior;
+    if (c.npc) b.trigger = CombatTrigger::None;
     data.at("id").get_to(c.id);
     data.at("name").get_to(c.name);
     if (!ValidId(c.id) || c.name.find('\0') != std::string::npos)
         throw std::runtime_error("Invalid character ID or name.");
-    const auto reserved = project.reservedNpcIds.find(c.id);
-    if (reserved != project.reservedNpcIds.end() && reserved->second != c.npc)
-        throw std::runtime_error("ID reserved for another character type.");
-    if (data.at("type") != (c.npc ? "npc" : "enemy"))
-        throw std::runtime_error("Character type does not match model.");
     c.scale = Number(data.at("scale"), .1f, 6.f);
     c.yaw = Number(data.at("yaw"), -180.f, 180.f);
     c.body = ReadBox(data.at("body"));
     const auto& vision = data.at("vision");
     c.fov = Number(vision.at("fov"), 1.f, 180.f);
     c.sight = Number(vision.at("distance"), 1.f, 50.f);
+    if (version >= 4)
+    {
+        const auto& source = data.at("appearance");
+        auto& look = c.appearance;
+        look.font = AssetPath(source.at("font"), true);
+        look.candidateTexture = AssetPath(source.at("candidateTexture"), true);
+        look.lockedTexture = AssetPath(source.at("lockedTexture"), true);
+        source.at("rootBone").get_to(look.rootBone);
+        look.nameHeight = Number(source.at("nameHeight"), -5.f, 30.f);
+        look.toon = source.at("toon").get<bool>();
+        look.contour = Number(source.at("contour"), .9f, 1.2f);
+    }
     if (version >= 3)
     {
         b.routine = Choice<Routine>(data.at("routine"), RoutineNames);
@@ -185,17 +213,22 @@ std::string CharacterJson(const Character& character)
     return Encode(character).dump(2) + "\n";
 }
 
-Character CharacterProject::Read(const std::filesystem::path& file) const
+Character ParseCharacter(const std::string& json, const CharacterPresets& presets)
+{
+    return Decode(Json::parse(json), presets);
+}
+
+Character ReadCharacter(const std::filesystem::path& file, const CharacterPresets& presets)
 {
     std::ifstream input(file);
     if (!input) throw std::runtime_error("Cannot open character file.");
-    return Decode(*this, Json::parse(input));
+    return Decode(Json::parse(input), presets);
 }
 
-void CharacterProject::Save(const std::filesystem::path& directory, const Character& c, bool overwrite) const
+void SaveCharacter(const std::filesystem::path& directory, const Character& c, bool overwrite)
 {
     const auto data = Encode(c);
-    Decode(*this, data);
+    Decode(data, {});
     std::filesystem::create_directories(directory);
     const auto file = directory / (c.id + ".json");
     if (std::filesystem::exists(file))

@@ -3,7 +3,7 @@
 #include "KitCharacter/Skirmisher.h"
 
 namespace onitaiji {
-// 移行前にStudioから出力した生成関数でも同じ型を参照できるようにする。
+// ゲーム内では onitaiji の名前で参照する。
 using toy::kit::character::Skirmisher;
 using toy::kit::character::SkirmisherBehaviorDesc;
 using toy::kit::character::CombatTrigger;

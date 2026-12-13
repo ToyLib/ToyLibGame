@@ -12,7 +12,7 @@ Ninja・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。�
 | 行動の順番や確率を変えたい | [Skirmisher.cpp](../../ToyKit/src/KitCharacter/Skirmisher.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) の `CombatBehavior` |
 | 新しい動きを作りたい | [IAction.h](../../ToyKit/include/KitBehavior/IAction.h) と [CompositeBehavior.h](../../ToyKit/include/KitBehavior/CompositeBehavior.h) |
 
-モデル別の初期値は [CharacterProject.cpp](../../Game/OniTaiji/Actors/CharacterProject.cpp) にある。[ToyKit Studio](../../Game/ToyKitStudio/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。各シーンで指定したファイルだけが登録される。
+コードで作る場合のモデル別の初期値は [CharacterModels.cpp](../../Game/OniTaiji/Actors/CharacterModels.cpp) にある。[ToyKit Studio](../../Game/ToyKitStudio/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。各シーンで指定したファイルだけが登録される。
 
 ## 1. まず既存の NPC を配置する
 
@@ -108,7 +108,7 @@ flowchart LR
 ```
 
 離脱確率は通常55%、HPが40%以下なら90%。戦闘終了距離 `combat.disengageDistance` は Ninja が 37.5m、Bunny が 30m。
-[戦闘設定の既定値](../../ToyKit/include/KitCharacter/CombatBehaviorDesc.h) と [Ninja の上書き値](../../Game/OniTaiji/Actors/CharacterProject.cpp) を合わせて確認する。
+[戦闘設定の既定値](../../ToyKit/include/KitCharacter/CombatBehaviorDesc.h) と [Ninja の設定](../../Game/OniTaiji/Assets/Characters/Ninja.json) を合わせて確認する。
 
 ### Bunny の逃走と反撃
 
@@ -129,7 +129,7 @@ flowchart LR
 
 - `CreateNPC` は地形用の判定だけを付ける。敵チームと被弾判定のフラグを持たないので、Player のロックオンや攻撃の対象にならない。
 - 逃走型では `CreateNPC` が [FleeBehavior](../../ToyKit/src/KitBehavior/FleeBehavior.cpp) に Player を渡してから Agent を生成する。
-- 新しい NPC は JSON を配置し、使うシーンの `DefineWorld()` で `LoadLayout` より前に登録する。例は `RegisterCharacterFile("Characters/Noriko.json");`。F10 の **+ NPC** で追加できる。
+- 新しい NPC は JSON を配置し、使うシーンの `DefineWorld()` で `LoadLayout` より前に登録する。Noriko は [FieldNPCs.cpp](../../Game/OniTaiji/Actors/FieldNPCs.cpp) の `MakeNoriko` が JSON を読み、`RegisterNPC("Noriko", MakeNoriko);` で登録している。F10 の **+ NPC** で追加できる。
 
 ## 5. 被弾時の更新と動作確認
 

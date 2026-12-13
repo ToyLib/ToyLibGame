@@ -1,5 +1,4 @@
 #include "FieldSceneBase.h"
-#include "../Actors/CharacterProject.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "../Actors/FieldEffects.h"
 
@@ -23,7 +22,7 @@ void FieldSceneBase::SpawnCharacters()
 
 void FieldSceneBase::RegisterCharacterFile(const std::string& path)
 {
-    auto definition = LoadCharacter(*GetApp(), Characters(), path);
+    auto definition = toy::kit::character::LoadCharacter(*GetApp(), path);
     if (!definition) return;
 
     const auto& c = *definition;

@@ -34,8 +34,7 @@ void ApplyBody(const Character& c, auto& body)
 }
 } // namespace
 
-std::optional<Character> LoadCharacter(toy::Application& app, const CharacterProject& project,
-                                       const std::filesystem::path& relativePath)
+std::optional<Character> LoadCharacter(toy::Application& app, const std::filesystem::path& relativePath)
 {
     namespace fs = std::filesystem;
     auto* assets = app.GetAssetManager();
@@ -45,7 +44,7 @@ std::optional<Character> LoadCharacter(toy::Application& app, const CharacterPro
         if (relativePath.has_root_path() || relativePath.extension() != ".json" ||
             *relativePath.lexically_normal().begin() == "..")
             throw std::runtime_error("Expected a JSON path relative to Assets");
-        auto c = project.Read(root / relativePath);
+        auto c = ReadCharacter(root / relativePath);
         if (relativePath.stem() != c.id || !fs::is_regular_file(root / c.model))
             throw std::runtime_error("Invalid character ID or model");
         auto mesh = assets->GetMesh(c.model);

@@ -1,5 +1,5 @@
 #include "GameApp.h"
-#include "Actors/CharacterProject.h"
+#include "Actors/CharacterModels.h"
 #include "Engine/Core/ApplicationEntry.h"
 #include "ToyLib.h"
 #include "Scenes/FieldScene.h"
@@ -12,7 +12,7 @@ namespace onitaiji {
 GameApp::GameApp()
     : toy::Application()
 {
-    GetAssetManager()->SetAssetsPath(Characters().assets);
+    GetAssetManager()->SetAssetsPath(AssetsPath);
 
 }
 

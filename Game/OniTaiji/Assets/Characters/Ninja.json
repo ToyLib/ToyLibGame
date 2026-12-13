@@ -1,4 +1,13 @@
 {
+  "appearance": {
+    "candidateTexture": "UI/candidate.png",
+    "contour": 1.0,
+    "font": "Font/rounded-mplus-1c-bold.ttf",
+    "lockedTexture": "UI/lockon.png",
+    "nameHeight": 4.0,
+    "rootBone": "",
+    "toon": false
+  },
   "body": {
     "offset": [
       0.0,
@@ -74,7 +83,7 @@
   "routine": "Wander",
   "scale": 1.0,
   "type": "enemy",
-  "version": 3,
+  "version": 4,
   "vision": {
     "distance": 15.0,
     "fov": 60.0

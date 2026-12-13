@@ -8,7 +8,8 @@ namespace studio {
 class BehaviorTest
 {
 public:
-    BehaviorTest(toy::Application& app, const toy::kit::character::Character& character, Vector3 position);
+    BehaviorTest(toy::Application& app, const toy::kit::character::Character& character, Vector3 position,
+                 int targetIdle);
     ~BehaviorTest();
     void Update(float dt);
     toy::kit::Prefab& Body() const;
