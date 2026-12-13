@@ -1,0 +1,6 @@
+{
+  "active": "Normal",
+  "Easy":   { "spawnPointRatio": 0.5,  "respawnTimeScale": 1.5 },
+  "Normal": { "spawnPointRatio": 0.75, "respawnTimeScale": 1.0 },
+  "Hard":   { "spawnPointRatio": 1.0,  "respawnTimeScale": 0.7 }
+}

@@ -1,4 +1,5 @@
 #include "FieldScene.h"
+#include "../Difficulty.h"
 #include <iostream>
 #include "SnowScene.h"
 #include "ToyLib.h"
@@ -65,9 +66,10 @@ void FieldScene::SpawnCharacters()
     }
 
     mSpawners.clear();
-    const auto settings = toy::kit::LoadSpawners(
-        GetApp()->GetAssetManager()->GetAssetsPath() + "Field/FieldScene.json");
+    const auto assets = GetApp()->GetAssetManager()->GetAssetsPath();
+    auto settings = toy::kit::LoadSpawners(assets + "Field/FieldScene.json");
     if (!settings) return;
+    const auto difficulty = LoadDifficulty(assets + "Settings/Difficulty.json");
 
     const auto addSpawner = [this](const toy::kit::SpawnerDesc& desc, auto create)
     {
@@ -85,8 +87,9 @@ void FieldScene::SpawnCharacters()
         for (const auto& point : desc.points) spawner.AddPoint(point);
     };
 
-    for (const auto& desc : *settings)
+    for (auto& desc : *settings)
     {
+        difficulty.Apply(desc);
         if (desc.type == "Ninja")
             addSpawner(desc, [this](const Vector3& pos, auto* player) { return MakeNinja(GetApp(), pos, player); });
         else if (desc.type == "Bunny")
