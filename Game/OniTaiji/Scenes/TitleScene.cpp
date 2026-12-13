@@ -12,6 +12,16 @@ TitleScene::TitleScene()
     
 }
 
+void TitleScene::DefineEnvironment()
+{
+    GetApp()->GetSoundMixer()->StopBGM();
+    if (!LoadEnvironment("Title/Environment.json"))
+    {
+        GetApp()->GetTimeOfDaySystem()->SetTimeScale(0.0f);
+        GetApp()->GetTimeOfDaySystem()->SetTime(14, 0);
+    }
+}
+
 void TitleScene::DefineWorld()
 {
     std::cout << "[TitleScene] Enter\n";
@@ -49,11 +59,6 @@ void TitleScene::DefineWorld()
     menuDesc.layout.offset = Vector2(0.0f, -80.0f);
     menuDesc.layout.size   = Vector2(240.0f, 0.0f);   // 高さは項目数から自動
     mMenu = CreateActor<toy::ChoiceListActor>(menuDesc);
-    
-    
-    GetApp()->GetSoundMixer()->StopBGM();
-    GetApp()->GetTimeOfDaySystem()->SetTimeScale(0.0f);
-    GetApp()->GetTimeOfDaySystem()->SetTime(14.0f, 0.0f);
 }
 
 void TitleScene::UnloadScene()

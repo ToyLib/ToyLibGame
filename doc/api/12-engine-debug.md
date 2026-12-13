@@ -88,7 +88,7 @@ private:
 
 ## Environment Editor（F9）
 
-デバッグ有効時に F9 で [LightingEditor](../../ToyLib/include/Engine/Debug/LightingEditor.h) を開閉します。ゲーム進行は止まりません。タイトルバーをドラッグすると F3 や F10 と並べて使えます。`Application::GetLightingEditor()` はデバッグ無効時に `nullptr` を返します。
+デバッグが有効で、`LoadEnvironment()` に成功したシーンでのみ F9 で [LightingEditor](../../ToyLib/include/Engine/Debug/LightingEditor.h) を開閉します。シーン終了時にパネルは自動で閉じます。ゲーム進行は止まりません。タイトルバーをドラッグすると F3 や F10 と並べて使えます。`Application::GetLightingEditor()` はデバッグ無効時に `nullptr` を返します。
 
 シーンの `DefineEnvironment()` で `LoadEnvironment("Field/Environment.json")` を呼びます。パスはゲームの Assets からの相対指定です。[Field](../../Game/OniTaiji/Assets/Field/Environment.json) と [SnowField](../../Game/OniTaiji/Assets/Field_snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
 

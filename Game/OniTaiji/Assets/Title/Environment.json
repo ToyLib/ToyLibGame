@@ -1,0 +1,53 @@
+{
+  "time": {
+    "hour": 14,
+    "minute": 0,
+    "timeScale": 60,
+    "running": false
+  },
+  "weather": {
+    "type": "CLEAR",
+    "dome": false,
+    "overlay": false
+  },
+  "lighting": {
+    "ambient": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "directional": {
+      "position": [
+        0,
+        10,
+        -20
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "diffuse": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "specular": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "intensity": 1
+    }
+  },
+  "fog": {
+    "color": [
+      0.4,
+      0.4,
+      0.4
+    ],
+    "near": 0.001,
+    "far": 200
+  },
+  "pointLights": []
+}

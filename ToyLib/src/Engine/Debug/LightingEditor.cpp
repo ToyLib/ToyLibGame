@@ -127,6 +127,13 @@ void EditLight(PointLightComponent& light, bool fixed)
 
 } // namespace
 
+void LightingEditor::SetEnvironment(SceneEnvironment* env)
+{
+    mEnvironment = env;
+    mStatus = "";
+    if (!env) SetEnabled(false);
+}
+
 void LightingEditor::ProcessInput(const InputState& state)
 {
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed)
@@ -135,6 +142,7 @@ void LightingEditor::ProcessInput(const InputState& state)
 
 void LightingEditor::SetEnabled(bool enabled)
 {
+    if (enabled && !mEnvironment) return;
     if (enabled == IsEnabled()) return;
     if (enabled) mPanel = mApp.GetImGuiSystem()->RegisterPanel([this] { DrawPanel(); });
     else mPanel.reset();
@@ -142,6 +150,8 @@ void LightingEditor::SetEnabled(bool enabled)
 
 void LightingEditor::DrawPanel()
 {
+    auto* env = mEnvironment;
+    if (!env) return;
     auto lighting = mApp.GetRenderer()->GetLightingManager();
     if (!lighting) return;
 
@@ -152,40 +162,32 @@ void LightingEditor::DrawPanel()
     bool open = true;
     if (ImGui::Begin("F9  Environment Editor", &open, ImGuiWindowFlags_NoSavedSettings))
     {
-        auto* env = mEnvironment;
-        if (env)
-        {
-            ImGui::TextWrapped("%s", env->Path().c_str());
-            if (ImGui::Button("Save")) mStatus = env->Save() ? "Saved" : "Save failed - check file and values";
-            ImGui::SameLine();
-            if (ImGui::Button("Reload")) mStatus = env->Reload() ? "Reloaded" : "Reload failed - preview unchanged";
-            ImGui::SameLine();
-            if (ImGui::Button("Reset")) { env->Reset(); mStatus = "Restored last saved settings"; }
-            if (*mStatus) ImGui::TextWrapped("%s", mStatus);
-            EditEnvironment(*env, *mApp.GetTimeOfDaySystem());
-        }
+        ImGui::TextWrapped("%s", env->Path().c_str());
+        if (ImGui::Button("Save")) mStatus = env->Save() ? "Saved" : "Save failed - check file and values";
+        ImGui::SameLine();
+        if (ImGui::Button("Reload")) mStatus = env->Reload() ? "Reloaded" : "Reload failed - preview unchanged";
+        ImGui::SameLine();
+        if (ImGui::Button("Reset")) { env->Reset(); mStatus = "Restored last saved settings"; }
+        if (*mStatus) ImGui::TextWrapped("%s", mStatus);
+        EditEnvironment(*env, *mApp.GetTimeOfDaySystem());
         ShowEnvironment(*lighting);
         ImGui::Separator();
         // ライトの生成・破棄に追従するため、フレームをまたいで参照を保持しない。
         const auto& lights = lighting->GetPointLights();
-        const auto fixed = [&](auto* l) { return env && env->Owns(l); };
-        if (env)
+        const auto fixed = [&](auto* l) { return env->Owns(l); };
+        int used = 0, dynamic = 0;
+        for (auto* l : lights)
         {
-            int used = 0, dynamic = 0;
-            for (auto* l : lights)
-            {
-                if (!l || !l->IsEnabled()) continue;
-                ++used;
-                if (!fixed(l)) ++dynamic;
-            }
-            const auto count = env->Settings().pointLights.size();
-            ImGui::Text("Fixed %d   Dynamic %d   Free %d / %d", used - dynamic, dynamic,
-                        std::max(0, kMaxScenePointLights - used), kMaxScenePointLights);
-            ImGui::BeginDisabled(count >= kMaxScenePointLights || used >= kMaxScenePointLights);
-            if (ImGui::Button("Add point light")) env->AddLight({});
-            ImGui::EndDisabled();
+            if (!l || !l->IsEnabled()) continue;
+            ++used;
+            if (!fixed(l)) ++dynamic;
         }
-        else ImGui::TextDisabled("Point lights / live preview only");
+        const auto count = env->Settings().pointLights.size();
+        ImGui::Text("Fixed %d   Dynamic %d   Free %d / %d", used - dynamic, dynamic,
+                    std::max(0, kMaxScenePointLights - used), kMaxScenePointLights);
+        ImGui::BeginDisabled(count >= kMaxScenePointLights || used >= kMaxScenePointLights);
+        if (ImGui::Button("Add point light")) env->AddLight({});
+        ImGui::EndDisabled();
         if (lights.empty()) ImGui::TextDisabled("No point lights in this scene.");
         int active = 0;
         for (size_t i = 0; i < lights.size(); ++i)
