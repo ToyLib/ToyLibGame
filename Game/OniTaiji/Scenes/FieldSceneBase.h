@@ -1,7 +1,7 @@
 #pragma once
 
 #include "EnemyPopulation.h"
-#include "../Actors/Noriko.h"
+#include "../Actors/NPC.h"
 #include "../Actors/OnitaijiPlayer.h"
 #include "KitCore/SceneDesc.h"
 
@@ -20,7 +20,7 @@ protected:
     {
         IScene::RegisterStaticObject(type, [this, place](const auto& item) { (this->*place)(item); });
     }
-    void RegisterNPC(const std::string& type, decltype(&MakeNoriko) create);
+    void RegisterNPC(const std::string& type, NPCFactory create);
     void RegisterEnemy(const std::string& type, EnemyPopulation::Factory create);
     void SpawnCharacters() override;
     void UpdateCharacters(float deltaTime);
@@ -37,7 +37,7 @@ protected:
 
 private:
     void PlaceCharacter(toy::kit::Prefab& body, const toy::kit::ScenePlacement& item);
-    std::vector<std::unique_ptr<Noriko>> mNPCs;
+    std::vector<std::unique_ptr<NPC>> mNPCs;
     EnemyPopulation mEnemies;
     std::vector<std::unique_ptr<toy::kit::StaticObject>> mStaticObjects;
 };

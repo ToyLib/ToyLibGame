@@ -182,7 +182,14 @@ flowchart LR
 
 逃走速度や停止距離は [SkirmisherBehaviorPresets.h](../../Game/OniTaiji/Actors/SkirmisherBehaviorPresets.h)、
 警戒確率や帰還の距離は `AddRoamingPattern`、反撃開始時の装備・戦闘設定は `MakeBunny` で調整する。
-Noriko は [FleeBehavior](../../ToyKit/src/KitBehavior/FleeBehavior.cpp) を直接使用している。
+
+### 非戦闘 NPC の Noriko
+
+[FieldNPCs.cpp](../../Game/OniTaiji/Actors/FieldNPCs.cpp) の `MakeNoriko` も、敵と同じ順番で身体の設定と行動の設定を作り、生成関数に渡す。非戦闘 NPC は [NPC.h](../../Game/OniTaiji/Actors/NPC.h) の `NPC`（`Agent<Creature>`）を共有する。
+
+- `MakeNPCBody` は地形用の判定だけを付ける。敵チームと被弾判定のフラグを持たないので、Player のロックオンや攻撃の対象にならない。
+- `MakeNoriko` はモデル、視界、アニメーション番号、逃走速度を設定する。`MakeFleeingNPC` が [FleeBehavior](../../ToyKit/src/KitBehavior/FleeBehavior.cpp) に Player を渡してから Agent を生成する。
+- 新しい NPC は `FieldNPCs.h` と `FieldNPCs.cpp` に生成関数を追加し、使うシーンの `DefineWorld()` で `LoadLayout` より前に登録する。例は `RegisterNPC("Noriko", MakeNoriko);`。F10 の **+ NPC** で追加できる。
 
 ## 5. 被弾時の更新と動作確認
 

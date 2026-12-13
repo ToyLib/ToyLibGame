@@ -105,9 +105,7 @@ void FieldScene::DeployBricks()
 Scene 側は `std::vector<std::unique_ptr<toy::kit::StaticObject>> mStaticObjects;` として保持するだけで、
 `Update()` を呼ぶ必要もない（動かないので）。
 
-**現状のスコープ:** Desc化しているのは StaticObject の配置だけ。Creature/Humanoid の配置
-（Noriko/Wolf/Shiro等）は `target`（追跡/逃走対象への実行時ポインタ）を伴うため、Descだけの
-プリミティブなデータにはまだできていない（名前解決の仕組みが必要、未着手）。
+OniTaiji では非戦闘 NPC の配置も JSON の `npcs` に記述する。Player への参照は生成時にシーンから渡す。
 
 ---
 
@@ -174,26 +172,26 @@ std::unique_ptr<Wolf> MakeWolf(toy::Application* app, toy::kit::Prefab* target)
 
 ---
 
-## 5. パターンC: 専用の IBehavior を書く（Noriko の例）
+## 5. パターンC: 専用の IBehavior を書く（架空の Walker の例）
 
 既存の汎用 Behavior で足りない場合は、ゲーム側 `.cpp` の無名namespace内にローカルな `IBehavior` を書く。
 **他で使う予定がない限り ToyKit 側には昇格させない**（2人目の利用者が現れてから汎用化する）。
 
 ```cpp
-// Noriko.h
-class Noriko : public toy::kit::Agent<toy::kit::Creature>
+// Walker.h
+class Walker : public toy::kit::Agent<toy::kit::Creature>
 {
 public:
     using Agent::Agent;
 };
-std::unique_ptr<Noriko> MakeNoriko(toy::Application* app, const Vector3& position);
+std::unique_ptr<Walker> MakeWalker(toy::Application* app, const Vector3& position);
 ```
 
 ```cpp
-// Noriko.cpp
+// Walker.cpp
 namespace {
 
-toy::kit::CreatureDesc MakeNorikoDesc() { /* ... */ }
+toy::kit::CreatureDesc MakeWalkerDesc() { /* ... */ }
 
 class IdleWalkBehavior : public toy::kit::IBehavior
 {
@@ -229,11 +227,11 @@ private:
 
 } // namespace
 
-std::unique_ptr<Noriko> MakeNoriko(toy::Application* app, const Vector3& position)
+std::unique_ptr<Walker> MakeWalker(toy::Application* app, const Vector3& position)
 {
-    auto noriko = std::make_unique<Noriko>(app, std::make_unique<IdleWalkBehavior>(), MakeNorikoDesc());
-    noriko->GetBody().SetPosition(position);
-    return noriko;
+    auto walker = std::make_unique<Walker>(app, std::make_unique<IdleWalkBehavior>(), MakeWalkerDesc());
+    walker->GetBody().SetPosition(position);
+    return walker;
 }
 ```
 
@@ -405,25 +403,22 @@ IScene::InitScene()  ※非virtual・固定の呼び出し順
 Scene（`IScene`）は Prefab/Agent を所有する Game Logic オブジェクトの寿命を自分で管理する。
 
 ```cpp
-// FieldScene.h
-std::unique_ptr<class OnitaijiPlayer> mPlayer;
-std::vector<std::unique_ptr<class Noriko>> mMonsters;
-std::vector<std::unique_ptr<toy::kit::StaticObject>> mStaticObjects;
+// FieldSceneBase.h より抜粋。参照される Player を先に宣言し、最後に破棄する。
+std::unique_ptr<OnitaijiPlayer> mPlayer;
+std::vector<std::unique_ptr<NPC>> mNPCs;
+EnemyPopulation mEnemies;
 ```
 
 ```cpp
-// FieldScene.cpp — SpawnCharacters()（地形/StaticObjectはDefineWorld()側）
-mPlayer = MakeOnitaijiPlayer(GetApp());
-for (int i = 0; i < 10; ++i)
-    mMonsters.push_back(MakeNoriko(GetApp(), pos));
-
-// ProcessInput() — 入力が必要なものだけ
-mPlayer->ProcessInput(input);
-
-// Update() — 毎フレーム
-mPlayer->Update(deltaTime);
-for (auto& monster : mMonsters) monster->Update(deltaTime);
+// FieldScene::DefineWorld() より抜粋
+RegisterNPC("Noriko", MakeNoriko);
+RegisterEnemy("Ninja", MakeNinja);
+LoadLayout<FieldScene>("Field/FieldScene.json");
 ```
+
+`SpawnCharacters()` で Player を生成した後、登録した生成関数が呼ばれる。
+[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が Player を参照先として渡し、生成した NPC を所有する。
+[非戦闘 NPC の定義例](../examples/onitaiji-npc.md#非戦闘-npc-の-noriko) も参照。
 
 寿命が尽きるオブジェクト（`Projectile` 等）は `IsExpired()` を持たせ、
 `std::erase_if(container, [](auto& o){ return o->IsExpired(); })` で毎フレーム掃除する。

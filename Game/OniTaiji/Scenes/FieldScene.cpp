@@ -1,4 +1,5 @@
 #include "../Actors/FieldEnemies.h"
+#include "../Actors/FieldNPCs.h"
 #include "FieldScene.h"
 #include "SnowScene.h"
 #include "ToyLib.h"

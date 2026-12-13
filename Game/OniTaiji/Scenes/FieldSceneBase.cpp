@@ -19,7 +19,7 @@ void FieldSceneBase::SpawnCharacters()
     else ConstrainToPlayArea(mPlayer->GetBody());
 }
 
-void FieldSceneBase::RegisterNPC(const std::string& type, decltype(&MakeNoriko) create)
+void FieldSceneBase::RegisterNPC(const std::string& type, NPCFactory create)
 {
     IScene::RegisterNPC(type, [this, create](const toy::kit::ScenePlacement& item) {
         auto npc = create(GetApp(), item.position, &mPlayer->GetBody());
