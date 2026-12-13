@@ -12,7 +12,7 @@
 #include "Camera/CameraManager.h"
 #include "UI/UIStack.h"
 #include "UI/UIScreen.h"
-#include "Engine/Debug/DebugOverlayActor.h"
+#include "Engine/Debug/DebugMonitor.h"
 #include "Engine/Debug/ImGuiSystem.h"
 #include "Utils/MathUtil.h"
 #include "Engine/Debug/DebugDrawActor.h"
@@ -219,7 +219,7 @@ bool Application::Initialize()
     
     if (mEnableDebug)
     {
-        CreateActor<toy::DebugOverlayActor>();
+        mDebugMonitor = std::make_unique<DebugMonitor>(*this);
         CreateActor<toy::DebugDrawActor>();
         DebugDraw::Initialize();
 
@@ -273,6 +273,7 @@ void Application::Shutdown()
     }
     
     ShutdownGame();
+    mDebugMonitor.reset();
     mImGuiSystem->Shutdown();
     UnloadData();
     DebugDraw::Shutdown();
@@ -439,6 +440,8 @@ void Application::ProcessInput()
     // UI（UIStack）→ 通常 Actor → ゲーム側フック の順
     // Modal な UI が開いていれば、通常 Actor には入力を流さない
     const bool uiCaptured = mUIStack->ProcessInput(state);
+    // モーダル画面の表示中もデバッグキーを受け付ける。
+    if (mDebugMonitor) mDebugMonitor->ProcessInput(state);
 
     for (auto& actor : mActors)
     {
@@ -685,6 +688,9 @@ void Application::UpdateFrame()
 
     Uint64 updateEnd = SDL_GetPerformanceCounter();
     mDebugStats.UpdateTotalTimeMs = ToMs(updateBegin, updateEnd);
+
+    // 当フレームの集計が完了してから、UI ポーズ中も履歴を更新する。
+    if (mDebugMonitor) mDebugMonitor->Update();
 }
 
 

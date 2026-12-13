@@ -1,4 +1,4 @@
-#include "Engine/Debug/DebugOverlayActor.h"
+#include "Engine/Debug/DebugMonitor.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Runtime/InputSystem.h"
 #include "Render/RenderBackendState.h"
@@ -9,17 +9,14 @@
 
 namespace toy {
 
-DebugOverlayActor::DebugOverlayActor(Application* app)
-    : Actor(app)
+DebugMonitor::DebugMonitor(Application& app)
+    : mApp(app)
 {
-    SetActorID("DebugOverlay");
-    SetAlwaysReceiveInput(true);
-    SetUpdateWhilePaused(true);
     mBackendName = RenderBackendState::Get().IsVK() ? "Vulkan" : "OpenGL";
-    mDeviceName = app->GetRenderer()->GetDeviceName();
+    mDeviceName = mApp.GetRenderer()->GetDeviceName();
 }
 
-void DebugOverlayActor::SetEnabled(bool enabled)
+void DebugMonitor::SetEnabled(bool enabled)
 {
     if (enabled == IsEnabled()) return;
     if (!enabled)
@@ -29,32 +26,32 @@ void DebugOverlayActor::SetEnabled(bool enabled)
     }
 
     mNextSample = mSampleCount = 0;
-    mSmoothedFPS = GetApp()->GetDebugStats().FPS;
+    mSmoothedFPS = mApp.GetDebugStats().FPS;
     SampleStats();
-    mPanel = GetApp()->GetImGuiSystem()->RegisterPanel([this] { DrawPanel(); });
+    mPanel = mApp.GetImGuiSystem()->RegisterPanel([this] { DrawPanel(); });
 }
 
-void DebugOverlayActor::SetWireVisible(bool visible)
+void DebugMonitor::SetWireVisible(bool visible)
 {
-    GetApp()->SetVisibleDebuWire(visible);
+    mApp.SetVisibleDebuWire(visible);
 }
 
-bool DebugOverlayActor::IsWireVisible() const
+bool DebugMonitor::IsWireVisible() const
 {
-    return GetApp()->GetVisibleDebugWire();
+    return mApp.GetVisibleDebugWire();
 }
 
-void DebugOverlayActor::SampleStats()
+void DebugMonitor::SampleStats()
 {
     mRefreshAccum = 0.0f;
-    mSnapshot = GetApp()->GetDebugStats();
+    mSnapshot = mApp.GetDebugStats();
     mSnapshot.FPS = mSmoothedFPS;
 }
 
-void DebugOverlayActor::UpdateActor(float)
+void DebugMonitor::Update()
 {
     if (!IsEnabled()) return;
-    const auto& stats = GetApp()->GetDebugStats();
+    const auto& stats = mApp.GetDebugStats();
     const float fps = stats.FPS;
     if (fps <= 0.0f) return;
 
@@ -68,7 +65,7 @@ void DebugOverlayActor::UpdateActor(float)
     if (mRefreshAccum >= mRefreshInterval) SampleStats();
 }
 
-void DebugOverlayActor::DrawFPSHistory(const Vector3& color) const
+void DebugMonitor::DrawFPSHistory(const Vector3& color) const
 {
     if (mSampleCount < 2) return;
     const auto [low, high] = std::minmax_element(mFPSHistory.begin(), mFPSHistory.begin() + mSampleCount);
@@ -82,10 +79,10 @@ void DebugOverlayActor::DrawFPSHistory(const Vector3& color) const
     ImGui::TextDisabled("%d frames   %.1f - %.1f FPS", mSampleCount, *low, *high);
 }
 
-void DebugOverlayActor::DrawRendererSettings()
+void DebugMonitor::DrawRendererSettings()
 {
     // キー操作やシーン遷移で変更された設定も反映するため、値は毎フレーム取得する。
-    auto* renderer = GetApp()->GetRenderer();
+    auto* renderer = mApp.GetRenderer();
     bool vsync = renderer->IsVSyncEnavle();
     bool wire = IsWireVisible();
     bool shadows = renderer->GetEnableShadow();
@@ -95,7 +92,7 @@ void DebugOverlayActor::DrawRendererSettings()
     if (ImGui::Checkbox("Shadows", &shadows)) renderer->SetEnableShadow(shadows);
 }
 
-void DebugOverlayActor::DrawPanel()
+void DebugMonitor::DrawPanel()
 {
     // 左側の Scene Viewer と並べる。小さい画面では高さを制限してスクロールさせる。
     const auto size = ImGui::GetIO().DisplaySize;
@@ -157,7 +154,7 @@ void DebugOverlayActor::DrawPanel()
     ImGui::End();
 }
 
-void DebugOverlayActor::ActorInput(const InputState& state)
+void DebugMonitor::ProcessInput(const InputState& state)
 {
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F3) == EPressed)
     {
@@ -171,7 +168,7 @@ void DebugOverlayActor::ActorInput(const InputState& state)
 
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F2) == EPressed)
     {
-        auto* renderer = GetApp()->GetRenderer();
+        auto* renderer = mApp.GetRenderer();
         if (renderer)
         {
             renderer->SetVSync(!renderer->IsVSyncEnavle());

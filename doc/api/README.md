@@ -234,7 +234,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `DebugDrawActor` | [`Engine/Debug/DebugDrawActor.h`](../../ToyLib/include/Engine/Debug/DebugDrawActor.h) | 直接 |
 | `DebugDrawComponent` | [`Engine/Debug/DebugDrawComponent.h`](../../ToyLib/include/Engine/Debug/DebugDrawComponent.h) | 直接 |
 | `DebugLine`, `DebugDrawSystem` | [`Engine/Debug/DebugDrawSystem.h`](../../ToyLib/include/Engine/Debug/DebugDrawSystem.h) | 直接 |
-| `DebugOverlayActor` | [`Engine/Debug/DebugOverlayActor.h`](../../ToyLib/include/Engine/Debug/DebugOverlayActor.h) | — |
+| `DebugMonitor` | [`Engine/Debug/DebugMonitor.h`](../../ToyLib/include/Engine/Debug/DebugMonitor.h) | — |
 | `DebugStats` | [`Engine/Debug/DebugStats.h`](../../ToyLib/include/Engine/Debug/DebugStats.h) | — |
 | `DebugWireframeComponent` | [`Engine/Debug/DebugWireframeComponent.h`](../../ToyLib/include/Engine/Debug/DebugWireframeComponent.h) | — |
 | `ImGuiSystem` | [`Engine/Debug/ImGuiSystem.h`](../../ToyLib/include/Engine/Debug/ImGuiSystem.h) | 直接 |

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Engine/Core/Actor.h"
 #include "Engine/Debug/DebugStats.h"
 #include "Engine/Debug/ImGuiSystem.h"
 #include "Utils/MathUtil.h"
@@ -9,15 +8,18 @@
 
 namespace toy {
 
-// 画面右上にデバッグ情報をまとめて表示する Actor
-class DebugOverlayActor : public Actor
+class Application;
+
+// Application がデバッグ有効時だけ所有し、ゲームの Actor 数や更新順に影響しない。
+class DebugMonitor
 {
 public:
-    DebugOverlayActor(class Application* app);
-    ~DebugOverlayActor() override = default;
+    explicit DebugMonitor(Application& app);
+    DebugMonitor(const DebugMonitor&) = delete;
+    DebugMonitor& operator=(const DebugMonitor&) = delete;
 
-    void UpdateActor(float) override;
-    void ActorInput(const struct InputState& state) override;
+    void Update();
+    void ProcessInput(const struct InputState& state);
 
     void SetEnabled(bool enabled);
     bool IsEnabled() const { return bool(mPanel); }
@@ -33,7 +35,7 @@ private:
     void DrawFPSHistory(const Vector3& color) const;
     void DrawRendererSettings();
 
-    ImGuiSystem::PanelHandle mPanel;
+    Application& mApp;
     DebugStats mSnapshot;
     static constexpr int HistorySize = 180;
     std::array<float, HistorySize> mFPSHistory{};
@@ -46,6 +48,7 @@ private:
     static constexpr float mRefreshInterval = 0.25f;
     std::string mBackendName;
     std::string mDeviceName;
+    ImGuiSystem::PanelHandle mPanel;
 };
 
 } // namespace toy

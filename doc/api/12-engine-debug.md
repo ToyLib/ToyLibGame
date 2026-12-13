@@ -22,11 +22,11 @@
 | API | 挙動 |
 |---|---|
 | `Application::GetDebugStats()` | ミリ秒単位の各処理時間など、デバッグ統計を参照します。 |
-| `DebugOverlayActor::SetEnabled(enabled)` | デバッグ統計のオーバーレイ表示を設定します。 |
-| `DebugOverlayActor::SetWireVisible(visible)` | デバッグ用ワイヤ表示の状態を設定します。 |
+| `DebugMonitor::SetEnabled(enabled)` | デバッグ統計のオーバーレイ表示を設定します。 |
+| `DebugMonitor::SetWireVisible(visible)` | デバッグ用ワイヤ表示の状態を設定します。 |
 | `DebugWireframeComponent` | デバッグ表示に使うワイヤフレーム Component です。 |
 
-組み込みのデバッグ用 Actor は、デバッグを有効にした `Application` が初期化時に作成します。
+`Application` はデバッグ有効時に `DebugMonitor` を生成します。`GetDebugMonitor()` はデバッグ無効時には `nullptr` を返します。モニターは Actor 数に含まれず、UI のポーズ中も統計を更新します。
 
 F3 で右上の ImGui パネルを開閉します。ゲームを止めずに統計を確認でき、各見出しはクリックで折りたためます。
 
@@ -36,7 +36,7 @@ F3 で右上の ImGui パネルを開閉します。ゲームを止めずに統�
 
 `DebugStats::DeltaTimeMs` と `FPS` は実際のフレーム間隔から算出します。ゲーム更新には従来どおり最大 25 ms の時間刻みを使用します。
 
-[Application.h](../../ToyLib/include/Engine/Core/Application.h) · [DebugStats.h](../../ToyLib/include/Engine/Debug/DebugStats.h) · [DebugOverlayActor.h](../../ToyLib/include/Engine/Debug/DebugOverlayActor.h) · [DebugWireframeComponent.h](../../ToyLib/include/Engine/Debug/DebugWireframeComponent.h)
+[Application.h](../../ToyLib/include/Engine/Core/Application.h) · [DebugStats.h](../../ToyLib/include/Engine/Debug/DebugStats.h) · [DebugMonitor.h](../../ToyLib/include/Engine/Debug/DebugMonitor.h) · [DebugWireframeComponent.h](../../ToyLib/include/Engine/Debug/DebugWireframeComponent.h)
 
 ## 使用例
 

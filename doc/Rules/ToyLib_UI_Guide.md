@@ -59,8 +59,8 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
 
 例外:
 - `Application::ProcessInput()`（`GameApp::ProcessInput` の F6 など、アプリ全体のキー）は呼ばれ続ける
-- `Actor::SetAlwaysReceiveInput(true)` を付けた Actor は入力を受け取り続ける（デバッグ表示の
-  `DebugOverlayActor` が F2〜F4 のために使っている）
+- `Actor::SetAlwaysReceiveInput(true)` を付けた Actor は入力を受け取り続ける
+- `Application` はモーダル表示中も `DebugMonitor` に F2〜F4 の入力を渡す
 
 ### ゲームを止めるかどうかは `pauseGame` で選ぶ
 
@@ -80,7 +80,7 @@ confirmDesc.pauseGame = true;   // 確認中はキャラや時間を止める
 | 止まる | 動き続ける |
 |---|---|
 | Scene の `Update()`（`mPlayer->Update()` など Scene から呼ぶ更新も含む） | UI 部品（文字送り・開閉アニメーション・▼） |
-| 通常の Actor と、その Component の更新（アニメーション・移動など） | `Actor::SetUpdateWhilePaused(true)` を付けた Actor（`DebugOverlayActor` など） |
+| 通常の Actor と、その Component の更新（アニメーション・移動など） | `Actor::SetUpdateWhilePaused(true)` を付けた Actor、`DebugMonitor` の統計更新 |
 | 時刻（`TimeOfDaySystem`）と物理（当たり判定） | `Application::UpdateGame()` フック、シーン切り替えのフェード、サウンド |
 
 - UI が閉じた（決定した）瞬間に再開する。閉じるアニメーション中はもう動いている。
