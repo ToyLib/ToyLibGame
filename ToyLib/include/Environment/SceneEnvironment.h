@@ -2,6 +2,8 @@
 
 #include "Environment/WeatherTypes.h"
 #include "Render/LightingManager.h"
+#include "Render/PostEffect.h"
+#include <array>
 #include <memory>
 #include <string>
 #include <vector>
@@ -19,6 +21,18 @@ struct EnvironmentLight
     PointLightData data{Vector3::Zero, Vector3(1, 1, 1), 3, 1, 0.09f, 0.032f, 28};
 };
 
+inline constexpr const char* PostEffectNames[] = {
+    "None", "Sepia", "CRT", "FeilyLand", "Noisy", "Grayscale", "Monochrome", "Watercolor", "OldFilm", "Bloom"
+};
+
+struct EnvironmentStage
+{
+    PostEffectStage effect;
+    bool animate = false;
+    float start = 1, end = 0, duration = 1;
+    bool loop = false, pingPong = false;
+};
+
 struct EnvironmentDesc
 {
     int hour = 12;
@@ -33,6 +47,7 @@ struct EnvironmentDesc
     float intensity = 1;
     Vector3 ambient{0.5f, 0.5f, 0.5f};
     FogInfo fog;
+    std::array<EnvironmentStage, 2> stages{};
     std::vector<EnvironmentLight> pointLights;
 };
 
@@ -48,6 +63,9 @@ public:
     bool Save();
     void Reset();
     void Apply(bool setClock);
+    void Update(float deltaTime);
+    void RestartStage(size_t index, bool play = true);
+    void StopStage(size_t index) { mPlayback.at(index).playing = false; }
     EnvironmentDesc& Settings() { return mSettings; }
     const std::string& Path() const { return mPath; }
     bool AddLight(const EnvironmentLight& light);
@@ -57,6 +75,10 @@ public:
     void SyncLights();
 
 private:
+    // 再生位置や停止状態は JSON に保存しない。
+    struct Playback { double elapsed = 0; bool playing = true; };
+    std::array<Playback, 2> mPlayback{};
+    PostEffectDesc mPreviousPost;
     Application& mApp;
     WeatherManager& mWeather;
     std::string mPath;

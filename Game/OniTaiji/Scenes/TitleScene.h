@@ -26,7 +26,6 @@ private:
     toy::Actor* mLogoActor;
     toy::ChoiceListActor* mMenu = nullptr;
     float mColor;
-    float mIntensity = 1.0f;
 };
 
 } // namespace onitaiji

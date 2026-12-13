@@ -9,11 +9,6 @@ namespace onitaiji {
 //-----------------------------------------------------------------------------
 void SnowScene::DefineEnvironment()
 {
-    toy::PostEffectDesc effectDesc;
-    effectDesc.stage0.type = toy::PostEffectType::None;
-    effectDesc.stage0.intensity = 1.0f;
-    GetApp()->GetRenderer()->SetPostEffect(effectDesc);
-
     if (!LoadEnvironment("Field_snow/Environment.json"))
     {
         GetApp()->GetTimeOfDaySystem()->SetTimeScale(3000.0f);

@@ -71,5 +71,15 @@
         "quadratic": 0.032
       }
     }
-  ]
+  ],
+  "postEffect": {
+    "stage0": {
+      "type": "None",
+      "intensity": 1
+    },
+    "stage1": {
+      "type": "None",
+      "intensity": 1
+    }
+  }
 }

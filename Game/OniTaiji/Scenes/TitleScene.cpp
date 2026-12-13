@@ -39,12 +39,6 @@ void TitleScene::DefineWorld()
     cameraComp->LookAt(Vector3(0.0f, 0.5f, -3.0f), Vector3(0.0f, 0.0f, 10.0f));
     GetApp()->GetCameraManager()->SetActiveCamera(cameraComp);
 
-    toy::PostEffectDesc effectDesc;
-    effectDesc.stage0.type = toy::PostEffectType::CRT;
-    effectDesc.stage0.intensity = 1.0f;
-    effectDesc.stage1.type = toy::PostEffectType::Grayscale;
-    effectDesc.stage1.intensity = 1.0f;
-    GetApp()->GetRenderer()->SetPostEffect(effectDesc);
 /*
     // テスト用スプライト
     auto a = CreateActor<toy::Actor>();
@@ -75,21 +69,6 @@ void TitleScene::Update(float dt)
         mColor = 0.0f;
     }
     mLogoMesh->SetContourColor(Vector3(mColor, 1.0f - mColor, 0.0f));
-
-
-
-    if (mIntensity > 0.0f)
-    {
-        mIntensity -= dt * 0.1f;
-        if (mIntensity < 0.0f) mIntensity = 0.0f;
-	}
-    toy::PostEffectDesc effectDesc;
-    effectDesc.stage0.type = toy::PostEffectType::CRT;
-    effectDesc.stage0.intensity = 1.0f;
-    effectDesc.stage1.type = toy::PostEffectType::Grayscale;
-    effectDesc.stage1.intensity = mIntensity;
-    GetApp()->GetRenderer()->SetPostEffect(effectDesc);
-
 }
 
 void TitleScene::ProcessInput(const toy::InputState& input)

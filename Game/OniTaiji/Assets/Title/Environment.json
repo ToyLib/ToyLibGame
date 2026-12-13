@@ -1,14 +1,12 @@
 {
-  "time": {
-    "hour": 14,
-    "minute": 0,
-    "timeScale": 60,
-    "running": false
-  },
-  "weather": {
-    "type": "CLEAR",
-    "dome": false,
-    "overlay": false
+  "fog": {
+    "color": [
+      0.4000000059604645,
+      0.4000000059604645,
+      0.4000000059604645
+    ],
+    "far": 200.0,
+    "near": 0.0010000000474974513
   },
   "lighting": {
     "ambient": [
@@ -17,37 +15,61 @@
       0.5
     ],
     "directional": {
-      "position": [
-        0,
-        10,
-        -20
-      ],
-      "target": [
-        0,
-        0,
-        0
-      ],
       "diffuse": [
-        0.8,
-        0.8,
-        0.8
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929
+      ],
+      "intensity": 1.0,
+      "position": [
+        0.0,
+        10.0,
+        -20.0
       ],
       "specular": [
         0.5,
         0.5,
         0.5
       ],
-      "intensity": 1
+      "target": [
+        0.0,
+        0.0,
+        0.0
+      ]
     }
   },
-  "fog": {
-    "color": [
-      0.4,
-      0.4,
-      0.4
-    ],
-    "near": 0.001,
-    "far": 200
+  "pointLights": [],
+  "postEffect": {
+    "stage0": {
+      "animation": {
+        "duration": 1.0,
+        "end": 0.0,
+        "loop": false,
+        "pingPong": false,
+        "start": 1.0
+      },
+      "type": "CRT"
+    },
+    "stage1": {
+      "animation": {
+        "duration": 10.0,
+        "end": 0.0,
+        "loop": false,
+        "pingPong": false,
+        "start": 1.0
+      },
+      "type": "None"
+    }
   },
-  "pointLights": []
+  "time": {
+    "hour": 14,
+    "minute": 0,
+    "running": false,
+    "timeScale": 60.0
+  },
+  "weather": {
+    "dome": false,
+    "overlay": false,
+    "type": "CLEAR"
+  }
 }

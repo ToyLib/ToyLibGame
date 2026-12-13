@@ -10,13 +10,6 @@ namespace onitaiji {
 //-----------------------------------------------------------------------------
 void FieldScene::DefineEnvironment()
 {
-    toy::PostEffectDesc effectDesc;
-    effectDesc.stage0.type = toy::PostEffectType::Sepia;
-    effectDesc.stage0.intensity = 0.3f;
-    effectDesc.stage1.type = toy::PostEffectType::None;
-    effectDesc.stage1.intensity = 1.0f;
-    GetApp()->GetRenderer()->SetPostEffect(effectDesc);
-
     if (!LoadEnvironment("Field/Environment.json"))
     {
         GetApp()->GetTimeOfDaySystem()->SetTimeScale(6000.0f);

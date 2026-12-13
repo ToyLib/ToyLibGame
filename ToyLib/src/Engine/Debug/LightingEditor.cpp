@@ -88,6 +88,64 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
     else if (changed || setClock) env.Apply(setClock);
 }
 
+void EditPostEffect(SceneEnvironment& env, const PostEffectDesc& current)
+{
+    if (!ImGui::CollapsingHeader("Post Effect")) return;
+    auto& stages = env.Settings().stages;
+    if (ImGui::Button("Swap Stages"))
+    {
+        std::swap(stages[0], stages[1]);
+        env.RestartStage(0);
+        env.RestartStage(1);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Clear"))
+    {
+        stages = {};
+        env.RestartStage(0);
+        env.RestartStage(1);
+    }
+
+    for (size_t i = 0; i < stages.size(); ++i)
+    {
+        auto& s = stages[i];
+        int type = static_cast<int>(s.effect.type);
+        ImGui::PushID(static_cast<int>(i));
+        ImGui::SeparatorText(i == 0 ? "Stage 0" : "Stage 1");
+        bool changed = ImGui::Combo("Type", &type, PostEffectNames, IM_ARRAYSIZE(PostEffectNames));
+        s.effect.type = static_cast<PostEffectType>(type);
+        if (s.effect.type != PostEffectType::None)
+        {
+            changed |= ImGui::Checkbox("Animate", &s.animate);
+            auto strength = [](const char* label, float& value) {
+                return ImGui::SliderFloat(label, &value, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            };
+            if (s.animate)
+            {
+                changed |= strength("Start", s.start);
+                changed |= strength("End", s.end);
+                changed |= ImGui::DragFloat("Duration", &s.duration, 0.05f, 0.01f, 3600,
+                                            "%.2f sec", ImGuiSliderFlags_AlwaysClamp);
+                changed |= ImGui::Checkbox("Loop", &s.loop);
+                ImGui::SameLine();
+                ImGui::BeginDisabled(!s.loop);
+                changed |= ImGui::Checkbox("Ping Pong", &s.pingPong);
+                ImGui::EndDisabled();
+                if (ImGui::Button("Play")) env.RestartStage(i);
+                ImGui::SameLine();
+                if (ImGui::Button("Stop")) env.StopStage(i);
+                ImGui::SameLine();
+                if (ImGui::Button("Reset")) env.RestartStage(i, false);
+                ImGui::SameLine();
+                ImGui::Text("Now %.2f", (i == 0 ? current.stage0 : current.stage1).intensity);
+            }
+            else changed |= strength("Intensity", s.effect.intensity);
+        }
+        if (changed) env.RestartStage(i);
+        ImGui::PopID();
+    }
+}
+
 void EditLight(PointLightComponent& light, bool fixed)
 {
     bool enabled = light.IsEnabled();
@@ -170,6 +228,7 @@ void LightingEditor::DrawPanel()
         if (ImGui::Button("Reset")) { env->Reset(); mStatus = "Restored last saved settings"; }
         if (*mStatus) ImGui::TextWrapped("%s", mStatus);
         EditEnvironment(*env, *mApp.GetTimeOfDaySystem());
+        EditPostEffect(*env, mApp.GetRenderer()->GetPostEffect());
         ShowEnvironment(*lighting);
         ImGui::Separator();
         // ライトの生成・破棄に追従するため、フレームをまたいで参照を保持しない。

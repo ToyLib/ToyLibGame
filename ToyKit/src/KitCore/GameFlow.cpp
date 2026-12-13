@@ -201,7 +201,7 @@ void GameFlow::Update(float deltaTime)
             }
             if (mCurrentScene)
             {
-                mCurrentScene->Update(deltaTime);
+                mCurrentScene->Tick(deltaTime);
             }
             break;
 

@@ -92,5 +92,15 @@
         "quadratic": 0.032
       }
     }
-  ]
+  ],
+  "postEffect": {
+    "stage0": {
+      "type": "Sepia",
+      "intensity": 0.3
+    },
+    "stage1": {
+      "type": "None",
+      "intensity": 1
+    }
+  }
 }

@@ -68,6 +68,11 @@ public:
     virtual void ProcessInput(const InputState&) {}
 
     // 更新処理（必要な Scene のみ override）
+    void Tick(float deltaTime)
+    {
+        if (mEnvironment) mEnvironment->Update(deltaTime);
+        Update(deltaTime);
+    }
     virtual void Update(float deltaTime) {}
 
     //========================================================
