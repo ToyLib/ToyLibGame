@@ -20,6 +20,7 @@ std::unique_ptr<Skirmisher> CreateSkirmisher(toy::Application* app, const Vector
         if (event.remainingHp == 0)
         {
             body.PlayAnimationOnce(deathClip, -1); // 遷移先なしで最後のポーズを保持する。
+            body.BeginDying();
         }
         else
         {

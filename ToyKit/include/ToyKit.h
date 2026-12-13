@@ -29,6 +29,7 @@
 #include "KitBehavior/Actions/ChaseAction.h"
 #include "KitBehavior/Actions/MovementActions.h"
 #include "KitBehavior/Agent.h"
+#include "KitBehavior/SpawnGroup.h"
 #include "KitBehavior/MakeAgent.h"
 #include "KitBehavior/MovementUtil.h"
 #include "KitBehavior/ChaseBehaviorDesc.h"

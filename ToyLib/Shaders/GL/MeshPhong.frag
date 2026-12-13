@@ -54,6 +54,7 @@ uniform sampler2DShadow uShadowMap1;
 
 uniform ObjectData   uObject;
 uniform MaterialData uMaterial;
+uniform float uMeshOpacity = 1.0;
 
 
 //======================================================================
@@ -266,7 +267,7 @@ void main()
     if (uMaterial.overrideEnabled)
     {
         vec3 col = mix(uScene.fogColor.xyz, uMaterial.overrideColor, fogFactor);
-        outColor = vec4(col, 1.0);
+        outColor = vec4(col, uMeshOpacity);
         return;
     }
 
@@ -354,6 +355,6 @@ void main()
     vec3 finalColor =
         mix(uScene.fogColor.xyz, baseColor.rgb, fogFactor);
 
-    outColor = vec4(finalColor, baseColor.a);
+    outColor = vec4(finalColor, baseColor.a * uMeshOpacity);
 }
 

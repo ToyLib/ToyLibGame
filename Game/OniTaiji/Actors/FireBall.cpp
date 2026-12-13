@@ -80,7 +80,7 @@ FireBall::FireBall(toy::Application* app, const Vector3& position, const Vector3
     : mApp(app)
     , mBody(app, MakeFireBallDesc())
     , mDirection(direction)
-    , mHomingTarget(homingTarget)
+    , mHomingTargetId(toy::kit::Prefab::TargetId(homingTarget))
     , mChargeRemaining(kChargeSec)
 {
     mBody.SetPosition(position);
@@ -105,7 +105,7 @@ bool FireBall::Update(float deltaTime, const toy::ColliderComponent* lockedTarge
         return mBody.HasHitCharacter();
     }
 
-    if (mHomingTarget && lockedTarget == mHomingTarget)
+    if (mHomingTargetId && toy::kit::Prefab::TargetId(lockedTarget) == mHomingTargetId)
     {
         Vector3 desired = lockedTarget->GetCenterPosition() - mBody.GetPosition();
         if (desired.LengthSq() > Math::NearZeroEpsilon)

@@ -496,6 +496,17 @@ bool VKRenderer::BuildDefaultPipelines()
             return false;
         }
 
+        // 本体で深度を書き、輪郭はその深度を参照する。
+        VKPipelineDesc skAlpha = sk;
+        skAlpha.blendMode = VKPipelineDesc::BlendMode::Alpha;
+        if (!mPipelines.CreatePipeline("SkinnedMesh_Alpha", mDevice, mRenderPass, mSwapchainExtent, skAlpha))
+            return false;
+
+        skAlpha.frontFace = VK_FRONT_FACE_CLOCKWISE;
+        skAlpha.depthWrite = false;
+        if (!mPipelines.CreatePipeline("SkinnedMesh_Alpha_CW", mDevice, mRenderPass, mSwapchainExtent, skAlpha))
+            return false;
+
         // 残像用：加算合成、深度は読むだけで書かない
         VKPipelineDesc skAdd = sk;
         skAdd.blendMode  = VKPipelineDesc::BlendMode::Additive;

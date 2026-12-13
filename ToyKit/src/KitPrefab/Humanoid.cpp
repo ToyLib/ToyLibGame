@@ -173,7 +173,7 @@ void Humanoid::ApplyDamage(int amount, const Vector3& hitDirection)
         return;
     }
 
-    if (amount <= 0 || mHp <= 0) return;
+    if (!IsActive() || amount <= 0 || mHp <= 0) return;
 
     const int appliedDamage = std::min(amount, mHp);
     mHp -= appliedDamage;
@@ -308,6 +308,12 @@ void Humanoid::UpdateAttackMovement(float progress)
     }
 }
 
+void Humanoid::StopAttacking()
+{
+    mAttackClip = -1;
+    SetAttackColliderActive(false);
+}
+
 void Humanoid::SetAttackColliderActive(bool active)
 {
     if (mAttackCollider) mAttackCollider->SetEnabled(active);
@@ -329,7 +335,7 @@ bool Humanoid::TryLockOnTarget()
 
 void Humanoid::SelectNextTarget() // R1: 右へ
 {
-    if (!mSensor || mPlayMode == PlayMode::Retargeting || IsDefeatedTarget(mTargetCollider)) return;
+    if (!mSensor || mPlayMode == PlayMode::Retargeting || IsUnavailableTarget(mTargetCollider)) return;
     RefreshCandidates();
     if (mCandidates.empty()) return;
 
@@ -346,7 +352,7 @@ void Humanoid::SelectNextTarget() // R1: 右へ
 
 void Humanoid::SelectPrevTarget() // L1: 左へ
 {
-    if (!mSensor || mPlayMode == PlayMode::Retargeting || IsDefeatedTarget(mTargetCollider)) return;
+    if (!mSensor || mPlayMode == PlayMode::Retargeting || IsUnavailableTarget(mTargetCollider)) return;
     RefreshCandidates();
     if (mCandidates.empty()) return;
 
@@ -375,6 +381,7 @@ void Humanoid::SetupMesh(const HumanoidDesc& desc)
 
     auto mesh = GetApp()->GetAssetManager()->GetMesh(desc.model, desc.isRightHanded);
     mMesh->SetMesh(mesh);
+    TrackLifecycleMesh(mMesh);
 
     if (!desc.cancelRootTranslationBone.empty())
     {
@@ -482,10 +489,12 @@ void Humanoid::OnUpdate(float deltaTime)
     mCurrentHitboxes.clear();
 
     // ヒットストップ中でも撃破済みの相手を外す。再選択まではカメラを維持する。
-    if (IsDefeatedTarget(mTargetCollider))
+    if (IsUnavailableTarget(mTargetCollider))
     {
+        // 強制退場は撃破ではないので、別の敵に勝手にロックを移さない。
+        const bool defeated = FromActor(mTargetCollider->GetOwner())->IsDefeated();
         EnterFreeMode();
-        if (mDesc.autoRetargetOnDefeat) mPlayMode = PlayMode::Retargeting;
+        if (defeated && mDesc.autoRetargetOnDefeat) mPlayMode = PlayMode::Retargeting;
     }
 
     if (IsHitStopping())
@@ -512,10 +521,10 @@ void Humanoid::OnUpdate(float deltaTime)
 
 //-----------------------------------------------------------------------------
 // Prefab を持たない Actor も従来どおり選択可能。
-bool Humanoid::IsDefeatedTarget(toy::ColliderComponent* collider)
+bool Humanoid::IsUnavailableTarget(toy::ColliderComponent* collider)
 {
     const auto* target = collider ? FromActor(collider->GetOwner()) : nullptr;
-    return target && target->IsDefeated();
+    return target && (!target->IsActive() || target->IsDefeated());
 }
 
 // 入力時にも候補を更新し、前回の索敵後に倒れた敵を左右切り替えで選ばない。
@@ -527,7 +536,7 @@ void Humanoid::RefreshCandidates(bool limitToLockRange)
     for (const auto& h : hits)
     {
         auto* col = h.collider;
-        if (!col || !col->GetEnabled() || IsDefeatedTarget(col)) continue;
+        if (!col || !col->GetEnabled() || IsUnavailableTarget(col)) continue;
         if (limitToLockRange)
         {
             const Vector3 offset = col->GetOwner()->GetPosition() - GetPosition();
@@ -656,7 +665,7 @@ void Humanoid::EnterFreeMode()
 {
     if (mTargetCollider)
     {
-        mTargetCollider->SetTargetState(IsDefeatedTarget(mTargetCollider)
+        mTargetCollider->SetTargetState(IsUnavailableTarget(mTargetCollider)
             ? toy::TargetState::None : toy::TargetState::Candidate);
     }
     if (mOrbitMove) mOrbitMove->SetCenterActor(nullptr);
@@ -762,7 +771,7 @@ void Humanoid::UpdateMovableRecovery()
 void Humanoid::HandleCollision(const CollisionEvent& event)
 {
     toy::ColliderComponent* other = event.other;
-    if (!other || !mCollider) return;
+    if (!other || !mCollider || !IsActive()) return;
     if (!other->HasFlag(toy::C_HITBOX)) return;
 
     const uint32_t selfTeam = mCollider->GetFlags() & (toy::C_PLAYER_TEAM | toy::C_ENEMY_TEAM);

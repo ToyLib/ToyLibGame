@@ -222,7 +222,7 @@ void main()
     if (pc.misc.z > 0.5)
     {
         vec3 col = mix(uScene.fogColor.xyz, pc.overrideColor.rgb, fogFactor);
-        outColor = vec4(col, 1.0);
+        outColor = vec4(col, pc.misc.w);
         return;
     }
 

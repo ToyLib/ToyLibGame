@@ -70,15 +70,15 @@ void FieldScene::SpawnCharacters()
                                Vector3(10.0f, 3.0f, 20.0f),
                                Vector3(0.0f, 3.0f, 25.0f)})
     {
-        mNinjas.push_back(MakeNinja(GetApp(), pos, player));
-        ConstrainToPlayArea(mNinjas.back()->GetBody());
+        auto& enemy = mEnemies.Spawn(MakeNinja(GetApp(), pos, player));
+        ConstrainToPlayArea(enemy.GetBody());
     }
 
     // Bunny は逃げた後に振り返って様子を見る。
     for (float x : {-10.0f, 10.0f})
     {
-        mBunnies.push_back(MakeBunny(GetApp(), Vector3(x, 3.0f, 30.0f), player));
-        ConstrainToPlayArea(mBunnies.back()->GetBody());
+        auto& enemy = mEnemies.Spawn(MakeBunny(GetApp(), Vector3(x, 3.0f, 30.0f), player));
+        ConstrainToPlayArea(enemy.GetBody());
     }
 }
 
@@ -145,17 +145,11 @@ void FieldScene::Update(float deltaTime)
         monster->Update(deltaTime);
     }
 
-    // 被弾・死亡モーション中は行動による移動やアニメーションの上書きを防ぐ。
-    const auto updateSkirmisher = [deltaTime](Skirmisher& agent)
+    // 出現・退場はグループに任せ、被弾モーション中も AI に上書きさせない。
+    mEnemies.Update(deltaTime, [](const toy::kit::Humanoid& body)
     {
-        const auto& body = agent.GetBody();
-        if (!body.IsDefeated() && body.IsMovable() && !body.IsPlayingAnimationOnce())
-        {
-            agent.Update(deltaTime);
-        }
-    };
-    for (auto& ninja : mNinjas) updateSkirmisher(*ninja);
-    for (auto& bunny : mBunnies) updateSkirmisher(*bunny);
+        return body.IsMovable() && !body.IsPlayingAnimationOnce();
+    });
 
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
     auto m = GetApp()->GetTimeOfDaySystem()->GetMinute();

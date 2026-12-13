@@ -15,12 +15,25 @@ class ColliderComponent;
 class GravityComponent;
 class GroundConformSpriteComponent;
 class SensorComponent;
+class SkeletalMeshComponent;
 class TextBillboardComponent;
 } // namespace toy
 
 namespace toy::kit {
 
 namespace detail { class PrefabActorAdapter; }
+
+enum class LifecycleState { Spawning, Active, Dying, Despawning, Despawned };
+
+struct LifecycleDesc
+{
+    float spawnFadeSec = 0.0f;
+    float despawnDelaySec = 0.0f; // 死亡クリップ終了後の静止時間
+    float despawnFadeSec = 0.0f;
+};
+
+class Prefab;
+struct LifecycleEvent { Prefab& body; };
 
 //=============================================================================
 // Prefab
@@ -36,6 +49,21 @@ class Prefab
 {
 public:
     virtual ~Prefab();
+
+    // 従来の直接生成は Active のまま。Spawn は新規生成直後に一度だけ呼ぶ。
+    void Spawn(const LifecycleDesc& desc = {});
+    void BeginDying(); // 最後の姿勢で停止する死亡クリップを開始してから呼ぶ
+    void Despawn();    // 死亡を伴わない退場にも使用可能
+    LifecycleState GetLifecycleState() const { return mLifecycleState; }
+    bool IsActive() const { return mLifecycleState == LifecycleState::Active; }
+    bool IsDespawned() const { return mLifecycleState == LifecycleState::Despawned; }
+    bool CanCollect() const { return mCanCollect; }
+    Signal<LifecycleEvent>& OnSpawned() { return mOnSpawned; }
+    Signal<LifecycleEvent>& OnDespawnStarted() { return mOnDespawnStarted; }
+    Signal<LifecycleEvent>& OnDespawned() { return mOnDespawned; }
+
+    // Collider のアドレスが再利用されても、発射時の相手と区別する。
+    static uint64_t TargetId(const toy::ColliderComponent* collider);
 
     Prefab(const Prefab&)            = delete;
     Prefab& operator=(const Prefab&) = delete;
@@ -91,6 +119,8 @@ public:
 
 protected:
     explicit Prefab(toy::Application* app);
+    void TrackLifecycleMesh(toy::SkeletalMeshComponent* mesh) { mLifecycleMesh = mesh; }
+    virtual void StopAttacking() {}
     static Prefab* FromActor(toy::Actor* actor);
 
     toy::Application* GetApp()   const { return mApp; }
@@ -148,6 +178,20 @@ private:
     void UpdateTargetSprites();
 
     toy::GroundConformSpriteComponent* CreateTargetSprite(const std::string& texPath);
+
+    void UpdateLifecycle(float deltaTime);
+    void FinishSpawn();
+    void FinishDespawn();
+    LifecycleDesc mLifecycle;
+    LifecycleState mLifecycleState = LifecycleState::Active;
+    float mLifecycleTime = 0.0f;
+    float mFadeStartOpacity = 1.0f;
+    bool mSpawnCalled = false;
+    bool mCanCollect = false;
+    uint64_t mInstanceId;
+    toy::SkeletalMeshComponent* mLifecycleMesh = nullptr;
+    toy::TextBillboardComponent* mLifecycleBoard = nullptr;
+    Signal<LifecycleEvent> mOnSpawned, mOnDespawnStarted, mOnDespawned;
 
     toy::Application* mApp    = nullptr;
     toy::Actor*        mActor = nullptr;

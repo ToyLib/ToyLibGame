@@ -95,7 +95,7 @@ public:
     void ReleaseTarget();
 
     bool IsTargetLocked()  const { return mPlayMode == PlayMode::Locked && HasLockedTarget(); }
-    bool HasLockedTarget() const { return mTargetCollider && !IsDefeatedTarget(mTargetCollider); }
+    bool HasLockedTarget() const { return mTargetCollider && !IsUnavailableTarget(mTargetCollider); }
 
     // ロック中の相手の当たり判定。ロックしていなければ nullptr。
     const toy::ColliderComponent* GetLockedTarget() const { return IsTargetLocked() ? mTargetCollider : nullptr; }
@@ -128,12 +128,13 @@ private:
 
     void ApplyDamage(int amount, const Vector3& hitDirection);
     void UpdateKnockback(float deltaTime);
+    void StopAttacking() override;
     bool MoveUntilWall(Vector3 step);
     void BeginAttackMovement();
     void UpdateAttackMovement(float progress);
     void HandleCollision(const CollisionEvent& event);
 
-    static bool IsDefeatedTarget(toy::ColliderComponent* collider);
+    static bool IsUnavailableTarget(toy::ColliderComponent* collider);
     void RefreshCandidates(bool limitToLockRange = false);
     void SearchTarget(float deltaTime);
     int FindInitialTarget() const;

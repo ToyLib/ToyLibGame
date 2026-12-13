@@ -16,7 +16,7 @@ namespace onitaiji {
 class FireBall
 {
 public:
-    // homingTarget は同一性の比較にだけ使い、中身は参照しない。
+    // 対象のポインタを保持せず、生成時の個体 ID だけを記録する。
     FireBall(toy::Application* app, const Vector3& position, const Vector3& direction,
              const toy::ColliderComponent* homingTarget);
 
@@ -34,7 +34,7 @@ private:
     toy::kit::Projectile          mBody;
     std::unique_ptr<toy::kit::Projectile> mExplosion; // 命中した瞬間の爆発
     Vector3                       mDirection;
-    const toy::ColliderComponent* mHomingTarget = nullptr;
+    uint64_t mHomingTargetId = 0;
 
     float mChargeRemaining = 0.0f; // 発射までのタメ
     float mBurnRemaining   = 0.0f; // 命中後に燃え続ける時間

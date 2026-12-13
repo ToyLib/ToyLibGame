@@ -204,6 +204,7 @@ static bool DispatchMesh(IRenderer& r,
     sh->SetTextureUniform(toy::glsl::Scene::ShadowMap0, 6);
     sh->SetTextureUniform(toy::glsl::Scene::ShadowMap1, 7);
 
+    sh->SetFloatUniform("uMeshOpacity", 1.0f);
     // Toon
     sh->SetBooleanUniform(toy::glsl::Material::Toon, toon);
 
@@ -291,6 +292,7 @@ static bool DispatchSkinnedMesh(IRenderer& r,
     sh->SetTextureUniform(Scene::ShadowMap0, 6);
     sh->SetTextureUniform(Scene::ShadowMap1, 7);
 
+    sh->SetFloatUniform("uMeshOpacity", p ? p->opacity : 1.0f);
     sh->SetBooleanUniform(toy::glsl::Material::Toon, toon);
 
     if (it.material.ptr)

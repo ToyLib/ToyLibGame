@@ -88,7 +88,7 @@ void Projectile::HandleCollision(const CollisionEvent& event)
     if (other->HasFlag(toy::C_HURTBOX) && otherTeam != 0 && otherTeam != selfTeam)
     {
         const auto* target = FromActor(other->GetOwner());
-        if (target && target->IsDefeated()) return; // 倒れた相手はすり抜ける
+        if (target && (!target->IsActive() || target->IsDefeated())) return;
         character = true;
     }
     else if (!other->HasFlag(toy::C_WALL) || otherTeam != 0)

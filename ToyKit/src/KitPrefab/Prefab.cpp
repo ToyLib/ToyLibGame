@@ -2,6 +2,8 @@
 
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
+#include "Engine/Runtime/AnimationPlayer.h"
+#include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Asset/AssetManager.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/GravityComponent.h"
@@ -54,6 +56,8 @@ Prefab* Prefab::FromActor(toy::Actor* actor)
 Prefab::Prefab(toy::Application* app)
     : mApp(app)
 {
+    static uint64_t nextInstanceId = 1;
+    mInstanceId = nextInstanceId++;
     mActor = mApp->CreateActor<detail::PrefabActorAdapter>(this);
 }
 
@@ -117,13 +121,110 @@ float Prefab::GetScale() const
     return mActor->GetScale();
 }
 
+uint64_t Prefab::TargetId(const toy::ColliderComponent* collider)
+{
+    auto* body = collider ? FromActor(collider->GetOwner()) : nullptr;
+    return body ? body->mInstanceId : 0;
+}
+
+void Prefab::Spawn(const LifecycleDesc& desc)
+{
+    if (mSpawnCalled || !IsActive()) return;
+    mSpawnCalled = true;
+    mLifecycle = desc;
+    mLifecycleState = LifecycleState::Spawning;
+    if (!mLifecycleMesh || desc.spawnFadeSec <= 0.0f)
+    {
+        FinishSpawn();
+        return;
+    }
+    mLifecycleMesh->SetOpacity(0.0f);
+    if (mLifecycleBoard) mLifecycleBoard->SetVisible(false);
+}
+
+void Prefab::FinishSpawn()
+{
+    mLifecycleState = LifecycleState::Active;
+    if (mLifecycleMesh) mLifecycleMesh->SetOpacity(1.0f);
+    if (mLifecycleBoard) mLifecycleBoard->SetVisible(true);
+    mOnSpawned.Emit({*this});
+}
+
+void Prefab::BeginDying()
+{
+    if (!IsActive()) return;
+    mLifecycleState = LifecycleState::Dying;
+    mLifecycleTime = 0.0f;
+    StopAttacking();
+    UpdateTargetSprites();
+}
+
+void Prefab::Despawn()
+{
+    if (IsDespawned() || mLifecycleState == LifecycleState::Despawning) return;
+    mLifecycleState = LifecycleState::Despawning;
+    mLifecycleTime = 0.0f;
+    StopAttacking();
+    UpdateTargetSprites();
+    if (mLifecycleBoard) mLifecycleBoard->SetVisible(false);
+    // 出現途中で退場しても、不透明度を 1 に戻さない。
+    mFadeStartOpacity = mLifecycleMesh ? mLifecycleMesh->GetOpacity() : 0.0f;
+    mOnDespawnStarted.Emit({*this});
+    if (mFadeStartOpacity <= 0.0f || mLifecycle.despawnFadeSec <= 0.0f) FinishDespawn();
+}
+
+void Prefab::FinishDespawn()
+{
+    mLifecycleState = LifecycleState::Despawned;
+    if (mLifecycleMesh) mLifecycleMesh->SetOpacity(0.0f);
+    SetVisible(false);
+    SetCollisionEnabled(false);
+    mOnDespawned.Emit({*this});
+}
+
+void Prefab::UpdateLifecycle(float deltaTime)
+{
+    switch (mLifecycleState)
+    {
+    case LifecycleState::Spawning:
+        mLifecycleTime += deltaTime;
+        if (mLifecycleTime >= mLifecycle.spawnFadeSec) FinishSpawn();
+        else mLifecycleMesh->SetOpacity(mLifecycleTime / mLifecycle.spawnFadeSec);
+        break;
+    case LifecycleState::Dying:
+        if (auto* anim = mLifecycleMesh ? mLifecycleMesh->GetAnimPlayer() : nullptr)
+        {
+            if (!anim->IsLooping() && !anim->IsFinished()) return;
+        }
+        mLifecycleTime += deltaTime;
+        if (mLifecycleTime >= mLifecycle.despawnDelaySec) Despawn();
+        break;
+    case LifecycleState::Despawning:
+        mLifecycleTime += deltaTime;
+        if (mLifecycleTime >= mLifecycle.despawnFadeSec) FinishDespawn();
+        else mLifecycleMesh->SetOpacity(mFadeStartOpacity * (1.0f - mLifecycleTime / mLifecycle.despawnFadeSec));
+        break;
+    default:
+        break;
+    }
+}
+
 void Prefab::TickFromActor(float deltaTime)
 {
-    DetectCollisionEvents();
+    if (IsDespawned())
+    {
+        // 無効化した Collider をセンサーの前回リストから外す更新を挟み、
+        // 次の Scene 更新で初めて所有者が回収できるようにする。
+        mCanCollect = true;
+        return;
+    }
+    if (IsActive()) DetectCollisionEvents();
+    if (IsDespawned()) return;
     DetectGroundedEvent();
     UpdateNameBoard();
     UpdateTargetSprites();
     OnUpdate(deltaTime);
+    UpdateLifecycle(deltaTime);
 }
 
 void Prefab::DetectCollisionEvents()
@@ -133,6 +234,7 @@ void Prefab::DetectCollisionEvents()
     for (auto* other : mCollider->GetTargetColliders())
     {
         mOnCollision.Emit(CollisionEvent{ other });
+        if (!IsActive()) break;
     }
 }
 
@@ -162,6 +264,7 @@ toy::TextBillboardComponent* Prefab::SetupNameBoard(const std::string& name, con
 
     auto* board = mNameActor->CreateComponent<toy::TextBillboardComponent>(101);
     auto  font  = mApp->GetAssetManager()->GetFont(fontPath, fontSize);
+    mLifecycleBoard = board;
     board->SetFont(font);
     board->SetText(name);
     board->SetScale(0.01f);
@@ -211,7 +314,7 @@ void Prefab::UpdateTargetSprites()
     if (!mCollider) return;
 
     // センサーが倒れた相手を再検出しても、候補・ロックのマークは表示しない。
-    const auto state = IsDefeated() ? toy::TargetState::None : mCollider->GetTargetState();
+    const auto state = !IsActive() || IsDefeated() ? toy::TargetState::None : mCollider->GetTargetState();
 
     if (mCandidateSigne)
     {

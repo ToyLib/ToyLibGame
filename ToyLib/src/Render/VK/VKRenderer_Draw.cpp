@@ -455,6 +455,10 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
                 {
                     pipelineName = "SkinnedMesh_Add"; // 残像
                 }
+                else if (it.blend == BlendMode::Alpha)
+                {
+                    pipelineName = it.frontFace == FrontFace::CCW ? "SkinnedMesh_Alpha" : "SkinnedMesh_Alpha_CW";
+                }
                 else
                 {
                     pipelineName = (it.frontFace == FrontFace::CCW) ? "SkinnedMesh" : "SkinnedMesh_CW";
@@ -813,6 +817,7 @@ void VKRenderer::DrawItem_Skinned(VkCommandBuffer cmd, const RenderItem& it, VkD
         toon = sp.toon ? 1.0f : 0.0f;
         overrideEnabled = sp.overrideColor ? 1.0f : 0.0f;
         overrideColor = sp.overrideColorValue;
+        alpha = sp.opacity;
     }
 
     float useTex = 0.0f;

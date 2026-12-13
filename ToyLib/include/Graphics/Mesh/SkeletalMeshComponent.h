@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Graphics/Mesh/MeshComponent.h"
+#include <algorithm>
 #include <deque>
 #include <memory>
 #include <vector>
@@ -33,6 +34,10 @@ struct TrailStyle
 class SkeletalMeshComponent : public MeshComponent
 {
 public:
+    // キャラクター単位の不透明度。共有マテリアルは変更しない。
+    void SetOpacity(float opacity) { mOpacity = std::clamp(opacity, 0.0f, 1.0f); }
+    float GetOpacity() const { return mOpacity; }
+
     SkeletalMeshComponent(class Actor* a,
                           int drawOrder = 100,
                           VisualLayer layer = VisualLayer::Object3D);
@@ -51,6 +56,7 @@ public:
     void SetTrailStyle(const TrailStyle& style) { mTrailStyle = style; }
 
 private:
+    float mOpacity { 1.0f };
     struct TrailSample
     {
         std::vector<Matrix4> palette;

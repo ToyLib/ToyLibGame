@@ -265,8 +265,9 @@ private:
             if (!TryUseMagic(kFireMpCost, kFireCooldownSec)) return;
 
             // 飛び道具: 近接判定は出さず、hitStart の時点で OnAttackActive を受けて撃つ。
-            mCastTarget = mBody->GetLockedTarget();
-            FaceTowardPointXZ(*mBody, mCastTarget->GetCenterPosition());
+            const auto* target = mBody->GetLockedTarget();
+            mCastTargetId = toy::kit::Prefab::TargetId(target);
+            FaceTowardPointXZ(*mBody, target->GetCenterPosition());
             mBody->PlayAttack(H_Stab, H_Stand, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false }, toy::AnimFlags::Trail);
             mApp->GetSoundMixer()->PlaySoundEffect("SE/FireCast.wav", 0.5f);
             return; // 下の剣の素振り音は鳴らさない
@@ -330,7 +331,8 @@ private:
                                + Vector3(0.0f, kFireHeight, 0.0f);
 
         // 撃つ前にロックが外れた・切り替わった場合は正面へ直進する。
-        const auto* target = mBody->GetLockedTarget() == mCastTarget ? mCastTarget : nullptr;
+        const auto* target = mBody->GetLockedTarget();
+        if (!mCastTargetId || toy::kit::Prefab::TargetId(target) != mCastTargetId) target = nullptr;
         Vector3 direction = target ? target->GetCenterPosition() - position : mBody->GetForward();
         if (direction.LengthSq() < Math::NearZeroEpsilon) direction = mBody->GetForward();
         direction.Normalize();
@@ -386,7 +388,7 @@ private:
     toy::Application*   mApp  = nullptr;
 
     std::vector<std::unique_ptr<FireBall>> mFireBalls;
-    const toy::ColliderComponent*          mCastTarget    = nullptr; // 比較用
+    uint64_t mCastTargetId = 0;
     bool                                   mFireRequested = false;
 
     std::unique_ptr<HealEffect> mHealEffect;

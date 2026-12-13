@@ -38,6 +38,7 @@ struct MeshPayload
 //==============================
 struct SkinnedMeshPayload
 {
+    float opacity { 1.0f };
     bool    toon { false };
 
     bool    overrideColor { false };

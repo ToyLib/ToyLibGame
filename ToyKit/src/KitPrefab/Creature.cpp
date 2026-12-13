@@ -68,6 +68,7 @@ void Creature::SetupMesh(const CreatureDesc& desc)
 
     auto mesh = GetApp()->GetAssetManager()->GetMesh(desc.model);
     mMesh->SetMesh(mesh);
+    TrackLifecycleMesh(mMesh);
 
     if (!desc.cancelRootTranslationBone.empty())
     {

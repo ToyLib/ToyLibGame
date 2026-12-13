@@ -43,8 +43,9 @@ private:
     // Scene 側で寿命を管理する）
     std::unique_ptr<class OnitaijiPlayer> mPlayer;
     std::vector<std::unique_ptr<Noriko>> mMonsters;
-    std::vector<std::unique_ptr<Skirmisher>> mNinjas;
-    std::vector<std::unique_ptr<Skirmisher>> mBunnies;
+    toy::kit::SpawnGroup<Skirmisher> mEnemies{{
+        .spawnFadeSec = 0.5f, .despawnDelaySec = 0.5f, .despawnFadeSec = 1.5f
+    }};
 
     // メッシュ+コライダーだけの静止物（設計方針の StaticObject Prefab）
     std::vector<std::unique_ptr<toy::kit::StaticObject>> mStaticObjects;

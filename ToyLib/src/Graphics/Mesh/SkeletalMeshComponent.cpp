@@ -100,7 +100,7 @@ void SkeletalMeshComponent::SetMesh(std::shared_ptr<Mesh> mesh)
 
 void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
 {
-    if (!mIsVisible || !mMesh || !mAnimPlayer)
+    if (!mIsVisible || mOpacity <= 0.0f || !mMesh || !mAnimPlayer)
     {
         return;
     }
@@ -142,6 +142,7 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
         // ---- payload (world) ----
         SkinnedMeshPayload sp {};
         sp.toon = mIsToon;
+        sp.opacity = mOpacity;
         sp.overrideColor = false;
         sp.overrideColorValue = Vector3(0.0f, 0.0f, 0.0f);
 
@@ -162,7 +163,9 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
         // states
         it.depthTest  = true;
         it.depthWrite = true;
-        it.blend      = (mIsBlendAdd ? BlendMode::Additive : BlendMode::Opaque);
+        // 本体の深度を残し、反転した輪郭が体の内側まで透けるのを防ぐ。
+        it.blend = mOpacity < 1.0f ? BlendMode::Alpha : BlendMode::Opaque;
+        if (mIsBlendAdd) it.blend = BlendMode::Additive;
         it.cull       = CullMode::Back;
         it.frontFace  = FrontFace::CCW;
 
@@ -219,6 +222,7 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
             // ---- payload (outline) ----
             SkinnedMeshPayload op {};
             op.toon = false; // 輪郭は toon 無関係（必要なら mIsToon でもOK）
+            op.opacity = mOpacity;
             op.overrideColor = true;
             op.overrideColorValue = mContourColor;
 
@@ -228,7 +232,7 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
 
             ol.depthTest  = true;
             ol.depthWrite = false;
-            ol.blend      = BlendMode::Opaque;
+            ol.blend      = mOpacity < 1.0f ? BlendMode::Alpha : BlendMode::Opaque;
 
             // glFrontFace(GL_CW) 相当
             ol.cull      = CullMode::Back;
@@ -247,7 +251,7 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
 
 void SkeletalMeshComponent::GatherShadowItems(RenderQueue& queue)
 {
-    if (!mIsVisible || !mEnableShadow || !mMesh || !mAnimPlayer)
+    if (!mIsVisible || mOpacity < 1.0f || !mEnableShadow || !mMesh || !mAnimPlayer)
     {
         return;
     }
