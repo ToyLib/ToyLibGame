@@ -1,4 +1,5 @@
 #include "FieldScene.h"
+#include <iostream>
 #include "SnowScene.h"
 #include "ToyLib.h"
 #include "KitBehavior/MovementUtil.h"
@@ -38,11 +39,16 @@ void FieldScene::DefineEnvironment()
 }
 
 //-----------------------------------------------------------------------------
-// DefineWorld — 地形/プロップ（InitField）
+// DefineWorld — 地形と配置データを読み込み、静的オブジェクトを生成する
 //-----------------------------------------------------------------------------
 void FieldScene::DefineWorld()
 {
-    InitField();
+    SetPlayArea(PlaceGround({.model = "Field/ground.glb"}));
+    CreatePlayAreaBoundary(Vector3(1.0f, 0.2f, 0.2f));
+
+    const auto path = GetApp()->GetAssetManager()->GetAssetsPath() + "Field/FieldScene.json";
+    mSceneDesc = toy::kit::LoadSceneDesc(path).value_or(toy::kit::SceneDesc{});
+    for (const auto& item : mSceneDesc.staticObjects) PlaceObject(item);
 }
 
 //-----------------------------------------------------------------------------
@@ -51,17 +57,29 @@ void FieldScene::DefineWorld()
 void FieldScene::SpawnCharacters()
 {
     mPlayer = MakeOnitaijiPlayer(GetApp());
-    ConstrainToPlayArea(mPlayer->GetBody());
-
-    // Noriko（プレイヤーが視界に入ったら逃げる。Creature + FleeBehavior の Agent）
-    for (int i = 0; i < 2; ++i)
+    const auto place = [this](toy::kit::Prefab& body, const toy::kit::ScenePlacement& item)
     {
-        Vector3 pos(-30.0f + static_cast<float>(i * 10), 3.0f, 10.0f);
-        mMonsters.push_back(MakeNoriko(GetApp(), pos, &mPlayer->GetBody()));
-        ConstrainToPlayArea(mMonsters.back()->GetBody());
+        body.SetPosition(item.position);
+        body.SetRotation(item.rotation);
+        if (item.scale) body.SetScale(*item.scale);
+        ConstrainToPlayArea(body);
+    };
+    if (mSceneDesc.player) place(mPlayer->GetBody(), *mSceneDesc.player);
+    else ConstrainToPlayArea(mPlayer->GetBody());
+
+    for (const auto& item : mSceneDesc.npcs)
+    {
+        if (item.type != "Noriko")
+        {
+            std::cerr << "[FieldScene] Unknown NPC: " << item.type << '\n';
+            continue;
+        }
+        auto npc = MakeNoriko(GetApp(), item.position, &mPlayer->GetBody());
+        place(npc->GetBody(), item);
+        mNPCs.push_back(std::move(npc));
     }
 
-    mEnemies.Spawn(GetApp(), "Field/FieldScene.json", &mPlayer->GetBody(),
+    mEnemies.Spawn(GetApp(), mSceneDesc.spawners, &mPlayer->GetBody(),
                    [this](toy::kit::Prefab& body) { ConstrainToPlayArea(body); });
 }
 
@@ -123,9 +141,9 @@ void FieldScene::Update(float deltaTime)
         mPlayer->Update(deltaTime);
     }
 
-    for (auto &monster : mMonsters)
+    for (auto& npc : mNPCs)
     {
-        monster->Update(deltaTime);
+        npc->Update(deltaTime);
     }
     mEnemies.Update(deltaTime);
 
@@ -147,33 +165,47 @@ void FieldScene::Update(float deltaTime)
     // toy::DebugDraw::Box(min, max);
 }
 
-void FieldScene::InitField()
+void FieldScene::PlaceObject(const toy::kit::ScenePlacement& item)
 {
-    SetPlayArea(PlaceGround({.model = "Field/ground.glb"}));
-    CreatePlayAreaBoundary(Vector3(1.0f, 0.2f, 0.2f));
-    PlaceCampfire(Vector3(-8.0f, 0.0f, -30.0f));
-    CreateActor<toy::kit::EffectObject>(WaterEffect(), Vector3(8.0f, 4.0f, -30.0f));
-    DeployBricks();
-
-    // 木（ビルボード）
-    auto treeActor = CreateActor<toy::Actor>();
-    treeActor->SetPosition(Vector3(20.0f, 4.5f, -50.0f));
-    treeActor->SetScale(0.02);
-    auto treeBillboard = treeActor->CreateComponent<toy::BillboardComponent>();
-    treeBillboard->SetTexture(GetApp()->GetAssetManager()->GetTexture("Field/tree.png"));
-    treeBillboard->SetVisible(true);
-    treeActor->CreateComponent<toy::GravityComponent>();
-    auto treeCollider = treeActor->CreateComponent<toy::ColliderComponent>();
-    treeCollider->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-100, -256, -4), Vector3(100, 200, 4));
-    treeCollider->SetFlags(toy::C_WALL | toy::C_FOOT);
-
+    if (item.type == "Brick")
+    {
+        toy::kit::StaticObjectDesc brick;
+        brick.model = "Field/brick.glb";
+        brick.actorScale = item.scale.value_or(4.0f);
+        brick.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_CEILING;
+        mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {brick, item.position, item.rotation}));
+    }
+    else if (item.type == "Campfire")
+    {
+        PlaceCampfire(item);
+    }
+    else if (item.type == "WaterEffect")
+    {
+        auto* effect = CreateActor<toy::kit::EffectObject>(WaterEffect(), item.position);
+        effect->SetRotation(item.rotation);
+        if (item.scale) effect->SetScale(*item.scale);
+    }
+    else if (item.type == "Tree")
+    {
+        auto treeActor = CreateActor<toy::Actor>();
+        treeActor->SetPosition(item.position);
+        treeActor->SetRotation(item.rotation);
+        treeActor->SetScale(item.scale.value_or(0.02f));
+        auto treeBillboard = treeActor->CreateComponent<toy::BillboardComponent>();
+        treeBillboard->SetTexture(GetApp()->GetAssetManager()->GetTexture("Field/tree.png"));
+        treeBillboard->SetVisible(true);
+        treeActor->CreateComponent<toy::GravityComponent>();
+        auto treeCollider = treeActor->CreateComponent<toy::ColliderComponent>();
+        treeCollider->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-100, -256, -4), Vector3(100, 200, 4));
+        treeCollider->SetFlags(toy::C_WALL | toy::C_FOOT);
+    }
+    else if (item.type == "Mirror")
     {
         // 鏡を出す
         auto mirrorActor = CreateActor<toy::Actor>();
-        mirrorActor->SetPosition(Vector3(20.0f, 0.0f, 15.0f));
-        mirrorActor->SetScale(1.0f);
-        Quaternion q = Quaternion(Vector3::UnitY, Math::ToRadians(45.0f));
-        mirrorActor->SetRotation(q);
+        mirrorActor->SetPosition(item.position);
+        mirrorActor->SetScale(item.scale.value_or(1.0f));
+        mirrorActor->SetRotation(item.rotation);
         auto capture = mirrorActor->CreateComponent<toy::SceneCaptureComponent>();
         capture->Init({.width = 512, .height = 512, .updateHz = 30});
         capture->SetCaptureMode(toy::CaptureMode::Mirror);
@@ -185,13 +217,14 @@ void FieldScene::InitField()
         mirrorComp->SetFlip(true, false);
         mirrorComp->SetSurfaceMode(toy::SurfaceMode::Mirror);
     }
+    else if (item.type == "Water")
     {
         // 水面を出す
         auto waterActor = CreateActor<toy::Actor>();
-        waterActor->SetPosition(Vector3(20.0f, -4.0f, 40.0f));
-        waterActor->SetScale(1.0f);
+        waterActor->SetPosition(item.position);
+        waterActor->SetScale(item.scale.value_or(1.0f));
         Quaternion q = Quaternion(Vector3::UnitX, Math::ToRadians(90.0f));
-        waterActor->SetRotation(q);
+        waterActor->SetRotation(Quaternion::Concatenate(q, item.rotation));
         auto waterCapture = waterActor->CreateComponent<toy::SceneCaptureComponent>();
         waterCapture->Init({.width = 512, .height = 512, .updateHz = 30});
         waterCapture->SetCaptureMode(toy::CaptureMode::Water);
@@ -204,53 +237,25 @@ void FieldScene::InitField()
         waterComp->SetSurfaceMode(toy::SurfaceMode::Water);
         waterComp->SetOpacity(0.7f);
     }
-}
-
-//-----------------------------------------------------------------------------
-// DeployBricks — レンガの配置を Desc化されたデータ（StaticObjectPlacement の
-// 配列）として組み立て、まとめて生成する（設計方針16: Scene構築のDesc化）。
-//-----------------------------------------------------------------------------
-void FieldScene::DeployBricks()
-{
-    toy::kit::StaticObjectDesc brickDesc;
-    brickDesc.model = "Field/brick.glb";
-    brickDesc.toonRender = false;
-    brickDesc.actorScale = 4.0f;
-    brickDesc.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_CEILING;
-
-    std::vector<toy::kit::StaticObjectPlacement> placements;
-
-    for (int i = 0; i < 8; ++i)
+    else
     {
-        for (int j = 0; j < 5; ++j)
-        {
-            placements.push_back({brickDesc, Vector3(-80 + 15 * j / 2 + 10 * i * 1.5, 20, 20 + 5 * j * 1.5)});
-        }
-    }
-
-    for (int i = 0; i < 12; ++i)
-    {
-        placements.push_back({brickDesc, Vector3(0, -3 + i * 2, -20 + i * 4)});
-    }
-
-    for (auto &obj : toy::kit::MakeStaticObjects(GetApp(), placements))
-    {
-        mStaticObjects.push_back(std::move(obj));
+        std::cerr << "[FieldScene] Unknown static object: " << item.type << '\n';
     }
 }
 
-void FieldScene::PlaceCampfire(const Vector3& position)
+void FieldScene::PlaceCampfire(const toy::kit::ScenePlacement& item)
 {
     using namespace toy::kit;
 
     auto base = MakeStaticObject(GetApp(), {
         .desc = {
             .model = "Field/campfire.glb",
-            .actorScale = 0.02f,
+            .actorScale = item.scale.value_or(0.02f),
             .colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT,
             .useGravity = true,
         },
-        .position = position,
+        .position = item.position,
+        .rotation = item.rotation,
     });
 
     const EffectObjectDesc flame{

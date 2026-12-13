@@ -3,6 +3,7 @@
 // KitCore
 #include "KitCore/GameFlow.h"
 #include "KitCore/IScene.h"
+#include "KitCore/SceneDesc.h"
 #include "KitCore/KitStateMachine.h"
 
 // KitSignal

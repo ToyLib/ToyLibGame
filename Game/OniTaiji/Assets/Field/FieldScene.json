@@ -1,4 +1,22 @@
 {
+  "player": { "position": [0, 30, 0], "yaw": 180 },
+  "npcs": [
+    { "type": "Noriko", "position": [-30, 3, 10] },
+    { "type": "Noriko", "position": [-20, 3, 10] }
+  ],
+  "staticObjects": [
+    { "type": "Campfire", "position": [-8, 0, -30] },
+    { "type": "WaterEffect", "position": [8, 4, -30] },
+    { "type": "Brick", "position": [-80, 20, 20],   "repeat": { "count": 8, "offset": [15, 0, 0] } },
+    { "type": "Brick", "position": [-73, 20, 27.5], "repeat": { "count": 8, "offset": [15, 0, 0] } },
+    { "type": "Brick", "position": [-65, 20, 35],   "repeat": { "count": 8, "offset": [15, 0, 0] } },
+    { "type": "Brick", "position": [-58, 20, 42.5], "repeat": { "count": 8, "offset": [15, 0, 0] } },
+    { "type": "Brick", "position": [-50, 20, 50],   "repeat": { "count": 8, "offset": [15, 0, 0] } },
+    { "type": "Brick", "position": [0, -3, -20],    "repeat": { "count": 12, "offset": [0, 2, 4] } },
+    { "type": "Tree", "position": [20, 4.5, -50] },
+    { "type": "Mirror", "position": [20, 0, 15], "yaw": 45 },
+    { "type": "Water", "position": [20, -4, 40] }
+  ],
   "spawners": [
     {
       "type": "Ninja",

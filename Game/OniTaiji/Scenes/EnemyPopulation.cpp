@@ -12,6 +12,13 @@ void EnemyPopulation::Spawn(toy::Application* app, const std::string& sceneFile,
     const auto assets = app->GetAssetManager()->GetAssetsPath();
     auto settings = toy::kit::LoadSpawners(assets + sceneFile);
     if (!settings) return;
+    Spawn(app, std::move(*settings), player, std::move(constrain));
+}
+
+void EnemyPopulation::Spawn(toy::Application* app, std::vector<toy::kit::SpawnerDesc> settings,
+                            toy::kit::Prefab* player, std::function<void(toy::kit::Prefab&)> constrain)
+{
+    const auto assets = app->GetAssetManager()->GetAssetsPath();
     const auto difficulty = LoadDifficulty(assets + "Settings/Difficulty.json");
 
     // 再出現でも各個体の生成位置に合わせて地面の高さを取り直す。
@@ -30,7 +37,7 @@ void EnemyPopulation::Spawn(toy::Application* app, const std::string& sceneFile,
         for (const auto& point : desc.points) spawner.AddPoint(point);
     };
 
-    for (auto& desc : *settings)
+    for (auto& desc : settings)
     {
         difficulty.Apply(desc);
         if (desc.type == "Ninja")
@@ -42,7 +49,7 @@ void EnemyPopulation::Spawn(toy::Application* app, const std::string& sceneFile,
         else if (desc.type == "Orc")
             addSpawner(desc, MakeOrc);
         else
-            std::cerr << "[" << sceneFile << "] Unknown spawner type: " << desc.type << '\n';
+            std::cerr << "[EnemyPopulation] Unknown spawner type: " << desc.type << '\n';
     }
     for (auto& spawner : mSpawners) spawner.Update(0.0f, mEnemies);
 }

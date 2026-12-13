@@ -32,9 +32,9 @@ protected:
     void DefineUI() override;
 private:
 
-    void InitField();
-    void DeployBricks();
-    void PlaceCampfire(const Vector3& position);
+    void PlaceObject(const toy::kit::ScenePlacement& item);
+    void PlaceCampfire(const toy::kit::ScenePlacement& item);
+    toy::kit::SceneDesc mSceneDesc;
     
     class toy::TextSpriteComponent* mTextComp;
     class toy::ConfirmDialogActor*  mConfirm = nullptr;
@@ -42,7 +42,7 @@ private:
     // Prefab を内包する Game Logic 側オブジェクト（toy::Actor は継承しないため、
     // Scene 側で寿命を管理する）
     std::unique_ptr<class OnitaijiPlayer> mPlayer;
-    std::vector<std::unique_ptr<Noriko>> mMonsters;
+    std::vector<std::unique_ptr<Noriko>> mNPCs;
     EnemyPopulation mEnemies;
 
     // メッシュ+コライダーだけの静止物（設計方針の StaticObject Prefab）
