@@ -1,8 +1,15 @@
 #pragma once
 
 #include <string>
+#include <array>
 
 namespace studio {
+
+struct Collider
+{
+    std::array<float, 3> offset = {0, 0, 0};
+    std::array<float, 3> scale = {1, 1, 1};
+};
 
 struct Character
 {
@@ -12,6 +19,8 @@ struct Character
     bool npc = false;
     float scale = 1;
     float yaw = 180;
+    Collider body;
+    Collider attack{{0, 0, 1}, {0.6f, 1, 0.6f}};
     float fov = 60;
     float sight = 15;
     int hp = 30;

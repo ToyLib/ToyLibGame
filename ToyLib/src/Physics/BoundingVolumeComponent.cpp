@@ -97,12 +97,12 @@ void BoundingVolumeComponent::OnUpdateWorldTransform()
 // ・複数 VertexArray のポリゴン群からローカル AABB を計算。
 // ・その後、デバッグ用の VAO とポリゴン配列を生成する。
 //------------------------------------------------------------------------------
-void BoundingVolumeComponent::ComputeBoundingVolume(
-    const std::vector<std::shared_ptr<VertexArray>>& va)
+Cube BoundingVolumeComponent::MeshBounds(const std::vector<std::shared_ptr<VertexArray>>& va)
 {
+    Cube box;
     // ★ここは「一回だけ」初期化する
-    mBoundingBox->min = Vector3(+Math::Infinity, +Math::Infinity, +Math::Infinity);
-    mBoundingBox->max = Vector3(-Math::Infinity, -Math::Infinity, -Math::Infinity);
+    box.min = Vector3(+Math::Infinity, +Math::Infinity, +Math::Infinity);
+    box.max = Vector3(-Math::Infinity, -Math::Infinity, -Math::Infinity);
 
     bool any = false;
 
@@ -115,24 +115,31 @@ void BoundingVolumeComponent::ComputeBoundingVolume(
         {
             any = true;
 
-            mBoundingBox->min.x = std::min({ mBoundingBox->min.x, poly.a.x, poly.b.x, poly.c.x });
-            mBoundingBox->max.x = std::max({ mBoundingBox->max.x, poly.a.x, poly.b.x, poly.c.x });
+            box.min.x = std::min({ box.min.x, poly.a.x, poly.b.x, poly.c.x });
+            box.max.x = std::max({ box.max.x, poly.a.x, poly.b.x, poly.c.x });
 
-            mBoundingBox->min.y = std::min({ mBoundingBox->min.y, poly.a.y, poly.b.y, poly.c.y });
-            mBoundingBox->max.y = std::max({ mBoundingBox->max.y, poly.a.y, poly.b.y, poly.c.y });
+            box.min.y = std::min({ box.min.y, poly.a.y, poly.b.y, poly.c.y });
+            box.max.y = std::max({ box.max.y, poly.a.y, poly.b.y, poly.c.y });
 
-            mBoundingBox->min.z = std::min({ mBoundingBox->min.z, poly.a.z, poly.b.z, poly.c.z });
-            mBoundingBox->max.z = std::max({ mBoundingBox->max.z, poly.a.z, poly.b.z, poly.c.z });
+            box.min.z = std::min({ box.min.z, poly.a.z, poly.b.z, poly.c.z });
+            box.max.z = std::max({ box.max.z, poly.a.z, poly.b.z, poly.c.z });
         }
     }
 
     // ポリゴンが無い場合の保険
     if (!any)
     {
-        mBoundingBox->min = Vector3::Zero;
-        mBoundingBox->max = Vector3::Zero;
+        box.min = Vector3::Zero;
+        box.max = Vector3::Zero;
     }
 
+    return box;
+}
+
+void BoundingVolumeComponent::ComputeBoundingVolume(
+    const std::vector<std::shared_ptr<VertexArray>>& va)
+{
+    *mBoundingBox = MeshBounds(va);
     CreateVArray();
     CreatePolygons();
 }
@@ -199,20 +206,26 @@ void BoundingVolumeComponent::ComputeBoundingVolume(const Vector3& min, const Ve
 // ・既存の AABB に対して、位置オフセットとスケールを適用して再構成。
 // ・「読み込んだモデルの当たり判定をちょっとだけ広げる/ずらす」用途など。
 //------------------------------------------------------------------------------
-void BoundingVolumeComponent::AdjustBoundingBox(const Vector3& pos, const Vector3& sc)
+Cube BoundingVolumeComponent::AdjustedBounds(Cube box, const Vector3& pos, const Vector3& sc)
 {
     // 平行移動
-    mBoundingBox->max += pos;
-    mBoundingBox->min += pos;
-    
+    box.max += pos;
+    box.min += pos;
+
     // 各軸でスケール
-    mBoundingBox->max.x *= sc.x;
-    mBoundingBox->min.x *= sc.x;
-    mBoundingBox->max.y *= sc.y;
-    mBoundingBox->min.y *= sc.y;
-    mBoundingBox->max.z *= sc.z;
-    mBoundingBox->min.z *= sc.z;
-    
+    box.max.x *= sc.x;
+    box.min.x *= sc.x;
+    box.max.y *= sc.y;
+    box.min.y *= sc.y;
+    box.max.z *= sc.z;
+    box.min.z *= sc.z;
+
+    return box;
+}
+
+void BoundingVolumeComponent::AdjustBoundingBox(const Vector3& pos, const Vector3& sc)
+{
+    *mBoundingBox = AdjustedBounds(*mBoundingBox, pos, sc);
     CreateVArray();
     CreatePolygons();
 }

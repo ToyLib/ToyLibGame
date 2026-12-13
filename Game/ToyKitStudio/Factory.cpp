@@ -59,7 +59,6 @@ Snippets Generate(const Character& c)
             << R"(    body.fontPath = "Font/rounded-mplus-1c-bold.ttf";
     body.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT;
     body.cancelRootTranslationBone = "Hip";
-    body.colliderScale = Vector3(0.7f, 1.0f, 0.7f);
     body.nameYOffset = 3.0f;
     body.enableVision = true;
     body.visionTargetMask = toy::C_BODY;
@@ -68,6 +67,12 @@ Snippets Generate(const Character& c)
     else
         out << "    auto body = MakeSkirmisherBody(" << Literal(c.model) << ", " << Literal(c.name) << ");\n";
 
+    auto vectorSetting = [&](const char* field, const std::array<float, 3>& v)
+    {
+        out << "    body." << field << " = Vector3(" << v[0] << "f, " << v[1] << "f, " << v[2] << "f);\n";
+    };
+    vectorSetting("colliderOffset", c.body.offset);
+    vectorSetting("colliderScale", c.body.scale);
     out << "    body.scale = " << c.scale << "f;\n"
         << "    body.yawOffsetDeg = " << c.yaw << "f;\n"
         << "    body.visionFovDeg = " << c.fov << "f;\n"
@@ -87,8 +92,10 @@ Snippets Generate(const Character& c)
     else
     {
         out << "    body.maxHp = " << c.hp << ";\n"
-            << "    EnableSkirmisherPunch(body);\n"
-            << "    body.attackDamage = " << c.damage << ";\n"
+            << "    EnableSkirmisherPunch(body);\n";
+        vectorSetting("attackColliderOffset", c.attack.offset);
+        vectorSetting("attackColliderScale", c.attack.scale);
+        out << "    body.attackDamage = " << c.damage << ";\n"
             << "    SkirmisherBehaviorDesc ai;\n";
         if (c.retaliate)
             out << "    ai.roaming = MakeSkirmisherFleeDesc();\n    ai.combat.trigger = CombatTrigger::OnDamage;\n";

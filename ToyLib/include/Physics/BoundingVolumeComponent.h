@@ -67,6 +67,10 @@ public:
     //--------------------------------------------------------------------------
     // VertexArray 群から AABB を計算し、OBB/ポリゴンも生成する
     void ComputeBoundingVolume(const std::vector<std::shared_ptr<class VertexArray>>& va);
+
+    // プレビューでも実際の判定と同じ計算を使えるよう、描画リソースを作らずに境界だけを求める。
+    static Cube MeshBounds(const std::vector<std::shared_ptr<VertexArray>>& va);
+    static Cube AdjustedBounds(Cube box, const Vector3& pos, const Vector3& sc);
     
     // Min/Max（ローカル空間）を直接指定して AABB/ポリゴンを生成
     void ComputeBoundingVolume(const Vector3& min, const Vector3& max);

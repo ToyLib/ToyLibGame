@@ -1,5 +1,6 @@
 #include "Entry.h"
 #include "Factory.h"
+#include "Guides.h"
 #include "ToyLib.h"
 #include "Render/LightingManager.h"
 #include "Engine/Debug/ImGuiSystem.h"
@@ -22,6 +23,11 @@ struct Studio::Workspace
     toy::SkeletalMeshComponent* skin;
     toy::ImGuiSystem::PanelHandle panel;
     Character character;
+    toy::Cube meshBounds;
+    bool showBody = true;
+    bool showAttack = false;
+    bool showSensor = false;
+    bool top = false;
     std::vector<std::string> models;
     std::string error;
     int clip = 0;
@@ -62,6 +68,7 @@ struct Studio::Workspace
         if (next.npc)
         {
             next.scale = 3;
+            next.body.scale = {0.7f, 1, 0.7f};
             next.sight = 10;
             mesh->SetCancelRootTranslation(true);
             mesh->SetCancelNodeName("Hip");
@@ -75,9 +82,19 @@ struct Studio::Workspace
         app.GetRenderer()->WaitIdle();
         character = next;
         skin->SetMesh(mesh);
+        meshBounds = toy::BoundingVolumeComponent::MeshBounds(mesh->GetVertexArray());
         clip = !next.npc && mesh->GetAnimationClips().size() > 3 ? 3 : 0;
         skin->GetAnimPlayer()->Play(clip, true);
         rate = 1;
+    }
+
+    void ColliderEditor(const char* label, Collider& collider, const Collider& defaults)
+    {
+        if (!ImGui::TreeNode(label)) return;
+        ImGui::DragFloat3("Offset", collider.offset.data(), .01f, -20, 20, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat3("Scale", collider.scale.data(), .01f, .01f, 10, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        if (ImGui::SmallButton("Reset collider")) collider = defaults;
+        ImGui::TreePop();
     }
 
     void Inspector()
@@ -104,6 +121,11 @@ struct Studio::Workspace
         skin->SetYawOffset(Math::ToRadians(c.yaw));
 
         ImGui::Spacing();
+        ImGui::SeparatorText("Collider   /   X Y Z");
+        Collider defaults;
+        if (c.npc) defaults.scale = {0.7f, 1, 0.7f};
+        ColliderEditor("Body", c.body, defaults);
+        if (!c.npc) ColliderEditor("Attack", c.attack, Character{}.attack);
         ImGui::SeparatorText("Vision");
         ImGui::SliderFloat("FOV", &c.fov, 1, 180, "%.0f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SliderFloat("Distance", &c.sight, 1, 50, "%.1f", ImGuiSliderFlags_AlwaysClamp);
@@ -176,7 +198,27 @@ struct Studio::Workspace
     {
         auto* player = skin->GetAnimPlayer();
         if (!player) return;
-        ImGui::TextDisabled("ANIMATION   /   PREVIEW ONLY");
+        ImGui::TextDisabled("GUIDES   /   PREVIEW ONLY");
+        auto toggle = [](const char* label, bool& value, ImU32 color)
+        {
+            ImGui::PushStyleColor(ImGuiCol_Text, color);
+            ImGui::Checkbox(label, &value);
+            ImGui::PopStyleColor();
+        };
+        toggle("Body", showBody, BodyColor);
+        if (!character.npc)
+        {
+            ImGui::SameLine();
+            toggle("Attack range", showAttack, AttackColor);
+        }
+        toggle("Sensor", showSensor, VisionColor);
+        if (showSensor)
+        {
+            ImGui::SameLine();
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(NearColor), "Near  %.1f", NearRadius(character.sight));
+        }
+        if (ImGui::Checkbox("Top view  /  fit sensor", &top) && top) showSensor = true;
+        ImGui::SeparatorText("Animation");
         ImGui::Separator();
         if (ImGui::Button(player->IsPaused() ? "Play" : "Pause")) player->Pause(!player->IsPaused());
         ImGui::SameLine();
@@ -195,9 +237,47 @@ struct Studio::Workspace
             }
         }
         ImGui::SeparatorText("Camera");
+        ImGui::BeginDisabled(top);
         ImGui::SliderFloat("Height", &height, -2, 8, "%.1f");
         ImGui::SliderFloat("Zoom", &distance, 2, 30, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         if (ImGui::Button("Reset view")) { height = 1.6f; distance = 8; angle = 0; }
+        ImGui::EndDisabled();
+    }
+
+    void Viewport(const ImVec2& size, float width)
+    {
+        const auto& io = ImGui::GetIO();
+        const auto& c = character;
+        const auto projection = app.GetRenderer()->GetProjectionMatrix();
+        Matrix4 view;
+        if (top)
+        {
+            ImGui::TextUnformatted("Top view   /   +Z forward");
+            // サイドパネルを除いた表示領域に、全方位の近距離判定も含めて収める。
+            const float r = NearRadius(c.sight);
+            const float extent = std::max(r, c.sight * std::sin(Math::ToRadians(c.fov * .5f)));
+            const float dx = extent * projection.mat[0][0] * size.x / (size.x - 2 * width);
+            const float dy = (c.sight + r) * .5f * projection.mat[1][1];
+            const Vector3 target(0, 0, (c.sight - r) * .5f);
+            const float above = std::max(meshBounds.max.y * c.scale + 2, 1.2f * std::max(dx, dy));
+            view = Matrix4::CreateLookAt(target + Vector3(0, above, 0), target, Vector3::UnitZ);
+        }
+        else
+        {
+            ImGui::TextUnformatted("Drag to orbit   /   Scroll to zoom");
+            ImGui::InvisibleButton("Orbit", ImGui::GetContentRegionAvail());
+            if (ImGui::IsItemActive()) angle += io.MouseDelta.x * .01f;
+            if (ImGui::IsItemHovered()) distance = std::clamp(distance - io.MouseWheel, 2.f, 30.f);
+            const Vector3 at(0, height, 0);
+            const Vector3 eye = at + Vector3(std::sin(angle) * distance, 0.5f, std::cos(angle) * distance);
+            view = Matrix4::CreateLookAt(eye, at, Vector3::UnitY);
+        }
+        app.GetRenderer()->SetViewMatrix(view);
+        if (!skin->GetMesh()) return;
+        Guides guides{view, projection, size, ImGui::GetWindowDrawList()};
+        if (showSensor) guides.Sensor(c.fov, c.sight, top);
+        if (showBody) guides.Box(ColliderBounds(meshBounds, c.scale, c.body), BodyColor);
+        if (showAttack && !c.npc) guides.Box(ColliderBounds(meshBounds, c.scale, c.attack), AttackColor);
     }
 
     void Draw()
@@ -218,16 +298,8 @@ struct Studio::Workspace
         ImGui::SetNextWindowPos({width, 0});
         ImGui::SetNextWindowSize({size.x - 2 * width, size.y});
         if (ImGui::Begin("Viewport", nullptr, flags | ImGuiWindowFlags_NoBackground))
-        {
-            ImGui::TextUnformatted("Drag to orbit   /   Scroll to zoom");
-            ImGui::InvisibleButton("Orbit", ImGui::GetContentRegionAvail());
-            if (ImGui::IsItemActive()) angle += io.MouseDelta.x * .01f;
-            if (ImGui::IsItemHovered()) distance = std::clamp(distance - io.MouseWheel, 2.f, 30.f);
-        }
+            Viewport(size, width);
         ImGui::End();
-        const Vector3 at(0, height, 0);
-        const Vector3 eye = at + Vector3(std::sin(angle) * distance, 0.5f, std::cos(angle) * distance);
-        app.GetRenderer()->SetViewMatrix(Matrix4::CreateLookAt(eye, at, Vector3::UnitY));
     }
 };
 
