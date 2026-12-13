@@ -3,6 +3,7 @@
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/VertexArray.h"
+#include "Environment/WeatherManager.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "Graphics/Mesh/UnlitMeshComponent.h"
 #include "KitPrefab/Prefab.h"
@@ -12,6 +13,32 @@
 #include <cmath>
 
 namespace toy::kit {
+
+class IScene::SkyWeatherActor : public Actor
+{
+public:
+    explicit SkyWeatherActor(Application* app)
+        : Actor(app)
+    {
+        mWeather.SetWeatherDome(CreateComponent<WeatherDomeComponent>());
+        mWeather.SetWeatherOverlay(CreateComponent<WeatherOverlayComponent>());
+    }
+
+    void ChangeWeather(WeatherType weather) { mWeather.ChangeWeather(weather); }
+    void UpdateActor(float deltaTime) override { mWeather.Update(deltaTime); }
+
+private:
+    WeatherManager mWeather;
+};
+
+void IScene::SetSkyWeather(WeatherType weather)
+{
+    if (!mSkyWeather)
+    {
+        mSkyWeather = CreateActor<SkyWeatherActor>();
+    }
+    mSkyWeather->ChangeWeather(weather);
+}
 
 //============================================================
 // Init
@@ -199,6 +226,7 @@ void IScene::Unload()
     mPlayAreaBoundary.clear();
     mPlayArea.reset();
     DestroyAllActors();
+    mSkyWeather = nullptr;
     mApp = nullptr;
 }
 

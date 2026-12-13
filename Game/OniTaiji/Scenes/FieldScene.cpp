@@ -34,6 +34,8 @@ void FieldScene::DefineEnvironment()
     GetApp()->GetSoundMixer()->LoadBGM("BGM/MusMus-BGM-112.ogg");
     GetApp()->GetSoundMixer()->PlayBGM();
     GetApp()->GetSoundMixer()->SetBgmVolume(0.5f);
+
+    SetSkyWeather(toy::WeatherType::CLEAR);
 }
 
 //-----------------------------------------------------------------------------
@@ -132,11 +134,6 @@ std::vector<toy::kit::PauseMenuItem> FieldScene::GetPauseMenuItems()
 
 void FieldScene::Update(float deltaTime)
 {
-    if (mWeather)
-    {
-        mWeather->Update(deltaTime);
-    }
-
     if (mPlayer)
     {
         mPlayer->Update(deltaTime);
@@ -180,8 +177,7 @@ void FieldScene::Update(float deltaTime)
 void FieldScene::InitField()
 {
     SetPlayArea(PlaceGround({.model = "Field/ground.glb"}));
-    CreatePlayAreaBoundary(Vector3(1.0f, 0.84f, 0.46f));
-    DeploySky();
+    CreatePlayAreaBoundary(Vector3(1.0f, 0.2f, 0.2f));
     DeployFire(Vector3::Zero);
     DeployBricks();
 
@@ -234,20 +230,6 @@ void FieldScene::InitField()
         waterComp->SetSurfaceMode(toy::SurfaceMode::Water);
         waterComp->SetOpacity(0.7f);
     }
-}
-
-void FieldScene::DeploySky()
-{
-    // スカイドーム
-    auto skyActor = CreateActor<toy::Actor>();
-    auto dome = skyActor->CreateComponent<toy::WeatherDomeComponent>();
-    // オーバーレイ
-    auto overlay = skyActor->CreateComponent<toy::WeatherOverlayComponent>();
-
-    mWeather = std::make_unique<toy::WeatherManager>();
-    mWeather->SetWeatherDome(dome);
-    mWeather->SetWeatherOverlay(overlay);
-    mWeather->ChangeWeather(toy::WeatherType::CLEAR);
 }
 
 //-----------------------------------------------------------------------------

@@ -3,6 +3,7 @@
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
 #include "Engine/Runtime/InputSystem.h"
+#include "Environment/WeatherTypes.h"
 #include "KitCore/PauseMenu.h"
 
 #include <optional>
@@ -81,6 +82,9 @@ public:
     
 
 protected:
+    // 空と天候演出を作る。2回目以降は同じ空の天候を切り替える。
+    void SetSkyWeather(WeatherType weather);
+
     //========================================================
     // Scene 管理下の Actor を生成する
     //  - Application::CreateActor() をラップ
@@ -133,6 +137,8 @@ protected:
     toy::Application* GetApp() { return mApp; }
 
 private:
+    class SkyWeatherActor;
+    SkyWeatherActor* mSkyWeather = nullptr;
     toy::Application* mApp = nullptr;
     bool mHasGround = false;
     std::optional<PlayArea> mPlayArea;

@@ -32,9 +32,7 @@ protected:
 private:
 
     void InitField();
-    void DeploySky();
     void DeployFire(Vector3 pos);
-    std::unique_ptr<class toy::WeatherManager> mWeather;
 
     class toy::TextSpriteComponent* mTextComp;
     class toy::ConfirmDialogActor*  mConfirm = nullptr;

@@ -28,6 +28,8 @@ void SnowScene::DefineEnvironment()
     GetApp()->GetSoundMixer()->LoadBGM("BGM/MusMus-BGM-112.ogg");
     GetApp()->GetSoundMixer()->PlayBGM();
     GetApp()->GetSoundMixer()->SetBgmVolume(0.5f);
+
+    SetSkyWeather(toy::WeatherType::SNOW);
 }
 
 //-----------------------------------------------------------------------------
@@ -169,11 +171,6 @@ std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()
 
 void SnowScene::Update(float deltaTime)
 {
-    if (mWeather)
-    {
-        mWeather->Update(deltaTime);
-    }
-
     if (mPlayer)
     {
         mPlayer->Update(deltaTime);
@@ -211,22 +208,7 @@ void SnowScene::InitField()
 {
     SetPlayArea(PlaceGround({.model = "Field_snow/snow_ground.glb"}));
     CreatePlayAreaBoundary(Vector3(0.16f, 0.42f, 0.95f));
-    DeploySky();
     DeployFire(Vector3::Zero);
-}
-
-void SnowScene::DeploySky()
-{
-    // スカイドーム
-    auto skyActor = CreateActor<toy::Actor>();
-    auto dome = skyActor->CreateComponent<toy::WeatherDomeComponent>();
-    // オーバーレイ
-    auto overlay = skyActor->CreateComponent<toy::WeatherOverlayComponent>();
-
-    mWeather = std::make_unique<toy::WeatherManager>();
-    mWeather->SetWeatherDome(dome);
-    mWeather->SetWeatherOverlay(overlay);
-    mWeather->ChangeWeather(toy::WeatherType::SNOW);
 }
 
 void SnowScene::DeployFire(Vector3 pos)
