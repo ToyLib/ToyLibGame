@@ -6,7 +6,7 @@ namespace toy::kit::character {
 
 // None は通常行動のみ。OnSight は視界センサーでの発見、OnDamage は HP 減少がきっかけ。
 // OnSight には本体の enableVision と検知マスク、OnDamage には正の maxHp が必要。
-// 攻撃を命中させるには、本体側にも EnableSkirmisherPunch などで攻撃判定を用意する。
+// 攻撃を命中させるには、本体側にも攻撃判定（HumanoidDesc::enableAttackCollider）を用意する。
 enum class CombatTrigger { None, OnSight, OnDamage };
 
 // 戦闘中の間合い・テンポ・行動選択。距離はXZ平面、時間は秒、確率は0～1。
