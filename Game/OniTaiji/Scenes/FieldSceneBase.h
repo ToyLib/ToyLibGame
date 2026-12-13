@@ -11,6 +11,7 @@ namespace onitaiji {
 class FieldSceneBase : public toy::kit::IScene
 {
 public:
+    const toy::kit::SceneDesc* GetSceneDesc() const override { return &mSceneDesc; }
     void ProcessInput(const toy::InputState& input) override;
 
 protected:

@@ -26,6 +26,9 @@ void GameApp::InitGame()
         { "タイトルへ", [this]() { mGameFlow->RequestChange(std::make_unique<TitleScene>()); } },
     };
     mGameFlow->EnablePauseMenu(pause);
+#if defined(DEBUG) || defined(TOY_ENABLE_SCENE_VIEWER)
+    mGameFlow->EnableSceneEditor();
+#endif
     mGameFlow->SetInitialScene(std::make_unique<TitleScene>());
     //mGameFlow->SetInitialScene(std::make_unique<StageScene>());
     //mGameFlow->SetInitialScene(std::make_unique<FieldScene>());
@@ -36,6 +39,14 @@ void GameApp::ProcessInput(const toy::InputState& input)
 {
     if (mGameFlow)
     {
+#if defined(DEBUG) || defined(TOY_ENABLE_SCENE_VIEWER)
+        if (input.Keyboard.GetKeyState(SDL_SCANCODE_F10) == toy::EPressed)
+        {
+            mGameFlow->ToggleSceneEditor();
+            return;
+        }
+        if (mGameFlow->IsSceneEditorOpen()) return;
+#endif
         mGameFlow->ProcessInput(input);
     }
     
