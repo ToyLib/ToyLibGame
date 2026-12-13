@@ -73,6 +73,7 @@ bool IRenderer::LoadSettings(const std::string& defaultPath, const std::string& 
     //   "oobColor": [1.0, 1.0, 1.0]
     //---------------------------------------------------------
     JsonHelper::GetVector3(data, "obbColor", mOBBColor);
+    JsonHelper::GetVector3(data, "attackColliderColor", mAttackColliderColor);
     
     
     //---------------------------------------------------------

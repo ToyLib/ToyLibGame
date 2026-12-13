@@ -59,6 +59,7 @@ constexpr Field RENDERER_FIELDS[] = {
     {"カラー", "/clearColor", "背景色", Kind::Color3},
     {nullptr, "/wireColor", "ワイヤーフレーム色", Kind::Color3},
     {nullptr, "/obbColor", "OBB色", Kind::Color3},
+    {nullptr, "/attackColliderColor", "攻撃判定の色", Kind::Color3},
     {nullptr, "/ambient", "アンビエント", Kind::Color3},
     {nullptr, "/specular", "スペキュラ", Kind::Color3},
     {"ディレクショナルライト", "/directionalLight/diffuse", "拡散色", Kind::Color3},

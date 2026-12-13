@@ -3,6 +3,7 @@
 #include "Physics/BoundingVolumeComponent.h"
 #include "Engine/Core/Application.h"
 #include "Physics/PhysWorld.h"
+#include "Render/IRenderer.h"
 
 #include <algorithm>
 
@@ -32,6 +33,13 @@ ColliderComponent::ColliderComponent(Actor* a)
 ColliderComponent::~ColliderComponent()
 {
     GetOwner()->GetApp()->GetPhysWorld()->RemoveCollider(this);
+}
+
+void ColliderComponent::UpdateDebugColor()
+{
+    const auto* renderer = GetOwner()->GetApp()->GetRenderer();
+    mBoundingVolume->SetDebugColor(HasFlag(C_HITBOX) ? renderer->GetAttackColliderColor()
+                                                     : renderer->GetOBBColor());
 }
 
 //------------------------------------------------------------------------------

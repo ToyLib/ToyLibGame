@@ -42,6 +42,11 @@ BoundingVolumeComponent::~BoundingVolumeComponent()
 {
 }
 
+void BoundingVolumeComponent::SetDebugColor(const Vector3& color)
+{
+    if (mWireframe) mWireframe->SetColor(color);
+}
+
 //------------------------------------------------------------------------------
 // OnUpdateWorldTransform
 // ・アクターのワールド変換が更新されたタイミングで呼ばれる。

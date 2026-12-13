@@ -155,6 +155,8 @@ public:
     void SetWireColor(const Vector3& color) { mWireColor = color; }
     const Vector3& GetWireColor() const { return mWireColor; }
     const Vector3& GetOBBColor() const { return mOBBColor; }
+    // F4で表示するコライダーのうち、攻撃判定（C_HITBOX）の色。
+    const Vector3& GetAttackColliderColor() const { return mAttackColliderColor; }
 
     void AddDrawCall() { ++mDebugActiveScreen->drawCallCount; }
     unsigned int GetDrawCallCount() const { return mDebugOnScreen.drawCallCount; }
@@ -409,6 +411,8 @@ protected:
     Vector3 mClearColor { Vector3(0.2f, 0.5f, 0.8f) };
     Vector3 mWireColor  { Vector3(1.0f, 1.0f, 1.0f) };
     Vector3 mOBBColor   { Vector3(1.0f, 1.0f, 1.0f) };
+    // 既定値は ToyKit Studio の Attack ガイドと同じ色。
+    Vector3 mAttackColliderColor { Vector3(1.0f, 112.0f / 255.0f, 86.0f / 255.0f) };
 
     DebugInfo  mDebugOnScreen {};
     DebugInfo  mDebugRTT {};

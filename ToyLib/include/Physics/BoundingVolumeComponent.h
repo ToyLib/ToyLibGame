@@ -85,6 +85,8 @@ public:
     
     // デバッグ表示用ワイヤーフレーム VAO を作成
     void CreateVArray();
+    // デバッグ表示の線の色。表示しない設定の場合は何もしない。
+    void SetDebugColor(const Vector3& color);
     
     // アクターのワールド行列更新時に呼ばれる
     // OBB の中心・軸・半径・バウンディングスフィア半径などを更新

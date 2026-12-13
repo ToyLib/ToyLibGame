@@ -41,9 +41,9 @@ public:
     //--------------------------------------------------------------------------
     // フラグ操作
     //--------------------------------------------------------------------------
-    void SetFlags(uint32_t flags)          { mFlags = flags; }
-    void AddFlag(uint32_t flag)            { mFlags |= flag; }
-    void RemoveFlag(uint32_t flag)         { mFlags &= ~flag; }
+    void SetFlags(uint32_t flags)          { mFlags = flags; UpdateDebugColor(); }
+    void AddFlag(uint32_t flag)            { mFlags |= flag; UpdateDebugColor(); }
+    void RemoveFlag(uint32_t flag)         { mFlags &= ~flag; UpdateDebugColor(); }
 
     // 単一フラグ判定（C_PLAYER_TEAM など）
     bool HasFlag(uint32_t flag) const
@@ -109,6 +109,9 @@ public:
     Vector3 GetCenterPosition() const;
 
 private:
+    // 攻撃判定はデバッグ表示で見分けられるように色を変える。
+    void UpdateDebugColor();
+
     // 少なくとも 1 つ以上のコライダーと当たっているか
     bool mIsCollided    { false };
     
