@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitPrefab/HumanoidDesc.h"
-#include "KitBehavior/FleeBehaviorDesc.h"
+#include "CharacterBehavior.h"
 
 namespace onitaiji {
 
@@ -31,17 +31,6 @@ inline void EnableSkirmisherPunch(toy::kit::HumanoidDesc& body)
     body.attackColliderOffset = Vector3(0.0f, 0.0f, 1.0f);
     body.attackColliderScale = Vector3(0.6f, 1.0f, 0.6f);
     body.attackDamage = 10;
-}
-
-// 逃走パターンの距離と時間。クリップは CharacterMotions から各 Action に渡す。
-inline toy::kit::FleeBehaviorDesc MakeSkirmisherFleeDesc()
-{
-    toy::kit::FleeBehaviorDesc desc;
-    desc.loseDistance = 30.0f;
-    desc.moveSpeed    = 6.0f;
-    desc.stopRange    = 4.0f;
-    desc.fleeDurationMax = 2.5f;
-    return desc;
 }
 
 } // namespace onitaiji

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "CharacterMotions.h"
+#include "CharacterBehavior.h"
 
 #include <array>
 #include <string>
@@ -29,11 +29,10 @@ struct Character
     float sight = 15;
     int hp = 30;
     int damage = 10;
-    bool retaliate = false;
-    float wander = 4;
-    float disengage = 37.5f;
-    float speed = 4;
+    CharacterBehavior behavior;
     CharacterMotions motions;
+
+    bool CanAttack() const { return !npc && behavior.trigger != CombatTrigger::None; }
 };
 
 Character DefaultCharacter(const std::string& model);

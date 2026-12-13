@@ -208,7 +208,7 @@ struct Studio::Workspace
         Collider defaults;
         if (c.npc) defaults.scale = {0.7f, 1, 0.7f};
         ColliderEditor("Body", c.body, defaults);
-        if (!c.npc) ColliderEditor("Attack", c.attack, Character{}.attack);
+        if (c.CanAttack()) ColliderEditor("Attack", c.attack, Character{}.attack);
     }
 
     void Sensor()
@@ -222,23 +222,73 @@ struct Studio::Workspace
 
     void Behavior()
     {
+        using namespace onitaiji;
         auto& c = character;
-        if (c.npc)
+        auto& b = c.behavior;
+        constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
+        if (ImGui::Button("Reset behavior")) b = DefaultCharacter(c.model).behavior;
+        ImGui::SeparatorText("Normal behavior");
+        if (ImGui::BeginCombo("Routine", RoutineNames[static_cast<int>(b.routine)]))
         {
-            ImGui::SeparatorText("NPC   /   Flee");
-            ImGui::SliderFloat("Speed", &c.speed, 0.1f, 12, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+            for (auto value : {Routine::Idle, Routine::Wander, Routine::Flee})
+            {
+                if (c.npc && value == Routine::Wander) continue;
+                if (ImGui::Selectable(RoutineNames[static_cast<int>(value)], b.routine == value))
+                    b.routine = value;
+            }
+            ImGui::EndCombo();
         }
-        else
+        if (!c.npc)
         {
-            ImGui::SeparatorText("Enemy   /   Skirmisher");
-            ImGui::SliderInt("HP", &c.hp, 1, 500, "%d", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SliderInt("Damage", &c.damage, 1, 100, "%d", ImGuiSliderFlags_AlwaysClamp);
-            if (ImGui::RadioButton("Chase on sight", !c.retaliate)) c.retaliate = false;
-            if (ImGui::RadioButton("Flee until hit", c.retaliate)) c.retaliate = true;
-            if (!c.retaliate)
-                ImGui::SliderFloat("Wander", &c.wander, 0, 25, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SliderFloat("Disengage", &c.disengage, 1, 100, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+            if (b.routine != Routine::Idle)
+                ImGui::SliderFloat("Wander radius", &b.wander, .01f, 25, "%.2f", clamp);
+            ImGui::SliderInt("HP", &c.hp, 1, 500, "%d", clamp);
+            if (ImGui::BeginCombo("Start combat", TriggerNames[static_cast<int>(b.trigger)]))
+            {
+                for (auto value : {CombatTrigger::None, CombatTrigger::OnSight, CombatTrigger::OnDamage})
+                    if (ImGui::Selectable(TriggerNames[static_cast<int>(value)], b.trigger == value))
+                        b.trigger = value;
+                ImGui::EndCombo();
+            }
+            if (b.routine == Routine::Flee && b.trigger == CombatTrigger::OnSight)
+                ImGui::TextWrapped("OnSight takes priority over fleeing. Choose OnDamage to flee until hit.");
         }
+
+        auto slider = [](auto& desc, const auto& p)
+        {
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .52f);
+            return ImGui::SliderFloat(p.label, &(desc.*p.member), p.min, p.max, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        };
+        if (b.routine == Routine::Flee)
+        {
+            ImGui::SeparatorText("Flee and observe");
+            auto& f = b.flee;
+            for (const auto& p : FleeParameters)
+            {
+                if (!slider(f, p)) continue;
+                // 最小値・最大値が逆転したら、操作中の端を優先して反対側を合わせる。
+                auto pair = [&](float& low, float& high)
+                {
+                    if (low <= high) return;
+                    if (&(f.*p.member) == &low) high = low;
+                    else low = high;
+                };
+                pair(f.fleeDurationMin, f.fleeDurationMax);
+                pair(f.observeDurationMin, f.observeDurationMax);
+            }
+            if (f.stopRange >= f.resumeFleeDistance || f.resumeFleeDistance >= f.loseDistance)
+                ImGui::TextWrapped("For repeated flight, set Stop range < Resume distance < Lose distance.");
+        }
+        if (!c.CanAttack()) return;
+        ImGui::SeparatorText("Combat");
+        ImGui::SliderInt("Damage", &c.damage, 1, 100, "%d", clamp);
+        ImGui::SliderFloat("Disengage", &b.disengage, 1, 100, "%.1f", clamp);
+        if (b.disengage <= b.personality.attackRange)
+            ImGui::TextWrapped("Disengage distance is within attack range.");
+        ImGui::TextWrapped("Chances and HP threshold use 0 to 1. Attack range controls when to attack, not the hitbox.");
+        ImGui::PushID("combat");
+        for (const auto& p : CombatParameters) slider(b.personality, p);
+        ImGui::PopID();
     }
 
     void Export()
@@ -280,7 +330,7 @@ struct Studio::Workspace
             ImGui::PopStyleColor();
         };
         toggle("Body", showBody, BodyColor);
-        if (!character.npc)
+        if (character.CanAttack())
         {
             ImGui::SameLine();
             toggle("Attack", showAttack, AttackColor);
@@ -475,7 +525,7 @@ struct Studio::Workspace
         if (showAxes) guides.Axes();
         if (showSensor) guides.Sensor(c.fov, c.sight, top);
         if (showBody) guides.Box(ColliderBounds(meshBounds, c.scale, c.body), BodyColor);
-        if (showAttack && !c.npc) guides.Box(ColliderBounds(meshBounds, c.scale, c.attack), AttackColor);
+        if (showAttack && c.CanAttack()) guides.Box(ColliderBounds(meshBounds, c.scale, c.attack), AttackColor);
     }
 
     void Draw()

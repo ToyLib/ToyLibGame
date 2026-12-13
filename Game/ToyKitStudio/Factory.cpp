@@ -69,36 +69,56 @@ Snippets Generate(const Character& c)
         << "    body.yawOffsetDeg = " << c.yaw << "f;\n"
         << "    body.visionFovDeg = " << c.fov << "f;\n"
         << "    body.visionMaxDist = " << c.sight << "f;\n";
+    const auto& b = c.behavior;
+    auto fields = [&](const char* prefix, const auto& desc, const auto& parameters)
+    {
+        for (const auto& p : parameters)
+            out << "    " << prefix << p.key << " = " << (desc.*p.member) << "f;\n";
+    };
     if (c.npc)
     {
-        out << "    toy::kit::FleeBehaviorDesc ai;\n"
-            << "    ai.idleAnim = " << c.motions.idle << ";\n"
-            << "    ai.fleeAnim = " << c.motions.flee << ";\n"
-            << "    ai.moveSpeed = " << c.speed << "f;\n"
-            << "    ai.loseDistance = " << c.sight * 2.2f << "f;\n"
-            << "    ai.fleeDurationMax = 2.5f;\n"
-            << "    auto behavior = std::make_unique<toy::kit::FleeBehavior>(ai);\n"
-            << "    behavior->SetTarget(target);\n"
-            << "    auto npc = toy::kit::MakeAgent(app, body, std::move(behavior), pos);\n"
-            << "    npc->GetBody().PlayAnimation(ai.idleAnim);\n"
+        if (b.routine == onitaiji::Routine::Flee)
+        {
+            out << "    toy::kit::FleeBehaviorDesc ai;\n"
+                << "    ai.idleAnim = " << c.motions.idle << ";\n"
+                << "    ai.fleeAnim = " << c.motions.flee << ";\n";
+            fields("ai.", b.flee, onitaiji::FleeParameters);
+            out << "    auto behavior = std::make_unique<toy::kit::FleeBehavior>(ai);\n"
+                << "    behavior->SetTarget(target);\n"
+                << "    auto npc = toy::kit::MakeAgent(app, body, std::move(behavior), pos);\n";
+        }
+        else
+            out << "    auto npc = toy::kit::MakeAgent(app, body, nullptr, pos);\n";
+        out << "    npc->GetBody().PlayAnimation(" << c.motions.idle << ");\n"
             << "    return npc;\n";
     }
     else
     {
-        out << "    body.maxHp = " << c.hp << ";\n"
-            << "    EnableSkirmisherPunch(body);\n";
-        vectorSetting("attackColliderOffset", c.attack.offset);
-        vectorSetting("attackColliderScale", c.attack.scale);
-        out << "    body.attackDamage = " << c.damage << ";\n"
-            << "    SkirmisherBehaviorDesc ai;\n";
+        out << "    body.maxHp = " << c.hp << ";\n";
+        if (c.CanAttack())
+        {
+            out << "    EnableSkirmisherPunch(body);\n";
+            vectorSetting("attackColliderOffset", c.attack.offset);
+            vectorSetting("attackColliderScale", c.attack.scale);
+            out << "    body.attackDamage = " << c.damage << ";\n";
+        }
+        out << "    SkirmisherBehaviorDesc ai;\n";
         for (const auto& binding : onitaiji::MotionBindings)
             out << "    ai.combat.motions." << binding.key << " = " << (c.motions.*binding.member) << ";\n";
-        if (c.retaliate)
-            out << "    ai.roaming = MakeSkirmisherFleeDesc();\n    ai.combat.trigger = CombatTrigger::OnDamage;\n";
-        else
-            out << "    ai.wanderRadius = " << c.wander << "f;\n    ai.combat.trigger = CombatTrigger::OnSight;\n";
-        out << "    ai.combat.disengageDistance = " << c.disengage << "f;\n"
-            << "    return MakeSkirmisher(app, pos, target, body, ai);\n";
+        if (b.routine != onitaiji::Routine::Idle)
+            out << "    ai.wanderRadius = " << b.wander << "f;\n";
+        if (b.routine == onitaiji::Routine::Flee)
+        {
+            out << "    ai.roaming.emplace();\n";
+            fields("ai.roaming->", b.flee, onitaiji::FleeParameters);
+        }
+        out << "    ai.combat.trigger = CombatTrigger::" << onitaiji::TriggerNames[static_cast<int>(b.trigger)] << ";\n";
+        if (c.CanAttack())
+        {
+            out << "    ai.combat.disengageDistance = " << b.disengage << "f;\n";
+            fields("ai.combat.personality.", b.personality, onitaiji::CombatParameters);
+        }
+        out << "    return MakeSkirmisher(app, pos, target, body, ai);\n";
     }
     result.source = out.str() + "}\n\n} // namespace onitaiji\n";
     return result;

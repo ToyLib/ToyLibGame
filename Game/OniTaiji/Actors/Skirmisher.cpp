@@ -43,14 +43,15 @@ void AddWanderActions(CombatBehavior& ai, const CharacterMotions& motions, float
     ai.AddAction(State::Return, std::make_unique<ReturnAction>(motions.returnHome, blend, 3.0f));
 }
 
-void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& desc, const CharacterMotions& motions)
+void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& desc,
+                       const CharacterMotions& motions, float radius)
 {
     using namespace toy::kit;
     using State = SkirmisherState;
     constexpr float immediateFleeChance = 0.70f;
     constexpr float injuredFleeChance = 0.95f;
     constexpr float safeDistance = 15.0f;
-    AddWanderActions(ai, motions, desc.animBlendSec, 3.0f);
+    AddWanderActions(ai, motions, desc.animBlendSec, radius > 0 ? radius : 3.0f);
     ai.AddAction(State::Alert, std::make_unique<ObserveAction>(
         motions.alert, desc.animBlendSec, desc.loseDistance), 0.5f, 1.0f);
     ai.AddAction(State::Flee, std::make_unique<FleeAction>(
@@ -172,7 +173,7 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
 
     if (behaviorDesc.roaming)
     {
-        AddRoamingPattern(*behavior, *behaviorDesc.roaming, combat.motions);
+        AddRoamingPattern(*behavior, *behaviorDesc.roaming, combat.motions, behaviorDesc.wanderRadius);
     }
     else if (wanders)
     {

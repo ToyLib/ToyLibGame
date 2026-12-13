@@ -16,9 +16,14 @@ Character DefaultCharacter(const std::string& model)
     c.npc = model == "Field/noriko.glb";
     c.id = c.npc ? "Noriko" : std::filesystem::path(model).stem().string();
     c.name = c.id;
+    auto& b = c.behavior;
     if (c.npc)
     {
         c.name = "海苔子";
+        b.routine = Routine::Flee;
+        b.trigger = CombatTrigger::None;
+        b.flee = {};
+        b.flee.fleeDurationMax = 2.5f;
         c.motions.idle = 0;
         c.motions.flee = 1;
         c.scale = 3;
@@ -29,8 +34,10 @@ Character DefaultCharacter(const std::string& model)
     else if (c.id == "Bunny")
     {
         c.name = "ウサギ団";
-        c.retaliate = true;
-        c.disengage = 30;
+        b.routine = Routine::Flee;
+        b.wander = 3;
+        b.trigger = CombatTrigger::OnDamage;
+        b.disengage = 30;
     }
     else if (c.id == "Dino" || c.id == "Orc")
     {
@@ -40,8 +47,23 @@ Character DefaultCharacter(const std::string& model)
         c.damage = dino ? 10 : 15;
         c.fov = 90;
         c.sight = dino ? 20 : 15;
-        c.wander = 0;
-        c.disengage = dino ? 40 : 30;
+        b.routine = Routine::Idle;
+        b.disengage = dino ? 40 : 30;
+        auto& style = b.personality;
+        if (dino)
+        {
+            style.moveSpeed = 9;
+            style.retreatChance = .75f;
+            style.retreatSec = 1;
+        }
+        else
+        {
+            style.moveSpeed = 5;
+            style.attackCooldownSec = 1.6f;
+            style.retreatChance = .15f;
+            style.lowHpRetreatChance = .3f;
+            style.strafeSpeed = 2;
+        }
     }
     return c;
 }
@@ -96,19 +118,24 @@ Json Box(const Collider& collider)
 Json Encode(const Character& c)
 {
     Json data = {
-        {"version", 2}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"version", 3}, {"id", c.id}, {"name", c.name}, {"model", c.model},
         {"type", c.npc ? "npc" : "enemy"}, {"scale", c.scale}, {"yaw", c.yaw},
         {"body", Box(c.body)}, {"vision", {{"fov", c.fov}, {"distance", c.sight}}}
     };
     for (const auto& binding : MotionBindings)
         if (binding.AppliesTo(c.npc)) data["motions"][binding.key] = c.motions.*binding.member;
-    if (c.npc)
-        data["flee"] = {{"speed", c.speed}};
-    else
-        data["combat"] = {
-            {"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)},
-            {"retaliate", c.retaliate}, {"wander", c.wander}, {"disengage", c.disengage}
-        };
+    const auto& b = c.behavior;
+    data["routine"] = RoutineNames[static_cast<int>(b.routine)];
+    // 選択中でないパターンの調整値も保存し、切り替えても元の設定に戻せるようにする。
+    for (const auto& p : FleeParameters) data["flee"][p.key] = b.flee.*p.member;
+    if (!c.npc)
+    {
+        data["wanderRadius"] = b.wander;
+        auto& combat = data["combat"];
+        combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)},
+                  {"trigger", TriggerNames[static_cast<int>(b.trigger)]}, {"disengage", b.disengage}};
+        for (const auto& p : CombatParameters) combat["personality"][p.key] = b.personality.*p.member;
+    }
     return data;
 }
 
@@ -140,16 +167,23 @@ Collider ReadBox(const Json& box)
     return result;
 }
 
+template<class Enum, size_t N>
+Enum Choice(const Json& value, const char* const (&names)[N])
+{
+    for (size_t i = 0; i < N; ++i)
+        if (value == names[i]) return static_cast<Enum>(i);
+    throw std::runtime_error("Unknown behavior: " + value.dump());
+}
+
 Character Decode(const Json& data)
 {
-    const int version = Number(data.at("version"), 1, 2);
-    Character c;
+    const int version = Number(data.at("version"), 1, 3);
+    Character c = DefaultCharacter(data.at("model").get<std::string>());
+    auto& b = c.behavior;
     data.at("id").get_to(c.id);
     data.at("name").get_to(c.name);
-    data.at("model").get_to(c.model);
     if (!ValidId(c.id) || c.name.find('\0') != std::string::npos)
         throw std::runtime_error("Invalid character ID or name.");
-    c.npc = c.model == "Field/noriko.glb";
     if ((c.npc && (c.id == "Ninja" || c.id == "Bunny" || c.id == "Dino" || c.id == "Orc")) ||
         (!c.npc && c.id == "Noriko"))
         throw std::runtime_error("ID reserved for another character type.");
@@ -161,10 +195,23 @@ Character Decode(const Json& data)
     const auto& vision = data.at("vision");
     c.fov = Number(vision.at("fov"), 1.f, 180.f);
     c.sight = Number(vision.at("distance"), 1.f, 50.f);
-    if (c.npc)
+    if (version >= 3)
+    {
+        b.routine = Choice<Routine>(data.at("routine"), RoutineNames);
+        if (c.npc && b.routine == Routine::Wander)
+            throw std::runtime_error("NPCs support Idle or Flee.");
+        const auto& flee = data.at("flee");
+        for (const auto& p : FleeParameters)
+            b.flee.*p.member = Number(flee.at(p.key), p.min, p.max);
+        if (b.flee.fleeDurationMin > b.flee.fleeDurationMax ||
+            b.flee.observeDurationMin > b.flee.observeDurationMax)
+            throw std::runtime_error("Invalid duration range.");
+    }
+    if (c.npc && version < 3)
     {
         const auto& flee = data.at("flee");
-        c.speed = Number(flee.at("speed"), .1f, 12.f);
+        b.flee.moveSpeed = Number(flee.at("speed"), .1f, 12.f);
+        b.flee.loseDistance = c.sight * 2.2f;
         // v1 は NPC のみ逃走設定にクリップ番号を保存していた。敵は標準値を引き継ぐ。
         if (version == 1)
         {
@@ -172,17 +219,31 @@ Character Decode(const Json& data)
             c.motions.flee = Number(flee.at("fleeClip"), 0, std::numeric_limits<int>::max());
         }
     }
-    else
+    if (!c.npc)
     {
         const auto& combat = data.at("combat");
         c.hp = Number(combat.at("hp"), 1, 500);
         c.damage = Number(combat.at("damage"), 1, 100);
         c.attack = ReadBox(combat.at("attack"));
-        combat.at("retaliate").get_to(c.retaliate);
-        c.wander = Number(combat.at("wander"), 0.f, 25.f);
-        c.disengage = Number(combat.at("disengage"), 1.f, 100.f);
+        b.disengage = Number(combat.at("disengage"), 1.f, 100.f);
+        if (version >= 3)
+        {
+            b.wander = Number(data.at("wanderRadius"), .01f, 25.f);
+            b.trigger = Choice<CombatTrigger>(combat.at("trigger"), TriggerNames);
+            for (const auto& p : CombatParameters)
+                b.personality.*p.member = Number(combat.at("personality").at(p.key), p.min, p.max);
+        }
+        else
+        {
+            // 旧形式は反撃型だけが半径3で逃走し、発見型は半径0で待機していた。
+            const bool retaliate = combat.at("retaliate").get<bool>();
+            const float radius = Number(combat.at("wander"), 0.f, 25.f);
+            b.trigger = retaliate ? CombatTrigger::OnDamage : CombatTrigger::OnSight;
+            b.routine = retaliate ? Routine::Flee : radius > 0 ? Routine::Wander : Routine::Idle;
+            b.wander = retaliate ? 3.f : radius > 0 ? radius : 4.f;
+        }
     }
-    if (version == 2)
+    if (version >= 2)
     {
         const auto& motions = data.at("motions");
         for (const auto& binding : MotionBindings)

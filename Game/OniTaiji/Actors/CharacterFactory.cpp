@@ -31,41 +31,30 @@ std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, toy::Application* ap
     auto body = MakeSkirmisherBody(c.model.c_str(), c.name.c_str());
     ApplyBody(c, body);
     body.maxHp = c.hp;
-    EnableSkirmisherPunch(body);
-    body.attackColliderOffset = XYZ(c.attack.offset);
-    body.attackColliderScale = XYZ(c.attack.scale);
-    body.attackDamage = c.damage;
+    const auto& b = c.behavior;
+    if (c.CanAttack())
+    {
+        EnableSkirmisherPunch(body);
+        body.attackColliderOffset = XYZ(c.attack.offset);
+        body.attackColliderScale = XYZ(c.attack.scale);
+        body.attackDamage = c.damage;
+    }
 
     SkirmisherBehaviorDesc ai;
     ai.combat.motions = c.motions;
-    if (c.retaliate) ai.roaming = MakeSkirmisherFleeDesc();
-    else ai.wanderRadius = c.wander;
-    ai.combat.trigger = c.retaliate ? CombatTrigger::OnDamage : CombatTrigger::OnSight;
-    ai.combat.disengageDistance = c.disengage;
+    if (b.routine == Routine::Flee) ai.roaming = b.flee;
+    if (b.routine != Routine::Idle) ai.wanderRadius = b.wander;
+    ai.combat.trigger = b.trigger;
+    ai.combat.disengageDistance = b.disengage;
+    ai.combat.personality = b.personality;
 
-    // Studioで編集しない描画・戦闘の特性は、元のモデルのプリセットを引き継ぐ。
-    auto& style = ai.combat.personality;
     if (c.model == "Monsters/Big/Bunny.gltf")
     {
         body.toonRender = true;
         body.contourFactor = 1.001f;
     }
-    else if (c.model == "Monsters/Big/Dino.gltf")
-    {
+    else if (c.model == "Monsters/Big/Dino.gltf" || c.model == "Monsters/Big/Orc.gltf")
         body.nameYOffset = 4.2f;
-        style.moveSpeed = 9.0f;
-        style.retreatChance = 0.75f;
-        style.retreatSec = 1.0f;
-    }
-    else if (c.model == "Monsters/Big/Orc.gltf")
-    {
-        body.nameYOffset = 4.2f;
-        style.moveSpeed = 5.0f;
-        style.attackCooldownSec = 1.6f;
-        style.retreatChance = 0.15f;
-        style.lowHpRetreatChance = 0.3f;
-        style.strafeSpeed = 2.0f;
-    }
     return MakeSkirmisher(app, pos, target, body, ai);
 }
 
@@ -78,14 +67,15 @@ std::unique_ptr<NPC> CreateNPC(const Character& c, toy::Application* app,
     body.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT;
     body.cancelRootTranslationBone = "Hip";
     body.nameYOffset = 3.0f;
-    toy::kit::FleeBehaviorDesc ai;
-    ai.loseDistance = c.sight * 2.2f;
-    ai.moveSpeed = c.speed;
-    ai.idleAnim = c.motions.idle;
-    ai.fleeAnim = c.motions.flee;
-    ai.fleeDurationMax = 2.5f;
-    auto behavior = std::make_unique<toy::kit::FleeBehavior>(ai);
-    behavior->SetTarget(target);
+    std::unique_ptr<toy::kit::FleeBehavior> behavior;
+    if (c.behavior.routine == Routine::Flee)
+    {
+        auto ai = c.behavior.flee;
+        ai.idleAnim = c.motions.idle;
+        ai.fleeAnim = c.motions.flee;
+        behavior = std::make_unique<toy::kit::FleeBehavior>(ai);
+        behavior->SetTarget(target);
+    }
     auto npc = toy::kit::MakeAgent(app, body, std::move(behavior), pos);
     npc->GetBody().PlayAnimation(c.motions.idle);
     return npc;
