@@ -32,22 +32,27 @@ std::unique_ptr<Skirmisher> CreateSkirmisher(toy::Application* app, const Vector
     return agent;
 }
 
+// Ninja と Bunny の共通動作。どこで歩行を中断するかは各パターンで決める。
+void AddWanderActions(CombatBehavior& ai, int idleAnim, float blend, float radius)
+{
+    using namespace toy::kit;
+    using State = SkirmisherState;
+    constexpr int walkAnim = 10;
+    ai.AddAction(State::Idle, std::make_unique<IdleAction>(idleAnim, blend), 1.0f, 2.0f);
+    ai.AddAction(State::Wander, std::make_unique<WanderAction>(walkAnim, blend, radius), 2.0f, 3.0f);
+    ai.AddAction(State::Return, std::make_unique<ReturnAction>(walkAnim, blend, 3.0f));
+}
+
 void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& desc)
 {
     using namespace toy::kit;
     using State = SkirmisherState;
-    constexpr int walkAnim = 10; // Bunny / Ninja の Walk
-    constexpr float wanderRadius = 3.0f;
-    constexpr float returnSpeed = 3.0f;
     constexpr float immediateFleeChance = 0.70f;
     constexpr float injuredFleeChance = 0.95f;
     constexpr float safeDistance = 15.0f;
-    ai.AddAction(State::Idle, std::make_unique<IdleAction>(desc.idleAnim, desc.animBlendSec), 1.0f, 2.0f);
-    ai.AddAction(State::Wander, std::make_unique<WanderAction>(
-        walkAnim, desc.animBlendSec, wanderRadius), 2.0f, 3.0f);
+    AddWanderActions(ai, desc.idleAnim, desc.animBlendSec, 3.0f);
     ai.AddAction(State::Alert, std::make_unique<ObserveAction>(
         desc.idleAnim, desc.animBlendSec, desc.loseDistance), 0.5f, 1.0f);
-    ai.AddAction(State::Return, std::make_unique<ReturnAction>(walkAnim, desc.animBlendSec, returnSpeed));
     ai.AddAction(State::Flee, std::make_unique<FleeAction>(
         desc.fleeAnim, desc.animBlendSec, desc.moveSpeed, desc.stopRange),
         desc.fleeDurationMin, desc.fleeDurationMax);
@@ -134,7 +139,8 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
     using State = SkirmisherState;
     const auto& combat = behaviorDesc.combat;
     // 戦闘終了時の戻り先は通常行動に合わせる。Return は徘徊型だけが持つ状態。
-    const State disengage = behaviorDesc.roaming ? State::Return : State::Idle;
+    const bool wanders = behaviorDesc.roaming || behaviorDesc.wanderRadius > 0.0f;
+    const State disengage = wanders ? State::Return : State::Idle;
     auto behavior = std::make_unique<CombatBehavior>(combat, disengage);
     behavior->SetTarget(target);
 
@@ -150,9 +156,14 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
                 && ctx.body.HasSensorHit();
         };
         behavior->AddTransition(State::Idle, State::Chase, detected);
+        if (wanders)
+        {
+            behavior->AddTransition(State::Wander, State::Chase, detected);
+            behavior->AddTransition(State::Return, State::Chase, detected);
+        }
         if (behaviorDesc.roaming)
         {
-            for (State state : {State::Wander, State::Alert, State::Flee, State::Observe, State::Return})
+            for (State state : {State::Alert, State::Flee, State::Observe})
             {
                 behavior->AddTransition(state, State::Chase, detected);
             }
@@ -162,6 +173,18 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
     if (behaviorDesc.roaming)
     {
         AddRoamingPattern(*behavior, *behaviorDesc.roaming);
+    }
+    else if (wanders)
+    {
+        AddWanderActions(*behavior, combat.idleAnim, combat.animBlendSec, behaviorDesc.wanderRadius);
+        const auto elapsed = [](const toy::kit::ActionContext& ctx) { return ctx.elapsedTime >= ctx.duration; };
+        behavior->AddTransition(State::Idle, State::Wander, elapsed);
+        behavior->AddTransition(State::Wander, State::Idle, elapsed);
+        // 戦闘で遠くまで追いかけた後は、一定速度で出現地点へ戻ってから徘徊を再開する。
+        behavior->AddTransition(State::Return, State::Idle, [](const toy::kit::ActionContext& ctx)
+        {
+            return toy::kit::GetDistanceXZ(ctx.body, ctx.homePosition) < 0.1f;
+        });
     }
     else
     {

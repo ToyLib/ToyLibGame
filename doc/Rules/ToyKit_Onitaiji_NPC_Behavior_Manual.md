@@ -35,7 +35,7 @@ Ninja・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。�
 
 | ヘッダー | 生成関数 | 戦闘開始 | 特徴 |
 |---|---|---|---|
-| [FieldEnemies.h](../../Game/OniTaiji/Actors/FieldEnemies.h) | `MakeNinja` | 発見 | 待機から追跡し、37.5m 離れると待機に戻る |
+| [FieldEnemies.h](../../Game/OniTaiji/Actors/FieldEnemies.h) | `MakeNinja` | 発見 | 徘徊中に追跡し、37.5m 離れると出現地点へ戻る |
 | FieldEnemies.h | `MakeBunny` | 被弾 | 普段は徘徊・逃走し、戦闘終了後に帰還する |
 | [SnowEnemies.h](../../Game/OniTaiji/Actors/SnowEnemies.h) | `MakeDino` | 発見 | 素早く接近し、攻撃後に離脱しやすい |
 | SnowEnemies.h | `MakeOrc` | 発見 | 移動は遅く、近距離にとどまりやすい |
@@ -85,13 +85,14 @@ std::unique_ptr<Skirmisher> MakeScout(toy::Application* app, const Vector3& posi
 
 | 設定 | 選び方 | Ninja | Bunny |
 |---|---|---|---|
-| `roaming` | 省略で待機、`MakeSkirmisherFleeDesc()` で徘徊・逃走 | 待機 | 徘徊・逃走 |
+| `wanderRadius` | 通常の徘徊半径。0 なら待機 | 4m | 逃走型を優先 |
+| `roaming` | `MakeSkirmisherFleeDesc()` で徘徊・逃走 | 未指定 | 徘徊・逃走 |
 | `combat.trigger` | `None`（既定）、`OnSight`（発見）、`OnDamage`（被弾） | OnSight | OnDamage |
 | `combat.personality` | 間合い、速度、各行動の時間、HPによる確率 | 共通の既定値 | 共通の既定値 |
 
 例えば斥候の `trigger` を `OnSight` にすると、徘徊中に相手を発見した時点で追跡を優先する。
 `None` なら戦闘用の行動を登録せず、`EnableSkirmisherPunch` も省略できる。
-戦闘終了後は `roaming` があれば帰還、なければ待機に戻る。
+戦闘終了後は徘徊する個体は出現地点に帰還し、待機型はその場で待機する。
 攻撃クリップは `combat.attackAnim`、判定の大きさやダメージは `HumanoidDesc` で設定する。
 
 **モデルを替えるとき**は、Ninja と Bunny が共有する Death=0、HitReact=2、Idle=3、Punch=8、Run=9、Walk=10 を照合する。
@@ -151,7 +152,7 @@ std::unique_ptr<toy::kit::IBehavior> MakeLookout(toy::kit::Prefab* target)
 
 ### Ninja の戦闘
 
-視界で発見すると追跡を開始する。追跡開始から1秒以上経ち、距離が4m以内なら攻撃を予約する。
+出現地点で1〜2秒待機し、半径4mの円周上にランダムに選んだ地点まで2〜3秒かけて歩く。到着後は待機と歩行を繰り返す。待機・歩行・帰還のどの状態でも、視界で発見すると追跡を開始する。追跡開始から1秒以上経ち、距離が4m以内なら攻撃を予約する。
 次の更新で間合いから外れていた場合は追い直す。攻撃終了時に相手が8mより遠ければ追跡を優先する。
 
 ```mermaid

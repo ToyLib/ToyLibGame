@@ -20,6 +20,7 @@ std::unique_ptr<Skirmisher> MakeNinja(toy::Application* app, const Vector3& pos,
 
     // 発見したら追跡し、視界から外れても戦闘終了距離までは追い続ける。
     SkirmisherBehaviorDesc ai;
+    ai.wanderRadius = 4.0f;
     ai.combat.trigger = CombatTrigger::OnSight;
     ai.combat.disengageDistance = 37.5f;
     return MakeSkirmisher(app, pos, target, body, ai);
