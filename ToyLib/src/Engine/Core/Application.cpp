@@ -323,10 +323,13 @@ void Application::ProcessInput()
     SDL_Event event;
     while (SDL_PollEvent(&event))
     {
-        mImGuiSystem->ProcessEvent(event);
+        if (mImGuiSystem->ProcessEvent(event)) continue;
         mInputSys->ProcessEvent(event);
         switch (event.type)
         {
+            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                if (event.window.windowID == SDL_GetWindowID(mWindow)) mIsActive = false;
+                break;
             case SDL_EVENT_QUIT:
                 mIsActive = false;
                 break;
@@ -430,7 +433,7 @@ void Application::ProcessInput()
         }
     }
     
-    mInputSys->Update();
+    mInputSys->Update(mImGuiSystem->HasEditorWindow() && SDL_GetKeyboardFocus() != mWindow);
     const InputState& state = mInputSys->GetState();
     
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_ESCAPE) == EReleased)

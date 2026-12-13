@@ -3,6 +3,7 @@
 #include "Render/IRenderer.h"
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
+#include <imgui_impl_sdlrenderer3.h>
 #include <algorithm>
 
 namespace toy {
@@ -14,6 +15,23 @@ struct ContextScope
     ImGuiContext* previous = ImGui::GetCurrentContext();
     ~ContextScope() { ImGui::SetCurrentContext(previous); }
 };
+
+// SDL のカーソルとマウスキャプチャはウィンドウ間で共有される。
+void BeginPlatformFrame(SDL_Window* window)
+{
+    auto& io = ImGui::GetIO();
+    if (SDL_GetKeyboardFocus() == window)
+    {
+        io.ConfigFlags &= ~ImGuiConfigFlags_NoMouseCursorChange;
+        ImGui_ImplSDL3_SetMouseCaptureMode(ImGui_ImplSDL3_MouseCaptureMode_EnabledAfterDrag);
+    }
+    else
+    {
+        io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
+        ImGui_ImplSDL3_SetMouseCaptureMode(ImGui_ImplSDL3_MouseCaptureMode_Disabled);
+    }
+    ImGui_ImplSDL3_NewFrame();
+}
 
 } // namespace
 
@@ -62,6 +80,65 @@ struct ImGuiSystem::Backend
     }
 };
 
+// ゲームの描画デバイスとリソースを共有しない。部分的に初期化された場合も
+// コンテキストを切り替えてから、初期化の逆順で破棄する。
+struct ImGuiSystem::EditorWindow
+{
+    SDL_Window* window = nullptr;
+    SDL_Renderer* renderer = nullptr;
+    ImGuiContext* context = nullptr;
+    bool platformReady = false;
+    bool ready = false;
+
+    explicit EditorWindow(SDL_Window* game)
+    {
+        ContextScope scope;
+        window = SDL_CreateWindow("ToyKit Editor", 560, 720,
+            SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+        if (!window) return;
+        SDL_SetWindowMinimumSize(window, 520, 440);
+        // 右側に余白があればゲームの隣に置き、なければ画面の端に寄せる。
+        SDL_Rect bounds{};
+        int x, y, width;
+        if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(game), &bounds) &&
+            SDL_GetWindowPosition(game, &x, &y) && SDL_GetWindowSize(game, &width, nullptr))
+        {
+            const int right = bounds.x + bounds.w - 560;
+            const int left = x - 568;
+            const int preferred = x + width + 8;
+            const int start = preferred <= right ? preferred : left >= bounds.x ? left : right;
+            SDL_SetWindowPosition(window, std::max(bounds.x, start),
+                                  std::max(bounds.y + 32, std::min(y, bounds.y + bounds.h - 720)));
+        }
+#if defined(__APPLE__)
+        renderer = SDL_CreateRenderer(window, "metal,software");
+#else
+        renderer = SDL_CreateRenderer(window, "software");
+#endif
+        if (!renderer) return;
+        context = ImGui::CreateContext();
+        ImGui::SetCurrentContext(context);
+        ImGuiSystem::ConfigureContext();
+        platformReady = ImGui_ImplSDL3_InitForSDLRenderer(window, renderer);
+        ready = platformReady && ImGui_ImplSDLRenderer3_Init(renderer);
+        if (ready) SDL_ShowWindow(window);
+    }
+
+    ~EditorWindow()
+    {
+        ContextScope scope;
+        if (context)
+        {
+            ImGui::SetCurrentContext(context);
+            if (ready) ImGui_ImplSDLRenderer3_Shutdown();
+            if (platformReady) ImGui_ImplSDL3_Shutdown();
+            ImGui::DestroyContext(context);
+        }
+        if (renderer) SDL_DestroyRenderer(renderer);
+        if (window) SDL_DestroyWindow(window);
+    }
+};
+
 ImGuiSystem::ImGuiSystem(Application& app) : mApp(app) {}
 ImGuiSystem::~ImGuiSystem() = default;
 
@@ -73,20 +150,69 @@ ImGuiSystem::PanelHandle ImGuiSystem::RegisterPanel(DrawPanel draw)
     return handle;
 }
 
-void ImGuiSystem::PrepareInput()
+ImGuiSystem::PanelHandle ImGuiSystem::RegisterEditorPanel(std::string title, DrawPanel draw, DrawPanel close)
 {
-    std::erase_if(mPanels, [](const auto& panel) { return panel.expired(); });
-    if (mPanels.empty())
-    {
-        mBackend.reset();
-        return;
-    }
-    if (!mBackend) mBackend = std::make_unique<Backend>(mApp);
+    if (!draw || !close) return {};
+    if (!mApp.UsesEditorWindow() || mFallback) return RegisterPanel(std::move(draw));
+    auto handle = std::make_shared<const DrawPanel>(std::move(draw));
+    mTools.push_back({std::move(title), handle, std::move(close)});
+    mActiveTool = handle;
+    if (mEditor) SDL_RaiseWindow(mEditor->window);
+    return handle;
 }
 
-void ImGuiSystem::ProcessEvent(const SDL_Event& event)
+void ImGuiSystem::PrepareInput()
 {
-    if (!mBackend || !mBackend->platformReady) return;
+    std::erase_if(mTools, [](const auto& tool) { return tool.draw.expired(); });
+    if (mTools.empty())
+    {
+        if (mEditor && SDL_GetKeyboardFocus() == mEditor->window) SDL_RaiseWindow(mApp.GetSDLWindow());
+        mEditor.reset();
+    }
+    else if (!mEditor)
+    {
+        mEditor = std::make_unique<EditorWindow>(mApp.GetSDLWindow());
+        if (!mEditor->ready)
+        {
+            SDL_Log("ToyKit Editor: %s. Using game overlay.", SDL_GetError());
+            mEditor.reset();
+            mFallback = true;
+            for (const auto& tool : mTools) mPanels.push_back(tool.draw);
+            mTools.clear();
+        }
+    }
+    std::erase_if(mPanels, [](const auto& panel) { return panel.expired(); });
+    if (mPanels.empty()) mBackend.reset();
+    else if (!mBackend) mBackend = std::make_unique<Backend>(mApp);
+}
+
+bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
+{
+    if (mEditor && SDL_GetWindowFromEvent(&event) == mEditor->window)
+    {
+        if (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
+        {
+            // F10 の破棄時にカメラと一時配置を戻し、モーダル停止を解除する。
+            const auto tools = mTools;
+            for (const auto& tool : tools)
+                if (!tool.draw.expired() && tool.close) tool.close();
+            SDL_RaiseWindow(mApp.GetSDLWindow());
+        }
+        else
+        {
+            ContextScope scope;
+            ImGui::SetCurrentContext(mEditor->context);
+            // リサイズ直後など、移動イベントよりクリックが先に届く場合にも対応する。
+            auto& io = ImGui::GetIO();
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP)
+                io.AddMousePosEvent(event.button.x, event.button.y);
+            if (event.type == SDL_EVENT_MOUSE_WHEEL)
+                io.AddMousePosEvent(event.wheel.mouse_x, event.wheel.mouse_y);
+            ImGui_ImplSDL3_ProcessEvent(&event);
+        }
+        return true;
+    }
+    if (!mBackend || !mBackend->platformReady) return false;
     ContextScope scope;
     ImGui::SetCurrentContext(mBackend->context);
     // SDL のマウス位置はウィンドウ座標。ゲーム側に渡すイベントは変更しない。
@@ -111,7 +237,7 @@ void ImGuiSystem::ProcessEvent(const SDL_Event& event)
     {
     case SDL_EVENT_MOUSE_MOTION:
         sendPosition(event.motion.windowID, event.motion.x, event.motion.y, event.motion.which);
-        return; // SDL バックエンドに変換前の位置を再送させない
+        return false; // SDL バックエンドに変換前の位置を再送させない
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP:
         sendPosition(event.button.windowID, event.button.x, event.button.y, event.button.which);
@@ -121,10 +247,58 @@ void ImGuiSystem::ProcessEvent(const SDL_Event& event)
         break;
     }
     ImGui_ImplSDL3_ProcessEvent(&event);
+    return false;
+}
+
+void ImGuiSystem::RenderEditor()
+{
+    ContextScope scope;
+    ImGui::SetCurrentContext(mEditor->context);
+    ImGui_ImplSDLRenderer3_NewFrame();
+    BeginPlatformFrame(mEditor->window);
+    ImGui::NewFrame();
+    const auto tools = mTools;
+    auto active = mActiveTool.lock();
+    const auto size = ImGui::GetIO().DisplaySize;
+    const float bar = ImGui::GetFrameHeight() + 16;
+    ImGui::SetNextWindowPos({0, 0});
+    ImGui::SetNextWindowSize({size.x, bar});
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {10, 8});
+    ImGui::Begin("Editor tools", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                 ImGuiWindowFlags_NoSavedSettings);
+    for (const auto& tool : tools)
+    {
+        auto draw = tool.draw.lock();
+        if (!draw) continue;
+        if (!active) active = draw;
+        if (active == draw) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.09f, 0.42f, 0.44f, 1));
+        const bool clicked = ImGui::Button(tool.title.c_str());
+        if (active == draw) ImGui::PopStyleColor();
+        if (clicked) active = draw;
+        ImGui::SameLine();
+    }
+    ImGui::End();
+    ImGui::PopStyleVar();
+    if (active)
+    {
+        mActiveTool = active;
+        ImGui::SetNextWindowPos({0, bar});
+        ImGui::SetNextWindowSize({size.x, std::max(1.f, size.y - bar)});
+        (*active)();
+    }
+    ImGui::Render();
+    auto* r = mEditor->renderer;
+    const auto dpi = ImGui::GetIO().DisplayFramebufferScale;
+    SDL_SetRenderScale(r, dpi.x, dpi.y);
+    SDL_SetRenderDrawColor(r, 15, 20, 28, 255);
+    SDL_RenderClear(r);
+    ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), r);
+    SDL_RenderPresent(r);
 }
 
 void ImGuiSystem::Render()
 {
+    if (mEditor) RenderEditor();
     if (!mBackend) return;
     auto& backend = *mBackend;
     backend.mouse = backend.keyboard = false;
@@ -133,7 +307,7 @@ void ImGuiSystem::Render()
     ContextScope scope;
     ImGui::SetCurrentContext(backend.context);
     backend.renderer.BeginImGuiFrame();
-    ImGui_ImplSDL3_NewFrame();
+    BeginPlatformFrame(mApp.GetSDLWindow());
     auto& io = ImGui::GetIO();
     // SDL の論理サイズをゲーム UI の座標系に置き換える。実ピクセルとの比率には
     // 既に DPI が含まれるため、SDL の倍率やフォント倍率を重ねて適用しない。
@@ -172,6 +346,8 @@ bool ImGuiSystem::WantsKeyboard() const { return mBackend && mBackend->keyboard;
 
 void ImGuiSystem::Shutdown()
 {
+    mTools.clear();
+    mEditor.reset();
     mPanels.clear();
     mBackend.reset();
 }

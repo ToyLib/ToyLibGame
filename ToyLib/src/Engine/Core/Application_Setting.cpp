@@ -82,9 +82,10 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
 
     //---------------------------------------------------------
     // デバッグ
-    //   "debug": true/false
+    //   debug.editorWindow は未指定なら従来のゲーム画面内表示。
     //---------------------------------------------------------
     JsonHelper::GetBool(data["debug"], "enabled", mEnableDebug);
+    JsonHelper::GetBool(data["debug"], "editorWindow", mEditorWindow);
 
     
     std::cerr << "Loaded Application settings from "

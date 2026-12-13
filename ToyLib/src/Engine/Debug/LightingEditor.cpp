@@ -202,7 +202,9 @@ void LightingEditor::SetEnabled(bool enabled)
 {
     if (enabled && !mEnvironment) return;
     if (enabled == IsEnabled()) return;
-    if (enabled) mPanel = mApp.GetImGuiSystem()->RegisterPanel([this] { DrawPanel(); });
+    if (enabled)
+        mPanel = mApp.GetImGuiSystem()->RegisterEditorPanel("F9  Environment",
+            [this] { DrawPanel(); }, [this] { SetEnabled(false); });
     else mPanel.reset();
 }
 
@@ -213,12 +215,17 @@ void LightingEditor::DrawPanel()
     auto lighting = mApp.GetRenderer()->GetLightingManager();
     if (!lighting) return;
 
-    // F3 / F10 と併用できるようにタイトルバーをドラッグして移動できる。
-    const auto size = ImGui::GetIO().DisplaySize;
-    ImGui::SetNextWindowPos({24, 28}, ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize({430, std::min(640.f, size.y - 48)}, ImGuiCond_FirstUseEver);
+    ImGuiWindowFlags flags = ImGuiWindowFlags_NoSavedSettings;
+    if (mApp.GetImGuiSystem()->HasEditorWindow())
+        flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse;
+    else
+    {
+        const auto size = ImGui::GetIO().DisplaySize;
+        ImGui::SetNextWindowPos({24, 28}, ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowSize({430, std::min(640.f, size.y - 48)}, ImGuiCond_FirstUseEver);
+    }
     bool open = true;
-    if (ImGui::Begin("F9  Environment Editor", &open, ImGuiWindowFlags_NoSavedSettings))
+    if (ImGui::Begin("F9  Environment Editor", &open, flags))
     {
         ImGui::TextWrapped("%s", env->Path().c_str());
         if (ImGui::Button("Save")) mStatus = env->Save() ? "Saved" : "Save failed - check file and values";

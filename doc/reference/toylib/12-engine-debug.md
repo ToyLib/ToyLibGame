@@ -82,13 +82,30 @@ private:
 - 登録・解除はメインスレッドで行います。コールバックが参照するオブジェクトを破棄する前に登録を解除してください。
 - `Application` が入力処理の開始時に初期化し、ゲーム更新後に全パネルを登録順に描画します。描画中に追加したパネルは次のフレームから表示されます。
 - パネルの登録だけではゲームを停止せず、入力も遮断しません。`WantsMouse()` と `WantsKeyboard()` は直前のフレームで ImGui が入力を必要としていたかを返します。モーダル画面の一時停止や入力制御には既存の `UIStack` を使います。
-- F3・F9・F10 はゲーム UI の仮想解像度（標準 1280×720）を基準に配置します。マウス位置と描画倍率は同じ `UIScaleInfo` から計算します。ゲーム内では OpenGL 3 または Vulkan 用の Dear ImGui 公式バックエンドが、通常 UI とフェードの後に直接描画します。ランチャーは引き続き SDL Renderer を使用します。
+- ゲーム画面内に表示するパネルはゲーム UI の仮想解像度（標準 1280×720）を基準に配置します。マウス位置と描画倍率は同じ `UIScaleInfo` から計算します。ゲーム内では OpenGL 3 または Vulkan 用の Dear ImGui 公式バックエンドが、通常 UI とフェードの後に直接描画します。ランチャーは引き続き SDL Renderer を使用します。
 - パネルのコールバックはゲーム更新後、シーンの描画前に実行されます。F3 の Render 時間には ImGui の描画コマンド発行が含まれます。パネルのレイアウト計算は Render の計測開始前に行います。
 - Vulkan ではリサイズや VSync 切り替えに伴いスワップチェーンが再作成されると、次のパネル描画時にパイプラインを更新します。最後のパネルを閉じる際は GPU の処理完了を待ってリソースを解放します。
 
+## エディタを別ウィンドウで開く
+
+ランチャーのデバッグ設定で「F9・F10を別ウィンドウで開く」を有効にするか、ゲーム起動前に `Game/Settings/System/Application_Settings.json` の `debug` を設定します。
+
+```json
+"debug": {
+  "enabled": true,
+  "editorWindow": true
+}
+```
+
+- `editorWindow` が未指定または false の場合、従来どおりゲーム画面内に表示します。`enabled` が false の場合はどちらの表示方式でもデバッグ機能は無効です。
+- F9 と F10 は「ToyKit Editor」を共有します。両方を開いた場合は上部のボタンで切り替えます。F3 と F10 の注視点マーカーはゲーム画面に残ります。
+- F10 を開いている間は F9 に切り替えてもゲームが停止します。F10 をもう一度押すと配置の未保存の変更を破棄して再開します。ウィンドウの閉じるボタンは両方のパネルを閉じます。F9 のプレビューはゲームに残り、自動保存は行いません。
+- エディタにフォーカスがある間は F3・F9・F10 以外のキーボード入力をゲームに渡しません。エディタのマウス座標はウィンドウ内の論理座標で扱います。
+- `RegisterEditorPanel(title, draw, close)` で登録したツールは、別ウィンドウ時に専用の ImGui コンテキストと SDL Renderer を使用します。ゲーム側の OpenGL / Vulkan に依存しません。初期化できない場合はゲーム画面内表示に戻ります。
+
 ## Environment Editor（F9）
 
-デバッグが有効で、`LoadEnvironment()` に成功したシーンでのみ F9 で [LightingEditor](../../../ToyLib/include/Engine/Debug/LightingEditor.h) を開閉します。シーン終了時にパネルは自動で閉じます。ゲーム進行は止まりません。タイトルバーをドラッグすると F3 や F10 と並べて使えます。`Application::GetLightingEditor()` はデバッグ無効時に `nullptr` を返します。
+デバッグが有効で、`LoadEnvironment()` に成功したシーンでのみ F9 で [LightingEditor](../../../ToyLib/include/Engine/Debug/LightingEditor.h) を開閉します。シーン終了時にパネルは自動で閉じます。ゲーム進行は止まりません。ゲーム画面内に表示する場合は、タイトルバーをドラッグすると F3 や F10 と並べて使えます。`Application::GetLightingEditor()` はデバッグ無効時に `nullptr` を返します。
 
 シーンの `DefineEnvironment()` で `LoadEnvironment("Field/Environment.json")` を呼びます。パスはゲームの Assets からの相対指定です。[Field](../../../Game/OniTaiji/Assets/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Assets/Field_snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
 

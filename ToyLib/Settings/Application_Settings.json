@@ -12,6 +12,7 @@
     "master_volume": 0.5
   },
   "debug": {
-    "enabled": true
+    "enabled": true,
+    "editorWindow": false
   }
 }
