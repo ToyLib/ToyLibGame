@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Engine/Runtime/AnimFlags.h"
 #include "Utils/MathUtil.h"
 #include <assimp/scene.h>
 
@@ -50,9 +51,9 @@ public:
     //---------------------------------------------------------
     // 再生制御
     //---------------------------------------------------------
-    void Play(int animID, bool loop = true);
-    void PlayOnce(int animID, int nextAnimID);
-    void PlayBlend(int fromAnimID, int toAnimID, float duration);
+    void Play(int animID, bool loop = true, AnimFlags flags = AnimFlags::None);
+    void PlayOnce(int animID, int nextAnimID, AnimFlags flags = AnimFlags::None);
+    void PlayBlend(int fromAnimID, int toAnimID, float duration, AnimFlags flags = AnimFlags::None);
 
     void SetPlayRate(float rate) { mPlayRate = rate; }
     void Pause(bool paused) { mIsPaused = paused; }
@@ -67,6 +68,7 @@ public:
     // 直近の姿勢を評価したクリップ上の位置（0～1、ブレンド中は遷移元）
     float GetNormalizedTime() const { return mNormalizedTime; }
     int  GetAnimID() const { return mAnimID; }
+    AnimFlags GetFlags() const { return mFlags; }
     int GetLoopAnimID() const
     {
         if (mBlend.isBlending) return mBlend.toAnimID;
@@ -108,6 +110,7 @@ private:
 
     bool  mIsLooping   { true };
     bool  mIsPaused    { false };
+    AnimFlags mFlags   { AnimFlags::None };
 
     // PlayOnce 用
     int   mNextAnimID  { -1 };     // >=0 なら PlayOnce 中

@@ -34,8 +34,9 @@ public:
     bool HasHitCharacter() const { return mHitCharacter; }
 
     // クリップアニメーションを持たないため何もしない
-    void PlayAnimation(int /*clipIndex*/) override {}
-    void PlayAnimationBlend(int /*clipIndex*/, float /*blendDuration*/) override {}
+    void PlayAnimation(int /*clipIndex*/, toy::AnimFlags /*flags*/ = toy::AnimFlags::None) override {}
+    void PlayAnimationBlend(int /*clipIndex*/, float /*blendDuration*/,
+                            toy::AnimFlags /*flags*/ = toy::AnimFlags::None) override {}
 
     //-------------------------------------------------------------------
     // 寿命

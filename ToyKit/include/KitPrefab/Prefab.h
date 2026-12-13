@@ -3,6 +3,7 @@
 #include "KitSignal/Signal.h"
 #include "KitSignal/Events.h"
 #include "Utils/MathUtil.h"
+#include "Engine/Runtime/AnimFlags.h"
 
 #include <cstdint>
 #include <string>
@@ -60,11 +61,12 @@ public:
 
     // クリップ番号の意味づけ（何番が何のモーションか）はゲーム側が知っている。
     // アニメーションを持たない Prefab（StaticObject 等）は何もしない実装でよい。
-    virtual void PlayAnimation(int clipIndex) = 0;
+    virtual void PlayAnimation(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None) = 0;
 
     // 現在再生中のクリップから clipIndex へ blendDuration 秒かけてブレンドする。
     // 「from」は Prefab 側が自分の再生中クリップから自動で拾う。
-    virtual void PlayAnimationBlend(int clipIndex, float blendDuration) = 0;
+    virtual void PlayAnimationBlend(int clipIndex, float blendDuration,
+                                    toy::AnimFlags flags = toy::AnimFlags::None) = 0;
 
     // 攻撃等でダメージを受けた「事実」を伝える。実際に何が起きるか（HPを引く等）は
     // 派生Prefabが自由に実装する（設計方針: Prefab自体はゲーム上の意味を持たない）。

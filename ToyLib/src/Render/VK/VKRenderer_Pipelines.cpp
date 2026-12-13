@@ -495,6 +495,17 @@ bool VKRenderer::BuildDefaultPipelines()
             std::cerr << "[VKRenderer] Failed pipeline: SkinnedMesh_CW\n";
             return false;
         }
+
+        // 残像用：加算合成、深度は読むだけで書かない
+        VKPipelineDesc skAdd = sk;
+        skAdd.blendMode  = VKPipelineDesc::BlendMode::Additive;
+        skAdd.depthWrite = false;
+
+        if (!mPipelines.CreatePipeline("SkinnedMesh_Add", mDevice, mRenderPass, mSwapchainExtent, skAdd))
+        {
+            std::cerr << "[VKRenderer] Failed pipeline: SkinnedMesh_Add\n";
+            return false;
+        }
     }
 
     // Particle

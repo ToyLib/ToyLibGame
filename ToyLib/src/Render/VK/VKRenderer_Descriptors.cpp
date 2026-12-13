@@ -351,7 +351,8 @@ bool VKRenderer::CreateSceneDescriptorSet()
 
     // BaseMap 側は pool chain を使う（枯れ対策）
     static const char* kFallbackPipelines[] = {
-        "Sprite", "Mesh", "Mesh_CW", "SkinnedMesh", "SkinnedMesh_CW", "UnlitQuad", "UnlitQuad_Add",
+        "Sprite", "Mesh", "Mesh_CW", "SkinnedMesh", "SkinnedMesh_CW", "SkinnedMesh_Add",
+        "UnlitQuad", "UnlitQuad_Add",
     };
     for (const char* pipelineName : kFallbackPipelines)
     {

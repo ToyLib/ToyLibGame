@@ -69,12 +69,16 @@ float AnimationPlayer::GetSafeTicksPerSecond(int animID) const
 //  - 同じアニメ＋同じループ状態で、停止中でなければ何もしない
 //  - ここを「状態の正規化ポイント」にする（PlayOnce/Blend の残骸を消す）
 //-------------------------------------------------------------
-void AnimationPlayer::Play(int animID, bool loop)
+void AnimationPlayer::Play(int animID, bool loop, AnimFlags flags)
 {
     if (!IsValidAnimID(animID))
     {
         return;
     }
+
+    // 同じモーションの再指定でもフラグは反映する
+    // （PlayOnce / Blend 中は下で再生し直すので、ここで更新してよい）
+    mFlags = flags;
 
     if (mAnimID == animID && mIsLooping == loop && !mIsPaused && !mBlend.isBlending && mNextAnimID < 0)
     {
@@ -99,7 +103,7 @@ void AnimationPlayer::Play(int animID, bool loop)
 // PlayOnce
 //  - 非ループで animID を再生し、終わったら nextAnimID へ遷移
 //-------------------------------------------------------------
-void AnimationPlayer::PlayOnce(int animID, int nextAnimID)
+void AnimationPlayer::PlayOnce(int animID, int nextAnimID, AnimFlags flags)
 {
     if (!IsValidAnimID(animID))
     {
@@ -117,6 +121,7 @@ void AnimationPlayer::PlayOnce(int animID, int nextAnimID)
     mPlayTime    = 0.0f;
     mIsLooping   = false;
     mIsPaused    = false;
+    mFlags       = flags;
 
     mNextAnimID  = nextAnimID;
     mIsFinished  = false;
@@ -130,7 +135,7 @@ void AnimationPlayer::PlayOnce(int animID, int nextAnimID)
 //  - from → to へ duration 秒でブレンド
 //  - ブレンド中は「見た目上」は補間結果を出力する
 //-------------------------------------------------------------
-void AnimationPlayer::PlayBlend(int fromAnimID, int toAnimID, float duration)
+void AnimationPlayer::PlayBlend(int fromAnimID, int toAnimID, float duration, AnimFlags flags)
 {
     if (!IsValidAnimID(fromAnimID) || !IsValidAnimID(toAnimID))
     {
@@ -140,7 +145,7 @@ void AnimationPlayer::PlayBlend(int fromAnimID, int toAnimID, float duration)
     if (duration < 1e-4f)
     {
         // ほぼ瞬時なら普通に切り替え
-        Play(toAnimID, true);
+        Play(toAnimID, true, flags);
         return;
     }
 
@@ -150,6 +155,7 @@ void AnimationPlayer::PlayBlend(int fromAnimID, int toAnimID, float duration)
     mBlend.blendDuration = duration;
     mBlend.blendTime     = 0.0f;
     mBlend.isBlending    = true;
+    mFlags               = flags;
 
     // 見た目上の「現在アニメ」は from にしておく（デバッグ用）
     mAnimID     = fromAnimID;
@@ -250,8 +256,8 @@ void AnimationPlayer::UpdateBlend(float deltaTime)
         const int next = mBlend.toAnimID;
         mBlend.Reset();
 
-        // ブレンド完了後は to を通常再生へ
-        Play(next, true);
+        // ブレンド完了後は to を通常再生へ（フラグは引き継ぐ）
+        Play(next, true, mFlags);
     }
 }
 
@@ -299,6 +305,7 @@ void AnimationPlayer::UpdateNormal(float deltaTime)
             float endTime = duration - 1e-3f;
             if (endTime < 0.0f) endTime = 0.0f;
             mNormalizedTime = 1.0f;
+            mFlags = AnimFlags::None; // 止まった姿勢に残像を重ねない
             mMesh->ComputePoseAtTime(endTime, anim, mFinalMatrices);
         }
         return;

@@ -23,8 +23,12 @@ public:
     //-------------------------------------------------------------------
     // Interface（設計方針 6）
     //-------------------------------------------------------------------
-    void PlayAnimation(int clipIndex) override;
-    void PlayAnimationBlend(int clipIndex, float blendDuration) override;
+    void PlayAnimation(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None) override;
+    void PlayAnimationBlend(int clipIndex, float blendDuration,
+                            toy::AnimFlags flags = toy::AnimFlags::None) override;
+
+    // AnimFlags::Trail を付けて再生したときの残像の見た目
+    void SetTrailStyle(const toy::TrailStyle& style);
 
     void SetVisible(bool visible) override;
     void SetCollisionEnabled(bool enabled) override;

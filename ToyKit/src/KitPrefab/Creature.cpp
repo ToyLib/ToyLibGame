@@ -32,16 +32,21 @@ Creature::Creature(toy::Application* app, const CreatureDesc& desc)
 //=============================================================================
 // Interface
 //=============================================================================
-void Creature::PlayAnimation(int clipIndex)
+void Creature::PlayAnimation(int clipIndex, toy::AnimFlags flags)
 {
-    if (mMesh) mMesh->GetAnimPlayer()->Play(clipIndex);
+    if (mMesh) mMesh->GetAnimPlayer()->Play(clipIndex, true, flags);
 }
 
-void Creature::PlayAnimationBlend(int clipIndex, float blendDuration)
+void Creature::PlayAnimationBlend(int clipIndex, float blendDuration, toy::AnimFlags flags)
 {
     if (!mMesh) return;
     auto* anim = mMesh->GetAnimPlayer();
-    anim->PlayBlend(anim->GetAnimID(), clipIndex, blendDuration);
+    anim->PlayBlend(anim->GetAnimID(), clipIndex, blendDuration, flags);
+}
+
+void Creature::SetTrailStyle(const toy::TrailStyle& style)
+{
+    if (mMesh) mMesh->SetTrailStyle(style);
 }
 
 void Creature::SetVisible(bool visible)

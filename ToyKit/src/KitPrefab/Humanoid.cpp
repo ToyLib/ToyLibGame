@@ -103,28 +103,33 @@ bool Humanoid::IsMoving() const
             mActiveMove->GetAngularSpeed() != 0.0f);
 }
 
-void Humanoid::PlayAnimation(int clipIndex)
+void Humanoid::PlayAnimation(int clipIndex, toy::AnimFlags flags)
 {
-    if (mMesh) mMesh->GetAnimPlayer()->Play(clipIndex);
+    if (mMesh) mMesh->GetAnimPlayer()->Play(clipIndex, true, flags);
 }
 
-void Humanoid::PlayAnimationBlend(int clipIndex, float blendDuration)
+void Humanoid::PlayAnimationBlend(int clipIndex, float blendDuration, toy::AnimFlags flags)
 {
     if (!mMesh) return;
     auto* anim = mMesh->GetAnimPlayer();
-    anim->PlayBlend(anim->GetAnimID(), clipIndex, blendDuration);
+    anim->PlayBlend(anim->GetAnimID(), clipIndex, blendDuration, flags);
 }
 
-void Humanoid::PlayAnimationOnce(int clipIndex, int returnClipIndex)
+void Humanoid::SetTrailStyle(const toy::TrailStyle& style)
 {
-    if (mMesh) mMesh->GetAnimPlayer()->PlayOnce(clipIndex, returnClipIndex);
+    if (mMesh) mMesh->SetTrailStyle(style);
 }
 
-void Humanoid::PlayAnimationOnce(int clipIndex)
+void Humanoid::PlayAnimationOnce(int clipIndex, int returnClipIndex, toy::AnimFlags flags)
+{
+    if (mMesh) mMesh->GetAnimPlayer()->PlayOnce(clipIndex, returnClipIndex, flags);
+}
+
+void Humanoid::PlayAnimationOnce(int clipIndex, toy::AnimFlags flags)
 {
     if (!mMesh) return;
     auto* anim = mMesh->GetAnimPlayer();
-    anim->PlayOnce(clipIndex, anim->GetLoopAnimID());
+    anim->PlayOnce(clipIndex, anim->GetLoopAnimID(), flags);
 }
 
 bool Humanoid::IsPlayingAnimationOnce() const
@@ -233,11 +238,11 @@ bool Humanoid::MoveUntilWall(Vector3 step)
     return true;
 }
 
-void Humanoid::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing)
+void Humanoid::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing, toy::AnimFlags flags)
 {
     if (!mMesh) return;
 
-    PlayAnimationOnce(clipIndex, returnClipIndex);
+    PlayAnimationOnce(clipIndex, returnClipIndex, flags);
     const auto* anim = mMesh->GetAnimPlayer();
     if (anim->GetAnimID() != clipIndex || anim->IsLooping()) return;
 

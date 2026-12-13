@@ -451,7 +451,14 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
                 pipelineName = (it.frontFace == FrontFace::CCW) ? "Mesh" : "Mesh_CW";
                 break;
             case RenderItemType::SkinnedMesh:
-                pipelineName = (it.frontFace == FrontFace::CCW) ? "SkinnedMesh" : "SkinnedMesh_CW";
+                if (it.blend == BlendMode::Additive && !it.depthWrite)
+                {
+                    pipelineName = "SkinnedMesh_Add"; // 残像
+                }
+                else
+                {
+                    pipelineName = (it.frontFace == FrontFace::CCW) ? "SkinnedMesh" : "SkinnedMesh_CW";
+                }
                 break;
             case RenderItemType::UnlitMesh:
                 if (it.cull == CullMode::Back)

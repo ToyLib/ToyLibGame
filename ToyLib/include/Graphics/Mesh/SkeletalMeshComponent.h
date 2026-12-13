@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Graphics/Mesh/MeshComponent.h"
+#include <deque>
 #include <memory>
 #include <vector>
 
@@ -11,6 +12,18 @@ class Mesh;
 class RenderQueue;
 
 constexpr size_t MAX_SKELETON_BONES = 96;
+
+//------------------------------------------------------------
+// TrailStyle
+//  - 残像の見た目。AnimFlags::Trail 付きで再生している間だけ記録する
+//  - color は加算合成する色。古い残像ほど暗くなる
+//------------------------------------------------------------
+struct TrailStyle
+{
+    int     count    { 4 };      // 残像の枚数
+    float   interval { 0.04f };  // ポーズを記録する間隔（秒）
+    Vector3 color    { 0.20f, 0.35f, 0.70f };
+};
 
 //------------------------------------------------------------
 // SkeletalMeshComponent
@@ -35,8 +48,24 @@ public:
 
     AnimationPlayer* GetAnimPlayer() { return mAnimPlayer.get(); }
 
+    void SetTrailStyle(const TrailStyle& style) { mTrailStyle = style; }
+
 private:
+    struct TrailSample
+    {
+        std::vector<Matrix4> palette;
+        Matrix4 world;
+        float age { 0.0f };
+    };
+
+    Matrix4 ComputeMeshWorld() const;
+    void UpdateTrail(float deltaTime);
+
     std::unique_ptr<AnimationPlayer> mAnimPlayer;
+
+    TrailStyle              mTrailStyle {};
+    std::deque<TrailSample> mTrail {};
+    float                   mTrailTimer { 0.0f };
 };
 
 } // namespace toy

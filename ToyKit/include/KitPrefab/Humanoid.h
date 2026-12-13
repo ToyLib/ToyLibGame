@@ -58,12 +58,15 @@ public:
     bool IsHitStopping() const { return mHitStopRemaining > 0.0f; }
     void StartKnockback(Vector3 direction, float distance, float duration);
 
-    void PlayAnimation(int clipIndex) override;
-    void PlayAnimationBlend(int clipIndex, float blendDuration) override;
-    void PlayAnimationOnce(int clipIndex, int returnClipIndex);
-    void PlayAnimationOnce(int clipIndex);
+    void PlayAnimation(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None) override;
+    void PlayAnimationBlend(int clipIndex, float blendDuration,
+                            toy::AnimFlags flags = toy::AnimFlags::None) override;
+    void PlayAnimationOnce(int clipIndex, int returnClipIndex, toy::AnimFlags flags = toy::AnimFlags::None);
+    void PlayAnimationOnce(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None);
     bool IsPlayingAnimationOnce() const;
     void SetAnimPlayRate(float rate);
+    // AnimFlags::Trail を付けて再生したときの残像の見た目
+    void SetTrailStyle(const toy::TrailStyle& style);
 
     void TakeDamage(int amount) override;
     // HP を回復する（上限は maxHp）。HP 0 からも回復するため、
@@ -80,7 +83,8 @@ public:
     int GetMaxHp() const { return mDesc.maxHp; }
 
     // 近接攻撃用コライダーの有効/無効切り替え（攻撃モーション中だけ true にする想定）
-    void PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing);
+    void PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing,
+                    toy::AnimFlags flags = toy::AnimFlags::None);
     void SetAttackColliderActive(bool active);
 
     // ロックオン戦闘（L1/R1/B 相当）

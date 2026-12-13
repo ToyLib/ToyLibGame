@@ -256,7 +256,7 @@ private:
 
         if (state.IsButtonPressed(toy::GameButton::B))
         {
-            mBody->PlayAttack(H_Slash, H_Stand, { 0.30f, 0.55f, 3.0f, 2.5f });
+            mBody->PlayAttack(H_Slash, H_Stand, { 0.30f, 0.55f, 3.0f, 2.5f }, toy::AnimFlags::Trail);
         }
         else if (state.IsButtonPressed(toy::GameButton::Y))
         {
@@ -265,7 +265,7 @@ private:
             // 飛び道具: 近接判定は出さず、hitStart の時点で OnAttackActive を受けて撃つ。
             mCastTarget = mBody->GetLockedTarget();
             FaceTowardPointXZ(*mBody, mCastTarget->GetCenterPosition());
-            mBody->PlayAttack(H_Stab, H_Stand, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false });
+            mBody->PlayAttack(H_Stab, H_Stand, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false }, toy::AnimFlags::Trail);
             mApp->GetSoundMixer()->PlaySoundEffect("SE/FireCast.wav", 0.5f);
             return; // 下の剣の素振り音は鳴らさない
         }

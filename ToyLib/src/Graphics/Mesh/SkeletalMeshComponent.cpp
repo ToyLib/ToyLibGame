@@ -23,7 +23,54 @@ void SkeletalMeshComponent::Update(float deltaTime)
     if (mAnimPlayer)
     {
         mAnimPlayer->Update(deltaTime);
+        UpdateTrail(deltaTime);
     }
+}
+
+Matrix4 SkeletalMeshComponent::ComputeMeshWorld() const
+{
+    return Matrix4::CreateFromQuaternion(mLocalRot) *
+           Matrix4::CreateTranslation(mLocalPos) *
+           Matrix4::CreateScale(mLocalScale) *
+           GetOwner()->GetRenderWorldTransform();
+}
+
+void SkeletalMeshComponent::UpdateTrail(float deltaTime)
+{
+    // 一時停止（ヒットストップなど）の間は、残像もそのまま止める
+    if (mAnimPlayer->IsPaused())
+    {
+        return;
+    }
+
+    const float lifetime = mTrailStyle.interval * static_cast<float>(mTrailStyle.count);
+
+    for (auto& sample : mTrail)
+    {
+        sample.age += deltaTime;
+    }
+    while (!mTrail.empty() && mTrail.front().age >= lifetime)
+    {
+        mTrail.pop_front();
+    }
+
+    // フラグが消えたら記録だけをやめ、残りは順に消えるに任せる
+    const auto& mats = mAnimPlayer->GetFinalMatrices();
+    if (!mIsVisible || !GetOwner() || mats.empty() ||
+        !HasFlag(mAnimPlayer->GetFlags(), AnimFlags::Trail))
+    {
+        mTrailTimer = 0.0f;
+        return;
+    }
+
+    mTrailTimer += deltaTime;
+    if (mTrailTimer < mTrailStyle.interval)
+    {
+        return;
+    }
+    mTrailTimer = 0.0f;
+
+    mTrail.push_back({ mats, ComputeMeshWorld(), 0.0f });
 }
 
 void SkeletalMeshComponent::SetAnimID(unsigned int animID, bool /*mode*/)
@@ -46,6 +93,9 @@ void SkeletalMeshComponent::SetMesh(std::shared_ptr<Mesh> mesh)
     {
         mAnimPlayer.reset();
     }
+
+    mTrail.clear();
+    mTrailTimer = 0.0f;
 }
 
 void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
@@ -77,11 +127,7 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
     const Matrix4 proj     = renderer->GetProjectionMatrix();
     const Matrix4 viewProj = view * proj;
 
-    const Matrix4 world =
-        Matrix4::CreateFromQuaternion(mLocalRot) *
-        Matrix4::CreateTranslation(mLocalPos) *
-        Matrix4::CreateScale(mLocalScale) *
-        owner->GetRenderWorldTransform();
+    const Matrix4 world = ComputeMeshWorld();
 
     //=========================================================
     // World pass
@@ -136,6 +182,34 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
         it.payloadIndex = payloadIndexWorld;
 
         queue.Push(it);
+
+        //=====================================================
+        // Trail（残像）
+        //  - 加算合成・深度は書かない。影は落とさない
+        //=====================================================
+        const float lifetime = mTrailStyle.interval * static_cast<float>(mTrailStyle.count);
+        for (const auto& sample : mTrail)
+        {
+            // 記録した直後は本体に重なるので出さない
+            if (sample.age <= 0.0f)
+            {
+                continue;
+            }
+
+            SkinnedMeshPayload tp {};
+            tp.overrideColor = true;
+            tp.overrideColorValue = mTrailStyle.color * (1.0f - sample.age / lifetime);
+
+            RenderItem ghost = it;
+            ghost.blend         = BlendMode::Additive;
+            ghost.depthWrite    = false;
+            ghost.world         = sample.world;
+            ghost.matrixPalette = sample.palette.data();
+            ghost.paletteCount  = sample.palette.size();
+            ghost.payloadIndex  = queue.PushSkinnedMeshPayload(tp);
+
+            queue.Push(ghost);
+        }
 
         //=====================================================
         // Outline
@@ -196,11 +270,7 @@ void SkeletalMeshComponent::GatherShadowItems(RenderQueue& queue)
         return;
     }
 
-    const Matrix4 world =
-        Matrix4::CreateFromQuaternion(mLocalRot) *
-        Matrix4::CreateTranslation(mLocalPos) *
-        Matrix4::CreateScale(mLocalScale) *
-        owner->GetRenderWorldTransform();
+    const Matrix4 world = ComputeMeshWorld();
 
     for (auto& va : mMesh->GetVertexArray())
     {
