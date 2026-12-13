@@ -1,12 +1,14 @@
 #pragma once
 
 #include "Engine/Core/Actor.h"
+#include "Engine/Debug/DebugStats.h"
+#include "Engine/Debug/ImGuiSystem.h"
 #include "Utils/MathUtil.h"
 #include <string>
 
 namespace toy {
 
-// 画面左上にデバッグ情報をまとめて表示する Actor
+// 画面右上にデバッグ情報をまとめて表示する Actor
 class DebugOverlayActor : public Actor
 {
 public:
@@ -17,31 +19,26 @@ public:
     void ActorInput(const struct InputState& state) override;
 
     void SetEnabled(bool enabled);
-    bool IsEnabled() const { return mEnabled; }
+    bool IsEnabled() const { return bool(mPanel); }
 
     void SetWireVisible(bool visible);
-    bool IsWireVisible() const { return mWireVisible; }
+    bool IsWireVisible() const;
 
     void SetTextColor(const Vector3& color) { mTextColor = color; }
 
 private:
-    void RefreshOverlayText();
-    const std::string& GetBackendName() const;
+    void DrawPanel();
+    void SampleStats();
 
-private:
-    class TextSpriteComponent* mTextComp { nullptr };
-    class SpriteComponent*     mBgSprite { nullptr };
-
-    bool mEnabled     { false };
-    bool mWireVisible { false };
-
+    ImGuiSystem::PanelHandle mPanel;
+    DebugStats mSnapshot;
     float mSmoothedFPS { 0.0f };
-    Vector3 mTextColor { 0.3f, 1.0f, 0.3f };
+    Vector3 mTextColor { 0.4f, 0.86f, 0.8f };
 
-    float mRefreshAccum    { 0.0f };
-    float mRefreshInterval { 0.25f };
-
+    float mRefreshAccum { 0.0f };
+    static constexpr float mRefreshInterval = 0.25f;
     std::string mBackendName;
+    std::string mDeviceName;
 };
 
 } // namespace toy

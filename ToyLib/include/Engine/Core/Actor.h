@@ -126,6 +126,7 @@ public:
     void SetState(const State& state) { mStatus = state; }
 
     class Application* GetApp() { return mApp; }
+    const Application* GetApp() const { return mApp; }
 
     //=========================================================================
     // Component

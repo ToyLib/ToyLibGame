@@ -155,7 +155,6 @@ private:
     std::unique_ptr<class UIStack>         mUIStack;
 
     std::unique_ptr<class AssetManager>    mSystemAssetManager; // システム用:非公開
-    friend class DebugOverlayActor;
     
     //-----------------------------------------
     // Actor 管理

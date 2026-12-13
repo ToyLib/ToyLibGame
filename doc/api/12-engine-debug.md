@@ -28,6 +28,8 @@
 
 組み込みのデバッグ用 Actor は、デバッグを有効にした `Application` が初期化時に作成します。
 
+F3 で右上の ImGui パネルを開閉します。ゲームを止めずに、フレーム時間、シーンのオブジェクト数、更新処理の内訳を確認できます。各見出しはクリックで折りたためます。統計値は 0.25 秒ごとに更新し、FPS は平滑化した値を表示します。F2 で VSync、F4 でデバッグ用ワイヤ表示を切り替えます。
+
 [Application.h](../../ToyLib/include/Engine/Core/Application.h) · [DebugStats.h](../../ToyLib/include/Engine/Debug/DebugStats.h) · [DebugOverlayActor.h](../../ToyLib/include/Engine/Debug/DebugOverlayActor.h) · [DebugWireframeComponent.h](../../ToyLib/include/Engine/Debug/DebugWireframeComponent.h)
 
 ## 使用例
