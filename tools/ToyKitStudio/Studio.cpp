@@ -107,13 +107,13 @@ struct Studio::Workspace
         auto mesh = app.GetAssetManager()->GetMesh(path);
         if (!mesh || mesh->GetAnimationClips().empty())
         {
-            error = "Cannot load character: " + path;
+            error = "キャラクターを読み込めませんでした。 " + path;
             return;
         }
         const auto next = saved ? *saved : Defaults(path);
         if (!ValidMotions(next, mesh->GetAnimationClips().size()))
         {
-            error = "An assigned clip does not exist in " + path;
+            error = "割り当てたクリップが見つかりません。 " + path;
             return;
         }
         error.clear();
@@ -185,9 +185,9 @@ struct Studio::Workspace
             Defaults(data["model"].get<std::string>());
         auto saved = toy::kit::character::ReadCharacter(file, presets);
         if (std::find(models.begin(), models.end(), saved.model) == models.end())
-            throw std::runtime_error("Model is not available.");
+            throw std::runtime_error("このモデルは使用できません。");
         Load(saved.model, &saved);
-        if (error.empty()) status = "Loaded " + Utf8(file);
+        if (error.empty()) status = "読み込みました。 " + Utf8(file);
     }
 
     bool Files()
@@ -196,7 +196,7 @@ struct Studio::Workspace
         {
             if (selection.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
             {
-                ImGui::TextDisabled("Waiting for file dialog...");
+                ImGui::TextDisabled("ファイル選択画面での操作を待っています。");
                 return false;
             }
             try
@@ -214,12 +214,12 @@ struct Studio::Workspace
             catch (const std::exception& e) { error = e.what(); }
         }
         if (ImGui::Button("Load JSON")) Choose(false);
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Opening a file replaces the current edits.");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("ファイルを開くと、編集中の内容が置き換わります。");
         ImGui::SameLine();
         ImGui::BeginDisabled(!skin->GetMesh() || !ValidId(character.id));
         if (ImGui::Button("Save JSON")) Choose(true);
         ImGui::EndDisabled();
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Choose a folder for %s.json", character.id.c_str());
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s.json の保存先フォルダを選択します。", character.id.c_str());
         if (selection.valid()) return false;
 
         if (ImGui::BeginPopupModal("Save character", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
@@ -228,14 +228,14 @@ struct Studio::Workspace
             {
                 const auto file = directory / (character.id + ".json");
                 const bool exists = fs::exists(file);
-                ImGui::Text("Save %s.json", character.id.c_str());
+                ImGui::Text("%s.json を保存します。", character.id.c_str());
                 ImGui::TextWrapped("%s", Utf8(directory).c_str());
-                if (exists) ImGui::TextUnformatted("The previous file will be backed up.");
+                if (exists) ImGui::TextUnformatted("上書き前に元のファイルをバックアップします。");
                 if (ImGui::Button(exists ? "Overwrite" : "Save"))
                 {
                     toy::kit::character::SaveCharacter(directory, character, exists);
                     error.clear();
-                    status = "Saved " + Utf8(file);
+                    status = "保存しました。 " + Utf8(file);
                     ImGui::CloseCurrentPopup();
                 }
             }
@@ -258,7 +258,7 @@ struct Studio::Workspace
             ImGui::EndCombo();
         }
         if (!skin->GetMesh()) return;
-        ImGui::TextDisabled("Changing model resets settings.");
+        ImGui::TextDisabled("モデルを変更すると設定がリセットされます。");
         ImGui::Spacing();
         ImGui::InputText("ID", &c.id);
         ImGui::InputText("Name", &c.name);
@@ -282,7 +282,7 @@ struct Studio::Workspace
         ImGui::SeparatorText("Vision");
         ImGui::SliderFloat("FOV", &c.fov, 1, 180, "%.0f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SliderFloat("Distance", &c.sight, 1, 50, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::TextWrapped("Near range: %.1f units in all directions.", NearRadius(c.sight));
+        ImGui::TextWrapped("距離 %.1f 以内なら全方向を検知します。", NearRadius(c.sight));
     }
 
     void Behavior()
@@ -316,7 +316,7 @@ struct Studio::Workspace
                 ImGui::EndCombo();
             }
             if (b.routine == Routine::Flee && b.trigger == CombatTrigger::OnSight)
-                ImGui::TextWrapped("OnSight takes priority over fleeing. Choose OnDamage to flee until hit.");
+                ImGui::TextWrapped("OnSight では逃走より戦闘を優先します。ダメージを受けるまで逃げる場合は OnDamage を選びます。");
         }
 
         auto slider = [](auto& desc, const auto& p)
@@ -342,15 +342,15 @@ struct Studio::Workspace
                 pair(f.observeDurationMin, f.observeDurationMax);
             }
             if (f.stopRange >= f.resumeFleeDistance || f.resumeFleeDistance >= f.loseDistance)
-                ImGui::TextWrapped("For repeated flight, set Stop range < Resume distance < Lose distance.");
+                ImGui::TextWrapped("逃走を繰り返すには、Stop range < Resume distance < Lose distance になるように設定してください。");
         }
         if (!c.CanAttack()) return;
         ImGui::SeparatorText("Combat");
         ImGui::SliderInt("Damage", &c.damage, 1, 100, "%d", clamp);
         ImGui::SliderFloat("Disengage", &b.disengage, 1, 100, "%.1f", clamp);
         if (b.disengage <= b.personality.attackRange)
-            ImGui::TextWrapped("Disengage distance is within attack range.");
-        ImGui::TextWrapped("Chances and HP threshold use 0 to 1. Attack range controls when to attack, not the hitbox.");
+            ImGui::TextWrapped("戦闘をやめる距離（Disengage）が攻撃開始距離以下です。");
+        ImGui::TextWrapped("確率と HP のしきい値は 0～1 で指定します。Attack range は攻撃を始める距離です。当たり判定は Collider で調整します。");
         ImGui::PushID("combat");
         for (const auto& p : CombatParameters) slider(b.personality, p);
         ImGui::PopID();
@@ -360,12 +360,12 @@ struct Studio::Workspace
     {
         if (!ValidId(character.id))
         {
-            ImGui::TextWrapped("Choose a valid ID in Character.");
+            ImGui::TextWrapped("Character タブで有効な ID を入力してください。");
             return;
         }
         auto json = CharacterJson(character);
         if (ImGui::Button("Copy to clipboard"))
-            copyStatus = SDL_SetClipboardText(json.c_str()) ? "Copied JSON" : SDL_GetError();
+            copyStatus = SDL_SetClipboardText(json.c_str()) ? "JSON をコピーしました。" : SDL_GetError();
         ImGui::SameLine();
         ImGui::TextUnformatted(copyStatus.c_str());
         ImGui::InputTextMultiline("##json", &json, {-1, -1}, ImGuiInputTextFlags_ReadOnly);
@@ -494,7 +494,7 @@ struct Studio::Workspace
             : FindClip(ClipNames(project.target.model), project.targetIdleName);
         if (idle < 0 || size_t(idle) >= mesh->GetAnimationClips().size())
         {
-            error = "Cannot load the test target.";
+            error = "テスト用のターゲットを読み込めませんでした。";
             return;
         }
         app.GetRenderer()->WaitIdle();
@@ -518,7 +518,7 @@ struct Studio::Workspace
         ImGui::SameLine();
         ImGui::Checkbox("Top view", &testTop);
         ImGui::SeparatorText("Target");
-        ImGui::TextWrapped("Click or drag in top view to move the player. Scroll to zoom.");
+        ImGui::TextWrapped("Top view ではクリックまたはドラッグでプレイヤーを移動できます。ホイールでズームします。");
         bool moved = ImGui::SliderFloat("Target X", &targetPosition.x, -48, 48, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         moved |= ImGui::SliderFloat("Target Z", &targetPosition.z, -48, 48, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         auto place = [&](const char* label, float z)
@@ -545,7 +545,7 @@ struct Studio::Workspace
             ImGui::SliderFloat("View radius", &testRadius, 5, 70, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         test->DrawStatus();
         if (character.CanAttack() && showAttack)
-            ImGui::TextWrapped("Ring: attack starts within %.2f. Box: hit area, bright when active.",
+            ImGui::TextWrapped("円は攻撃を始める距離（%.2f）を示します。箱は攻撃の当たり判定で、有効な間は明るくなります。",
                                character.behavior.personality.attackRange);
         ImGui::SeparatorText("Guides");
         GuideControls();
@@ -556,7 +556,7 @@ struct Studio::Workspace
         const auto& io = ImGui::GetIO();
         const auto& body = test->Body();
         const float w = size.x - width;
-        ImGui::Text("%s   /   %s", test->StateName(), testTop ? "Click to move target" : "Drag to orbit");
+        ImGui::Text("%s   /   %s", test->StateName(), testTop ? "クリックでターゲットを移動" : "ドラッグで回転");
         const auto area = ImGui::GetContentRegionAvail();
         ImGui::InvisibleButton("Test area", {std::max(area.x, 1.f), std::max(area.y, 1.f)});
         Matrix4 view;
@@ -662,9 +662,9 @@ struct Studio::Workspace
             if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
             else if (!status.empty()) ImGui::TextWrapped("%s", status.c_str());
             if (const auto it = missingClips.find(character.model); it != missingClips.end())
-                ImGui::TextWrapped("Clips not found, using clip 0:%s", it->second.c_str());
+                ImGui::TextWrapped("次のクリップが見つからないため、クリップ 0 を使用します。%s", it->second.c_str());
             if (!ValidId(character.id))
-                ImGui::TextWrapped("Start ID with a letter. Use A-Z, a-z, digits and single underscores.");
+                ImGui::TextWrapped("ID は半角英字で始め、半角英数字と _ のみを使ってください。_ は連続して使えません。");
             ImGui::SeparatorText(character.id.c_str());
             GuideControls();
             if (ImGui::BeginTabBar("Settings", ImGuiTabBarFlags_FittingPolicyScroll))
@@ -707,7 +707,7 @@ struct Studio::Workspace
         Matrix4 view;
         if (top)
         {
-            ImGui::TextUnformatted("Top view   /   +Z forward");
+            ImGui::TextUnformatted("上面図（前方は +Z 方向）");
             // サイドパネルを除いた表示領域に、全方位の近距離判定も含めて収める。
             const float r = NearRadius(c.sight);
             const float extent = std::max(r, c.sight * std::sin(Math::ToRadians(c.fov * .5f)));
@@ -719,7 +719,7 @@ struct Studio::Workspace
         }
         else
         {
-            ImGui::TextUnformatted("Drag to orbit   /   Scroll to zoom");
+            ImGui::TextUnformatted("ドラッグで回転 / ホイールでズーム");
             const auto area = ImGui::GetContentRegionAvail();
             ImGui::InvisibleButton("Orbit", {std::max(area.x, 1.f), std::max(area.y, 1.f)});
             if (ImGui::IsItemActive()) angle += io.MouseDelta.x * .01f;

@@ -114,7 +114,7 @@ void BehaviorTest::DrawStatus()
     if (ImGui::Button("Damage enemy")) body.TakeDamage(mDamage);
     ImGui::EndDisabled();
     if (body.IsDefeated() || mTarget->IsDefeated())
-        ImGui::TextWrapped("Restart to restore both characters.");
+        ImGui::TextWrapped("Restart で両方のキャラクターを初期状態に戻せます。");
 }
 
 } // namespace studio
