@@ -27,9 +27,21 @@ namespace toy {
 static constexpr int    kBonePaletteMax     = 256;
 static constexpr GLuint kBonePaletteBinding = 0;
 
+// GL コンテキストに属するので、GLRenderer::Shutdown で必ず解放する
+// （起動画面に戻って起動し直すと、別のコンテキストになる）
+static GLuint s_boneUBO = 0;
+
+void ReleaseBonePaletteUBO()
+{
+    if (s_boneUBO != 0)
+    {
+        glDeleteBuffers(1, &s_boneUBO);
+        s_boneUBO = 0;
+    }
+}
+
 static GLuint GetOrCreateBoneUBO()
 {
-    static GLuint s_boneUBO = 0;
     if (s_boneUBO == 0)
     {
         glGenBuffers(1, &s_boneUBO);

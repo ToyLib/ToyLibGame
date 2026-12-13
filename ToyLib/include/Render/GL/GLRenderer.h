@@ -6,6 +6,9 @@
 namespace toy
 {
 
+// DrawDispatch.cpp が持つボーンパレット UBO の解放（コンテキスト破棄前に呼ぶ）
+void ReleaseBonePaletteUBO();
+
 class GLRenderer : public IRenderer
 {
 public:

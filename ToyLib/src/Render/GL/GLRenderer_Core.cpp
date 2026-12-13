@@ -129,6 +129,9 @@ void GLRenderer::Shutdown()
         }
     }
 
+    // Bone palette UBO
+    ReleaseBonePaletteUBO();
+
     // Scene UBO
     if (mSceneUBO)
     {
@@ -152,6 +155,11 @@ void GLRenderer::Shutdown()
     }
 
     // Shaders（GLプログラムオブジェクトを解放。コンテキスト破棄より前に行う）
+    //  - GLShader はデストラクタで解放しないので、clear() の前に Unload() する
+    for (auto& [name, shader] : mShaders)
+    {
+        if (shader) shader->Unload();
+    }
     mShaders.clear();
 
     // Shared geometry

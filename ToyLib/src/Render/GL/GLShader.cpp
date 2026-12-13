@@ -112,6 +112,13 @@ bool GLShader::LoadWithTransformFeedback(
 // GL リソース解放
 void GLShader::Unload()
 {
+    // 次に作るコンテキストで同じ ID が使われるので、記録を残さない
+    if (sCurrentShaderID == mShaderProgramID)
+    {
+        glUseProgram(0);
+        sCurrentShaderID = 0;
+    }
+
     glDeleteProgram(mShaderProgramID);
     glDeleteShader(mVertexShaderID);
     glDeleteShader(mFragShaderID);

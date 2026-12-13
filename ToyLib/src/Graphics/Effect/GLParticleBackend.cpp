@@ -356,12 +356,14 @@ void GLParticleBackend::InitQuadGeometry()
     glBindBuffer(GL_ARRAY_BUFFER, mQuadVBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(kQuadVerts), kQuadVerts, GL_STATIC_DRAW);
 
+    // GL_ELEMENT_ARRAY_BUFFER の結び付きは、その時点で bind 中の VAO に記録される。
+    // ここで使うと直前に描画した VAO（共有の四角形など）の IBO が外れるので、
+    // 転送は GL_ARRAY_BUFFER で行い、IBO としては InitRenderVAO で結び付ける
     glGenBuffers(1, &mQuadIBO);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mQuadIBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(kQuadIndices), kQuadIndices, GL_STATIC_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, mQuadIBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(kQuadIndices), kQuadIndices, GL_STATIC_DRAW);
 
     glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
 
 void GLParticleBackend::InitUpdateVAO()
