@@ -9,8 +9,8 @@ namespace onitaiji {
 //=============================================================================
 // Noriko
 //  ToyKit の Prefab/Agent/IBehavior を使った最小構成の実例（チュートリアル
-//  を兼ねる）。詳しい手順は doc/Rules/ToyKit_Prefab_Manual.md、各クラスの
-//  役割は doc/Rules/ToyKit_KitPrefab_KitSignal_Reference.md を参照。
+//  を兼ねる）。詳しい手順は doc/toykit/prefab.md、各クラスの
+//  役割は doc/reference/toykit/prefab-signal.md を参照。
 //
 //  ── 全体の考え方 ──────────────────────────────────────────
 //  ゲーム側のキャラクラス（この Noriko）は toy::Actor を継承しない。

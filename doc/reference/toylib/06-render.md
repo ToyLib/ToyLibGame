@@ -1,0 +1,76 @@
+# 第6章 Render
+
+[API リファレンス目次](README.md)
+
+レンダラーはカメラ、照明、描画項目をまとめてフレームを描画します。ゲーム側は `IRenderer` を通じて共通の描画設定を操作できます。
+
+## フレームの設定
+
+| API | 挙動 |
+|---|---|
+| `Application::GetRenderer()` | 現在使用しているレンダラーを取得します。 |
+| `IRenderer::SetClearColor(color)` | フレームのクリア色を設定します。 |
+| `WorldToScreen(worldPos)` | ワールド座標を画面座標へ投影し、`ScreenProjectResult` を返します。 |
+| `GetLightingManager()` | シーンのライティング設定を扱うマネージャーを取得します。 |
+| `LightingManager::SetDirectionalLight(light)` / `SetFogInfo(fog)` | 平行光源やフォグを更新します。 |
+| `SetPostEffect(desc)` / `GetPostEffect()` | 最大2段のポストエフェクトを設定・取得します。 |
+
+ポストエフェクトは `PostEffectDesc::stage0` と `stage1` に種類と強さを指定します。各ステージの既定の種類は `None` です。
+
+[IRenderer.h](../../../ToyLib/include/Render/IRenderer.h) · [LightingManager.h](../../../ToyLib/include/Render/LightingManager.h) · [PostEffect.h](../../../ToyLib/include/Render/PostEffect.h)
+
+## 描画キューと描画先
+
+| API | 挙動 |
+|---|---|
+| `RenderItem` / `RenderQueue::Push(item)` | 描画データを組み立て、キューへ登録します。 |
+| `RenderQueue::Sort()` / `Clear()` | 描画項目の整列とキューのクリアを行います。 |
+| `RenderItemPayloads.h` | スプライト、メッシュ、パーティクルなどの項目ごとに追加データを定義します。 |
+| `DrawToRenderTarget(request)` / `IRenderTarget::Resize(w, h)` | 指定した描画先への描画と、描画先の寸法変更を扱います。 |
+
+描画項目を生成する入口は `VisualComponent::GatherRenderItems()` です。OpenGL と Vulkan の実装や固有のリソース型は各バックエンドのヘッダにあります。
+
+[RenderQueue.h](../../../ToyLib/include/Render/RenderQueue.h) · [RenderItem.h](../../../ToyLib/include/Render/RenderItem.h) · [RenderItemPayloads.h](../../../ToyLib/include/Render/RenderItemPayloads.h) · [IRenderTarget.h](../../../ToyLib/include/Render/IRenderTarget.h) · [GLRenderer.h](../../../ToyLib/include/Render/GL/GLRenderer.h) · [VKRenderer.h](../../../ToyLib/include/Render/VK/VKRenderer.h)
+
+## シェーダー一覧
+
+用途ごとに OpenGL と Vulkan の GLSL ソースを対応づけています。`.vert` は頂点、`.frag` はフラグメント、`.comp` はコンピュートシェーダーです。
+
+| 用途 | OpenGL | Vulkan |
+|---|---|---|
+| 静的メッシュのライティング | [`StaticMesh.vert`](../../../ToyLib/Shaders/GL/StaticMesh.vert) · [`MeshPhong.frag`](../../../ToyLib/Shaders/GL/MeshPhong.frag) | [`Mesh.vert`](../../../ToyLib/Shaders/VK/src/Mesh.vert) · [`MeshPhong.frag`](../../../ToyLib/Shaders/VK/src/MeshPhong.frag) |
+| スキン付きメッシュのライティング | [`SkinnedMesh.vert`](../../../ToyLib/Shaders/GL/SkinnedMesh.vert) · [`MeshPhong.frag`](../../../ToyLib/Shaders/GL/MeshPhong.frag) | [`SkinnedMesh.vert`](../../../ToyLib/Shaders/VK/src/SkinnedMesh.vert) · [`MeshPhong.frag`](../../../ToyLib/Shaders/VK/src/MeshPhong.frag) |
+| 静的メッシュのシャドウマップ | [`ShadowMapping_Mesh.vert`](../../../ToyLib/Shaders/GL/ShadowMapping_Mesh.vert) · [`ShadowMapping.frag`](../../../ToyLib/Shaders/GL/ShadowMapping.frag) | [`Shadow_Mesh.vert`](../../../ToyLib/Shaders/VK/src/Shadow_Mesh.vert) · [`Shadow_Mesh.frag`](../../../ToyLib/Shaders/VK/src/Shadow_Mesh.frag) |
+| スキン付きメッシュのシャドウマップ | [`ShadowMapping_Skinned.vert`](../../../ToyLib/Shaders/GL/ShadowMapping_Skinned.vert) · [`ShadowMapping.frag`](../../../ToyLib/Shaders/GL/ShadowMapping.frag) | [`Shadow_SkinnedMesh.vert`](../../../ToyLib/Shaders/VK/src/Shadow_SkinnedMesh.vert) · [`Shadow_SkinnedMesh.frag`](../../../ToyLib/Shaders/VK/src/Shadow_SkinnedMesh.frag) |
+| 2D スプライト・UI | [`Sprite.vert`](../../../ToyLib/Shaders/GL/Sprite.vert) · [`Sprite.frag`](../../../ToyLib/Shaders/GL/Sprite.frag) | [`Sprite.vert`](../../../ToyLib/Shaders/VK/src/Sprite.vert) · [`Sprite.frag`](../../../ToyLib/Shaders/VK/src/Sprite.frag) |
+| 照明を使わない四角形 | [`UnlitQuad.vert`](../../../ToyLib/Shaders/GL/UnlitQuad.vert) · [`UnlitQuad.frag`](../../../ToyLib/Shaders/GL/UnlitQuad.frag) | [`UnlitQuad.vert`](../../../ToyLib/Shaders/VK/src/UnlitQuad.vert) · [`UnlitQuad.frag`](../../../ToyLib/Shaders/VK/src/UnlitQuad.frag) |
+| 照明を使わない線・ワイヤーフレーム | [`UnlitWire.vert`](../../../ToyLib/Shaders/GL/UnlitWire.vert) · [`UnlitWire.frag`](../../../ToyLib/Shaders/GL/UnlitWire.frag) | [`UnlitWire.vert`](../../../ToyLib/Shaders/VK/src/UnlitWire.vert) · [`UnlitWire.frag`](../../../ToyLib/Shaders/VK/src/UnlitWire.frag) |
+| パーティクルの描画 | [`Particle.vert`](../../../ToyLib/Shaders/GL/Particle.vert) · [`Particle.frag`](../../../ToyLib/Shaders/GL/Particle.frag) | [`Particle.vert`](../../../ToyLib/Shaders/VK/src/Particle.vert) · [`Particle.frag`](../../../ToyLib/Shaders/VK/src/Particle.frag) |
+| GPU パーティクルの更新 | [`ParticleUpdate.vert`](../../../ToyLib/Shaders/GL/ParticleUpdate.vert) | [`ParticleUpdate.comp`](../../../ToyLib/Shaders/VK/src/ParticleUpdate.comp) |
+| スカイドーム・天候ドーム | [`WeatherDome.vert`](../../../ToyLib/Shaders/GL/WeatherDome.vert) · [`WeatherDome.frag`](../../../ToyLib/Shaders/GL/WeatherDome.frag) | [`WeatherDome.vert`](../../../ToyLib/Shaders/VK/src/WeatherDome.vert) · [`WeatherDome.frag`](../../../ToyLib/Shaders/VK/src/WeatherDome.frag) |
+| 画面上の天候オーバーレイ | [`WeatherScreen.vert`](../../../ToyLib/Shaders/GL/WeatherScreen.vert) · [`WeatherScreen.frag`](../../../ToyLib/Shaders/GL/WeatherScreen.frag) | [`WeatherScreen.vert`](../../../ToyLib/Shaders/VK/src/WeatherScreen.vert) · [`WeatherScreen.frag`](../../../ToyLib/Shaders/VK/src/WeatherScreen.frag) |
+| 雨・霧の個別オーバーレイ（ソースのみ） | [`RainFront.frag`](../../../ToyLib/Shaders/GL/RainFront.frag) · [`FogFront.frag`](../../../ToyLib/Shaders/GL/FogFront.frag) | — |
+| 別の描画先のテクスチャをサーフェスに表示 | [`RenderSurface.vert`](../../../ToyLib/Shaders/GL/RenderSurface.vert) · [`RenderSurface.frag`](../../../ToyLib/Shaders/GL/RenderSurface.frag) | [`RenderSurface.vert`](../../../ToyLib/Shaders/VK/src/RenderSurface.vert) · [`RenderSurface.frag`](../../../ToyLib/Shaders/VK/src/RenderSurface.frag) |
+| 画面全体のポストエフェクト | [`PostEffect.vert`](../../../ToyLib/Shaders/GL/PostEffect.vert) · [`PostEffect.frag`](../../../ToyLib/Shaders/GL/PostEffect.frag) | [`PostEffect.vert`](../../../ToyLib/Shaders/VK/src/PostEffect.vert) · [`PostEffect.frag`](../../../ToyLib/Shaders/VK/src/PostEffect.frag) |
+| 画面フェード | [`PostEffect.vert`](../../../ToyLib/Shaders/GL/PostEffect.vert) · [`Fade.frag`](../../../ToyLib/Shaders/GL/Fade.frag) | [`Fade.vert`](../../../ToyLib/Shaders/VK/src/Fade.vert) · [`Fade.frag`](../../../ToyLib/Shaders/VK/src/Fade.frag) |
+
+OpenGL は実行時に [GL の GLSL ソース](../../../ToyLib/Shaders/GL)を読み込み、コンパイルします。Vulkan は CMake の `VulkanShaders` ターゲットで [VK の GLSL ソース](../../../ToyLib/Shaders/VK/src)を `glslc` でコンパイルし、`VK/spv/` に生成した SPIR-V を実行時に読み込みます。通常の `PrepareRun` ビルドで実行先に反映されます。
+
+GPU パーティクルの状態更新は、OpenGL では頂点シェーダーと Transform Feedback、Vulkan ではコンピュートシェーダーで行います。OpenGL の `RainFront.frag` と `FogFront.frag` はリポジトリに含まれ、現行のレンダラーは雨・霧のオーバーレイに `WeatherScreen.frag` を使います。
+
+[OpenGL のシェーダー読み込み](../../../ToyLib/src/Render/GL/GLRenderer_Shader.cpp) · [Vulkan のパイプライン定義](../../../ToyLib/src/Render/VK/Pipeline/VKPipelinePresets.cpp) · [ポストエフェクト利用ガイド](../../toykit/post-effects.md)
+
+## 使用例
+
+フレーム全体にグレースケールを適用します。
+
+```cpp
+#include "ToyLib.h"
+
+void EnableGrayscale(toy::Application& app)
+{
+    toy::PostEffectDesc effect;
+    effect.stage0.type = toy::PostEffectType::Grayscale;
+    app.GetRenderer()->SetPostEffect(effect);
+}
+```

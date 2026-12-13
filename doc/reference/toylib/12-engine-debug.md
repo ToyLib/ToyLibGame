@@ -1,0 +1,133 @@
+# 第12章 Engine Debug
+
+[API リファレンス目次](README.md)
+
+デバッグ線、当たり判定のワイヤ表示、フレーム統計のオーバーレイを使って、実行中の状態を調べられます。
+
+## デバッグ描画
+
+| API | 挙動 |
+|---|---|
+| `Application::SetEnableDebug(enabled)` | 初期化時にデバッグ用 Actor と描画システムを作成するかを設定します。 |
+| `DebugDraw::Line(a, b)` / `Ray(origin, dir, length)` | ワールド座標で線分やレイを登録します。 |
+| `DebugDraw::Box(min, max)` / `Sphere(center, radius, segments)` | 軸に沿った箱や球の輪郭を登録します。 |
+| `DebugDraw::Arrow(origin, dir, length)` / `Clear()` | 向きを示す矢印を登録するか、蓄積した線を消去します。 |
+
+デバッグを有効にして起動した後に描画を登録します。デバッグ線の表示は F5 で切り替えられます。毎フレーム登録し直す場合は、先に `Clear()` を呼びます。
+
+[DebugDraw.h](../../../ToyLib/include/Engine/Debug/DebugDraw.h) · [DebugDrawSystem.h](../../../ToyLib/include/Engine/Debug/DebugDrawSystem.h) · [DebugDrawActor.h](../../../ToyLib/include/Engine/Debug/DebugDrawActor.h) · [DebugDrawComponent.h](../../../ToyLib/include/Engine/Debug/DebugDrawComponent.h)
+
+## 統計とワイヤ表示
+
+| API | 挙動 |
+|---|---|
+| `Application::GetDebugStats()` | ミリ秒単位の各処理時間など、デバッグ統計を参照します。 |
+| `DebugMonitor::SetEnabled(enabled)` | デバッグ統計のオーバーレイ表示を設定します。 |
+| `DebugMonitor::SetWireVisible(visible)` | デバッグ用ワイヤ表示の状態を設定します。 |
+| `DebugWireframeComponent` | デバッグ表示に使うワイヤフレーム Component です。 |
+
+`Application` はデバッグ有効時に `DebugMonitor` を生成します。`GetDebugMonitor()` はデバッグ無効時には `nullptr` を返します。モニターは Actor 数に含まれず、UI のポーズ中も統計を更新します。
+
+F3 で右上の ImGui パネルを開閉します。ゲームを止めずに統計を確認でき、各見出しはクリックで折りたためます。
+
+- **Performance** のグラフは直近 180 フレームの実測 FPS を左から右へ表示します。下の数値は表示中のフレーム数と最低・最高 FPS です。F3 を開き直すと履歴をリセットします。見出しの FPS は平滑化した値で、ほかの統計値とともに約 0.25 秒ごとに更新します。
+- **Renderer** のチェックボックスで VSync、デバッグ用ワイヤ、影を切り替えます。設定ファイルには保存しません。F2 は VSync、F4 はワイヤ表示に対応します。Onitaiji ではプレイ中に F6 で影を切り替えることもできます。
+- **Scene** には Actor 数や描画回数、**Update breakdown** には物理やゲーム更新などの処理時間を表示します。
+
+`DebugStats::DeltaTimeMs` と `FPS` は実際のフレーム間隔から算出します。ゲーム更新には従来どおり最大 25 ms の時間刻みを使用します。
+
+[Application.h](../../../ToyLib/include/Engine/Core/Application.h) · [DebugStats.h](../../../ToyLib/include/Engine/Debug/DebugStats.h) · [DebugMonitor.h](../../../ToyLib/include/Engine/Debug/DebugMonitor.h) · [DebugWireframeComponent.h](../../../ToyLib/include/Engine/Debug/DebugWireframeComponent.h)
+
+## 使用例
+
+デバッグを有効にして起動したゲームで、Actor の前方を矢印で表示します。毎フレーム描く場合は、呼び出し側でフレームの先頭に一度だけ線を消去します。
+
+```cpp
+#include "ToyLib.h"
+
+void DrawForward(const toy::Actor& actor)
+{
+    toy::DebugDraw::Arrow(actor.GetPosition(), actor.GetForward(), 2.0f);
+}
+```
+
+## ImGui の開発用パネル
+
+[ImGuiSystem.h](../../../ToyLib/include/Engine/Debug/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
+
+```cpp
+#include "ToyLib.h"
+#include <imgui.h>
+
+class StatsPanel
+{
+public:
+    void Open(toy::Application& app)
+    {
+        mPanel = app.GetImGuiSystem()->RegisterPanel([&app]
+        {
+            if (ImGui::Begin("Frame stats"))
+                ImGui::Text("%.1f FPS", app.GetDebugStats().FPS);
+            ImGui::End();
+        });
+    }
+
+    void Close() { mPanel.reset(); }
+
+private:
+    toy::ImGuiSystem::PanelHandle mPanel;
+};
+```
+
+- 登録・解除はメインスレッドで行います。コールバックが参照するオブジェクトを破棄する前に登録を解除してください。
+- `Application` が入力処理の開始時に初期化し、ゲーム更新後に全パネルを登録順に描画します。描画中に追加したパネルは次のフレームから表示されます。
+- パネルの登録だけではゲームを停止せず、入力も遮断しません。`WantsMouse()` と `WantsKeyboard()` は直前のフレームで ImGui が入力を必要としていたかを返します。モーダル画面の一時停止や入力制御には既存の `UIStack` を使います。
+- F3・F9・F10 はゲーム UI の仮想解像度（標準 1280×720）を基準に配置します。マウス位置と描画倍率は同じ `UIScaleInfo` から計算します。ゲーム内では OpenGL 3 または Vulkan 用の Dear ImGui 公式バックエンドが、通常 UI とフェードの後に直接描画します。ランチャーは引き続き SDL Renderer を使用します。
+- パネルのコールバックはゲーム更新後、シーンの描画前に実行されます。F3 の Render 時間には ImGui の描画コマンド発行が含まれます。パネルのレイアウト計算は Render の計測開始前に行います。
+- Vulkan ではリサイズや VSync 切り替えに伴いスワップチェーンが再作成されると、次のパネル描画時にパイプラインを更新します。最後のパネルを閉じる際は GPU の処理完了を待ってリソースを解放します。
+
+## Environment Editor（F9）
+
+デバッグが有効で、`LoadEnvironment()` に成功したシーンでのみ F9 で [LightingEditor](../../../ToyLib/include/Engine/Debug/LightingEditor.h) を開閉します。シーン終了時にパネルは自動で閉じます。ゲーム進行は止まりません。タイトルバーをドラッグすると F3 や F10 と並べて使えます。`Application::GetLightingEditor()` はデバッグ無効時に `nullptr` を返します。
+
+シーンの `DefineEnvironment()` で `LoadEnvironment("Field/Environment.json")` を呼びます。パスはゲームの Assets からの相対指定です。[Field](../../../Game/OniTaiji/Assets/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Assets/Field_snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
+
+- **Time & weather** の Start は保存する開始時刻です。操作すると現在時刻にも反映します。Now は進行中の時刻で、保存しても Start に上書きしません。Running を外すと時計だけが止まります。
+- **Dome** は空の描画と天候による照明制御を切り替えます。オフにすると Manual lighting & fog で環境光、平行光源、太陽の強さ、霧の色を調整できます。霧の距離は常に編集できます。**Overlay** は雨や雪などの画面効果を独立して切り替えます。
+- **Add point light** で固定光源を追加します。名前、位置、有効状態、色、強度、半径、距離減衰を設定できます。F10 で焚き火などを移動しても固定光源の位置は変わりません。
+- 固定光源は無効なものを含めて最大8灯です。描画対象は動的光源と合わせて登録順に有効な8灯までです。Dynamic の編集はプレビューのみです。
+- **Save** はパネル上部のファイルに保存します。実行用にコピーされた Assets を使用している場合は、再ビルド前に変更した JSON をソース側に反映してください。外部変更を検出すると保存を中止します。**Reload** はディスクから再読込し、**Reset** は最後に読み込みまたは保存した状態へ戻します。どちらも未保存の変更を破棄します。
+
+### Post Effect
+
+F9 の **Post Effect** で Stage 0 → Stage 1 の順に画面効果を設定します。`None` の段はスキップします。**Swap Stages** は順序を入れ替えて両段を先頭から再生し、**Clear** は両段を無効にします。
+
+- **Animate** がオフなら Intensity で強度を固定します。オンにすると Start から End まで Duration 秒かけて直線的に変化します。強度は 0〜1 です。
+- **Loop** がオフなら End で停止します。オンなら先頭に戻って繰り返します。さらに **Ping Pong** をオンにすると往復します。Duration は片道の秒数です。
+- 設定を変更した段は先頭から再生します。段ごとの **Play** は先頭から再生、**Stop** は現在値で停止、**Reset** は開始値に戻して停止します。パネル上部の **Reset** は環境全体を保存済みの状態に戻します。
+- 再生はシーンの更新時間に従い、ゲーム内時計の Running や Time scale には影響されません。Save は設定だけを記録します。再生位置と停止状態は保存しません。
+
+[タイトル画面の設定](../../../Game/OniTaiji/Assets/Title/Environment.json) では CRT をかけたまま、10 秒で白黒からカラーに戻します。
+
+```json
+{
+  "postEffect": {
+    "stage0": { "type": "CRT", "intensity": 1.0 },
+    "stage1": {
+      "type": "Grayscale",
+      "animation": {
+        "start": 1.0, "end": 0.0, "duration": 10.0,
+        "loop": false, "pingPong": false
+      }
+    }
+  }
+}
+```
+
+既存の JSON に `postEffect` がなければ両段とも無効です。指定する場合は両段を記述し、各段に固定値の `intensity` または正の秒数を持つ `animation` を設定します。
+
+### F9・F10 の保存前バックアップ
+
+JSON を上書きするとき、保存先と同じフォルダに変更前のファイルをそのままコピーします。例えば `Environment.json.bak01`、`Environment.json.bak02` の順に、01 から最初の空き番号を使います。自動削除はありません。バックアップを作れない場合、元の JSON は上書きしません。
+
+復元するときは、戻したいバックアップを元の JSON 名でコピーし、エディタの **Reload** で読み直します。

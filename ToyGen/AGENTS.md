@@ -6,4 +6,4 @@
 - Codex と Claude Code が共通の仕様、検証手順、設計判断を参照できるようにする。公開 API を変えたときは該当する文書を更新する。
 - ビルド、実行、描画確認の結果を、実施できた OS とバックエンドごとに記録する。
 
-入口は [README](README.md)。API は [SPEC](docs/SPEC.md)、責務は [ARCHITECTURE](docs/ARCHITECTURE.md)、理由は [DECISIONS](docs/DECISIONS.md) を参照。
+入口は [README](README.md)。API は [SPEC](../doc/reference/toygen/README.md)、責務は [ARCHITECTURE](../doc/development/architecture/toygen.md)、理由は [DECISIONS](../doc/development/design/toygen.md) を参照。
