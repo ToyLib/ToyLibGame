@@ -47,19 +47,35 @@ const GameRegistration* FindGame(std::span<const GameRegistration> games, std::s
 const GameRegistration* SelectGame(std::span<const GameRegistration> games,
                                    const GameRegistration* initialGame, bool& cancelled)
 {
+    // ゲーム、ツールの順に並べる
+    std::vector<const GameRegistration*> rows;
     std::vector<const char*> labels;
+    std::vector<const char*> toolLabels;
     int selected = 0;
     for (const auto& game : games)
     {
+        if (game.isTool)
+        {
+            continue;
+        }
         if (&game == initialGame)
         {
-            selected = static_cast<int>(labels.size());
+            selected = static_cast<int>(rows.size());
         }
+        rows.push_back(&game);
         labels.push_back(game.label.data());
     }
+    for (const auto& game : games)
+    {
+        if (game.isTool)
+        {
+            rows.push_back(&game);
+            toolLabels.push_back(game.label.data());
+        }
+    }
 
-    const int row = launcher::RunLauncherWindow(labels, selected, cancelled);
-    return row < 0 ? nullptr : &games[row];
+    const int row = launcher::RunLauncherWindow(labels, toolLabels, selected, cancelled);
+    return row < 0 ? nullptr : rows[row];
 }
 
 std::unique_ptr<Application> CreateGameApplication(const GameRegistration& game)
@@ -103,7 +119,11 @@ std::unique_ptr<Application> CreateLauncherApplication(
         return nullptr;
     }
 
-    lastGame = choice;
+    // ツールから戻ったときは、前に選んだゲームを保つ
+    if (!choice->isTool)
+    {
+        lastGame = choice;
+    }
     mode = LaunchMode::ReturnToLauncher;
     return CreateGameApplication(*choice);
 }

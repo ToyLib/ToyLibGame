@@ -1,6 +1,6 @@
 # KitCharacter でゲームとStudioのキャラクター定義を共有する
 
-[目次](README.md) ・ [Studioの使い方](../../../Game/ToyKitStudio/README.md)
+[目次](README.md) ・ [Studioの使い方](../../../tools/ToyKitStudio/README.md)
 
 `toy::kit::character` は、キャラクターJSONまたはコードで用意した `Character` から、敵の `Agent<Humanoid>` または非戦闘NPCの `Agent<Creature>` を作る。ゲームとStudioの **Test AI** は同じ生成処理を呼ぶ。
 

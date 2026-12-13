@@ -12,7 +12,7 @@ Ninja・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。�
 | 行動の順番や確率を変えたい | [Skirmisher.cpp](../../ToyKit/src/KitCharacter/Skirmisher.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) の `CombatBehavior` |
 | 新しい動きを作りたい | [IAction.h](../../ToyKit/include/KitBehavior/IAction.h) と [CompositeBehavior.h](../../ToyKit/include/KitBehavior/CompositeBehavior.h) |
 
-コードで作る場合のモデル別の初期値は [CharacterModels.cpp](../../Game/OniTaiji/Actors/CharacterModels.cpp) にある。[ToyKit Studio](../../Game/ToyKitStudio/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。各シーンで指定したファイルだけが登録される。
+コードで作る場合のモデル別の初期値は [CharacterModels.cpp](../../Game/OniTaiji/Actors/CharacterModels.cpp) にある。[ToyKit Studio](../../tools/ToyKitStudio/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。各シーンで指定したファイルだけが登録される。
 
 ## 1. まず既存の NPC を配置する
 

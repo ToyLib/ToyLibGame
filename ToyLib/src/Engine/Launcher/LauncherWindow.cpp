@@ -205,6 +205,14 @@ struct LauncherState
 void HandleListKeys(std::span<const char* const> labels, LauncherState& state)
 {
     const int count = static_cast<int>(labels.size());
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+    {
+        state.exitRequest = true;
+    }
+    if (count == 0)
+    {
+        return;
+    }
     if (ImGui::IsKeyPressed(ImGuiKey_UpArrow))
     {
         state.selected = (state.selected + count - 1) % count;
@@ -219,10 +227,6 @@ void HandleListKeys(std::span<const char* const> labels, LauncherState& state)
         ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false))
     {
         state.launchRequest = state.selected;
-    }
-    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
-    {
-        state.exitRequest = true;
     }
 }
 
@@ -263,7 +267,8 @@ const char* PageTitle(SettingsPage page)
     return "InputConfig";
 }
 
-void DrawMenu(LauncherState& state, const SettingsPanel& settings)
+void DrawMenu(std::span<const char* const> tools, int firstToolRow,
+              LauncherState& state, const SettingsPanel& settings)
 {
     ImGui::BeginChild("menu", ImVec2(ImGui::GetFontSize() * 9.5f, 0.0f), ImGuiChildFlags_Borders);
     const float rowHeight = ImGui::GetFrameHeight();
@@ -273,6 +278,21 @@ void DrawMenu(LauncherState& state, const SettingsPanel& settings)
     {
         state.page.reset();
         state.scrollToSelected = true;
+    }
+
+    if (!tools.empty())
+    {
+        ImGui::Spacing();
+        ImGui::TextDisabled("ツール");
+        ImGui::Indent();
+        for (int i = 0; i < static_cast<int>(tools.size()); ++i)
+        {
+            if (ImGui::Selectable(tools[i], false, 0, ImVec2(0.0f, rowHeight)))
+            {
+                state.launchRequest = firstToolRow + i;
+            }
+        }
+        ImGui::Unindent();
     }
 
     ImGui::Spacing();
@@ -358,8 +378,8 @@ bool ConfirmUnsaved(LauncherState& state, SettingsPanel& settings)
     return proceed;
 }
 
-void DrawLauncher(std::span<const char* const> labels, LauncherState& state,
-                  SettingsPanel& settings, float topInset)
+void DrawLauncher(std::span<const char* const> labels, std::span<const char* const> tools,
+                  LauncherState& state, SettingsPanel& settings, float topInset)
 {
     // 確認を出している間と、入力欄やコンボを操作している間は、キー操作を横取りしない
     if (state.launchRequest < 0 && !state.exitRequest)
@@ -380,7 +400,7 @@ void DrawLauncher(std::span<const char* const> labels, LauncherState& state,
     // 背景はタイトルバーの下まで塗り、中身はその下から並べる
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + topInset);
 
-    DrawMenu(state, settings);
+    DrawMenu(tools, static_cast<int>(labels.size()), state, settings);
     ImGui::SameLine();
 
     ImGui::BeginChild("content");
@@ -400,7 +420,8 @@ void DrawLauncher(std::span<const char* const> labels, LauncherState& state,
 
 } // namespace
 
-int RunLauncherWindow(std::span<const char* const> labels, int selected, bool& cancelled)
+int RunLauncherWindow(std::span<const char* const> labels, std::span<const char* const> tools,
+                      int selected, bool& cancelled)
 {
     GuiWindow window;
     if (!window.Initialize())
@@ -449,7 +470,7 @@ int RunLauncherWindow(std::span<const char* const> labels, int selected, bool& c
                      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoSavedSettings);
 
-        DrawLauncher(labels, state, settings, window.TopInset());
+        DrawLauncher(labels, tools, state, settings, window.TopInset());
 
         if (state.launchRequest >= 0 || state.exitRequest)
         {

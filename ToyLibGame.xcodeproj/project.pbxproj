@@ -93,6 +93,11 @@
 			path = ToyGen;
 			sourceTree = "<group>";
 		};
+		7A1C5E0130D0000000000001 /* tools */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = tools;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -111,6 +116,7 @@
 			isa = PBXGroup;
 			children = (
 				7EDCE8F52ED72FC00069EE3D /* Game */,
+				7A1C5E0130D0000000000001 /* tools */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
 				7EE8FF072EE1D352002844FB /* ToyKit */,
 				7EDCE9852ED72FC00069EE3D /* ToyLib */,
@@ -155,6 +161,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				7EDCE8F52ED72FC00069EE3D /* Game */,
+				7A1C5E0130D0000000000001 /* tools */,
 				7EDCE9852ED72FC00069EE3D /* ToyLib */,
 				7EE8FF072EE1D352002844FB /* ToyKit */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
@@ -234,7 +241,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "export PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\"\ncmake -DGAME_SOURCE_DIR=\"$SRCROOT/Game\" -DGAME_FACTORIES_HEADER=\"$DERIVED_FILE_DIR/GameFactories.h\" -P \"$SRCROOT/cmake/GenerateGameFactories.cmake\"\n";
+			shellScript = "export PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\"\ncmake -DGAME_SOURCE_DIR=\"$SRCROOT/Game\" -DTOOL_SOURCE_DIR=\"$SRCROOT/tools\" -DGAME_FACTORIES_HEADER=\"$DERIVED_FILE_DIR/GameFactories.h\" -P \"$SRCROOT/cmake/GenerateGameFactories.cmake\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -387,6 +394,7 @@
 					"$(SRCROOT)/ToyGen/include",
 					"$(SRCROOT)/ToyKit/Include",
 					"$(SRCROOT)/Game",
+					"$(SRCROOT)/tools",
 					"$(DERIVED_FILE_DIR)",
 				);
 				LIBRARY_SEARCH_PATHS = (
@@ -428,6 +436,7 @@
 					"$(SRCROOT)/ToyGen/include",
 					"$(SRCROOT)/ToyKit/Include",
 					"$(SRCROOT)/Game",
+					"$(SRCROOT)/tools",
 					"$(DERIVED_FILE_DIR)",
 				);
 				LIBRARY_SEARCH_PATHS = (

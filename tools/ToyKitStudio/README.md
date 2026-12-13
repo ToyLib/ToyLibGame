@@ -1,6 +1,6 @@
 # ToyKit Studio でキャラクターを作る
 
-ランチャーで **ToyKit Studio** を選び、**Character** タブでモデルを選択する。モデルを切り替えると未保存の編集はリセットされる。
+ランチャーの左のメニューで、**ツール** の **ToyKit Studio** を選び、**Character** タブでモデルを選択する。モデルを切り替えると未保存の編集はリセットされる。
 
 1. **ID** にキャラクターの種類を入力する。既存の忍者とは別に作る場合は、例えば `NinjaScout` にする。ゲーム内に表示する名前は **Name** に入力する。
 2. **Collider** タブの **Body** と **Attack** で判定の位置と大きさを、**Sensor** タブで視野角と索敵距離を調整する。パネル上部のチェックボックスで範囲を確認できる。黄色は視野角の外でも検知する距離を表す。
@@ -71,7 +71,7 @@
 
 ## ゲームとの関係と、他のゲームで使う
 
-Studio とゲームが共有するのは [キャラクターJSON](../../doc/reference/toykit/05-kit-character.md) の形式だけで、互いのコードは参照しない。Studio は起動時に `Game/*/Assets/studio.json` を探して、編集するゲームの情報を読む（[Onitaijiの例](../OniTaiji/Assets/studio.json)）。別のゲームはこのファイルを置けば追加でき、複数ある場合は **Open project** で選ぶ。書式は [KitCharacter](../../doc/reference/toykit/05-kit-character.md) を参照する。
+Studio とゲームが共有するのは [キャラクターJSON](../../doc/reference/toykit/05-kit-character.md) の形式だけで、互いのコードは参照しない。Studio は起動時に `Game/*/Assets/studio.json` を探して、編集するゲームの情報を読む（[Onitaijiの例](../../Game/OniTaiji/Assets/studio.json)）。別のゲームはこのファイルを置けば追加でき、複数ある場合は **Open project** で選ぶ。書式は [KitCharacter](../../doc/reference/toykit/05-kit-character.md) を参照する。
 
 ## Onitaijiの対応モデル
 

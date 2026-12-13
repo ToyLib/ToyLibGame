@@ -21,6 +21,8 @@ ToyLib の `main()` は `CreateUserApplication(toy::LaunchMode& mode)` を呼び
 
 ゲームを追加するには、`Game/<ID>/Entry.h` を置きます。たとえば [Fermat の Entry.h](../../../Game/Fermat/Entry.h) は `game_entry::Fermat::Application` を起動クラスの型エイリアス、`DisplayName` を表示名として公開します。`ListPriority` は省略できます。未指定のゲームは指定済みのゲームより後に並び、同順位ではフォルダ名順になります。フォルダ名と名前空間の末尾は同じ C++ 識別子にしてください。CMake と Xcode は同じ生成処理を使い、ビルド時に一覧とファクトリを生成します。
 
+開発ツールは `tools/<ID>/Entry.h` に同じ形で置くと、ゲーム一覧ではなく、ランチャーの左のメニューの **ツール** に並びます（例: [ToyKit Studio](../../../tools/ToyKitStudio/README.md)）。
+
 ### ゲーム側でオーバーライドするフック
 
 | フック | 用途 |

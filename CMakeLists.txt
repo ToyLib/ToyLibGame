@@ -12,6 +12,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(TOYLIB_PATH ToyLib)
 set(TOYKIT_PATH ToyKit)
 set(GAME_PATH   Game)
+set(TOOLS_PATH  tools)
 
 # ============================================================
 # Windows / vcpkg settings
@@ -80,10 +81,18 @@ file(
     "${CMAKE_SOURCE_DIR}/${GAME_PATH}/*.cpp"
 )
 
+# Tools
+file(
+    GLOB_RECURSE TOOL_SOURCES
+    CONFIGURE_DEPENDS
+    "${CMAKE_SOURCE_DIR}/${TOOLS_PATH}/*.cpp"
+)
+
 include(cmake/GenerateGameFactories.cmake)
 set(GAME_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 generate_game_factories(
     "${CMAKE_CURRENT_SOURCE_DIR}/${GAME_PATH}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/${TOOLS_PATH}"
     "${GAME_GENERATED_DIR}/GameFactories.h"
 )
 
@@ -92,6 +101,7 @@ set(
     ${TOYLIB_SOURCES}
     ${TOYKIT_SOURCES}
     ${GAME_SOURCES}
+    ${TOOL_SOURCES}
 )
 
 # ============================================================
@@ -193,6 +203,7 @@ target_include_directories(
     "${IMGUI_DIR}/misc/cpp"
     "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include"
     "${CMAKE_SOURCE_DIR}/${GAME_PATH}"
+    "${CMAKE_SOURCE_DIR}/${TOOLS_PATH}"
     "${GAME_GENERATED_DIR}"
 )
 
