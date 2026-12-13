@@ -5,6 +5,7 @@
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlrenderer3.h>
 #include <algorithm>
+#include <cmath>
 
 namespace toy {
 namespace {
@@ -90,25 +91,52 @@ struct ImGuiSystem::EditorWindow
     bool platformReady = false;
     bool ready = false;
 
+    // Windows の表示倍率はウィンドウ座標に掛ける。Retina 等のピクセル密度は
+    // ImGui の SDL バックエンドが DisplayFramebufferScale に設定する。
+    float scale = 1.f;
+
+    int Scaled(float value) const { return static_cast<int>(std::lround(value * scale)); }
+
+    void UpdateScale()
+    {
+        const float next = SDL_GetDisplayContentScale(SDL_GetDisplayForWindow(window));
+        if (next <= 0 || next == scale) return;
+
+        int w, h;
+        if (!SDL_GetWindowSize(window, &w, &h)) return;
+        const float previous = scale;
+        scale = next;
+        SDL_SetWindowMinimumSize(window, Scaled(520), Scaled(440));
+        if (!(SDL_GetWindowFlags(window) & (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_MINIMIZED)))
+            SDL_SetWindowSize(window, Scaled(w / previous), Scaled(h / previous));
+    }
+
     explicit EditorWindow(SDL_Window* game)
     {
         ContextScope scope;
-        window = SDL_CreateWindow("ToyKit Editor", 560, 720,
+        const auto display = SDL_GetDisplayForWindow(game);
+        const float contentScale = SDL_GetDisplayContentScale(display);
+        if (contentScale > 0) scale = contentScale;
+        SDL_Rect bounds{};
+        const bool bounded = SDL_GetDisplayUsableBounds(display, &bounds);
+        const int top = Scaled(32);
+        const int gap = Scaled(8);
+        const int w = Scaled(560);
+        const int h = bounded ? std::clamp(bounds.h - top, Scaled(440), Scaled(720)) : Scaled(720);
+        window = SDL_CreateWindow("ToyKit Editor", w, h,
             SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
         if (!window) return;
-        SDL_SetWindowMinimumSize(window, 520, 440);
+        SDL_SetWindowMinimumSize(window, Scaled(520), Scaled(440));
         // 右側に余白があればゲームの隣に置き、なければ画面の端に寄せる。
-        SDL_Rect bounds{};
         int x, y, width;
-        if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(game), &bounds) &&
-            SDL_GetWindowPosition(game, &x, &y) && SDL_GetWindowSize(game, &width, nullptr))
+        if (bounded && SDL_GetWindowPosition(game, &x, &y) && SDL_GetWindowSize(game, &width, nullptr))
         {
-            const int right = bounds.x + bounds.w - 560;
-            const int left = x - 568;
-            const int preferred = x + width + 8;
+            const int right = bounds.x + bounds.w - w;
+            const int left = x - w - gap;
+            const int preferred = x + width + gap;
             const int start = preferred <= right ? preferred : left >= bounds.x ? left : right;
             SDL_SetWindowPosition(window, std::max(bounds.x, start),
-                                  std::max(bounds.y + 32, std::min(y, bounds.y + bounds.h - 720)));
+                                  std::max(bounds.y + top, std::min(y, bounds.y + bounds.h - h)));
         }
 #if defined(__APPLE__)
         renderer = SDL_CreateRenderer(window, "metal,software");
@@ -202,12 +230,23 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
         {
             ContextScope scope;
             ImGui::SetCurrentContext(mEditor->context);
-            // リサイズ直後など、移動イベントよりクリックが先に届く場合にも対応する。
+            if (event.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED ||
+                event.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED)
+                mEditor->UpdateScale();
+
+            // 描画と同じ論理座標に変換。ホイールのスクロール量は変更しない。
             auto& io = ImGui::GetIO();
+            const float scale = mEditor->scale;
+            if (event.type == SDL_EVENT_MOUSE_MOTION)
+            {
+                io.AddMouseSourceEvent(event.motion.which == SDL_TOUCH_MOUSEID ? ImGuiMouseSource_TouchScreen : ImGuiMouseSource_Mouse);
+                io.AddMousePosEvent(event.motion.x / scale, event.motion.y / scale);
+                return true;
+            }
             if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP)
-                io.AddMousePosEvent(event.button.x, event.button.y);
+                io.AddMousePosEvent(event.button.x / scale, event.button.y / scale);
             if (event.type == SDL_EVENT_MOUSE_WHEEL)
-                io.AddMousePosEvent(event.wheel.mouse_x, event.wheel.mouse_y);
+                io.AddMousePosEvent(event.wheel.mouse_x / scale, event.wheel.mouse_y / scale);
             ImGui_ImplSDL3_ProcessEvent(&event);
         }
         return true;
@@ -256,6 +295,10 @@ void ImGuiSystem::RenderEditor()
     ImGui::SetCurrentContext(mEditor->context);
     ImGui_ImplSDLRenderer3_NewFrame();
     BeginPlatformFrame(mEditor->window);
+    auto& io = ImGui::GetIO();
+    const float scale = mEditor->scale;
+    io.DisplaySize = {io.DisplaySize.x / scale, io.DisplaySize.y / scale};
+    io.DisplayFramebufferScale = {io.DisplayFramebufferScale.x * scale, io.DisplayFramebufferScale.y * scale};
     ImGui::NewFrame();
     const auto tools = mTools;
     auto active = mActiveTool.lock();
