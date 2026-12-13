@@ -3,7 +3,7 @@
 #include "ToyKit.h"
 #include "ToyLib.h"
 #include "../Actors/Noriko.h"
-#include "../Actors/Skirmisher.h"
+#include "EnemyPopulation.h"
 
 #include <memory>
 #include <vector>
@@ -43,10 +43,7 @@ private:
     // Scene 側で寿命を管理する）
     std::unique_ptr<class OnitaijiPlayer> mPlayer;
     std::vector<std::unique_ptr<Noriko>> mMonsters;
-    std::vector<toy::kit::Spawner<Skirmisher>> mSpawners;
-    toy::kit::SpawnGroup<Skirmisher> mEnemies{{
-        .spawnFadeSec = 0.5f, .despawnDelaySec = 0.5f, .despawnFadeSec = 1.5f
-    }};
+    EnemyPopulation mEnemies;
 
     // メッシュ+コライダーだけの静止物（設計方針の StaticObject Prefab）
     std::vector<std::unique_ptr<toy::kit::StaticObject>> mStaticObjects;

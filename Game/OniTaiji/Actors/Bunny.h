@@ -1,15 +1,10 @@
 #pragma once
 
-#include "Skirmisher.h"
+#include "FieldEnemies.h"
 
 namespace onitaiji {
 
-//=============================================================================
-// Bunny
-//  Ninja と同じく Skirmisher に Desc を当てはめただけのキャラ（モデルだけ
-//  Monsters/Big/Bunny.gltf に差し替えた版）。Bunny専用のクラスは持たない。
-//  Ninja と同様、Flee/Chase のどちらを使うかを呼び出し側が選べる。
-//=============================================================================
+// 行動を明示指定する従来の呼び出し用。標準の生成関数は FieldEnemies.h に定義する。
 enum class BunnyBehaviorType
 {
     Flee,  // Noriko と同じ FleeBehavior（見つかったら逃げる）
@@ -17,6 +12,6 @@ enum class BunnyBehaviorType
 };
 
 std::unique_ptr<Skirmisher> MakeBunny(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
-                                       BunnyBehaviorType behaviorType = BunnyBehaviorType::Flee);
+                                       BunnyBehaviorType behaviorType);
 
 } // namespace onitaiji

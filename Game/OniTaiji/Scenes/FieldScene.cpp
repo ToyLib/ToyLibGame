@@ -1,14 +1,10 @@
 #include "FieldScene.h"
-#include "../Difficulty.h"
-#include <iostream>
 #include "SnowScene.h"
 #include "ToyLib.h"
 #include "KitBehavior/MovementUtil.h"
 #include "../Actors/FieldEffects.h"
 #include "../Actors/OnitaijiPlayer.h"
 #include "../Actors/Noriko.h"
-#include "../Actors/Ninja.h"
-#include "../Actors/Bunny.h"
 
 namespace onitaiji {
 
@@ -65,40 +61,8 @@ void FieldScene::SpawnCharacters()
         ConstrainToPlayArea(mMonsters.back()->GetBody());
     }
 
-    mSpawners.clear();
-    const auto assets = GetApp()->GetAssetManager()->GetAssetsPath();
-    auto settings = toy::kit::LoadSpawners(assets + "Field/FieldScene.json");
-    if (!settings) return;
-    const auto difficulty = LoadDifficulty(assets + "Settings/Difficulty.json");
-
-    const auto addSpawner = [this](const toy::kit::SpawnerDesc& desc, auto create)
-    {
-        auto& spawner = mSpawners.emplace_back(desc.respawnDelaySec, [this, create](Vector3 pos)
-        {
-            // 複数体の地点でも各個体の足元で地形を調べる。
-            toy::GroundHit ground;
-            if (!GetApp()->GetPhysWorld()->GetGroundHitAt(pos, ground))
-                return std::unique_ptr<Skirmisher>{};
-            pos.y = ground.y + 0.2f;
-            auto enemy = create(pos, &mPlayer->GetBody());
-            ConstrainToPlayArea(enemy->GetBody());
-            return enemy;
-        });
-        for (const auto& point : desc.points) spawner.AddPoint(point);
-    };
-
-    for (auto& desc : *settings)
-    {
-        difficulty.Apply(desc);
-        if (desc.type == "Ninja")
-            addSpawner(desc, [this](const Vector3& pos, auto* player) { return MakeNinja(GetApp(), pos, player); });
-        else if (desc.type == "Bunny")
-            addSpawner(desc, [this](const Vector3& pos, auto* player) { return MakeBunny(GetApp(), pos, player); });
-        else
-            std::cerr << "[FieldScene] Unknown spawner type: " << desc.type << '\n';
-    }
-
-    for (auto& spawner : mSpawners) spawner.Update(0.0f, mEnemies);
+    mEnemies.Spawn(GetApp(), "Field/FieldScene.json", &mPlayer->GetBody(),
+                   [this](toy::kit::Prefab& body) { ConstrainToPlayArea(body); });
 }
 
 //-----------------------------------------------------------------------------
@@ -163,14 +127,7 @@ void FieldScene::Update(float deltaTime)
     {
         monster->Update(deltaTime);
     }
-
-    for (auto& spawner : mSpawners) spawner.Update(deltaTime, mEnemies);
-
-    // 出現・退場はグループに任せ、被弾モーション中も AI に上書きさせない。
-    mEnemies.Update(deltaTime, [](const toy::kit::Humanoid& body)
-    {
-        return body.IsMovable() && !body.IsPlayingAnimationOnce();
-    });
+    mEnemies.Update(deltaTime);
 
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
     auto m = GetApp()->GetTimeOfDaySystem()->GetMinute();

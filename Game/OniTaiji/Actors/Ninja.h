@@ -1,16 +1,10 @@
 #pragma once
 
-#include "Skirmisher.h"
+#include "FieldEnemies.h"
 
 namespace onitaiji {
 
-//=============================================================================
-// Ninja
-//  Skirmisher に「Ninjaの見た目・行動パラメータ」の Desc を当てはめたもの。
-//  Ninja 専用のクラスは持たない（Skirmisher.h 参照）。モデルデータだけ違う
-//  別キャラを増やすときは、この Ninja.h/.cpp と同じ形で MakeXxxDesc() 一式を
-//  用意し、MakeSkirmisher() に渡すだけでよい。
-//=============================================================================
+// 行動を明示指定する従来の呼び出し用。標準の生成関数は FieldEnemies.h に定義する。
 enum class NinjaBehaviorType
 {
     Flee,       // 徘徊・逃走・観察・帰還
@@ -19,6 +13,6 @@ enum class NinjaBehaviorType
 };
 
 std::unique_ptr<Skirmisher> MakeNinja(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
-                                       NinjaBehaviorType behaviorType = NinjaBehaviorType::ChaseAttack);
+                                       NinjaBehaviorType behaviorType);
 
 } // namespace onitaiji

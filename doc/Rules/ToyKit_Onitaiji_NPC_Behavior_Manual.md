@@ -5,26 +5,29 @@ Ninja と Bunny はどちらも `Skirmisher`（`Agent<Humanoid>`）。見た目�
 
 | 作りたいもの | 最初に見る場所 |
 |---|---|
-| 既存の敵を追加したい | [FieldScene.cpp](../../Game/OniTaiji/Scenes/FieldScene.cpp) の `SpawnCharacters` |
-| 見つけたら攻撃する敵 | [Ninja.cpp](../../Game/OniTaiji/Actors/Ninja.cpp) の `MakeNinja` |
-| 普段は逃げ、被弾したら反撃する敵 | [Bunny.cpp](../../Game/OniTaiji/Actors/Bunny.cpp) の `MakeBunny` |
+| 既存の敵を追加したい | [FieldScene.json](../../Game/OniTaiji/Assets/Field/FieldScene.json) の `points` |
+| 見つけたら攻撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeNinja` |
+| 普段は逃げ、被弾したら反撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeBunny` |
 | 行動の順番や確率を変えたい | [Skirmisher.cpp](../../Game/OniTaiji/Actors/Skirmisher.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../Game/OniTaiji/Actors/CombatBehavior.cpp) の `CombatBehavior` |
 | 新しい動きを作りたい | [IAction.h](../../ToyKit/include/KitBehavior/IAction.h) と [CompositeBehavior.h](../../ToyKit/include/KitBehavior/CompositeBehavior.h) |
 
 ## 1. まず既存の NPC を配置する
 
-[FieldScene.h](../../Game/OniTaiji/Scenes/FieldScene.h) の `mNinjas` と `mBunnies` は
-`std::unique_ptr<Skirmisher>` を保持する。プレイヤーを生成した後、`SpawnCharacters()` で次のように追加する。
-座標は配置例。既存のループに追加すれば、そのリストの更新処理も適用される。
+通常フィールドは [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp)、雪原は
+[SnowEnemies.cpp](../../Game/OniTaiji/Actors/SnowEnemies.cpp) に敵の生成関数をまとめている。
+配置はシーンの JSON の `spawners` に種類別に指定する。
 
-```cpp
-mNinjas.push_back(MakeNinja(GetApp(), Vector3(8.0f, 3.0f, 18.0f), &mPlayer->GetBody()));
-mBunnies.push_back(MakeBunny(GetApp(), Vector3(-8.0f, 3.0f, 28.0f), &mPlayer->GetBody()));
+```json
+{ "type": "Ninja", "respawnDelaySec": 15, "points": [{ "position": [8, 0, 18] }] }
 ```
 
+[EnemyPopulation.cpp](../../Game/OniTaiji/Scenes/EnemyPopulation.cpp) が難易度を適用し、
+各地点の地面の高さを求めて `MakeNinja(app, pos, target)` などの生成関数を呼ぶ。
 第3引数は行動対象への非所有ポインタ。NPC の更新中は対象の寿命を保証する。
 `HasSensorHit()` は視界に対象マスクと一致するものがあるかを判定し、実際に追う相手は `SetTarget()` で指定する。
 複数のプレイヤーから攻撃者を選び直す処理は現在の構成にはない。
+
+行動を個別指定する場合は従来の `Ninja.h` または `Bunny.h` を読み込む。
 
 | Factory の第4引数 | 実際の動き |
 |---|---|
@@ -47,21 +50,8 @@ namespace onitaiji {
 std::unique_ptr<Skirmisher> MakeScout(toy::Application* app, const Vector3& position,
                                      toy::kit::Prefab* target)
 {
-    toy::kit::HumanoidDesc body;
-    body.model = "Monsters/Big/Bunny.gltf";
-    body.scale = 1.0f;
-    body.yawOffsetDeg = 180.0f;
-    body.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT
-                       | toy::C_HURTBOX | toy::C_ENEMY_TEAM;
+    auto body = MakeSkirmisherBody("Monsters/Big/Bunny.gltf", "斥候");
     body.maxHp = 30;
-    body.candidateTexture = "UI/candidate.png";
-    body.lockedTexture = "UI/lockon.png";
-
-    body.enableVision = true;
-    body.visionFovDeg = 60.0f;
-    body.visionMaxDist = 15.0f;
-    body.visionTargetMask = toy::C_PLAYER_TEAM;
-
     EnableSkirmisherPunch(body);
     SkirmisherBehaviorDesc behavior;
     behavior.roaming = MakeSkirmisherFleeDesc();
@@ -79,8 +69,8 @@ std::unique_ptr<Skirmisher> MakeScout(toy::Application* app, const Vector3& posi
 ```
 
 1. `Scout.h` で `Skirmisher.h` を読み込み、同じ名前空間で `MakeScout` を宣言する。
-2. `FieldScene.cpp` で `Scout.h` を読み込む。試すだけなら、上の配置例の `MakeBunny` を `MakeScout` に置き換える。
-3. 専用のコンテナに分ける場合は、後述の `updateSkirmisher` をそのリストにも適用する。
+2. `EnemyPopulation.cpp` で `Scout.h` を読み込み、`desc.type == "Scout"` の分岐で `addSpawner(desc, MakeScout)` を呼ぶ。
+3. シーンの JSON に `"type": "Scout"` の設定を追加する。
 
 [SkirmisherBehaviorDesc](../../Game/OniTaiji/Actors/Skirmisher.h) で次の3点を指定する。
 
@@ -168,7 +158,7 @@ flowchart LR
 ```
 
 離脱確率は通常55%、HPが40%以下なら90%。戦闘終了距離 `combat.disengageDistance` は Ninja が 37.5m、Bunny が 30m。
-[戦闘設定の既定値](../../Game/OniTaiji/Actors/CombatBehaviorDesc.h) と [Ninja の上書き値](../../Game/OniTaiji/Actors/Ninja.cpp) を合わせて確認する。
+[戦闘設定の既定値](../../Game/OniTaiji/Actors/CombatBehaviorDesc.h) と [Ninja の上書き値](../../Game/OniTaiji/Actors/FieldEnemies.cpp) を合わせて確認する。
 
 ### Bunny の逃走と反撃
 
@@ -190,18 +180,9 @@ Noriko は [FleeBehavior](../../ToyKit/src/KitBehavior/FleeBehavior.cpp) を直�
 続いて0.08秒のヒットストップ、0.15秒で1.2mのノックバックを設定する。
 `maxHp = 0` のキャラクターでは HP が減らず、この通知も発生しない。
 
-[FieldScene.cpp](../../Game/OniTaiji/Scenes/FieldScene.cpp) の `updateSkirmisher` では次の条件で AI を進める。
-
-```cpp
-const auto& body = agent.GetBody();
-if (!body.IsDefeated() && body.IsMovable() && !body.IsPlayingAnimationOnce())
-{
-    agent.Update(deltaTime);
-}
-```
-
+`EnemyPopulation::Update` では、`SpawnGroup` が Active の個体だけを対象にし、移動可能で単発モーション中でない場合に AI を進める。
 AI の更新を止めている間も Actor 側でモーションとノックバックが進む。
-死亡時は `PlayAnimationOnce(0, -1)` で最終姿勢を保つため、`IsDefeated()` の判定も必要になる。
+死亡時は `PlayAnimationOnce(0, -1)` と `BeginDying()` で倒れた姿勢を保持し、フェード完了後に再出現の待ち時間が始まる。
 
 | 確認する操作 | 期待する結果・見直す箇所 |
 |---|---|

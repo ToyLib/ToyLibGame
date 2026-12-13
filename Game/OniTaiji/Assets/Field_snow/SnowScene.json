@@ -1,0 +1,24 @@
+{
+  "spawners": [
+    {
+      "type": "Dino",
+      "respawnDelaySec": 15,
+      "points": [
+        { "position": [-8, 0, -16] },
+        { "position": [46, 0, 34] },
+        { "position": [-52, 0, -50] },
+        { "position": [0, 0, 64] }
+      ]
+    },
+    {
+      "type": "Orc",
+      "respawnDelaySec": 20,
+      "points": [
+        { "position": [14, 0, -18] },
+        { "position": [-44, 0, 32] },
+        { "position": [48, 0, -54] },
+        { "position": [-68, 0, 0] }
+      ]
+    }
+  ]
+}

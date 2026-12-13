@@ -117,6 +117,9 @@ void SnowScene::SpawnCharacters()
         mMonsters.push_back(MakeNoriko(GetApp(), pos, &mPlayer->GetBody()));
         ConstrainToPlayArea(mMonsters.back()->GetBody());
     }
+
+    mEnemies.Spawn(GetApp(), "Field_snow/SnowScene.json", &mPlayer->GetBody(),
+                   [this](toy::kit::Prefab& body) { ConstrainToPlayArea(body); });
 }
 
 //-----------------------------------------------------------------------------
@@ -181,6 +184,7 @@ void SnowScene::Update(float deltaTime)
     {
         monster->Update(deltaTime);
     }
+    mEnemies.Update(deltaTime);
 
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
     auto m = GetApp()->GetTimeOfDaySystem()->GetMinute();

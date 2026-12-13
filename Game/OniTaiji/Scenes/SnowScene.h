@@ -3,6 +3,7 @@
 #include "ToyKit.h"
 #include "ToyLib.h"
 #include "../Actors/Noriko.h"
+#include "EnemyPopulation.h"
 
 #include <memory>
 #include <vector>
@@ -42,8 +43,7 @@ private:
     // Scene 側で寿命を管理する）
     std::unique_ptr<class OnitaijiPlayer> mPlayer;
     std::vector<std::unique_ptr<Noriko>> mMonsters;
-
-
+    EnemyPopulation mEnemies;
 };
 
 } // namespace onitaiji
