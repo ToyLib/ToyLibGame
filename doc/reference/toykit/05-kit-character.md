@@ -31,22 +31,26 @@
 auto c = toy::kit::character::LoadCharacter(*GetApp(), "Characters/Scout.json");
 ```
 
-読み込んだ定義と動き方を、生成関数の中で組み合わせる。[FieldEnemies.cpp](../../../Game/OniTaiji/Actors/FieldEnemies.cpp) と [FieldNPCs.cpp](../../../Game/OniTaiji/Actors/FieldNPCs.cpp) はこの形で、読み込みに失敗した場合はコードの初期値を使う。ファイルは生成のたびに読む。
+読み込んだ定義と動き方を、生成関数の中で組み合わせる。[FieldEnemies.cpp](../../../Game/OniTaiji/Actors/FieldEnemies.cpp) と [FieldNPCs.cpp](../../../Game/OniTaiji/Actors/FieldNPCs.cpp) はこの形で、読み込みに失敗した場合は生成を見送る。敵は該当するスポーナーでの生成をシーン再読込まで停止する。ファイルは生成のたびに読む。
 
 ```cpp
-const auto c = toy::kit::character::LoadCharacter(*app, "Characters/Bunny.json").value_or(DefaultBunny());
+const auto c = toy::kit::character::LoadCharacter(*app, "Characters/Bunny.json");
+if (!c) return nullptr;
 // 普段は逃げ、攻撃されると反撃する。
-return CreateEnemy(c, {Routine::Flee, CombatTrigger::OnDamage}, app, pos, target);
+return CreateEnemy(*c, {Routine::Flee, CombatTrigger::OnDamage}, app, pos, target);
 ```
 
 NPC は `CreateNPC(c, Routine::Flee, app, pos, target)` のように普段の行動だけを指定する。戦闘の数値（`combat`）を持たないキャラクターを `CreateEnemy` に渡した場合は、ログを出して戦闘に入らない敵にする。配置、再出現、難易度、個体の所有と更新はゲーム側で管理する。
 
 ## 3. コードだけで作る
 
-JSONを使わない場合は `Character` を直接組み立てる。Onitaiji はモデルに合わせた初期値を [CharacterModels.cpp](../../../Game/OniTaiji/Actors/CharacterModels.cpp) にまとめ、各生成関数の JSON 読み込み行の下に手動設定例をコメントで記載している。
+JSONを使わない場合は `Character` を直接組み立てる。OniTaiji では各生成関数の JSON 読み込み行の下に手動設定例をコメントで記載している。
 
 ```cpp
-auto c = DefaultDino();
+toy::kit::character::Character c;
+c.id = "Dino";
+c.name = "ディノ";
+c.model = "Monsters/Big/Dino.gltf";
 c.hp = 30;
 return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target);
 ```

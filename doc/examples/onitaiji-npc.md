@@ -12,7 +12,7 @@ Ninja・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。�
 | 行動の順番や確率を変えたい | [Routines.cpp](../../ToyKit/src/KitCharacter/Routines.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |
 | 新しい動きを作りたい | [IAction.h](../../ToyKit/include/KitBehavior/IAction.h) と [CompositeBehavior.h](../../ToyKit/include/KitBehavior/CompositeBehavior.h) |
 
-コードで作る場合のモデル別の初期値は [CharacterModels.cpp](../../Game/OniTaiji/Actors/CharacterModels.cpp) にある。[ToyKit Character Designer](../../tools/CharacterDesigner/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。動き方は JSON ではなく生成関数で指定する。
+各生成関数のコメントに、コードだけで定義する例がある。[ToyKit Character Designer](../../tools/CharacterDesigner/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。動き方は JSON ではなく生成関数で指定する。
 
 ## 1. まず既存の NPC を配置する
 
