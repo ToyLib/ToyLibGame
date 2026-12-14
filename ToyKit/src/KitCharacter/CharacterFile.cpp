@@ -86,6 +86,7 @@ Json Encode(const Character& c)
     {
         auto& combat = data["combat"];
         combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)}, {"disengage", b.disengage}};
+        combat["style"] = CombatStyleNames[static_cast<int>(b.GetCombatStyle())];
         for (const auto& p : CombatParameters) combat["personality"][p.key] = b.personality.*p.member;
     }
     return data;
@@ -142,6 +143,7 @@ Character Decode(const Json& data, const CharacterPresets& presets)
     c.model = model;
     c.role = CharacterRole::None;
     c.behavior.standard = {};
+    c.behavior.style = CombatStyle::Custom;
     if (version >= 6)
     {
         c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
@@ -230,8 +232,20 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         b.disengage = Number(combat.at("disengage"), 1.f, 100.f);
         if (version >= 3)
         {
-            for (const auto& p : CombatParameters)
-                b.personality.*p.member = Number(combat.at("personality").at(p.key), p.min, p.max);
+            const auto style = combat.contains("style")
+                ? ReadEnum<CombatStyle>(combat, "style", CombatStyleNames) : CombatStyle::Custom;
+            // 旧形式と Custom は全項目必須。プリセットでは個体固有の値だけ指定してもよい。
+            if (style == CombatStyle::Custom || combat.contains("personality"))
+            {
+                const auto& values = combat.at("personality");
+                if (!values.is_object()) throw std::runtime_error("Invalid combat.personality");
+                for (const auto& p : CombatParameters)
+                {
+                    if (style != CombatStyle::Custom && !values.contains(p.key)) continue;
+                    b.personality.*p.member = Number(values.at(p.key), p.min, p.max);
+                }
+            }
+            b.SetCombatStyle(style);
         }
         else
         {

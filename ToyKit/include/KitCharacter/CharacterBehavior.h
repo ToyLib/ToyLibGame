@@ -34,6 +34,19 @@ struct CharacterBehavior
     toy::kit::FleeBehaviorDesc flee = MakeSkirmisherFleeDesc();
     CombatPersonality personality;
     EnemyBehavior standard;
+    CombatStyle style = CombatStyle::Custom;
+
+    // C++ からプリセットの数値を直接調整した場合も、保存時に上書きしない。
+    CombatStyle GetCombatStyle() const
+    {
+        return personality == MakeCombatPersonality(style, personality) ? style : CombatStyle::Custom;
+    }
+
+    void SetCombatStyle(CombatStyle value)
+    {
+        personality = MakeCombatPersonality(value, personality);
+        style = value;
+    }
 };
 
 inline constexpr const char* RoutineNames[] = {"Idle", "Wander", "Flee"};

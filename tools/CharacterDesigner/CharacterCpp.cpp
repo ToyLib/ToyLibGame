@@ -91,9 +91,14 @@ std::string CharacterCpp(const Character& c, bool includeDefaults)
         assign("attack.offset", c.attack.offset, defaults.attack.offset);
         assign("attack.scale", c.attack.scale, defaults.attack.scale);
         assign("behavior.disengage", c.behavior.disengage, defaults.behavior.disengage);
+        const auto style = c.behavior.GetCombatStyle();
+        if (includeDefaults || style != CombatStyle::Custom)
+            code += std::string("c.behavior.SetCombatStyle(toy::kit::character::CombatStyle::") +
+                    CombatStyleNames[static_cast<int>(style)] + ");\n";
+        const auto preset = MakeCombatPersonality(style);
         for (const auto& p : CombatParameters)
             assign(std::string("behavior.personality.") + p.key, c.behavior.personality.*p.member,
-                   defaults.behavior.personality.*p.member);
+                   preset.*p.member);
     }
 
     const auto& ai = c.behavior.standard;

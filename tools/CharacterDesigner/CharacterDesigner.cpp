@@ -483,14 +483,30 @@ struct CharacterDesigner::Workspace
             if (f.stopRange >= f.resumeFleeDistance || f.resumeFleeDistance >= f.loseDistance)
                 ImGui::TextWrapped("逃走を繰り返すには、Stop range < Resume distance < Lose distance になるように設定してください。");
         }
-        if (!c.hasCombat || c.role != CharacterRole::Enemy) return;
+        if (!c.hasCombat) return;
         ImGui::SeparatorText("Combat");
+        if (ImGui::BeginCombo("Combat Style", CombatStyleNames[static_cast<int>(b.style)]))
+        {
+            for (auto style : {CombatStyle::Aggressive, CombatStyle::Balanced, CombatStyle::Defensive, CombatStyle::Custom})
+            {
+                if (ImGui::Selectable(CombatStyleNames[static_cast<int>(style)], style == b.style))
+                    b.SetCombatStyle(style);
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("攻撃重視 / バランス / 生存重視 / 個別設定。攻撃範囲と移動速度は維持します。");
+        if (c.role == CharacterRole::NPC)
+            ImGui::TextWrapped("戦闘 AI を使う NPC 用です。通常の NPC プレビューでは戦闘しません。");
         ImGui::SliderFloat("Disengage", &b.disengage, 1, 100, "%.1f", clamp);
         ImGui::SetItemTooltip("相手がこの距離以上離れると、戦闘をやめます。");
         if (b.disengage <= b.personality.attackRange)
             ImGui::TextWrapped("戦闘をやめる距離（Disengage）が攻撃開始距離以下です。");
         ImGui::PushID("combat");
-        for (const auto& p : CombatParameters) slider(b.personality, p);
+        for (const auto& p : CombatParameters)
+        {
+            if (!slider(b.personality, p)) continue;
+            b.style = b.GetCombatStyle();
+        }
         ImGui::PopID();
     }
 
