@@ -25,7 +25,7 @@ void LoadSettingsFile(SettingsFile& file);
 // デフォルト値を読み込む (保存はしない)
 void LoadDefaultSettings(SettingsFile& file);
 
-// Game/Settings/System/ に保存する。開発ビルドではソースツリー側にも書き出す
+// Game/Settings/System/ に保存する
 bool SaveSettingsFile(SettingsFile& file);
 
 } // namespace toy::launcher

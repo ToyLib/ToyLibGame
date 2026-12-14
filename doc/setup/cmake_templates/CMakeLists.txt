@@ -142,11 +142,11 @@ add_executable(
     ${SOURCES}
 )
 
-# 設定画面は、実行ディレクトリに加えてソースツリー側のローカル設定にも保存する
-set_source_files_properties(
-    "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Launcher/SettingsFile.cpp"
+# 開発中はソースのルートを作業ディレクトリにして起動する
+set_target_properties(
+    ${PROJECT_NAME}
     PROPERTIES
-    COMPILE_DEFINITIONS "TOYLIB_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\""
+    VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
 )
 
 # macOS: 起動画面のタイトルバーの設定 (Objective-C++)

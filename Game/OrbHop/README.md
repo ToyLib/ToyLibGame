@@ -11,7 +11,7 @@
 ```sh
 cmake -B build
 cmake --build build --target PrepareRun
-(cd build && ./GameApp)
+./build/GameApp
 ```
 
 | 操作 | キー |

@@ -6,7 +6,7 @@
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${workspaceFolder}/build/Debug/GameApp.exe",
-      "cwd": "${workspaceFolder}/build/Debug",
+      "cwd": "${workspaceFolder}",
       "console": "internalConsole",
       "preLaunchTask": "Prepare Run Debug (Windows)"
     },
@@ -15,7 +15,7 @@
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${workspaceFolder}/build/Release/GameApp.exe",
-      "cwd": "${workspaceFolder}/build/Release",
+      "cwd": "${workspaceFolder}",
       "console": "internalConsole",
       "preLaunchTask": "Prepare Run Release (Windows)"
     },
@@ -24,7 +24,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/build/GameApp",
-      "cwd": "${workspaceFolder}/build",
+      "cwd": "${workspaceFolder}",
       "MIMode": "gdb",
       "console": "internalConsole",
       "preLaunchTask": "Prepare Run (Unix)"
@@ -34,7 +34,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/build-release/GameApp",
-      "cwd": "${workspaceFolder}/build-release",
+      "cwd": "${workspaceFolder}",
       "MIMode": "gdb",
       "console": "internalConsole",
       "preLaunchTask": "Prepare Run Release (Unix)"
@@ -44,7 +44,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/build/GameApp",
-      "cwd": "${workspaceFolder}/build",
+      "cwd": "${workspaceFolder}",
       "MIMode": "lldb",
       "console": "internalConsole",
       "preLaunchTask": "Prepare Run (macOS)"
@@ -54,7 +54,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/build-release/GameApp",
-      "cwd": "${workspaceFolder}/build-release",
+      "cwd": "${workspaceFolder}",
       "MIMode": "lldb",
       "console": "internalConsole",
       "preLaunchTask": "Prepare Run Release (macOS)"

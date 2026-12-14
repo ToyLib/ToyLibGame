@@ -80,26 +80,6 @@ bool WriteJson(const fs::path& path, const ordered_json& data, std::string& erro
     return true;
 }
 
-// ソースツリー側の保存先。実行ディレクトリと同じか、ソースツリーが無ければ空
-fs::path SourceUserPath(const char* fileName)
-{
-#ifdef TOYLIB_SOURCE_DIR
-    // パスは UTF-8 (Windows でも日本語のフォルダー名を扱えるようにする)
-    const std::string source = TOYLIB_SOURCE_DIR;
-    const fs::path root(std::u8string(source.begin(), source.end()));
-
-    std::error_code ec;
-    if (fs::is_directory(root / "Game/Settings", ec) &&
-        !fs::equivalent(root, fs::current_path(), ec))
-    {
-        return root / USER_DIR / fileName;
-    }
-#else
-    (void)fileName;
-#endif
-    return {};
-}
-
 } // namespace
 
 void LoadSettingsFile(SettingsFile& file)
@@ -143,12 +123,6 @@ bool SaveSettingsFile(SettingsFile& file)
 
     const fs::path userPath = fs::path(USER_DIR) / file.fileName;
     if (!WriteJson(userPath, file.data, file.error))
-    {
-        return false;
-    }
-
-    const fs::path sourcePath = SourceUserPath(file.fileName);
-    if (!sourcePath.empty() && !WriteJson(sourcePath, file.data, file.error))
     {
         return false;
     }

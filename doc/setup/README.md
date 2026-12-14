@@ -45,11 +45,10 @@ $env:TOYLIBGAME_VCPKG_ROOT = "$env:USERPROFILE/vcpkg"
 ```powershell
 cmake --preset windows -A x64
 cmake --build --preset windows-debug-run
-cd build/Debug
-.\GameApp.exe
+.\build\Debug\GameApp.exe
 ```
 
-Release 版は、リポジトリのルートで `cmake --build --preset windows-release-run` を実行します。出力先は `build/Release/` です。
+Release 版は、リポジトリのルートで `cmake --build --preset windows-release-run` を実行します。出力先は `build/Release/` です。起動するときは、リポジトリのルートを作業ディレクトリにします。
 
 ## macOS
 
@@ -66,8 +65,7 @@ brew install cmake sdl3 sdl3_image sdl3_ttf assimp openal-soft shaderc vulkan-lo
 ```sh
 cmake -S . -B build
 cmake --build build --target PrepareRun
-cd build
-./GameApp
+./build/GameApp
 ```
 
 ## Linux
@@ -110,13 +108,12 @@ sudo pacman -Syu --needed base-devel cmake libglvnd vulkan-headers vulkan-icd-lo
 ```sh
 cmake -S . -B build
 cmake --build build --target PrepareRun
-cd build
-./GameApp
+./build/GameApp
 ```
 
 ## 起動後の設定
 
-既定値は [ToyLib/Settings](../../ToyLib/Settings) にあります。環境ごとの設定は起動画面の「設定」または実行ディレクトリの `Game/Settings/System/Application_Settings.json` で変更できます。`renderer_backend` に `GL`（OpenGL）または `VK`（Vulkan）を指定します。
+既定値は [ToyLib/Settings](../../ToyLib/Settings) にあります。環境ごとの設定は起動画面の「設定」またはリポジトリの `Game/Settings/System/Application_Settings.json` で変更できます。`renderer_backend` に `GL`（OpenGL）または `VK`（Vulkan）を指定します。
 
 ## 次に進む
 
@@ -127,4 +124,4 @@ cd build
 
 - `glslc was not found` が出たら、shaderc（Windows・macOS）または `glslc`（Linux）がインストールされているか確認します。macOS・Linux では `glslc --version` で確認できます。
 - Windows で `VCPKG_ROOT` が見つからない場合は、現在の PowerShell で `Test-Path "$env:TOYLIBGAME_VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"` が `True` になることを確認し、`cmake --preset windows -A x64` を実行します。
-- 実行時にシェーダーや設定が見つからない場合は、OS 別の手順で `PrepareRun` を実行し、実行ファイルのあるディレクトリに移動してから起動します。シェーダーのコンパイルも必要なときは `PrepareRun` を使います。設定やアセットの再コピーだけなら `CopyRuntimeResources` ターゲットを使えます。
+- 実行時にシェーダーや設定が見つからない場合は、OS 別の手順で `PrepareRun` を実行し、リポジトリのルートから起動します。シェーダーのコンパイルも必要なときは `PrepareRun` を使います。設定やアセットの再コピーだけなら `CopyRuntimeResources` ターゲットを使えます。

@@ -10,8 +10,7 @@ FERMAT は、整数の格子点とフェルマーの式を満たす曲面を3D�
 ```sh
 cmake -B build
 cmake --build build --target PrepareRun
-cd build
-./GameApp
+./build/GameApp
 ```
 
 `GameApp` を起動し、一覧から `Fermat` を選びます。

@@ -172,12 +172,11 @@ set_source_files_properties(
     SKIP_PRECOMPILE_HEADERS ON
 )
 
-# ランチャー設定はソースツリー側の保存先を参照する
-# (ビルド時のリソースコピーで、画面から保存した内容が戻らないようにする)
-set_source_files_properties(
-    "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Launcher/SettingsFile.cpp"
+# 開発中はソースのルートを作業ディレクトリにして起動し、設定やアセットを直接読み書きする
+set_target_properties(
+    ${PROJECT_NAME}
     PROPERTIES
-    COMPILE_DEFINITIONS "TOYLIB_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\""
+    VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
 )
 
 # macOS: ランチャーのタイトルバーの設定 (Objective-C++)
