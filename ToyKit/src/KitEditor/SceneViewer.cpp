@@ -55,7 +55,14 @@ struct SceneViewer::Session
         {
             for (const auto& [type, factory] : registry)
             {
-                if (!ImGui::MenuItem(type.c_str())) continue;
+                const bool add = ImGui::MenuItem(type.c_str());
+                if (kind != LayoutDraft::Static && ImGui::IsItemHovered())
+                {
+                    const auto& names = owner->CharacterNames();
+                    if (auto it = names.find(type); it != names.end())
+                        ImGui::SetTooltip("%s", it->second.c_str());
+                }
+                if (!add) continue;
                 draft.Add(kind, type);
                 dirty = reveal = true;
             }
@@ -80,17 +87,28 @@ struct SceneViewer::Session
                 {
                     const auto& r = g.rows[j];
                     const auto pos = r.Position();
+                    const auto type = r.data.value("type", g.name);
+                    const bool missing = (g.kind == LayoutDraft::NPC && !owner->NPCs().contains(type)) ||
+                                         (g.kind == LayoutDraft::Enemy && !owner->Enemies().contains(g.name));
                     char text[192];
                     std::snprintf(text, sizeof(text), "%c %02zu  %-16s %8.2f %8.2f %8.2f###row",
-                        !r.source ? '+' : r.initial != r.data ? '*' : ' ', j + 1,
-                        r.data.value("type", g.name).c_str(), pos.x, pos.y, pos.z);
+                        missing ? '!' : !r.source ? '+' : r.initial != r.data ? '*' : ' ', j + 1,
+                        type.c_str(), pos.x, pos.y, pos.z);
                     ImGui::PushID(static_cast<int>(j));
                     const bool active = draft.selected && draft.group == i && draft.index == j;
+                    if (missing) ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.65f, 0.3f, 1));
                     if (ImGui::Selectable(text, active))
                     {
                         draft.group = i;
                         draft.index = j;
                         draft.selected = true;
+                    }
+                    if (missing)
+                    {
+                        ImGui::PopStyleColor();
+                        if (ImGui::IsItemHovered())
+                            ImGui::SetTooltip("Missing %s: %s. Check ID and Role. Placement will be kept.",
+                                              g.kind == LayoutDraft::NPC ? "NPC" : "Enemy", type.c_str());
                     }
                     if (active && reveal) ImGui::SetScrollHereY(0.5f);
                     ImGui::PopID();
@@ -223,7 +241,12 @@ struct SceneViewer::Session
         ImGui::SameLine();
         AddMenu("+ Spawn", LayoutDraft::Enemy, owner->Enemies());
         ImGui::SameLine();
-        ImGui::TextDisabled("Base layout");
+        if (owner->CanRefreshCharacters())
+        {
+            if (ImGui::Button("Refresh Characters")) owner->RefreshCharacters();
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Reload placement choices. Existing actors stay unchanged.");
+        }
+        else ImGui::TextDisabled("Base layout");
         ImGui::TextDisabled("     Source layout          X        Y        Z");
         ImGui::BeginChild("Layout", {0, std::max(80.0f, ImGui::GetContentRegionAvail().y - 282 * scale)});
         Rows();

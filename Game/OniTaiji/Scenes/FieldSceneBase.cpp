@@ -1,5 +1,7 @@
 #include "FieldSceneBase.h"
 #include "TitleScene.h"
+#include "KitCharacter/CharacterCatalog.h"
+#include "KitCharacter/CharacterFactory.h"
 #include "../Actors/FieldEffects.h"
 
 namespace onitaiji {
@@ -24,6 +26,17 @@ void FieldSceneBase::SpawnCharacters()
     const auto* scene = GetSceneDesc();
     if (scene && scene->player) PlaceCharacter(mPlayer->GetBody(), *scene->player);
     else ConstrainToPlayArea(mPlayer->GetBody());
+}
+
+void FieldSceneBase::RegisterCharactersFromAssets()
+{
+    using namespace toy::kit::character;
+    IScene::RegisterCharactersFromAssets([this](const std::string& id, const CharacterEntry& entry) {
+        if (entry.role == CharacterRole::NPC)
+            RegisterNPC(id, MakeNPCFactory(entry.path));
+        else if (entry.role == CharacterRole::Enemy)
+            RegisterEnemy(id, MakeEnemyFactory(entry.path));
+    });
 }
 
 void FieldSceneBase::RegisterNPC(const std::string& type, toy::kit::character::NPCFactory create)

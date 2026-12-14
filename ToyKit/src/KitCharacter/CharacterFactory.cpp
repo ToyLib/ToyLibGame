@@ -1,4 +1,5 @@
 #include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/CharacterCatalog.h"
 #include "KitBehavior/FleeBehavior.h"
 #include "KitBehavior/MakeAgent.h"
 #include "Asset/Animation/AnimationClip.h"
@@ -65,12 +66,7 @@ std::optional<Character> LoadCharacter(toy::Application& app, const std::filesys
     const fs::path root = assets->GetAssetsPath();
     try
     {
-        if (relativePath.has_root_path() || relativePath.extension() != ".json" ||
-            *relativePath.lexically_normal().begin() == "..")
-            throw std::runtime_error("Expected a JSON path relative to Assets");
-        auto c = ReadCharacter(root / relativePath);
-        if (relativePath.stem() != c.id || !fs::is_regular_file(root / c.model))
-            throw std::runtime_error("Invalid character ID or model");
+        auto c = ReadCharacterAsset(root, relativePath);
         auto mesh = assets->GetMesh(c.model);
         if (!mesh || !ValidMotions(c, mesh->GetAnimationClips().size()))
             throw std::runtime_error("Invalid character animation");
@@ -81,6 +77,35 @@ std::optional<Character> LoadCharacter(toy::Application& app, const std::filesys
         std::cerr << relativePath << " : " << e.what() << '\n';
         return std::nullopt;
     }
+}
+
+// 再出現までに JSON が更新される場合があるので、生成のたびに Role も確認する。
+static std::optional<Character> LoadForRole(toy::Application& app, const std::filesystem::path& path,
+                                            CharacterRole role)
+{
+    auto c = LoadCharacter(app, path);
+    if (c && c->role != role)
+    {
+        std::cerr << path << " : expected role " << RoleNames[static_cast<int>(role)] << '\n';
+        return std::nullopt;
+    }
+    return c;
+}
+
+NPCFactory MakeNPCFactory(std::filesystem::path path)
+{
+    return [path = std::move(path)](toy::Application* app, const Vector3& pos, Prefab* target) {
+        auto c = LoadForRole(*app, path, CharacterRole::NPC);
+        return c ? CreateNPC(*c, app, pos, target) : nullptr;
+    };
+}
+
+EnemyFactory MakeEnemyFactory(std::filesystem::path path)
+{
+    return [path = std::move(path)](toy::Application* app, const Vector3& pos, Prefab* target) {
+        auto c = LoadForRole(*app, path, CharacterRole::Enemy);
+        return c ? CreateEnemy(*c, app, pos, target) : nullptr;
+    };
 }
 
 static std::unique_ptr<Enemy> CreateEnemyImpl(const Character& c, const EnemyBehavior& behavior,

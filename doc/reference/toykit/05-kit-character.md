@@ -63,13 +63,13 @@ if (!c) return nullptr;
 
 ### ② 標準行動を設定する
 
-JSON の `role` は None / Player / NPC / Enemy のいずれか。ゲームは `c->role` を参照して生成方法を選べる。OniTaiji はシーンに登録した生成関数を使うため、Role だけ変更しても登録先は変わらない。戦闘能力は引き続き `combat` の有無で決まる。
+JSON の `role` は None / Player / NPC / Enemy のいずれか。ゲームは `c->role` を参照して生成方法を選べる。OniTaiji のフィールドは Role に応じて NPC と Enemy を自動登録する。既存の配置は Role を変更しても移動しない。戦闘能力は引き続き `combat` の有無で決まる。
 
 `behavior.routine` と `behavior.trigger` は `c->behavior.standard` に読み込まれる。v5 は Role が None、v1〜4 は旧 type に対応する Role になる。v1〜5 の標準行動は Idle / None。従来の明示指定付き生成関数も使用できる。
 
 `Routine` は普段の行動を指定する。敵には `Idle`（待機）、`Wander`（徘徊）、`Flee`（逃走）を、標準の NPC には `Idle` と `Flee` を使える。敵にはさらに `CombatTrigger` で戦闘開始条件を指定する。
 
-| OniTaiji の例 | 生成関数 | 普段の行動 | 戦闘開始条件 |
+| OniTaiji の例 | 手動登録用の例 | 普段の行動 | 戦闘開始条件 |
 |---|---|---|---|
 | Ninja | `MakeNinja` | `Wander` | `OnSight`（発見時） |
 | Bunny | `MakeBunny` | `Flee` | `OnDamage`（被弾時） |
@@ -142,14 +142,14 @@ auto enemy = CreateEnemy(*c, app, pos, target,
 [FieldScene.cpp](../../../Game/OniTaiji/Scenes/FieldScene.cpp) の `DefineWorld()` で、`LoadLayout` より前に種類名と生成関数を対応付ける。
 
 ```cpp
-RegisterNPC("Noriko", MakeNoriko);
-RegisterEnemy("Ninja", MakeNinja);
-RegisterEnemy("Bunny", MakeBunny);
+RegisterCharactersFromAssets();
 
 LoadLayout<FieldScene>("Field/FieldScene.json");
 ```
 
-[FieldScene.json](../../../Game/OniTaiji/Assets/Field/FieldScene.json) の `spawners` にある `"type": "Ninja"` が `MakeNinja` に、`npcs` の `"type": "Noriko"` が `MakeNoriko` に対応する。配置は **F10** の Scene Viewer で編集する。
+[FieldScene.json](../../../Game/OniTaiji/Assets/Field/FieldScene.json) の `spawners` にある Ninja には `MakeEnemyFactory`、`npcs` の Noriko には `MakeNPCFactory` が返す生成関数を使う。配置は **F10** の Scene Viewer で編集する。
+
+[ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) は Assets のルートを受け取り、Characters 直下の JSON を ID 順に返す。モデルの存在まで確認し、メッシュやクリップは実際の生成時に検証する。`IScene::RegisterCharactersFromAssets` に渡すコールバックは、ID と `CharacterEntry` を受け取ってシーン用の生成関数を登録する。[FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がその実装例。再スキャン時もコールバックが呼ばれるので、引数への参照を保持しない。
 
 例えば忍者をもう1体出すなら、シーン側に出現地点を追加する。すべての忍者の索敵距離を調整するなら、Character Designer で `Ninja.json` を編集する。新しい種類を追加する手順は [OniTaiji の実践ガイド](../../examples/onitaiji-npc.md) を参照。
 

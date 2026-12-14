@@ -413,8 +413,7 @@ EnemyPopulation mEnemies;
 
 ```cpp
 // FieldScene::DefineWorld() より抜粋
-RegisterNPC("Noriko", MakeNoriko);
-RegisterEnemy("Ninja", MakeNinja);
+RegisterCharactersFromAssets();
 LoadLayout<FieldScene>("Field/FieldScene.json");
 ```
 

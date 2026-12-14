@@ -12,7 +12,7 @@ Ninja・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。�
 | 行動の順番や確率を変えたい | [Routines.cpp](../../ToyKit/src/KitCharacter/Routines.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |
 | 新しい動きを作りたい | [IAction.h](../../ToyKit/include/KitBehavior/IAction.h) と [CompositeBehavior.h](../../ToyKit/include/KitBehavior/CompositeBehavior.h) |
 
-各生成関数のコメントに、コードだけで定義する例がある。[ToyKit Character Designer](../../tools/CharacterDesigner/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。動き方は JSON ではなく生成関数で指定する。
+各生成関数のコメントに、コードだけで定義する例がある。[ToyKit Character Designer](../../tools/CharacterDesigner/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。標準の動き方は JSON の behavior で指定する。
 
 ゲーム側の実装は [JSON から敵・NPC を組み立てて配置する](../reference/toykit/05-kit-character.md#from-json) で、忍者と Noriko の生成関数を例に説明している。
 
@@ -22,7 +22,7 @@ Ninja・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。�
 
 ## 1. まず既存の NPC を配置する
 
-[通常フィールド](../../Game/OniTaiji/Scenes/FieldScene.cpp) は Ninja・Bunny・Noriko、[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) は Dino・Orc・Noriko を登録する。
+[通常フィールド](../../Game/OniTaiji/Scenes/FieldScene.cpp) と[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) はどちらも Characters 直下の NPC と Enemy を自動登録する。
 配置はシーンの JSON の `spawners` に種類別に指定する。
 
 ```json
@@ -39,8 +39,8 @@ NPC の更新中は対象の寿命を保証する。
 
 1. Character Designer で [Bunny.json](../../Game/OniTaiji/Assets/Characters/Bunny.json) を選び、名前を「斥候」にする。Parameters で逃走速度などの数値を調整する。
 2. **Save As** で ID に `Scout` を指定し、`Game/OniTaiji/Assets/Characters/Scout.json` に複製する。
-3. `MakeBunny` を手本に、`Scout.json` を読んで動き方を指定する `MakeScout` を書く。対象シーンの `DefineWorld()` で `LoadLayout` より前に `RegisterEnemy("Scout", MakeScout);` を追加して再ビルドする。
-4. F10 の **+ Spawn** から Scout を選び、座標を調整して **Save JSON + restart** で保存する。
+3. Role が Enemy であることを確認し、ゲームの **F10 → Refresh Characters** で候補を更新する。
+4. **+ Spawn** から Scout を選び、座標を調整して **Save JSON + restart** で保存する。
 
 **モデルを替えるとき**は、Ninja と Bunny が共有する Death=0、HitReact=2、Idle=3、Punch=8、Run=9、Walk=10 を照合する。
 被弾・死亡・歩行も含め、各クリップは Character Designer の Animation タブまたは `CharacterMotions` でモデルごとに指定する。
@@ -135,7 +135,7 @@ flowchart LR
 
 - `CreateNPC` は地形用の判定だけを付ける。敵チームと被弾判定のフラグを持たないので、Player のロックオンや攻撃の対象にならない。
 - 逃走型では `CreateNPC` が [FleeBehavior](../../ToyKit/src/KitBehavior/FleeBehavior.cpp) に Player を渡してから Agent を生成する。
-- 新しい NPC は JSON を配置し、JSON を読んで `CreateNPC` を呼ぶ生成関数を書いて登録する。Noriko は [FieldNPCs.cpp](../../Game/OniTaiji/Actors/FieldNPCs.cpp) の `MakeNoriko` を `RegisterNPC("Noriko", MakeNoriko);` で登録している。F10 の **+ NPC** で追加できる。
+- Role を NPC にして保存し、F10 の **Refresh Characters → + NPC** で追加する。独自の生成処理を登録する場合は [MakeNoriko](../../Game/OniTaiji/Actors/FieldNPCs.cpp) を参照。
 
 ## 5. 被弾時の更新と動作確認
 

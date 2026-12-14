@@ -20,6 +20,7 @@ protected:
     {
         IScene::RegisterStaticObject(type, [this, place](const auto& item) { (this->*place)(item); });
     }
+    void RegisterCharactersFromAssets();
     void RegisterNPC(const std::string& type, toy::kit::character::NPCFactory create);
     void RegisterEnemy(const std::string& type, EnemyPopulation::Factory create);
     void SpawnCharacters() override;

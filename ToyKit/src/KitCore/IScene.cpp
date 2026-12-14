@@ -1,3 +1,4 @@
+#include "KitCharacter/CharacterCatalog.h"
 #include "KitCore/IScene.h"
 
 #include "Asset/AssetManager.h"
@@ -12,6 +13,26 @@
 #include <cmath>
 
 namespace toy::kit {
+
+void IScene::RefreshCharacters()
+{
+    if (!mRegisterCharacter) return;
+    const auto catalog = character::ScanCharacters(GetApp()->GetAssetManager()->GetAssetsPath());
+    for (const auto& [id, name] : mCharacterNames)
+    {
+        mNPCFactories.erase(id);
+        mEnemyFactories.erase(id);
+    }
+    mCharacterNames.clear();
+    for (const auto& [id, entry] : catalog)
+    {
+        if (entry.role != character::CharacterRole::NPC && entry.role != character::CharacterRole::Enemy) continue;
+        if (mNPCFactories.contains(id) || mEnemyFactories.contains(id)) continue;
+        mRegisterCharacter(id, entry);
+        if (mNPCFactories.contains(id) || mEnemyFactories.contains(id))
+            mCharacterNames.emplace(id, entry.name);
+    }
+}
 
 class IScene::SkyWeatherActor : public Actor
 {

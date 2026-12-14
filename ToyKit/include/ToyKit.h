@@ -40,5 +40,6 @@
 #include "KitBehavior/FleeBehavior.h"
 
 // KitCharacter: プロジェクトの定義から敵と非戦闘NPCを生成する
+#include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CombatBehavior.h"

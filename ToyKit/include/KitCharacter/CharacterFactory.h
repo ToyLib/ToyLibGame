@@ -11,6 +11,10 @@ namespace toy::kit::character {
 // Assets からの相対パスで1件読み込む。検証に失敗した場合はログを出して nullopt を返す。
 std::optional<Character> LoadCharacter(toy::Application& app, const std::filesystem::path& relativePath);
 
+using EnemyFactory = std::function<std::unique_ptr<Enemy>(toy::Application*, const Vector3&, toy::kit::Prefab*)>;
+NPCFactory MakeNPCFactory(std::filesystem::path path);
+EnemyFactory MakeEnemyFactory(std::filesystem::path path);
+
 // 身体と戦闘能力を反映する。所属チーム、索敵・ロックオンの有効化は呼び出し側で決める。
 toy::kit::HumanoidDesc MakeHumanoidDesc(const Character& c);
 

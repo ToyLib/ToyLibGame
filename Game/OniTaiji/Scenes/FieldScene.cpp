@@ -1,5 +1,3 @@
-#include "../Actors/FieldEnemies.h"
-#include "../Actors/FieldNPCs.h"
 #include "FieldScene.h"
 #include "SnowScene.h"
 #include "ToyLib.h"
@@ -38,10 +36,7 @@ void FieldScene::DefineWorld()
     RegisterStaticObject("Mirror", &FieldScene::PlaceMirror);
     RegisterStaticObject("Water", &FieldScene::PlaceWater);
     RegisterStaticObject("WaterEffect", &FieldScene::PlaceWaterEffect);
-    // 生成関数が Characters/*.json を読み込んで組み立てる。
-    RegisterNPC("Noriko", MakeNoriko);
-    RegisterEnemy("Ninja", MakeNinja);
-    RegisterEnemy("Bunny", MakeBunny);
+    RegisterCharactersFromAssets();
 
     LoadLayout<FieldScene>("Field/FieldScene.json");
 }

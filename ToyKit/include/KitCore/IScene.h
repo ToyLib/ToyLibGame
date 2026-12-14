@@ -21,6 +21,7 @@ namespace toy { class UnlitMeshComponent; }
 namespace toy::kit {
 
 class Prefab;
+namespace character { struct CharacterEntry; }
 
 //============================================================
 // SceneContext
@@ -89,6 +90,10 @@ public:
     const auto& NPCs() const { return mNPCFactories; }
     const auto& Enemies() const { return mEnemyFactories; }
 
+    bool CanRefreshCharacters() const { return bool(mRegisterCharacter); }
+    void RefreshCharacters();
+    const auto& CharacterNames() const { return mCharacterNames; }
+
     // この Scene の間だけ出す項目（「再開」の次に並ぶ）
     virtual std::vector<PauseMenuItem> GetPauseMenuItems() { return {}; }
     
@@ -136,6 +141,14 @@ protected:
     }
 
     // 登録した生成処理を実行時の配置と F10 の追加候補で共有する。
+    // 手動の登録を終えた後で呼ぶ。再スキャン時にも同じ登録処理を使う。
+    using CharacterRegistrar = std::function<void(const std::string&, const character::CharacterEntry&)>;
+    void RegisterCharactersFromAssets(CharacterRegistrar registrar)
+    {
+        mRegisterCharacter = std::move(registrar);
+        RefreshCharacters();
+    }
+
     void RegisterStaticObject(std::string type, PlacementFactory fn) { mStaticFactories.emplace(std::move(type), std::move(fn)); }
     void RegisterNPC(std::string type, PlacementFactory fn) { mNPCFactories.emplace(std::move(type), std::move(fn)); }
     void RegisterEnemy(std::string type, EnemyFactory fn) { mEnemyFactories.emplace(std::move(type), std::move(fn)); }
@@ -208,6 +221,8 @@ private:
     std::optional<SceneDesc> mLayout;
     std::map<std::string, PlacementFactory> mStaticFactories, mNPCFactories;
     std::map<std::string, EnemyFactory> mEnemyFactories;
+    CharacterRegistrar mRegisterCharacter;
+    std::map<std::string, std::string> mCharacterNames; // 自動登録した ID のみ
     std::function<std::unique_ptr<IScene>()> mReload;
     WeatherManager mWeather;
     std::unique_ptr<SceneEnvironment> mEnvironment;

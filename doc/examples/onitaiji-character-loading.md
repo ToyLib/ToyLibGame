@@ -54,11 +54,11 @@ GetAssetManager()->SetAssetsPath("Game/OniTaiji/Assets/");
 
 | 項目 | 誰が使うか | Ninja の例 |
 |---|---|---|
-| シーンの `type` | シーンが登録済みの生成関数を探す | `"Ninja"` から `MakeNinja` を選ぶ |
+| シーンの `type` | シーンが登録済みの生成関数を探す | `"Ninja"` から Ninja.json 用の生成関数を選ぶ |
 | 定義の `id` | `LoadCharacter` がファイル名と照合する | `Ninja.json` の ID は `"Ninja"` |
-| 定義の `role` | Designer が編集欄とテスト方法を選ぶ。ゲームからも参照できる | `"Enemy"` なら標準の敵 AI を試せる |
+| 定義の `role` | Designer がテスト方法を、フィールドが登録先を選ぶ | `"Enemy"` なら標準の敵 AI を試せる |
 
-**OniTaiji で実際に呼ぶ Create 関数はゲーム側の生成関数が決める。** `type` と `id` はこの例では同じ文字列だが、両者を結ぶのは `MakeNinja` 内のファイル指定。たとえば Ninja の Role だけを NPC に変えても、既存のスポーナーは引き続き `MakeNinja` から `CreateEnemy` を呼ぶ。NPC として登場させるには、NPC の生成関数を登録して `npcs` に配置する。
+**自動登録では配置の type、定義の id、ファイル名の拡張子を除いた部分を一致させる。** Role が Enemy なら `spawners`、NPC なら `npcs` に配置する。Player と None は候補から除外する。Role を変更しても既存の配置は自動変換されない。移行する場合は、元の配置を削除して新しい Role のメニューから追加する。
 
 ## 2. シーンの初期化順を追う
 
@@ -75,14 +75,12 @@ GetAssetManager()->SetAssetsPath("Game/OniTaiji/Assets/");
 [FieldScene::DefineWorld](../../Game/OniTaiji/Scenes/FieldScene.cpp) の登録部分は次のとおり。
 
 ```cpp
-RegisterNPC("Noriko", MakeNoriko);
-RegisterEnemy("Ninja", MakeNinja);
-RegisterEnemy("Bunny", MakeBunny);
+RegisterCharactersFromAssets();
 
 LoadLayout<FieldScene>("Field/FieldScene.json");
 ```
 
-ここで登録しているのは関数。登録の時点ではまだ Ninja.json を読んでいない。[雪原の SnowScene](../../Game/OniTaiji/Scenes/SnowScene.cpp) では Noriko、Dino、Orc を登録し、[Field_snow/SnowScene.json](../../Game/OniTaiji/Assets/Field_snow/SnowScene.json) を使う。新しい種類を両方のシーンに出すなら、それぞれで登録する。
+[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は `Assets/Characters` 直下の JSON を調べて、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) でも同じ候補を使い、配置は [SnowScene.json](../../Game/OniTaiji/Assets/Field_snow/SnowScene.json) に分けて保存する。
 
 ## 3. Ninja が1体出現するまで
 
@@ -91,7 +89,7 @@ FieldScene.json の spawners[].type = "Ninja"
   → FieldSceneBase::RegisterEnemy で登録した処理
   → EnemyPopulation::Spawn
   → 出現地点の地面の高さを取得
-  → MakeNinja(app, pos, player)
+  → MakeEnemyFactory が返した生成関数(app, pos, player)
       → LoadCharacter(*app, "Characters/Ninja.json")
       → CreateEnemy(c, app, pos, player)
   → 敵のグループに追加
@@ -99,7 +97,7 @@ FieldScene.json の spawners[].type = "Ninja"
 
 ### JSON から Character を取得する
 
-[FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeNinja` を簡略化すると、次の処理になる。
+自動登録の生成関数は毎回 Role が Enemy か確認する。手動登録用の例として残した [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeNinja` を簡略化すると、次の処理になる。
 
 ```cpp
 using namespace toy::kit::character;
@@ -142,7 +140,7 @@ std::unique_ptr<Enemy> MakeNinja(
 
 ## 4. Noriko は配置1件につき1人生成する
 
-[MakeNoriko](../../Game/OniTaiji/Actors/FieldNPCs.cpp) も読み込み手順は同じ。最後に `CreateNPC` を呼ぶ。
+`MakeNPCFactory` は Role が NPC か確認する。手動登録用の [MakeNoriko](../../Game/OniTaiji/Actors/FieldNPCs.cpp) も読み込み手順は同じ。最後に `CreateNPC` を呼ぶ。
 
 ```cpp
 const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Noriko.json");
@@ -196,11 +194,23 @@ auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
 同じ種類をもう1体置く場合は、登録済みの種類を Scene Viewer で選べばよい。別の ID として追加する場合は次の手順を使う。
 
 1. **Character Designer** で既存の定義を **Save As** し、新しい ID と Role、標準行動を設定して保存する。**Test Character** で動作を確認する。
-2. ゲーム側で新しい JSON を読む生成関数を作る。敵なら `MakeNinja`、NPC なら `MakeNoriko` が参考になる。
-3. 対象シーンの `DefineWorld` で `LoadLayout` より前に `RegisterEnemy` または `RegisterNPC` を呼び、種類名と生成関数を登録する。
-4. 再ビルドしてデバッグ有効の状態で対象シーンを開く。**F10** の Scene Viewer で敵は **+ Spawn**、NPC は **+ NPC** から配置し、**Save JSON + restart** で保存する。
-5. **F5** で索敵範囲を確認する。行動が想定と違う場合は、読み込む JSON、生成関数、テスト対象との距離を順に照合する。
+2. 通常フィールドか雪原でデバッグを有効にして **F10** を押す。ゲーム起動中に定義を追加した場合は **Refresh Characters** で候補を更新する。編集中の配置と生成済みの個体はそのまま残る。
+3. **+ Spawn**（Enemy）か **+ NPC** から ID を選ぶ。候補にカーソルを合わせると表示名を確認できる。
+4. 位置を調整し、**Save JSON + restart** でシーンを保存する。定義だけを変更した場合は、編集中の配置を保存してから **Reload** でシーンを読み直す。
+5. **F5** で索敵範囲を確認する。
 
-`Unregistered layout type` が出たときは、配置の `type` とそのシーンの登録名を確認する。ファイル名やモーションに関するエラーは、ログに出た JSON のパスから調べる。
+候補に出ないときは Designer とゲームの Assets の場所、ID、Role、モデルのパスを確認する。参照先がない配置には **!** が付き、保存しても配置情報は残る。シーン読み込み時は `Unregistered layout type` をログに出し、その配置の生成をスキップする。
+
+### 特定の ID に独自の生成処理を使う
+
+対象シーンの `DefineWorld()` で、自動登録より前に手動登録する。例えば `../Actors/FieldEnemies.h` をインクルードして、次のように書く。
+
+```cpp
+RegisterEnemy("Ninja", MakeNinja);
+RegisterCharactersFromAssets();
+LoadLayout<FieldScene>("Field/FieldScene.json");
+```
+
+この場合は Ninja だけが手動登録した関数を使う。**Refresh Characters** でもその登録を維持する。NPC の場合は `RegisterNPC` を使う。独自の AI を追加する場合にこの方法を使い、標準動作だけなら JSON の保存と配置で完結する。
 
 詳しい追加例は [新しい敵・NPC の登録](onitaiji-npc.md)、専用操作の実装は [OnitaijiPlayer の構成](onitaiji-player.md) を参照。

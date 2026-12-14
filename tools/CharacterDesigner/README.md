@@ -121,7 +121,7 @@ NPC と Enemy ではテスト中も **Standard Behavior** を変更できる。�
 
 リポジトリのルートから起動すると、Designer はソース側の JSON を直接編集する。リポジトリのルートから起動すれば、ゲームも同じ JSON を読む。実行ファイルのあるディレクトリから起動する場合は、[環境構築](../../doc/setup/README.md) の `PrepareRun` で変更を反映する。保存確認画面でパスを確認できる。
 
-OniTaiji で新しい種類を登場させるには、[生成関数を作成してシーンに登録](../../doc/examples/onitaiji-npc.md)し、Scene Viewer で配置する。既存の種類は JSON を更新してシーンを読み直す。テストの相手、カメラ、ガイド、再生状態は保存されない。
+OniTaiji の通常フィールドと雪原では、保存後に **F10 → Refresh Characters** で候補を更新する。NPC は **+ NPC**、Enemy は **+ Spawn** から選び、**Save JSON + restart** で[配置を保存](../../doc/examples/onitaiji-npc.md)する。既存の種類は JSON を更新してシーンを読み直す。テストの相手、カメラ、ガイド、再生状態は保存されない。
 
 ## 既存の設定を引き継ぐ
 
