@@ -6,9 +6,9 @@
     "fontSize": 40,
     "lockedTexture": "UI/lockon.png",
     "nameColor": [
-      1.0,
-      0.0,
-      0.0
+      0.2,
+      0.9,
+      1.0
     ],
     "nameHeight": 4.0,
     "rootBone": "",
@@ -16,7 +16,7 @@
     "toon": false
   },
   "behavior": {
-    "routine": "Wander",
+    "routine": "Idle",
     "trigger": "OnSight"
   },
   "body": {
@@ -45,7 +45,7 @@
       ]
     },
     "damage": 10,
-    "disengage": 37.5,
+    "disengage": 18.0,
     "hp": 30,
     "personality": {
       "attackCooldownSec": 1.0,
@@ -90,12 +90,12 @@
     "wander": 10
   },
   "name": "忍者くん",
-  "role": "Enemy",
+  "role": "NPC",
   "scale": 1.0,
   "version": 6,
   "vision": {
     "distance": 17.799999237060547,
-    "fov": 56.0,
+    "fov": 120.0,
     "nearDistance": 4.0,
     "requireLOS": false
   },

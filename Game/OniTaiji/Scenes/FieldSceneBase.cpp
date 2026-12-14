@@ -1,5 +1,6 @@
 #include "FieldSceneBase.h"
 #include "TitleScene.h"
+#include "../Actors/Ninja.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "../Actors/FieldEffects.h"
@@ -32,7 +33,19 @@ void FieldSceneBase::RegisterCharactersFromAssets()
 {
     using namespace toy::kit::character;
     IScene::RegisterCharactersFromAssets([this](const std::string& id, const CharacterEntry& entry) {
-        if (entry.role == CharacterRole::NPC)
+        if (entry.role == CharacterRole::NPC && id == "Ninja")
+        {
+            IScene::RegisterNPC(id, [this, path = entry.path](const toy::kit::ScenePlacement& item) {
+                if (!mPlayer) return;
+                auto ninja = MakeNinja(GetApp(), path, item.position, mPlayer->GetBody());
+                if (!ninja) return;
+                PlaceCharacter(ninja->GetBody(), item);
+                ninja->GetBody().EnableSensorDebugLines();
+                BindPreview(item.position, &ninja->GetBody());
+                mCompanions.push_back(std::move(ninja));
+            });
+        }
+        else if (entry.role == CharacterRole::NPC)
             RegisterNPC(id, MakeNPCFactory(entry.path));
         else if (entry.role == CharacterRole::Enemy)
             RegisterEnemy(id, MakeEnemyFactory(entry.path));
@@ -79,6 +92,11 @@ void FieldSceneBase::UpdateCharacters(float deltaTime)
     for (auto& npc : mNPCs)
     {
         npc->Update(deltaTime);
+    }
+    for (auto& companion : mCompanions)
+    {
+        const auto& body = companion->GetBody();
+        if (body.IsMovable() && !body.IsPlayingAnimationOnce()) companion->Update(deltaTime);
     }
     mEnemies.Update(deltaTime);
 }

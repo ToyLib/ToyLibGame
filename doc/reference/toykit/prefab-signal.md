@@ -232,7 +232,7 @@ Behavior側の符号をいじって帳尻を合わせるのではなく、まず
 `FollowBehavior`（Stan、ToTarget のみ・索敵/見失いなし）も同じ `MovementUtil` を使っている
 （[prefab.md](../../toykit/prefab.md) 参照）。
 
-Onitaiji の Ninja と Bunny は `CompositeBehavior` で複数の `IAction` を組み合わせる。
+Onitaiji の Cactoro と Bunny は `CompositeBehavior` で複数の `IAction` を組み合わせる。
 `AddTransition`、`AddChoice`、`RequestState` の使い方と、ゲーム固有の `AttackAction` を組み込む例は
 [NPC の Behavior 実践ガイド](../../examples/onitaiji-npc.md) を参照。
 

@@ -6,6 +6,7 @@
 #include "Engine/Runtime/AnimFlags.h"
 
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string>
 
@@ -35,6 +36,24 @@ struct LifecycleDesc
 };
 
 class Prefab;
+// 個体の寿命を延ばさずに参照する。Resolve の戻り値は呼び出し中だけ使う。
+class TargetHandle
+{
+public:
+    TargetHandle() = default;
+    Prefab* Resolve() const
+    {
+        auto slot = mSlot.lock();
+        return slot ? slot->body : nullptr;
+    }
+
+private:
+    friend class Prefab;
+    struct Slot { Prefab* body; uint64_t id; };
+    explicit TargetHandle(const std::shared_ptr<Slot>& slot) : mSlot(slot) {}
+    std::weak_ptr<Slot> mSlot;
+};
+
 struct LifecycleEvent { Prefab& body; };
 
 //=============================================================================
@@ -65,6 +84,7 @@ public:
     Signal<LifecycleEvent>& OnDespawned() { return mOnDespawned; }
 
     // Collider のアドレスが再利用されても、発射時の相手と区別する。
+    TargetHandle GetTargetHandle() const { return TargetHandle(mTargetSlot); }
     static uint64_t TargetId(const toy::ColliderComponent* collider);
 
     Prefab(const Prefab&)            = delete;
@@ -178,6 +198,7 @@ protected:
     virtual void OnUpdate(float /*deltaTime*/) {}
 
 private:
+    friend struct TargetSelector;
     friend class detail::PrefabActorAdapter;
 
     // 内部の Actor アダプタから毎フレーム呼ばれる
@@ -200,7 +221,7 @@ private:
     float mFadeStartOpacity = 1.0f;
     bool mSpawnCalled = false;
     bool mCanCollect = false;
-    uint64_t mInstanceId;
+    std::shared_ptr<TargetHandle::Slot> mTargetSlot;
     toy::SkeletalMeshComponent* mLifecycleMesh = nullptr;
     toy::TextBillboardComponent* mLifecycleBoard = nullptr;
     Signal<LifecycleEvent> mOnSpawned, mOnDespawnStarted, mOnDespawned;

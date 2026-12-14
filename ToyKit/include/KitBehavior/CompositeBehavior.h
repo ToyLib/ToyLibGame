@@ -27,7 +27,9 @@ public:
     CompositeBehavior(const CompositeBehavior&) = delete;
     CompositeBehavior& operator=(const CompositeBehavior&) = delete;
 
-    void SetTarget(Prefab* target) { mTarget = target; }
+    void SetTarget(Prefab* target) { mTarget = target ? target->GetTargetHandle() : TargetHandle{}; }
+    void SetTarget(TargetHandle target) { mTarget = std::move(target); }
+    TargetHandle GetTarget() const { return mTarget; }
 
     State GetState() const { return mFSM.GetState(); }
 
@@ -147,11 +149,11 @@ private:
         std::string name;
     };
 
-    ActionContext Context() const { return {*mBody, mTarget, mFSM.GetTimer(), mDuration, mHomePosition}; }
+    ActionContext Context() const { return {*mBody, mTarget.Resolve(), mFSM.GetTimer(), mDuration, mHomePosition}; }
 
     State mInitial;
     Prefab* mBody = nullptr;
-    Prefab* mTarget = nullptr;
+    TargetHandle mTarget;
     Vector3 mHomePosition = Vector3::Zero;
     float mDuration = 0.0f;
     std::unordered_map<State, ActionEntry> mActions;

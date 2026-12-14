@@ -38,14 +38,14 @@
 <a id="from-json"></a>
 ## 2. JSON から敵・NPC を組み立てて配置する
 
-OniTaiji の忍者を例に、**定義を読む → 行動を決める → 身体と行動を組み立てる → シーンに配置する** という順で見ていく。実行時はシーンが先に生成関数を登録し、配置や再出現が必要になった時点でその関数を呼ぶ。
+OniTaiji のCactoroを例に、**定義を読む → 行動を決める → 身体と行動を組み立てる → シーンに配置する** という順で見ていく。実行時はシーンが先に生成関数を登録し、配置や再出現が必要になった時点でその関数を呼ぶ。
 
 ### ① キャラクターの定義を読む
 
-Character Designer で Ninja を選んで **Save** を押すと、[Ninja.json](../../../Game/OniTaiji/Assets/Characters/Ninja.json) に保存される。生成関数の中で、ゲームの `Assets` からの相対パスを指定する。
+Character Designer で Cactoro を選んで **Save** を押すと、[Cactoro.json](../../../Game/OniTaiji/Assets/Characters/Cactoro.json) に保存される。生成関数の中で、ゲームの `Assets` からの相対パスを指定する。
 
 ```cpp
-auto c = toy::kit::character::LoadCharacter(*app, "Characters/Ninja.json");
+auto c = toy::kit::character::LoadCharacter(*app, "Characters/Cactoro.json");
 if (!c) return nullptr;
 ```
 
@@ -71,7 +71,7 @@ JSON の `role` は None / Player / NPC / Enemy のいずれか。ゲームは `
 
 | OniTaiji の例 | 手動登録用の例 | 普段の行動 | 戦闘開始条件 |
 |---|---|---|---|
-| Ninja | `MakeNinja` | `Wander` | `OnSight`（発見時） |
+| Cactoro | `MakeCactoro` | `Wander` | `OnSight`（発見時） |
 | Bunny | `MakeBunny` | `Flee` | `OnDamage`（被弾時） |
 | Dino | `MakeDino` | `Idle` | `OnSight` |
 | Orc | `MakeOrc` | `Idle` | `OnSight` |
@@ -83,21 +83,21 @@ JSON の `role` は None / Player / NPC / Enemy のいずれか。ゲームは `
 
 身体（Body）と行動（Behavior）をまとめた個体が `Agent`。生成関数にはアプリケーション `app`、出現位置 `pos`、追跡や逃走の対象 `target` を渡す。OniTaiji ではプレイヤーの身体が `target` になる。
 
-**敵の例** — [FieldEnemies.cpp](../../../Game/OniTaiji/Actors/FieldEnemies.cpp) の忍者は、徘徊中に相手を発見すると戦闘に入る。
+**敵の例** — [FieldEnemies.cpp](../../../Game/OniTaiji/Actors/FieldEnemies.cpp) のCactoroは、徘徊中に相手を発見すると戦闘に入る。
 
 ```cpp
-std::unique_ptr<toy::kit::character::Skirmisher> MakeNinja(
+std::unique_ptr<toy::kit::character::Skirmisher> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     using namespace toy::kit::character;
-    auto c = LoadCharacter(*app, "Characters/Ninja.json");
+    auto c = LoadCharacter(*app, "Characters/Cactoro.json");
     if (!c) return nullptr;
 
     return CreateEnemy(*c, app, pos, target);
 }
 ```
 
-同じ `Ninja.json` を使い、`Routine::Wander` を `Routine::Idle` に替えると、持ち場で待機する見張り役になる。[雪原の Dino と Orc](../../../Game/OniTaiji/Actors/SnowEnemies.cpp) もこの組み合わせを使う。
+同じ `Cactoro.json` を使い、`Routine::Wander` を `Routine::Idle` に替えると、持ち場で待機する見張り役になる。[雪原の Dino と Orc](../../../Game/OniTaiji/Actors/SnowEnemies.cpp) もこの組み合わせを使う。
 
 **NPC の例** — [FieldNPCs.cpp](../../../Game/OniTaiji/Actors/FieldNPCs.cpp) の Noriko は、相手を検知すると逃げる。
 
@@ -147,11 +147,11 @@ RegisterCharactersFromAssets();
 LoadLayout<FieldScene>("Field/FieldScene.json");
 ```
 
-[FieldScene.json](../../../Game/OniTaiji/Assets/Field/FieldScene.json) の `spawners` にある Ninja には `MakeEnemyFactory`、`npcs` の Noriko には `MakeNPCFactory` が返す生成関数を使う。配置は **F10** の Scene Viewer で編集する。
+[FieldScene.json](../../../Game/OniTaiji/Assets/Field/FieldScene.json) の `spawners` にある Cactoro には `MakeEnemyFactory`、`npcs` の Noriko には `MakeNPCFactory` が返す生成関数を使う。配置は **F10** の Scene Viewer で編集する。
 
 [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) は Assets のルートを受け取り、Characters 直下の JSON を ID 順に返す。モデルの存在まで確認し、メッシュやクリップは実際の生成時に検証する。`IScene::RegisterCharactersFromAssets` に渡すコールバックは、ID と `CharacterEntry` を受け取ってシーン用の生成関数を登録する。[FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がその実装例。再スキャン時もコールバックが呼ばれるので、引数への参照を保持しない。
 
-例えば忍者をもう1体出すなら、シーン側に出現地点を追加する。すべての忍者の索敵距離を調整するなら、Character Designer で `Ninja.json` を編集する。新しい種類を追加する手順は [OniTaiji の実践ガイド](../../examples/onitaiji-npc.md) を参照。
+例えばCactoroをもう1体出すなら、シーン側に出現地点を追加する。すべてのCactoroの索敵距離を調整するなら、Character Designer で `Cactoro.json` を編集する。新しい種類を追加する手順は [OniTaiji の実践ガイド](../../examples/onitaiji-npc.md) を参照。
 
 ### Player を生成する
 

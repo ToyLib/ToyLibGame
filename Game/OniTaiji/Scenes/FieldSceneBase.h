@@ -39,6 +39,7 @@ protected:
 private:
     void PlaceCharacter(toy::kit::Prefab& body, const toy::kit::ScenePlacement& item);
     std::vector<std::unique_ptr<toy::kit::character::NPC>> mNPCs;
+    std::vector<std::unique_ptr<toy::kit::character::Skirmisher>> mCompanions;
     EnemyPopulation mEnemies;
     std::vector<std::unique_ptr<toy::kit::StaticObject>> mStaticObjects;
 };

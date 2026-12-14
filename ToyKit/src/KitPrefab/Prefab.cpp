@@ -113,12 +113,13 @@ Prefab::Prefab(toy::Application* app)
     : mApp(app)
 {
     static uint64_t nextInstanceId = 1;
-    mInstanceId = nextInstanceId++;
+    mTargetSlot = std::make_shared<TargetHandle::Slot>(this, nextInstanceId++);
     mActor = mApp->CreateActor<detail::PrefabActorAdapter>(this);
 }
 
 Prefab::~Prefab()
 {
+    mTargetSlot.reset();
     if (mNameActor)
     {
         mNameActor->SetState(toy::Actor::State::Dead);
@@ -180,7 +181,7 @@ float Prefab::GetScale() const
 uint64_t Prefab::TargetId(const toy::ColliderComponent* collider)
 {
     auto* body = collider ? FromActor(collider->GetOwner()) : nullptr;
-    return body ? body->mInstanceId : 0;
+    return body ? body->mTargetSlot->id : 0;
 }
 
 void Prefab::Spawn(const LifecycleDesc& desc)

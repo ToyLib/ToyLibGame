@@ -17,7 +17,7 @@
 2. **Copy to clipboard** で `Character c` の宣言と設定をコピーする。通常は ToyKit の既定値を省略する。既定値も明記したい場合は **Include defaults** をオンにする。
 3. `KitCharacter/CharacterFactory.h` をインクルードした生成関数の中で、`LoadCharacter` から `const auto& c = *loaded;` までを置き換える。後続の `CreatePlayer(c, ...)`、`CreateEnemy(c, ...)`、`CreateNPC(c, ...)` はそのまま使う。
 
-出力対象はキャラクター JSON に保存する設定。モデル・画像などは引き続き Assets から読み込む。コードに貼り付けた後の変更は自動同期されないため、再度コピーしてビルドする。手動設定例は [Ninja と Bunny](../../Game/OniTaiji/Actors/FieldEnemies.cpp)、[Noriko](../../Game/OniTaiji/Actors/FieldNPCs.cpp)、[Dino と Orc](../../Game/OniTaiji/Actors/SnowEnemies.cpp)、[Toby](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) を参照。
+出力対象はキャラクター JSON に保存する設定。モデル・画像などは引き続き Assets から読み込む。コードに貼り付けた後の変更は自動同期されないため、再度コピーしてビルドする。手動設定例は [Cactoro と Bunny](../../Game/OniTaiji/Actors/FieldEnemies.cpp)、[Noriko](../../Game/OniTaiji/Actors/FieldNPCs.cpp)、[Dino と Orc](../../Game/OniTaiji/Actors/SnowEnemies.cpp)、[Toby](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) を参照。
 
 ## 新しいモデルから作成する
 
@@ -27,7 +27,7 @@
 
 新しいゲームに導入する場合は [キャラクターの制作と配置](../../doc/toykit/character-workflow.md) を参照。ゲーム側の初期実装を済ませると、[Scene Viewer で NPC と敵を配置](../../doc/toykit/character-workflow.md#place)できる。
 
-保存した定義をゲームに反映する流れは [OniTaiji のキャラクター読み込みと配置](../../doc/examples/onitaiji-character-loading.md) を参照。生成 API の使い方は [JSON から敵・NPC を組み立てて配置する](../../doc/reference/toykit/05-kit-character.md#from-json) で、忍者と Noriko の生成関数を例に説明している。
+保存した定義をゲームに反映する流れは [OniTaiji のキャラクター読み込みと配置](../../doc/examples/onitaiji-character-loading.md) を参照。生成 API の使い方は [JSON から敵・NPC を組み立てて配置する](../../doc/reference/toykit/05-kit-character.md#from-json) で、Cactoroと Noriko の生成関数を例に説明している。
 
 ## OniTaiji のプレイヤーを編集する
 
@@ -96,7 +96,7 @@
 |---|---|
 | Free | 相手なし。移動、カメラ、ジャンプを確認する |
 | Dummy | テスト相手を2体置く。Current なら編集中のモデル。対象切り替え、HP、Hits、攻撃判定を確認する |
-| Enemy | テスト相手に Ninja など Role が Enemy の定義を選ぶ。標準 AI と戦う |
+| Enemy | テスト相手に Cactoro など Role が Enemy の定義を選ぶ。標準 AI と戦う |
 
 | 動作 | パッド | 既定のキーボード |
 |---|---|---|

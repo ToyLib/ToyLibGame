@@ -2,6 +2,15 @@
   "npcs": [
     {
       "position": [
+        3,
+        30,
+        0
+      ],
+      "yaw": 180,
+      "type": "Ninja"
+    },
+    {
+      "position": [
         -30,
         3,
         10
@@ -72,7 +81,7 @@
         }
       ],
       "respawnDelaySec": 15,
-      "type": "Ninja"
+      "type": "Cactoro"
     },
     {
       "points": [
