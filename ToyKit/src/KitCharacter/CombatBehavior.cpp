@@ -163,18 +163,42 @@ void CombatBehavior::OnUpdate(Prefab& body, float deltaTime)
     if (mTargetPlayerTeam)
     {
         auto* target = GetTarget().Resolve();
-        if (target && (!target->IsActive() || target->IsDefeated())) SetTarget(nullptr);
-
-        // 追跡・逃走中は背を向けても相手を維持し、距離による離脱は既存の遷移に任せる。
-        const auto state = GetState();
-        if (state == State::Idle || state == State::Wander || state == State::Return)
-            SetTarget(SelectPlayerTeamTarget(body, GetTarget()));
-
-        if (mRetaliationPending && !GetTarget().Resolve())
+        if (target && (!target->IsActive() || target->IsDefeated() ||
+                       GetDistanceXZ(body, target->GetPosition()) >= mDisengageDistance))
         {
-            auto* player = mPlayer.Resolve();
-            if (player && player->IsActive() && !player->IsDefeated()) SetTarget(player);
+            SetTarget(nullptr);
+            target = nullptr;
         }
+        if (!target) mSwitchCooldown = 0.0f;
+        else if (mSwitchCooldown > 0.0f) mSwitchCooldown -= deltaTime;
+
+        // 被弾モーションの間に攻撃者が退場することもあるので、復帰時に照合する。
+        auto* attacker = dynamic_cast<Humanoid*>(mLastAttacker.Resolve());
+        const bool retaliate = attacker && attacker->IsActive() && !attacker->IsDefeated()
+            && attacker->IsPlayerTeamBody() && GetDistanceXZ(body, attacker->GetPosition()) < mDisengageDistance;
+        if (retaliate && attacker != target && mSwitchCooldown <= 0.0f)
+        {
+            SetTarget(attacker);
+            mSwitchCooldown = 1.5f;
+            RequestState(State::Chase);
+        }
+        else if (mRetaliationPending || (retaliate && attacker == target))
+        {
+            if (!target)
+            {
+                auto* player = mPlayer.Resolve();
+                if (player && player->IsActive() && !player->IsDefeated()) SetTarget(player);
+            }
+            if (GetTarget().Resolve()) RequestState(State::Chase);
+        }
+        else
+        {
+            // 追跡・逃走中は視界から外れても相手を維持する。
+            const auto state = GetState();
+            if (state == State::Idle || state == State::Wander || state == State::Return)
+                SetTarget(SelectPlayerTeamTarget(body, GetTarget()));
+        }
+        mLastAttacker = {};
         mRetaliationPending = false;
     }
     CompositeBehavior::OnUpdate(body, deltaTime);
@@ -184,24 +208,23 @@ void CombatBehavior::OnStart(Prefab& body)
 {
     // 生成側で追加された通常行動も含めて状態機械を初期化し、この個体の Signal を一度だけ購読する。
     CompositeBehavior::OnStart(body);
-    if (mTrigger == CombatTrigger::OnDamage)
+    if (mTrigger == CombatTrigger::None || (!mTargetPlayerTeam && mTrigger != CombatTrigger::OnDamage)) return;
+    static_cast<Humanoid&>(body).OnDamaged().Connect([this](const DamageEvent& event)
     {
-        static_cast<Humanoid&>(body).OnDamaged().Connect([this](const DamageEvent& event)
+        if (event.remainingHp <= 0) return;
+        if (!mTargetPlayerTeam)
         {
-            // 戦闘中に再び被弾した場合も、次の行動を Chase に予約し直す。
-            // FieldScene は被弾モーションやノックバック中の AI 更新を止めているため、
-            // 復帰後に追跡が始まる。致死ダメージなら死亡モーションのままにする。
-            if (event.remainingHp > 0)
-            {
-                mRetaliationPending = mTargetPlayerTeam;
-                RequestState(SkirmisherState::Chase);
-            }
-        });
-    }
+            RequestState(State::Chase);
+            return;
+        }
+        mLastAttacker = event.attacker;
+        mRetaliationPending = mTrigger == CombatTrigger::OnDamage && !event.attacker.Resolve();
+    });
 }
 
 CombatBehavior::CombatBehavior(const CombatBehaviorDesc& desc, SkirmisherState disengage, AfterAttack after)
-    : CompositeBehavior(SkirmisherState::Idle), mTrigger(desc.trigger)
+    : CompositeBehavior(SkirmisherState::Idle), mTrigger(desc.trigger),
+      mDisengageDistance(desc.disengageDistance)
 {
     // 通常行動だけの個体にも同じクラスを使う。普段の行動はこの後 RoutineBlock が登録する。
     if (mTrigger == CombatTrigger::None) return;

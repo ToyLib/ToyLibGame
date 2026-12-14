@@ -65,6 +65,8 @@ public:
     void SetTrailStyle(const toy::TrailStyle& style);
 
     void TakeDamage(int amount) override;
+    TargetHandle GetDamageSource() const override { return GetTargetHandle(); }
+    bool IsPlayerTeamBody() const;
     // HP を回復する（上限は maxHp）。HP 0 からも回復するため、
     // 撃破済みの相手を回復させてよいかは呼び出し側が判断する。
     void Heal(int amount);
@@ -122,7 +124,7 @@ private:
     void SetupCamera(const HumanoidDesc& desc);
     void SetupFootstep(const HumanoidDesc& desc);
 
-    void ApplyDamage(int amount, const Vector3& hitDirection);
+    void ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker = {});
     void UpdateKnockback(float deltaTime);
     void StopAttacking() override;
     bool MoveUntilWall(Vector3 step);

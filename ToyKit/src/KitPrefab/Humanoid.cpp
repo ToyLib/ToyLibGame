@@ -159,7 +159,13 @@ void Humanoid::Heal(int amount)
     if (mNameBoard) mNameBoard->SetText(GetNameBoardText());
 }
 
-void Humanoid::ApplyDamage(int amount, const Vector3& hitDirection)
+bool Humanoid::IsPlayerTeamBody() const
+{
+    const uint32_t flags = toy::C_PLAYER_TEAM | toy::C_BODY;
+    return mCollider && mCollider->GetEnabled() && (mCollider->GetFlags() & flags) == flags;
+}
+
+void Humanoid::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker)
 {
     const char* name = mDesc.displayName.empty() ? "(unnamed)" : mDesc.displayName.c_str();
 
@@ -176,7 +182,7 @@ void Humanoid::ApplyDamage(int amount, const Vector3& hitDirection)
     mHp -= appliedDamage;
     if (mNameBoard) mNameBoard->SetText(GetNameBoardText());
 	std::cout << "[Humanoid] " << name << " took " << amount << " damage (HP " << mHp << "/" << mDesc.maxHp << ")" << (mHp == 0 ? " - defeated" : "") << std::endl;
-    mOnDamaged.Emit(DamageEvent{appliedDamage, mHp, hitDirection});
+    mOnDamaged.Emit(DamageEvent{appliedDamage, mHp, hitDirection, attacker});
 }
 
 void Humanoid::StartHitStop(float duration)
@@ -787,10 +793,12 @@ void Humanoid::HandleCollision(const CollisionEvent& event)
         direction.y = 0.0f;
     }
     if (direction.LengthSq() > Math::NearZeroEpsilon) direction.Normalize();
-    ApplyDamage(attackDamage, direction);
+    const auto* source = FromActor(other->GetOwner());
+    const auto attackerHandle = source ? source->GetDamageSource() : TargetHandle{};
+    ApplyDamage(attackDamage, direction, attackerHandle);
     if (mHp >= previousHp) return;
 
-    auto* attacker = dynamic_cast<Humanoid*>(FromActor(other->GetOwner()));
+    auto* attacker = dynamic_cast<Humanoid*>(attackerHandle.Resolve());
     if (!attacker || attacker->mAttackCollider != other) return;
     attacker->mOnAttackHit.Emit(AttackHitEvent{GetActor(), position, previousHp - mHp, mHp});
 }

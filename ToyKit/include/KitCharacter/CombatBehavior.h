@@ -42,6 +42,9 @@ private:
     CombatTrigger mTrigger;
     bool mTargetPlayerTeam = false;
     bool mRetaliationPending = false;
+    TargetHandle mLastAttacker;
+    float mSwitchCooldown = 0.0f;
+    float mDisengageDistance;
     TargetHandle mPlayer;
 };
 

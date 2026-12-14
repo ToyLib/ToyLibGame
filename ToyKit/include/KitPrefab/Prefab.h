@@ -1,5 +1,6 @@
 #pragma once
 
+#include "KitPrefab/TargetHandle.h"
 #include "KitSignal/Signal.h"
 #include "KitSignal/Events.h"
 #include "Utils/MathUtil.h"
@@ -36,24 +37,6 @@ struct LifecycleDesc
 };
 
 class Prefab;
-// 個体の寿命を延ばさずに参照する。Resolve の戻り値は呼び出し中だけ使う。
-class TargetHandle
-{
-public:
-    TargetHandle() = default;
-    Prefab* Resolve() const
-    {
-        auto slot = mSlot.lock();
-        return slot ? slot->body : nullptr;
-    }
-
-private:
-    friend class Prefab;
-    struct Slot { Prefab* body; uint64_t id; };
-    explicit TargetHandle(const std::shared_ptr<Slot>& slot) : mSlot(slot) {}
-    std::weak_ptr<Slot> mSlot;
-};
-
 struct LifecycleEvent { Prefab& body; };
 
 //=============================================================================
@@ -85,6 +68,8 @@ public:
 
     // Collider のアドレスが再利用されても、発射時の相手と区別する。
     TargetHandle GetTargetHandle() const { return TargetHandle(mTargetSlot); }
+    // 近接攻撃は本人、飛び道具は発射者。発生源が不明なら空。
+    virtual TargetHandle GetDamageSource() const { return {}; }
     static uint64_t TargetId(const toy::ColliderComponent* collider);
 
     Prefab(const Prefab&)            = delete;

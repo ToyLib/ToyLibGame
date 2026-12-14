@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Utils/MathUtil.h"
+#include "KitPrefab/TargetHandle.h"
 
 namespace toy {
 class Actor;
@@ -42,6 +43,7 @@ struct DamageEvent
     int amount;
     int remainingHp;
     Vector3 hitDirection = Vector3::Zero; // 攻撃者から被弾者への水平単位ベクトル。方向不明ならゼロ
+    TargetHandle attacker{}; // HP を減らした本人。直接の TakeDamage では空。
 };
 
 // 敵の攻撃との接触開始時に、HPの有無にかかわらず被弾側に通知する。
