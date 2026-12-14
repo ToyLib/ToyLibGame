@@ -213,7 +213,7 @@ void Prefab::BeginDying()
     mLifecycleState = LifecycleState::Dying;
     mLifecycleTime = 0.0f;
     StopAttacking();
-    UpdateTargetSprites();
+    ClearTargetMarker();
 }
 
 void Prefab::Despawn()
@@ -222,7 +222,7 @@ void Prefab::Despawn()
     mLifecycleState = LifecycleState::Despawning;
     mLifecycleTime = 0.0f;
     StopAttacking();
-    UpdateTargetSprites();
+    ClearTargetMarker();
     if (mLifecycleBoard) mLifecycleBoard->SetVisible(false);
     // 出現途中で退場しても、不透明度を 1 に戻さない。
     mFadeStartOpacity = mLifecycleMesh ? mLifecycleMesh->GetOpacity() : 0.0f;
@@ -270,8 +270,7 @@ void Prefab::TickFromActor(float deltaTime)
 {
     if (IsDespawned())
     {
-        // 無効化した Collider をセンサーの前回リストから外す更新を挟み、
-        // 次の Scene 更新で初めて所有者が回収できるようにする。
+        // 退場後の次の Scene 更新で所有者が回収できるようにする。
         mCanCollect = true;
         // シーンが所有を続ける味方も、退場後はセンサーや重力を更新しない。
         mActor->SetState(toy::Actor::State::Paused);
@@ -281,7 +280,7 @@ void Prefab::TickFromActor(float deltaTime)
     if (IsDespawned()) return;
     DetectGroundedEvent();
     UpdateNameBoard();
-    UpdateTargetSprites();
+    if (IsDefeated()) ClearTargetMarker();
     OnUpdate(deltaTime);
     UpdateLifecycle(deltaTime);
 }
@@ -346,11 +345,11 @@ void Prefab::SetupTargetSprites(const std::string& candidateTex, const std::stri
 {
     if (!candidateTex.empty())
     {
-        mCandidateSigne = CreateTargetSprite(candidateTex);
+        mCandidateSprite = CreateTargetSprite(candidateTex);
     }
     if (!lockedTex.empty())
     {
-        mLockedSigne = CreateTargetSprite(lockedTex);
+        mLockedSprite = CreateTargetSprite(lockedTex);
     }
 }
 
@@ -368,21 +367,32 @@ toy::GroundConformSpriteComponent* Prefab::CreateTargetSprite(const std::string&
     return sprite;
 }
 
+void Prefab::SetTargetMarker(const Prefab& observer, TargetMarker marker)
+{
+    if (marker == TargetMarker::None)
+    {
+        if (mMarkerOwner.Resolve() == &observer) ClearTargetMarker();
+        return;
+    }
+    if (!IsActive() || IsDefeated()) return;
+    if (mMarkerOwner.Resolve() != &observer) mMarkerOwner = observer.GetTargetHandle();
+    if (mTargetMarker == marker) return;
+    mTargetMarker = marker;
+    UpdateTargetSprites();
+}
+
+void Prefab::ClearTargetMarker()
+{
+    if (mTargetMarker == TargetMarker::None) return;
+    mMarkerOwner = {};
+    mTargetMarker = TargetMarker::None;
+    UpdateTargetSprites();
+}
+
 void Prefab::UpdateTargetSprites()
 {
-    if (!mCollider) return;
-
-    // センサーが倒れた相手を再検出しても、候補・ロックのマークは表示しない。
-    const auto state = !IsActive() || IsDefeated() ? toy::TargetState::None : mCollider->GetTargetState();
-
-    if (mCandidateSigne)
-    {
-        mCandidateSigne->SetVisible(state == toy::TargetState::Candidate);
-    }
-    if (mLockedSigne)
-    {
-        mLockedSigne->SetVisible(state == toy::TargetState::Locked);
-    }
+    if (mCandidateSprite) mCandidateSprite->SetVisible(mTargetMarker == TargetMarker::Candidate);
+    if (mLockedSprite) mLockedSprite->SetVisible(mTargetMarker == TargetMarker::Locked);
 }
 
 //=============================================================================
@@ -415,7 +425,7 @@ void Prefab::SetupSpeechText(const std::string& text, const std::string& fontPat
 //=============================================================================
 // 視界センサー
 //=============================================================================
-void Prefab::SetupSensor(float fovDeg, float maxDist, toy::ViewFilter filter, bool requireLOS, float nearDist, bool updateTargetState)
+void Prefab::SetupSensor(float fovDeg, float maxDist, toy::ViewFilter filter, bool requireLOS, float nearDist)
 {
     if (mSensor) return;
     toy::SensorComponent::Desc desc;
@@ -425,7 +435,6 @@ void Prefab::SetupSensor(float fovDeg, float maxDist, toy::ViewFilter filter, bo
     desc.requireLOS = requireLOS;
     desc.nearOverrideDist = nearDist;
     desc.nearOverrideRequireLOS = requireLOS;
-    desc.updateTargetState = updateTargetState;
 
     mSensor = mActor->CreateComponent<toy::SensorComponent>(desc);
 }

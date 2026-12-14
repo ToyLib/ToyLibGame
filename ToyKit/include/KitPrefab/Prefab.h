@@ -55,6 +55,9 @@ class Prefab
 public:
     virtual ~Prefab();
 
+    enum class TargetMarker { None, Candidate, Locked };
+    TargetMarker GetTargetMarker() const { return mTargetMarker; }
+
     // 従来の直接生成は Active のまま。Spawn は新規生成直後に一度だけ呼ぶ。
     void Spawn(const LifecycleDesc& desc = {});
     void BeginDying(); // 最後の姿勢で停止する死亡クリップを開始してから呼ぶ
@@ -176,7 +179,7 @@ protected:
     // HasSensorHit() が true になる。requireLOS=true なら losBlock相当の壁
     // 等に遮られている場合は検出しない（既定 false ＝壁越しでも検出する）。
     void SetupSensor(float fovDeg, float maxDist, toy::ViewFilter filter, bool requireLOS = false,
-                     float nearDist = 4.0f, bool updateTargetState = false);
+                     float nearDist = 4.0f);
     // 未設定なら空。次のセンサー更新をまたいで保持しない。
     std::span<const toy::ViewQueryHit> GetSensorHits() const;
 
@@ -195,6 +198,8 @@ private:
     void DetectGroundedEvent();
 
     void UpdateNameBoard();
+    void SetTargetMarker(const Prefab& observer, TargetMarker marker);
+    void ClearTargetMarker();
     void UpdateTargetSprites();
 
     toy::GroundConformSpriteComponent* CreateTargetSprite(const std::string& texPath);
@@ -229,9 +234,11 @@ private:
     toy::Actor* mNameActor   = nullptr;
     float       mNameYOffset = 4.0f;
 
-    // ターゲット表示スプライト
-    toy::GroundConformSpriteComponent* mCandidateSigne = nullptr;
-    toy::GroundConformSpriteComponent* mLockedSigne    = nullptr;
+    // 操作キャラ交代後に前の観測者が新しいマークを消さないようにする。
+    TargetHandle mMarkerOwner;
+    TargetMarker mTargetMarker = TargetMarker::None;
+    toy::GroundConformSpriteComponent* mCandidateSprite = nullptr;
+    toy::GroundConformSpriteComponent* mLockedSprite    = nullptr;
 };
 
 } // namespace toy::kit

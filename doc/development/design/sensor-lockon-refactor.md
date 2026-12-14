@@ -1,12 +1,12 @@
 # ToyLib の視界判定と ToyKit のロックオンの整理計画
 
-作業ブランチは `codex/sensor-lockon-refactor`。起点は Companion 統合後の main（`f9e6da9d`）。Phase 3a までの検証記録と後続の改修計画を記録する。
+作業ブランチは `codex/sensor-lockon-refactor`。起点は Companion 統合後の main（`f9e6da9d`）。Phase 3b までの検証結果と後続の改修計画を記録する。
 
 ## 目的
 
 ToyLib は視界に入った対象と距離を返す。ToyKit は観測者ごとに候補と選択中の相手を管理し、表示に反映する。OniTaiji と Character Designer を主な動作確認先とする。TestRPG 固有の挙動を維持するための互換分岐は増やさない。
 
-現在は [SensorComponent](../../../ToyLib/src/Physics/SensorComponent.cpp) が検知の出入りに応じて Collider の Candidate / None を更新し、[Humanoid](../../../ToyKit/src/KitPrefab/Humanoid.cpp) が Locked を書き込む。AI の書き込みは updateTargetState で抑えている。観測者が複数になると Collider 上の状態は共有されるため、書き込み元を一つずつ移行する。
+改修前は SensorComponent と Humanoid が共有の Collider に表示状態を書き込んでいた。Phase 3b で [LockOnController](../../../ToyKit/src/KitBehavior/LockOnController.cpp) が対象の [Prefab](../../../ToyKit/src/KitPrefab/Prefab.cpp) にマークを反映する構成に移行した。
 
 ## TestRPG の削除条件（全工程共通）
 
@@ -104,6 +104,13 @@ macOS Debug で TestRPG を含む GameApp のビルド成功、CTest 1/1 成功�
 #### 3b. 表示状態の受け渡し
 
 操作中の Controller だけが前回と今回の候補の差分を対象 Prefab の表示に反映する。離脱・解除・観測者の破棄時には前の表示を消す。候補画像のみ、ロック画像のみ、画像なしでも選択結果は変えない。移行した時点でセンサーの表示更新を全経路で止め、旧処理と二重に書き込まない。
+
+#### Phase 3b の実行記録
+
+- 見失い猶予中はロック対象のハンドルを維持し、候補から外れた間はマークを消す。再検知でロック表示に戻す。手動解除時は候補に残る相手のみ候補表示に戻す。観測終了時はその観測者の表示だけを消す。
+- ToyKit の SetupSensor から表示用引数を削除した。ToyLib の updateTargetState は既定値を false に変更し、リポジトリ内で有効にする呼び出しはない。旧 API と分岐の削除は Phase 4 で行う。
+- macOS Debug で GameApp と SensorTests がビルド成功。CTest 1/1、内部 13 ケース。MarkerLifetime で観測者の交代・破棄・退場を確認した。
+- 通常フィールドと雪原で一時検証アプリを実行。候補画像のみ、ロック画像のみ、両方、画像なしの各構成で、選択結果と実際のスプライトの IsVisible を確認した。Toby が Cactoro を選択・解除・再選択し、Toby の破棄でマークが消えることも確認した。描画結果の目視確認は未実施。
 
 ### 4. ToyLib からターゲット状態を除く
 

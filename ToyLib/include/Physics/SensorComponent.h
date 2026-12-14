@@ -21,7 +21,7 @@ public:
         
         float    nearOverrideDist { 4.0f };
         bool     nearOverrideRequireLOS { false };
-        bool     updateTargetState { true }; // AI の索敵ではプレイヤーのロックオン表示を変更しない
+        bool     updateTargetState { false }; // 旧表示経路。ToyKit は LockOnController で表示する
     };
     
     

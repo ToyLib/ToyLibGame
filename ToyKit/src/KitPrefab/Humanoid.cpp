@@ -49,7 +49,7 @@ Humanoid::Humanoid(toy::Application* app, const HumanoidDesc& desc)
     if (desc.enableVision || desc.enableLockOnCombat)
     {
         SetupSensor(desc.visionFovDeg, desc.visionMaxDist, desc.visionFilter,
-                    desc.visionRequireLOS, desc.visionNearDist, desc.enableLockOnCombat);
+                    desc.visionRequireLOS, desc.visionNearDist);
     }
 
     if (desc.enableLockOnCombat)
@@ -201,6 +201,7 @@ void Humanoid::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle
 
     const int appliedDamage = std::min(amount, mHp);
     mHp -= appliedDamage;
+    if (IsDefeated() && mLockOn) mLockOn->Reset();
     if (mNameBoard) mNameBoard->SetText(GetNameBoardText());
 	std::cout << "[Humanoid] " << name << " took " << amount << " damage (HP " << mHp << "/" << mDesc.maxHp << ")" << (mHp == 0 ? " - defeated" : "") << std::endl;
     mOnDamaged.Emit(DamageEvent{appliedDamage, mHp, hitDirection, attacker});
@@ -335,6 +336,7 @@ void Humanoid::UpdateAttackMovement(float progress)
 
 void Humanoid::StopAttacking()
 {
+    if (mLockOn) mLockOn->Reset();
     mAttackClip = -1;
     SetAttackColliderActive(false);
 }

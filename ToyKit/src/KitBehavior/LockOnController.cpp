@@ -10,6 +10,8 @@
 
 namespace toy::kit {
 
+using Marker = Prefab::TargetMarker;
+
 LockOnController::LockOnController(Prefab& observer, const HumanoidDesc& desc, ProjectX project)
     : mObserver(observer), mProject(std::move(project)),
       mBreakSq(desc.lockBreakDist * desc.lockBreakDist), mGrace(desc.lockLostGraceSec),
@@ -30,8 +32,37 @@ const toy::ColliderComponent* LockOnController::LockedCollider() const
     return Body(mTarget.Resolve());
 }
 
+LockOnController::~LockOnController()
+{
+    Reset();
+}
+
+void LockOnController::Reset()
+{
+    for (const auto& candidate : mCandidates)
+        if (auto* target = candidate.target.Resolve())
+            target->SetTargetMarker(mObserver, Marker::None);
+    mCandidates.clear();
+    mPrevious.clear();
+    mTarget = {};
+    mMode = Mode::Free;
+    mLostTime = 0;
+}
+
+bool LockOnController::Contains(const Prefab* target) const
+{
+    return std::any_of(mCandidates.begin(), mCandidates.end(),
+        [target](const Candidate& c) { return c.target.Resolve() == target; });
+}
+
 void LockOnController::Refresh(bool limitRange)
 {
+    if (!mObserver.IsActive() || mObserver.IsDefeated())
+    {
+        Reset();
+        return;
+    }
+    mPrevious.swap(mCandidates);
     mCandidates.clear();
     const auto* world = mObserver.GetApp()->GetPhysWorld();
     for (const auto& hit : mObserver.GetSensorHits())
@@ -45,6 +76,17 @@ void LockOnController::Refresh(bool limitRange)
         if (auto x = mProject(*hit.collider))
             mCandidates.push_back({target->GetTargetHandle(), *x, distSq});
     }
+    for (const auto& old : mPrevious)
+    {
+        auto* target = old.target.Resolve();
+        if (target && !Contains(target)) target->SetTargetMarker(mObserver, Marker::None);
+    }
+    mPrevious.clear();
+    const auto* locked = mTarget.Resolve();
+    for (const auto& candidate : mCandidates)
+        if (auto* target = candidate.target.Resolve())
+            target->SetTargetMarker(mObserver, target == locked ? Marker::Locked : Marker::Candidate);
+
     std::stable_sort(mCandidates.begin(), mCandidates.end(),
         [](const Candidate& a, const Candidate& b) { return a.screenX < b.screenX; });
 }
@@ -87,24 +129,20 @@ void LockOnController::Select(Direction direction, bool attacking)
 
 void LockOnController::Lock(TargetHandle target)
 {
-    Release();
-    if (auto* col = Body(target.Resolve()))
-    {
-        mTarget = target;
-        mMode = Mode::Locked;
-        col->SetTargetState(toy::TargetState::Locked);
-    }
+    auto* next = target.Resolve();
+    if (!Body(next)) return;
+    if (next != mTarget.Resolve()) Release();
+    mTarget = target;
+    mMode = Mode::Locked;
+    mLostTime = 0;
+    next->SetTargetMarker(mObserver, Marker::Locked);
 }
 
 void LockOnController::Release()
 {
-    if (auto* target = mTarget.Resolve())
-    {
-        auto* col = target->mCollider;
-        if (target->GetApp()->GetPhysWorld()->HasCollider(col) && col->GetOwner() == target->GetActor())
-            col->SetTargetState(Body(target) && mObserver.CanSee(*target)
-                ? toy::TargetState::Candidate : toy::TargetState::None);
-    }
+    auto* target = mTarget.Resolve();
+    if (target && target->mMarkerOwner.Resolve() == &mObserver)
+        target->SetTargetMarker(mObserver, Body(target) && Contains(target) ? Marker::Candidate : Marker::None);
     mTarget = {};
     mMode = Mode::Free;
     mLostTime = 0;
@@ -112,6 +150,11 @@ void LockOnController::Release()
 
 void LockOnController::ValidateTarget()
 {
+    if (!mObserver.IsActive() || mObserver.IsDefeated())
+    {
+        Reset();
+        return;
+    }
     if (mMode != Mode::Locked || LockedCollider()) return;
     const auto* target = mTarget.Resolve();
     const bool retry = mAutoRetarget && target && target->IsDefeated();
@@ -137,11 +180,9 @@ void LockOnController::Update(float dt, bool attacking, bool movable)
         Release();
         return;
     }
-    if (std::any_of(mCandidates.begin(), mCandidates.end(),
-        [target](const Candidate& c) { return c.target.Resolve() == target; }))
+    if (Contains(target))
     {
         mLostTime = 0;
-        target->mCollider->SetTargetState(toy::TargetState::Locked);
     }
     else if (movable && !attacking)
     {
