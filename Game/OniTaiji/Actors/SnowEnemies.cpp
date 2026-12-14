@@ -6,7 +6,9 @@ namespace onitaiji {
 
 std::unique_ptr<Skirmisher> MakeDino(toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    // JSONを使わず、モデルの初期値に違う項目だけを書き足す。
+    const auto c = toy::kit::character::LoadCharacter(*app, "Characters/Dino.json").value_or(DefaultDino());
+
+    /* 手動設定の場合は、上の読み込み行を次のコードに置き換える。
     auto c = DefaultDino();
     c.name = "ディノ";
     c.hp = 30;
@@ -20,6 +22,7 @@ std::unique_ptr<Skirmisher> MakeDino(toy::Application* app, const Vector3& pos, 
     style.moveSpeed = 9;
     style.retreatChance = .75f;
     style.retreatSec = 1;
+    */
 
     // 立ち止まって見張り、見つけると追いかける。
     return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target);
@@ -27,6 +30,9 @@ std::unique_ptr<Skirmisher> MakeDino(toy::Application* app, const Vector3& pos, 
 
 std::unique_ptr<Skirmisher> MakeOrc(toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
+    const auto c = toy::kit::character::LoadCharacter(*app, "Characters/Orc.json").value_or(DefaultOrc());
+
+    /* 手動設定の場合は、上の読み込み行を次のコードに置き換える。
     auto c = DefaultOrc();
     c.name = "オーク";
     c.hp = 50;
@@ -42,6 +48,7 @@ std::unique_ptr<Skirmisher> MakeOrc(toy::Application* app, const Vector3& pos, t
     style.retreatChance = .15f;
     style.lowHpRetreatChance = .3f;
     style.strafeSpeed = 2;
+    */
 
     // 立ち止まって見張り、見つけると追いかける。
     return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target);

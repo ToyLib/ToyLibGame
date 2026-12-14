@@ -43,7 +43,7 @@ NPC は `CreateNPC(c, Routine::Flee, app, pos, target)` のように普段の行
 
 ## 3. コードだけで作る
 
-JSONを使わない場合は `Character` を直接組み立てる。Onitaiji はモデルに合わせた初期値を [CharacterModels.cpp](../../../Game/OniTaiji/Actors/CharacterModels.cpp) にまとめ、違う値を生成関数で書き足している。
+JSONを使わない場合は `Character` を直接組み立てる。Onitaiji はモデルに合わせた初期値を [CharacterModels.cpp](../../../Game/OniTaiji/Actors/CharacterModels.cpp) にまとめ、各生成関数の JSON 読み込み行の下に手動設定例をコメントで記載している。
 
 ```cpp
 auto c = DefaultDino();
