@@ -89,6 +89,42 @@ void MeleeApproach()
     CHECK(legacy.behavior.personality.maxApproach == 2.5f);
 }
 
+void AttackKnockback()
+{
+    using namespace toy::kit::character;
+    Character c;
+    c.id = "Test";
+    c.model = "Test.gltf";
+    c.role = CharacterRole::Enemy;
+    c.knockback = {false, 3.0f, 0.3f};
+    auto data = nlohmann::json::parse(CharacterJson(c));
+    const auto disabled = MakeHumanoidDesc(ParseCharacter(data.dump()));
+    CHECK(!disabled.knockback.enabled);
+    CHECK(disabled.knockback.distance == 3.0f);
+    CHECK(disabled.knockback.duration == 0.3f);
+
+    data["combat"]["knockback"]["enabled"] = true;
+    const auto enabled = MakeHumanoidDesc(ParseCharacter(data.dump()));
+    toy::Application app;
+    Body attacker(app);
+    auto* hitbox = attacker.AddCollider(0, toy::C_HITBOX);
+    hitbox->SetKnockback(enabled.knockback);
+    CHECK(hitbox->GetKnockback().enabled);
+    CHECK(hitbox->GetKnockback().distance == 3.0f);
+    CHECK(hitbox->GetKnockback().duration == 0.3f);
+
+    data["combat"]["knockback"]["duration"] = -1;
+    bool rejected = false;
+    try { ParseCharacter(data.dump()); }
+    catch (const std::runtime_error&) { rejected = true; }
+    CHECK(rejected);
+    data["combat"].erase("knockback");
+    const auto legacy = ParseCharacter(data.dump());
+    CHECK(legacy.knockback.enabled);
+    CHECK(legacy.knockback.distance == 1.2f);
+    CHECK(legacy.knockback.duration == 0.15f);
+}
+
 void FilterConditions()
 {
     using namespace toy;
@@ -516,6 +552,7 @@ int main()
     try
     {
         MeleeApproach();
+        AttackKnockback();
         FilterConditions();
         SensorFilterAndOcclusion();
         LegacyMask();

@@ -438,6 +438,12 @@ struct CharacterDesigner::Workspace
             ImGui::SetItemTooltip("最大 HP です。");
             ImGui::SliderInt("Damage", &c.damage, 1, 100, "%d", clamp);
             ImGui::SetItemTooltip("攻撃が当たったときに与えるダメージです。");
+            ImGui::Checkbox("Knockback", &c.knockback.enabled);
+            ImGui::SetItemTooltip("攻撃が命中したときに相手を押し出します。");
+            ImGui::BeginDisabled(!c.knockback.enabled);
+            ImGui::SliderFloat("Knockback distance", &c.knockback.distance, 0, 20, "%.2f", clamp);
+            ImGui::SliderFloat("Knockback duration (s)", &c.knockback.duration, 0.01f, 5, "%.2f", clamp);
+            ImGui::EndDisabled();
         }
         if (IsPlayer())
         {

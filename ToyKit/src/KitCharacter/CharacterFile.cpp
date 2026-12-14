@@ -95,6 +95,8 @@ Json Encode(const Character& c)
     {
         auto& combat = data["combat"];
         combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)}, {"disengage", b.disengage}};
+        combat["knockback"] = {{"enabled", c.knockback.enabled}, {"distance", c.knockback.distance},
+                               {"duration", c.knockback.duration}};
         combat["approachOnAttack"] = b.personality.approachOnAttack;
         combat["maxApproach"] = b.personality.maxApproach;
         combat["style"] = CombatStyleNames[static_cast<int>(b.GetCombatStyle())];
@@ -257,6 +259,13 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         c.hp = Number(combat.at("hp"), 1, 500);
         c.damage = Number(combat.at("damage"), 1, 100);
         c.attack = ReadBox(combat.at("attack"));
+        if (combat.contains("knockback"))
+        {
+            const auto& kb = combat.at("knockback");
+            c.knockback.enabled = kb.at("enabled").get<bool>();
+            c.knockback.distance = Number(kb.at("distance"), 0.f, 20.f);
+            c.knockback.duration = Number(kb.at("duration"), 0.01f, 5.f);
+        }
         b.personality.approachOnAttack = combat.value("approachOnAttack", false);
         b.personality.maxApproach = combat.contains("maxApproach")
             ? Number(combat.at("maxApproach"), 0.f, 20.f) : 2.5f;

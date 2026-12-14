@@ -186,7 +186,7 @@ bool Humanoid::IsEnemyTeamBody() const
     return mCollider && mCollider->GetEnabled() && (mCollider->GetFlags() & flags) == flags;
 }
 
-void Humanoid::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker)
+void Humanoid::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker, toy::Knockback knockback)
 {
     const char* name = mDesc.displayName.empty() ? "(unnamed)" : mDesc.displayName.c_str();
 
@@ -201,6 +201,7 @@ void Humanoid::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle
 
     const int appliedDamage = std::min(amount, mHp);
     mHp -= appliedDamage;
+    if (knockback.enabled) StartKnockback(hitDirection, knockback.distance, knockback.duration);
     if (IsDefeated() && mLockOn) mLockOn->Reset();
     if (mNameBoard) mNameBoard->SetText(GetNameBoardText());
 	std::cout << "[Humanoid] " << name << " took " << amount << " damage (HP " << mHp << "/" << mDesc.maxHp << ")" << (mHp == 0 ? " - defeated" : "") << std::endl;
@@ -222,6 +223,8 @@ void Humanoid::StartKnockback(Vector3 direction, float distance, float duration)
     direction.y = 0.0f;
     if (direction.LengthSq() < Math::NearZeroEpsilon || distance <= 0.0f || duration <= 0.0f) return;
     direction.Normalize();
+    // 攻撃中の踏み込みや元の位置への復帰で押し出しを打ち消さない。
+    mApproachOffset = Vector3::Zero;
     mKnockbackOffset = direction * distance;
     mKnockbackDuration = duration;
     mKnockbackRemaining = duration;
@@ -433,6 +436,7 @@ void Humanoid::SetupAttackCollider(const HumanoidDesc& desc)
     // C_WALL を持つ相手にも命中を通知し、押し戻しは本体に任せる。
     mAttackCollider->SetIsTrigger(true);
     mAttackCollider->SetDamage(desc.attackDamage);
+    mAttackCollider->SetKnockback(desc.knockback);
 
     // 攻撃モーション中だけ SetAttackColliderActive(true) で有効化する
     mAttackCollider->SetEnabled(false);
@@ -636,7 +640,7 @@ void Humanoid::HandleCollision(const CollisionEvent& event)
     if (direction.LengthSq() > Math::NearZeroEpsilon) direction.Normalize();
     const auto* source = FromActor(other->GetOwner());
     const auto attackerHandle = source ? source->GetDamageSource() : TargetHandle{};
-    ApplyDamage(attackDamage, direction, attackerHandle);
+    ApplyDamage(attackDamage, direction, attackerHandle, other->GetKnockback());
     if (mHp >= previousHp) return;
 
     auto* attacker = dynamic_cast<Humanoid*>(attackerHandle.Resolve());

@@ -80,6 +80,7 @@ public:
 
     // HP（HumanoidDesc::maxHp が0のままなら常に0）
     int GetHp()    const { return mHp; }
+    toy::Knockback GetAttackKnockback() const { return mDesc.knockback; }
     int GetMaxHp() const { return mDesc.maxHp; }
 
     // 近接攻撃用コライダーの有効/無効切り替え（攻撃モーション中だけ true にする想定）
@@ -132,7 +133,8 @@ private:
     void SetupCamera(const HumanoidDesc& desc);
     void SetupFootstep(const HumanoidDesc& desc);
 
-    void ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker = {});
+    void ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker = {},
+                     toy::Knockback knockback = {false});
     void UpdateKnockback(float deltaTime);
     void StopAttacking() override;
     bool MoveUntilWall(Vector3 step);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Physics/Knockback.h"
 #include "CharacterBehavior.h"
 #include "PlayerControlDesc.h"
 
@@ -65,6 +66,7 @@ struct Character
     float nearDistance = 4;
     bool requireLOS = false;
     int hp = 30;
+    toy::Knockback knockback;
     int damage = 10;
     CharacterBehavior behavior;
     CharacterMotions motions;

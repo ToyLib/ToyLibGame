@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Physics/Knockback.h"
 #include "Graphics/Effect/ParticleDesc.h"
 #include "Utils/MathUtil.h"
 
@@ -34,6 +35,7 @@ struct ProjectileDesc
     // colliderFlags には発射側のチームと C_HITBOX を指定する。
     float    colliderHalfSize = 0.0f;
     uint32_t colliderFlags    = 0;
+    toy::Knockback knockback;
     int      damage           = 0;
 };
 

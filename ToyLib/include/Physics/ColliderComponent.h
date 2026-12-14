@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Physics/Knockback.h"
 #include "Engine/Core/Component.h"
 #include "Physics/ColliderFlags.h"
 #include "Asset/Geometry/Polygon.h"
@@ -55,6 +56,8 @@ public:
 
     // 攻撃コライダー(C_HITBOX)が与えるダメージ量。フラグと同様、意味づけは
     // Game Logic側（衝突相手の TakeDamage 呼び出し側）が行う。
+    void SetKnockback(Knockback value) { mKnockback = value; }
+    Knockback GetKnockback() const { return mKnockback; }
     void SetDamage(int damage) { mDamage = damage; }
     int  GetDamage() const     { return mDamage; }
 
@@ -110,6 +113,7 @@ private:
     uint32_t mFlags     { C_NONE };
 
     // 攻撃コライダーが与えるダメージ量（C_HITBOX以外では未使用）
+    Knockback mKnockback;
     int mDamage         { 0 };
     
     // このフレーム中に衝突した相手の一覧

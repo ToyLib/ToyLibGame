@@ -35,7 +35,7 @@ toy::ParticleDesc MakeFireBallParticleDesc()
     return desc;
 }
 
-toy::kit::ProjectileDesc MakeFireBallDesc()
+toy::kit::ProjectileDesc MakeFireBallDesc(toy::Knockback knockback)
 {
     toy::kit::ProjectileDesc desc;
     desc.particleTexture    = "Magic/fire.png";
@@ -45,6 +45,7 @@ toy::kit::ProjectileDesc MakeFireBallDesc()
 
     desc.colliderHalfSize = 0.5f;
     desc.colliderFlags    = toy::C_PLAYER_TEAM | toy::C_HITBOX;
+    desc.knockback = knockback;
     desc.damage           = 6; // 近接攻撃は10
     return desc;
 }
@@ -76,9 +77,9 @@ toy::kit::ProjectileDesc MakeExplosionDesc()
 
 //-----------------------------------------------------------------------------
 FireBall::FireBall(toy::Application* app, const Vector3& position, const Vector3& direction,
-                   const toy::ColliderComponent* homingTarget, const toy::kit::Prefab& shooter)
+                   const toy::ColliderComponent* homingTarget, const toy::kit::Humanoid& shooter)
     : mApp(app)
-    , mBody(app, MakeFireBallDesc())
+    , mBody(app, MakeFireBallDesc(shooter.GetAttackKnockback()))
     , mDirection(direction)
     , mHomingTargetId(toy::kit::Prefab::TargetId(homingTarget))
     , mChargeRemaining(kChargeSec)

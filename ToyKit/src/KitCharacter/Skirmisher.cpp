@@ -36,7 +36,6 @@ std::unique_ptr<Enemy> MakeEnemy(toy::Application* app, const Vector3& position,
             body.PlayAnimationOnce(hitReactClip);
         }
         body.StartHitStop(0.08f);
-        body.StartKnockback(event.hitDirection, 1.2f, 0.15f);
     });
     return agent;
 }

@@ -32,6 +32,11 @@
     ]
   },
   "combat": {
+    "knockback": {
+      "enabled": true,
+      "distance": 1.5,
+      "duration": 0.2
+    },
     "approachOnAttack": true,
     "maxApproach": 2.0,
     "attack": {

@@ -32,6 +32,11 @@
     ]
   },
   "combat": {
+    "knockback": {
+      "enabled": true,
+      "distance": 1.2,
+      "duration": 0.15
+    },
     "attack": {
       "offset": [
         0.0,

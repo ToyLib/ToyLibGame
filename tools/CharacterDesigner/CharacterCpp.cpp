@@ -88,6 +88,9 @@ std::string CharacterCpp(const Character& c, bool includeDefaults)
     {
         assign("hp", c.hp, defaults.hp);
         assign("damage", c.damage, defaults.damage);
+        assign("knockback.enabled", c.knockback.enabled, defaults.knockback.enabled);
+        assign("knockback.distance", c.knockback.distance, defaults.knockback.distance);
+        assign("knockback.duration", c.knockback.duration, defaults.knockback.duration);
         assign("attack.offset", c.attack.offset, defaults.attack.offset);
         assign("attack.scale", c.attack.scale, defaults.attack.scale);
         assign("behavior.disengage", c.behavior.disengage, defaults.behavior.disengage);
