@@ -415,13 +415,13 @@ void Prefab::SetupSpeechText(const std::string& text, const std::string& fontPat
 //=============================================================================
 // 視界センサー
 //=============================================================================
-void Prefab::SetupSensor(float fovDeg, float maxDist, uint32_t targetMask, bool requireLOS, float nearDist, bool updateTargetState)
+void Prefab::SetupSensor(float fovDeg, float maxDist, toy::ViewFilter filter, bool requireLOS, float nearDist, bool updateTargetState)
 {
     if (mSensor) return;
     toy::SensorComponent::Desc desc;
     desc.fovRad     = Math::ToRadians(fovDeg);
     desc.maxDist    = maxDist;
-    desc.filter.anyOf = targetMask;
+    desc.filter     = filter;
     desc.requireLOS = requireLOS;
     desc.nearOverrideDist = nearDist;
     desc.nearOverrideRequireLOS = requireLOS;

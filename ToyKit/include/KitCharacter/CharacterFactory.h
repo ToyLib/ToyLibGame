@@ -17,6 +17,20 @@ using CompanionFactory = std::function<std::unique_ptr<Companion>(toy::Applicati
 CompanionFactory MakeCompanionFactory(std::filesystem::path path);
 NPCFactory MakeNPCFactory(std::filesystem::path path);
 enum class EnemyTargeting { Fixed, PlayerTeam };
+
+// プレイヤーと味方の索敵では同じ敵本体を候補にする。
+inline toy::ViewFilter EnemyBodyFilter()
+{
+    return { .allOf = toy::C_ENEMY_TEAM | toy::C_HURTBOX, .noneOf = toy::C_HITBOX };
+}
+
+inline toy::ViewFilter EnemyVisionFilter(EnemyTargeting targeting)
+{
+    if (targeting == EnemyTargeting::PlayerTeam)
+        return { .allOf = toy::C_PLAYER_TEAM | toy::C_BODY, .noneOf = toy::C_HITBOX };
+    return { .anyOf = toy::C_BODY };
+}
+
 EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting = EnemyTargeting::Fixed);
 
 // 身体と戦闘能力を反映する。所属チーム、索敵・ロックオンの有効化は呼び出し側で決める。

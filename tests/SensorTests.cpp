@@ -1,6 +1,7 @@
 #include "ToyLib.h"
 #include "KitBehavior/TargetSelector.h"
-#include "KitCharacter/Skirmisher.h"
+#include "KitCharacter/CharacterFactory.h"
+#include "KitBehavior/FleeBehavior.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include "Physics/SensorComponent.h"
 #include <iostream>
@@ -109,8 +110,8 @@ void LegacyMask()
     target.AddCollider(1, toy::C_ENEMY_TEAM);
     target.AddCollider(1, toy::C_HURTBOX);
     target.AddCollider(1, toy::C_NONE);
-    eye.SetupSensor(90, 10, toy::C_ENEMY_TEAM | toy::C_HURTBOX, false, 2);
-    unrestricted.SetupSensor(90, 10, 0, false, 2);
+    eye.SetupSensor(90, 10, { .anyOf = toy::C_ENEMY_TEAM | toy::C_HURTBOX }, false, 2);
+    unrestricted.SetupSensor(90, 10, {}, false, 2);
     eye.Scan();
     unrestricted.Scan();
     CHECK(eye.GetSensorHits().size() == 2);
@@ -122,7 +123,7 @@ void Visibility()
     toy::Application app;
     Body eye(app), nearBody(app), side(app), front(app), farBody(app);
     CHECK(!eye.HasSensor() && !eye.HasSensorHit() && !eye.CanSee(nearBody));
-    eye.SetupSensor(90, 10, toy::C_BODY, false, 2);
+    eye.SetupSensor(90, 10, { .anyOf = toy::C_BODY }, false, 2);
     auto* first = nearBody.AddCollider(1, toy::C_BODY);
     auto* second = nearBody.AddCollider(1, toy::C_BODY);
     side.AddCollider(3, toy::C_BODY);
@@ -149,12 +150,14 @@ void EnemySelection()
     TargetSelector selector;
     CHECK(!selector.Select(observer).Resolve());
     const auto flags = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
-    observer.SetupSensor(90, 10, flags, false, 3);
+    observer.SetupSensor(90, 10, character::EnemyBodyFilter(), false, 3);
     auto* collider = enemy.AddCollider(1, flags);
     other.AddCollider(2, flags);
     friendly.AddCollider(0.1f, toy::C_PLAYER_TEAM | toy::C_HURTBOX);
     attack.AddCollider(0.2f, toy::C_ENEMY_TEAM | toy::C_HITBOX);
+    attack.AddCollider(0.3f, flags | toy::C_HITBOX);
     observer.Scan();
+    CHECK(observer.GetSensorHits().size() == 2 && !observer.CanSee(attack));
     auto current = selector.Select(observer);
     CHECK(current.Resolve() == &enemy);
     CHECK(selector.Select(observer, other.GetTargetHandle()).Resolve() == &other);
@@ -177,12 +180,14 @@ void PlayerTeamSelection()
     using character::SelectPlayerTeamTarget;
     toy::Application app;
     Body guard(app), player(app), ally(app), projectile(app);
-    guard.SetupSensor(90, 10, toy::C_BODY | toy::C_PLAYER_TEAM, false, 4);
+    guard.SetupSensor(90, 10, character::EnemyVisionFilter(character::EnemyTargeting::PlayerTeam), false, 4);
     auto* playerBody = player.AddCollider(2, toy::C_PLAYER_TEAM | toy::C_BODY);
     auto* allyBody = ally.AddCollider(1, toy::C_PLAYER_TEAM | toy::C_BODY);
     projectile.AddCollider(0.1f, toy::C_PLAYER_TEAM | toy::C_HITBOX);
     player.AddCollider(0.2f, toy::C_PLAYER_TEAM | toy::C_HITBOX);
+    projectile.AddCollider(0.3f, toy::C_PLAYER_TEAM | toy::C_BODY | toy::C_HITBOX);
     guard.Scan();
+    CHECK(guard.GetSensorHits().size() == 2 && !guard.CanSee(projectile));
     CHECK(SelectPlayerTeamTarget(guard).Resolve() == &ally);
     CHECK(SelectPlayerTeamTarget(guard, player.GetTargetHandle()).Resolve() == &player);
     allyBody->SetEnabled(false);
@@ -191,17 +196,45 @@ void PlayerTeamSelection()
     CHECK(!SelectPlayerTeamTarget(guard).Resolve());
 }
 
+void FixedTargetFlee()
+{
+    toy::Application app;
+    Body npc(app), leader(app), ally(app);
+    npc.SetupSensor(90, 10, character::EnemyVisionFilter(character::EnemyTargeting::Fixed), false, 2);
+    leader.SetPosition(Vector3(0, 0, 5));
+    auto* player = leader.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 5);
+    player->SetEnabled(false);
+    ally.AddCollider(1, toy::C_BODY | toy::C_PLAYER_TEAM);
+    FleeBehavior flee({});
+    flee.SetTarget(&leader);
+    flee.OnStart(npc);
+    // KitStateMachine は遷移予約を次フレームの先頭で適用する。
+    auto step = [&] {
+        npc.Scan();
+        flee.OnUpdate(npc, 0.016f);
+    };
+    step();
+    step();
+    CHECK(npc.CanSee(ally) && flee.GetState() == FleeBehavior::State::Idle);
+    player->SetEnabled(true);
+    step();
+    step();
+    CHECK(flee.GetState() == FleeBehavior::State::Flee);
+}
+
 void IndependentObservers()
 {
     toy::Application app;
     Body player(app), ally(app), enemy(app);
     const auto flags = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
     auto* collider = enemy.AddCollider(1, flags);
-    ally.SetupSensor(90, 10, flags, false, 3);
-    player.SetupSensor(90, 10, flags, false, 3, true);
+    ally.SetupSensor(90, 10, character::EnemyBodyFilter(), false, 3);
+    player.SetupSensor(90, 10, character::MakePlayerDesc({}).visionFilter, false, 3, true);
     ally.Scan();
     CHECK(ally.CanSee(enemy) && collider->GetTargetState() == toy::TargetState::None);
+    auto* attack = enemy.AddCollider(1, flags | toy::C_HITBOX);
     player.Scan();
+    CHECK(player.GetSensorHits().size() == 1 && attack->GetTargetState() == toy::TargetState::None);
     CHECK(collider->GetTargetState() == toy::TargetState::Candidate);
     collider->SetTargetState(toy::TargetState::Locked);
     collider->SetEnabled(false);
@@ -217,7 +250,7 @@ void TargetLifetime()
     toy::Application app;
     Body eye(app);
     TargetSelector selector;
-    eye.SetupSensor(90, 10, selector.requiredFlags, false, 3);
+    eye.SetupSensor(90, 10, character::EnemyBodyFilter(), false, 3);
     std::optional<Body> slot;
     slot.emplace(app).AddCollider(1, selector.requiredFlags);
     eye.Scan();
@@ -242,6 +275,7 @@ int main()
         Visibility();
         EnemySelection();
         PlayerTeamSelection();
+        FixedTargetFlee();
         IndependentObservers();
         TargetLifetime();
     }

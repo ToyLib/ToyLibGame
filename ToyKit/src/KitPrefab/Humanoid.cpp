@@ -48,7 +48,7 @@ Humanoid::Humanoid(toy::Application* app, const HumanoidDesc& desc)
 
     if (desc.enableVision || desc.enableLockOnCombat)
     {
-        SetupSensor(desc.visionFovDeg, desc.visionMaxDist, desc.visionTargetMask,
+        SetupSensor(desc.visionFovDeg, desc.visionMaxDist, desc.visionFilter,
                     desc.visionRequireLOS, desc.visionNearDist, desc.enableLockOnCombat);
     }
 
@@ -551,6 +551,15 @@ void Humanoid::RefreshCandidates(bool limitToLockRange)
         // WorldToScreen の失敗値対策（NaN/Inf・(0,0)近傍を除外）
         if (!std::isfinite(x) || !std::isfinite(y)) continue;
         if (std::fabs(x) < 1e-4f && std::fabs(y) < 1e-4f) continue;
+
+        // 同じ Actor は一度だけ並べる。検知順が変わってもロック中の部位を優先する。
+        const auto duplicate = std::find_if(mCandidates.begin(), mCandidates.end(),
+            [col](const TargetInfo& item) { return item.collider->GetOwner() == col->GetOwner(); });
+        if (duplicate != mCandidates.end())
+        {
+            if (col != mTargetCollider) continue;
+            mCandidates.erase(duplicate);
+        }
 
         TargetInfo info;
         info.collider  = col;

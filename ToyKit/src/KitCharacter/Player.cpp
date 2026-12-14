@@ -15,7 +15,7 @@ HumanoidDesc MakePlayerDesc(const Character& c)
     desc.enableLockOnCombat = c.player.lockOn;
     desc.preferNearestLockOnTarget = true;
     desc.autoRetargetOnDefeat = true;
-    desc.visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
+    desc.visionFilter = EnemyBodyFilter();
     desc.lockBreakDist = c.player.breakDistance;
     desc.lockLostGraceSec = c.player.lostGraceSec;
     desc.freezeCameraYInAir = true;

@@ -1,6 +1,6 @@
 # ToyLib の視界判定と ToyKit のロックオンの整理計画
 
-作業ブランチは `codex/sensor-lockon-refactor`。起点は Companion 統合後の main（`f9e6da9d`）。Phase 1 の検証手順と後続の改修計画を記録する。
+作業ブランチは `codex/sensor-lockon-refactor`。起点は Companion 統合後の main（`f9e6da9d`）。Phase 2b までの検証記録と後続の改修計画を記録する。
 
 ## 目的
 
@@ -73,6 +73,13 @@ macOS Debug で TestRPG を含む GameApp のビルド成功、CTest 1/1 成功�
 
 [CharacterFactory](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の ConfigureAIBody は敵と一般 NPC が共有している。動的索敵向けの条件は生成側で明示し、Noriko が Ninja から逃げないことを確認する。活動状態、撃破判定、Nearest / LowestHp は ToyKit に残す。
 
+#### Phase 2b の実行記録
+
+- ToyKit の visionFilter に ViewFilter を渡す。Player と Companion は EnemyBodyFilter、動的索敵の敵は EnemyVisionFilter(PlayerTeam) を使用。一般 NPC と固定対象 AI は従来の C_BODY 条件を維持する。左右選択の候補は Actor ごとにまとめる。
+- Hero、Shiro、Wolf が削除済みの visionTargetMask を参照してビルドに失敗したため、TestRPG を 343c64ef で削除。Xcode は Game フォルダ同期で個別登録なし。新規ビルドの GameFactories.h と配布先 Game に TestRPG が含まれないことを確認した。
+- macOS Debug の既存・新規ビルドで GameApp と SensorTests が成功。CTest 1/1、内部 9 ケース。攻撃 Collider と飛び道具の除外、固定対象の逃走判定を含む。
+- 一時検証アプリで通常フィールド・雪原に同じ配置を作り、Cactoro の Ninja 検知、撃破後のプレイヤーへの切り替え、同士討ちなし、Ninja だけが見えるときの Noriko の待機を確認した。左右切り替えの重複排除と表示の目視確認は未実施。
+
 ### 3. ToyKit にロックオンを集約する
 
 - Humanoid から候補の画面順、最寄り選択、左右切り替え、解除距離、見失い猶予、撃破後の再選択を LockOnController に移す。Humanoid の入力用 API は委譲に切り替える。AI の TargetSelector は画面座標を使わず独立させる。
@@ -103,8 +110,8 @@ macOS Debug で TestRPG を含む GameApp のビルド成功、CTest 1/1 成功�
 Phase 1 ではコード上の対応を確認。以下の画面・入力・カメラを伴う操作は実機未確認。
 
 1. TestRPG の Hero に相当する操作は OniTaiji の Toby で確認する。敵を左右に置き、L1 / R1 で切り替え、攻撃中にも同じ操作を試す。L2 を離して B で解除し、カメラが戻ることを確認する。
-2. Shiro の候補画像とロック画像の切り替えは Cactoro で比較する。Wolf は候補画像 target_scope.png のみ。TestRPG の屋外で Wolf を選択・解除し、専用画像なしでの表示を別途確認する。削除後は候補画像のみの設定をテスト用に用意する。
-3. Stan の追従は屋外で Hero の移動・停止を繰り返して確認する。Ninja では追従に加え、敵への接近から戦闘終了後の帰還までを見る。
+2. Shiro の候補画像とロック画像の切り替えは Cactoro で比較する。Wolf は候補画像 target_scope.png のみ。候補画像のみの設定をテスト用に用意し、選択・解除時の表示を確認する。
+3. Stan の追従に相当する確認は Toby の移動・停止を繰り返して行う。Ninja の追従に加え、敵への接近から戦闘終了後の帰還までを見る。
 4. 敵を複数残してロックし、短時間の視界外、撃破、強制退場を別々に試す。猶予内は維持、撃破時のみ再選択、強制退場では解除を確認する。続いてロック中に雪原へ移動し、戻った直後の表示とカメラを確認する。
 
 | 確認先 | 合格条件 |
