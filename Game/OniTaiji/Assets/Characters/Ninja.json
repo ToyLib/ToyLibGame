@@ -15,6 +15,10 @@
     "showHpOnNameBoard": true,
     "toon": false
   },
+  "behavior": {
+    "routine": "Wander",
+    "trigger": "OnSight"
+  },
   "body": {
     "offset": [
       0.0,
@@ -86,8 +90,9 @@
     "wander": 10
   },
   "name": "忍者くん",
+  "role": "Enemy",
   "scale": 1.0,
-  "version": 5,
+  "version": 6,
   "vision": {
     "distance": 17.799999237060547,
     "fov": 56.0,

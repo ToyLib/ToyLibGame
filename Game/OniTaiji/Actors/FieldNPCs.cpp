@@ -27,9 +27,10 @@ std::unique_ptr<toy::kit::character::NPC> MakeNoriko(
     c.motions.idle = 0;
     c.motions.flee = 1;
     c.behavior.flee.loseDistance = 22;
+    c.behavior.standard.routine = toy::kit::character::Routine::Flee;
     */
 
-    return CreateNPC(c, toy::kit::character::Routine::Flee, app, pos, target);
+    return CreateNPC(c, app, pos, target);
 }
 
 } // namespace onitaiji

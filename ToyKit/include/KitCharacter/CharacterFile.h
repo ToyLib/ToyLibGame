@@ -31,6 +31,9 @@ struct Appearance
     bool showHpOnNameBoard = true;
 };
 
+enum class CharacterRole { None, Player, NPC, Enemy };
+inline constexpr const char* RoleNames[] = {"None", "Player", "NPC", "Enemy"};
+
 struct Character
 {
     std::string model;
@@ -51,6 +54,7 @@ struct Character
     CharacterBehavior behavior;
     CharacterMotions motions;
     Appearance appearance;
+    CharacterRole role = CharacterRole::None;
 };
 
 // モデルの相対パスごとの初期値。version 3 以前のJSONに無い設定を補うために使う。

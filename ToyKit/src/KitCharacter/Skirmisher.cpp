@@ -5,12 +5,10 @@
 
 namespace toy::kit::character {
 
-namespace {
-
 // 生成時の設定は一時オブジェクトの場合があるため、被弾通知にはクリップ番号を値で渡す。
-std::unique_ptr<Skirmisher> CreateSkirmisher(toy::Application* app, const Vector3& position,
-                                            const toy::kit::HumanoidDesc& bodyDesc, const CharacterMotions& motions,
-                                            std::unique_ptr<toy::kit::IBehavior> behavior)
+std::unique_ptr<Enemy> MakeEnemy(toy::Application* app, const Vector3& position,
+                                 const toy::kit::HumanoidDesc& bodyDesc, const CharacterMotions& motions,
+                                 std::unique_ptr<toy::kit::IBehavior> behavior)
 {
     auto agent = toy::kit::MakeAgent(app, bodyDesc, std::move(behavior), position);
     auto& body = agent->GetBody();
@@ -35,8 +33,6 @@ std::unique_ptr<Skirmisher> CreateSkirmisher(toy::Application* app, const Vector
     return agent;
 }
 
-} // namespace
-
 //-----------------------------------------------------------------------------
 std::unique_ptr<CombatBehavior> BuildSkirmisherBehavior(const SkirmisherBehaviorDesc& behaviorDesc)
 {
@@ -60,7 +56,7 @@ std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3&
 {
     auto behavior = BuildSkirmisherBehavior(behaviorDesc);
     behavior->SetTarget(target);
-    return CreateSkirmisher(app, position, bodyDesc, behaviorDesc.combat.motions, std::move(behavior));
+    return MakeEnemy(app, position, bodyDesc, behaviorDesc.combat.motions, std::move(behavior));
 }
 
 } // namespace toy::kit::character

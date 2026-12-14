@@ -9,7 +9,8 @@
 
 namespace toy::kit::character {
 
-using Skirmisher = toy::kit::Agent<toy::kit::Humanoid>;
+using Enemy = toy::kit::Agent<toy::kit::Humanoid>;
+using Skirmisher = Enemy;
 class CombatBehavior;
 
 struct SkirmisherBehaviorDesc
@@ -20,6 +21,11 @@ struct SkirmisherBehaviorDesc
     std::optional<toy::kit::FleeBehaviorDesc> roaming;
     CombatBehaviorDesc combat;
 };
+
+// 標準・独自AIに共通の初期姿勢と被弾処理を設定する。
+std::unique_ptr<Enemy> MakeEnemy(toy::Application* app, const Vector3& position,
+                                 const toy::kit::HumanoidDesc& bodyDesc, const CharacterMotions& motions,
+                                 std::unique_ptr<toy::kit::IBehavior> behavior);
 
 // 設定から状態機械だけを組み立てる。対象の指定と本体の生成は MakeSkirmisher が行う。
 std::unique_ptr<CombatBehavior> BuildSkirmisherBehavior(const SkirmisherBehaviorDesc& behaviorDesc);

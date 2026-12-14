@@ -15,6 +15,10 @@
     "showHpOnNameBoard": true,
     "toon": false
   },
+  "behavior": {
+    "routine": "Idle",
+    "trigger": "OnSight"
+  },
   "body": {
     "offset": [
       0.0,
@@ -86,8 +90,9 @@
     "wander": 10
   },
   "name": "ディノ",
+  "role": "Enemy",
   "scale": 1.0,
-  "version": 5,
+  "version": 6,
   "vision": {
     "distance": 20.0,
     "fov": 90.0,

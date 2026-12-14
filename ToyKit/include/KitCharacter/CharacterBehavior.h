@@ -5,7 +5,7 @@
 
 namespace toy::kit::character {
 
-// 平常時の行動と戦闘開始条件はプログラムで選ぶ。NPC は待機・逃走のみ。
+// NPC は待機・逃走のみ。
 enum class Routine { Idle, Wander, Flee };
 
 // 逃走パターンの距離と時間。クリップは CharacterMotions から各 Action に渡す。
@@ -19,7 +19,7 @@ inline toy::kit::FleeBehaviorDesc MakeSkirmisherFleeDesc()
     return desc;
 }
 
-// 敵の動き方。キャラクターJSONには保存せず、生成するコードで指定する。
+// 敵の動き方。生成時に標準設定を上書きする場合にも使う。
 struct EnemyBehavior
 {
     Routine routine = Routine::Idle;
@@ -33,6 +33,7 @@ struct CharacterBehavior
     float disengage = 37.5f;
     toy::kit::FleeBehaviorDesc flee = MakeSkirmisherFleeDesc();
     CombatPersonality personality;
+    EnemyBehavior standard;
 };
 
 inline constexpr const char* RoutineNames[] = {"Idle", "Wander", "Flee"};

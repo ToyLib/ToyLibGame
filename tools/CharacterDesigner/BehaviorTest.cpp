@@ -9,7 +9,7 @@
 namespace character_designer {
 
 BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Character& c,
-                           const toy::kit::character::EnemyBehavior& behavior, Vector3 position,
+                           Vector3 position,
                            const toy::kit::character::Character& target)
 {
     auto body = toy::kit::character::MakeHumanoidDesc(target);
@@ -20,11 +20,11 @@ BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Cha
     mTarget->PlayAnimation(target.motions.idle);
     MoveTarget(position);
 
-    if (!c.hasCombat)
-        mNPC = toy::kit::character::CreateNPC(c, behavior.routine, &app, Vector3::Zero, mTarget.get());
+    if (c.role == toy::kit::character::CharacterRole::NPC)
+        mNPC = toy::kit::character::CreateNPC(c, &app, Vector3::Zero, mTarget.get());
     else
     {
-        mEnemy = toy::kit::character::CreateEnemy(c, behavior, &app, Vector3::Zero, mTarget.get());
+        mEnemy = toy::kit::character::CreateEnemy(c, &app, Vector3::Zero, mTarget.get());
         mEnemy->GetBody().OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& e) {
             if (e.damage > 0) ++mHits;
         });

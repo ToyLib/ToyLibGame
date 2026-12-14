@@ -2,12 +2,12 @@
 
 [目次](README.md) ・ [Character Designerの使い方](../../../tools/CharacterDesigner/README.md)
 
-`toy::kit::character` は、キャラクターJSONまたはコードで用意した `Character` から、敵の `Agent<Humanoid>` または非戦闘NPCの `Agent<Creature>` を作る。ゲームとCharacter Designerの **Test AI** は同じ生成処理を呼ぶ。
+`toy::kit::character` は、キャラクターJSONまたはコードで用意した `Character` から、敵の `Agent<Humanoid>` または非戦闘NPCの `Agent<Creature>` を作る。ゲームとCharacter Designerの **Test Character** は同じ生成処理を呼ぶ。
 
 | 決める内容 | 場所 |
 |---|---|
-| モデル、大きさ、向き、見た目、コライダー、モーション、HP、攻撃力、視界、行動で使う数値 | キャラクターJSON（Character Designer で編集） |
-| 敵か NPC か、普段の行動、戦闘に入るきっかけ、独自の行動 | ゲームのコード |
+| モデル、大きさ、向き、見た目、コライダー、モーション、HP、攻撃力、視界、役割、標準行動と調整値 | キャラクターJSON（Character Designer で編集） |
+| 生成関数の選択、配置、標準設定の上書き、独自の行動 | ゲームのコード |
 | 身体と行動を組み合わせて個体を生成する処理 | ToyKit の `CreateEnemy` / `CreateNPC` |
 | 配置する種類、座標、敵の再出現までの時間 | シーン JSON（Scene Viewer で編集） |
 
@@ -23,7 +23,7 @@
 
 ## 1. ゲームとCharacter Designerの関係
 
-両者が共有するのはキャラクターJSONの形式だけで、ゲームと Character Designer は互いのコードを参照しない。JSON（version 5）は表示設定も含めて1ファイルで完結するので、ゲーム側にモデルの登録は要らない。
+両者が共有するのはキャラクターJSONの形式だけで、ゲームと Character Designer は互いのコードを参照しない。JSON（version 6）は表示設定も含めて1ファイルで完結するので、ゲーム側にモデルの登録は要らない。
 
 `appearance` の `font` と `nameHeight` はネームボードのフォントと表示高さ、`candidateTexture` と `lockedTexture` はロックオン候補と確定時の画像を指定する。素材のパスを空文字にすると該当する表示を無効にできる。次の項目は既存の version 5 の JSON でも省略できる。
 
@@ -61,7 +61,11 @@ if (!c) return nullptr;
 
 ファイル名と ID の不一致やモデルの欠落、無効なクリップ番号などは `LoadCharacter` がログに残し、`std::nullopt` を返す。OniTaiji はその個体の生成を見送り、敵の場合は該当するスポーナーでの生成をシーン再読込まで停止する。
 
-### ② ゲーム側で行動を決める
+### ② 標準行動を設定する
+
+JSON の `role` は None / Player / NPC / Enemy のいずれか。ゲームは `c->role` を参照して生成方法を選べる。OniTaiji はシーンに登録した生成関数を使うため、Role だけ変更しても登録先は変わらない。戦闘能力は引き続き `combat` の有無で決まる。
+
+`behavior.routine` と `behavior.trigger` は `c->behavior.standard` に読み込まれる。v5 は Role が None、v1〜4 は旧 type に対応する Role になる。v1〜5 の標準行動は Idle / None。従来の明示指定付き生成関数も使用できる。
 
 `Routine` は普段の行動を指定する。敵には `Idle`（待機）、`Wander`（徘徊）、`Flee`（逃走）を、標準の NPC には `Idle` と `Flee` を使える。敵にはさらに `CombatTrigger` で戦闘開始条件を指定する。
 
@@ -89,7 +93,7 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeNinja(
     auto c = LoadCharacter(*app, "Characters/Ninja.json");
     if (!c) return nullptr;
 
-    return CreateEnemy(*c, {Routine::Wander, CombatTrigger::OnSight}, app, pos, target);
+    return CreateEnemy(*c, app, pos, target);
 }
 ```
 
@@ -105,7 +109,7 @@ std::unique_ptr<toy::kit::character::NPC> MakeNoriko(
     auto c = LoadCharacter(*app, "Characters/Noriko.json");
     if (!c) return nullptr;
 
-    return CreateNPC(*c, Routine::Flee, app, pos, target);
+    return CreateNPC(*c, app, pos, target);
 }
 ```
 
@@ -115,6 +119,23 @@ std::unique_ptr<toy::kit::character::NPC> MakeNoriko(
 |---|---|---|---|
 | `CreateEnemy` | `HumanoidDesc` | `SkirmisherBehaviorDesc` に平常時の行動、戦闘開始条件、モーション、性格を反映 | `MakeSkirmisher` → `Agent<Humanoid>` |
 | `CreateNPC` | `CreatureDesc` | 逃走する場合は `FleeBehavior` に逃走パラメーターと対象を設定 | `MakeAgent` → `Agent<Creature>` |
+
+#### ゲーム固有の AI を渡す
+
+`CreateEnemy(*c, app, pos, target, factory)` の最後に、`const SkirmisherBehaviorDesc&` と `toy::kit::Prefab*` を受け取り `std::unique_ptr<toy::kit::IBehavior>` を返す関数を渡す。設定への参照は呼び出し中だけ有効。ターゲットは関数内で設定する。例として標準 AI の追跡速度だけを変更する場合は次のように書ける。
+
+```cpp
+// KitCharacter/CombatBehavior.h をインクルードする。
+auto enemy = CreateEnemy(*c, app, pos, target,
+    [](SkirmisherBehaviorDesc desc, toy::kit::Prefab* target) {
+        desc.combat.personality.moveSpeed *= 1.2f;
+        auto ai = BuildSkirmisherBehavior(desc);
+        ai->SetTarget(target);
+        return ai;
+    });
+```
+
+初期姿勢・被弾・死亡の処理は共通の `MakeEnemy` が設定する。Designer は標準 AI を使う。ゲーム固有の差分はゲームで確認する。
 
 ### ④ 生成関数を登録し、シーンに配置する
 

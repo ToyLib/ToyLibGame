@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CharacterFile.h"
+#include <functional>
 #include <optional>
 #include "NPC.h"
 #include "Skirmisher.h"
@@ -12,6 +13,17 @@ std::optional<Character> LoadCharacter(toy::Application& app, const std::filesys
 
 // 身体と戦闘能力を反映する。所属チーム、索敵・ロックオンの有効化は呼び出し側で決める。
 toy::kit::HumanoidDesc MakeHumanoidDesc(const Character& c);
+
+// 独自AIは生成時にtargetを設定する。descは呼び出し中だけ有効。
+using EnemyBehaviorFactory = std::function<std::unique_ptr<toy::kit::IBehavior>(
+    const SkirmisherBehaviorDesc&, toy::kit::Prefab*)>;
+
+// Roleに応じた生成関数の選択は呼び出し側で行う。
+std::unique_ptr<Enemy> CreateEnemy(const Character& c, toy::Application* app,
+                                   const Vector3& pos, toy::kit::Prefab* target,
+                                   const EnemyBehaviorFactory& factory = {});
+std::unique_ptr<NPC> CreateNPC(const Character& c, toy::Application* app,
+                               const Vector3& pos, toy::kit::Prefab* target);
 
 // ファイルの数値と、コードで選んだ動き方を組み合わせて生成する。
 std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, const EnemyBehavior& behavior, toy::Application* app,

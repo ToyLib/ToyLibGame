@@ -34,10 +34,19 @@ Json Box(const Collider& collider)
     return {{"offset", collider.offset}, {"scale", collider.scale}};
 }
 
+template<class Enum, std::size_t N>
+Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N])
+{
+    const auto& value = object.at(key);
+    for (std::size_t i = 0; i < N; ++i)
+        if (value == names[i]) return static_cast<Enum>(i);
+    throw std::runtime_error(std::string("Invalid character field: ") + key);
+}
+
 Json Encode(const Character& c)
 {
     Json data = {
-        {"version", 5}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"version", 6}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
         {"scale", c.scale}, {"yaw", c.yaw},
         {"body", Box(c.body)},
         {"vision", {{"fov", c.fov}, {"distance", c.sight},
@@ -54,6 +63,10 @@ Json Encode(const Character& c)
     for (const auto& binding : MotionBindings)
         if (binding.AppliesTo(c.hasCombat)) data["motions"][binding.key] = c.motions.*binding.member;
     const auto& b = c.behavior;
+    data["behavior"] = {
+        {"routine", RoutineNames[static_cast<int>(b.standard.routine)]},
+        {"trigger", TriggerNames[static_cast<int>(b.standard.trigger)]}
+    };
     data["wanderRadius"] = b.wander;
     for (const auto& p : FleeParameters) data["flee"][p.key] = b.flee.*p.member;
     if (c.hasCombat)
@@ -106,7 +119,7 @@ std::string AssetPath(const Json& value, bool allowEmpty)
 
 Character Decode(const Json& data, const CharacterPresets& presets)
 {
-    const int version = Number(data.at("version"), 1, 5);
+    const int version = Number(data.at("version"), 1, 6);
     const auto model = AssetPath(data.at("model"), false);
     const auto preset = presets.find(model);
     // version 3 以前は表示設定などをファイルに持たないため、モデルの初期値が必要。
@@ -114,8 +127,18 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         throw std::runtime_error("Old character file. Open and save it in ToyKit Character Designer: " + model);
     Character c = preset != presets.end() ? preset->second : Character{};
     c.model = model;
-    // version 4 以前は type で敵と NPC を区別し、version 5 は戦闘の数値の有無で区別する。
-    // 古いファイルの行動指定（routine、trigger）は読み飛ばす。
+    c.role = CharacterRole::None;
+    c.behavior.standard = {};
+    if (version >= 6)
+    {
+        c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
+        const auto& behavior = data.at("behavior");
+        auto& standard = c.behavior.standard;
+        standard.routine = ReadEnum<Routine>(behavior, "routine", RoutineNames);
+        standard.trigger = ReadEnum<CombatTrigger>(behavior, "trigger", TriggerNames);
+        if (c.role == CharacterRole::NPC && standard.routine == Routine::Wander)
+            throw std::runtime_error("NPC routine must be Idle or Flee.");
+    }
     if (version >= 5) c.hasCombat = data.contains("combat");
     else
     {
@@ -123,6 +146,7 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         if ((type != "npc" && type != "enemy") || (version < 4 && (type == "enemy") != c.hasCombat))
             throw std::runtime_error("Character type does not match model.");
         c.hasCombat = type == "enemy";
+        c.role = c.hasCombat ? CharacterRole::Enemy : CharacterRole::NPC;
     }
     auto& b = c.behavior;
     data.at("id").get_to(c.id);

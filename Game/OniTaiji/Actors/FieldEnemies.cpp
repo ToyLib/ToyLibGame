@@ -2,8 +2,6 @@
 #include "KitCharacter/CharacterFactory.h"
 
 namespace onitaiji {
-using toy::kit::character::CombatTrigger;
-using toy::kit::character::Routine;
 
 std::unique_ptr<toy::kit::character::Skirmisher> MakeNinja(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
@@ -22,10 +20,10 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeNinja(
     c.name = "忍者";
     c.body.offset = {0, 0, .83f};
     c.body.scale = {.44f, 1, .39f};
+    c.behavior.standard = {toy::kit::character::Routine::Wander, toy::kit::character::CombatTrigger::OnSight};
     */
 
-    // 徘徊し、見つけると追いかける。
-    return CreateEnemy(c, {Routine::Wander, CombatTrigger::OnSight}, app, pos, target);
+    return CreateEnemy(c, app, pos, target);
 }
 
 std::unique_ptr<toy::kit::character::Skirmisher> MakeBunny(
@@ -47,10 +45,10 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeBunny(
     c.name = "ウサギ団";
     c.behavior.wander = 3;
     c.behavior.disengage = 30;
+    c.behavior.standard = {toy::kit::character::Routine::Flee, toy::kit::character::CombatTrigger::OnDamage};
     */
 
-    // 普段は逃げ、攻撃されると反撃する。
-    return CreateEnemy(c, {Routine::Flee, CombatTrigger::OnDamage}, app, pos, target);
+    return CreateEnemy(c, app, pos, target);
 }
 
 } // namespace onitaiji

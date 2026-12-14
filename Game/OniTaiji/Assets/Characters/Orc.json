@@ -8,6 +8,10 @@
     "rootBone": "",
     "toon": false
   },
+  "behavior": {
+    "routine": "Idle",
+    "trigger": "OnSight"
+  },
   "body": {
     "offset": [
       0.0,
@@ -79,8 +83,9 @@
     "wander": 10
   },
   "name": "オーク",
+  "role": "Enemy",
   "scale": 1.0,
-  "version": 5,
+  "version": 6,
   "vision": {
     "distance": 15.0,
     "fov": 90.0

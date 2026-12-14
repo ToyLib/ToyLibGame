@@ -83,8 +83,9 @@ std::optional<Character> LoadCharacter(toy::Application& app, const std::filesys
     }
 }
 
-std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, const EnemyBehavior& behavior, toy::Application* app,
-                                        const Vector3& pos, toy::kit::Prefab* target)
+static std::unique_ptr<Enemy> CreateEnemyImpl(const Character& c, const EnemyBehavior& behavior,
+                                              toy::Application* app, const Vector3& pos, toy::kit::Prefab* target,
+                                              const EnemyBehaviorFactory& factory)
 {
     auto body = MakeHumanoidDesc(c);
     ConfigureAIBody(body);
@@ -97,13 +98,41 @@ std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, const EnemyBehavior&
 
     SkirmisherBehaviorDesc ai;
     ai.combat.motions = c.motions;
+    if (!c.hasCombat)
+    {
+        // 非戦闘用JSONで検証済みのクリップは idle と flee のみ。
+        auto& motions = ai.combat.motions;
+        for (const auto& binding : MotionBindings)
+            if (!binding.AppliesTo(false)) motions.*binding.member = motions.idle;
+        motions.wander = motions.returnHome = motions.flee;
+    }
     if (behavior.routine == Routine::Flee) ai.roaming = b.flee;
     if (behavior.routine != Routine::Idle) ai.wanderRadius = b.wander;
     ai.combat.trigger = trigger;
     ai.combat.disengageDistance = b.disengage;
     ai.combat.personality = b.personality;
 
+    if (factory) return MakeEnemy(app, pos, body, ai.combat.motions, factory(ai, target));
     return MakeSkirmisher(app, pos, target, body, ai);
+}
+
+std::unique_ptr<Enemy> CreateEnemy(const Character& c, toy::Application* app,
+                                   const Vector3& pos, toy::kit::Prefab* target,
+                                   const EnemyBehaviorFactory& factory)
+{
+    return CreateEnemyImpl(c, c.behavior.standard, app, pos, target, factory);
+}
+
+std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, const EnemyBehavior& behavior, toy::Application* app,
+                                        const Vector3& pos, toy::kit::Prefab* target)
+{
+    return CreateEnemyImpl(c, behavior, app, pos, target, {});
+}
+
+std::unique_ptr<NPC> CreateNPC(const Character& c, toy::Application* app,
+                               const Vector3& pos, toy::kit::Prefab* target)
+{
+    return CreateNPC(c, c.behavior.standard.routine, app, pos, target);
 }
 
 std::unique_ptr<NPC> CreateNPC(const Character& c, Routine routine, toy::Application* app,

@@ -14,7 +14,7 @@
 ## 新しいモデルから作成する
 
 1. **New** を押し、ゲームの `Assets` 内にあるアニメーション付きモデル（glTF、GLB、FBX、DAE）を選ぶ。JSON には `Assets` からの相対パスを保存する。
-2. **ID** と **Name** を設定する。戦闘能力を持たない NPC は **Combat stats** をオフにする。**Animation** で各動作に使うクリップを確認し、**Save** で保存する。
+2. **ID**、**Name**、**Role** を設定する。戦闘能力を持たない NPC は **Combat stats** をオフにする。**Animation** で各動作に使うクリップを確認し、**Save** で保存する。
 3. 既存キャラクターのモデルだけを変更するには **Character → Open Model...** を使う。名前や能力値を維持し、同名のクリップを引き継ぐ。同名のクリップがなければアクションのキー名で検索し、見つからない場合は 0 番を仮に割り当てる。**Animation** で確認する。
 
 ゲーム側の実装は [JSON から敵・NPC を組み立てて配置する](../../doc/reference/toykit/05-kit-character.md#from-json) で、忍者と Noriko の生成関数を例に説明している。
@@ -23,7 +23,7 @@
 
 **Game** で `OniTaiji` を選び、一覧で [Toby](../../Game/OniTaiji/Assets/Characters/Toby.json) を選択する。ゲームで使うファイル名と ID は `Toby` のままにする。
 
-見た目、ネームボード、本体・攻撃判定、HP、攻撃力、ロックオンの視野角と距離を編集できる。**Test AI** と **Animation** の割り当ては標準 AI 用で、プレイヤー操作のアニメーションはゲーム側で指定する。**Sensor** の黄色い円は Toby の近距離検知範囲を示す。ゲーム内では **F5** で確認できる。詳しくは [OnitaijiPlayer の組み立て](../../doc/examples/onitaiji-player.md) を参照。
+見た目、ネームボード、本体・攻撃判定、HP、攻撃力、ロックオンの視野角と距離を編集できる。**Role** は Player のままにする。**Animation** でクリップを確認できる。プレイヤー操作のアニメーションはゲーム側で指定する。**Sensor** の黄色い円は Toby の近距離検知範囲を示す。ゲーム内では **F5** で確認できる。詳しくは [OnitaijiPlayer の組み立て](../../doc/examples/onitaiji-player.md) を参照。
 
 ## 操作パネルとプレビュー
 
@@ -62,7 +62,12 @@
 
 ## Parameters で数値を調整する
 
-Character Designer はキャラクターの見た目と数値を決める。どの行動をするかはゲームのコードで指定するので、JSON には保存しない。
+**Character → Role** で役割を選ぶ。**Parameters → Standard Behavior** で決めた行動は Role とともに JSON v6 に保存する。**Combat stats** は役割と独立している。
+
+- **Enemy** は Idle、Wander、Flee から選ぶ。戦闘能力があれば **Start combat** で None、OnSight、OnDamage を指定できる。戦闘能力をオフにすると戦闘開始条件は無効になる。
+- **NPC** は Idle または Flee。Wander の状態から NPC に切り替えると Idle になる。戦闘開始条件は使わない。
+- **Player / None** は外見とアニメーションを確認できる。操作や独自 AI のテストはゲーム側で行う。
+
 
 - **Wander radius** で出現位置の周囲を歩く半径を設定する。戦闘能力の有無にかかわらず保存され、徘徊する場合に使われる。
 - 戦闘能力がある場合は **HP** と **Damage** も設定できる。
@@ -70,11 +75,11 @@ Character Designer はキャラクターの見た目と数値を決める。ど�
 - **Combat** で追跡速度、攻撃開始距離、クールダウン、戦闘終了距離、離脱や横移動の速度・時間・確率を調整する。確率と低HPの境界は0〜1で、0.25は25%を表す。Attack range は攻撃を始める距離で、実際に届く範囲は Collider で調整する。
 - **Reset AI parameters** で行動の数値を読み込み時またはモデル選択時の値に戻す。HP、ダメージ、モーションは維持する。
 
-## Test AI で動作を確認する
+## Test Character で動作を確認する
 
-**テスト相手** で相手役のキャラクターを選ぶ。**Current** は編集中の定義を相手役にも使う。操作パネル上部の **Test AI** で、編集中の値をそのまま使って平地に1体を生成する。保存は不要。ピンクの十字がプレイヤー役のターゲット。開始時の位置は原点の前方8で、座標はX・Zともに−48〜48の範囲で変更できる。
+**テスト相手** で相手役のキャラクターを選ぶ。**Current** は編集中の定義を相手役にも使う。操作パネル上部の **Test Character** で、編集中の値をそのまま使って平地に1体を生成する。保存は不要。ピンクの十字がプレイヤー役のターゲット。開始時の位置は原点の前方8で、座標はX・Zともに−48〜48の範囲で変更できる。
 
-**Behavior Preview** の **Routine**（待機・徘徊・逃走）と **Start combat**（None・OnSight・OnDamage）で、試す動き方を選ぶ。選び直すと生成し直す。この選択は保存しない。非戦闘NPCは Routine の Idle と Flee だけを選ぶ。
+NPC と Enemy ではテスト中も **Standard Behavior** を変更できる。変更すると再生成し、編集に戻って **Save** すると変更後の行動が保存される。
 
 1. **Top view** で地面をクリックまたはドラッグしてターゲットを動かす。ホイールでズームする。座標スライダーと **Close / In front / Behind / Far** でも動かせる。Top viewを外すとキャラクターを追うカメラになり、ドラッグで回転する。
 2. **Live behavior** で現在の行動、センサーの検知、距離を確認する。**Sensor** の黄色い範囲内では、背後から近づいても検知される。
@@ -90,4 +95,4 @@ OniTaiji で新しい種類を登場させるには、[生成関数を作成し�
 
 ## 既存の設定を引き継ぐ
 
-同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。version 3 以前の JSON には表示設定が含まれないため、移行時は **Appearance** と **Animation** を確認してから保存する。
+同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。version 5 は Role が None になるため、用途に応じて選び直す。version 4 以前は type から Role を復元する。旧形式の標準行動は Idle / None で始まる。version 3 以前の JSON には表示設定が含まれないため、移行時は **Appearance** と **Animation** を確認してから保存する。

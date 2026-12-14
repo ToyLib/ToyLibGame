@@ -2,8 +2,6 @@
 #include "KitCharacter/CharacterFactory.h"
 
 namespace onitaiji {
-using toy::kit::character::CombatTrigger;
-using toy::kit::character::Routine;
 
 std::unique_ptr<toy::kit::character::Skirmisher> MakeDino(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
@@ -32,10 +30,10 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeDino(
     style.moveSpeed = 9;
     style.retreatChance = .75f;
     style.retreatSec = 1;
+    c.behavior.standard = {toy::kit::character::Routine::Idle, toy::kit::character::CombatTrigger::OnSight};
     */
 
-    // 立ち止まって見張り、見つけると追いかける。
-    return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target);
+    return CreateEnemy(c, app, pos, target);
 }
 
 std::unique_ptr<toy::kit::character::Skirmisher> MakeOrc(
@@ -67,10 +65,10 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeOrc(
     style.retreatChance = .15f;
     style.lowHpRetreatChance = .3f;
     style.strafeSpeed = 2;
+    c.behavior.standard = {toy::kit::character::Routine::Idle, toy::kit::character::CombatTrigger::OnSight};
     */
 
-    // 立ち止まって見張り、見つけると追いかける。
-    return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target);
+    return CreateEnemy(c, app, pos, target);
 }
 
 } // namespace onitaiji

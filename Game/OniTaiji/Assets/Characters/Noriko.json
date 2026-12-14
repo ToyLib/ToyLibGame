@@ -8,6 +8,10 @@
     "rootBone": "Hip",
     "toon": false
   },
+  "behavior": {
+    "routine": "Flee",
+    "trigger": "None"
+  },
   "body": {
     "offset": [
       0.0,
@@ -37,8 +41,9 @@
     "idle": 0
   },
   "name": "海苔子",
+  "role": "NPC",
   "scale": 3.0,
-  "version": 5,
+  "version": 6,
   "vision": {
     "distance": 10.0,
     "fov": 60.0

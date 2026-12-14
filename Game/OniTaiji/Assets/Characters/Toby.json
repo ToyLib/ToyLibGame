@@ -15,6 +15,10 @@
     "showHpOnNameBoard": false,
     "toon": true
   },
+  "behavior": {
+    "routine": "Idle",
+    "trigger": "None"
+  },
   "body": {
     "offset": [
       0.0,
@@ -86,8 +90,9 @@
     "wander": 18
   },
   "name": "Toby",
+  "role": "Player",
   "scale": 0.1,
-  "version": 5,
+  "version": 6,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,

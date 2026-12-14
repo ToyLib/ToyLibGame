@@ -66,7 +66,7 @@ desc.visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
 
 プレイヤーも敵・NPC も `Prefab` の視界センサーを使う。Toby は `vision` で視野角 60 度、最大距離 40、全方向の検知半径 20 を指定する。ゲーム側では検知対象を敵チームまたは被ダメージ判定に絞り、ロック解除距離 35、見失ったときの猶予 0.7 秒を指定する。検知できる距離とロックを維持できる距離は個別に決められる。
 
-**Test AI** は標準の敵として動作を確認する機能。プレイヤー操作時のアニメーションは `PlayerControlBehavior::PlayerMotion` が `Hero/hero_f.gltf` のクリップ番号で指定する。JSON の `motions` や徘徊・逃走・戦闘 AI の調整値はプレイヤー操作には使わない。
+**Role** が Player の場合は **Animation** でクリップを確認し、操作はゲームで試す。プレイヤー操作時のアニメーションは `PlayerControlBehavior::PlayerMotion` が `Hero/hero_f.gltf` のクリップ番号で指定する。JSON の `motions` や徘徊・逃走・戦闘 AI の調整値はプレイヤー操作には使わない。
 
 ---
 

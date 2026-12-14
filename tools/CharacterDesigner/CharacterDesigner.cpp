@@ -57,10 +57,6 @@ struct CharacterDesigner::Workspace
     AppearancePanel appearance{app};
     std::unique_ptr<BehaviorTest> test;
     Vector3 targetPosition{0, 0, 8};
-    // Test AI で試す動き方。キャラクターJSONには保存しない。
-    toy::kit::character::EnemyBehavior testEnemy{toy::kit::character::Routine::Wander,
-                                                 toy::kit::character::CombatTrigger::OnSight};
-    toy::kit::character::Routine testNPC = toy::kit::character::Routine::Flee;
     bool testTop = true;
     float testRadius = 18;
     toy::Cube meshBounds;
@@ -359,6 +355,18 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("ファイル名になる識別子です（<ID>.json）。\n半角英字で始め、半角英数字と _ を使います。");
         ImGui::InputText("Name", &c.name);
         ImGui::SetItemTooltip("ネームボードに表示する名前です。");
+        using namespace toy::kit::character;
+        if (ImGui::BeginCombo("Role", RoleNames[static_cast<int>(c.role)]))
+        {
+            for (auto role : {CharacterRole::None, CharacterRole::Player, CharacterRole::NPC, CharacterRole::Enemy})
+            {
+                if (!ImGui::Selectable(RoleNames[static_cast<int>(role)], role == c.role)) continue;
+                c.role = role;
+                if (role == CharacterRole::NPC && c.behavior.standard.routine == Routine::Wander)
+                    c.behavior.standard.routine = Routine::Idle;
+            }
+            ImGui::EndCombo();
+        }
         ImGui::Checkbox("Combat stats", &c.hasCombat);
         ImGui::SetItemTooltip("HP、攻撃力、攻撃判定、戦闘の性格を持たせます。\n戦わない NPC はオフにします。");
         ImGui::SliderFloat("Scale", &c.scale, 0.1f, 6, "%.2f", ImGuiSliderFlags_AlwaysClamp);
@@ -398,17 +406,27 @@ struct CharacterDesigner::Workspace
         auto& c = character;
         auto& b = c.behavior;
         constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
-        ImGui::TextWrapped("ここで調整した数値は JSON に保存されます。行動は Test AI で試せます。ゲームで使う行動はコードで指定します。");
-        if (ImGui::Button("Reset AI parameters")) b = defaults.behavior;
-        ImGui::SetItemTooltip("AI の数値を、キャラクターを開いた時点（モデルを選び直した場合はその直後）に戻します。\nHP と Damage は戻りません。");
         if (c.hasCombat)
         {
             ImGui::SliderInt("HP", &c.hp, 1, 500, "%d", clamp);
             ImGui::SetItemTooltip("最大 HP です。");
+            ImGui::SliderInt("Damage", &c.damage, 1, 100, "%d", clamp);
+            ImGui::SetItemTooltip("攻撃が当たったときに与えるダメージです。");
         }
-        ImGui::SliderFloat("Wander radius", &b.wander, .01f, 25, "%.2f", clamp);
-        ImGui::SetItemTooltip("出現地点を中心に歩き回る半径です。");
-
+        if (c.role != CharacterRole::Enemy && c.role != CharacterRole::NPC) return;
+        BehaviorControls();
+        if (ImGui::Button("Reset AI parameters"))
+        {
+            const auto standard = b.standard;
+            b = defaults.behavior;
+            b.standard = standard;
+        }
+        ImGui::SetItemTooltip("AI の数値を、キャラクターを開いた時点（モデルを選び直した場合はその直後）に戻します。\nHP と Damage は戻りません。");
+        if (c.role == CharacterRole::Enemy)
+        {
+            ImGui::SliderFloat("Wander radius", &b.wander, .01f, 25, "%.2f", clamp);
+            ImGui::SetItemTooltip("出現地点を中心に歩き回る半径です。");
+        }
         auto slider = [](auto& desc, const auto& p)
         {
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .52f);
@@ -435,10 +453,8 @@ struct CharacterDesigner::Workspace
             if (f.stopRange >= f.resumeFleeDistance || f.resumeFleeDistance >= f.loseDistance)
                 ImGui::TextWrapped("逃走を繰り返すには、Stop range < Resume distance < Lose distance になるように設定してください。");
         }
-        if (!c.hasCombat) return;
+        if (!c.hasCombat || c.role != CharacterRole::Enemy) return;
         ImGui::SeparatorText("Combat");
-        ImGui::SliderInt("Damage", &c.damage, 1, 100, "%d", clamp);
-        ImGui::SetItemTooltip("攻撃が当たったときに与えるダメージです。");
         ImGui::SliderFloat("Disengage", &b.disengage, 1, 100, "%.1f", clamp);
         ImGui::SetItemTooltip("相手がこの距離以上離れると、戦闘をやめます。");
         if (b.disengage <= b.personality.attackRange)
@@ -463,6 +479,13 @@ struct CharacterDesigner::Workspace
         ImGui::InputTextMultiline("##json", &json, {-1, -1}, ImGuiInputTextFlags_ReadOnly);
     }
 
+    bool CanShowAttack() const
+    {
+        using namespace toy::kit::character;
+        return character.hasCombat && (!test || (character.role == CharacterRole::Enemy &&
+               character.behavior.standard.trigger != CombatTrigger::None));
+    }
+
     void GuideControls()
     {
         auto toggle = [](const char* label, bool& value, ImU32 color)
@@ -472,7 +495,7 @@ struct CharacterDesigner::Workspace
             ImGui::PopStyleColor();
         };
         toggle("Body", showBody, BodyColor);
-        if (character.hasCombat)
+        if (CanShowAttack())
         {
             ImGui::SameLine();
             toggle("Attack", showAttack, AttackColor);
@@ -591,9 +614,7 @@ struct CharacterDesigner::Workspace
         }
         app.GetRenderer()->WaitIdle();
         test.reset();
-        const auto behavior = character.hasCombat ? testEnemy
-            : toy::kit::character::EnemyBehavior{testNPC, toy::kit::character::CombatTrigger::None};
-        test = std::make_unique<BehaviorTest>(app, character, behavior, targetPosition, target);
+        test = std::make_unique<BehaviorTest>(app, character, targetPosition, target);
         skin->SetVisible(false);
     }
 
@@ -604,19 +625,20 @@ struct CharacterDesigner::Workspace
         skin->SetVisible(true);
     }
 
-    // 試す動き方を選ぶ。変更したら true。
-    bool TestBehaviorControls()
+    bool BehaviorControls()
     {
         using namespace toy::kit::character;
-        auto& routine = character.hasCombat ? testEnemy.routine : testNPC;
+        auto& standard = character.behavior.standard;
+        auto& routine = standard.routine;
+        const bool npc = character.role == CharacterRole::NPC;
         bool changed = false;
-        ImGui::SeparatorText("Behavior Preview");
-        ImGui::TextWrapped("ここで選んだ行動はテスト専用です。JSON には保存されません。");
+        ImGui::SeparatorText("Standard Behavior");
+        ImGui::TextWrapped("標準の行動を JSON に保存します。");
         if (ImGui::BeginCombo("Routine", RoutineNames[static_cast<int>(routine)]))
         {
             for (auto value : {Routine::Idle, Routine::Wander, Routine::Flee})
             {
-                if (!character.hasCombat && value == Routine::Wander) continue;
+                if (npc && value == Routine::Wander) continue;
                 if (ImGui::Selectable(RoutineNames[static_cast<int>(value)], routine == value))
                 {
                     changed = routine != value;
@@ -625,18 +647,23 @@ struct CharacterDesigner::Workspace
             }
             ImGui::EndCombo();
         }
-        if (!character.hasCombat) return changed;
-        if (ImGui::BeginCombo("Start combat", TriggerNames[static_cast<int>(testEnemy.trigger)]))
+        if (npc) return changed;
+        if (!character.hasCombat)
+        {
+            ImGui::TextWrapped("Combat stats がオフのため、戦闘開始条件は無効です。");
+            return changed;
+        }
+        if (ImGui::BeginCombo("Start combat", TriggerNames[static_cast<int>(standard.trigger)]))
         {
             for (auto value : {CombatTrigger::None, CombatTrigger::OnSight, CombatTrigger::OnDamage})
-                if (ImGui::Selectable(TriggerNames[static_cast<int>(value)], testEnemy.trigger == value))
+                if (ImGui::Selectable(TriggerNames[static_cast<int>(value)], standard.trigger == value))
                 {
-                    changed = changed || testEnemy.trigger != value;
-                    testEnemy.trigger = value;
+                    changed = changed || standard.trigger != value;
+                    standard.trigger = value;
                 }
             ImGui::EndCombo();
         }
-        if (testEnemy.routine == Routine::Flee && testEnemy.trigger == CombatTrigger::OnSight)
+        if (standard.routine == Routine::Flee && standard.trigger == CombatTrigger::OnSight)
             ImGui::TextWrapped("OnSight では逃走より戦闘を優先します。ダメージを受けるまで逃げる場合は OnDamage を選びます。");
         return changed;
     }
@@ -649,7 +676,7 @@ struct CharacterDesigner::Workspace
         ImGui::SameLine();
         ImGui::Checkbox("Top view", &testTop);
         // 選び直した動き方は、最初の状態から確認できるように生成し直す。
-        if (TestBehaviorControls()) StartTest();
+        if (BehaviorControls()) StartTest();
         if (!test) return;
         ImGui::SeparatorText("Target");
         ImGui::TextWrapped("Top view ではクリックまたはドラッグでプレイヤーを移動できます。ホイールでズームします。");
@@ -678,7 +705,7 @@ struct CharacterDesigner::Workspace
         if (testTop)
             ImGui::SliderFloat("View radius", &testRadius, 5, 70, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         test->DrawStatus();
-        if (character.hasCombat && showAttack)
+        if (CanShowAttack() && showAttack)
             ImGui::TextWrapped("円は攻撃を始める距離（%.2f）を示します。箱は攻撃の当たり判定で、有効な間は明るくなります。",
                                character.behavior.personality.attackRange);
         ImGui::SeparatorText("Guides");
@@ -738,7 +765,7 @@ struct CharacterDesigner::Workspace
         const auto& c = character;
         if (showSensor) guides.Sensor(c, overhead);
         if (showBody) guides.Box(ColliderBounds(meshBounds, c.scale, c.body), BodyColor);
-        if (showAttack && c.hasCombat)
+        if (showAttack && CanShowAttack())
         {
             if (test) guides.Range(c.behavior.personality.attackRange);
             const auto color = test && !test->AttackActive() ? IM_COL32(255, 112, 86, 100) : AttackColor;
@@ -809,7 +836,9 @@ struct CharacterDesigner::Workspace
             }
             if (!selection.valid()) GameSelector();
             if (!Files()) { ImGui::End(); return; }
-            ImGui::BeginDisabled(!skin->GetMesh());
+            using toy::kit::character::CharacterRole;
+            const bool canTest = character.role == CharacterRole::NPC || character.role == CharacterRole::Enemy;
+            ImGui::BeginDisabled(!skin->GetMesh() || !canTest);
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .46f);
             const auto targetLabel = targetFile.empty() ? std::string("Current") : Utf8(targetFile.stem());
             if (ImGui::BeginCombo("テスト相手", targetLabel.c_str()))
@@ -820,15 +849,16 @@ struct CharacterDesigner::Workspace
                 ImGui::EndCombo();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Test AI"))
+            if (ImGui::Button("Test Character"))
             {
                 StartTest();
                 ImGui::EndDisabled();
                 ImGui::End();
                 return;
             }
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("標準の行動を試します。行動の選択は保存されません。");
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Parameters の標準行動を試します。");
             ImGui::EndDisabled();
+            if (!canTest) ImGui::TextWrapped("NPC・Enemy は動作テスト、Player・None は Animation でプレビューできます。");
             if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
             else if (!status.empty()) ImGui::TextWrapped("%s", status.c_str());
             if (skin->GetMesh() && !ValidId(character.id))
