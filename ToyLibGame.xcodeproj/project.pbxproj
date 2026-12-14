@@ -48,6 +48,11 @@
 /* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		7A1C5E0130D0000000000001 /* tools */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = tools;
+			sourceTree = "<group>";
+		};
 		7E0377422EFE21FC005A8DE2 /* doc */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = doc;
@@ -91,11 +96,6 @@
 		7EF13EA430C18ADC007FC7B5 /* ToyGen */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = ToyGen;
-			sourceTree = "<group>";
-		};
-		7A1C5E0130D0000000000001 /* tools */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = tools;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -160,8 +160,8 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				7EDCE8F52ED72FC00069EE3D /* Game */,
 				7A1C5E0130D0000000000001 /* tools */,
+				7EDCE8F52ED72FC00069EE3D /* Game */,
 				7EDCE9852ED72FC00069EE3D /* ToyLib */,
 				7EE8FF072EE1D352002844FB /* ToyKit */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
