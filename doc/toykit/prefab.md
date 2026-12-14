@@ -405,7 +405,7 @@ Scene（`IScene`）は Prefab/Agent を所有する Game Logic オブジェク�
 ```cpp
 // FieldSceneBase.h より抜粋。参照される Player を先に宣言し、最後に破棄する。
 std::unique_ptr<OnitaijiPlayer> mPlayer;
-std::vector<std::unique_ptr<NPC>> mNPCs;
+std::vector<std::unique_ptr<toy::kit::character::NPC>> mNPCs;
 EnemyPopulation mEnemies;
 ```
 

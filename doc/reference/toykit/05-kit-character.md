@@ -80,7 +80,7 @@ if (!c) return nullptr;
 **敵の例** — [FieldEnemies.cpp](../../../Game/OniTaiji/Actors/FieldEnemies.cpp) の忍者は、徘徊中に相手を発見すると戦闘に入る。
 
 ```cpp
-std::unique_ptr<Skirmisher> MakeNinja(
+std::unique_ptr<toy::kit::character::Skirmisher> MakeNinja(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     using namespace toy::kit::character;
@@ -96,7 +96,7 @@ std::unique_ptr<Skirmisher> MakeNinja(
 **NPC の例** — [FieldNPCs.cpp](../../../Game/OniTaiji/Actors/FieldNPCs.cpp) の Noriko は、相手を検知すると逃げる。
 
 ```cpp
-std::unique_ptr<NPC> MakeNoriko(
+std::unique_ptr<toy::kit::character::NPC> MakeNoriko(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     using namespace toy::kit::character;

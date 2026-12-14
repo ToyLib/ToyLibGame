@@ -21,7 +21,7 @@ void FieldSceneBase::SpawnCharacters()
     else ConstrainToPlayArea(mPlayer->GetBody());
 }
 
-void FieldSceneBase::RegisterNPC(const std::string& type, NPCFactory create)
+void FieldSceneBase::RegisterNPC(const std::string& type, toy::kit::character::NPCFactory create)
 {
     IScene::RegisterNPC(type, [this, create](const toy::kit::ScenePlacement& item) {
         auto npc = create(GetApp(), item.position, &mPlayer->GetBody());

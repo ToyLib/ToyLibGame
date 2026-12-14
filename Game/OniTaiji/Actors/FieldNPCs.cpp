@@ -3,7 +3,8 @@
 
 namespace onitaiji {
 
-std::unique_ptr<NPC> MakeNoriko(toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
+std::unique_ptr<toy::kit::character::NPC> MakeNoriko(
+    toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Noriko.json");
     if (!loaded) return nullptr;

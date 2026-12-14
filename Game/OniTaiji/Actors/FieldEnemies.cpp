@@ -2,8 +2,11 @@
 #include "KitCharacter/CharacterFactory.h"
 
 namespace onitaiji {
+using toy::kit::character::CombatTrigger;
+using toy::kit::character::Routine;
 
-std::unique_ptr<Skirmisher> MakeNinja(toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
+std::unique_ptr<toy::kit::character::Skirmisher> MakeNinja(
+    toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Ninja.json");
     if (!loaded) return nullptr;
@@ -25,7 +28,8 @@ std::unique_ptr<Skirmisher> MakeNinja(toy::Application* app, const Vector3& pos,
     return CreateEnemy(c, {Routine::Wander, CombatTrigger::OnSight}, app, pos, target);
 }
 
-std::unique_ptr<Skirmisher> MakeBunny(toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
+std::unique_ptr<toy::kit::character::Skirmisher> MakeBunny(
+    toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Bunny.json");
     if (!loaded) return nullptr;

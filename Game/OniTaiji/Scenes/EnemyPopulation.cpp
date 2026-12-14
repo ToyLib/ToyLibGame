@@ -12,10 +12,10 @@ void EnemyPopulation::Spawn(toy::Application* app, toy::kit::SpawnerDesc desc, F
     // 再出現でも各個体の生成位置に合わせて地面の高さを取り直す。
     auto& spawner = mSpawners.emplace_back(desc.respawnDelaySec, [app, player, constrain, create](Vector3 pos) mutable
     {
-        if (!create) return std::unique_ptr<Skirmisher>{};
+        if (!create) return std::unique_ptr<toy::kit::character::Skirmisher>{};
         toy::GroundHit ground;
         if (!app->GetPhysWorld()->GetGroundHitAt(pos, ground))
-            return std::unique_ptr<Skirmisher>{};
+            return std::unique_ptr<toy::kit::character::Skirmisher>{};
         pos.y = ground.y + 0.2f;
         auto enemy = create(app, pos, player);
         // Spawner は失敗時に毎フレーム再試行する。定義の読み込み失敗時はシーン再読込まで止める。
