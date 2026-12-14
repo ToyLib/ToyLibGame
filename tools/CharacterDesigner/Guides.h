@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace studio {
+namespace character_designer {
 
 inline constexpr ImU32 BodyColor = IM_COL32(87, 226, 255, 255);
 inline constexpr ImU32 AttackColor = IM_COL32(255, 112, 86, 255);
@@ -123,4 +123,4 @@ struct Guides
     }
 };
 
-} // namespace studio
+} // namespace character_designer

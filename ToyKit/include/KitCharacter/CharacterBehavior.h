@@ -26,7 +26,7 @@ struct EnemyBehavior
     CombatTrigger trigger = CombatTrigger::None;
 };
 
-// 標準の行動で使う数値。キャラクターJSONに保存し、Studio で調整する。
+// 標準の行動で使う数値。キャラクターJSONに保存し、Character Designer で調整する。
 struct CharacterBehavior
 {
     float wander = 4;

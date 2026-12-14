@@ -7,7 +7,7 @@
 #include <iostream>
 #include <stdexcept>
 
-namespace studio {
+namespace character_designer {
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
@@ -21,7 +21,7 @@ void AddPreset(Project& project, const std::string& model, const Json& enemy, co
 {
     Character base;
     base.model = model;
-    // "type": "npc" は戦闘の数値を持たないモデル。Studio が編集項目を決めるために使う。
+    // "type": "npc" は戦闘の数値を持たないモデル。Character Designer が編集項目を決めるために使う。
     base.hasCombat = patch.value("type", "enemy") != "npc";
     base.id = fs::path(model).stem().string();
     base.name = base.id;
@@ -130,4 +130,4 @@ int FindClip(const std::vector<std::string>& clips, const std::string& name)
         if (lower(clips[i].substr(clips[i].rfind('|') + 1)) == wanted) return static_cast<int>(i);
     return -1;
 }
-} // namespace studio
+} // namespace character_designer

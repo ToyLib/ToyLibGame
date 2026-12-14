@@ -12,7 +12,7 @@ Ninja・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。�
 | 行動の順番や確率を変えたい | [Routines.cpp](../../ToyKit/src/KitCharacter/Routines.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |
 | 新しい動きを作りたい | [IAction.h](../../ToyKit/include/KitBehavior/IAction.h) と [CompositeBehavior.h](../../ToyKit/include/KitBehavior/CompositeBehavior.h) |
 
-コードで作る場合のモデル別の初期値は [CharacterModels.cpp](../../Game/OniTaiji/Actors/CharacterModels.cpp) にある。[ToyKit Studio](../../tools/ToyKitStudio/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。動き方は JSON ではなく生成関数で指定する。
+コードで作る場合のモデル別の初期値は [CharacterModels.cpp](../../Game/OniTaiji/Actors/CharacterModels.cpp) にある。[ToyKit Character Designer](../../tools/CharacterDesigner/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。動き方は JSON ではなく生成関数で指定する。
 
 ## 1. まず既存の NPC を配置する
 
@@ -31,13 +31,13 @@ NPC の更新中は対象の寿命を保証する。
 
 ## 2. 既存の行動で新しい敵を作る
 
-1. Studio で [Bunny.json](../../Game/OniTaiji/Assets/Characters/Bunny.json) を開き、ID を `Scout`、名前を「斥候」にする。Behavior で逃走速度などの数値を調整する。
+1. Character Designer で [Bunny.json](../../Game/OniTaiji/Assets/Characters/Bunny.json) を開き、ID を `Scout`、名前を「斥候」にする。Behavior で逃走速度などの数値を調整する。
 2. **Save JSON** で作業フォルダに保存し、`Scout.json` を `Game/OniTaiji/Assets/Characters/` にコピーする。
 3. `MakeBunny` を手本に、`Scout.json` を読んで動き方を指定する `MakeScout` を書く。対象シーンの `DefineWorld()` で `LoadLayout` より前に `RegisterEnemy("Scout", MakeScout);` を追加して再ビルドする。
 4. F10 の **+ Spawn** から Scout を選び、座標を調整して **Save JSON + restart** で保存する。
 
 **モデルを替えるとき**は、Ninja と Bunny が共有する Death=0、HitReact=2、Idle=3、Punch=8、Run=9、Walk=10 を照合する。
-被弾・死亡・歩行も含め、各クリップは Studio の Animation タブまたは `CharacterMotions` でモデルごとに指定する。
+被弾・死亡・歩行も含め、各クリップは Character Designer の Animation タブまたは `CharacterMotions` でモデルごとに指定する。
 向きは Actor の +Z が前方。見た目が逆向きなら `yawOffsetDeg` を確認する。
 
 ## 3. 行動と遷移を組み立てる
@@ -121,7 +121,7 @@ flowchart LR
 | 戦闘中に30m以上離れる | `Return` を経由して元の場所へ戻る。次に発見したときは再び逃走型として判断する |
 
 逃走速度や停止距離は [CharacterBehavior.h](../../ToyKit/include/KitCharacter/CharacterBehavior.h)、
-警戒確率や帰還の距離は `AddRoamingPattern`、反撃開始時の戦闘の数値は Studio の Behavior タブで調整する。
+警戒確率や帰還の距離は `AddRoamingPattern`、反撃開始時の戦闘の数値は Character Designer の Behavior タブで調整する。
 
 ### 非戦闘 NPC の Noriko
 

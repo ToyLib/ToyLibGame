@@ -4,16 +4,16 @@
 #include <filesystem>
 #include <memory>
 
-namespace studio {
+namespace character_designer {
 
-class Studio final : public toy::Application
+class CharacterDesigner final : public toy::Application
 {
 public:
-    Studio();
-    ~Studio() override;
+    CharacterDesigner();
+    ~CharacterDesigner() override;
 
 private:
-    const char* GetGameWindowTitle() const override { return "ToyKit Studio"; }
+    const char* GetGameWindowTitle() const override { return "ToyKit Character Designer"; }
     void InitGame() override;
     void UpdateGame(float deltaTime) override;
     void ShutdownGame() override;
@@ -27,9 +27,9 @@ private:
     std::unique_ptr<Chooser> mChooser;
 };
 
-} // namespace studio
+} // namespace character_designer
 
-namespace game_entry::ToyKitStudio {
-using Application = studio::Studio;
-inline constexpr char DisplayName[] = "ToyKit Studio";
+namespace game_entry::CharacterDesigner {
+using Application = character_designer::CharacterDesigner;
+inline constexpr char DisplayName[] = "Character Designer";
 }

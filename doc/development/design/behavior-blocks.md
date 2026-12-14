@@ -2,7 +2,7 @@
 
 **状態: 実装済み。** 分割の前後で、12通りの構成の遷移一覧（`CompositeBehavior::Describe`）が一致することを確認した。
 
-もとは Studio で行動を追加・削除できるようにするための下準備として行った。**この段階では挙動も JSON も Studio の画面も変えない。** `ToyKit/KitCharacter` の状態機械の組み立て方だけを整理する。
+もとは Character Designer で行動を追加・削除できるようにするための下準備として行った。**この段階では挙動も JSON も Character Designer の画面も変えない。** `ToyKit/KitCharacter` の状態機械の組み立て方だけを整理する。
 
 対象は敵（`Skirmisher`）のみ。非戦闘 NPC は別の実装（`FleeBehavior`）を使っているので触らない。
 
@@ -122,7 +122,7 @@ routine.add(*ai);
 
 ## この後の方針
 
-Studio で行動を追加・削除する案（第2段階）は取り下げた。Studio は ToyKit の標準キャラクターの見た目と数値を決めるところまでとし、行動の選択と組み立てはプログラムで書く。
+Character Designer で行動を追加・削除する案（第2段階）は取り下げた。Character Designer は ToyKit の標準キャラクターの見た目と数値を決めるところまでとし、行動の選択と組み立てはプログラムで書く。
 
 - キャラクターJSON（version 5）は `type`、`routine`、`trigger` を持たない。
 - ゲームは `CreateEnemy(c, {routine, trigger}, ...)`、`CreateNPC(c, routine, ...)` で動き方を指定する。

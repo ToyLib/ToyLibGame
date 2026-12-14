@@ -1,12 +1,12 @@
-# KitCharacter でゲームとStudioのキャラクター定義を共有する
+# KitCharacter でゲームとCharacter Designerのキャラクター定義を共有する
 
-[目次](README.md) ・ [Studioの使い方](../../../tools/ToyKitStudio/README.md)
+[目次](README.md) ・ [Character Designerの使い方](../../../tools/CharacterDesigner/README.md)
 
-`toy::kit::character` は、キャラクターJSONまたはコードで用意した `Character` から、敵の `Agent<Humanoid>` または非戦闘NPCの `Agent<Creature>` を作る。ゲームとStudioの **Test AI** は同じ生成処理を呼ぶ。
+`toy::kit::character` は、キャラクターJSONまたはコードで用意した `Character` から、敵の `Agent<Humanoid>` または非戦闘NPCの `Agent<Creature>` を作る。ゲームとCharacter Designerの **Test AI** は同じ生成処理を呼ぶ。
 
 | 決める内容 | 場所 |
 |---|---|
-| モデル、大きさ、向き、見た目、コライダー、モーション、HP、攻撃力、視界、行動で使う数値 | キャラクターJSON（Studio で編集） |
+| モデル、大きさ、向き、見た目、コライダー、モーション、HP、攻撃力、視界、行動で使う数値 | キャラクターJSON（Character Designer で編集） |
 | 敵か NPC か、普段の行動、戦闘に入るきっかけ、独自の行動 | ゲームのコード |
 
 | 役割 | 参照先 |
@@ -19,9 +19,9 @@
 | 普段の行動（待機・徘徊・逃走） | [Routines.cpp](../../../ToyKit/src/KitCharacter/Routines.cpp) |
 | 発見、戦闘中の遷移（追跡と攻撃・離脱・横移動） | [CombatBehavior.cpp](../../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |
 
-## 1. ゲームとStudioの関係
+## 1. ゲームとCharacter Designerの関係
 
-両者が共有するのはキャラクターJSONの形式だけで、ゲームと Studio は互いのコードを参照しない。JSON（version 5）は表示設定も含めて1ファイルで完結するので、ゲーム側にモデルの登録は要らない。
+両者が共有するのはキャラクターJSONの形式だけで、ゲームと Character Designer は互いのコードを参照しない。JSON（version 5）は表示設定も含めて1ファイルで完結するので、ゲーム側にモデルの登録は要らない。
 
 ## 2. ゲームで読み込む
 
@@ -51,9 +51,9 @@ c.hp = 30;
 return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target);
 ```
 
-## 4. 別のゲームをStudioで編集する
+## 4. 別のゲームをCharacter Designerで編集する
 
-Studio は起動時に `Game/*/Assets/studio.json` を探す（例: [Onitaiji の studio.json](../../../Game/OniTaiji/Assets/studio.json)）。別のゲームはこのファイルを置くだけで追加でき、再ビルドは要らない。複数見つかった場合は起動後の **Open project** で選ぶ。切り替えるには起動し直す。ファイル内のパスは、そのファイルがある `Assets` フォルダが基準。
+Character Designer は起動時に `Game/*/Assets/studio.json` を探す（例: [Onitaiji の studio.json](../../../Game/OniTaiji/Assets/studio.json)）。別のゲームはこのファイルを置くだけで追加でき、再ビルドは要らない。複数見つかった場合は起動後の **Open project** で選ぶ。切り替えるには起動し直す。ファイル内のパスは、そのファイルがある `Assets` フォルダが基準。
 
 | キー | 内容 |
 |---|---|

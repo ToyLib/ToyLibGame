@@ -14,6 +14,6 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 | [2. KitPrefab](02-kit-prefab.md) | キャラクター、飛翔物、静的オブジェクトの構成・操作・配置 |
 | [3. KitBehavior](03-kit-behavior.md) | Prefab と振る舞いの組み合わせ、追跡・逃走 |
 | [4. KitSignal](04-kit-signal.md) | 衝突、接地、ロックオン状態の通知 |
-| [5. KitCharacter](05-kit-character.md) | モデル定義、Studioとの連携、JSONからの敵・NPC生成 |
+| [5. KitCharacter](05-kit-character.md) | モデル定義、Character Designerとの連携、JSONからの敵・NPC生成 |
 
 現行APIを使う上での課題と追加機能の優先順位は [機能候補](../../development/roadmap/toykit.md) にまとめています。設計方針や Actor の寿命管理については、[ToyKit 設計方針](../../development/design/toykit.md) と [Actor ライフサイクルのルール](../../toykit/actor-lifecycle.md) を参照してください。

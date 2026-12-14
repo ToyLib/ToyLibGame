@@ -5,12 +5,12 @@
 
 #include <vector>
 
-namespace studio {
+namespace character_designer {
 using toy::kit::character::Character;
 using toy::kit::character::Collider;
 using toy::kit::character::ValidId;
 
-// Studioで1つのゲームを編集するための設定。ゲームの Assets/studio.json から読み込み、ゲームのコードは参照しない。
+// Character Designerで1つのゲームを編集するための設定。ゲームの Assets/studio.json から読み込み、ゲームのコードは参照しない。
 struct Project
 {
     std::string name;
@@ -32,7 +32,7 @@ struct Project
 // Game/*/Assets/studio.json を名前順に返す。
 std::vector<std::filesystem::path> FindProjects();
 
-// Studioは1回の起動につき1つのアセットルートを使う。開くのは起動時の1回だけ。
+// Character Designerは1回の起動につき1つのアセットルートを使う。開くのは起動時の1回だけ。
 // 読み込みに失敗した場合は error を持つ空の設定になる。
 void OpenProject(const std::filesystem::path& file);
 const Project& CurrentProject();

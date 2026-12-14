@@ -50,10 +50,10 @@ Json Encode(const Character& c)
     for (const auto& binding : MotionBindings)
         if (binding.AppliesTo(c.hasCombat)) data["motions"][binding.key] = c.motions.*binding.member;
     const auto& b = c.behavior;
+    data["wanderRadius"] = b.wander;
     for (const auto& p : FleeParameters) data["flee"][p.key] = b.flee.*p.member;
     if (c.hasCombat)
     {
-        data["wanderRadius"] = b.wander;
         auto& combat = data["combat"];
         combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)}, {"disengage", b.disengage}};
         for (const auto& p : CombatParameters) combat["personality"][p.key] = b.personality.*p.member;
@@ -107,7 +107,7 @@ Character Decode(const Json& data, const CharacterPresets& presets)
     const auto preset = presets.find(model);
     // version 3 以前は表示設定などをファイルに持たないため、モデルの初期値が必要。
     if (version < 4 && preset == presets.end())
-        throw std::runtime_error("Old character file. Open and save it in ToyKit Studio: " + model);
+        throw std::runtime_error("Old character file. Open and save it in ToyKit Character Designer: " + model);
     Character c = preset != presets.end() ? preset->second : Character{};
     c.model = model;
     // version 4 以前は type で敵と NPC を区別し、version 5 は戦闘の数値の有無で区別する。
@@ -145,6 +145,9 @@ Character Decode(const Json& data, const CharacterPresets& presets)
     }
     if (version >= 3)
     {
+        // 従来の非戦闘キャラクターには徘徊半径がないため、未指定なら初期値を維持する。
+        if (data.contains("wanderRadius"))
+            b.wander = Number(data.at("wanderRadius"), .01f, 25.f);
         const auto& flee = data.at("flee");
         for (const auto& p : FleeParameters)
             b.flee.*p.member = Number(flee.at(p.key), p.min, p.max);
@@ -173,7 +176,6 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         b.disengage = Number(combat.at("disengage"), 1.f, 100.f);
         if (version >= 3)
         {
-            b.wander = Number(data.at("wanderRadius"), .01f, 25.f);
             for (const auto& p : CombatParameters)
                 b.personality.*p.member = Number(combat.at("personality").at(p.key), p.min, p.max);
         }

@@ -6,7 +6,7 @@
 #include <imgui.h>
 #include <algorithm>
 
-namespace studio {
+namespace character_designer {
 
 BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Character& c,
                            const toy::kit::character::EnemyBehavior& behavior, Vector3 position, int targetIdle)
@@ -117,4 +117,4 @@ void BehaviorTest::DrawStatus()
         ImGui::TextWrapped("Restart で両方のキャラクターを初期状態に戻せます。");
 }
 
-} // namespace studio
+} // namespace character_designer

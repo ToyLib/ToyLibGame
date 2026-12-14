@@ -2,7 +2,7 @@
 
 #include "KitCharacter/CharacterFactory.h"
 
-namespace studio {
+namespace character_designer {
 
 // 1回のテストで使用する個体。ターゲットはAIが参照するので、最後に破棄する。
 class BehaviorTest
@@ -28,4 +28,4 @@ private:
     int mDamage = 1;
 };
 
-} // namespace studio
+} // namespace character_designer

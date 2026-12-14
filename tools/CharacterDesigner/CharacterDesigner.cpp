@@ -21,12 +21,12 @@
 #include <set>
 #include <vector>
 
-namespace studio {
+namespace character_designer {
 namespace fs = std::filesystem;
 
-struct Studio::Workspace
+struct CharacterDesigner::Workspace
 {
-    Studio& app;
+    CharacterDesigner& app;
     const Project& project = CurrentProject();
     toy::SkeletalMeshComponent* skin;
     toy::ImGuiSystem::PanelHandle panel;
@@ -64,7 +64,7 @@ struct Studio::Workspace
     float distance = 8;
     std::string copyStatus;
 
-    explicit Workspace(Studio& owner) : app(owner)
+    explicit Workspace(CharacterDesigner& owner) : app(owner)
     {
         skin = app.CreateActor<toy::Actor>()->CreateComponent<toy::SkeletalMeshComponent>();
         const fs::path root = app.GetAssetManager()->GetAssetsPath();
@@ -298,10 +298,8 @@ struct Studio::Workspace
         if (ImGui::Button("Reset behavior")) b = Defaults(c.model).behavior;
         ImGui::TextWrapped("ここは標準の行動で使う数値です。どの行動をするかはゲームのコードで指定します。Test AI では行動を選んで試せます。");
         if (c.hasCombat)
-        {
             ImGui::SliderInt("HP", &c.hp, 1, 500, "%d", clamp);
-            ImGui::SliderFloat("Wander radius", &b.wander, .01f, 25, "%.2f", clamp);
-        }
+        ImGui::SliderFloat("Wander radius", &b.wander, .01f, 25, "%.2f", clamp);
 
         auto slider = [](auto& desc, const auto& p)
         {
@@ -638,7 +636,7 @@ struct Studio::Workspace
 
     void OpenControls()
     {
-        controls = app.GetImGuiSystem()->RegisterEditorPanel("ToyKit Studio",
+        controls = app.GetImGuiSystem()->RegisterEditorPanel("ToyKit Character Designer",
             [this] { DrawControls(); }, [this] { controls.reset(); });
     }
 
@@ -659,7 +657,7 @@ struct Studio::Workspace
         }
         constexpr auto flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
-        if (ImGui::Begin("Studio controls", nullptr, flags))
+        if (ImGui::Begin("Character Designer controls", nullptr, flags))
         {
             if (!project.name.empty())
             {
@@ -778,14 +776,14 @@ struct Studio::Workspace
     }
 };
 
-struct Studio::Chooser
+struct CharacterDesigner::Chooser
 {
     std::vector<fs::path> files;
     fs::path selected;
     toy::ImGuiSystem::PanelHandle panel;
 };
 
-Studio::Studio()
+CharacterDesigner::CharacterDesigner()
 {
     // 1つだけならすぐに開く。複数ある場合は InitGame で選ぶ。
     const auto projects = FindProjects();
@@ -793,15 +791,15 @@ Studio::Studio()
     else if (projects.size() > 1) mChooser = std::make_unique<Chooser>(Chooser{projects, {}, {}});
 }
 
-Studio::~Studio() = default;
+CharacterDesigner::~CharacterDesigner() = default;
 
-void Studio::Open(const fs::path& projectFile)
+void CharacterDesigner::Open(const fs::path& projectFile)
 {
     OpenProject(projectFile);
     GetAssetManager()->SetAssetsPath(CurrentProject().assets);
 }
 
-void Studio::InitGame()
+void CharacterDesigner::InitGame()
 {
     GetRenderer()->SetClearColor(Vector3(0.085f, 0.105f, 0.14f));
     auto lights = GetRenderer()->GetLightingManager();
@@ -829,7 +827,7 @@ void Studio::InitGame()
     });
 }
 
-void Studio::UpdateGame(float deltaTime)
+void CharacterDesigner::UpdateGame(float deltaTime)
 {
     // パネルの登録を変えるので、選択の反映は描画の外で行う。
     if (mChooser && !mChooser->selected.empty())
@@ -841,10 +839,10 @@ void Studio::UpdateGame(float deltaTime)
     if (mWorkspace && mWorkspace->test) mWorkspace->test->Update(deltaTime);
 }
 
-void Studio::ShutdownGame()
+void CharacterDesigner::ShutdownGame()
 {
     mChooser.reset();
     mWorkspace.reset();
 }
 
-} // namespace studio
+} // namespace character_designer

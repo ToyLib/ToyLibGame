@@ -1,6 +1,6 @@
-# ToyKit Studio でキャラクターを作る
+# ToyKit Character Designer でキャラクターを作る
 
-ランチャーの左のメニューで、**ツール** の **ToyKit Studio** を選び、**Character** タブでモデルを選択する。モデルを切り替えると未保存の編集はリセットされる。
+ランチャーの左のメニューで、**ツール** の **Character Designer** を選び、**Character** タブでモデルを選択する。モデルを切り替えると未保存の編集はリセットされる。
 
 1. **ID** にキャラクターの種類を入力する。既存の忍者とは別に作る場合は、例えば `NinjaScout` にする。ゲーム内に表示する名前は **Name** に入力する。
 2. **Collider** タブの **Body** と **Attack** で判定の位置と大きさを、**Sensor** タブで視野角と索敵距離を調整する。パネル上部のチェックボックスで範囲を確認できる。黄色は視野角の外でも検知する距離を表す。
@@ -38,9 +38,10 @@
 
 ## Behavior で数値を調整する
 
-Studio はキャラクターの見た目と数値を決める。どの行動をするかはゲームのコードで指定するので、JSON には保存しない。
+Character Designer はキャラクターの見た目と数値を決める。どの行動をするかはゲームのコードで指定するので、JSON には保存しない。
 
-- **HP**、**Damage**、**Wander radius**（出現位置の周囲を歩く半径）を設定する。
+- **Wander radius** で出現位置の周囲を歩く半径を設定する。戦闘能力の有無にかかわらず保存され、徘徊する場合に使われる。
+- 戦闘能力がある場合は **HP** と **Damage** も設定できる。
 - **Flee and observe** で逃走速度、見失う距離、停止距離、再逃走距離、逃走・観察時間の幅を設定する。再逃走させる場合は Stop range、Resume distance、Lose distance の順に大きくする。
 - **Combat** で追跡速度、攻撃開始距離、クールダウン、戦闘終了距離、離脱や横移動の速度・時間・確率を調整する。確率と低HPの境界は0〜1で、0.25は25%を表す。Attack range は攻撃を始める距離で、実際に届く範囲は Collider で調整する。
 - **Reset behavior** でモデルの数値を初期値に戻す。HP、ダメージ、モーションは維持する。
@@ -65,8 +66,8 @@ Studio はキャラクターの見た目と数値を決める。どの行動を�
 
 ## ゲームとの関係と、他のゲームで使う
 
-Studio とゲームが共有するのは [キャラクターJSON](../../doc/reference/toykit/05-kit-character.md) の形式だけで、互いのコードは参照しない。Studio は起動時に `Game/*/Assets/studio.json` を探して、編集するゲームの情報を読む（[Onitaijiの例](../../Game/OniTaiji/Assets/studio.json)）。別のゲームはこのファイルを置けば追加でき、複数ある場合は **Open project** で選ぶ。書式は [KitCharacter](../../doc/reference/toykit/05-kit-character.md) を参照する。
+Character Designer とゲームが共有するのは [キャラクターJSON](../../doc/reference/toykit/05-kit-character.md) の形式だけで、互いのコードは参照しない。Character Designer は起動時に `Game/*/Assets/studio.json` を探して、編集するゲームの情報を読む（[Onitaijiの例](../../Game/OniTaiji/Assets/studio.json)）。別のゲームはこのファイルを置けば追加でき、複数ある場合は **Open project** で選ぶ。書式は [KitCharacter](../../doc/reference/toykit/05-kit-character.md) を参照する。
 
 ## Onitaijiの対応モデル
 
-敵には `Monsters/Big/*.gltf` の共通アニメーション構成、非戦闘NPCには `Field/noriko.glb` を使用する。Bunnyの輪郭はモデルに応じて適用する。敵のモデルの初期値には名前や戦闘特性などキャラクターごとの値を含めない。作成済みのキャラクターを編集する場合は **Load JSON** で `Characters/*.json` を開く。Dino・Orcはゲームでは `MakeDino`・`MakeOrc` の値を使う。JSONのバージョンは `5`。表示設定（フォント、ロックオン画像、名前の高さ、輪郭など）は `appearance` に保存する。行動の数値は `flee`、敵の `wanderRadius` と `combat` に、モデル内のクリップ番号は `motions` に保存する。バージョン4の `type`、`routine`、`trigger` は読み飛ばすので、そのまま読み込めて、次の保存時に新形式へ移行する。バージョン `1` の敵は従来の標準値、NPCは `flee.idleClip` と `flee.fleeClip` を引き継ぐ。バージョン3以前のファイルはゲームでは読み込めないため、Studioで開いて保存し直す。各シーンの地形、個体の座標、再出現の設定は従来どおりシーンのJSONで管理する。
+敵には `Monsters/Big/*.gltf` の共通アニメーション構成、非戦闘NPCには `Field/noriko.glb` を使用する。Bunnyの輪郭はモデルに応じて適用する。敵のモデルの初期値には名前や戦闘特性などキャラクターごとの値を含めない。作成済みのキャラクターを編集する場合は **Load JSON** で `Characters/*.json` を開く。Dino・Orcはゲームでは `MakeDino`・`MakeOrc` の値を使う。JSONのバージョンは `5`。表示設定（フォント、ロックオン画像、名前の高さ、輪郭など）は `appearance` に保存する。行動の数値は `flee`、`wanderRadius`、戦闘能力がある場合は `combat` に、モデル内のクリップ番号は `motions` に保存する。バージョン4の `type`、`routine`、`trigger` は読み飛ばすので、そのまま読み込めて、次の保存時に新形式へ移行する。バージョン `1` の敵は従来の標準値、NPCは `flee.idleClip` と `flee.fleeClip` を引き継ぐ。バージョン3以前のファイルはゲームでは読み込めないため、Character Designerで開いて保存し直す。各シーンの地形、個体の座標、再出現の設定は従来どおりシーンのJSONで管理する。
