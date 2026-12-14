@@ -32,7 +32,8 @@ struct Character
     std::string model;
     std::string id;
     std::string name;
-    bool npc = false;
+    // 戦闘の数値（HP、攻撃力、攻撃判定、戦闘の性格）を持つか。敵か NPC かの扱いは生成するコードが決める。
+    bool hasCombat = true;
     float scale = 1;
     float yaw = 180;
     Collider body;
@@ -44,14 +45,12 @@ struct Character
     CharacterBehavior behavior;
     CharacterMotions motions;
     Appearance appearance;
-
-    bool CanAttack() const { return !npc && behavior.trigger != CombatTrigger::None; }
 };
 
 // モデルの相対パスごとの初期値。version 3 以前のJSONに無い設定を補うために使う。
 using CharacterPresets = std::map<std::string, Character>;
 
-// キャラクターJSONの読み書き。version 4 は1ファイルで完結するので presets は不要。
+// キャラクターJSONの読み書き。version 4 以降は1ファイルで完結するので presets は不要。
 // 失敗した場合は例外を投げる。
 Character ParseCharacter(const std::string& json, const CharacterPresets& presets = {});
 Character ReadCharacter(const std::filesystem::path& file, const CharacterPresets& presets = {});

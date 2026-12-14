@@ -40,6 +40,10 @@ struct Studio::Workspace
     Character character;
     std::unique_ptr<BehaviorTest> test;
     Vector3 targetPosition{0, 0, 8};
+    // Test AI で試す動き方。キャラクターJSONには保存しない。
+    toy::kit::character::EnemyBehavior testEnemy{toy::kit::character::Routine::Wander,
+                                                 toy::kit::character::CombatTrigger::OnSight};
+    toy::kit::character::Routine testNPC = toy::kit::character::Routine::Flee;
     bool testTop = true;
     float testRadius = 18;
     toy::Cube meshBounds;
@@ -92,7 +96,7 @@ struct Studio::Workspace
         const auto clips = ClipNames(model);
         for (const auto& binding : toy::kit::character::MotionBindings)
         {
-            if (!binding.AppliesTo(preset.npc)) continue;
+            if (!binding.AppliesTo(preset.hasCombat)) continue;
             const auto name = wanted->second.find(binding.key);
             if (name == wanted->second.end()) continue;
             const int index = FindClip(clips, name->second);
@@ -273,7 +277,7 @@ struct Studio::Workspace
         if (!skin->GetMesh()) return;
         const auto& defaults = Defaults(c.model);
         ColliderEditor("Body", c.body, defaults.body);
-        if (c.CanAttack()) ColliderEditor("Attack", c.attack, defaults.attack);
+        if (c.hasCombat) ColliderEditor("Attack", c.attack, defaults.attack);
     }
 
     void Sensor()
@@ -292,31 +296,11 @@ struct Studio::Workspace
         auto& b = c.behavior;
         constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
         if (ImGui::Button("Reset behavior")) b = Defaults(c.model).behavior;
-        ImGui::SeparatorText("Normal behavior");
-        if (ImGui::BeginCombo("Routine", RoutineNames[static_cast<int>(b.routine)]))
+        ImGui::TextWrapped("ここは標準の行動で使う数値です。どの行動をするかはゲームのコードで指定します。Test AI では行動を選んで試せます。");
+        if (c.hasCombat)
         {
-            for (auto value : {Routine::Idle, Routine::Wander, Routine::Flee})
-            {
-                if (c.npc && value == Routine::Wander) continue;
-                if (ImGui::Selectable(RoutineNames[static_cast<int>(value)], b.routine == value))
-                    b.routine = value;
-            }
-            ImGui::EndCombo();
-        }
-        if (!c.npc)
-        {
-            if (b.routine != Routine::Idle)
-                ImGui::SliderFloat("Wander radius", &b.wander, .01f, 25, "%.2f", clamp);
             ImGui::SliderInt("HP", &c.hp, 1, 500, "%d", clamp);
-            if (ImGui::BeginCombo("Start combat", TriggerNames[static_cast<int>(b.trigger)]))
-            {
-                for (auto value : {CombatTrigger::None, CombatTrigger::OnSight, CombatTrigger::OnDamage})
-                    if (ImGui::Selectable(TriggerNames[static_cast<int>(value)], b.trigger == value))
-                        b.trigger = value;
-                ImGui::EndCombo();
-            }
-            if (b.routine == Routine::Flee && b.trigger == CombatTrigger::OnSight)
-                ImGui::TextWrapped("OnSight では逃走より戦闘を優先します。ダメージを受けるまで逃げる場合は OnDamage を選びます。");
+            ImGui::SliderFloat("Wander radius", &b.wander, .01f, 25, "%.2f", clamp);
         }
 
         auto slider = [](auto& desc, const auto& p)
@@ -324,7 +308,6 @@ struct Studio::Workspace
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .52f);
             return ImGui::SliderFloat(p.label, &(desc.*p.member), p.min, p.max, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         };
-        if (b.routine == Routine::Flee)
         {
             ImGui::SeparatorText("Flee and observe");
             auto& f = b.flee;
@@ -344,7 +327,7 @@ struct Studio::Workspace
             if (f.stopRange >= f.resumeFleeDistance || f.resumeFleeDistance >= f.loseDistance)
                 ImGui::TextWrapped("逃走を繰り返すには、Stop range < Resume distance < Lose distance になるように設定してください。");
         }
-        if (!c.CanAttack()) return;
+        if (!c.hasCombat) return;
         ImGui::SeparatorText("Combat");
         ImGui::SliderInt("Damage", &c.damage, 1, 100, "%d", clamp);
         ImGui::SliderFloat("Disengage", &b.disengage, 1, 100, "%.1f", clamp);
@@ -380,7 +363,7 @@ struct Studio::Workspace
             ImGui::PopStyleColor();
         };
         toggle("Body", showBody, BodyColor);
-        if (character.CanAttack())
+        if (character.hasCombat)
         {
             ImGui::SameLine();
             toggle("Attack", showAttack, AttackColor);
@@ -456,7 +439,7 @@ struct Studio::Workspace
         ImGui::TableHeadersRow();
         for (const auto& binding : toy::kit::character::MotionBindings)
         {
-            if (!binding.AppliesTo(character.npc)) continue;
+            if (!binding.AppliesTo(character.hasCombat)) continue;
             int& index = character.motions.*binding.member;
             ImGui::PushID(binding.key);
             ImGui::TableNextRow();
@@ -499,7 +482,9 @@ struct Studio::Workspace
         }
         app.GetRenderer()->WaitIdle();
         test.reset();
-        test = std::make_unique<BehaviorTest>(app, character, targetPosition, idle);
+        const auto behavior = character.hasCombat ? testEnemy
+            : toy::kit::character::EnemyBehavior{testNPC, toy::kit::character::CombatTrigger::None};
+        test = std::make_unique<BehaviorTest>(app, character, behavior, targetPosition, idle);
         skin->SetVisible(false);
     }
 
@@ -510,6 +495,42 @@ struct Studio::Workspace
         skin->SetVisible(true);
     }
 
+    // 試す動き方を選ぶ。変更したら true。
+    bool TestBehaviorControls()
+    {
+        using namespace toy::kit::character;
+        auto& routine = character.hasCombat ? testEnemy.routine : testNPC;
+        bool changed = false;
+        ImGui::SeparatorText("Test behavior (not saved)");
+        if (ImGui::BeginCombo("Routine", RoutineNames[static_cast<int>(routine)]))
+        {
+            for (auto value : {Routine::Idle, Routine::Wander, Routine::Flee})
+            {
+                if (!character.hasCombat && value == Routine::Wander) continue;
+                if (ImGui::Selectable(RoutineNames[static_cast<int>(value)], routine == value))
+                {
+                    changed = routine != value;
+                    routine = value;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        if (!character.hasCombat) return changed;
+        if (ImGui::BeginCombo("Start combat", TriggerNames[static_cast<int>(testEnemy.trigger)]))
+        {
+            for (auto value : {CombatTrigger::None, CombatTrigger::OnSight, CombatTrigger::OnDamage})
+                if (ImGui::Selectable(TriggerNames[static_cast<int>(value)], testEnemy.trigger == value))
+                {
+                    changed = changed || testEnemy.trigger != value;
+                    testEnemy.trigger = value;
+                }
+            ImGui::EndCombo();
+        }
+        if (testEnemy.routine == Routine::Flee && testEnemy.trigger == CombatTrigger::OnSight)
+            ImGui::TextWrapped("OnSight では逃走より戦闘を優先します。ダメージを受けるまで逃げる場合は OnDamage を選びます。");
+        return changed;
+    }
+
     void TestControls()
     {
         if (ImGui::Button("Stop test")) { StopTest(); return; }
@@ -517,6 +538,9 @@ struct Studio::Workspace
         if (ImGui::Button("Restart")) StartTest();
         ImGui::SameLine();
         ImGui::Checkbox("Top view", &testTop);
+        // 選び直した動き方は、最初の状態から確認できるように生成し直す。
+        if (TestBehaviorControls()) StartTest();
+        if (!test) return;
         ImGui::SeparatorText("Target");
         ImGui::TextWrapped("Top view ではクリックまたはドラッグでプレイヤーを移動できます。ホイールでズームします。");
         bool moved = ImGui::SliderFloat("Target X", &targetPosition.x, -48, 48, "%.1f", ImGuiSliderFlags_AlwaysClamp);
@@ -544,7 +568,7 @@ struct Studio::Workspace
         if (testTop)
             ImGui::SliderFloat("View radius", &testRadius, 5, 70, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         test->DrawStatus();
-        if (character.CanAttack() && showAttack)
+        if (character.hasCombat && showAttack)
             ImGui::TextWrapped("円は攻撃を始める距離（%.2f）を示します。箱は攻撃の当たり判定で、有効な間は明るくなります。",
                                character.behavior.personality.attackRange);
         ImGui::SeparatorText("Guides");
@@ -604,7 +628,7 @@ struct Studio::Workspace
         const auto& c = character;
         if (showSensor) guides.Sensor(c.fov, c.sight, overhead);
         if (showBody) guides.Box(ColliderBounds(meshBounds, c.scale, c.body), BodyColor);
-        if (showAttack && c.CanAttack())
+        if (showAttack && c.hasCombat)
         {
             if (test) guides.Range(c.behavior.personality.attackRange);
             const auto color = test && !test->AttackActive() ? IM_COL32(255, 112, 86, 100) : AttackColor;

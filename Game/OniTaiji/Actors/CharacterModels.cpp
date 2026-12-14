@@ -45,15 +45,13 @@ Character DefaultNoriko()
     c.model = "Field/noriko.glb";
     c.id = "Noriko";
     c.name = "海苔子";
-    c.npc = true;
+    c.hasCombat = false;
     c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
     c.appearance.rootBone = "Hip";
     c.appearance.nameHeight = 3;
     c.scale = 3;
     c.body.scale = {0.7f, 1, 0.7f};
     c.sight = 10;
-    c.behavior.routine = Routine::Flee;
-    c.behavior.trigger = CombatTrigger::None;
     c.behavior.flee = {};
     c.behavior.flee.fleeDurationMax = 2.5f;
     c.motions.idle = 0;

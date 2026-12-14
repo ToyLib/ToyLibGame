@@ -20,26 +20,6 @@ void FieldSceneBase::SpawnCharacters()
     else ConstrainToPlayArea(mPlayer->GetBody());
 }
 
-void FieldSceneBase::RegisterCharacterFile(const std::string& path)
-{
-    auto definition = toy::kit::character::LoadCharacter(*GetApp(), path);
-    if (!definition) return;
-
-    const auto& c = *definition;
-    if (c.npc)
-    {
-        RegisterNPC(c.id, [c](auto* app, const auto& pos, auto* target) {
-            return CreateNPC(c, app, pos, target);
-        });
-    }
-    else
-    {
-        RegisterEnemy(c.id, [c](auto* app, const auto& pos, auto* target) {
-            return CreateEnemy(c, app, pos, target);
-        });
-    }
-}
-
 void FieldSceneBase::RegisterNPC(const std::string& type, NPCFactory create)
 {
     IScene::RegisterNPC(type, [this, create](const toy::kit::ScenePlacement& item) {

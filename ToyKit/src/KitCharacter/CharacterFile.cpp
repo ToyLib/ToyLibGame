@@ -11,7 +11,7 @@ bool ValidMotions(const Character& c, std::size_t clipCount)
 {
     for (const auto& binding : MotionBindings)
     {
-        if (!binding.AppliesTo(c.npc)) continue;
+        if (!binding.AppliesTo(c.hasCombat)) continue;
         const int index = c.motions.*binding.member;
         if (index < 0 || static_cast<std::size_t>(index) >= clipCount) return false;
     }
@@ -37,8 +37,8 @@ Json Box(const Collider& collider)
 Json Encode(const Character& c)
 {
     Json data = {
-        {"version", 4}, {"id", c.id}, {"name", c.name}, {"model", c.model},
-        {"type", c.npc ? "npc" : "enemy"}, {"scale", c.scale}, {"yaw", c.yaw},
+        {"version", 5}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"scale", c.scale}, {"yaw", c.yaw},
         {"body", Box(c.body)}, {"vision", {{"fov", c.fov}, {"distance", c.sight}}}
     };
     const auto& look = c.appearance;
@@ -48,17 +48,14 @@ Json Encode(const Character& c)
         {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
     };
     for (const auto& binding : MotionBindings)
-        if (binding.AppliesTo(c.npc)) data["motions"][binding.key] = c.motions.*binding.member;
+        if (binding.AppliesTo(c.hasCombat)) data["motions"][binding.key] = c.motions.*binding.member;
     const auto& b = c.behavior;
-    data["routine"] = RoutineNames[static_cast<int>(b.routine)];
-    // 選択中でないパターンの調整値も保存し、切り替えても元の設定に戻せるようにする。
     for (const auto& p : FleeParameters) data["flee"][p.key] = b.flee.*p.member;
-    if (!c.npc)
+    if (c.hasCombat)
     {
         data["wanderRadius"] = b.wander;
         auto& combat = data["combat"];
-        combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)},
-                  {"trigger", TriggerNames[static_cast<int>(b.trigger)]}, {"disengage", b.disengage}};
+        combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)}, {"disengage", b.disengage}};
         for (const auto& p : CombatParameters) combat["personality"][p.key] = b.personality.*p.member;
     }
     return data;
@@ -92,14 +89,6 @@ Collider ReadBox(const Json& box)
     return result;
 }
 
-template<class Enum, size_t N>
-Enum Choice(const Json& value, const char* const (&names)[N])
-{
-    for (size_t i = 0; i < N; ++i)
-        if (value == names[i]) return static_cast<Enum>(i);
-    throw std::runtime_error("Unknown behavior: " + value.dump());
-}
-
 // アセットルートの外を指すパスは受け付けない。
 std::string AssetPath(const Json& value, bool allowEmpty)
 {
@@ -113,7 +102,7 @@ std::string AssetPath(const Json& value, bool allowEmpty)
 
 Character Decode(const Json& data, const CharacterPresets& presets)
 {
-    const int version = Number(data.at("version"), 1, 4);
+    const int version = Number(data.at("version"), 1, 5);
     const auto model = AssetPath(data.at("model"), false);
     const auto preset = presets.find(model);
     // version 3 以前は表示設定などをファイルに持たないため、モデルの初期値が必要。
@@ -121,12 +110,17 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         throw std::runtime_error("Old character file. Open and save it in ToyKit Studio: " + model);
     Character c = preset != presets.end() ? preset->second : Character{};
     c.model = model;
-    const auto type = data.at("type").get<std::string>();
-    if ((type != "npc" && type != "enemy") || (version < 4 && (type == "npc") != c.npc))
-        throw std::runtime_error("Character type does not match model.");
-    c.npc = type == "npc";
+    // version 4 以前は type で敵と NPC を区別し、version 5 は戦闘の数値の有無で区別する。
+    // 古いファイルの行動指定（routine、trigger）は読み飛ばす。
+    if (version >= 5) c.hasCombat = data.contains("combat");
+    else
+    {
+        const auto type = data.at("type").get<std::string>();
+        if ((type != "npc" && type != "enemy") || (version < 4 && (type == "enemy") != c.hasCombat))
+            throw std::runtime_error("Character type does not match model.");
+        c.hasCombat = type == "enemy";
+    }
     auto& b = c.behavior;
-    if (c.npc) b.trigger = CombatTrigger::None;
     data.at("id").get_to(c.id);
     data.at("name").get_to(c.name);
     if (!ValidId(c.id) || c.name.find('\0') != std::string::npos)
@@ -151,9 +145,6 @@ Character Decode(const Json& data, const CharacterPresets& presets)
     }
     if (version >= 3)
     {
-        b.routine = Choice<Routine>(data.at("routine"), RoutineNames);
-        if (c.npc && b.routine == Routine::Wander)
-            throw std::runtime_error("NPCs support Idle or Flee.");
         const auto& flee = data.at("flee");
         for (const auto& p : FleeParameters)
             b.flee.*p.member = Number(flee.at(p.key), p.min, p.max);
@@ -161,7 +152,7 @@ Character Decode(const Json& data, const CharacterPresets& presets)
             b.flee.observeDurationMin > b.flee.observeDurationMax)
             throw std::runtime_error("Invalid duration range.");
     }
-    if (c.npc && version < 3)
+    if (!c.hasCombat && version < 3)
     {
         const auto& flee = data.at("flee");
         b.flee.moveSpeed = Number(flee.at("speed"), .1f, 12.f);
@@ -173,7 +164,7 @@ Character Decode(const Json& data, const CharacterPresets& presets)
             c.motions.flee = Number(flee.at("fleeClip"), 0, std::numeric_limits<int>::max());
         }
     }
-    if (!c.npc)
+    if (c.hasCombat)
     {
         const auto& combat = data.at("combat");
         c.hp = Number(combat.at("hp"), 1, 500);
@@ -183,17 +174,14 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         if (version >= 3)
         {
             b.wander = Number(data.at("wanderRadius"), .01f, 25.f);
-            b.trigger = Choice<CombatTrigger>(combat.at("trigger"), TriggerNames);
             for (const auto& p : CombatParameters)
                 b.personality.*p.member = Number(combat.at("personality").at(p.key), p.min, p.max);
         }
         else
         {
-            // 旧形式は反撃型だけが半径3で逃走し、発見型は半径0で待機していた。
+            // 旧形式は反撃型だけが半径3で徘徊していた。
             const bool retaliate = combat.at("retaliate").get<bool>();
             const float radius = Number(combat.at("wander"), 0.f, 25.f);
-            b.trigger = retaliate ? CombatTrigger::OnDamage : CombatTrigger::OnSight;
-            b.routine = retaliate ? Routine::Flee : radius > 0 ? Routine::Wander : Routine::Idle;
             b.wander = retaliate ? 3.f : radius > 0 ? radius : 4.f;
         }
     }
@@ -201,7 +189,7 @@ Character Decode(const Json& data, const CharacterPresets& presets)
     {
         const auto& motions = data.at("motions");
         for (const auto& binding : MotionBindings)
-            if (binding.AppliesTo(c.npc))
+            if (binding.AppliesTo(c.hasCombat))
                 c.motions.*binding.member = Number(motions.at(binding.key), 0, std::numeric_limits<int>::max());
     }
     return c;

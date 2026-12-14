@@ -8,19 +8,19 @@
 
 namespace studio {
 
-BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Character& c, Vector3 position,
-                           int targetIdle)
+BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Character& c,
+                           const toy::kit::character::EnemyBehavior& behavior, Vector3 position, int targetIdle)
 {
     const auto& project = CurrentProject();
     mTarget = std::make_unique<toy::kit::Humanoid>(&app, project.target);
     mTarget->PlayAnimation(targetIdle);
     MoveTarget(position);
 
-    if (c.npc)
-        mNPC = toy::kit::character::CreateNPC(c, &app, Vector3::Zero, mTarget.get());
+    if (!c.hasCombat)
+        mNPC = toy::kit::character::CreateNPC(c, behavior.routine, &app, Vector3::Zero, mTarget.get());
     else
     {
-        mEnemy = toy::kit::character::CreateEnemy(c, &app, Vector3::Zero, mTarget.get());
+        mEnemy = toy::kit::character::CreateEnemy(c, behavior, &app, Vector3::Zero, mTarget.get());
         mEnemy->GetBody().OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& e) {
             if (e.damage > 0) ++mHits;
         });

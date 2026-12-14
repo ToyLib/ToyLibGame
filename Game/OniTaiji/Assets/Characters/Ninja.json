@@ -49,8 +49,7 @@
       "strafeAfterObserveChance": 0.6000000238418579,
       "strafeSec": 0.800000011920929,
       "strafeSpeed": 3.0
-    },
-    "trigger": "OnSight"
+    }
   },
   "flee": {
     "fleeDurationMax": 2.5,
@@ -80,10 +79,8 @@
     "wander": 10
   },
   "name": "忍者",
-  "routine": "Wander",
   "scale": 1.0,
-  "type": "enemy",
-  "version": 4,
+  "version": 5,
   "vision": {
     "distance": 15.0,
     "fov": 60.0

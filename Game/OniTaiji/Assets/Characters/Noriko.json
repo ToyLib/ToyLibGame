@@ -37,10 +37,8 @@
     "idle": 0
   },
   "name": "海苔子",
-  "routine": "Flee",
   "scale": 3.0,
-  "type": "npc",
-  "version": 4,
+  "version": 5,
   "vision": {
     "distance": 10.0,
     "fov": 60.0

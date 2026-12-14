@@ -20,7 +20,6 @@ protected:
     {
         IScene::RegisterStaticObject(type, [this, place](const auto& item) { (this->*place)(item); });
     }
-    void RegisterCharacterFile(const std::string& path);
     void RegisterNPC(const std::string& type, NPCFactory create);
     void RegisterEnemy(const std::string& type, EnemyPopulation::Factory create);
     void SpawnCharacters() override;

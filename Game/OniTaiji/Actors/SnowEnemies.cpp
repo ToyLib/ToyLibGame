@@ -13,7 +13,6 @@ std::unique_ptr<Skirmisher> MakeDino(toy::Application* app, const Vector3& pos, 
     c.damage = 10;
     c.fov = 90;
     c.sight = 20;
-    c.behavior.routine = toy::kit::character::Routine::Idle;
     c.behavior.disengage = 40;
 
     // 素早く踏み込み、攻撃後はすぐ離れることが多い。
@@ -22,7 +21,8 @@ std::unique_ptr<Skirmisher> MakeDino(toy::Application* app, const Vector3& pos, 
     style.retreatChance = .75f;
     style.retreatSec = 1;
 
-    return CreateEnemy(c, app, pos, target);
+    // 立ち止まって見張り、見つけると追いかける。
+    return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target);
 }
 
 std::unique_ptr<Skirmisher> MakeOrc(toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
@@ -33,7 +33,6 @@ std::unique_ptr<Skirmisher> MakeOrc(toy::Application* app, const Vector3& pos, t
     c.damage = 15;
     c.fov = 90;
     c.sight = 15;
-    c.behavior.routine = toy::kit::character::Routine::Idle;
     c.behavior.disengage = 30;
 
     // 遅いが退きにくく、踏みとどまって戦う。
@@ -44,7 +43,8 @@ std::unique_ptr<Skirmisher> MakeOrc(toy::Application* app, const Vector3& pos, t
     style.lowHpRetreatChance = .3f;
     style.strafeSpeed = 2;
 
-    return CreateEnemy(c, app, pos, target);
+    // 立ち止まって見張り、見つけると追いかける。
+    return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target);
 }
 
 } // namespace onitaiji

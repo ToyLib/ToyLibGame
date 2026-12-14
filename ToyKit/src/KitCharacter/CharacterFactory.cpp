@@ -59,7 +59,7 @@ std::optional<Character> LoadCharacter(toy::Application& app, const std::filesys
     }
 }
 
-std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, toy::Application* app,
+std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, const EnemyBehavior& behavior, toy::Application* app,
                                         const Vector3& pos, toy::kit::Prefab* target)
 {
     HumanoidDesc body;
@@ -67,7 +67,10 @@ std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, toy::Application* ap
     body.colliderFlags |= toy::C_HURTBOX | toy::C_ENEMY_TEAM;
     body.maxHp = c.hp;
     const auto& b = c.behavior;
-    if (c.CanAttack())
+    // 戦闘の数値がないキャラクターは、指定されても戦闘に入らない。
+    const auto trigger = c.hasCombat ? behavior.trigger : CombatTrigger::None;
+    if (trigger != behavior.trigger) std::cerr << c.id << " : no combat values, combat is disabled\n";
+    if (trigger != CombatTrigger::None)
     {
         body.enableAttackCollider = true;
         body.attackColliderOffset = XYZ(c.attack.offset);
@@ -77,22 +80,22 @@ std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, toy::Application* ap
 
     SkirmisherBehaviorDesc ai;
     ai.combat.motions = c.motions;
-    if (b.routine == Routine::Flee) ai.roaming = b.flee;
-    if (b.routine != Routine::Idle) ai.wanderRadius = b.wander;
-    ai.combat.trigger = b.trigger;
+    if (behavior.routine == Routine::Flee) ai.roaming = b.flee;
+    if (behavior.routine != Routine::Idle) ai.wanderRadius = b.wander;
+    ai.combat.trigger = trigger;
     ai.combat.disengageDistance = b.disengage;
     ai.combat.personality = b.personality;
 
     return MakeSkirmisher(app, pos, target, body, ai);
 }
 
-std::unique_ptr<NPC> CreateNPC(const Character& c, toy::Application* app,
+std::unique_ptr<NPC> CreateNPC(const Character& c, Routine routine, toy::Application* app,
                               const Vector3& pos, toy::kit::Prefab* target)
 {
     toy::kit::CreatureDesc body;
     ApplyBody(c, body);
     std::unique_ptr<toy::kit::FleeBehavior> behavior;
-    if (c.behavior.routine == Routine::Flee)
+    if (routine == Routine::Flee)
     {
         auto ai = c.behavior.flee;
         ai.idleAnim = c.motions.idle;

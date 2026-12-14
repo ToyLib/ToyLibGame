@@ -37,7 +37,6 @@
       "scale": 3.0,
       "body": { "scale": [0.7, 1.0, 0.7] },
       "vision": { "distance": 10.0 },
-      "routine": "Flee",
       "flee": { "moveSpeed": 4.0, "loseDistance": 22.0, "stopRange": 0.0, "fleeDurationMax": 2.5 },
       "motions": { "idle": "Idle", "flee": "Walk" },
       "appearance": {

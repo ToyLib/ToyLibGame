@@ -8,8 +8,9 @@ namespace studio {
 class BehaviorTest
 {
 public:
-    BehaviorTest(toy::Application& app, const toy::kit::character::Character& character, Vector3 position,
-                 int targetIdle);
+    // behavior は試したい動き方。戦闘の数値がないキャラクターは routine だけを使う。
+    BehaviorTest(toy::Application& app, const toy::kit::character::Character& character,
+                 const toy::kit::character::EnemyBehavior& behavior, Vector3 position, int targetIdle);
     ~BehaviorTest();
     void Update(float dt);
     toy::kit::Prefab& Body() const;

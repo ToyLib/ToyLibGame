@@ -21,12 +21,13 @@ void AddPreset(Project& project, const std::string& model, const Json& enemy, co
 {
     Character base;
     base.model = model;
-    base.npc = patch.value("type", "enemy") == "npc";
+    // "type": "npc" は戦闘の数値を持たないモデル。Studio が編集項目を決めるために使う。
+    base.hasCombat = patch.value("type", "enemy") != "npc";
     base.id = fs::path(model).stem().string();
     base.name = base.id;
     auto data = Json::parse(toy::kit::character::CharacterJson(base));
     const auto numbers = data.at("motions");
-    if (!base.npc) data.merge_patch(enemy);
+    if (base.hasCombat) data.merge_patch(enemy);
     data.merge_patch(patch);
 
     auto& names = project.motionNames[model];

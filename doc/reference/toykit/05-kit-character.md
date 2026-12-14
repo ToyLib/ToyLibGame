@@ -4,6 +4,11 @@
 
 `toy::kit::character` は、キャラクターJSONまたはコードで用意した `Character` から、敵の `Agent<Humanoid>` または非戦闘NPCの `Agent<Creature>` を作る。ゲームとStudioの **Test AI** は同じ生成処理を呼ぶ。
 
+| 決める内容 | 場所 |
+|---|---|
+| モデル、大きさ、向き、見た目、コライダー、モーション、HP、攻撃力、視界、行動で使う数値 | キャラクターJSON（Studio で編集） |
+| 敵か NPC か、普段の行動、戦闘に入るきっかけ、独自の行動 | ゲームのコード |
+
 | 役割 | 参照先 |
 |---|---|
 | `Character` と JSON 入出力 | [CharacterFile.h](../../../ToyKit/include/KitCharacter/CharacterFile.h) |
@@ -16,7 +21,7 @@
 
 ## 1. ゲームとStudioの関係
 
-両者が共有するのはキャラクターJSONの形式だけで、ゲームと Studio は互いのコードを参照しない。JSON（version 4）は表示設定も含めて1ファイルで完結するので、ゲーム側にモデルの登録は要らない。
+両者が共有するのはキャラクターJSONの形式だけで、ゲームと Studio は互いのコードを参照しない。JSON（version 5）は表示設定も含めて1ファイルで完結するので、ゲーム側にモデルの登録は要らない。
 
 ## 2. ゲームで読み込む
 
@@ -26,14 +31,15 @@
 auto c = toy::kit::character::LoadCharacter(*GetApp(), "Characters/Scout.json");
 ```
 
-[FieldSceneBase::RegisterCharacterFile](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は、読み込んだ定義を値で保持し、種別に応じて `CreateEnemy` または `CreateNPC` を呼ぶ生成関数を登録する。配置、再出現、難易度、個体の所有と更新はゲーム側で管理する。
-
-ゲーム側の処理を足したい種類は、生成関数の中で JSON を読む。[FieldEnemies.cpp](../../../Game/OniTaiji/Actors/FieldEnemies.cpp) と [FieldNPCs.cpp](../../../Game/OniTaiji/Actors/FieldNPCs.cpp) はこの形で、読み込みに失敗した場合はコードの初期値を使う。ファイルは生成のたびに読む。
+読み込んだ定義と動き方を、生成関数の中で組み合わせる。[FieldEnemies.cpp](../../../Game/OniTaiji/Actors/FieldEnemies.cpp) と [FieldNPCs.cpp](../../../Game/OniTaiji/Actors/FieldNPCs.cpp) はこの形で、読み込みに失敗した場合はコードの初期値を使う。ファイルは生成のたびに読む。
 
 ```cpp
 const auto c = toy::kit::character::LoadCharacter(*app, "Characters/Bunny.json").value_or(DefaultBunny());
-return CreateEnemy(c, app, pos, target);
+// 普段は逃げ、攻撃されると反撃する。
+return CreateEnemy(c, {Routine::Flee, CombatTrigger::OnDamage}, app, pos, target);
 ```
+
+NPC は `CreateNPC(c, Routine::Flee, app, pos, target)` のように普段の行動だけを指定する。戦闘の数値（`combat`）を持たないキャラクターを `CreateEnemy` に渡した場合は、ログを出して戦闘に入らない敵にする。配置、再出現、難易度、個体の所有と更新はゲーム側で管理する。
 
 ## 3. コードだけで作る
 
@@ -42,7 +48,7 @@ JSONを使わない場合は `Character` を直接組み立てる。Onitaiji は
 ```cpp
 auto c = DefaultDino();
 c.hp = 30;
-return CreateEnemy(c, app, pos, target);
+return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target);
 ```
 
 ## 4. 別のゲームをStudioで編集する
@@ -55,7 +61,7 @@ Studio は起動時に `Game/*/Assets/studio.json` を探す（例: [Onitaiji �
 | `initialModel`、`panelFont` | 起動時に選ぶモデルと、操作パネルのフォント |
 | `enemyModelDirectory` | この中の `.gltf` を敵のモデルとして一覧に出す |
 | `enemy` | 敵のモデルに共通の初期値 |
-| `models` | モデルごとの初期値。NPCは `"type": "npc"` を指定する |
+| `models` | モデルごとの初期値。戦闘の数値を持たないNPC用モデルは `"type": "npc"` を指定する |
 | `testTarget` | **Test AI** で追いかけられる側のモデル、大きさ、待機クリップ（`idle`） |
 
 `enemy` と `models` は、キャラクターJSONと同じキーで、標準値と違う項目だけを書く。ただし `motions` と `testTarget.idle` は番号の代わりにクリップ名でも指定できる。
