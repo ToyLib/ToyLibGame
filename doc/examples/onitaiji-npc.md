@@ -32,7 +32,7 @@ Ninja・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。�
 [EnemyPopulation.cpp](../../Game/OniTaiji/Scenes/EnemyPopulation.cpp) が難易度を適用し、
 各地点の地面の高さを求めて 登録済みの生成関数を呼ぶ。
 NPC の更新中は対象の寿命を保証する。
-`HasSensorHit()` は視界に対象マスクと一致するものがあるかを判定し、実際に追う相手は `SetTarget()` で指定する。
+`SetTarget()` で指定した相手が視界に入ったかを `CanSee(*target)` で判定する。
 複数のプレイヤーから攻撃者を選び直す処理は現在の構成にはない。
 
 ## 2. 既存の行動で新しい敵を作る
@@ -68,7 +68,7 @@ std::unique_ptr<toy::kit::IBehavior> MakeLookout(toy::kit::Prefab* target)
     ai->AddAction(State::Watch, std::make_unique<ObserveAction>(3, 0.3f, 15.0f), 1.0f, 2.0f);
     ai->AddTransition(State::Wait, State::Watch, [](const ActionContext& ctx)
     {
-        return ctx.target && ctx.body.HasSensorHit();
+        return ctx.target && ctx.body.CanSee(*ctx.target);
     });
     ai->AddTransition(State::Watch, State::Wait, [](const ActionContext& ctx)
     {

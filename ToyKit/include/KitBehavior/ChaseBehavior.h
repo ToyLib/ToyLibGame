@@ -9,7 +9,7 @@ namespace toy::kit {
 //=============================================================================
 // ChaseBehavior
 //  索敵→追跡の汎用 AI（IBehavior）。
-//  ターゲットを body の視界センサー（Prefab::HasSensorHit。HumanoidDesc/
+//  ターゲットを body の視界センサー（Prefab::CanSee。HumanoidDesc/
 //  CreatureDesc の enableVision で有効化する）で捉えたら追いかける。
 //  近づきすぎ（stopRange以内）か、loseDistance * loseRangeMultiplier より
 //  離れたら Idle に戻る（近づいた後どうするかは今のところ決めておらず、

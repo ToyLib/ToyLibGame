@@ -9,6 +9,8 @@ Prefab は Actor と Component の組み合わせをカプセル化します。�
 | `Prefab::SetPosition(pos)` / `SetRotation(rot)` / `SetScale(scale)` | ワールド座標の位置、回転、一様スケールを変更します。 |
 | `SetVisible(visible)` / `SetCollisionEnabled(enabled)` | 派生型が対応する表示や当たり判定を切り替えます。 |
 | `PlayAnimation(clipIndex)` / `PlayAnimationBlend(clipIndex, duration)` | 対応する型でクリップを再生、または現在のクリップからブレンドします。 |
+| `HasSensor()` | センサーが設定されているかを返します。 |
+| `CanSee(target)` | 最新の検知結果に指定した Prefab の有効なコライダーが含まれるかを返します。 |
 | `HasSensorHit()` | 設定された視界条件に一致する対象がいるかを返します。 |
 | `Humanoid(app, desc)` | 人型の構成です。ジャンプ、アニメーション、ロックオン、設定に応じたHPと攻撃コライダーを扱えます。 |
 | `Creature(app, desc)` | 動物やモンスター向けの構成です。モデル、当たり判定、重力、視界センサーなどを設定できます。 |

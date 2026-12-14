@@ -9,7 +9,7 @@ namespace toy::kit {
 //=============================================================================
 // FleeBehavior
 //  索敵→逃走の汎用 AI（IBehavior）。ChaseBehavior の逆で、ターゲットを
-//  body の視界センサー（Prefab::HasSensorHit）で捉えたら反対方向を向いて
+//  body の視界センサー（Prefab::CanSee）で捉えたら反対方向を向いて
 //  走って逃げる。loseDistance より離れたら Idle に戻る（Noriko で最初に
 //  使われ、Ninja が2人目の利用者になったためここへ昇格した。ChaseBehavior
 //  と同じ流れ）。

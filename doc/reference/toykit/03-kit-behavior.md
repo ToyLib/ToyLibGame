@@ -14,7 +14,7 @@
 | `FleeBehavior::SetTarget(target)` | 逃走する相手を指定します。視界センサーの検出で逃走を始めます。 |
 | `DirectionTowardPointXZ(body, point)` / `MoveTowardPointXZ(body, point, speed, dt, stopRange)` | XZ 平面で対象への方向を求め、停止距離を考慮して移動します。 |
 
-標準の追跡・逃走は `HasSensorHit()` を開始条件に使い、移動先は `SetTarget()` で指定した Prefab の位置から求めます。対象は参照で保持されるため、行動を続ける間は生存させます。`MovementUtil` の移動ヘルパーは XZ 座標を操作します。経路探索や障害物回避が必要な場合は行動側で組み合わせます。
+標準の追跡・逃走は `SetTarget()` で指定した Prefab を `CanSee(*target)` で検知し、その位置から移動先を求めます。対象は参照で保持されるため、行動を続ける間は生存させます。`MovementUtil` の移動ヘルパーは XZ 座標を操作します。経路探索や障害物回避が必要な場合は行動側で組み合わせます。
 
 [Agent.h](../../../ToyKit/include/KitBehavior/Agent.h) · [IBehavior.h](../../../ToyKit/include/KitBehavior/IBehavior.h) · [ChaseBehavior.h](../../../ToyKit/include/KitBehavior/ChaseBehavior.h) · [ChaseBehaviorDesc.h](../../../ToyKit/include/KitBehavior/ChaseBehaviorDesc.h) · [FleeBehavior.h](../../../ToyKit/include/KitBehavior/FleeBehavior.h) · [FleeBehaviorDesc.h](../../../ToyKit/include/KitBehavior/FleeBehaviorDesc.h) · [MovementUtil.h](../../../ToyKit/include/KitBehavior/MovementUtil.h)
 

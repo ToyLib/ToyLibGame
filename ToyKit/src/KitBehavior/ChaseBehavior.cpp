@@ -9,7 +9,7 @@ void ChaseBehavior::OnStart(Prefab& body)
 {
     mBody = &body;
 
-    // Idle : body の視界センサー（HasSensorHit）に捉えたら Chase へ。
+    // Idle : body の視界センサー（CanSee）に捉えたら Chase へ。
     //        ただし stopRange 以内はまだ Chase へ戻さない——Chase 側で
     //        「近づいたので Idle に戻った」直後は、向きを変えていなければ
     //        まだ視界に入ったままなので、これが無いと Idle⇔Chase を毎フレーム
@@ -22,7 +22,7 @@ void ChaseBehavior::OnStart(Prefab& body)
         /* onUpdate */ [this](float)
         {
             if (HasTarget()
-                && mBody->HasSensorHit()
+                && mBody->CanSee(*mTarget)
                 && GetDistanceXZ(*mBody, mTarget->GetPosition()) > mDesc.stopRange)
             {
                 mFSM.To(State::Chase);

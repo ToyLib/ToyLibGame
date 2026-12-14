@@ -75,6 +75,7 @@ Humanoid が決めて渡す）だったが、それだと Humanoid が「カメ�
 - 派生クラスが実装する純粋仮想 Interface: `SetVisible`, `SetCollisionEnabled`,
   `PlayAnimation(int)`, `PlayAnimationBlend(int, float)`。
 - 提供する Signal: `OnCollision()`, `OnGrounded()`（`TickFromActor` の中で毎フレーム自動検出・Emit）。
+- `HasSensor()` はセンサーの有無、`CanSee(target)` は指定した Prefab の有効なコライダーが最新の検知結果に含まれるかを返す。
 - 公開の視界クエリ: `HasSensorHit()` — `SetupSensor()` 済みなら、`targetMask` に該当するコライダーが
   視野角/距離（+任意でLOS）内にあるかどうかを返す（無ければ常に false）。中身は Humanoid の
   ロックオン索敵と同じ `toy::SensorComponent`。Behavior 側からは `Prefab&` 越しにこれを呼ぶだけでよい。
@@ -86,8 +87,8 @@ Humanoid が決めて渡す）だったが、それだと Humanoid が「カメ�
   - `SetupSpeechText` — 本体に直接つく常時表示テキート（吹き出し等）。
   - `SetupSensor(fovDeg, maxDist, targetMask, requireLOS=false, nearDist=4)` — 視界センサーを1個だけ作る。
     `Creature` は `enableVision`、`Humanoid` は `enableVision` または `enableLockOnCombat` が有効なら呼び出す。
-    両方を有効にしても検知範囲と対象マスクは共通。AI は `HasSensorHit()`、ロックオン候補の選択は
-    `GetSensor()->GetHits()` で同じ検知結果を使う。候補の並べ替えとロック解除は `Humanoid` が担当する。
+    両方を有効にしても検知範囲と対象マスクは共通。AI は `CanSee(*target)`、ロックオン候補の選択は
+    `GetSensorHits()` で同じ検知結果を使う。候補の並べ替えとロック解除は `Humanoid` が担当する。
     設定は `visionFovDeg`、`visionMaxDist`、`visionNearDist`、`visionTargetMask`、`visionRequireLOS` に統一した。
     旧ロックオン用の `sensorFovDeg`、`sensorMaxDist`、`sensorNearOverrideDist` は順に先頭3項目に移し、
     ロックオン対象には `visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX` を指定する。
@@ -212,7 +213,7 @@ Behavior側の符号をいじって帳尻を合わせるのではなく、まず
 - 索敵→追跡の汎用AI。`IBehavior` 実装。内部の移動計算は `MovementUtil` に委譲している。
 - `SetTarget(Prefab*)` でターゲットを設定（位置だけを `Prefab` Interface 越しに参照、型を問わない）。
 - `KitStateMachine<State>`（`Idle`/`Chase`）で状態管理。
-  - Idle→Chase: body の `HasSensorHit()`（視界。body 側で `enableVision` が必要）が true、かつ
+  - Idle→Chase: body の `CanSee(*target)`（視界。body 側で `enableVision` が必要）が true、かつ
     `stopRange` より離れている場合。`stopRange` のガードが無いと、Chase→Idle
     （下記）で近づきすぎて Idle に戻った直後、まだ視界に入ったままなので即座に
     Chase に戻ってしまい、Idle⇔Chase を毎フレーム往復する。
@@ -227,7 +228,7 @@ Behavior側の符号をいじって帳尻を合わせるのではなく、まず
   共有している（挙動を変えるときは全員に影響する）。
 
 `toy::kit::FleeBehavior`（元は Noriko 専用のローカル実装だったが、Ninja が2人目の利用者に
-なった時点で ToyKit 側へ昇格。`HasSensorHit()` で検知・距離で見失う。ChaseBehaviorの「逆」）や
+なった時点で ToyKit 側へ昇格。`CanSee(*target)` で検知・距離で見失う。ChaseBehaviorの「逆」）や
 `FollowBehavior`（Stan、ToTarget のみ・索敵/見失いなし）も同じ `MovementUtil` を使っている
 （[prefab.md](../../toykit/prefab.md) 参照）。
 

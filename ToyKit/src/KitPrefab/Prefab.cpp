@@ -10,6 +10,7 @@
 #include "Asset/AssetManager.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/GravityComponent.h"
+#include "Physics/PhysWorld.h"
 #include "Physics/SensorComponent.h"
 #include "Graphics/Sprite/GroundConformSpriteComponent.h"
 #include "Graphics/Billboard/TextBillboardComponent.h"
@@ -427,7 +428,23 @@ void Prefab::SetupSensor(float fovDeg, float maxDist, uint32_t targetMask, bool 
 
 bool Prefab::HasSensorHit() const
 {
-    return mSensor && !mSensor->GetHits().empty();
+    return !GetSensorHits().empty();
+}
+
+bool Prefab::CanSee(const Prefab& target) const
+{
+    for (const auto& hit : GetSensorHits())
+    {
+        if (hit.actor == target.mActor && hit.collider && hit.collider->GetEnabled())
+            return true;
+    }
+    return false;
+}
+
+std::span<const toy::ViewQueryHit> Prefab::GetSensorHits() const
+{
+    if (!mSensor) return {};
+    return mSensor->GetHits();
 }
 
 } // namespace toy::kit

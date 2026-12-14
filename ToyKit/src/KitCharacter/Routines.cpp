@@ -44,7 +44,7 @@ void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& des
     const auto elapsed = [](const ActionContext& ctx) { return ctx.elapsedTime >= ctx.duration; };
     const auto detected = [tooClose](const ActionContext& ctx)
     {
-        return ctx.target && ctx.body.HasSensorHit() && !tooClose(ctx);
+        return ctx.target && ctx.body.CanSee(*ctx.target) && !tooClose(ctx);
     };
     // 発見時だけ判断し、警戒中は再抽選しない。近距離では即座に逃げる。
     const auto fleeChance = [range = desc.resumeFleeDistance](const ActionContext& ctx)
@@ -61,7 +61,7 @@ void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& des
     ai.AddTransition(State::Alert, State::Idle, tooClose, "too-close");
     ai.AddTransition(State::Alert, State::Flee, [elapsed, range = desc.resumeFleeDistance](const ActionContext& ctx)
     {
-        return ctx.TargetDistance() <= range || (elapsed(ctx) && ctx.body.HasSensorHit());
+        return ctx.TargetDistance() <= range || (elapsed(ctx) && ctx.target && ctx.body.CanSee(*ctx.target));
     }, "approached");
     ai.AddTransition(State::Alert, State::Observe, elapsed, "elapsed");
 

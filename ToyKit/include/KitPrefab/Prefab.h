@@ -6,6 +6,7 @@
 #include "Engine/Runtime/AnimFlags.h"
 
 #include <cstdint>
+#include <span>
 #include <string>
 
 namespace toy {
@@ -15,6 +16,7 @@ class ColliderComponent;
 class GravityComponent;
 class GroundConformSpriteComponent;
 class SensorComponent;
+struct ViewQueryHit;
 class SkeletalMeshComponent;
 class TextBillboardComponent;
 } // namespace toy
@@ -110,12 +112,17 @@ public:
     Signal<CollisionEvent>& OnCollision() { return mOnCollision; }
     Signal<GroundedEvent>&  OnGrounded()  { return mOnGrounded; }
 
+    bool HasSensor() const { return mSensor != nullptr; }
+
     // SetupSensor() 済みなら、視界（fovDeg/maxDist、requireLOSなら遮蔽も考慮）に
     // targetMask 該当のコライダーが入っているかどうか。SetupSensor 未使用なら常に false。
     // Humanoid のロックオン索敵と同じ toy::SensorComponent を使っている
     // （どのコライダーを「見る」対象にするかは targetMask で決める。設計方針8:
     //  検出した「事実」だけを返し、それをどう使うかは Behavior 側が決める）。
     bool HasSensorHit() const;
+    // 最新の検知結果に target の有効なコライダーが含まれるか。未設定なら false。
+    bool CanSee(const Prefab& target) const;
+
     // 生成後に一度呼ぶと、F5 のデバッグ線に視界と近距離検知範囲を含める。
     void EnableSensorDebugLines();
 
@@ -164,7 +171,8 @@ protected:
     // 等に遮られている場合は検出しない（既定 false ＝壁越しでも検出する）。
     void SetupSensor(float fovDeg, float maxDist, uint32_t targetMask, bool requireLOS = false,
                      float nearDist = 4.0f);
-    const toy::SensorComponent* GetSensor() const { return mSensor; }
+    // 未設定なら空。次のセンサー更新をまたいで保持しない。
+    std::span<const toy::ViewQueryHit> GetSensorHits() const;
 
     // 派生Prefab固有の毎フレーム処理（必要なものだけ override）
     virtual void OnUpdate(float /*deltaTime*/) {}

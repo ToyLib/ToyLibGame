@@ -11,7 +11,7 @@ void FleeBehavior::OnStart(Prefab& body)
 {
     mBody = &body;
 
-    // Idle : body の視界センサー（HasSensorHit）に捉えたら Flee へ。
+    // Idle : body の視界センサー（CanSee）に捉えたら Flee へ。
     //        入った瞬間、ターゲットの方を向く（見失って落ち着く動作）。
     // Flee : ターゲットと反対方向を向いて、その方向へ前進する（振り返って走って
     //        逃げる）。loseDistance より離れたら Idle へ戻る（Flee 中は背を向けて
@@ -21,7 +21,7 @@ void FleeBehavior::OnStart(Prefab& body)
     mFSM.Register(State::Idle,
         /* onUpdate */ [this](float)
         {
-            if (HasTarget() && mBody->HasSensorHit() && !IsTargetTooClose())
+            if (HasTarget() && mBody->CanSee(*mTarget) && !IsTargetTooClose())
             {
                 mFSM.To(State::Flee);
             }

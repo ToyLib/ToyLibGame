@@ -190,7 +190,7 @@ void AddSightTrigger(CombatBehavior& ai, const std::vector<SkirmisherState>& fro
     {
         // 戦闘終了距離の境界で、発見と同時に戦闘終了になるのを避ける（開始は <、終了は >=）。
         return ctx.target && !ctx.target->IsDefeated() && ctx.TargetDistance() < range
-            && ctx.body.HasSensorHit();
+            && ctx.body.CanSee(*ctx.target);
     };
     for (const auto state : from) ai.AddTransition(state, SkirmisherState::Chase, detected, "sight");
 }

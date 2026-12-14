@@ -11,7 +11,6 @@
 #include "Physics/ColliderComponent.h"
 #include "Physics/PhysWorld.h"
 #include "Physics/GravityComponent.h"
-#include "Physics/SensorComponent.h"
 #include "Movement/DirMoveComponent.h"
 #include "Movement/OrbitMoveComponent.h"
 #include "Camera/OrbitCameraComponent.h"
@@ -325,7 +324,7 @@ void Humanoid::SetAttackColliderActive(bool active)
 bool Humanoid::TryLockOnTarget()
 {
     if (IsTargetLocked()) return true;
-    if (!mDesc.enableLockOnCombat || !GetSensor() || mAttackClip >= 0) return false;
+    if (!mDesc.enableLockOnCombat || !HasSensor() || mAttackClip >= 0) return false;
 
     if (mTargetCollider) EnterFreeMode();
     RefreshCandidates(true);
@@ -338,7 +337,7 @@ bool Humanoid::TryLockOnTarget()
 
 void Humanoid::SelectNextTarget() // R1: 右へ
 {
-    if (!mDesc.enableLockOnCombat || !GetSensor() || mPlayMode == PlayMode::Retargeting || IsUnavailableTarget(mTargetCollider)) return;
+    if (!mDesc.enableLockOnCombat || !HasSensor() || mPlayMode == PlayMode::Retargeting || IsUnavailableTarget(mTargetCollider)) return;
     RefreshCandidates();
     if (mCandidates.empty()) return;
 
@@ -355,7 +354,7 @@ void Humanoid::SelectNextTarget() // R1: 右へ
 
 void Humanoid::SelectPrevTarget() // L1: 左へ
 {
-    if (!mDesc.enableLockOnCombat || !GetSensor() || mPlayMode == PlayMode::Retargeting || IsUnavailableTarget(mTargetCollider)) return;
+    if (!mDesc.enableLockOnCombat || !HasSensor() || mPlayMode == PlayMode::Retargeting || IsUnavailableTarget(mTargetCollider)) return;
     RefreshCandidates();
     if (mCandidates.empty()) return;
 
@@ -518,7 +517,7 @@ bool Humanoid::IsUnavailableTarget(toy::ColliderComponent* collider)
 // 入力時にも候補を更新し、前回の索敵後に倒れた敵を左右切り替えで選ばない。
 void Humanoid::RefreshCandidates(bool limitToLockRange)
 {
-    const auto& hits = GetSensor()->GetHits();
+    const auto hits = GetSensorHits();
     mCandidates.clear();
 
     for (const auto& h : hits)
