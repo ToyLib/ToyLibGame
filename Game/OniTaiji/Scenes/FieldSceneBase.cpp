@@ -15,6 +15,7 @@ void FieldSceneBase::PlaceCharacter(toy::kit::Prefab& body, const toy::kit::Scen
 void FieldSceneBase::SpawnCharacters()
 {
     mPlayer = MakeOnitaijiPlayer(GetApp());
+    mPlayer->GetBody().EnableSensorDebugLines();
     const auto* scene = GetSceneDesc();
     if (scene && scene->player) PlaceCharacter(mPlayer->GetBody(), *scene->player);
     else ConstrainToPlayArea(mPlayer->GetBody());
@@ -26,6 +27,7 @@ void FieldSceneBase::RegisterNPC(const std::string& type, NPCFactory create)
         auto npc = create(GetApp(), item.position, &mPlayer->GetBody());
         if (!npc) return;
         PlaceCharacter(npc->GetBody(), item);
+        npc->GetBody().EnableSensorDebugLines();
         BindPreview(item.position, &npc->GetBody());
         mNPCs.push_back(std::move(npc));
     });

@@ -14,6 +14,10 @@ Ninja・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。�
 
 各生成関数のコメントに、コードだけで定義する例がある。[ToyKit Character Designer](../../tools/CharacterDesigner/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。動き方は JSON ではなく生成関数で指定する。
 
+## F5 で索敵範囲を確認する
+
+デバッグを有効にして通常フィールドか雪原で **F5** を押すと、敵・NPC の視界とプレイヤーのロックオンセンサーが表示される。緑の扇形は視野角と最大距離、中心線は正面、黄色の円は視野角の外でも検知する近距離範囲を示す。Character Designer と同じく水平・垂直の断面を描く。遮蔽物による視線の判定は線に反映されない。もう一度 **F5** を押すと消える。
+
 ## 1. まず既存の NPC を配置する
 
 [通常フィールド](../../Game/OniTaiji/Scenes/FieldScene.cpp) は Ninja・Bunny・Noriko、[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) は Dino・Orc・Noriko を登録する。

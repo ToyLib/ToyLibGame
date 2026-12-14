@@ -24,6 +24,7 @@ void EnemyPopulation::Spawn(toy::Application* app, toy::kit::SpawnerDesc desc, F
             create = nullptr;
             return enemy;
         }
+        enemy->GetBody().EnableSensorDebugLines();
         constrain(enemy->GetBody());
         return enemy;
     });

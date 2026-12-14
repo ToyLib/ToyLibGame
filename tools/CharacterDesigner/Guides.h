@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Project.h"
+#include "Engine/Debug/SensorGuide.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include "Physics/SensorComponent.h"
 #include <imgui.h>
@@ -98,28 +99,11 @@ struct Guides
 
     void Sensor(float fov, float sight, bool top) const
     {
-        const float half = Math::ToRadians(fov * .5f);
-        const float radius = NearRadius(sight);
-        auto point = [](float angle, float distance, bool vertical)
-        {
-            const float t = std::sin(angle) * distance;
-            return Vector3(vertical ? 0 : t, vertical ? t : 0, std::cos(angle) * distance);
-        };
-        // PhysWorld は距離と3次元の内積で判定する。水平・垂直断面で示す。
-        for (bool vertical : {false, true})
-        {
-            if (top && vertical) continue;
-            for (float edge : {-half, half})
-                Line(point(edge, radius, vertical), point(edge, sight, vertical), VisionColor);
-            for (int i = 0; i < 64; ++i)
+        toy::DrawSensorGuide(Math::ToRadians(fov), sight, NearRadius(sight), top,
+            [&](const Vector3& a, const Vector3& b, bool nearRange)
             {
-                const float a = i / 32.f - 1.f;
-                const float b = (i + 1) / 32.f - 1.f;
-                Line(point(a * half, sight, vertical), point(b * half, sight, vertical), VisionColor);
-                Line(point(a * Math::Pi, radius, vertical), point(b * Math::Pi, radius, vertical), NearColor);
-            }
-        }
-        Line(Vector3::Zero, Vector3(0, 0, sight), VisionColor);
+                Line(a, b, nearRange ? NearColor : VisionColor);
+            });
     }
 };
 

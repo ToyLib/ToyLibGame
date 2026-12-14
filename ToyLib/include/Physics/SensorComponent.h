@@ -28,6 +28,7 @@ public:
     SensorComponent(class Actor* owner, const Desc& d, int order = 5);
 
     void Update(float dt) override;
+    const Desc& GetDesc() const { return mDesc; }
 
     const std::vector<struct ViewQueryHit>& GetHits() const { return mHits; }
 

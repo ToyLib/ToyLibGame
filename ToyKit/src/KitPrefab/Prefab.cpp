@@ -1,6 +1,9 @@
 #include "KitPrefab/Prefab.h"
 
 #include "Engine/Core/Actor.h"
+#include "Engine/Debug/DebugMonitor.h"
+#include "Engine/Debug/SensorGuide.h"
+#include "Graphics/Mesh/WireframeComponent.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Runtime/AnimationPlayer.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
@@ -45,7 +48,63 @@ private:
     Prefab* mOwner = nullptr;
 };
 
+// 描画時に F5 の状態を確認するので、ポーズ中も切り替えられる。
+class SensorLines final : public toy::WireframeComponent
+{
+public:
+    SensorLines(toy::Actor* actor, const toy::SensorComponent::Desc& desc, bool nearRange)
+        : WireframeComponent(actor, 9999), mDesc(desc), mNearRange(nearRange)
+    {
+        SetColor(nearRange ? Vector3(1.f, .816f, .365f) : Vector3(.447f, .949f, .6f));
+        SetDepthWrite(false);
+    }
+
+    void GatherRenderItems(toy::RenderQueue& queue) override
+    {
+        const auto* monitor = GetOwner()->GetApp()->GetDebugMonitor();
+        if (!monitor || !monitor->AreDebugLinesVisible()) return;
+        const auto* body = static_cast<PrefabActorAdapter*>(GetOwner())->GetPrefab();
+        if (!body || !body->IsActive() || body->IsDefeated()) return;
+
+        // 検知距離はワールド単位。配置時のスケールを打ち消し、位置と回転だけ追従する。
+        const float scale = GetOwner()->GetScale();
+        if (scale <= 0) return;
+        if (scale != mScale)
+        {
+            std::vector<Vector3> points;
+            toy::DrawSensorGuide(mDesc.fovRad, mDesc.maxDist / scale, mDesc.nearOverrideDist / scale, false,
+                [&](const Vector3& a, const Vector3& b, bool nearRange)
+                {
+                    if (nearRange != mNearRange) return;
+                    points.push_back(a);
+                    points.push_back(b);
+                });
+            SetLines(points);
+            mScale = scale;
+        }
+        WireframeComponent::GatherRenderItems(queue);
+    }
+
+private:
+    toy::SensorComponent::Desc mDesc;
+    bool mNearRange;
+    float mScale = 0;
+};
+
 } // namespace detail
+
+void Prefab::EnableSensorDebugLines()
+{
+    if (!mApp->GetEnableDebug() || mActor->GetComponent<detail::SensorLines>()) return;
+    // 通常の視界と Humanoid のロックオン用センサーは別々に作られる。
+    for (const auto* sensor : mActor->GetAllComponents<toy::SensorComponent>())
+    {
+        const auto& desc = sensor->GetDesc();
+        mActor->CreateComponent<detail::SensorLines>(desc, false);
+        if (desc.nearOverrideDist > 0)
+            mActor->CreateComponent<detail::SensorLines>(desc, true);
+    }
+}
 
 Prefab* Prefab::FromActor(toy::Actor* actor)
 {

@@ -116,6 +116,8 @@ public:
     // （どのコライダーを「見る」対象にするかは targetMask で決める。設計方針8:
     //  検出した「事実」だけを返し、それをどう使うかは Behavior 側が決める）。
     bool HasSensorHit() const;
+    // 生成後に一度呼ぶと、F5 のデバッグ線に視界と近距離検知範囲を含める。
+    void EnableSensorDebugLines();
 
 protected:
     explicit Prefab(toy::Application* app);
