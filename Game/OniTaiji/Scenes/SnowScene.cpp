@@ -146,24 +146,25 @@ std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()
 void SnowScene::Update(float deltaTime)
 {
     UpdateCharacters(deltaTime);
-
+    
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
     auto m = GetApp()->GetTimeOfDaySystem()->GetMinute();
     (void)m;
-
+    
     mTextComp->SetFormat("時刻 {:02} : {:02}  \n", h, 0);
-
     toy::DebugDraw::Clear();
     toy::DebugDraw::Ray(Vector3(0, 0, -100), Vector3::UnitZ, 200.0f);
     toy::DebugDraw::Ray(Vector3(0, 5, -100), Vector3::UnitZ, 200.0f);
     toy::DebugDraw::Ray(Vector3(-100, 0, 0), Vector3::UnitX, 200.0f);
     toy::DebugDraw::Ray(Vector3(-100, 5, 0), Vector3::UnitX, 200.0f);
 
+    /*
     Vector3 pos = mPlayer->GetBody().GetPosition();
     UpdatePlayAreaBoundary(pos);
     toy::DebugDraw::Sphere(pos, 5.0f, 32);
     // toy::DebugDraw::Box(min, max);
-
+     */
+    
     /*
     mPlayerCamera->SetPosition(mPlayer->GetBody().GetPosition() + Vector3(0.0f, 3.0f, 0.0f));
     auto mat = mPlayer->GetBody().GetWorldTransform();

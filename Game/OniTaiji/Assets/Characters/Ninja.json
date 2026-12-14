@@ -3,9 +3,16 @@
     "candidateTexture": "UI/candidate.png",
     "contour": 1.0,
     "font": "Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
     "lockedTexture": "UI/lockon.png",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
     "nameHeight": 4.0,
     "rootBone": "",
+    "showHpOnNameBoard": true,
     "toon": false
   },
   "body": {
@@ -82,8 +89,8 @@
   "scale": 1.0,
   "version": 5,
   "vision": {
-    "distance": 15.0,
-    "fov": 60.0
+    "distance": 17.799999237060547,
+    "fov": 56.0
   },
   "wanderRadius": 4.0,
   "yaw": 180.0
