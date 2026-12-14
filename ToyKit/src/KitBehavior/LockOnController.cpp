@@ -67,13 +67,14 @@ void LockOnController::Refresh(bool limitRange)
     const auto* world = mObserver.GetApp()->GetPhysWorld();
     for (const auto& hit : mObserver.GetSensorHits())
     {
-        if (!world->HasCollider(hit.collider) || hit.collider->GetOwner() != hit.actor) continue;
-        auto* target = Prefab::FromActor(hit.actor);
+        const auto* col = world->ResolveViewHit(hit);
+        if (!col) continue;
+        auto* target = Prefab::FromActor(col->GetOwner());
         // 表示・追尾に使う本体だけを採用し、同じ個体の別部位を重複させない。
-        if (Body(target) != hit.collider) continue;
+        if (Body(target) != col) continue;
         const float distSq = (target->GetPosition() - mObserver.GetPosition()).LengthSq();
         if (limitRange && distSq > mBreakSq) continue;
-        if (auto x = mProject(*hit.collider))
+        if (auto x = mProject(*col))
             mCandidates.push_back({target->GetTargetHandle(), *x, distSq});
     }
     for (const auto& old : mPrevious)

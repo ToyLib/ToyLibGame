@@ -109,13 +109,16 @@ struct ViewQueryDesc
     bool  nearOverrideRequireLOS { false };
 };
 
+// 距離と角度は検知時の値。対象の寿命は延長しない。
 struct ViewQueryHit
 {
-    class Actor*             actor    { nullptr };
-    class ColliderComponent* collider { nullptr };
-    
     float dist     { 0.0f };
     float cosAngle { -1.0f };
+
+private:
+    friend class PhysWorld;
+    const ColliderComponent* mCollider = nullptr;
+    uint64_t mRegistration = 0;
 };
 
 //=============================================================================
@@ -225,6 +228,9 @@ public:
     //-------------------------------------------------------------------------
     void QueryView(const ViewQueryDesc& desc,
                    std::vector<ViewQueryHit>& outHits) const;
+
+    // QueryView を行ったワールドで使用直前に解決する。登録解除・再登録・無効化後は nullptr。
+    const ColliderComponent* ResolveViewHit(const ViewQueryHit& hit) const;
     
     //-------------------------------------------------------------------------
     // Collider list management
@@ -375,6 +381,9 @@ private:
     TerrainGrid          mTerrainGrid{};
 
     std::vector<ColliderComponent*> mColliders;
+    // 同じアドレスに生成された別の Collider を古い検知結果から参照しない。
+    std::unordered_map<const ColliderComponent*, uint64_t> mColliderRegistrations;
+    uint64_t mNextRegistration = 1;
 
     std::unordered_map<const Actor*, Vector3> mLastActorPositions;
     std::unordered_map<const Actor*, bool>    mIsMovingThisFrame;

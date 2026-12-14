@@ -1,9 +1,10 @@
 #pragma once
 
 #include "Engine/Core/Component.h"
-#include "Physics/ColliderFlags.h"
+#include "Physics/PhysWorld.h"
 #include "Utils/MathUtil.h"
 
+#include <span>
 #include <vector>
 
 namespace toy {
@@ -21,27 +22,20 @@ public:
         
         float    nearOverrideDist { 4.0f };
         bool     nearOverrideRequireLOS { false };
-        bool     updateTargetState { false }; // 旧表示経路。ToyKit は LockOnController で表示する
     };
-    
-    
+
     SensorComponent(Actor* owner, int order = 5);
-    SensorComponent(class Actor* owner, const Desc& d, int order = 5);
+    SensorComponent(Actor* owner, const Desc& d, int order = 5);
 
     void Update(float dt) override;
     const Desc& GetDesc() const { return mDesc; }
 
-    const std::vector<struct ViewQueryHit>& GetHits() const { return mHits; }
-
-    Actor* GetNearestActor() const;
-    Actor* GetBestTarget() const;
+    // 次の Update またはセンサー破棄まで有効。対象は使用時に PhysWorld::ResolveViewHit で確認する。
+    std::span<const ViewQueryHit> GetHits() const { return mHits; }
 
 private:
     Desc mDesc {};
-    std::vector<struct ViewQueryHit> mHits;
-    
-    std::vector<class ColliderComponent*> mPrev;
-    std::vector<class ColliderComponent*> mCurr;
+    std::vector<ViewQueryHit> mHits;
 };
 
 } // namespace toy

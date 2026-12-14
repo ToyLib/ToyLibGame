@@ -441,16 +441,18 @@ void Prefab::SetupSensor(float fovDeg, float maxDist, toy::ViewFilter filter, bo
 
 bool Prefab::HasSensorHit() const
 {
-    return !GetSensorHits().empty();
+    const auto* world = mApp->GetPhysWorld();
+    for (const auto& hit : GetSensorHits())
+        if (world->ResolveViewHit(hit)) return true;
+    return false;
 }
 
 bool Prefab::CanSee(const Prefab& target) const
 {
     for (const auto& hit : GetSensorHits())
     {
-        if (hit.actor == target.mActor && mApp->GetPhysWorld()->HasCollider(hit.collider)
-            && hit.collider->GetOwner() == hit.actor && hit.collider->GetEnabled())
-            return true;
+        const auto* col = mApp->GetPhysWorld()->ResolveViewHit(hit);
+        if (col && col->GetOwner() == target.mActor) return true;
     }
     return false;
 }

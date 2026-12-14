@@ -1,6 +1,6 @@
 # ToyLib の視界判定と ToyKit のロックオンの整理計画
 
-作業ブランチは `codex/sensor-lockon-refactor`。起点は Companion 統合後の main（`f9e6da9d`）。Phase 3b までの検証結果と後続の改修計画を記録する。
+作業ブランチは `codex/sensor-lockon-refactor`。起点は Companion 統合後の main（`f9e6da9d`）。Phase 4 までの改修内容と検証結果を記録する。
 
 ## 目的
 
@@ -119,9 +119,18 @@ macOS Debug で TestRPG を含む GameApp のビルド成功、CTest 1/1 成功�
 
 撤去時は `rg 'TargetState|updateTargetState|GetNearestActor|GetBestTarget' ToyLib ToyKit Game tools` で残存参照を確認する。OniTaiji の JSON v8、Character Designer の保存形式、既存のシーン配置は変更しない。
 
+#### Phase 4 の実行記録
+
+- [SensorComponent](../../../ToyLib/src/Physics/SensorComponent.cpp) は視界検索だけを行う。候補・ロックの状態と旧アクセサーを撤去し、上記の検索を tests まで広げて該当なしを確認した。Collider の衝突相手リストは衝突処理で使うため維持した。
+- GetHits() が返す span は次の Update またはセンサーの破棄まで有効。距離と角度は検知時点の値。対象に触れる直前に、検索した物理ワールドの ResolveViewHit(hit) を呼ぶ。登録番号が一致しない場合や無効な場合は nullptr。継続的な個体の参照には ToyKit の TargetHandle を使う。
+- macOS Debug の新規・既存ビルドで GameApp と SensorTests が成功。CTest 1/1、内部 14 ケース。ColliderLifetime で登録解除、同一アドレスへの再登録、入力前の Component 破棄を検証した。
+- 新規ビルドのオブジェクトを使用した一時検証アプリで、通常フィールドと雪原の両方で 4 通りの画像設定、Toby 破棄時のマーク解除、同士討ち防止、Ninja と Cactoro の相互ダメージ、Ninja 撃破後の再選択、Noriko の待機を確認した。
+- 通常フィールド → 雪原 → 通常フィールドの各終了時に Cactoro へのロックを確認。各開始時に前のプレイヤー・対象のハンドルが解決されず、新しいプレイヤーが未ロックであることを確認した。
+- Character Designer の行動テストで追従・追跡・攻撃・帰還、Nearest と LowestHp の選択を確認。既存 JSON v6・v7・v8 の読み込み、v8 の保存・再読込、Scene Viewer の登録と配置確認は一時データで実施。ゲームの設定ファイルは変更していない。
+
 ## 統合確認
 
-Phase 1 ではコード上の対応を確認。以下の画面・入力・カメラを伴う操作は実機未確認。
+以下は手動確認の手順。上記の自動確認と一時検証アプリで確認した項目を除き、実際のコントローラー操作・画面表示・カメラの目視確認は未実施。
 
 1. TestRPG の Hero に相当する操作は OniTaiji の Toby で確認する。敵を左右に置き、L1 / R1 で切り替え、攻撃中にも同じ操作を試す。L2 を離して B で解除し、カメラが戻ることを確認する。
 2. Shiro の候補画像とロック画像の切り替えは Cactoro で比較する。Wolf は候補画像 target_scope.png のみ。候補画像のみの設定をテスト用に用意し、選択・解除時の表示を確認する。

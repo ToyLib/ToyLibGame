@@ -92,7 +92,7 @@ void SensorFilterAndOcclusion()
     enemy.AddCollider(1, target | C_BODY | C_HITBOX);
     auto* valid = enemy.AddCollider(0, target | C_BODY, 8);
     eye.Scan();
-    CHECK(sensor->GetHits().size() == 1 && sensor->GetHits().front().collider == valid);
+    CHECK(sensor->GetHits().size() == 1 && app.GetPhysWorld()->ResolveViewHit(sensor->GetHits().front()) == valid);
 
     // 候補条件に一致しない壁も遮蔽物になる。
     auto* blocker = wall.AddCollider(0, C_WALL, 5);
@@ -416,6 +416,41 @@ void MarkerLifetime()
     CHECK(enemy.GetTargetMarker() == Marker::None && !lock.TryLock(false));
 }
 
+void ColliderLifetime()
+{
+    toy::Application app;
+    Body eye(app), enemy(app);
+    eye.SetupSensor(90, 10, character::EnemyBodyFilter(), false, 3);
+    auto* col = enemy.AddTarget(1, 1);
+    auto* world = app.GetPhysWorld();
+    TargetSelector selector;
+    LockOnController lock(eye, HumanoidDesc{}, ProjectX);
+    eye.Scan();
+    CHECK(eye.GetSensorHits().size() == 1);
+    const auto old = eye.GetSensorHits().front();
+    CHECK(world->ResolveViewHit(old) == col);
+    CHECK(lock.TryLock(false));
+
+    // 同じアドレス、同じ Actor でも、再登録した Collider は次の検知まで選ばない。
+    world->RemoveCollider(col);
+    lock.Update(0, false, true);
+    CHECK(!eye.HasSensorHit() && !eye.CanSee(enemy) && !lock.LockedCollider());
+    world->AddCollider(col);
+    CHECK(!world->ResolveViewHit(old) && !selector.Select(eye).Resolve());
+    CHECK(!lock.TryLock(false));
+    eye.Scan();
+    CHECK(eye.CanSee(enemy) && lock.TryLock(false));
+    CHECK(!world->ResolveViewHit(old));
+
+    // 入力直前に Component 自体が回収された場合も、古い検知結果を参照しない。
+    enemy.GetActor()->RemoveComponent(col);
+    lock.Select(Direction::Right, false);
+    lock.Update(0, false, true);
+    CHECK(!eye.HasSensorHit() && !eye.CanSee(enemy));
+    CHECK(!selector.Select(eye).Resolve() && !lock.LockedCollider());
+    CHECK(enemy.GetTargetMarker() == Marker::None);
+}
+
 void TargetLifetime()
 {
     toy::Application app;
@@ -452,6 +487,7 @@ int main()
         LockLifetime();
         IndependentObservers();
         MarkerLifetime();
+        ColliderLifetime();
         TargetLifetime();
     }
     catch (const std::exception& error)

@@ -17,14 +17,11 @@ TargetHandle TargetSelector::Select(const Prefab& observer, TargetHandle current
     float bestDistance = maxDistance;
     for (const auto& hit : observer.GetSensorHits())
     {
-        if (!hit.actor || !hit.collider || hit.dist > maxDistance) continue;
-        // 前回の検知後に回収された相手を参照しない。
-        const auto* targetCollider = hit.collider;
-        if (!world->HasCollider(targetCollider) || targetCollider->GetOwner() != hit.actor) continue;
-        if (!targetCollider->GetEnabled() || (targetCollider->GetFlags() & requiredFlags) != requiredFlags)
-            continue;
+        if (hit.dist > maxDistance) continue;
+        const auto* col = world->ResolveViewHit(hit);
+        if (!col || (col->GetFlags() & requiredFlags) != requiredFlags) continue;
 
-        auto* candidate = Prefab::FromActor(hit.actor);
+        auto* candidate = Prefab::FromActor(col->GetOwner());
         if (!candidate || candidate == &observer || !candidate->IsActive() || candidate->IsDefeated())
             continue;
         if (candidate == previous) return current;
