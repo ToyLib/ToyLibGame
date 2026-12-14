@@ -1,5 +1,7 @@
 # GameFlow の見直し
 
+> TestRPG に関する記述は削除前の記録です。参照時はコミット `1b455977` の `Game/TestRPG` を使用してください。
+
 [KitCore API](../../reference/toykit/01-kit-core.md) · [ToyKit の機能候補](../roadmap/toykit.md)
 
 最初に、シーン終了を通常遷移とゲーム終了の両方で保証し、遷移要求を受け付けるタイミングを定義する。フェードやポーズの見た目は現行サンプルを基準にする。
@@ -14,7 +16,7 @@
 | シーンを入れ替えるフレーム | `UpdateGame()` 内で旧 Actor の破棄を予約し、新シーンを初期化する。初期化直後の物理処理では、旧 Actor のコライダーがまだ登録されている。Actor の破棄は物理処理より後なので、新旧の当たり判定が同フレームに混在し得る。 |
 | フェードとゲーム進行 | 非通常状態では `IScene` への入力と更新が止まる。通常 Actor の入力・更新や物理、時刻は `Application` が別に処理するため、UIのポーズなどが掛かっていなければ続く。 |
 
-[GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp) · [IScene.cpp](../../../ToyKit/src/KitCore/IScene.cpp) · [Application.cpp](../../../ToyLib/src/Engine/Core/Application.cpp) · [PhysWorld_Collision.cpp](../../../ToyLib/src/Physics/PhysWorld_Collision.cpp) · [OniTaiji の終了処理](../../../Game/OniTaiji/GameApp.cpp) · [TestRPG の終了処理](../../../Game/TestRPG/TestRPG.cpp) · [OutdoorScene.cpp](../../../Game/TestRPG/Scenes/OutdoorScene.cpp)
+[GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp) · [IScene.cpp](../../../ToyKit/src/KitCore/IScene.cpp) · [Application.cpp](../../../ToyLib/src/Engine/Core/Application.cpp) · [PhysWorld_Collision.cpp](../../../ToyLib/src/Physics/PhysWorld_Collision.cpp) · [OniTaiji の終了処理](../../../Game/OniTaiji/GameApp.cpp) · TestRPG の終了処理（旧 `Game/TestRPG/TestRPG.cpp`） · OutdoorScene.cpp（旧 `Game/TestRPG/Scenes/OutdoorScene.cpp`）
 
 ## APIと状態遷移
 
