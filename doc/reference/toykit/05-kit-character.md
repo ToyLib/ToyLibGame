@@ -170,7 +170,7 @@ v7 の Role が Player の場合は `player.motions` に idle / run / jump / loc
 
 ## 3. コードだけで作る
 
-JSONを使わない場合は `Character` を直接組み立てる。OniTaiji では各生成関数の JSON 読み込み行の下に手動設定例をコメントで記載している。
+JSONを使わない場合は `Character` を直接組み立てる。Character Designer の **C++** タブから編集中の定義をコピーできる。**Include defaults** で既定値も出力できる。OniTaiji では各生成関数の JSON 読み込み行の下に手動設定例をコメントで記載している。
 
 ```cpp
 toy::kit::character::Character c;

@@ -11,6 +11,14 @@
 3. **Save** で保存先を確認し、**Save** または **Overwrite** を押す。保存先は選択中のゲームの `Assets/Characters/<ID>.json`。上書き前のファイルは `.json.bak01`、`.json.bak02` の順に残る。
 4. 複製したい場合は **Save As** で未使用の ID を入力する。保存後は新しい ID の編集に切り替わる。元の JSON は残る。
 
+## キャラクター定義を C++ で使う
+
+1. **C++** タブで編集中の定義を確認する。タブが隠れているときはタブ列の右端の矢印で移動する。保存前の変更も反映される。
+2. **Copy to clipboard** で `Character c` の宣言と設定をコピーする。通常は ToyKit の既定値を省略する。既定値も明記したい場合は **Include defaults** をオンにする。
+3. `KitCharacter/CharacterFactory.h` をインクルードした生成関数の中で、`LoadCharacter` から `const auto& c = *loaded;` までを置き換える。後続の `CreatePlayer(c, ...)`、`CreateEnemy(c, ...)`、`CreateNPC(c, ...)` はそのまま使う。
+
+出力対象はキャラクター JSON に保存する設定。モデル・画像などは引き続き Assets から読み込む。コードに貼り付けた後の変更は自動同期されないため、再度コピーしてビルドする。手動設定例は [Ninja と Bunny](../../Game/OniTaiji/Actors/FieldEnemies.cpp)、[Noriko](../../Game/OniTaiji/Actors/FieldNPCs.cpp)、[Dino と Orc](../../Game/OniTaiji/Actors/SnowEnemies.cpp)、[Toby](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) を参照。
+
 ## 新しいモデルから作成する
 
 1. **New** を押し、ゲームの `Assets` 内にあるアニメーション付きモデル（glTF、GLB、FBX、DAE）を選ぶ。JSON には `Assets` からの相対パスを保存する。

@@ -12,15 +12,20 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeNinja(
 
     /* 手動設定の場合は、上の3行を次のコードに置き換える。
     toy::kit::character::Character c;
-    c.model = "Monsters/Big/Ninja.gltf";
     c.id = "Ninja";
+    c.name = "忍者くん";
+    c.role = toy::kit::character::CharacterRole::Enemy;
+    c.model = "Monsters/Big/Ninja.gltf";
     c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
     c.appearance.candidateTexture = "UI/candidate.png";
     c.appearance.lockedTexture = "UI/lockon.png";
-    c.name = "忍者";
-    c.body.offset = {0, 0, .83f};
-    c.body.scale = {.44f, 1, .39f};
-    c.behavior.standard = {toy::kit::character::Routine::Wander, toy::kit::character::CombatTrigger::OnSight};
+    c.body.offset = {0.0f, 0.0f, 0.3237f};
+    c.body.scale = {0.44f, 1.0f, 0.39f};
+    c.fov = 56.0f;
+    c.sight = 17.8f;
+    c.attack.offset = {0.0f, 0.0f, 1.212f};
+    c.behavior.standard.routine = toy::kit::character::Routine::Wander;
+    c.behavior.standard.trigger = toy::kit::character::CombatTrigger::OnSight;
     */
 
     return CreateEnemy(c, app, pos, target);
@@ -35,17 +40,20 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeBunny(
 
     /* 手動設定の場合は、上の3行を次のコードに置き換える。
     toy::kit::character::Character c;
-    c.model = "Monsters/Big/Bunny.gltf";
     c.id = "Bunny";
+    c.name = "ウサギ団";
+    c.role = toy::kit::character::CharacterRole::Enemy;
+    c.model = "Monsters/Big/Bunny.gltf";
     c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
     c.appearance.candidateTexture = "UI/candidate.png";
     c.appearance.lockedTexture = "UI/lockon.png";
     c.appearance.toon = true;
     c.appearance.contour = 1.001f;
-    c.name = "ウサギ団";
-    c.behavior.wander = 3;
-    c.behavior.disengage = 30;
-    c.behavior.standard = {toy::kit::character::Routine::Flee, toy::kit::character::CombatTrigger::OnDamage};
+    c.body.scale = {0.34f, 0.82f, 0.89f};
+    c.behavior.disengage = 30.0f;
+    c.behavior.standard.routine = toy::kit::character::Routine::Flee;
+    c.behavior.standard.trigger = toy::kit::character::CombatTrigger::OnDamage;
+    c.behavior.wander = 3.0f;
     */
 
     return CreateEnemy(c, app, pos, target);

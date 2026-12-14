@@ -9,6 +9,9 @@ using toy::kit::character::Character;
 using toy::kit::character::Collider;
 using toy::kit::character::ValidId;
 
+// 関数内で Character を組み立てる C++ コード。保存対象の項目を出力する。
+std::string CharacterCpp(const Character& character, bool includeDefaults = false);
+
 struct Project
 {
     std::filesystem::path game;
