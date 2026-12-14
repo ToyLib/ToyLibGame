@@ -169,6 +169,8 @@ void Update(float dt) override
 
 ## F10 でシーンの配置を編集する
 
+NPC と敵を Designer から追加できるようにする手順は、[新しいゲームでキャラクターを作り、フィールドに配置する](character-workflow.md) にまとめています。
+
 配置を何度も調整する場合は、配置 JSON を読み込んでエディタを使えます。アプリの `ProcessInput()` で F10 を `GameFlow` に渡す例です。
 
 ```cpp
