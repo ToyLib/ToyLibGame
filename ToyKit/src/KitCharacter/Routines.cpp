@@ -1,0 +1,155 @@
+#include "Routines.h"
+#include "KitBehavior/Actions/FleeActions.h"
+#include "KitBehavior/Actions/MovementActions.h"
+#include "KitPrefab/Humanoid.h"
+
+namespace toy::kit::character {
+
+namespace {
+
+// 徘徊と帰還の共通動作。どこで歩行を中断するかは各パターンで決める。
+void AddWanderActions(CombatBehavior& ai, const CharacterMotions& motions, float blend, float radius)
+{
+    using State = SkirmisherState;
+    ai.AddAction(State::Idle, std::make_unique<IdleAction>(motions.idle, blend), 1.0f, 2.0f);
+    ai.AddAction(State::Wander, std::make_unique<WanderAction>(motions.wander, blend, radius), 2.0f, 3.0f);
+    ai.AddAction(State::Return, std::make_unique<ReturnAction>(motions.returnHome, blend, 3.0f));
+}
+
+void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& desc,
+                       const CharacterMotions& motions, float radius)
+{
+    using State = SkirmisherState;
+    constexpr float immediateFleeChance = 0.70f;
+    constexpr float injuredFleeChance = 0.95f;
+    constexpr float safeDistance = 15.0f;
+    AddWanderActions(ai, motions, desc.animBlendSec, radius > 0 ? radius : 3.0f);
+    ai.AddAction(State::Alert, std::make_unique<ObserveAction>(
+        motions.alert, desc.animBlendSec, desc.loseDistance), 0.5f, 1.0f);
+    ai.AddAction(State::Flee, std::make_unique<FleeAction>(
+        motions.flee, desc.animBlendSec, desc.moveSpeed, desc.stopRange),
+        desc.fleeDurationMin, desc.fleeDurationMax);
+    ai.AddAction(State::Observe, std::make_unique<ObserveAction>(motions.observe, desc.animBlendSec, desc.loseDistance),
+                  desc.observeDurationMin, desc.observeDurationMax);
+
+    const auto tooClose = [range = desc.stopRange](const ActionContext& ctx)
+    {
+        return range > 0.0f && ctx.TargetDistance() <= range;
+    };
+    const auto lost = [range = desc.loseDistance](const ActionContext& ctx)
+    {
+        return !ctx.target || ctx.TargetDistance() > range;
+    };
+
+    const auto elapsed = [](const ActionContext& ctx) { return ctx.elapsedTime >= ctx.duration; };
+    const auto detected = [tooClose](const ActionContext& ctx)
+    {
+        return ctx.target && ctx.body.HasSensorHit() && !tooClose(ctx);
+    };
+    // 発見時だけ判断し、警戒中は再抽選しない。近距離では即座に逃げる。
+    const auto fleeChance = [range = desc.resumeFleeDistance](const ActionContext& ctx)
+    {
+        if (ctx.TargetDistance() <= range) return 1.0f;
+        const auto& body = static_cast<const Humanoid&>(ctx.body);
+        return body.GetHp() < body.GetMaxHp() ? injuredFleeChance : immediateFleeChance;
+    };
+    for (State state : {State::Idle, State::Wander})
+    {
+        ai.AddChoice(state, State::Flee, State::Alert, detected, fleeChance, "noticed");
+    }
+    ai.AddTransition(State::Alert, State::Return, lost, "lost");
+    ai.AddTransition(State::Alert, State::Idle, tooClose, "too-close");
+    ai.AddTransition(State::Alert, State::Flee, [elapsed, range = desc.resumeFleeDistance](const ActionContext& ctx)
+    {
+        return ctx.TargetDistance() <= range || (elapsed(ctx) && ctx.body.HasSensorHit());
+    }, "approached");
+    ai.AddTransition(State::Alert, State::Observe, elapsed, "elapsed");
+
+    ai.AddTransition(State::Idle, State::Wander, [elapsed, tooClose](const ActionContext& ctx)
+    {
+        return elapsed(ctx) && !tooClose(ctx);
+    }, "elapsed-clear");
+    ai.AddTransition(State::Wander, State::Idle, [elapsed, tooClose](const ActionContext& ctx)
+    {
+        return elapsed(ctx) || tooClose(ctx);
+    }, "elapsed-or-close");
+
+    ai.AddTransition(State::Flee, State::Return, lost, "lost");
+    ai.AddTransition(State::Flee, State::Idle, tooClose, "too-close");
+    ai.AddTransition(State::Flee, State::Observe, [elapsed](const ActionContext& ctx)
+    {
+        return ctx.duration > 0.0f && elapsed(ctx);
+    }, "elapsed");
+    ai.AddTransition(State::Observe, State::Return, lost, "lost");
+    ai.AddTransition(State::Observe, State::Flee,
+        [tooClose, elapsed, range = desc.resumeFleeDistance](const ActionContext& ctx)
+        {
+            return elapsed(ctx) && ctx.TargetDistance() <= range && !tooClose(ctx);
+        }, "resume");
+    ai.AddTransition(State::Observe, State::Return, [elapsed](const ActionContext& ctx)
+    {
+        return elapsed(ctx) && ctx.TargetDistance() > safeDistance;
+    }, "safe");
+
+    // 帰路でプレイヤーに近づいたら、安全な距離で立ち止まって様子を見る。
+    ai.AddTransition(State::Return, State::Observe, [](const ActionContext& ctx)
+    {
+        return ctx.TargetDistance() <= safeDistance;
+    }, "watch");
+    ai.AddTransition(State::Return, State::Idle, [](const ActionContext& ctx)
+    {
+        return GetDistanceXZ(ctx.body, ctx.homePosition) < 0.1f;
+    }, "arrived");
+}
+
+//--- 待機 ---------------------------------------------------------------------
+RoutineBlock StandRoutine(const CombatBehaviorDesc& combat)
+{
+    using State = SkirmisherState;
+    return {{State::Idle}, State::Idle, [motions = combat.motions, blend = combat.animBlendSec](CombatBehavior& ai)
+    {
+        ai.AddAction(State::Idle, std::make_unique<IdleAction>(motions.idle, blend));
+    }};
+}
+
+//--- 徘徊 ---------------------------------------------------------------------
+RoutineBlock WanderRoutine(const CombatBehaviorDesc& combat, float radius)
+{
+    using State = SkirmisherState;
+    return {{State::Idle, State::Wander, State::Return}, State::Return,
+            [motions = combat.motions, blend = combat.animBlendSec, radius](CombatBehavior& ai)
+    {
+        AddWanderActions(ai, motions, blend, radius);
+        const auto elapsed = [](const ActionContext& ctx) { return ctx.elapsedTime >= ctx.duration; };
+        ai.AddTransition(State::Idle, State::Wander, elapsed, "elapsed");
+        ai.AddTransition(State::Wander, State::Idle, elapsed, "elapsed");
+        // 戦闘で遠くまで追いかけた後は、一定速度で出現地点へ戻ってから徘徊を再開する。
+        ai.AddTransition(State::Return, State::Idle, [](const ActionContext& ctx)
+        {
+            return GetDistanceXZ(ctx.body, ctx.homePosition) < 0.1f;
+        }, "arrived");
+    }};
+}
+
+//--- 逃走 ---------------------------------------------------------------------
+RoutineBlock FleeRoutine(const CombatBehaviorDesc& combat, const toy::kit::FleeBehaviorDesc& flee, float radius)
+{
+    using State = SkirmisherState;
+    return {{State::Idle, State::Wander, State::Return, State::Alert, State::Flee, State::Observe}, State::Return,
+            [motions = combat.motions, flee, radius](CombatBehavior& ai)
+    {
+        AddRoamingPattern(ai, flee, motions, radius);
+    }};
+}
+
+} // namespace
+
+RoutineBlock SelectRoutine(const SkirmisherBehaviorDesc& desc)
+{
+    // 逃走の指定があれば徘徊より優先する。
+    if (desc.roaming) return FleeRoutine(desc.combat, *desc.roaming, desc.wanderRadius);
+    if (desc.wanderRadius > 0.0f) return WanderRoutine(desc.combat, desc.wanderRadius);
+    return StandRoutine(desc.combat);
+}
+
+} // namespace toy::kit::character

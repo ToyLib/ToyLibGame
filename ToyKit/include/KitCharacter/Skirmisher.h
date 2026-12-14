@@ -10,6 +10,7 @@
 namespace toy::kit::character {
 
 using Skirmisher = toy::kit::Agent<toy::kit::Humanoid>;
+class CombatBehavior;
 
 struct SkirmisherBehaviorDesc
 {
@@ -19,6 +20,9 @@ struct SkirmisherBehaviorDesc
     std::optional<toy::kit::FleeBehaviorDesc> roaming;
     CombatBehaviorDesc combat;
 };
+
+// 設定から状態機械だけを組み立てる。対象の指定と本体の生成は MakeSkirmisher が行う。
+std::unique_ptr<CombatBehavior> BuildSkirmisherBehavior(const SkirmisherBehaviorDesc& behaviorDesc);
 
 std::unique_ptr<Skirmisher> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
                                             const toy::kit::HumanoidDesc& bodyDesc,

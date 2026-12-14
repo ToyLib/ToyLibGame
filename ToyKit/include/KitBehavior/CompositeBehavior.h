@@ -7,7 +7,9 @@
 
 #include <cstdlib>
 #include <functional>
+#include <map>
 #include <memory>
+#include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -42,18 +44,39 @@ public:
         mActions[state] = {std::move(action), minSec, maxSec};
     }
 
-    void AddTransition(State from, State to, Condition condition)
+    // name は一覧の出力に使う条件の短い呼び名。
+    void AddTransition(State from, State to, Condition condition, const char* name = "")
     {
         assert(!mBody && condition);
-        mTransitions.push_back({from, to, std::move(condition), to, {}});
+        mTransitions.push_back({from, to, std::move(condition), to, {}, name});
     }
 
     // 条件が成立した時点で一度だけ抽選する。外れた場合も必ず代替行動へ遷移する。
     void AddChoice(State from, State first, State second, Condition ready,
-                   std::function<float(const ActionContext&)> firstChance)
+                   std::function<float(const ActionContext&)> firstChance, const char* name = "")
     {
         assert(!mBody && ready && firstChance);
-        mTransitions.push_back({from, first, std::move(ready), second, std::move(firstChance)});
+        mTransitions.push_back({from, first, std::move(ready), second, std::move(firstChance), name});
+    }
+
+    // 組み立てた内容を、状態ごと・判定順に1行ずつ返す。構成の確認や比較に使う。
+    std::vector<std::string> Describe(const std::function<std::string(State)>& stateName) const
+    {
+        std::map<State, std::vector<std::string>> byState;
+        for (const auto& [state, entry] : mActions)
+        {
+            byState[state].push_back(stateName(state) + " (" + std::to_string(entry.minSec) + ".." +
+                                     std::to_string(entry.maxSec) + "s)");
+        }
+        for (const auto& rule : mTransitions)
+        {
+            auto line = "  " + stateName(rule.from) + " -> " + stateName(rule.to);
+            if (rule.firstChance) line += " | " + stateName(rule.alternative);
+            byState[rule.from].push_back(line + " : " + rule.name);
+        }
+        std::vector<std::string> lines;
+        for (const auto& [state, entries] : byState) lines.insert(lines.end(), entries.begin(), entries.end());
+        return lines;
     }
 
     void OnStart(Prefab& body) override
@@ -121,6 +144,7 @@ private:
         Condition condition;
         State alternative;
         std::function<float(const ActionContext&)> firstChance;
+        std::string name;
     };
 
     ActionContext Context() const { return {*mBody, mTarget, mFSM.GetTimer(), mDuration, mHomePosition}; }

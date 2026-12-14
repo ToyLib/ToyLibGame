@@ -10,7 +10,9 @@
 | JSONの検証、旧形式の移行、バックアップ | [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) |
 | 定義の一覧読み込み、敵・NPCの生成 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
 | 行動パラメーターとモーションの対応 | [CharacterBehavior.h](../../../ToyKit/include/KitCharacter/CharacterBehavior.h)、[CharacterMotions.h](../../../ToyKit/include/KitCharacter/CharacterMotions.h) |
-| 通常行動・被弾・死亡、戦闘中の遷移 | [Skirmisher.cpp](../../../ToyKit/src/KitCharacter/Skirmisher.cpp)、[CombatBehavior.cpp](../../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |
+| 本体の生成、部品の組み立て、被弾・死亡 | [Skirmisher.cpp](../../../ToyKit/src/KitCharacter/Skirmisher.cpp) |
+| 普段の行動（待機・徘徊・逃走） | [Routines.cpp](../../../ToyKit/src/KitCharacter/Routines.cpp) |
+| 発見、戦闘中の遷移（追跡と攻撃・離脱・横移動） | [CombatBehavior.cpp](../../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |
 
 ## 1. ゲームとStudioの関係
 

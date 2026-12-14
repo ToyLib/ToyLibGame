@@ -48,6 +48,107 @@ private:
     float mRange;
 };
 
+using State = SkirmisherState;
+using Condition = CombatBehavior::Condition;
+
+// 攻撃の硬直が解けたか。
+bool Recovered(const ActionContext& ctx)
+{
+    return static_cast<const Humanoid&>(ctx.body).IsMovable();
+}
+
+//--- 戦闘の土台: 追跡と攻撃 ----------------------------------------------------
+// 各部品は、自分の状態の最初の遷移として lost を登録する。
+void AddChaseAndAttack(CombatBehavior& ai, const CombatBehaviorDesc& desc, State disengage, const Condition& lost)
+{
+    const auto& style = desc.personality;
+    ai.AddAction(State::Chase, std::make_unique<ChaseAction>(
+        desc.motions.chase, desc.motions.idle, desc.animBlendSec, style.moveSpeed, style.attackRange));
+    auto attack = std::make_unique<AttackAction>(desc.motions.attack, desc.motions.idle, style.attackRange);
+    // AddAction に所有権を渡す前に参照先を保存し、遷移条件からこの個体の開始結果を読む。
+    const auto* attackAction = attack.get();
+    ai.AddAction(State::Attack, std::move(attack));
+
+    ai.AddTransition(State::Chase, disengage, lost, "lost");
+    ai.AddTransition(State::Attack, disengage, lost, "lost");
+    ai.AddTransition(State::Chase, State::Attack, [style](const ActionContext& ctx)
+    {
+        return ctx.elapsedTime >= style.attackCooldownSec && ctx.TargetDistance() <= style.attackRange;
+    }, "in-range");
+    ai.AddTransition(State::Attack, State::Chase, [attackAction](const ActionContext&)
+    {
+        return !attackAction->Started();
+    }, "not-started");
+    // 攻撃から復帰したとき、相手が間合いの2倍より遠ければ直接追い直す。
+    // それより近ければ AddAfterAttack で次の動きを選ぶ。
+    ai.AddTransition(State::Attack, State::Chase, [range = style.attackRange](const ActionContext& ctx)
+    {
+        return Recovered(ctx) && ctx.TargetDistance() > range * 2.0f;
+    }, "recovered-far");
+}
+
+//--- 攻撃後の動きの選択 --------------------------------------------------------
+// 登録していない状態へは遷移できないので、有効な部品に合わせて行き先を決める。
+void AddAfterAttack(CombatBehavior& ai, const CombatPersonality& style, const AfterAttack& after)
+{
+    const State otherwise = after.strafe ? State::Strafe : State::Chase;
+    if (!after.retreat)
+    {
+        ai.AddTransition(State::Attack, otherwise, Recovered, "recovered");
+        return;
+    }
+    // recovered が成立したときに一度だけ抽選する。HP 未設定の個体は通常の離脱率を使う。
+    ai.AddChoice(State::Attack, State::Retreat, otherwise, Recovered, [style](const ActionContext& ctx)
+    {
+        const auto& body = static_cast<const Humanoid&>(ctx.body);
+        const bool lowHp = body.GetMaxHp() > 0 && body.GetHp() <= body.GetMaxHp() * style.lowHpRatio;
+        return lowHp ? style.lowHpRetreatChance : style.retreatChance;
+    }, "recovered");
+}
+
+//--- 離脱と様子見 --------------------------------------------------------------
+void AddRetreat(CombatBehavior& ai, const CombatBehaviorDesc& desc, State disengage, const Condition& lost,
+                bool canStrafe)
+{
+    const auto& style = desc.personality;
+    // 通常の逃走と違い、密着状態からも離脱したいので FleeAction の stopRange は 0 にする。
+    ai.AddAction(State::Retreat, std::make_unique<FleeAction>(
+        desc.motions.retreat, desc.animBlendSec, style.retreatSpeed, 0.0f));
+    ai.AddAction(State::CombatObserve, std::make_unique<ObserveAction>(
+        desc.motions.combatObserve, desc.animBlendSec, desc.disengageDistance));
+
+    ai.AddTransition(State::Retreat, disengage, lost, "lost");
+    ai.AddTransition(State::CombatObserve, disengage, lost, "lost");
+    ai.AddTransition(State::Retreat, State::CombatObserve, [seconds = style.retreatSec](const ActionContext& ctx)
+    {
+        return ctx.elapsedTime >= seconds;
+    }, "elapsed");
+
+    const auto watched = [seconds = style.observeSec](const ActionContext& ctx) { return ctx.elapsedTime >= seconds; };
+    if (!canStrafe)
+    {
+        ai.AddTransition(State::CombatObserve, State::Chase, watched, "elapsed");
+        return;
+    }
+    ai.AddChoice(State::CombatObserve, State::Strafe, State::Chase, watched,
+        [chance = style.strafeAfterObserveChance](const ActionContext&) { return chance; }, "elapsed");
+}
+
+//--- 横移動 --------------------------------------------------------------------
+// 様子見の後と攻撃直後の横移動は同じ状態に合流し、指定時間が過ぎたら間合いを詰める。
+void AddStrafe(CombatBehavior& ai, const CombatBehaviorDesc& desc, State disengage, const Condition& lost)
+{
+    const auto& style = desc.personality;
+    ai.AddAction(State::Strafe, std::make_unique<StrafeAction>(
+        desc.motions.strafe, desc.animBlendSec, style.strafeSpeed));
+
+    ai.AddTransition(State::Strafe, disengage, lost, "lost");
+    ai.AddTransition(State::Strafe, State::Chase, [seconds = style.strafeSec](const ActionContext& ctx)
+    {
+        return ctx.elapsedTime >= seconds;
+    }, "elapsed");
+}
+
 } // namespace
 
 void CombatBehavior::OnStart(Prefab& body)
@@ -66,80 +167,32 @@ void CombatBehavior::OnStart(Prefab& body)
     }
 }
 
-CombatBehavior::CombatBehavior(const CombatBehaviorDesc& desc, SkirmisherState disengage)
+CombatBehavior::CombatBehavior(const CombatBehaviorDesc& desc, SkirmisherState disengage, AfterAttack after)
     : CompositeBehavior(SkirmisherState::Idle), mTrigger(desc.trigger)
 {
-    using State = SkirmisherState;
-    // 通常行動だけの個体にも同じクラスを使う。Idle などの登録はこの後 MakeSkirmisher が行う。
+    // 通常行動だけの個体にも同じクラスを使う。普段の行動はこの後 RoutineBlock が登録する。
     if (mTrigger == CombatTrigger::None) return;
 
-    const float loseRange = desc.disengageDistance;
-    const auto& style = desc.personality;
-    AddAction(State::Chase, std::make_unique<ChaseAction>(
-        desc.motions.chase, desc.motions.idle, desc.animBlendSec, style.moveSpeed, style.attackRange));
-    auto attack = std::make_unique<AttackAction>(desc.motions.attack, desc.motions.idle, style.attackRange);
-    // AddAction に所有権を渡す前に参照先を保存し、遷移条件からこの個体の開始結果を読む。
-    const auto* attackAction = attack.get();
-    AddAction(State::Attack, std::move(attack));
-    // 通常の逃走と違い、密着状態からも離脱したいので FleeAction の stopRange は 0 にする。
-    AddAction(State::Retreat, std::make_unique<FleeAction>(
-        desc.motions.retreat, desc.animBlendSec, style.retreatSpeed, 0.0f));
-    AddAction(State::CombatObserve, std::make_unique<ObserveAction>(
-        desc.motions.combatObserve, desc.animBlendSec, loseRange));
-
-    AddAction(State::Strafe, std::make_unique<StrafeAction>(
-        desc.motions.strafe, desc.animBlendSec, style.strafeSpeed));
-
-    // CompositeBehavior は行動更新後に登録順で条件を調べ、最初に成立した遷移を次回適用する。
     // 全戦闘状態で対象の消失・撃破・距離超過を先に判定し、攻撃や抽選より戦闘終了を優先する。
-    const auto lost = [loseRange](const ActionContext& ctx)
+    const Condition lost = [range = desc.disengageDistance](const ActionContext& ctx)
     {
-        return !ctx.target || ctx.target->IsDefeated() || ctx.TargetDistance() >= loseRange;
+        return !ctx.target || ctx.target->IsDefeated() || ctx.TargetDistance() >= range;
     };
-    for (State state : {State::Chase, State::Attack, State::Retreat, State::CombatObserve, State::Strafe})
-    {
-        AddTransition(state, disengage, lost);
-    }
-    AddTransition(State::Chase, State::Attack, [style](const ActionContext& ctx)
-    {
-        return ctx.elapsedTime >= style.attackCooldownSec && ctx.TargetDistance() <= style.attackRange;
-    });
-    AddTransition(State::Attack, State::Chase, [attackAction](const ActionContext&)
-    {
-        return !attackAction->Started();
-    });
+    AddChaseAndAttack(*this, desc, disengage, lost);
+    AddAfterAttack(*this, desc.personality, after);
+    if (after.retreat) AddRetreat(*this, desc, disengage, lost, after.strafe);
+    if (after.strafe) AddStrafe(*this, desc, disengage, lost);
+}
 
-    // 攻撃から復帰したとき、相手が間合いの2倍より遠ければ直接追い直す。
-    // それより近ければ下の AddChoice で離脱か横移動を選ぶ。
-    const auto recovered = [](const ActionContext& ctx)
+void AddSightTrigger(CombatBehavior& ai, const std::vector<SkirmisherState>& from, float range)
+{
+    const auto detected = [range](const ActionContext& ctx)
     {
-        return static_cast<const Humanoid&>(ctx.body).IsMovable();
+        // 戦闘終了距離の境界で、発見と同時に戦闘終了になるのを避ける（開始は <、終了は >=）。
+        return ctx.target && !ctx.target->IsDefeated() && ctx.TargetDistance() < range
+            && ctx.body.HasSensorHit();
     };
-    AddTransition(State::Attack, State::Chase, [recovered, range = style.attackRange](const ActionContext& ctx)
-    {
-        return recovered(ctx) && ctx.TargetDistance() > range * 2.0f;
-    });
-    // recovered が成立したときに一度だけ抽選する。HP 未設定の個体は通常の離脱率を使う。
-    AddChoice(State::Attack, State::Retreat, State::Strafe, recovered, [style](const ActionContext& ctx)
-    {
-        const auto& body = static_cast<const Humanoid&>(ctx.body);
-        const bool lowHp = body.GetMaxHp() > 0 && body.GetHp() <= body.GetMaxHp() * style.lowHpRatio;
-        return lowHp ? style.lowHpRetreatChance : style.retreatChance;
-    });
-
-    // 離脱を選んだ場合だけ観察を挟む。観察後の横移動と攻撃直後の横移動は、
-    // どちらも同じ Strafe に合流し、指定時間が過ぎたら再び相手との間合いを詰める。
-    AddTransition(State::Retreat, State::CombatObserve, [seconds = style.retreatSec](const ActionContext& ctx)
-    {
-        return ctx.elapsedTime >= seconds;
-    });
-    AddChoice(State::CombatObserve, State::Strafe, State::Chase,
-        [seconds = style.observeSec](const ActionContext& ctx) { return ctx.elapsedTime >= seconds; },
-        [chance = style.strafeAfterObserveChance](const ActionContext&) { return chance; });
-    AddTransition(State::Strafe, State::Chase, [seconds = style.strafeSec](const ActionContext& ctx)
-    {
-        return ctx.elapsedTime >= seconds;
-    });
+    for (const auto state : from) ai.AddTransition(state, SkirmisherState::Chase, detected, "sight");
 }
 
 } // namespace toy::kit::character
