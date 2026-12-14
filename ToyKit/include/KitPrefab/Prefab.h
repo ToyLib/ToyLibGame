@@ -175,7 +175,7 @@ protected:
     // HasSensorHit() が true になる。requireLOS=true なら losBlock相当の壁
     // 等に遮られている場合は検出しない（既定 false ＝壁越しでも検出する）。
     void SetupSensor(float fovDeg, float maxDist, uint32_t targetMask, bool requireLOS = false,
-                     float nearDist = 4.0f);
+                     float nearDist = 4.0f, bool updateTargetState = false);
     // 未設定なら空。次のセンサー更新をまたいで保持しない。
     std::span<const toy::ViewQueryHit> GetSensorHits() const;
 

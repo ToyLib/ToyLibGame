@@ -37,12 +37,11 @@ void SensorComponent::Update(float)
     q.nearOverrideRequireLOS = mDesc.nearOverrideRequireLOS;
 
 
-    mPrev = mCurr;
-    mCurr.clear();
-    
     phys->QueryView(q, mHits);
-    
-    
+    if (!mDesc.updateTargetState) return;
+
+    mPrev.swap(mCurr);
+    mCurr.clear();
     for (auto& h : mHits)
     {
         mCurr.push_back(h.collider);

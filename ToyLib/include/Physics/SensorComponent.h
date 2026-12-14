@@ -21,6 +21,7 @@ public:
         
         float    nearOverrideDist { 4.0f };
         bool     nearOverrideRequireLOS { false };
+        bool     updateTargetState { true }; // AI の索敵ではプレイヤーのロックオン表示を変更しない
     };
     
     

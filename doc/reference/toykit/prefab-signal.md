@@ -85,10 +85,13 @@ Humanoid が決めて渡す）だったが、それだと Humanoid が「カメ�
   - `SetupTargetSprites` — ロックオン候補/ロック中の足元スプライト（`TrackCollider` 済み前提）。
   - `SetupAmbientSound` — 常時ループする3Dサウンド（唸り声等）。
   - `SetupSpeechText` — 本体に直接つく常時表示テキート（吹き出し等）。
-  - `SetupSensor(fovDeg, maxDist, targetMask, requireLOS=false, nearDist=4)` — 視界センサーを1個だけ作る。
+  - `SetupSensor(fovDeg, maxDist, targetMask, requireLOS=false, nearDist=4, updateTargetState=false)` — 視界センサーを1個だけ作る。
     `Creature` は `enableVision`、`Humanoid` は `enableVision` または `enableLockOnCombat` が有効なら呼び出す。
     両方を有効にしても検知範囲と対象マスクは共通。AI は `CanSee(*target)`、ロックオン候補の選択は
-    `GetSensorHits()` で同じ検知結果を使う。候補の並べ替えとロック解除は `Humanoid` が担当する。
+    `GetSensorHits()` で同じ検知結果を使う。退場完了後は空の結果を返す。
+    `enableLockOnCombat` が有効な Humanoid のみ標準で `updateTargetState` を有効にする。
+    AI の視界に入ったり視界から外れたりしても、プレイヤーの候補・ロック表示は変化しない。
+    候補の並べ替えとロック解除は `Humanoid` が担当する。
     設定は `visionFovDeg`、`visionMaxDist`、`visionNearDist`、`visionTargetMask`、`visionRequireLOS` に統一した。
     旧ロックオン用の `sensorFovDeg`、`sensorMaxDist`、`sensorNearOverrideDist` は順に先頭3項目に移し、
     ロックオン対象には `visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX` を指定する。

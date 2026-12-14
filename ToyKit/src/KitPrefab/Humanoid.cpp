@@ -49,7 +49,7 @@ Humanoid::Humanoid(toy::Application* app, const HumanoidDesc& desc)
     if (desc.enableVision || desc.enableLockOnCombat)
     {
         SetupSensor(desc.visionFovDeg, desc.visionMaxDist, desc.visionTargetMask,
-                    desc.visionRequireLOS, desc.visionNearDist);
+                    desc.visionRequireLOS, desc.visionNearDist, desc.enableLockOnCombat);
     }
 
     SetupFootstep(desc);
