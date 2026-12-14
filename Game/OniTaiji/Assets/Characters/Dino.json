@@ -3,9 +3,16 @@
     "candidateTexture": "UI/candidate.png",
     "contour": 1.0,
     "font": "Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
     "lockedTexture": "UI/lockon.png",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
     "nameHeight": 4.199999809265137,
     "rootBone": "",
+    "showHpOnNameBoard": true,
     "toon": false
   },
   "body": {
@@ -15,9 +22,9 @@
       0.0
     ],
     "scale": [
+      0.3799999952316284,
       1.0,
-      1.0,
-      1.0
+      0.8700000047683716
     ]
   },
   "combat": {
@@ -83,7 +90,9 @@
   "version": 5,
   "vision": {
     "distance": 20.0,
-    "fov": 90.0
+    "fov": 90.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
   },
   "wanderRadius": 4.0,
   "yaw": 180.0
