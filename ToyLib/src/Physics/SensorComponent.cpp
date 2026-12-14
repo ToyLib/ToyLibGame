@@ -29,7 +29,7 @@ void SensorComponent::Update(float)
     q.forward      = GetOwner()->GetForward();
     q.fovRad       = mDesc.fovRad;
     q.maxDist      = mDesc.maxDist;
-    q.flagMask     = mDesc.targetMask;
+    q.filter       = mDesc.filter;
     q.losBlockMask = mDesc.losBlock;
     q.requireLOS   = mDesc.requireLOS;
     q.ignoreActor  = GetOwner();

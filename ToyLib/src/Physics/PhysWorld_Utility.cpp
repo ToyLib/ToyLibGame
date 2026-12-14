@@ -203,8 +203,7 @@ void PhysWorld::QueryView(const ViewQueryDesc& desc,
             continue;
         }
 
-        // Any 判定
-        if (desc.flagMask != 0 && (0 == (col->GetFlags() & desc.flagMask)))
+        if (!desc.filter.Matches(col->GetFlags()))
         {
             continue;
         }

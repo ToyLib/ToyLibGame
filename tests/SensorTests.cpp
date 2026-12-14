@@ -23,6 +23,7 @@ struct Body final : Prefab
     bool IsDefeated() const override { return defeated; }
     bool defeated = false;
 
+    using Prefab::GetActor;
     using Prefab::GetSensorHits;
     using Prefab::SetupSensor;
 
@@ -37,6 +38,84 @@ struct Body final : Prefab
 
     void Scan() { GetActor()->GetComponent<toy::SensorComponent>()->Update(0); }
 };
+
+void FilterConditions()
+{
+    using namespace toy;
+    const ViewFilter any { .anyOf = C_ENEMY_TEAM | C_HURTBOX };
+    CHECK(ViewFilter{}.Matches(C_NONE));
+    CHECK(any.Matches(C_ENEMY_TEAM) && any.Matches(C_HURTBOX));
+    CHECK(!any.Matches(C_BODY));
+
+    const ViewFilter filter {
+        .anyOf = C_PLAYER_TEAM | C_ENEMY_TEAM,
+        .allOf = C_BODY | C_HURTBOX,
+        .noneOf = C_HITBOX | C_SENSOR
+    };
+    const auto body = C_BODY | C_HURTBOX;
+    CHECK(filter.Matches(C_PLAYER_TEAM | body));
+    CHECK(filter.Matches(C_ENEMY_TEAM | body));
+    CHECK(!filter.Matches(body));
+    CHECK(!filter.Matches(C_ENEMY_TEAM | C_BODY));
+    CHECK(!filter.Matches(C_ENEMY_TEAM | C_HURTBOX));
+    CHECK(!filter.Matches(C_ENEMY_TEAM | body | C_HITBOX));
+    CHECK(!filter.Matches(C_PLAYER_TEAM | body | C_SENSOR));
+}
+
+void SensorFilterAndOcclusion()
+{
+    using namespace toy;
+    Application app;
+    Body eye(app), split(app), enemy(app), wall(app);
+    SensorComponent::Desc desc;
+    desc.filter = { .anyOf = C_BODY | C_FOOT, .allOf = C_ENEMY_TEAM | C_HURTBOX,
+                    .noneOf = C_HITBOX };
+    desc.requireLOS = true;
+    desc.losBlock = C_WALL;
+    desc.updateTargetState = false;
+    auto* sensor = eye.GetActor()->CreateComponent<SensorComponent>(desc);
+
+    // 同一 Actor でも別 Collider のフラグは合算しない。
+    split.AddCollider(1, C_BODY | C_ENEMY_TEAM);
+    split.AddCollider(1, C_BODY | C_HURTBOX);
+    const auto target = C_ENEMY_TEAM | C_HURTBOX;
+    enemy.AddCollider(1, target);
+    enemy.AddCollider(1, target | C_BODY | C_HITBOX);
+    auto* valid = enemy.AddCollider(0, target | C_BODY, 8);
+    eye.Scan();
+    CHECK(sensor->GetHits().size() == 1 && sensor->GetHits().front().collider == valid);
+
+    // 候補条件に一致しない壁も遮蔽物になる。
+    auto* blocker = wall.AddCollider(0, C_WALL, 5);
+    auto box = blocker->GetBoundingVolume()->GetOBB();
+    box->radius = Vector3(1, 1, 1);
+    box->axisX = Vector3::UnitX;
+    box->axisY = Vector3::UnitY;
+    box->axisZ = Vector3::UnitZ;
+    eye.Scan();
+    CHECK(sensor->GetHits().empty());
+    blocker->SetEnabled(false);
+    eye.Scan();
+    CHECK(sensor->GetHits().size() == 1);
+    valid->SetEnabled(false);
+    eye.Scan();
+    CHECK(sensor->GetHits().empty());
+}
+
+void LegacyMask()
+{
+    toy::Application app;
+    Body eye(app), unrestricted(app), target(app);
+    target.AddCollider(1, toy::C_ENEMY_TEAM);
+    target.AddCollider(1, toy::C_HURTBOX);
+    target.AddCollider(1, toy::C_NONE);
+    eye.SetupSensor(90, 10, toy::C_ENEMY_TEAM | toy::C_HURTBOX, false, 2);
+    unrestricted.SetupSensor(90, 10, 0, false, 2);
+    eye.Scan();
+    unrestricted.Scan();
+    CHECK(eye.GetSensorHits().size() == 2);
+    CHECK(unrestricted.GetSensorHits().size() == 3);
+}
 
 void Visibility()
 {
@@ -157,6 +236,9 @@ int main()
 {
     try
     {
+        FilterConditions();
+        SensorFilterAndOcclusion();
+        LegacyMask();
         Visibility();
         EnemySelection();
         PlayerTeamSelection();

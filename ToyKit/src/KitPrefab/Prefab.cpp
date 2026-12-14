@@ -421,7 +421,7 @@ void Prefab::SetupSensor(float fovDeg, float maxDist, uint32_t targetMask, bool 
     toy::SensorComponent::Desc desc;
     desc.fovRad     = Math::ToRadians(fovDeg);
     desc.maxDist    = maxDist;
-    desc.targetMask = targetMask;
+    desc.filter.anyOf = targetMask;
     desc.requireLOS = requireLOS;
     desc.nearOverrideDist = nearDist;
     desc.nearOverrideRequireLOS = requireLOS;

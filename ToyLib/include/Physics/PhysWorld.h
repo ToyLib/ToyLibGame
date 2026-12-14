@@ -97,9 +97,7 @@ struct ViewQueryDesc
     float fovRad  { Math::ToRadians(90.0f) };
     float maxDist { 30.0f };
 
-    // 候補条件（Any）:
-    //  (colliderFlags & flagMask) != 0 のものを候補にする
-    uint32_t flagMask {};
+    ViewFilter filter {};
 
     // 遮蔽（LOS）
     bool         requireLOS   { true };
