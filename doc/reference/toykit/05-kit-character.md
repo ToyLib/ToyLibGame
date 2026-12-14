@@ -153,4 +153,4 @@ return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target)
 
 ゲームの `Assets` 直下に `Characters` フォルダを作成する。起動時に `Game/*/Assets/Characters/` があるゲームを検出する。一覧には直下の `.json` をファイル名順に表示する。モデルは **New** または **Open Model...** から選び、同じモデルを複数の ID で利用できる。保存先は `Characters/<ID>.json`。操作は [Character Designer の使い方](../../../tools/CharacterDesigner/README.md) を参照。
 
-ゲームごとの設定ファイルは不要。表示名はゲームのフォルダ名から決まり、AI テストの相手は **Target** で選ぶ。見た目やモーションを引き継ぐ場合は、既存のキャラクターを **Save As** で複製する。
+ゲームごとの設定ファイルは不要。表示名はゲームのフォルダ名から決まり、AI テストの相手は **テスト相手** で選ぶ。見た目やモーションを引き継ぐ場合は、既存のキャラクターを **Save As** で複製する。

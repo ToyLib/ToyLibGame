@@ -261,9 +261,8 @@ struct CharacterDesigner::Workspace
         }
 
         bool change = false;
-        ImGui::SetNextItemWidth(-1);
         const auto label = opened.empty() ? std::string("New character") : Utf8(opened.stem());
-        if (ImGui::BeginCombo("##characters", label.c_str()))
+        if (ImGui::BeginCombo("編集中", label.c_str()))
         {
             for (const auto& entry : entries)
                 if (ImGui::Selectable(entry.label.c_str(), opened == entry.file))
@@ -793,7 +792,7 @@ struct CharacterDesigner::Workspace
             ImGui::BeginDisabled(!skin->GetMesh());
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .46f);
             const auto targetLabel = targetFile.empty() ? std::string("Current") : Utf8(targetFile.stem());
-            if (ImGui::BeginCombo("Target", targetLabel.c_str()))
+            if (ImGui::BeginCombo("テスト相手", targetLabel.c_str()))
             {
                 if (ImGui::Selectable("Current", targetFile.empty())) targetFile.clear();
                 for (const auto& entry : entries)
