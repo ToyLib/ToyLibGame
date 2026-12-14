@@ -6,8 +6,8 @@
     "fontSize": 40,
     "lockedTexture": "UI/lockon.png",
     "nameColor": [
-      0.2,
-      0.9,
+      0.20000000298023224,
+      0.8999999761581421,
       1.0
     ],
     "nameHeight": 4.0,
@@ -23,7 +23,7 @@
     "offset": [
       0.0,
       0.0,
-      0.3237
+      0.3237000107765198
     ],
     "scale": [
       0.4399999976158142,
@@ -36,7 +36,7 @@
       "offset": [
         0.0,
         0.0,
-        1.212
+        1.4900000095367432
       ],
       "scale": [
         0.6000000238418579,
@@ -50,18 +50,24 @@
     "personality": {
       "attackCooldownSec": 0.5,
       "attackRange": 4.0,
-      "lowHpRatio": 0.2,
-      "lowHpRetreatChance": 0.45,
+      "lowHpRatio": 0.20000000298023224,
+      "lowHpRetreatChance": 0.44999998807907104,
       "moveSpeed": 8.0,
-      "observeSec": 0.3,
-      "retreatChance": 0.15,
-      "retreatSec": 0.6,
+      "observeSec": 0.30000001192092896,
+      "retreatChance": 0.15000000596046448,
+      "retreatSec": 0.6000000238418579,
       "retreatSpeed": 6.0,
       "strafeAfterObserveChance": 0.25,
       "strafeSec": 0.800000011920929,
       "strafeSpeed": 3.0
     },
     "style": "Aggressive"
+  },
+  "companion": {
+    "followDistance": 4.0,
+    "maxLeaderDistance": 20.0,
+    "returnDistance": 4.0,
+    "stopDistance": 2.0
   },
   "flee": {
     "fleeDurationMax": 2.5,
@@ -93,12 +99,6 @@
   "name": "忍者くん",
   "role": "Companion",
   "scale": 1.0,
-  "companion": {
-    "followDistance": 4.0,
-    "stopDistance": 2.0,
-    "maxLeaderDistance": 20.0,
-    "returnDistance": 4.0
-  },
   "targeting": {
     "policy": "Nearest",
     "switchCooldownSec": 1.5
