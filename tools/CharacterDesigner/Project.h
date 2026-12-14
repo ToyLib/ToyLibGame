@@ -27,11 +27,10 @@ std::vector<CharacterEntry> ListCharacters(const std::filesystem::path& director
 std::string ModelPath(const std::filesystem::path& assets, const std::filesystem::path& file);
 std::string Utf8(const std::filesystem::path& path);
 
-// Game/*/Assets/Characters を名前順に返す。
-std::vector<std::filesystem::path> FindProjects();
-
-// Character Designerは1回の起動につき1つのアセットルートを使う。開くのは起動時の1回だけ。
-void OpenProject(const std::filesystem::path& directory);
+bool IsGameDirectory(const std::filesystem::path& game);
+std::filesystem::path LastGameDirectory();
+bool RememberGameDirectory(const std::filesystem::path& game);
+void OpenProject(const std::filesystem::path& game);
 const Project& CurrentProject();
 
 // 大文字小文字を区別せず、"Armature|" のような接頭辞は省いて指定できる。無ければ -1。

@@ -1,5 +1,6 @@
 #include "Project.h"
 #include "Utils/JsonHelper.h"
+#include "../../ToyLib/src/Engine/Launcher/SettingsFile.h"
 #include <algorithm>
 #include <cctype>
 #include <fstream>
@@ -19,25 +20,29 @@ std::string Utf8(const fs::path& path)
     return {reinterpret_cast<const char*>(text.data()), text.size()};
 }
 
-std::vector<fs::path> FindProjects()
+bool IsGameDirectory(const fs::path& game)
 {
-#ifdef TOYLIB_SOURCE_DIR
-    const std::string base = TOYLIB_SOURCE_DIR;
-    fs::path root = fs::path(std::u8string(base.begin(), base.end())) / "Game";
-#else
-    fs::path root = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game";
-#endif
     std::error_code ec;
-    if (!fs::is_directory(root, ec)) root = "Game";
-    std::vector<fs::path> found;
-    for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
-    {
-        const auto dir = it->path() / "Assets" / "Characters";
-        std::error_code missing;
-        if (fs::is_directory(dir, missing)) found.push_back(dir);
-    }
-    std::sort(found.begin(), found.end());
-    return found;
+    return game.is_absolute() && fs::is_directory(game / "Assets" / "Characters", ec);
+}
+
+static constexpr char SettingsName[] = "CharacterDesigner.json";
+
+fs::path LastGameDirectory()
+{
+    std::ifstream input(fs::path("Game/Settings/System") / SettingsName);
+    if (!input) return {};
+    const auto data = Json::parse(input, nullptr, false);
+    if (!data.contains("lastGameDirectory") || !data["lastGameDirectory"].is_string()) return {};
+    const auto path = data["lastGameDirectory"].get<std::string>();
+    return std::u8string(path.begin(), path.end());
+}
+
+bool RememberGameDirectory(const fs::path& game)
+{
+    toy::launcher::SettingsFile settings{SettingsName};
+    settings.data["lastGameDirectory"] = Utf8(game);
+    return toy::launcher::SaveSettingsFile(settings);
 }
 
 std::vector<CharacterEntry> ListCharacters(const fs::path& directory)
@@ -69,11 +74,11 @@ std::string ModelPath(const fs::path& assets, const fs::path& file)
     return Utf8(relative);
 }
 
-void OpenProject(const fs::path& directory)
+void OpenProject(const fs::path& game)
 {
     current = {};
-    current.directory = directory;
-    const auto root = directory.parent_path();
+    const auto root = game / "Assets";
+    current.directory = root / "Characters";
     current.name = Utf8(root.parent_path().filename());
     current.assets = Utf8(root) + "/";
 }

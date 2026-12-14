@@ -28,6 +28,12 @@ public:
         Scan();
     }
 
+    void RemoveActors()
+    {
+        board->GetOwner()->DestroyActor();
+        marker->GetOwner()->DestroyActor();
+    }
+
     void Draw(Character& c)
     {
         auto& look = c.appearance;
@@ -86,7 +92,8 @@ private:
         namespace fs = std::filesystem;
         fonts.clear();
         images.clear();
-        const fs::path root = assets.GetAssetsPath();
+        const auto base = assets.GetAssetsPath();
+        const fs::path root = std::u8string(base.begin(), base.end());
         std::error_code ec;
         for (fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end;
              !ec && it != end; it.increment(ec))

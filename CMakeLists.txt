@@ -172,11 +172,10 @@ set_source_files_properties(
     SKIP_PRECOMPILE_HEADERS ON
 )
 
-# ランチャー設定と Character Designer はソースツリー側の保存先を参照する
+# ランチャー設定はソースツリー側の保存先を参照する
 # (ビルド時のリソースコピーで、画面から保存した内容が戻らないようにする)
 set_source_files_properties(
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Launcher/SettingsFile.cpp"
-    "${CMAKE_SOURCE_DIR}/${TOOLS_PATH}/CharacterDesigner/Project.cpp"
     PROPERTIES
     COMPILE_DEFINITIONS "TOYLIB_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\""
 )

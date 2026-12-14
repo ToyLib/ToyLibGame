@@ -1,6 +1,8 @@
 # ToyKit Character Designer でキャラクターを作る
 
-ランチャーの **ツール → Character Designer** を開く。`Game/<ゲーム名>/Assets/Characters/` があるゲームが対象になる。1件なら自動的に開き、複数なら **Select game** で選択する。候補がなければフォルダを作って **Refresh** を押す。空のフォルダでも始められる。
+ランチャーの **ツール → Character Designer** を開く。初回はゲームフォルダ（例 `Game/OniTaiji`）を選ぶ。直下に `Assets/Characters/` が必要で、空でも始められる。次回からは前回のゲームを開く。移動などで見つからない場合は再選択する。編集中は **ゲームフォルダを変更...** で切り替えられる。
+
+選択したフォルダの絶対パスは Git 管理対象外の `Game/Settings/System/CharacterDesigner.json` に保存する。CMake の開発ビルドでは選択時にソース側にも書き込み、ビルド時に他の設定と一緒に実行先へコピーする。AssetManager のルートはそのゲームの `Assets/` で、キャラクター JSON のモデル、フォント、画像には `Models/oni.glb` のようなルートからの相対パスを使う。
 
 ## 既存のキャラクターを編集する
 

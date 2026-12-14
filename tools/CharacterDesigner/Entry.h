@@ -22,7 +22,7 @@ private:
 
     struct Workspace;
     std::unique_ptr<Workspace> mWorkspace;
-    // プロジェクトが複数または未検出の場合の選択画面。
+    // 初回起動とゲームの切り替えで共用する。
     struct Chooser;
     std::unique_ptr<Chooser> mChooser;
 };
