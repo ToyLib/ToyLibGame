@@ -87,6 +87,7 @@ std::string CharacterCpp(const Character& c, bool includeDefaults)
     if (c.hasCombat)
     {
         assign("hp", c.hp, defaults.hp);
+        assign("despawnOnDeath", c.despawnOnDeath, defaults.despawnOnDeath);
         assign("damage", c.damage, defaults.damage);
         assign("knockback.enabled", c.knockback.enabled, defaults.knockback.enabled);
         assign("knockback.distance", c.knockback.distance, defaults.knockback.distance);

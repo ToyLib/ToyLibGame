@@ -56,6 +56,7 @@ HumanoidDesc MakeHumanoidDesc(const Character& c)
         body.attackColliderOffset = XYZ(c.attack.offset);
         body.attackColliderScale = XYZ(c.attack.scale);
         body.attackDamage = c.damage;
+        body.despawnOnDeath = c.despawnOnDeath;
         body.knockback = c.knockback;
     }
     return body;

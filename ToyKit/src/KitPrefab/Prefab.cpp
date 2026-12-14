@@ -207,9 +207,10 @@ void Prefab::FinishSpawn()
     mOnSpawned.Emit({*this});
 }
 
-void Prefab::BeginDying()
+void Prefab::BeginDying(bool despawnOnDeath)
 {
     if (!IsActive()) return;
+    mDespawnOnDeath = despawnOnDeath;
     mLifecycleState = LifecycleState::Dying;
     mLifecycleTime = 0.0f;
     StopAttacking();
@@ -219,6 +220,8 @@ void Prefab::BeginDying()
 void Prefab::Despawn()
 {
     if (IsDespawned() || mLifecycleState == LifecycleState::Despawning) return;
+    // 倒れたまま保持していた個体も、明示的な退場時はフェードと回収を進める。
+    if (mLifecycleState == LifecycleState::Downed) mActor->SetState(toy::Actor::State::Active);
     mLifecycleState = LifecycleState::Despawning;
     mLifecycleTime = 0.0f;
     StopAttacking();
@@ -252,6 +255,15 @@ void Prefab::UpdateLifecycle(float deltaTime)
         if (auto* anim = mLifecycleMesh ? mLifecycleMesh->GetAnimPlayer() : nullptr)
         {
             if (!anim->IsLooping() && !anim->IsFinished()) return;
+        }
+        if (!mDespawnOnDeath)
+        {
+            // 最終姿勢と個体を残し、退場通知や再出現は発生させない。
+            mLifecycleState = LifecycleState::Downed;
+            if (mLifecycleBoard) mLifecycleBoard->SetVisible(false);
+            SetCollisionEnabled(false);
+            mActor->SetState(toy::Actor::State::Paused);
+            break;
         }
         mLifecycleTime += deltaTime;
         if (mLifecycleTime >= mLifecycle.despawnDelaySec) Despawn();

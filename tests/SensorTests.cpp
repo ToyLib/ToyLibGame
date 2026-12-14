@@ -21,8 +21,10 @@ using namespace toy::kit;
 struct Body final : Prefab
 {
     explicit Body(toy::Application& app) : Prefab(&app) {}
-    void SetVisible(bool) override {}
-    void SetCollisionEnabled(bool) override {}
+    bool visible = true;
+    bool collisionEnabled = true;
+    void SetVisible(bool value) override { visible = value; }
+    void SetCollisionEnabled(bool value) override { collisionEnabled = value; }
     void PlayAnimation(int, toy::AnimFlags) override {}
     void PlayAnimationBlend(int, float, toy::AnimFlags) override {}
     bool IsDefeated() const override { return defeated; }
@@ -123,6 +125,40 @@ void AttackKnockback()
     CHECK(legacy.knockback.enabled);
     CHECK(legacy.knockback.distance == 1.2f);
     CHECK(legacy.knockback.duration == 0.15f);
+}
+
+void DespawnOnDeath()
+{
+    using namespace toy::kit::character;
+    Character c;
+    c.id = "Test";
+    c.model = "Test.gltf";
+    c.role = CharacterRole::Enemy;
+    c.despawnOnDeath = false;
+    auto data = nlohmann::json::parse(CharacterJson(c));
+    const auto desc = MakeHumanoidDesc(ParseCharacter(data.dump()));
+    CHECK(!desc.despawnOnDeath);
+
+    toy::Application app;
+    Body retained(app);
+    int despawns = 0;
+    retained.OnDespawned().Connect([&](const LifecycleEvent&) { ++despawns; });
+    retained.BeginDying(desc.despawnOnDeath);
+    retained.GetActor()->Update(1.0f);
+    retained.GetActor()->Update(30.0f);
+    CHECK(retained.GetLifecycleState() == LifecycleState::Downed);
+    CHECK(retained.visible && !retained.collisionEnabled);
+    CHECK(!retained.IsActive() && !retained.CanCollect() && despawns == 0);
+    retained.Despawn();
+    retained.GetActor()->Update(1.0f);
+    CHECK(retained.CanCollect() && !retained.visible && despawns == 1);
+
+    data["combat"].erase("despawnOnDeath");
+    Body legacy(app);
+    legacy.BeginDying(ParseCharacter(data.dump()).despawnOnDeath);
+    legacy.GetActor()->Update(1.0f);
+    legacy.GetActor()->Update(1.0f);
+    CHECK(legacy.IsDespawned() && legacy.CanCollect());
 }
 
 void FilterConditions()
@@ -553,6 +589,7 @@ int main()
     {
         MeleeApproach();
         AttackKnockback();
+        DespawnOnDeath();
         FilterConditions();
         SensorFilterAndOcclusion();
         LegacyMask();

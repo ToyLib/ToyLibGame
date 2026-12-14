@@ -436,6 +436,11 @@ struct CharacterDesigner::Workspace
         {
             ImGui::SliderInt("HP", &c.hp, 1, 500, "%d", clamp);
             ImGui::SetItemTooltip("最大 HP です。");
+            if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
+            {
+                ImGui::Checkbox("Despawn on death", &c.despawnOnDeath);
+                ImGui::SetItemTooltip("OFF では死亡モーションの最後の姿勢で残ります。退場するまで同じ枠の敵は再出現しません。");
+            }
             ImGui::SliderInt("Damage", &c.damage, 1, 100, "%d", clamp);
             ImGui::SetItemTooltip("攻撃が当たったときに与えるダメージです。");
             ImGui::Checkbox("Knockback", &c.knockback.enabled);

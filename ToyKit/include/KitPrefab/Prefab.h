@@ -28,7 +28,7 @@ namespace toy::kit {
 
 namespace detail { class PrefabActorAdapter; }
 
-enum class LifecycleState { Spawning, Active, Dying, Despawning, Despawned };
+enum class LifecycleState { Spawning, Active, Dying, Downed, Despawning, Despawned };
 
 struct LifecycleDesc
 {
@@ -60,7 +60,7 @@ public:
 
     // 従来の直接生成は Active のまま。Spawn は新規生成直後に一度だけ呼ぶ。
     void Spawn(const LifecycleDesc& desc = {});
-    void BeginDying(); // 最後の姿勢で停止する死亡クリップを開始してから呼ぶ
+    void BeginDying(bool despawnOnDeath = true); // 最後の姿勢で停止する死亡クリップを開始してから呼ぶ
     void Despawn();    // 死亡を伴わない退場にも使用可能
     LifecycleState GetLifecycleState() const { return mLifecycleState; }
     bool IsActive() const { return mLifecycleState == LifecycleState::Active; }
@@ -212,6 +212,7 @@ private:
     LifecycleState mLifecycleState = LifecycleState::Active;
     float mLifecycleTime = 0.0f;
     float mFadeStartOpacity = 1.0f;
+    bool mDespawnOnDeath = true;
     bool mSpawnCalled = false;
     bool mCanCollect = false;
     std::shared_ptr<TargetHandle::Slot> mTargetSlot;

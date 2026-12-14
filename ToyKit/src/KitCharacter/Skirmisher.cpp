@@ -22,14 +22,15 @@ std::unique_ptr<Enemy> MakeEnemy(toy::Application* app, const Vector3& position,
     auto& body = agent->GetBody();
     // 初回の待機は既定のクリップ0（死亡）からブレンドせず、指定した姿勢で出現させる。
     body.PlayAnimation(motions.idle);
-    body.OnDamaged().Connect([&body, deathClip = motions.death, hitReactClip = motions.hitReact]
+    body.OnDamaged().Connect([&body, deathClip = motions.death, hitReactClip = motions.hitReact,
+                              despawnOnDeath = bodyDesc.despawnOnDeath]
                              (const toy::kit::DamageEvent& event)
     {
         body.SetAttackColliderActive(false);
         if (event.remainingHp == 0)
         {
             body.PlayAnimationOnce(deathClip, -1); // 遷移先なしで最後のポーズを保持する。
-            body.BeginDying();
+            body.BeginDying(despawnOnDeath);
         }
         else
         {

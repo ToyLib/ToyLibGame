@@ -95,6 +95,7 @@ Json Encode(const Character& c)
     {
         auto& combat = data["combat"];
         combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)}, {"disengage", b.disengage}};
+        combat["despawnOnDeath"] = c.despawnOnDeath;
         combat["knockback"] = {{"enabled", c.knockback.enabled}, {"distance", c.knockback.distance},
                                {"duration", c.knockback.duration}};
         combat["approachOnAttack"] = b.personality.approachOnAttack;
@@ -259,6 +260,7 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         c.hp = Number(combat.at("hp"), 1, 500);
         c.damage = Number(combat.at("damage"), 1, 100);
         c.attack = ReadBox(combat.at("attack"));
+        c.despawnOnDeath = combat.value("despawnOnDeath", true);
         if (combat.contains("knockback"))
         {
             const auto& kb = combat.at("knockback");

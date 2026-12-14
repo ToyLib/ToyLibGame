@@ -39,6 +39,7 @@ struct HumanoidDesc
     bool    enableAttackCollider = false;
     Vector3 attackColliderOffset = Vector3::Zero;
     Vector3 attackColliderScale  = Vector3::One;
+    bool despawnOnDeath = true;
     toy::Knockback knockback;
     int     attackDamage         = 1; // TakeDamage(amount) に渡すダメージ量
                                        // （攻撃種別ごとの差はまだ無く、Humanoid単位で1種類のみ）

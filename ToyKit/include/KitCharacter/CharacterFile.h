@@ -66,6 +66,7 @@ struct Character
     float nearDistance = 4;
     bool requireLOS = false;
     int hp = 30;
+    bool despawnOnDeath = true;
     toy::Knockback knockback;
     int damage = 10;
     CharacterBehavior behavior;
