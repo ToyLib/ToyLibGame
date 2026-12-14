@@ -17,7 +17,7 @@ OnitaijiPlayer = toy::kit::character::Player = Agent<Humanoid>
   └─ PlayerControlBehavior … 入力、技、復活、MP、HUD
 ```
 
-[OnitaijiPlayer.h](../../Game/OniTaiji/Actors/OnitaijiPlayer.h) は ToyKit の Player にゲーム側の別名を付ける。生成は [CreatePlayer](../../ToyKit/src/KitCharacter/Player.cpp) を通し、ゲーム専用の振る舞いは [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) に置く。
+[OnitaijiPlayer.h](../../Game/OniTaiji/Actors/OnitaijiPlayer.h) は ToyKit の Player にゲーム側の別名を付ける。生成は [CreatePlayer](../../ToyKit/src/KitCharacter/Player.cpp) を通し、ゲーム専用の `PlayerControlBehavior` は、クラス宣言を同じヘッダに、実装を [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) に置く。
 
 移動入力は Humanoid の MoveComponent が受け取る。PlayerControlBehavior はボタン入力に合わせてモーションを再生し、ロックオンや対象切り替えを Humanoid に依頼する。
 
@@ -193,7 +193,7 @@ Player を NPC と敵より先にメンバー宣言している。
 
 ここまでの構造を理解したら、同じ形をなぞって新しいキャラを作ってみるのが最短の習熟ルート。
 以下は「OnitaijiPlayerとよく似た、操作可能な2人目のキャラ」を作る想定の手順
-（`OnitaijiPlayer方式`＝Behaviorを`.cpp`に隠す形。判断基準は
+（Behaviorを`.cpp`に隠す形。判断基準は
 [ToyKit_Prefab_Manual.md 6-1/6-2](../toykit/prefab.md#6-パターンd-入力操作するキャラonitaijiplayer--hero-の例) 参照）。
 
 1. **体を決める**: 二足歩行で見た目・移動・カメラを持つなら `Humanoid` を再利用する
@@ -202,8 +202,8 @@ Player を NPC と敵より先にメンバー宣言している。
 3. **`IBehavior` を作る**: `PlayerControlBehavior` をコピーして、
    - `OnStart` で待機モーションや命中通知を初期化
    - `OnInput` でボタン割り当てを決める（アニメーションIDだけ、そのキャラのモデルに合わせて変更）
-   を書く。Scene側からこのBehaviorの中身に触る必要がなければ、
-   `.cpp` の無名namespace内に置いたままでよい（触る必要が出たら Hero方式へ移行）。
+   を書く。`OnitaijiPlayer` は宣言を `.h`、実装を `.cpp` に分けている。
+   Scene側からこのBehaviorの中身に触る必要がなければ、`.cpp` の無名namespace内にまとめてもよい。
 4. **Factory関数を書く**: `MakeXxx(app)` で `Agent<Humanoid>` を組み立て、初期位置/向きを設定する。
 5. **Scene に登録する**: `unique_ptr` メンバを追加し、`SpawnCharacters()`で生成、
    `ProcessInput()`/`Update()` で呼び出す。
