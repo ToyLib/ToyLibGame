@@ -71,7 +71,7 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeNinja(
     if (!c || !c->hasCombat) return nullptr;
 
     auto body = MakeHumanoidDesc(*c);
-    body.colliderFlags = toy::C_PLAYER_TEAM | toy::C_FOOT | toy::C_GROUND | toy::C_WALL;
+    body.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY | toy::C_FOOT | toy::C_GROUND | toy::C_WALL;
     body.enableVision = true;
     body.visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
 

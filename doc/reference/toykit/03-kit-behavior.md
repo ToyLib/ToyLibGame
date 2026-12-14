@@ -38,6 +38,8 @@ void SelectEnemy(const toy::kit::Prefab& body, toy::kit::character::CombatBehavi
 - `GetTargetHandle().Resolve()` は個体が存在する間は退場演出中でも参照を返します。返されたポインターを次のフレームに持ち越さず、戦闘可能かどうかは別途判定します。
 - `SetTarget` は行動の状態を変更しません。攻撃中に相手を変更したくない場合は、待機中や攻撃終了時に選び直します。
 
+敵側からプレイヤー陣営を探すには `toy::kit::character::SelectPlayerTeamTarget(body, ai.GetTarget())` を使います。センサーは `C_BODY` を検知し、選択時に同じコライダーが `C_PLAYER_TEAM` も持つことを確認します。OniTaiji の Player と Ninja が該当し、攻撃判定や FireBall は対象外です。この関数は候補を返すだけで、AI の追跡先は変更しません。
+
 [TargetSelector.h](../../../ToyKit/include/KitBehavior/TargetSelector.h) · [CompositeBehavior.h](../../../ToyKit/include/KitBehavior/CompositeBehavior.h)
 
 ## 使用例

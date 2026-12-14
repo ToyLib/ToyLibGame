@@ -1,9 +1,17 @@
 #include "KitBehavior/MakeAgent.h"
+#include "KitBehavior/TargetSelector.h"
 #include "KitCharacter/Skirmisher.h"
 #include "KitCharacter/CombatBehavior.h"
 #include "Routines.h"
 
 namespace toy::kit::character {
+
+TargetHandle SelectPlayerTeamTarget(const Prefab& observer, TargetHandle current)
+{
+    // センサーのマスクは OR 判定。候補には同じ Collider 上の両フラグを要求する。
+    const TargetSelector selector{.requiredFlags = toy::C_PLAYER_TEAM | toy::C_BODY};
+    return selector.Select(observer, current);
+}
 
 // 生成時の設定は一時オブジェクトの場合があるため、被弾通知にはクリップ番号を値で渡す。
 std::unique_ptr<Enemy> MakeEnemy(toy::Application* app, const Vector3& position,
