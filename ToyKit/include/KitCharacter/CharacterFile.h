@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CharacterBehavior.h"
+#include "PlayerControlDesc.h"
 
 #include <array>
 #include <map>
@@ -55,6 +56,7 @@ struct Character
     CharacterMotions motions;
     Appearance appearance;
     CharacterRole role = CharacterRole::None;
+    PlayerControlDesc player;
 };
 
 // モデルの相対パスごとの初期値。version 3 以前のJSONに無い設定を補うために使う。

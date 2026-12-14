@@ -96,6 +96,9 @@ struct HumanoidDesc
     float    visionNearDist   = 4.0f;
     uint32_t visionTargetMask = 0; // 例: C_PLAYER_TEAM。見るべき対象のフラグを指定する
     bool     visionRequireLOS = false;
+
+    // ロックオンなしでも移動入力とプレイヤーカメラを利用する。
+    bool enablePlayerControl = false;
 };
 
 } // namespace toy::kit

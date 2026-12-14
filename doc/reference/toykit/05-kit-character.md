@@ -2,13 +2,13 @@
 
 [目次](README.md) ・ [Character Designerの使い方](../../../tools/CharacterDesigner/README.md)
 
-`toy::kit::character` は、キャラクターJSONまたはコードで用意した `Character` から、敵の `Agent<Humanoid>` または非戦闘NPCの `Agent<Creature>` を作る。ゲームとCharacter Designerの **Test Character** は同じ生成処理を呼ぶ。
+`toy::kit::character` は、キャラクターJSONまたはコードで用意した `Character` から、プレイヤー・敵の `Agent<Humanoid>` または非戦闘NPCの `Agent<Creature>` を作る。ゲームとCharacter Designerの **Test Character** は同じ生成処理を呼ぶ。
 
 | 決める内容 | 場所 |
 |---|---|
 | モデル、大きさ、向き、見た目、コライダー、モーション、HP、攻撃力、視界、役割、標準行動と調整値 | キャラクターJSON（Character Designer で編集） |
 | 生成関数の選択、配置、標準設定の上書き、独自の行動 | ゲームのコード |
-| 身体と行動を組み合わせて個体を生成する処理 | ToyKit の `CreateEnemy` / `CreateNPC` |
+| 身体と行動を組み合わせて個体を生成する処理 | ToyKit の `CreatePlayer` / `CreateEnemy` / `CreateNPC` |
 | 配置する種類、座標、敵の再出現までの時間 | シーン JSON（Scene Viewer で編集） |
 
 | 役割 | 参照先 |
@@ -23,7 +23,7 @@
 
 ## 1. ゲームとCharacter Designerの関係
 
-両者が共有するのはキャラクターJSONの形式だけで、ゲームと Character Designer は互いのコードを参照しない。JSON（version 6）は表示設定も含めて1ファイルで完結するので、ゲーム側にモデルの登録は要らない。
+両者が共有するのはキャラクターJSONの形式だけで、ゲームと Character Designer は互いのコードを参照しない。JSON（version 7）は表示設定も含めて1ファイルで完結するので、ゲーム側にモデルの登録は要らない。
 
 `appearance` の `font` と `nameHeight` はネームボードのフォントと表示高さ、`candidateTexture` と `lockedTexture` はロックオン候補と確定時の画像を指定する。素材のパスを空文字にすると該当する表示を無効にできる。次の項目は既存の version 5 の JSON でも省略できる。
 
@@ -153,9 +153,20 @@ LoadLayout<FieldScene>("Field/FieldScene.json");
 
 例えば忍者をもう1体出すなら、シーン側に出現地点を追加する。すべての忍者の索敵距離を調整するなら、Character Designer で `Ninja.json` を編集する。新しい種類を追加する手順は [OniTaiji の実践ガイド](../../examples/onitaiji-npc.md) を参照。
 
-### プレイヤーに同じ定義形式を使う場合
+### Player を生成する
 
-[OniTaiji のプレイヤー](../../examples/onitaiji-player.md) は `LoadCharacter` で `Characters/Toby.json` を読み、`MakeHumanoidDesc(*loaded)` で身体の設定を作る。ゲーム側でプレイヤーチームとロックオン機能を設定し、`PlayerControlBehavior` と組み合わせる。入力やカメラ制御はゲーム側が担当する。
+```cpp
+using namespace toy::kit::character;
+auto c = LoadCharacter(*app, "Characters/Toby.json");
+if (!c) return nullptr;
+return CreatePlayer(*c, app, pos);
+```
+
+シーンから毎フレーム `ProcessInput(input)` と `Update(dt)` を呼ぶ。標準の操作は [Designer の Player テスト](../../../tools/CharacterDesigner/README.md#player) と共通。`MakePlayerDesc` はプレイヤーチーム、移動、カメラ、ロックオン設定を組み立てる。`CreatePlayer` はロック状態の通知を受けて Orbit / Follow カメラを切り替える。
+
+v7 の Role が Player の場合は `player.motions` に idle / run / jump / lockOnMove / attack / hitReact / death を、`player.lockOn` に enabled / breakDistance（1〜100）/ lostGraceSec（0〜5秒）を保存する。従来の `motions` は AI 用。v6 の Player には既存クリップから初期値を補う。
+
+[OniTaiji のプレイヤー](../../examples/onitaiji-player.md) は第4引数に独自の生成関数を渡す。引数は `const PlayerControlDesc&` と `HumanoidDesc&`、戻り値は `std::unique_ptr<toy::kit::IBehavior>`。身体設定の変更は生成前に行い、必要なモーションは値で保持する。独自 Behavior は入力・初期姿勢・被弾処理も担当する。
 
 ## 3. コードだけで作る
 

@@ -17,7 +17,8 @@ BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Cha
     body.enableGroundPose = false;
     body.enableAttackCollider = false;
     mTarget = std::make_unique<toy::kit::Humanoid>(&app, body);
-    mTarget->PlayAnimation(target.motions.idle);
+    mTarget->PlayAnimation(target.role == toy::kit::character::CharacterRole::Player
+                           ? target.player.motions.idle : target.motions.idle);
     MoveTarget(position);
 
     if (c.role == toy::kit::character::CharacterRole::NPC)

@@ -15,28 +15,6 @@ namespace onitaiji {
 
 namespace {
 
-toy::kit::HumanoidDesc MakeOnitaijiPlayerDesc(const toy::kit::character::Character& character)
-{
-    auto desc = toy::kit::character::MakeHumanoidDesc(character);
-    desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
-    desc.enableGroundPose = false; // アニメは自前で制御
-
-    desc.enableLockOnCombat = true; // プレイヤー操作: Free/Locked切換え・カメラ・索敵を有効化
-    desc.preferNearestLockOnTarget = true;
-    desc.autoRetargetOnDefeat = true;
-
-    desc.visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
-
-    desc.lockBreakDist    = 35.0f;
-    desc.lockLostGraceSec = 0.7f;
-
-    desc.footstepSound = "SE/Walk.wav";
-
-    desc.freezeCameraYInAir = true;
-
-    return desc;
-}
-
 //=============================================================================
 // PlayerControlBehavior
 //  プレイヤーの入力（IBehavior::OnInput）を受けて、どのアニメーションを
@@ -46,11 +24,7 @@ toy::kit::HumanoidDesc MakeOnitaijiPlayerDesc(const toy::kit::character::Charact
 //  OnUpdate では魔法（飛び道具の FireBall と回復）の発動と回収、
 //  および HP が0になった後の起き上がり、MP の管理と HUD の更新を扱う。
 //
-//  カメラの実際の切換え（CameraManager::SetActiveCamera）だけは、
-//  Humanoid が OnitaijiPlayer/NPC 共通の Prefab であるため Humanoid 自身では行わず、
-//  OnPlayModeChanged() Signal（ターゲットをロックしたかどうかの事実のみ）を
-//  受けて「どちらのカメラを有効化するか」を判断した上でここで実行する
-//  （設計方針 7/9）。
+//  カメラの切り替えは CreatePlayer が登録する。
 //
 //  Humanoid 固有のメソッド（SelectNextTarget 等）を使うため、Prefab& を
 //  Humanoid& へ static_cast する。ChaseBehavior のような「どの Prefab でも
@@ -59,13 +33,14 @@ toy::kit::HumanoidDesc MakeOnitaijiPlayerDesc(const toy::kit::character::Charact
 class PlayerControlBehavior : public toy::kit::IBehavior
 {
 public:
-    explicit PlayerControlBehavior(toy::Application* app) : mApp(app) {}
+    PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions)
+        : mApp(app), mMotions(motions) {}
 
     void OnStart(toy::kit::Prefab& body) override
     {
         mBody = static_cast<toy::kit::Humanoid*>(&body);
-        // 最初の入力処理を待つと、モデル先頭の H_Dead が再生されてしまう。
-        mBody->PlayAnimation(H_Stand);
+        // 最初の入力処理を待つと、モデル先頭の死亡クリップが再生されてしまう。
+        mBody->PlayAnimation(mMotions.idle);
         mHud  = std::make_unique<PlayerHud>(mApp);
 
         mBody->OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& hit)
@@ -82,22 +57,10 @@ public:
         mBody->OnAttackActive().Connect([this](const toy::kit::AttackActiveEvent& e)
         {
             // 生成は OnUpdate で行う（Actor 更新中の通知なので予約だけする）。
-            if (e.clipIndex == H_Stab) mFireRequested = true;
-            if (e.clipIndex == H_Spin) mHealRequested = true;
+            if (mSpell == Spell::Fire && e.clipIndex == H_Stab) mFireRequested = true;
+            if (mSpell == Spell::Heal && e.clipIndex == H_Spin) mHealRequested = true;
+            mSpell = Spell::None;
         });
-
-        mBody->OnPlayModeChanged().Connect(
-            [this](const toy::kit::PlayModeEvent& e)
-            {
-                if (e.locked)
-                {
-                    mApp->GetCameraManager()->SetActiveCamera(mBody->GetFollowCamera());
-                }
-                else
-                {
-                    mApp->GetCameraManager()->SetActiveCamera(mBody->GetOrbitCamera());
-                }
-            });
     }
 
     void OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime) override
@@ -153,7 +116,7 @@ public:
             return;
         }
 
-        const int moveMotion = mBody->IsTargetLocked() ? H_WalkSS : H_Run;
+        const int moveMotion = mBody->IsTargetLocked() ? mMotions.lockOnMove : mMotions.run;
         UpdateMovementAnimation(state, moveMotion);
 
         SelectTarget(state);
@@ -188,29 +151,11 @@ private:
 #endif
     }
 
-    // アニメーションID（Hero/hero_f.gltf に対応）
-    enum PlayerMotion
-    {
-        H_Dead     = 0,
-        H_Guard    = 1,
-        H_Hit1     = 2,
-        H_Hit2     = 3,
-        H_Jump     = 4,
-        H_JumpSS   = 5,
-        H_Kick     = 6,
-        H_KickSS   = 7,
-        H_Pump     = 9,
-        H_PumpSS   = 10,
-        H_Run      = 11,
-        H_RunSS    = 12,
-        H_Slash    = 13,
-        H_Spin     = 14,
-        H_Stab     = 15,
-        H_Standing = 16,
-        H_Stand    = 17,
-        H_Walk     = 18,
-        H_WalkSS   = 19
-    };
+    // Toby 固有の魔法。通常攻撃とクリップを共有しても魔法を誤発動させない。
+    enum class Spell { None, Heal, Fire };
+    Spell mSpell = Spell::None;
+    static constexpr int H_Spin = 14;
+    static constexpr int H_Stab = 15;
 
     void SelectTarget(const toy::InputState& state)
     {
@@ -233,7 +178,8 @@ private:
         if (state.IsButtonPressed(toy::GameButton::B))
         {
             if (!mBody->TryLockOnTarget()) return;
-            mBody->PlayAttack(H_Slash, H_Stand, { 0.30f, 0.55f, 3.0f, 2.5f }, toy::AnimFlags::Trail);
+            mSpell = Spell::None;
+            mBody->PlayAttack(mMotions.attack, mMotions.idle, { 0.30f, 0.55f, 3.0f, 2.5f }, toy::AnimFlags::Trail);
         }
         else if (state.IsButtonPressed(toy::GameButton::Y))
         {
@@ -244,7 +190,8 @@ private:
             const auto* target = mBody->GetLockedTarget();
             mCastTargetId = toy::kit::Prefab::TargetId(target);
             FaceTowardPointXZ(*mBody, target->GetCenterPosition());
-            mBody->PlayAttack(H_Stab, H_Stand, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false }, toy::AnimFlags::Trail);
+            mSpell = Spell::Fire;
+            mBody->PlayAttack(H_Stab, mMotions.idle, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false }, toy::AnimFlags::Trail);
             mApp->GetSoundMixer()->PlaySoundEffect("SE/FireCast.wav", 0.5f);
             return; // 下の剣の素振り音は鳴らさない
         }
@@ -259,12 +206,13 @@ private:
     void FallDown()
     {
         // 発動前の魔法は取り消し、ロックを外して最後のポーズで倒れたままにする。
+        mSpell = Spell::None;
         mFireRequested = false;
         mHealRequested = false;
         mBody->SetAttackColliderActive(false);
         mBody->ReleaseTarget();
         mBody->SetAnimPlayRate(1.0f);
-        mBody->PlayAnimationOnce(H_Dead, -1);
+        mBody->PlayAnimationOnce(mMotions.death, -1);
         mReviveRemaining = kReviveSec;
     }
 
@@ -273,7 +221,7 @@ private:
         CastHealNow(mBody->GetMaxHp());
         mMp = kMaxMp;
         mMagicCooldown = 0.0f;
-        mBody->PlayAnimation(H_Stand);
+        mBody->PlayAnimation(mMotions.idle);
     }
 
     void CastHealNow(int amount)
@@ -297,7 +245,8 @@ private:
         if (!TryUseMagic(kHealMpCost, kHealCooldownSec)) return;
 
         // 近接判定は出さず、hitStart の時点で OnAttackActive を受けて回復する。
-        mBody->PlayAttack(H_Spin, H_Stand, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false });
+        mSpell = Spell::Heal;
+        mBody->PlayAttack(H_Spin, mMotions.idle, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false });
         mApp->GetSoundMixer()->PlaySoundEffect("SE/Cast.wav", 0.5f);
     }
 
@@ -332,16 +281,16 @@ private:
         if (state.IsButtonPressed(toy::GameButton::A))
         {
             mBody->Jump();
-            mBody->PlayAnimationOnce(H_Jump, H_Stand);
+            mBody->PlayAnimationOnce(mMotions.jump, mMotions.idle);
         }
 
         if (mBody->GetVerticalVelocity() != 0.0f)
         {
-            mBody->PlayAnimation(H_Jump);
+            mBody->PlayAnimation(mMotions.jump);
         }
         else if (!mBody->IsMoving())
         {
-            mBody->PlayAnimation(H_Stand);
+            mBody->PlayAnimation(mMotions.idle);
         }
         else
         {
@@ -363,6 +312,7 @@ private:
     toy::kit::Humanoid* mBody = nullptr;
     toy::Application*   mApp  = nullptr;
 
+    toy::kit::character::PlayerMotions mMotions;
     std::vector<std::unique_ptr<FireBall>> mFireBalls;
     uint64_t mCastTargetId = 0;
     bool                                   mFireRequested = false;
@@ -390,33 +340,12 @@ std::unique_ptr<OnitaijiPlayer> MakeOnitaijiPlayer(toy::Application* app)
         std::cerr << "Characters/Toby.json に combat が必要です。\n";
         return nullptr;
     }
-    const auto desc = MakeOnitaijiPlayerDesc(*loaded);
-
-    /* 手動設定の場合は上の読み込みと desc の作成を以下に置き換える。
-    toy::kit::character::Character c;
-    c.id = "Toby";
-    c.name = "Toby";
-    c.model = "Hero/hero_f.gltf";
-    c.scale = .1f;
-    c.yaw = 180;
-    c.appearance.toon = true;
-    c.appearance.contour = 1.01f;
-    c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
-    c.appearance.nameHeight = 3.5f;
-    c.appearance.showHpOnNameBoard = false;
-    c.body.scale = {.5f, 1, .4f};
-    c.hp = 100;
-    c.damage = 10;
-    c.attack.offset = {0, 0, 1.2f};
-    c.attack.scale = {.6f, 1, .9f};
-    c.fov = 60;
-    c.sight = 40;
-    c.nearDistance = 20;
-    const auto desc = MakeOnitaijiPlayerDesc(c);
-    */
-
-    auto player = std::make_unique<OnitaijiPlayer>(app, std::make_unique<PlayerControlBehavior>(app), desc);
-    player->GetBody().SetPosition(Vector3(0.0f, 30.0f, 0.0f));
+    auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
+        [app](const toy::kit::character::PlayerControlDesc& control, toy::kit::HumanoidDesc& body)
+        {
+            body.footstepSound = "SE/Walk.wav";
+            return std::make_unique<PlayerControlBehavior>(app, control.motions);
+        });
     player->GetBody().SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(180.0f)));
     return player;
 }

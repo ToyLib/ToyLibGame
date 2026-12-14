@@ -24,12 +24,8 @@ struct AttackTiming
 //  Player/NPC で Prefab を分けない（設計方針 4）ため、同じ Humanoid を
 //  プレイヤーにも NPC にも使う。
 //
-//  desc.enableLockOnCombat = true のときだけ、Free/Locked 切換え・
-//  追従カメラ・ロックオン（索敵/選択/解除）・足音自動再生が有効になる
-//  （プレイヤーが操作する Humanoid 用）。false（既定）の NPC 用途では
-//  メッシュ/コライダー/重力・名前表示・ターゲット表示スプライトだけを持ち、
-//  索敵・追跡などの行動ロジックは Game Logic 側の AI が Interface
-//  （SetPosition/SetRotation 等）越しに行う（設計方針 8）。
+//  enablePlayerControl で移動とカメラを生成する。enableLockOnCombat は
+//  従来どおり移動・カメラに加え、索敵・対象選択・解除も有効化する。
 //
 //  移動そのものの入力（スティック等）は内部の MoveComponent/CameraComponent が
 //  自前で toy::InputState を受け取るため、Humanoid 側で中継する必要はない。

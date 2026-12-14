@@ -15,6 +15,11 @@ bool ValidMotions(const Character& c, std::size_t clipCount)
         const int index = c.motions.*binding.member;
         if (index < 0 || static_cast<std::size_t>(index) >= clipCount) return false;
     }
+    if (c.role == CharacterRole::Player)
+    {
+        for (const auto& binding : PlayerMotionBindings)
+            if (static_cast<std::size_t>(c.player.motions.*binding.member) >= clipCount) return false;
+    }
     return true;
 }
 
@@ -46,7 +51,7 @@ Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N]
 Json Encode(const Character& c)
 {
     Json data = {
-        {"version", 6}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"version", 7}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
         {"scale", c.scale}, {"yaw", c.yaw},
         {"body", Box(c.body)},
         {"vision", {{"fov", c.fov}, {"distance", c.sight},
@@ -62,6 +67,14 @@ Json Encode(const Character& c)
     };
     for (const auto& binding : MotionBindings)
         if (binding.AppliesTo(c.hasCombat)) data["motions"][binding.key] = c.motions.*binding.member;
+    if (c.role == CharacterRole::Player)
+    {
+        auto& player = data["player"];
+        for (const auto& binding : PlayerMotionBindings)
+            player["motions"][binding.key] = c.player.motions.*binding.member;
+        player["lockOn"] = {{"enabled", c.player.lockOn}, {"breakDistance", c.player.breakDistance},
+                            {"lostGraceSec", c.player.lostGraceSec}};
+    }
     const auto& b = c.behavior;
     data["behavior"] = {
         {"routine", RoutineNames[static_cast<int>(b.standard.routine)]},
@@ -119,7 +132,7 @@ std::string AssetPath(const Json& value, bool allowEmpty)
 
 Character Decode(const Json& data, const CharacterPresets& presets)
 {
-    const int version = Number(data.at("version"), 1, 6);
+    const int version = Number(data.at("version"), 1, 7);
     const auto model = AssetPath(data.at("model"), false);
     const auto preset = presets.find(model);
     // version 3 以前は表示設定などをファイルに持たないため、モデルの初期値が必要。
@@ -234,6 +247,25 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         for (const auto& binding : MotionBindings)
             if (binding.AppliesTo(c.hasCombat))
                 c.motions.*binding.member = Number(motions.at(binding.key), 0, std::numeric_limits<int>::max());
+    }
+    if (version >= 7 && c.role == CharacterRole::Player)
+    {
+        const auto& player = data.at("player");
+        const auto& motions = player.at("motions");
+        for (const auto& binding : PlayerMotionBindings)
+            c.player.motions.*binding.member = Number(motions.at(binding.key), 0, std::numeric_limits<int>::max());
+        const auto& lock = player.at("lockOn");
+        lock.at("enabled").get_to(c.player.lockOn);
+        c.player.breakDistance = Number(lock.at("breakDistance"), 1.f, 100.f);
+        c.player.lostGraceSec = Number(lock.at("lostGraceSec"), 0.f, 5.f);
+    }
+    else
+    {
+        // 旧形式や Role 切り替え時は、読み込み済みの有効なクリップで補う。
+        const auto& m = c.motions;
+        c.player.motions = {m.idle, m.flee, m.idle, m.flee, m.idle, m.idle, m.idle};
+        if (c.hasCombat)
+            c.player.motions = {m.idle, m.chase, m.idle, m.strafe, m.attack, m.hitReact, m.death};
     }
     return c;
 }

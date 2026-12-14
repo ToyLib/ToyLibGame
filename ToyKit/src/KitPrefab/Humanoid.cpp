@@ -41,7 +41,7 @@ Humanoid::Humanoid(toy::Application* app, const HumanoidDesc& desc)
 
     SetupGravity(desc);
 
-    if (desc.enableLockOnCombat)
+    if (desc.enablePlayerControl || desc.enableLockOnCombat)
     {
         SetupMove();
         SetupCamera(desc);
@@ -502,11 +502,8 @@ void Humanoid::OnUpdate(float deltaTime)
     UpdateKnockback(deltaTime);
     UpdateMovableRecovery();
 
-    if (mDesc.enableLockOnCombat)
-    {
-        SearchTarget(deltaTime);
-        UpdateMode();
-    }
+    if (mDesc.enableLockOnCombat) SearchTarget(deltaTime);
+    if (mDesc.enablePlayerControl || mDesc.enableLockOnCombat) UpdateMode();
     UpdateFootstepSound();
 }
 

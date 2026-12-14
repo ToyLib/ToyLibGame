@@ -90,9 +90,25 @@
     "wander": 18
   },
   "name": "Toby",
+  "player": {
+    "lockOn": {
+      "breakDistance": 35.0,
+      "enabled": true,
+      "lostGraceSec": 0.7
+    },
+    "motions": {
+      "attack": 13,
+      "death": 0,
+      "hitReact": 2,
+      "idle": 17,
+      "jump": 4,
+      "lockOnMove": 19,
+      "run": 11
+    }
+  },
   "role": "Player",
   "scale": 0.1,
-  "version": 6,
+  "version": 7,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,

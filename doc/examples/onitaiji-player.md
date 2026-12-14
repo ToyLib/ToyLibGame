@@ -12,32 +12,14 @@
 ## 1. OnitaijiPlayer は何でできているか（全体図）
 
 ```
-OnitaijiPlayer  ( = toy::kit::Agent<toy::kit::Humanoid> の薄いサブクラス )
-  ├─ Prefab   : toy::kit::Humanoid           … 「体」。見た目・移動・コライダー・カメラを持つ
-  └─ IBehavior: PlayerControlBehavior（無名namespace内） … 「行動」。入力→アニメーション選択とカメラ切換え判断
+OnitaijiPlayer = toy::kit::character::Player = Agent<Humanoid>
+  ├─ Humanoid … 身体、移動、判定、ロックオン候補の管理
+  └─ PlayerControlBehavior … 入力、技、復活、MP、HUD
 ```
 
-[OnitaijiPlayer.h:14-18](../../Game/OniTaiji/Actors/OnitaijiPlayer.h)
-```cpp
-class OnitaijiPlayer : public toy::kit::Agent<toy::kit::Humanoid>
-{
-public:
-    using Agent::Agent;
-};
-```
+[OnitaijiPlayer.h](../../Game/OniTaiji/Actors/OnitaijiPlayer.h) は ToyKit の Player にゲーム側の別名を付ける。生成は [CreatePlayer](../../ToyKit/src/KitCharacter/Player.cpp) を通し、ゲーム専用の振る舞いは [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) に置く。
 
-`OnitaijiPlayer` クラス自体は**何も実装していない**。これが ToyKit の基本方針で、
-「OnitaijiPlayer専用の特別なクラス」を書くのではなく、汎用の `Agent<Humanoid>` に
-「Humanoid の Desc」と「専用の IBehavior」を差し込むだけでキャラを表現する。
-
-覚えておくべき役割分担はこの1行だけ:
-
-> **Prefab（Humanoid）が「動く・当たる・カメラを持つ」を担当し、
-> IBehavior（PlayerControlBehavior）が「入力をどう解釈するか」だけを担当する。**
-
-移動そのもの（スティック入力→実際の位置更新）やロックオンの選択/解除、Free⇔Locked切換えは
-**Humanoid が自分で** `toy::InputState` を見て処理する。OnitaijiPlayer の IBehavior は移動を一切行わない
-（[OnitaijiPlayer.h:9-12](../../Game/OniTaiji/Actors/OnitaijiPlayer.h) のコメント参照）。
+移動入力は Humanoid の MoveComponent が受け取る。PlayerControlBehavior はボタン入力に合わせてモーションを再生し、ロックオンや対象切り替えを Humanoid に依頼する。
 
 ---
 
@@ -51,22 +33,12 @@ public:
 | Collider | 本体と近接攻撃の判定位置・大きさ |
 | Sensor | ロックオンの視野角、最大距離、全方向の検知半径、遮蔽判定 |
 | Parameters | 最大 HP と近接攻撃のダメージ |
+| Animation | Player 用の待機、移動、ジャンプ、ロック中の移動、攻撃、被弾、死亡 |
+| Parameters / Player | ロックオンの有効化、解除距離、見失い猶予 |
 
-[CharacterFactory.cpp](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の `MakeHumanoidDesc` は敵とプレイヤーで共通の身体設定を作る。プレイヤーに必要な所属チームやロックオン機能は [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) の `MakeOnitaijiPlayerDesc` で追加する。
+`MakePlayerDesc` が `MakeHumanoidDesc` にプレイヤーチーム、移動、カメラ、対象の絞り込みを加える。Toby は視野角60度、最大距離40、近距離20、解除距離35、見失い猶予0.7秒。ゲーム固有の足音は生成時に指定する。
 
-```cpp
-auto desc = toy::kit::character::MakeHumanoidDesc(character);
-desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
-desc.enableGroundPose = false;
-desc.enableLockOnCombat = true;
-desc.preferNearestLockOnTarget = true;
-desc.autoRetargetOnDefeat = true;
-desc.visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
-```
-
-プレイヤーも敵・NPC も `Prefab` の視界センサーを使う。Toby は `vision` で視野角 60 度、最大距離 40、全方向の検知半径 20 を指定する。ゲーム側では検知対象を敵チームまたは被ダメージ判定に絞り、ロック解除距離 35、見失ったときの猶予 0.7 秒を指定する。検知できる距離とロックを維持できる距離は個別に決められる。
-
-**Role** が Player の場合は **Animation** でクリップを確認し、操作はゲームで試す。プレイヤー操作時のアニメーションは `PlayerControlBehavior::PlayerMotion` が `Hero/hero_f.gltf` のクリップ番号で指定する。JSON の `motions` や徘徊・逃走・戦闘 AI の調整値はプレイヤー操作には使わない。
+`player.motions` の基本クリップをゲームでも利用する。被弾後の処理はゲーム側で決め、回復と火球には Toby 専用の Spin と Stab を使う。Designer では標準操作をテストできる。
 
 ---
 
@@ -77,57 +49,22 @@ OnitaijiPlayer は `OnStart`、`OnInput`、`OnUpdate` を使う。
 
 | フック | 呼ばれるタイミング | OnitaijiPlayerでの使い道 |
 |---|---|---|
-| `OnStart(Prefab&)` | Agent生成直後に1回 | カメラ切換え・命中・被弾のSignalを購読する |
+| `OnStart(Prefab&)` | Agent生成直後に1回 | 初期姿勢とHUDを設定し、命中・被弾のSignalを購読する |
 | `OnUpdate(Prefab&, dt)` | 毎フレーム | 魔法・回復、復活、MP 管理、HUD 更新 |
 | `OnInput(Prefab&, InputState&)` | 入力がある時 | ボタン入力→アニメーション選択・ロックオン操作・攻撃 |
 | `OnCollision(Prefab&, CollisionEvent&)` | 衝突検知時 | **使わない**（攻撃判定はHumanoid内部の共通コードが処理） |
 
-### 3-1. `OnStart`：カメラ切換えの「判断」を仕込む
+### 3-1. 初期化とカメラ切り替え
 
-[OnitaijiPlayer.cpp:66-83](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
-```cpp
-void OnStart(toy::kit::Prefab& body) override
-{
-    mBody = static_cast<toy::kit::Humanoid*>(&body); // Humanoid固有メソッドを使うのでstatic_cast
-
-    mBody->OnPlayModeChanged().Connect(
-        [this](const toy::kit::PlayModeEvent& e)
-        {
-            if (e.locked /* && 切り替えたい条件 */)
-            {
-                //mApp->GetCameraManager()->SetActiveCamera(mBody->GetFollowCamera());
-            }
-            else if (!e.locked)
-            {
-                mApp->GetCameraManager()->SetActiveCamera(mBody->GetOrbitCamera());
-            }
-        });
-}
-```
-
-ここで重要な設計上の分離が起きている:
-
-- **Humanoid は「ロックした/外れた」という事実だけを `PlayModeEvent{ bool locked }` として通知する。**
-  どのカメラに切り替えるべきかは Humanoid は一切知らない（OnitaijiPlayer/NPC共通のクラスなので、
-  カメラの知識を持たせすぎないため）。
-- **「どちらのカメラを有効化するか」を決めて実際に `CameraManager::SetActiveCamera()` を呼ぶのは
-  IBehavior側（Game Logic側）の責務。**
-
-> **現状の注意:** ロックオン時に FollowCamera へ切り替える行は**コメントアウトされたまま**
-> （「切り替えたい条件」がまだ決まっていない、検討中の状態）。ロック解除時に OrbitCamera へ戻す
-> 処理だけが有効。このセクションを触るときは、まずこの条件が何であるべきかをチームで確認すること。
-
-同じパターン（Signal購読でカメラを切換える）は `Hero`（[Hero.cpp:40-51](../../Game/TestRPG/Actors/Hero.cpp)）
-でも使われている。Hero版はロック時/解除時の両方が有効化されているので、実装の参考にするなら
-Hero側を見るとよい。
+`PlayerControlBehavior::OnStart` は待機モーションと HUD を初期化し、命中、被弾、HP 減少、攻撃判定開始の通知を購読する。カメラの切り替えは標準プレイヤーと共通。`CreatePlayer` が `OnPlayModeChanged` を購読し、ロック時は Follow、解除時は Orbit を有効にする。
 
 ### 3-2. `OnInput`：ボタン入力をアニメーション・アクションに変換する
 
-[OnitaijiPlayer.cpp:85-102](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
+[OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
 ```cpp
 void OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state) override
 {
-    const int moveMotion = mBody->IsTargetLocked() ? H_WalkSS : H_Run;
+    const int moveMotion = mBody->IsTargetLocked() ? mMotions.lockOnMove : mMotions.run;
     UpdateMovementAnimation(state, moveMotion);
 
     SelectTarget(state);
@@ -157,7 +94,7 @@ IBehavior はこれらを「いつ呼ぶか」（＝どのボタンに割り当�
 | `L1` / `R1` | `SelectPrevTarget()` / `SelectNextTarget()`（ロックオン対象の切換え） |
 | `B`（`L2`を押していない時） | `ReleaseTarget()`（ロックオン解除） |
 | `A` | `Jump()` + ジャンプアニメーション |
-| `L2` を押しながら `B`/`X`/`Y` | 近接攻撃3種（Slash/Spin/Stab） |
+| `L2` を押しながら `B`/`X`/`Y` | 近接攻撃 / 回復 / 火球 |
 
 ### 3-3. 攻撃処理の内訳
 
@@ -165,7 +102,7 @@ IBehavior はこれらを「いつ呼ぶか」（＝どのボタンに割り当�
 
 ```cpp
 // B ボタンで Slash を再生する場合
-mBody->PlayAttack(H_Slash, H_Stand, { 0.30f, 0.55f, 3.0f, 2.5f });
+mBody->PlayAttack(mMotions.attack, mMotions.idle, { 0.30f, 0.55f, 3.0f, 2.5f });
 ```
 
 Slash の攻撃判定は再生進捗が 30% 以上、55% 未満の間だけ有効になる。
@@ -209,22 +146,18 @@ std::unique_ptr<OnitaijiPlayer> MakeOnitaijiPlayer(toy::Application* app)
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Toby.json");
     if (!loaded || !loaded->hasCombat) return nullptr;
 
-    auto player = std::make_unique<OnitaijiPlayer>(
-        app,
-        std::make_unique<PlayerControlBehavior>(app),  // 行動
-        MakeOnitaijiPlayerDesc(*loaded));           // 体の設計図
-
-    player->GetBody().SetPosition(Vector3(0.0f, 30.0f, 0.0f));
+    auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
+        [app](const toy::kit::character::PlayerControlDesc& control, toy::kit::HumanoidDesc& body)
+        {
+            body.footstepSound = "SE/Walk.wav";
+            return std::make_unique<PlayerControlBehavior>(app, control.motions);
+        });
     player->GetBody().SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(180.0f)));
     return player;
 }
 ```
 
-`Agent<Humanoid>` のコンストラクタは `(app, behavior, desc)` の順で受け取り、内部で
-`Humanoid` を構築してから `behavior->OnStart(body)` を呼ぶ（[Agent.h:20-40](../../ToyKit/include/KitBehavior/Agent.h)）。
-つまり2〜3章で作った「体の設計図」と「行動オブジェクト」をここで初めて1つに束ねる。
-初期位置・初期向きなど、そのキャラ固有の配置はこの Factory 関数の中で行う
-（`Desc` には入れない。`Desc` は「型として持つ性質」、配置は「このインスタンス固有の値」という区別）。
+生成関数が返す Behavior を `MakeAgent` に渡す。初期位置を設定した後で `OnStart` が呼ばれる。シーン側に配置情報があれば、生成後に位置と向きを上書きする。
 
 ---
 
@@ -265,9 +198,9 @@ Player を NPC と敵より先にメンバー宣言している。
 
 1. **体を決める**: 二足歩行で見た目・移動・カメラを持つなら `Humanoid` を再利用する
    （新しい Prefab 型を作る必要はない。「体の形」自体が違う場合のみ新型を検討）。
-2. Character Designer で定義を保存し、`LoadCharacter` と `MakeHumanoidDesc` で身体の設定を作る。所属チームや操作用の機能をコードで指定する。
+2. Character Designer で定義を保存し、`LoadCharacter` と `CreatePlayer` で標準操作を試す。
 3. **`IBehavior` を作る**: `PlayerControlBehavior` をコピーして、
-   - `OnStart` でカメラ切換えのSignal購読（そのままで大抵よい）
+   - `OnStart` で待機モーションや命中通知を初期化
    - `OnInput` でボタン割り当てを決める（アニメーションIDだけ、そのキャラのモデルに合わせて変更）
    を書く。Scene側からこのBehaviorの中身に触る必要がなければ、
    `.cpp` の無名namespace内に置いたままでよい（触る必要が出たら Hero方式へ移行）。
@@ -277,10 +210,8 @@ Player を NPC と敵より先にメンバー宣言している。
 6. **ビルドして警告ゼロを確認する。**
 
 **確認ポイント（詰まりやすい箇所）:**
-- `enableLockOnCombat = true` を忘れると `GetOrbitCamera()`/`GetFollowCamera()` が
-  `nullptr` のまま返ってくる（[Humanoid.h:115-116](../../ToyKit/include/KitPrefab/Humanoid.h) 参照。
-  生成条件は `enableLockOnCombat` 時のみ、[Humanoid.h:17-22](../../ToyKit/include/KitPrefab/Humanoid.h) のコメント）。
-- 攻撃中に動けてしまう場合は `SetMovable(false)` を呼び忘れている。
+- Humanoid を直接作る場合は、移動とカメラに `enablePlayerControl` か `enableLockOnCombat` が必要。`CreatePlayer` はロックオン無効時にも移動とカメラを有効にする。
+- `PlayAttack` は攻撃中の移動制限と判定の開閉を行う。
 - 移動アニメーションが再生されない場合は `IsMovable()` が false のまま返り続けていないか
   （`UpdateMovableRecovery()` に任せていて、自分で `SetMovable(true)` に戻す処理を書いていないか）を疑う。
 

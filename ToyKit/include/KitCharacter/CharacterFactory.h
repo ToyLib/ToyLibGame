@@ -14,6 +14,15 @@ std::optional<Character> LoadCharacter(toy::Application& app, const std::filesys
 // 身体と戦闘能力を反映する。所属チーム、索敵・ロックオンの有効化は呼び出し側で決める。
 toy::kit::HumanoidDesc MakeHumanoidDesc(const Character& c);
 
+using Player = toy::kit::Agent<toy::kit::Humanoid>;
+// 生成前に足音などの身体設定を調整できる。引数への参照は呼び出し中だけ有効。
+using PlayerBehaviorFactory = std::function<std::unique_ptr<toy::kit::IBehavior>(
+    const PlayerControlDesc&, toy::kit::HumanoidDesc&)>;
+
+toy::kit::HumanoidDesc MakePlayerDesc(const Character& c);
+std::unique_ptr<Player> CreatePlayer(const Character& c, toy::Application* app, const Vector3& pos,
+                                     const PlayerBehaviorFactory& factory = {});
+
 // 独自AIは生成時にtargetを設定する。descは呼び出し中だけ有効。
 using EnemyBehaviorFactory = std::function<std::unique_ptr<toy::kit::IBehavior>(
     const SkirmisherBehaviorDesc&, toy::kit::Prefab*)>;

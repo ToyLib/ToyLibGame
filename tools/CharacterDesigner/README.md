@@ -23,7 +23,7 @@
 
 **Game** で `OniTaiji` を選び、一覧で [Toby](../../Game/OniTaiji/Assets/Characters/Toby.json) を選択する。ゲームで使うファイル名と ID は `Toby` のままにする。
 
-見た目、ネームボード、本体・攻撃判定、HP、攻撃力、ロックオンの視野角と距離を編集できる。**Role** は Player のままにする。**Animation** でクリップを確認できる。プレイヤー操作のアニメーションはゲーム側で指定する。**Sensor** の黄色い円は Toby の近距離検知範囲を示す。ゲーム内では **F5** で確認できる。詳しくは [OnitaijiPlayer の組み立て](../../doc/examples/onitaiji-player.md) を参照。
+見た目、ネームボード、本体・攻撃判定、HP、攻撃力、ロックオンの視野角と距離を編集できる。**Role** は Player のままにする。**Animation** で Idle、Run、Jump、Lock-on move、Attack、Hit reaction、Death を割り当てる。基本モーションはゲームでも使用する。魔法、復活、HUD は OniTaiji 固有の処理。**Sensor** の黄色い円は Toby の近距離検知範囲を示す。ゲーム内では **F5** で確認できる。詳しくは [OnitaijiPlayer の組み立て](../../doc/examples/onitaiji-player.md) を参照。
 
 ## 操作パネルとプレビュー
 
@@ -62,11 +62,12 @@
 
 ## Parameters で数値を調整する
 
-**Character → Role** で役割を選ぶ。**Parameters → Standard Behavior** で決めた行動は Role とともに JSON v6 に保存する。**Combat stats** は役割と独立している。
+**Character → Role** で役割を選ぶ。**Parameters → Standard Behavior** で決めた行動は Role とともに JSON v7 に保存する。**Combat stats** は役割と独立している。
 
 - **Enemy** は Idle、Wander、Flee から選ぶ。戦闘能力があれば **Start combat** で None、OnSight、OnDamage を指定できる。戦闘能力をオフにすると戦闘開始条件は無効になる。
 - **NPC** は Idle または Flee。Wander の状態から NPC に切り替えると Idle になる。戦闘開始条件は使わない。
-- **Player / None** は外見とアニメーションを確認できる。操作や独自 AI のテストはゲーム側で行う。
+- **Player** は **Lock on** で対象選択を有効にする。**Break distance** は解除距離、**Lost grace (s)** は見失ってから解除するまでの秒数。オフでも移動とカメラ操作は可能。
+- **None** は外見とアニメーションの確認用。
 
 
 - **Wander radius** で出現位置の周囲を歩く半径を設定する。戦闘能力の有無にかかわらず保存され、徘徊する場合に使われる。
@@ -76,6 +77,27 @@
 - **Reset AI parameters** で行動の数値を読み込み時またはモデル選択時の値に戻す。HP、ダメージ、モーションは維持する。
 
 ## Test Character で動作を確認する
+
+### Player
+
+**Player test** でモードを選び **Test Character** を押す。別ウィンドウ表示ではプレビュー側をクリックしてから操作する。保存前の編集内容でテストできる。
+
+| モード | 確認内容 |
+|---|---|
+| Free | 相手なし。移動、カメラ、ジャンプを確認する |
+| Dummy | テスト相手を2体置く。Current なら編集中のモデル。対象切り替え、HP、Hits、攻撃判定を確認する |
+| Enemy | テスト相手に Ninja など Role が Enemy の定義を選ぶ。標準 AI と戦う |
+
+| 動作 | パッド | 既定のキーボード |
+|---|---|---|
+| 移動 / カメラ | 左 / 右スティック | 矢印 / WASD |
+| ジャンプ / 通常攻撃 | A / X | Z / C |
+| ロック / 解除 | L2 / B | 左Shift / X |
+| 前 / 次の対象 | L1 / R1 | Q / E |
+
+**Combat stats** をオフにすると通常攻撃は無効。**Restart** で初期位置と HP を戻し、**Stop test** で編集に戻る。OniTaiji 固有のボタン割り当てや魔法はゲームで確認する。
+
+### NPC / Enemy
 
 **テスト相手** で相手役のキャラクターを選ぶ。**Current** は編集中の定義を相手役にも使う。操作パネル上部の **Test Character** で、編集中の値をそのまま使って平地に1体を生成する。保存は不要。ピンクの十字がプレイヤー役のターゲット。開始時の位置は原点の前方8で、座標はX・Zともに−48〜48の範囲で変更できる。
 
@@ -95,4 +117,4 @@ OniTaiji で新しい種類を登場させるには、[生成関数を作成し�
 
 ## 既存の設定を引き継ぐ
 
-同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。version 5 は Role が None になるため、用途に応じて選び直す。version 4 以前は type から Role を復元する。旧形式の標準行動は Idle / None で始まる。version 3 以前の JSON には表示設定が含まれないため、移行時は **Appearance** と **Animation** を確認してから保存する。
+同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。version 6 以前の Player は従来のモーションから初期値を補う。Jump は Idle で補うため保存前に確認する。version 5 は Role が None になるため、用途に応じて選び直す。version 4 以前は type から Role を復元する。旧形式の標準行動は Idle / None で始まる。version 3 以前の JSON には表示設定が含まれないため、移行時は **Appearance** と **Animation** を確認してから保存する。

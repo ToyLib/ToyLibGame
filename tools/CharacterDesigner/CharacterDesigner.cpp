@@ -1,6 +1,7 @@
 #include "Entry.h"
 #include "Project.h"
 #include "BehaviorTest.h"
+#include "PlayerTest.h"
 #include "AppearancePanel.h"
 #include "Physics/PhysWorld.h"
 #include "Guides.h"
@@ -56,6 +57,8 @@ struct CharacterDesigner::Workspace
     Character character;
     AppearancePanel appearance{app};
     std::unique_ptr<BehaviorTest> test;
+    std::unique_ptr<PlayerTest> playerTest;
+    PlayerTestMode playerMode = PlayerTestMode::Free;
     Vector3 targetPosition{0, 0, 8};
     bool testTop = true;
     float testRadius = 18;
@@ -100,6 +103,10 @@ struct CharacterDesigner::Workspace
         return names;
     }
 
+    bool IsPlayer() const { return character.role == toy::kit::character::CharacterRole::Player; }
+
+    int IdleClip() const { return IsPlayer() ? character.player.motions.idle : character.motions.idle; }
+
     void Load(const Character& next)
     {
         const auto& path = next.model;
@@ -130,7 +137,7 @@ struct CharacterDesigner::Workspace
         skin->SetToonRender(next.appearance.toon);
         skin->SetContourFactor(next.appearance.contour);
         meshBounds = toy::BoundingVolumeComponent::MeshBounds(mesh->GetVertexArray());
-        clip = character.motions.idle;
+        clip = IdleClip();
         skin->GetAnimPlayer()->Play(clip, true);
         rate = 1;
     }
@@ -222,9 +229,18 @@ struct CharacterDesigner::Workspace
             const auto old = character.motions.*binding.member;
             int index = size_t(old) < oldClips.size() ? FindClip(clips, oldClips[old]) : -1;
             if (index < 0) index = FindClip(clips, binding.key);
-            if (index < 0 && binding.AppliesTo(next.hasCombat))
+            if (index < 0 && next.role != toy::kit::character::CharacterRole::Player && binding.AppliesTo(next.hasCombat))
                 missing += std::string(" ") + binding.label;
             next.motions.*binding.member = std::max(index, 0);
+        }
+        for (const auto& binding : toy::kit::character::PlayerMotionBindings)
+        {
+            const int old = character.player.motions.*binding.member;
+            int index = size_t(old) < oldClips.size() ? FindClip(clips, oldClips[old]) : -1;
+            if (index < 0) index = FindClip(clips, binding.key);
+            if (index < 0 && binding.alias) index = FindClip(clips, binding.alias);
+            if (index < 0 && next.role == toy::kit::character::CharacterRole::Player) missing += std::string(" ") + binding.label;
+            next.player.motions.*binding.member = std::max(index, 0);
         }
         if (newModel && ValidId(next.id) && fs::exists(project.Work() / (next.id + ".json")))
             next.id.clear();
@@ -362,6 +378,8 @@ struct CharacterDesigner::Workspace
             {
                 if (!ImGui::Selectable(RoleNames[static_cast<int>(role)], role == c.role)) continue;
                 c.role = role;
+                clip = IdleClip();
+                skin->GetAnimPlayer()->Play(clip, true);
                 if (role == CharacterRole::NPC && c.behavior.standard.routine == Routine::Wander)
                     c.behavior.standard.routine = Routine::Idle;
             }
@@ -412,6 +430,17 @@ struct CharacterDesigner::Workspace
             ImGui::SetItemTooltip("最大 HP です。");
             ImGui::SliderInt("Damage", &c.damage, 1, 100, "%d", clamp);
             ImGui::SetItemTooltip("攻撃が当たったときに与えるダメージです。");
+        }
+        if (IsPlayer())
+        {
+            ImGui::SeparatorText("Player");
+            ImGui::Checkbox("Lock on", &c.player.lockOn);
+            ImGui::BeginDisabled(!c.player.lockOn);
+            ImGui::SliderFloat("Break distance", &c.player.breakDistance, 1, 100, "%.1f", clamp);
+            ImGui::SliderFloat("Lost grace (s)", &c.player.lostGraceSec, 0, 5, "%.2f", clamp);
+            ImGui::EndDisabled();
+            if (!c.hasCombat) ImGui::TextWrapped("Combat stats がオフのため、通常攻撃は無効です。");
+            return;
         }
         if (c.role != CharacterRole::Enemy && c.role != CharacterRole::NPC) return;
         BehaviorControls();
@@ -502,7 +531,7 @@ struct CharacterDesigner::Workspace
         }
         ImGui::SameLine();
         toggle("Sensor", showSensor, VisionColor);
-        if (!test)
+        if (!test && !playerTest)
         {
             ImGui::SameLine();
             if (ImGui::Checkbox("Top view", &top) && top) showSensor = true;
@@ -515,7 +544,7 @@ struct CharacterDesigner::Workspace
             ImGui::SameLine();
             ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(NearColor), "Near  %.1f", NearRadius(character));
         }
-        if (!test && ImGui::TreeNode("Camera"))
+        if (!test && !playerTest && ImGui::TreeNode("Camera"))
         {
             ImGui::BeginDisabled(top);
             ImGui::SliderFloat("Height", &height, -2, 8, "%.1f");
@@ -561,18 +590,17 @@ struct CharacterDesigner::Workspace
         ImGui::SeparatorText("Action assignments");
         if (ImGui::Button("Reset assignments"))
         {
-            character.motions = defaults.motions;
-            preview(character.motions.idle, false);
+            if (IsPlayer()) character.player.motions = defaults.player.motions;
+            else character.motions = defaults.motions;
+            preview(IdleClip(), false);
         }
         if (!ImGui::BeginTable("Motion clips", 3, ImGuiTableFlags_RowBg)) return;
         ImGui::TableSetupColumn("Action", ImGuiTableColumnFlags_WidthFixed, 112);
         ImGui::TableSetupColumn("Clip", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("Preview", ImGuiTableColumnFlags_WidthFixed, 58);
         ImGui::TableHeadersRow();
-        for (const auto& binding : toy::kit::character::MotionBindings)
+        auto row = [&](const auto& binding, int& index)
         {
-            if (!binding.AppliesTo(character.hasCombat)) continue;
-            int& index = character.motions.*binding.member;
             ImGui::PushID(binding.key);
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
@@ -596,25 +624,49 @@ struct CharacterDesigner::Workspace
             ImGui::TableNextColumn();
             if (ImGui::Button(binding.once ? "Once" : "Loop", {-1, 0})) preview(index, binding.once);
             ImGui::PopID();
+        };
+        if (IsPlayer())
+        {
+            for (const auto& binding : toy::kit::character::PlayerMotionBindings)
+                row(binding, character.player.motions.*binding.member);
+        }
+        else
+        {
+            for (const auto& binding : toy::kit::character::MotionBindings)
+                if (binding.AppliesTo(character.hasCombat)) row(binding, character.motions.*binding.member);
         }
         ImGui::EndTable();
+        if (IsPlayer() && character.player.motions.jump == character.player.motions.idle)
+            ImGui::TextWrapped("Jump と Idle が同じです。ジャンプ用のクリップを確認してください。");
     }
 
     void StartTest()
     {
         if (!skin->GetMesh()) return;
+        error.clear();
         Character target;
-        try { target = targetFile.empty() ? character : Read(targetFile); }
-        catch (const std::exception& e) { error = e.what(); return; }
-        const auto mesh = app.GetAssetManager()->GetMesh(target.model);
-        if (!mesh || size_t(target.motions.idle) >= mesh->GetAnimationClips().size())
+        if (!IsPlayer() || playerMode != PlayerTestMode::Free)
         {
-            error = "テスト用のターゲットを読み込めませんでした。";
-            return;
+            try { target = targetFile.empty() ? character : Read(targetFile); }
+            catch (const std::exception& e) { error = e.what(); return; }
+            if (IsPlayer() && playerMode == PlayerTestMode::Enemy &&
+                target.role != toy::kit::character::CharacterRole::Enemy)
+            {
+                error = "テスト相手に Role が Enemy のキャラクターを選んでください。";
+                return;
+            }
+            const auto mesh = app.GetAssetManager()->GetMesh(target.model);
+            if (!mesh || !ValidMotions(target, mesh->GetAnimationClips().size()))
+            {
+                error = "テスト相手のモデルまたはモーションを読み込めませんでした。";
+                return;
+            }
         }
         app.GetRenderer()->WaitIdle();
         test.reset();
-        test = std::make_unique<BehaviorTest>(app, character, targetPosition, target);
+        playerTest.reset();
+        if (IsPlayer()) playerTest = std::make_unique<PlayerTest>(app, character, playerMode, target);
+        else test = std::make_unique<BehaviorTest>(app, character, targetPosition, target);
         skin->SetVisible(false);
     }
 
@@ -622,6 +674,7 @@ struct CharacterDesigner::Workspace
     {
         app.GetRenderer()->WaitIdle();
         test.reset();
+        playerTest.reset();
         skin->SetVisible(true);
     }
 
@@ -672,7 +725,14 @@ struct CharacterDesigner::Workspace
     {
         if (ImGui::Button("Stop test")) { StopTest(); return; }
         ImGui::SameLine();
-        if (ImGui::Button("Restart")) StartTest();
+        if (ImGui::Button("Restart")) { StartTest(); return; }
+        if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
+        if (playerTest)
+        {
+            playerTest->DrawStatus();
+            GuideControls();
+            return;
+        }
         ImGui::SameLine();
         ImGui::Checkbox("Top view", &testTop);
         // 選び直した動き方は、最初の状態から確認できるように生成し直す。
@@ -768,7 +828,9 @@ struct CharacterDesigner::Workspace
         if (showAttack && CanShowAttack())
         {
             if (test) guides.Range(c.behavior.personality.attackRange);
-            const auto color = test && !test->AttackActive() ? IM_COL32(255, 112, 86, 100) : AttackColor;
+            const bool inactive = (test && !test->AttackActive()) ||
+                                  (playerTest && !playerTest->Body().IsAttackColliderActive());
+            const auto color = inactive ? IM_COL32(255, 112, 86, 100) : AttackColor;
             guides.Box(ColliderBounds(meshBounds, c.scale, c.attack), color);
         }
     }
@@ -828,7 +890,7 @@ struct CharacterDesigner::Workspace
             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
         if (ImGui::Begin("Character Designer controls", nullptr, flags))
         {
-            if (test)
+            if (test || playerTest)
             {
                 TestControls();
                 ImGui::End();
@@ -837,9 +899,17 @@ struct CharacterDesigner::Workspace
             if (!selection.valid()) GameSelector();
             if (!Files()) { ImGui::End(); return; }
             using toy::kit::character::CharacterRole;
-            const bool canTest = character.role == CharacterRole::NPC || character.role == CharacterRole::Enemy;
+            const bool canTest = character.role != CharacterRole::None;
+            if (IsPlayer())
+            {
+                int mode = static_cast<int>(playerMode);
+                const char* modes[] = {"Free", "Dummy", "Enemy"};
+                if (ImGui::Combo("Player test", &mode, modes, IM_ARRAYSIZE(modes)))
+                    playerMode = static_cast<PlayerTestMode>(mode);
+            }
             ImGui::BeginDisabled(!skin->GetMesh() || !canTest);
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .46f);
+            ImGui::BeginDisabled(IsPlayer() && playerMode == PlayerTestMode::Free);
             const auto targetLabel = targetFile.empty() ? std::string("Current") : Utf8(targetFile.stem());
             if (ImGui::BeginCombo("テスト相手", targetLabel.c_str()))
             {
@@ -848,6 +918,7 @@ struct CharacterDesigner::Workspace
                     if (ImGui::Selectable(entry.label.c_str(), entry.file == targetFile)) targetFile = entry.file;
                 ImGui::EndCombo();
             }
+            ImGui::EndDisabled();
             ImGui::SameLine();
             if (ImGui::Button("Test Character"))
             {
@@ -856,9 +927,10 @@ struct CharacterDesigner::Workspace
                 ImGui::End();
                 return;
             }
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Parameters の標準行動を試します。");
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("%s", IsPlayer() ? "ToyKit 標準のプレイヤー操作を試します。" : "Parameters の標準行動を試します。");
             ImGui::EndDisabled();
-            if (!canTest) ImGui::TextWrapped("NPC・Enemy は動作テスト、Player・None は Animation でプレビューできます。");
+            if (!canTest) ImGui::TextWrapped("動作テストには Character で Role を選んでください。");
             if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
             else if (!status.empty()) ImGui::TextWrapped("%s", status.c_str());
             if (skin->GetMesh() && !ValidId(character.id))
@@ -898,6 +970,17 @@ struct CharacterDesigner::Workspace
         auto projection = app.GetRenderer()->GetProjectionMatrix();
         projection.mat[2][0] = -width / size.x;
         app.GetRenderer()->SetProjectionMatrix(projection);
+        if (playerTest)
+        {
+            // カメラのビューは Humanoid 側で更新する。編集用の視点で上書きしない。
+            const auto view = app.GetRenderer()->GetViewMatrix();
+            Guides world{view, projection, size, ImGui::GetWindowDrawList()};
+            if (showGrid) world.Grid(48);
+            if (showAxes) world.Axes();
+            Guides local{playerTest->Body().GetWorldTransform() * view, projection, size, world.draw};
+            DrawGuides(local, false);
+            return;
+        }
         if (test)
         {
             TestViewport(size, width, projection);
@@ -1004,6 +1087,13 @@ void CharacterDesigner::InitGame()
     else ShowGameList();
 }
 
+void CharacterDesigner::ProcessInput(const toy::InputState& input)
+{
+    if (!mWorkspace || !mWorkspace->playerTest) return;
+    if (SDL_GetKeyboardFocus() != GetSDLWindow() || GetImGuiSystem()->WantsKeyboard()) return;
+    mWorkspace->playerTest->ProcessInput(input);
+}
+
 void CharacterDesigner::UpdateGame(float deltaTime)
 {
     // パネルの登録を変えるので、選択の反映は描画の外で行う。
@@ -1025,8 +1115,9 @@ void CharacterDesigner::UpdateGame(float deltaTime)
         Open(game);
     }
     if (!mWorkspace) return;
-    mWorkspace->appearance.Update(mWorkspace->character, !mWorkspace->test && mWorkspace->skin->GetMesh());
+    mWorkspace->appearance.Update(mWorkspace->character, !mWorkspace->test && !mWorkspace->playerTest && mWorkspace->skin->GetMesh());
     if (mWorkspace->test) mWorkspace->test->Update(deltaTime);
+    if (mWorkspace->playerTest) mWorkspace->playerTest->Update(deltaTime);
 }
 
 void CharacterDesigner::ShutdownGame()
