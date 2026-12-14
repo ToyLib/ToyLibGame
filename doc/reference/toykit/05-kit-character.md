@@ -33,6 +33,8 @@
 | `nameColor` | RGB の配列。各成分は 0〜1 | `[1, 0, 0]` |
 | `showHpOnNameBoard` | 敵の名前に HP を併記するか | `true` |
 
+`vision` はプレイヤーのロックオンと敵・NPC の索敵に共通の設定。視野角 `fov` と最大距離 `distance` に加え、`nearDistance`（全方向の検知半径、0〜50、省略時 4）と `requireLOS`（壁や地面による遮蔽判定、省略時 `false`）を指定できる。検知対象のマスクはゲーム側で決める。
+
 <a id="from-json"></a>
 ## 2. JSON から敵・NPC を組み立てて配置する
 
@@ -40,7 +42,7 @@ OniTaiji の忍者を例に、**定義を読む → 行動を決める → 身�
 
 ### ① キャラクターの定義を読む
 
-Character Designer の **Save JSON** で保存した [Ninja.json](../../../Game/OniTaiji/Assets/Characters/Ninja.json) を `Game/OniTaiji/Assets/Characters/` に置く。生成関数の中で、ゲームの `Assets` からの相対パスを指定する。
+Character Designer で Ninja を選んで **Save** を押すと、[Ninja.json](../../../Game/OniTaiji/Assets/Characters/Ninja.json) に保存される。生成関数の中で、ゲームの `Assets` からの相対パスを指定する。
 
 ```cpp
 auto c = toy::kit::character::LoadCharacter(*app, "Characters/Ninja.json");
@@ -52,7 +54,7 @@ if (!c) return nullptr;
 | 読み込んだ値 | 用途 |
 |---|---|
 | `c->id`、`c->name`、`c->model`、`c->appearance` | 識別、表示名、モデル、ネームボードやロックオン画像 |
-| `c->body`、`c->fov`、`c->sight` | 体の当たり判定、視野角、索敵距離 |
+| `c->body`、`c->fov`、`c->sight`、`c->nearDistance`、`c->requireLOS` | 体の当たり判定、視野角、索敵距離、全方向検知、遮蔽判定 |
 | `c->motions` | 各動作で再生するクリップ |
 | `c->hp`、`c->damage`、`c->attack` | HP、攻撃力、攻撃判定 |
 | `c->behavior` | 標準行動が使う徘徊半径、逃走速度、戦闘中の確率など |
@@ -130,6 +132,10 @@ LoadLayout<FieldScene>("Field/FieldScene.json");
 
 例えば忍者をもう1体出すなら、シーン側に出現地点を追加する。すべての忍者の索敵距離を調整するなら、Character Designer で `Ninja.json` を編集する。新しい種類を追加する手順は [OniTaiji の実践ガイド](../../examples/onitaiji-npc.md) を参照。
 
+### プレイヤーに同じ定義形式を使う場合
+
+[OniTaiji のプレイヤー](../../examples/onitaiji-player.md) は `LoadCharacter` で `Characters/Toby.json` を読み、`MakeHumanoidDesc(*loaded)` で身体の設定を作る。ゲーム側でプレイヤーチームとロックオン機能を設定し、`PlayerControlBehavior` と組み合わせる。入力やカメラ制御はゲーム側が担当する。
+
 ## 3. コードだけで作る
 
 JSONを使わない場合は `Character` を直接組み立てる。OniTaiji では各生成関数の JSON 読み込み行の下に手動設定例をコメントで記載している。
@@ -145,21 +151,6 @@ return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target)
 
 ## 4. 別のゲームをCharacter Designerで編集する
 
-Character Designer は起動時に `Game/*/Assets/studio.json` を探す（例: [Onitaiji の studio.json](../../../Game/OniTaiji/Assets/studio.json)）。別のゲームはこのファイルを置くだけで追加でき、再ビルドは要らない。複数見つかった場合は起動後の **Open project** で選ぶ。切り替えるには起動し直す。ファイル内のパスは、そのファイルがある `Assets` フォルダが基準。
+ゲームの `Assets` 直下に `Characters` フォルダを作成する。起動時に `Game/*/Assets/Characters/` があるゲームを検出する。一覧には直下の `.json` をファイル名順に表示する。モデルは **New** または **Open Model...** から選び、同じモデルを複数の ID で利用できる。保存先は `Characters/<ID>.json`。操作は [Character Designer の使い方](../../../tools/CharacterDesigner/README.md) を参照。
 
-| キー | 内容 |
-|---|---|
-| `name` | パネルの表示名 |
-| `initialModel`、`panelFont` | 起動時に選ぶモデルと、操作パネルのフォント |
-| `enemyModelDirectory` | この中の `.gltf` を敵のモデルとして一覧に出す |
-| `enemy` | 敵のモデルに共通の初期値 |
-| `models` | モデルごとの初期値。戦闘の数値を持たないNPC用モデルは `"type": "npc"` を指定する |
-| `testTarget` | **Test AI** で追いかけられる側のモデル、大きさ、待機クリップ（`idle`） |
-
-`enemy` と `models` は、キャラクターJSONと同じキーで、標準値と違う項目だけを書く。ただし `motions` と `testTarget.idle` は番号の代わりにクリップ名でも指定できる。
-
-```json
-"motions": { "idle": "Idle", "chase": "Run", "attack": "Punch" }
-```
-
-大文字小文字は区別せず、`Armature|run` のような `|` より前の部分は省ける。見つからない名前は0番になり、パネルに警告が出る。保存するキャラクターJSONには番号が入る。
+ゲームごとの設定ファイルは不要。表示名はゲームのフォルダ名から決まり、AI テストの相手は **Target** で選ぶ。見た目やモーションを引き継ぐ場合は、既存のキャラクターを **Save As** で複製する。

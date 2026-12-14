@@ -145,6 +145,7 @@ std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()
 
 void SnowScene::Update(float deltaTime)
 {
+    if (!mPlayer) return;
     UpdateCharacters(deltaTime);
     
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();

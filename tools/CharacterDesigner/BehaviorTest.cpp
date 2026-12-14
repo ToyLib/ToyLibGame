@@ -1,5 +1,5 @@
 #include "BehaviorTest.h"
-#include "Project.h"
+#include "Physics/ColliderFlags.h"
 #include "KitCharacter/CombatBehavior.h"
 #include "KitBehavior/FleeBehavior.h"
 #include "KitBehavior/MovementUtil.h"
@@ -9,11 +9,15 @@
 namespace character_designer {
 
 BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Character& c,
-                           const toy::kit::character::EnemyBehavior& behavior, Vector3 position, int targetIdle)
+                           const toy::kit::character::EnemyBehavior& behavior, Vector3 position,
+                           const toy::kit::character::Character& target)
 {
-    const auto& project = CurrentProject();
-    mTarget = std::make_unique<toy::kit::Humanoid>(&app, project.target);
-    mTarget->PlayAnimation(targetIdle);
+    auto body = toy::kit::character::MakeHumanoidDesc(target);
+    body.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
+    body.enableGroundPose = false;
+    body.enableAttackCollider = false;
+    mTarget = std::make_unique<toy::kit::Humanoid>(&app, body);
+    mTarget->PlayAnimation(target.motions.idle);
     MoveTarget(position);
 
     if (!c.hasCombat)

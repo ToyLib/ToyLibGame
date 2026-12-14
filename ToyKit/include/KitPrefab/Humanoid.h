@@ -124,7 +124,6 @@ private:
     void SetupGravity(const HumanoidDesc& desc);
     void SetupMove();
     void SetupCamera(const HumanoidDesc& desc);
-    void SetupCombatSensor(const HumanoidDesc& desc);
     void SetupFootstep(const HumanoidDesc& desc);
 
     void ApplyDamage(int amount, const Vector3& hitDirection);
@@ -159,7 +158,6 @@ private:
     toy::OrbitCameraComponent*  mOrbitCamera  = nullptr;
     toy::FollowCameraComponent* mFollowCamera = nullptr;
 
-    toy::SensorComponent* mSensor        = nullptr;
     toy::SoundComponent*  mFootstepSound = nullptr;
 
     static constexpr int NO_TARGET = -1;

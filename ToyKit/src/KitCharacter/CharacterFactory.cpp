@@ -24,17 +24,39 @@ void ApplyBody(const Character& c, auto& body)
     body.cancelRootTranslationBone = c.appearance.rootBone;
     body.toonRender = c.appearance.toon;
     body.contourFactor = c.appearance.contour;
-    body.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT;
     body.scale = c.scale;
     body.yawOffsetDeg = c.yaw;
     body.colliderOffset = XYZ(c.body.offset);
     body.colliderScale = XYZ(c.body.scale);
-    body.enableVision = true;
-    body.visionTargetMask = toy::C_BODY;
     body.visionFovDeg = c.fov;
     body.visionMaxDist = c.sight;
+    body.visionNearDist = c.nearDistance;
+    body.visionRequireLOS = c.requireLOS;
+}
+
+void ConfigureAIBody(auto& body)
+{
+    body.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT;
+    body.enableVision = true;
+    body.visionTargetMask = toy::C_BODY;
 }
 } // namespace
+
+HumanoidDesc MakeHumanoidDesc(const Character& c)
+{
+    HumanoidDesc body;
+    ApplyBody(c, body);
+    body.maxHp = c.hp;
+    body.showHpOnNameBoard = c.appearance.showHpOnNameBoard;
+    if (c.hasCombat)
+    {
+        body.enableAttackCollider = true;
+        body.attackColliderOffset = XYZ(c.attack.offset);
+        body.attackColliderScale = XYZ(c.attack.scale);
+        body.attackDamage = c.damage;
+    }
+    return body;
+}
 
 std::optional<Character> LoadCharacter(toy::Application& app, const std::filesystem::path& relativePath)
 {
@@ -64,22 +86,14 @@ std::optional<Character> LoadCharacter(toy::Application& app, const std::filesys
 std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, const EnemyBehavior& behavior, toy::Application* app,
                                         const Vector3& pos, toy::kit::Prefab* target)
 {
-    HumanoidDesc body;
-    ApplyBody(c, body);
+    auto body = MakeHumanoidDesc(c);
+    ConfigureAIBody(body);
     body.colliderFlags |= toy::C_HURTBOX | toy::C_ENEMY_TEAM;
-    body.maxHp = c.hp;
-    body.showHpOnNameBoard = c.appearance.showHpOnNameBoard;
     const auto& b = c.behavior;
     // 戦闘の数値がないキャラクターは、指定されても戦闘に入らない。
     const auto trigger = c.hasCombat ? behavior.trigger : CombatTrigger::None;
     if (trigger != behavior.trigger) std::cerr << c.id << " : no combat values, combat is disabled\n";
-    if (trigger != CombatTrigger::None)
-    {
-        body.enableAttackCollider = true;
-        body.attackColliderOffset = XYZ(c.attack.offset);
-        body.attackColliderScale = XYZ(c.attack.scale);
-        body.attackDamage = c.damage;
-    }
+    body.enableAttackCollider = trigger != CombatTrigger::None;
 
     SkirmisherBehaviorDesc ai;
     ai.combat.motions = c.motions;
@@ -97,6 +111,7 @@ std::unique_ptr<NPC> CreateNPC(const Character& c, Routine routine, toy::Applica
 {
     toy::kit::CreatureDesc body;
     ApplyBody(c, body);
+    ConfigureAIBody(body);
     std::unique_ptr<toy::kit::FleeBehavior> behavior;
     if (routine == Routine::Flee)
     {

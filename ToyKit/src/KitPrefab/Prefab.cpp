@@ -95,15 +95,11 @@ private:
 
 void Prefab::EnableSensorDebugLines()
 {
-    if (!mApp->GetEnableDebug() || mActor->GetComponent<detail::SensorLines>()) return;
-    // 通常の視界と Humanoid のロックオン用センサーは別々に作られる。
-    for (const auto* sensor : mActor->GetAllComponents<toy::SensorComponent>())
-    {
-        const auto& desc = sensor->GetDesc();
-        mActor->CreateComponent<detail::SensorLines>(desc, false);
-        if (desc.nearOverrideDist > 0)
-            mActor->CreateComponent<detail::SensorLines>(desc, true);
-    }
+    if (!mSensor || !mApp->GetEnableDebug() || mActor->GetComponent<detail::SensorLines>()) return;
+    const auto& desc = mSensor->GetDesc();
+    mActor->CreateComponent<detail::SensorLines>(desc, false);
+    if (desc.nearOverrideDist > 0)
+        mActor->CreateComponent<detail::SensorLines>(desc, true);
 }
 
 Prefab* Prefab::FromActor(toy::Actor* actor)
@@ -415,13 +411,16 @@ void Prefab::SetupSpeechText(const std::string& text, const std::string& fontPat
 //=============================================================================
 // 視界センサー
 //=============================================================================
-void Prefab::SetupSensor(float fovDeg, float maxDist, uint32_t targetMask, bool requireLOS)
+void Prefab::SetupSensor(float fovDeg, float maxDist, uint32_t targetMask, bool requireLOS, float nearDist)
 {
+    if (mSensor) return;
     toy::SensorComponent::Desc desc;
     desc.fovRad     = Math::ToRadians(fovDeg);
     desc.maxDist    = maxDist;
     desc.targetMask = targetMask;
     desc.requireLOS = requireLOS;
+    desc.nearOverrideDist = nearDist;
+    desc.nearOverrideRequireLOS = requireLOS;
 
     mSensor = mActor->CreateComponent<toy::SensorComponent>(desc);
 }

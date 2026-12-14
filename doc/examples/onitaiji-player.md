@@ -41,79 +41,44 @@ public:
 
 ---
 
-## 2. 「体」を作る：`HumanoidDesc`
+## 2. Toby の JSON から身体を作る
 
-Prefab の実体を作るには、まず「体の設計図」である `Desc` 構造体を組み立てる。
-`Desc` はプリミティブ型だけの構築情報で、実行時の参照やロジックは持たない
-（JSON化を見据えた設計方針。詳細は [toykit.md](../development/design/toykit.md)）。
+[Character Designer](../../tools/CharacterDesigner/README.md) の一覧で [Toby](../../Game/OniTaiji/Assets/Characters/Toby.json) を開く。変更後は **Save** で `Assets/Characters/Toby.json` に保存する。ファイル名と ID は `Toby` にそろえる。
 
-OnitaijiPlayer の `Desc` を作る関数が `MakeOnitaijiPlayerDesc()`（[OnitaijiPlayer.cpp:5-42](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)）。
-フィールドを役割ごとに読み解く:
+| 設定場所 | 項目 |
+|---|---|
+| Character / Appearance | モデル、スケール、向き、名前、フォント、名前の高さ・色・HP 表示 |
+| Collider | 本体と近接攻撃の判定位置・大きさ |
+| Sensor | ロックオンの視野角、最大距離、全方向の検知半径、遮蔽判定 |
+| Parameters | 最大 HP と近接攻撃のダメージ |
 
-### 見た目
+[CharacterFactory.cpp](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の `MakeHumanoidDesc` は敵とプレイヤーで共通の身体設定を作る。プレイヤーに必要な所属チームやロックオン機能は [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) の `MakeOnitaijiPlayerDesc` で追加する。
+
 ```cpp
-desc.model         = "Hero/hero_f.gltf";
-desc.scale          = 0.1f;
-desc.yawOffsetDeg    = 180.0f;   // モデルの正面とGetForward()の向きを揃える補正
-desc.toonRender      = true;
-desc.contourFactor   = 1.01f;
-desc.contourColor    = Vector3(0.2f, 0.2f, 0.2f);
-```
-
-### 当たり判定（本体用・攻撃用の2種類）
-```cpp
-desc.colliderOffset = Vector3(0.0f, 0.0f, 0.0f);
-desc.colliderScale  = Vector3(0.5f, 1.0f, 0.4f);
-desc.colliderFlags  = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
-
-desc.enableAttackCollider = true;                    // 攻撃用コライダーを別に生成する
-desc.attackColliderOffset = Vector3(0.0f, 0.0f, 1.2f); // 本体の少し前方
-desc.attackColliderScale  = Vector3(0.6f, 1.0f, 0.9f);
-desc.attackDamage         = 10;
-```
-プレイヤーの攻撃用コライダーは `PlayAttack` で指定した判定区間だけ有効になる（3-3 節）。
-
-### プレイヤー操作専用の機能を有効化するフラグ
-```cpp
+auto desc = toy::kit::character::MakeHumanoidDesc(character);
+desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
+desc.enableGroundPose = false;
 desc.enableLockOnCombat = true;
-```
-**これが OnitaijiPlayer と NPC を分ける唯一のスイッチ。** true にすると Humanoid 内部で
-`SetupMove()` / `SetupCamera()` / `SetupCombatSensor()` が呼ばれ、
-Free/Locked切換え・追従カメラ・ロックオン用の索敵センサーが生成される
-（NPCは基本 false のままで、代わりに `enableVision` 系のセンサーを別途使う。詳細は
-[prefab-signal.md](../reference/toykit/prefab-signal.md)）。
-
-```cpp
-desc.sensorFovDeg           = 60.0f;   // ロックオン対象を探す視野角
-desc.sensorMaxDist          = 40.0f;
-desc.sensorNearOverrideDist = 20.0f;
-
-desc.lockBreakDist    = 35.0f;         // これ以上離れたら自動でロック解除
-desc.lockLostGraceSec = 0.7f;          // ロックオン対象を見失ってからの猶予秒数
+desc.preferNearestLockOnTarget = true;
+desc.autoRetargetOnDefeat = true;
+desc.visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
 ```
 
-### その他
-```cpp
-desc.enableGroundPose   = false;  // 接地ポーズはHumanoid側で自動制御せず、アニメは自前で制御する
-desc.footstepSound      = "Hero/Walk.wav";
-desc.freezeCameraYInAir = true;   // 空中でカメラの高さが揺れないようにする
-```
+プレイヤーも敵・NPC も `Prefab` の視界センサーを使う。Toby は `vision` で視野角 60 度、最大距離 40、全方向の検知半径 20 を指定する。ゲーム側では検知対象を敵チームまたは被ダメージ判定に絞り、ロック解除距離 35、見失ったときの猶予 0.7 秒を指定する。検知できる距離とロックを維持できる距離は個別に決められる。
 
-**このセクションのポイント:** `Desc` を読むだけで「このキャラは何ができるか」が一覧できる。
-新しいキャラを作るときも、まずは既存キャラ（OnitaijiPlayer/Wolf/Ninja等）の `MakeXxxDesc()` を並べて見比べ、
-どのフラグを立てる/立てないかを決めるところから始めるとよい。
+**Test AI** は標準の敵として動作を確認する機能。プレイヤー操作時のアニメーションは `PlayerControlBehavior::PlayerMotion` が `Hero/hero_f.gltf` のクリップ番号で指定する。JSON の `motions` や徘徊・逃走・戦闘 AI の調整値はプレイヤー操作には使わない。
 
 ---
 
 ## 3. 「行動」を作る：`IBehavior`
 
 `IBehavior` は4つのフックだけを持つ最小のインターフェース（[IBehavior.h:24-40](../../ToyKit/include/KitBehavior/IBehavior.h)）。
-OnitaijiPlayer の場合は全フックのうち **`OnStart` と `OnInput` の2つだけ**を使う（`OnUpdate`/`OnCollision` は使わない）。
+OnitaijiPlayer は `OnStart`、`OnInput`、`OnUpdate` を使う。
 
 | フック | 呼ばれるタイミング | OnitaijiPlayerでの使い道 |
 |---|---|---|
 | `OnStart(Prefab&)` | Agent生成直後に1回 | カメラ切換え・命中・被弾のSignalを購読する |
-| `OnUpdate(Prefab&, dt)` | 毎フレーム | **使わない**（移動はHumanoidが自動処理するため不要） |
+| `OnUpdate(Prefab&, dt)` | 毎フレーム | 魔法・回復、復活、MP 管理、HUD 更新 |
 | `OnInput(Prefab&, InputState&)` | 入力がある時 | ボタン入力→アニメーション選択・ロックオン操作・攻撃 |
 | `OnCollision(Prefab&, CollisionEvent&)` | 衝突検知時 | **使わない**（攻撃判定はHumanoid内部の共通コードが処理） |
 
@@ -237,14 +202,17 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
 
 ## 4. 組み立てる：Factory 関数
 
-[OnitaijiPlayer.cpp:202-208](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
+[OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
 ```cpp
 std::unique_ptr<OnitaijiPlayer> MakeOnitaijiPlayer(toy::Application* app)
 {
+    const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Toby.json");
+    if (!loaded || !loaded->hasCombat) return nullptr;
+
     auto player = std::make_unique<OnitaijiPlayer>(
         app,
         std::make_unique<PlayerControlBehavior>(app),  // 行動
-        MakeOnitaijiPlayerDesc());                                // 体の設計図
+        MakeOnitaijiPlayerDesc(*loaded));           // 体の設計図
 
     player->GetBody().SetPosition(Vector3(0.0f, 30.0f, 0.0f));
     player->GetBody().SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(180.0f)));
@@ -279,7 +247,8 @@ OnitaijiPlayer はどこかに置いておくだけでは動かない。Scene �
 
 [FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) の `SpawnCharacters()` は
 `MakeOnitaijiPlayer(GetApp())` で Player を生成し、配置と移動範囲を適用する。
-続いて Noriko と敵に `&mPlayer->GetBody()` を渡す。追跡・逃走の対象が先に破棄されないよう、
+読み込みに失敗した場合や `combat` がない場合は、ログを出して NPC と敵の生成を見送り、タイトルへ戻る。
+生成に成功したら Noriko と敵に `&mPlayer->GetBody()` を渡す。追跡・逃走の対象が先に破棄されないよう、
 Player を NPC と敵より先にメンバー宣言している。
 
 入力は `FieldSceneBase::ProcessInput()` から Player に渡す。
@@ -296,8 +265,7 @@ Player を NPC と敵より先にメンバー宣言している。
 
 1. **体を決める**: 二足歩行で見た目・移動・カメラを持つなら `Humanoid` を再利用する
    （新しい Prefab 型を作る必要はない。「体の形」自体が違う場合のみ新型を検討）。
-2. **`XxxDesc` を作る**: `MakeOnitaijiPlayerDesc()` をコピーして `MakeXxxDesc()` にリネームし、
-   `model` / `colliderFlags` / `enableLockOnCombat = true` 等、そのキャラに合う値へ変更する。
+2. Character Designer で定義を保存し、`LoadCharacter` と `MakeHumanoidDesc` で身体の設定を作る。所属チームや操作用の機能をコードで指定する。
 3. **`IBehavior` を作る**: `PlayerControlBehavior` をコピーして、
    - `OnStart` でカメラ切換えのSignal購読（そのままで大抵よい）
    - `OnInput` でボタン割り当てを決める（アニメーションIDだけ、そのキャラのモデルに合わせて変更）
@@ -325,7 +293,7 @@ OnitaijiPlayer の理解を、同じ `Humanoid` を使う NPC（`CombatBehavior`
 
 | 観点 | OnitaijiPlayer（`PlayerControlBehavior`） | NPC（`CombatBehavior`、[CombatBehavior.h](../../ToyKit/include/KitCharacter/CombatBehavior.h)） |
 |---|---|---|
-| 体 | `Humanoid`（`enableLockOnCombat=true`） | `Humanoid`（`enableLockOnCombat=false`、代わりに`enableVision`系センサー） |
+| 体 | `Humanoid`（`enableLockOnCombat=true`） | `Humanoid`（`enableLockOnCombat=false`、`enableVision=true`） |
 | 攻撃の起点 | ボタン入力（`OnInput`） | センサーが対象を検知＋距離条件（`OnUpdate`内の状態機械） |
 | 状態管理 | 状態機械なし。`IsMovable()`等をその場でチェック | `CompositeBehavior` で追跡・攻撃・離脱・観察・横移動を管理 |
 | 攻撃の実行方法 | `PlayAttack` で判定区間・踏み込みを指定 | `AttackAction` で単発再生、移動制限、攻撃判定を制御 |

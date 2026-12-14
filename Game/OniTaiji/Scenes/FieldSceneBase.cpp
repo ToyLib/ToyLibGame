@@ -1,5 +1,5 @@
 #include "FieldSceneBase.h"
-#include "KitCharacter/CharacterFactory.h"
+#include "TitleScene.h"
 #include "../Actors/FieldEffects.h"
 
 namespace onitaiji {
@@ -15,6 +15,11 @@ void FieldSceneBase::PlaceCharacter(toy::kit::Prefab& body, const toy::kit::Scen
 void FieldSceneBase::SpawnCharacters()
 {
     mPlayer = MakeOnitaijiPlayer(GetApp());
+    if (!mPlayer)
+    {
+        RequestChange(std::make_unique<TitleScene>());
+        return;
+    }
     mPlayer->GetBody().EnableSensorDebugLines();
     const auto* scene = GetSceneDesc();
     if (scene && scene->player) PlaceCharacter(mPlayer->GetBody(), *scene->player);
@@ -24,6 +29,7 @@ void FieldSceneBase::SpawnCharacters()
 void FieldSceneBase::RegisterNPC(const std::string& type, toy::kit::character::NPCFactory create)
 {
     IScene::RegisterNPC(type, [this, create](const toy::kit::ScenePlacement& item) {
+        if (!mPlayer) return;
         auto npc = create(GetApp(), item.position, &mPlayer->GetBody());
         if (!npc) return;
         PlaceCharacter(npc->GetBody(), item);
@@ -36,6 +42,7 @@ void FieldSceneBase::RegisterNPC(const std::string& type, toy::kit::character::N
 void FieldSceneBase::RegisterEnemy(const std::string& type, EnemyPopulation::Factory create)
 {
     IScene::RegisterEnemy(type, [this, create](const toy::kit::SpawnerDesc& desc) {
+        if (!mPlayer) return;
         mEnemies.Spawn(GetApp(), desc, create, &mPlayer->GetBody(),
                        [this](toy::kit::Prefab& body) { ConstrainToPlayArea(body); });
     });

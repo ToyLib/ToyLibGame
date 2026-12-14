@@ -45,14 +45,12 @@ Humanoid::Humanoid(toy::Application* app, const HumanoidDesc& desc)
     {
         SetupMove();
         SetupCamera(desc);
-        SetupCombatSensor(desc);
     }
 
-    if (desc.enableVision)
+    if (desc.enableVision || desc.enableLockOnCombat)
     {
-        // Prefab 基底の汎用センサー（Creature と同じ SetupSensor/HasSensorHit）。
-        // 上のロックオン用センサー（enableLockOnCombat）とは別の SensorComponent。
-        SetupSensor(desc.visionFovDeg, desc.visionMaxDist, desc.visionTargetMask, desc.visionRequireLOS);
+        SetupSensor(desc.visionFovDeg, desc.visionMaxDist, desc.visionTargetMask,
+                    desc.visionRequireLOS, desc.visionNearDist);
     }
 
     SetupFootstep(desc);
@@ -327,7 +325,7 @@ void Humanoid::SetAttackColliderActive(bool active)
 bool Humanoid::TryLockOnTarget()
 {
     if (IsTargetLocked()) return true;
-    if (!mDesc.enableLockOnCombat || !mSensor || mAttackClip >= 0) return false;
+    if (!mDesc.enableLockOnCombat || !GetSensor() || mAttackClip >= 0) return false;
 
     if (mTargetCollider) EnterFreeMode();
     RefreshCandidates(true);
@@ -340,7 +338,7 @@ bool Humanoid::TryLockOnTarget()
 
 void Humanoid::SelectNextTarget() // R1: 右へ
 {
-    if (!mSensor || mPlayMode == PlayMode::Retargeting || IsUnavailableTarget(mTargetCollider)) return;
+    if (!mDesc.enableLockOnCombat || !GetSensor() || mPlayMode == PlayMode::Retargeting || IsUnavailableTarget(mTargetCollider)) return;
     RefreshCandidates();
     if (mCandidates.empty()) return;
 
@@ -357,7 +355,7 @@ void Humanoid::SelectNextTarget() // R1: 右へ
 
 void Humanoid::SelectPrevTarget() // L1: 左へ
 {
-    if (!mSensor || mPlayMode == PlayMode::Retargeting || IsUnavailableTarget(mTargetCollider)) return;
+    if (!mDesc.enableLockOnCombat || !GetSensor() || mPlayMode == PlayMode::Retargeting || IsUnavailableTarget(mTargetCollider)) return;
     RefreshCandidates();
     if (mCandidates.empty()) return;
 
@@ -463,18 +461,6 @@ void Humanoid::SetupCamera(const HumanoidDesc& desc)
     // 受けて判断・実行する（Humanoid はカメラ切換えの実行責務を持たない）。
 }
 
-void Humanoid::SetupCombatSensor(const HumanoidDesc& desc)
-{
-    toy::SensorComponent::Desc sensorDesc;
-    sensorDesc.fovRad                 = Math::ToRadians(desc.sensorFovDeg);
-    sensorDesc.maxDist                = desc.sensorMaxDist;
-    sensorDesc.requireLOS             = false;
-    sensorDesc.nearOverrideDist       = desc.sensorNearOverrideDist;
-    sensorDesc.nearOverrideRequireLOS = true;
-
-    mSensor = GetActor()->CreateComponent<toy::SensorComponent>(sensorDesc);
-}
-
 void Humanoid::SetupFootstep(const HumanoidDesc& desc)
 {
     if (desc.footstepSound.empty()) return;
@@ -535,7 +521,7 @@ bool Humanoid::IsUnavailableTarget(toy::ColliderComponent* collider)
 // 入力時にも候補を更新し、前回の索敵後に倒れた敵を左右切り替えで選ばない。
 void Humanoid::RefreshCandidates(bool limitToLockRange)
 {
-    const auto& hits = mSensor->GetHits();
+    const auto& hits = GetSensor()->GetHits();
     mCandidates.clear();
 
     for (const auto& h : hits)

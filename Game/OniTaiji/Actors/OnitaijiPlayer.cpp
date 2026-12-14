@@ -1,4 +1,5 @@
 #include "OnitaijiPlayer.h"
+#include "KitCharacter/CharacterFactory.h"
 #include "FireBall.h"
 #include "HealEffect.h"
 #include "../UI/PlayerHud.h"
@@ -14,42 +15,17 @@ namespace onitaiji {
 
 namespace {
 
-toy::kit::HumanoidDesc MakeOnitaijiPlayerDesc()
+toy::kit::HumanoidDesc MakeOnitaijiPlayerDesc(const toy::kit::character::Character& character)
 {
-    toy::kit::HumanoidDesc desc;
-
-    desc.model         = "Hero/hero_f.gltf";
-    desc.scale          = 0.1f;
-    desc.yawOffsetDeg    = 180.0f;
-    desc.toonRender      = true;
-    desc.contourFactor   = 1.01f;
-    desc.contourColor    = Vector3(0.2f, 0.2f, 0.2f);
-
-    desc.colliderOffset = Vector3(0.0f, 0.0f, 0.0f);
-    desc.colliderScale  = Vector3(0.5f, 1.0f, 0.4f);
-    desc.colliderFlags  = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
-
-    desc.maxHp       = 100; // 仮値
-    desc.displayName = "Toby";
-    desc.showHpOnNameBoard = false; // HP は画面右下の HUD に表示する
-    desc.fontPath    = "Font/rounded-mplus-1c-bold.ttf";
-    desc.nameYOffset = 3.5f; // モデル実寸(scale 0.1fで頭頂高さ約2.7m)+他NPCと同程度の余白を見た仮値、要調整
-
-    // 近接攻撃用コライダー（本体の少し前方。値は検知確認用の仮値、要調整）
-    desc.enableAttackCollider = true;
-    desc.attackColliderOffset = Vector3(0.0f, 0.0f, 1.2f);
-    desc.attackColliderScale  = Vector3(0.6f, 1.0f, 0.9f);
-    desc.attackDamage         = 10;
-
+    auto desc = toy::kit::character::MakeHumanoidDesc(character);
+    desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
     desc.enableGroundPose = false; // アニメは自前で制御
 
     desc.enableLockOnCombat = true; // プレイヤー操作: Free/Locked切換え・カメラ・索敵を有効化
     desc.preferNearestLockOnTarget = true;
     desc.autoRetargetOnDefeat = true;
 
-    desc.sensorFovDeg           = 60.0f;
-    desc.sensorMaxDist          = 40.0f;
-    desc.sensorNearOverrideDist = 20.0f;
+    desc.visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
 
     desc.lockBreakDist    = 35.0f;
     desc.lockLostGraceSec = 0.7f;
@@ -407,7 +383,39 @@ private:
 //-----------------------------------------------------------------------------
 std::unique_ptr<OnitaijiPlayer> MakeOnitaijiPlayer(toy::Application* app)
 {
-    auto player = std::make_unique<OnitaijiPlayer>(app, std::make_unique<PlayerControlBehavior>(app), MakeOnitaijiPlayerDesc());
+    const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Toby.json");
+    if (!loaded) return nullptr;
+    if (!loaded->hasCombat)
+    {
+        std::cerr << "Characters/Toby.json に combat が必要です。\n";
+        return nullptr;
+    }
+    const auto desc = MakeOnitaijiPlayerDesc(*loaded);
+
+    /* 手動設定の場合は上の読み込みと desc の作成を以下に置き換える。
+    toy::kit::character::Character c;
+    c.id = "Toby";
+    c.name = "Toby";
+    c.model = "Hero/hero_f.gltf";
+    c.scale = .1f;
+    c.yaw = 180;
+    c.appearance.toon = true;
+    c.appearance.contour = 1.01f;
+    c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
+    c.appearance.nameHeight = 3.5f;
+    c.appearance.showHpOnNameBoard = false;
+    c.body.scale = {.5f, 1, .4f};
+    c.hp = 100;
+    c.damage = 10;
+    c.attack.offset = {0, 0, 1.2f};
+    c.attack.scale = {.6f, 1, .9f};
+    c.fov = 60;
+    c.sight = 40;
+    c.nearDistance = 20;
+    const auto desc = MakeOnitaijiPlayerDesc(c);
+    */
+
+    auto player = std::make_unique<OnitaijiPlayer>(app, std::make_unique<PlayerControlBehavior>(app), desc);
     player->GetBody().SetPosition(Vector3(0.0f, 30.0f, 0.0f));
     player->GetBody().SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(180.0f)));
     return player;

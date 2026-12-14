@@ -45,11 +45,11 @@ struct CreatureDesc
     std::string candidateTexture;
     std::string lockedTexture;
 
-    // 視界センサー（索敵/視認判定。任意。Prefab::SetupSensor/HasSensorHit の設定値。
-    // HumanoidDesc の enableLockOnCombat 用センサー（Player のロックオン索敵専用）とは別物）
+    // Prefab の視界センサー。Humanoid はロックオン時もこの設定を使う。
     bool     enableVision     = false;
     float    visionFovDeg     = 90.0f;
     float    visionMaxDist    = 15.0f;
+    float    visionNearDist   = 4.0f;
     uint32_t visionTargetMask = 0; // 例: C_PLAYER_TEAM。見るべき対象のフラグを指定する
     bool     visionRequireLOS = false;
 };

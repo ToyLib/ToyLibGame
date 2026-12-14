@@ -3,7 +3,6 @@
 #include "Project.h"
 #include "Engine/Debug/SensorGuide.h"
 #include "Physics/BoundingVolumeComponent.h"
-#include "Physics/SensorComponent.h"
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
@@ -26,9 +25,9 @@ inline toy::Cube ColliderBounds(const toy::Cube& mesh, float scale, const Collid
     return Bounds::AdjustedBounds(box, Vector3(o[0], o[1], o[2]), Vector3(s[0], s[1], s[2]));
 }
 
-inline float NearRadius(float sight)
+inline float NearRadius(const Character& c)
 {
-    return std::min(sight, toy::SensorComponent::Desc{}.nearOverrideDist);
+    return std::min(c.sight, c.nearDistance);
 }
 
 struct Guides
@@ -97,9 +96,9 @@ struct Guides
         }
     }
 
-    void Sensor(float fov, float sight, bool top) const
+    void Sensor(const Character& c, bool top) const
     {
-        toy::DrawSensorGuide(Math::ToRadians(fov), sight, NearRadius(sight), top,
+        toy::DrawSensorGuide(Math::ToRadians(c.fov), c.sight, NearRadius(c), top,
             [&](const Vector3& a, const Vector3& b, bool nearRange)
             {
                 Line(a, b, nearRange ? NearColor : VisionColor);

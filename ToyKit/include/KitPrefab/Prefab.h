@@ -162,7 +162,9 @@ protected:
     // targetMask に一致するコライダーが fovDeg/maxDist 以内にあれば
     // HasSensorHit() が true になる。requireLOS=true なら losBlock相当の壁
     // 等に遮られている場合は検出しない（既定 false ＝壁越しでも検出する）。
-    void SetupSensor(float fovDeg, float maxDist, uint32_t targetMask, bool requireLOS = false);
+    void SetupSensor(float fovDeg, float maxDist, uint32_t targetMask, bool requireLOS = false,
+                     float nearDist = 4.0f);
+    const toy::SensorComponent* GetSensor() const { return mSensor; }
 
     // 派生Prefab固有の毎フレーム処理（必要なものだけ override）
     virtual void OnUpdate(float /*deltaTime*/) {}

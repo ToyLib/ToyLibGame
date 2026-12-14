@@ -25,7 +25,8 @@ Creature::Creature(toy::Application* app, const CreatureDesc& desc)
 
     if (desc.enableVision)
     {
-        SetupSensor(desc.visionFovDeg, desc.visionMaxDist, desc.visionTargetMask, desc.visionRequireLOS);
+        SetupSensor(desc.visionFovDeg, desc.visionMaxDist, desc.visionTargetMask,
+                    desc.visionRequireLOS, desc.visionNearDist);
     }
 }
 
