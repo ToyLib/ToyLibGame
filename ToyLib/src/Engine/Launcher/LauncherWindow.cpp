@@ -1,5 +1,5 @@
 #include "LauncherWindow.h"
-#include "ImeOverlay.h"
+#include "../ImeOverlay.h"
 #include "SettingsPanel.h"
 
 #if defined(__APPLE__)
@@ -61,7 +61,7 @@ public:
 
     bool Initialize()
     {
-        SetImeHint();
+        ImeOverlay::SetHint();
         mSdlInitialized = SDL_Init(SDL_INIT_VIDEO);
         if (!mSdlInitialized)
         {
@@ -142,8 +142,14 @@ public:
             return false;
         }
         mBackendInitialized = true;
-        InstallImeHook();
+        mIme.Install(mWindow);
         return true;
+    }
+
+    void ProcessEvent(const SDL_Event& event)
+    {
+        ImGui_ImplSDL3_ProcessEvent(&event);
+        mIme.ProcessEvent(event);
     }
 
     void BeginFrame()
@@ -156,6 +162,7 @@ public:
     void EndFrame()
     {
         const ImGuiIO& io = ImGui::GetIO();
+        mIme.Draw();
         ImGui::Render();
         SDL_SetRenderScale(mRenderer, io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y);
         // 透明でクリアし、ImGui の背景色だけを半透明で重ねる
@@ -181,6 +188,7 @@ public:
     }
 
 private:
+    ImeOverlay mIme;
     SDL_Window* mWindow = nullptr;
     SDL_Renderer* mRenderer = nullptr;
     bool mSdlInitialized = false;
@@ -446,8 +454,7 @@ int RunLauncherWindow(std::span<const char* const> labels, std::span<const char*
             : SDL_WaitEventTimeout(&event, 500);
         while (hasEvent)
         {
-            ImGui_ImplSDL3_ProcessEvent(&event);
-            HandleCompositionEvent(event);
+            window.ProcessEvent(event);
             if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
             {
                 state.exitRequest = true;
@@ -484,7 +491,6 @@ int RunLauncherWindow(std::span<const char* const> labels, std::span<const char*
         }
 
         ImGui::End();
-        DrawComposition();
         window.EndFrame();
     }
 

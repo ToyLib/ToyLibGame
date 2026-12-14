@@ -1,4 +1,5 @@
 #include "Engine/Debug/ImGuiSystem.h"
+#include "../ImeOverlay.h"
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
 #include <imgui.h>
@@ -60,6 +61,7 @@ void ImGuiSystem::ConfigureContext(const std::string& font)
 struct ImGuiSystem::Backend
 {
     IRenderer& renderer;
+    ImeOverlay ime;
     ImGuiContext* context = nullptr;
     bool platformReady = false;
     bool ready = false;
@@ -73,6 +75,7 @@ struct ImGuiSystem::Backend
         ImGui::SetCurrentContext(context);
         ImGuiSystem::ConfigureContext(font);
         platformReady = ImGui_ImplSDL3_InitForOther(app.GetSDLWindow());
+        if (platformReady) ime.Install(app.GetSDLWindow());
         ready = platformReady && renderer.InitImGui();
         if (!ready) SDL_Log("ImGuiSystem: backend initialization failed: %s", SDL_GetError());
     }
@@ -93,6 +96,7 @@ struct ImGuiSystem::EditorWindow
 {
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
+    ImeOverlay ime;
     ImGuiContext* context = nullptr;
     bool platformReady = false;
     bool ready = false;
@@ -154,6 +158,7 @@ struct ImGuiSystem::EditorWindow
         ImGui::SetCurrentContext(context);
         ImGuiSystem::ConfigureContext(font);
         platformReady = ImGui_ImplSDL3_InitForSDLRenderer(window, renderer);
+        if (platformReady) ime.Install(window);
         ready = platformReady && ImGui_ImplSDLRenderer3_Init(renderer);
         if (ready) SDL_ShowWindow(window);
     }
@@ -253,6 +258,7 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
                 io.AddMousePosEvent(event.button.x / scale, event.button.y / scale);
             if (event.type == SDL_EVENT_MOUSE_WHEEL)
                 io.AddMousePosEvent(event.wheel.mouse_x / scale, event.wheel.mouse_y / scale);
+            mEditor->ime.ProcessEvent(event);
             ImGui_ImplSDL3_ProcessEvent(&event);
         }
         return true;
@@ -291,6 +297,7 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
         sendPosition(event.wheel.windowID, event.wheel.mouse_x, event.wheel.mouse_y, event.wheel.which);
         break;
     }
+    mBackend->ime.ProcessEvent(event);
     ImGui_ImplSDL3_ProcessEvent(&event);
     return false;
 }
@@ -335,6 +342,7 @@ void ImGuiSystem::RenderEditor()
         ImGui::SetNextWindowSize({size.x, std::max(1.f, size.y - bar)});
         (*active)();
     }
+    mEditor->ime.Draw();
     ImGui::Render();
     auto* r = mEditor->renderer;
     const auto dpi = ImGui::GetIO().DisplayFramebufferScale;
@@ -375,6 +383,7 @@ void ImGuiSystem::Render()
     for (const auto& panel : panels)
         if (auto draw = panel.lock()) (*draw)();
 
+    backend.ime.Draw();
     ImGui::Render();
     backend.mouse = io.WantCaptureMouse;
     backend.keyboard = io.WantCaptureKeyboard;

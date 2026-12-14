@@ -15,6 +15,7 @@
 #include "Engine/Debug/DebugMonitor.h"
 #include "Engine/Debug/LightingEditor.h"
 #include "Engine/Debug/ImGuiSystem.h"
+#include "../ImeOverlay.h"
 #include "Utils/MathUtil.h"
 #include "Engine/Debug/DebugDrawActor.h"
 #include "Engine/Debug/DebugDraw.h"
@@ -63,6 +64,7 @@ Application::~Application()
 bool Application::Initialize()
 {
     //SDL_SetHint(SDL_HINT_VIDEO_WAYLAND_ALLOW_LIBDECOR, "0");
+    ImeOverlay::SetHint();
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
     {
         std::cerr << "[Application] SDL_Init failed: "
