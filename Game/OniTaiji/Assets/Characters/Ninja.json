@@ -32,14 +32,7 @@
     ]
   },
   "combat": {
-    "despawnOnDeath": false,
-    "knockback": {
-      "enabled": false,
-      "distance": 1.2,
-      "duration": 0.15
-    },
     "approachOnAttack": true,
-    "maxApproach": 2.5,
     "attack": {
       "offset": [
         0.0,
@@ -53,8 +46,15 @@
       ]
     },
     "damage": 10,
+    "despawnOnDeath": false,
     "disengage": 18.0,
-    "hp": 30,
+    "hp": 100,
+    "knockback": {
+      "distance": 1.2000000476837158,
+      "duration": 0.15000000596046448,
+      "enabled": false
+    },
+    "maxApproach": 2.5,
     "personality": {
       "attackCooldownSec": 0.5,
       "attackRange": 4.0,
@@ -87,9 +87,9 @@
     "resumeFleeDistance": 10.0,
     "stopRange": 4.0
   },
-  "id": "Ninja",
   "footstepSound": "SE/Walk.wav",
-  "footstepVolume": 0.8,
+  "footstepVolume": 0.800000011920929,
+  "id": "Ninja",
   "model": "Monsters/Big/Ninja.gltf",
   "motions": {
     "alert": 3,
