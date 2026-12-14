@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Utils/MathUtil.h"
+#include "Physics/ColliderFlags.h"
 
 #include <cstdint>
 #include <string>
@@ -94,7 +95,7 @@ struct HumanoidDesc
     float    visionFovDeg     = 90.0f;
     float    visionMaxDist    = 30.0f;
     float    visionNearDist   = 4.0f;
-    uint32_t visionTargetMask = 0; // 例: C_PLAYER_TEAM。見るべき対象のフラグを指定する
+    toy::ViewFilter visionFilter {};
     bool     visionRequireLOS = false;
 
     // ロックオンなしでも移動入力とプレイヤーカメラを利用する。

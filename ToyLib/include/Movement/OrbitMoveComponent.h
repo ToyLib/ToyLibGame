@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Movement/MoveComponent.h"
+#include <functional>
+#include <utility>
 
 namespace toy {
 
@@ -12,7 +14,8 @@ public:
     void Update(float deltaTime) override;
     void ProcessInput(const struct InputState& state) override;
 
-    void SetCenterActor(class Actor* center) { mCenterActor = center; }
+    // 移動直前に中心を解決する。対象が消滅した場合は nullptr を返す。
+    void SetCenterResolver(std::function<Actor*()> resolve) { mResolveCenter = std::move(resolve); }
 
     // 入力からセットされる速度の最大値（[unit/sec]）
     void SetMaxOrbitSpeed(float s)  { mMaxOrbitSpeed  = s; } // 公転（円周方向）
@@ -25,7 +28,7 @@ public:
     }
 
 private:
-    class Actor* mCenterActor { nullptr };
+    std::function<Actor*()> mResolveCenter;
 
     float mOrbitRadius        { 5.0f };        // 現在の距離
     float mMinRadius          { 1.0f };

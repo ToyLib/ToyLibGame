@@ -73,6 +73,8 @@ void PhysWorld::AddCollider(ColliderComponent* c)
         return;
     }
 
+    if (!mColliderRegistrations.emplace(c, mNextRegistration).second) return;
+    ++mNextRegistration;
     mColliders.emplace_back(c);
 }
 
@@ -91,6 +93,7 @@ void PhysWorld::RemoveCollider(ColliderComponent* c)
 
     Actor* owner = c->GetOwner();
     mColliders.erase(it);
+    mColliderRegistrations.erase(c);
 
     // 他の Collider がまだ同じ Actor を参照していなければ、
     // 移動判定キャッシュ（ダングリングポインタ化を防ぐ）も破棄する

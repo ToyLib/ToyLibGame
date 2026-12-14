@@ -4,6 +4,7 @@
 #include "KitSignal/Signal.h"
 #include "KitSignal/Events.h"
 #include "Utils/MathUtil.h"
+#include "Physics/ColliderFlags.h"
 #include "Engine/Runtime/AnimFlags.h"
 
 #include <cstdint>
@@ -53,6 +54,9 @@ class Prefab
 {
 public:
     virtual ~Prefab();
+
+    enum class TargetMarker { None, Candidate, Locked };
+    TargetMarker GetTargetMarker() const { return mTargetMarker; }
 
     // 従来の直接生成は Active のまま。Spawn は新規生成直後に一度だけ呼ぶ。
     void Spawn(const LifecycleDesc& desc = {});
@@ -120,9 +124,9 @@ public:
     bool HasSensor() const { return mSensor != nullptr; }
 
     // SetupSensor() 済みなら、視界（fovDeg/maxDist、requireLOSなら遮蔽も考慮）に
-    // targetMask 該当のコライダーが入っているかどうか。SetupSensor 未使用なら常に false。
+    // filter 該当のコライダーが入っているかどうか。SetupSensor 未使用なら常に false。
     // Humanoid のロックオン索敵と同じ toy::SensorComponent を使っている
-    // （どのコライダーを「見る」対象にするかは targetMask で決める。設計方針8:
+    // （どのコライダーを「見る」対象にするかは filter で決める。設計方針8:
     //  検出した「事実」だけを返し、それをどう使うかは Behavior 側が決める）。
     bool HasSensorHit() const;
     // 最新の検知結果に target の有効なコライダーが含まれるか。未設定なら false。
@@ -171,11 +175,11 @@ protected:
                          const Vector3& color = Vector3::One);
 
     // 視界センサーを追加する（任意。索敵/視認判定に使う）。
-    // targetMask に一致するコライダーが fovDeg/maxDist 以内にあれば
+    // filter に一致するコライダーが fovDeg/maxDist 以内にあれば
     // HasSensorHit() が true になる。requireLOS=true なら losBlock相当の壁
     // 等に遮られている場合は検出しない（既定 false ＝壁越しでも検出する）。
-    void SetupSensor(float fovDeg, float maxDist, uint32_t targetMask, bool requireLOS = false,
-                     float nearDist = 4.0f, bool updateTargetState = false);
+    void SetupSensor(float fovDeg, float maxDist, toy::ViewFilter filter, bool requireLOS = false,
+                     float nearDist = 4.0f);
     // 未設定なら空。次のセンサー更新をまたいで保持しない。
     std::span<const toy::ViewQueryHit> GetSensorHits() const;
 
@@ -184,6 +188,7 @@ protected:
 
 private:
     friend struct TargetSelector;
+    friend class LockOnController;
     friend class detail::PrefabActorAdapter;
 
     // 内部の Actor アダプタから毎フレーム呼ばれる
@@ -193,6 +198,8 @@ private:
     void DetectGroundedEvent();
 
     void UpdateNameBoard();
+    void SetTargetMarker(const Prefab& observer, TargetMarker marker);
+    void ClearTargetMarker();
     void UpdateTargetSprites();
 
     toy::GroundConformSpriteComponent* CreateTargetSprite(const std::string& texPath);
@@ -227,9 +234,11 @@ private:
     toy::Actor* mNameActor   = nullptr;
     float       mNameYOffset = 4.0f;
 
-    // ターゲット表示スプライト
-    toy::GroundConformSpriteComponent* mCandidateSigne = nullptr;
-    toy::GroundConformSpriteComponent* mLockedSigne    = nullptr;
+    // 操作キャラ交代後に前の観測者が新しいマークを消さないようにする。
+    TargetHandle mMarkerOwner;
+    TargetMarker mTargetMarker = TargetMarker::None;
+    toy::GroundConformSpriteComponent* mCandidateSprite = nullptr;
+    toy::GroundConformSpriteComponent* mLockedSprite    = nullptr;
 };
 
 } // namespace toy::kit

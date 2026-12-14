@@ -36,11 +36,11 @@ void ApplyBody(const Character& c, auto& body)
     body.visionRequireLOS = c.requireLOS;
 }
 
-void ConfigureAIBody(auto& body)
+void ConfigureAIBody(auto& body, toy::ViewFilter filter)
 {
     body.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT;
     body.enableVision = true;
-    body.visionTargetMask = toy::C_BODY;
+    body.visionFilter = filter;
 }
 } // namespace
 
@@ -109,29 +109,12 @@ NPCFactory MakeNPCFactory(std::filesystem::path path)
     };
 }
 
-EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting)
-{
-    EnemyBehaviorFactory factory;
-    if (targeting == EnemyTargeting::PlayerTeam)
-    {
-        factory = [](const SkirmisherBehaviorDesc& desc, Prefab* player) {
-            auto ai = BuildSkirmisherBehavior(desc);
-            ai->EnablePlayerTeamTargeting(player);
-            return ai;
-        };
-    }
-    return [path = std::move(path), factory = std::move(factory)](toy::Application* app, const Vector3& pos, Prefab* target) {
-        auto c = LoadForRole(*app, path, CharacterRole::Enemy);
-        return c ? CreateEnemy(*c, app, pos, target, factory) : nullptr;
-    };
-}
-
 static std::unique_ptr<Enemy> CreateEnemyImpl(const Character& c, const EnemyBehavior& behavior,
                                               toy::Application* app, const Vector3& pos, toy::kit::Prefab* target,
-                                              const EnemyBehaviorFactory& factory)
+                                              const EnemyBehaviorFactory& factory, EnemyTargeting targeting)
 {
     auto body = MakeHumanoidDesc(c);
-    ConfigureAIBody(body);
+    ConfigureAIBody(body, EnemyVisionFilter(targeting));
     body.colliderFlags |= toy::C_HURTBOX | toy::C_ENEMY_TEAM;
     const auto& b = c.behavior;
     // 戦闘の数値がないキャラクターは、指定されても戦闘に入らない。
@@ -156,21 +139,35 @@ static std::unique_ptr<Enemy> CreateEnemyImpl(const Character& c, const EnemyBeh
     ai.combat.disengageDistance = b.disengage;
     ai.combat.personality = b.personality;
 
+    if (targeting == EnemyTargeting::PlayerTeam)
+    {
+        auto combat = BuildSkirmisherBehavior(ai);
+        combat->EnablePlayerTeamTargeting(target);
+        return MakeEnemy(app, pos, body, ai.combat.motions, std::move(combat));
+    }
     if (factory) return MakeEnemy(app, pos, body, ai.combat.motions, factory(ai, target));
     return MakeSkirmisher(app, pos, target, body, ai);
+}
+
+EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting)
+{
+    return [path = std::move(path), targeting](toy::Application* app, const Vector3& pos, Prefab* target) {
+        auto c = LoadForRole(*app, path, CharacterRole::Enemy);
+        return c ? CreateEnemyImpl(*c, c->behavior.standard, app, pos, target, {}, targeting) : nullptr;
+    };
 }
 
 std::unique_ptr<Enemy> CreateEnemy(const Character& c, toy::Application* app,
                                    const Vector3& pos, toy::kit::Prefab* target,
                                    const EnemyBehaviorFactory& factory)
 {
-    return CreateEnemyImpl(c, c.behavior.standard, app, pos, target, factory);
+    return CreateEnemyImpl(c, c.behavior.standard, app, pos, target, factory, EnemyTargeting::Fixed);
 }
 
 std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, const EnemyBehavior& behavior, toy::Application* app,
                                         const Vector3& pos, toy::kit::Prefab* target)
 {
-    return CreateEnemyImpl(c, behavior, app, pos, target, {});
+    return CreateEnemyImpl(c, behavior, app, pos, target, {}, EnemyTargeting::Fixed);
 }
 
 std::unique_ptr<NPC> CreateNPC(const Character& c, toy::Application* app,
@@ -184,7 +181,7 @@ std::unique_ptr<NPC> CreateNPC(const Character& c, Routine routine, toy::Applica
 {
     toy::kit::CreatureDesc body;
     ApplyBody(c, body);
-    ConfigureAIBody(body);
+    ConfigureAIBody(body, EnemyVisionFilter(EnemyTargeting::Fixed));
     std::unique_ptr<toy::kit::FleeBehavior> behavior;
     if (routine == Routine::Flee)
     {

@@ -72,7 +72,7 @@ std::unique_ptr<Companion> CreateCompanion(const Character& c, toy::Application*
     auto body = MakeHumanoidDesc(c);
     body.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY | toy::C_FOOT | toy::C_GROUND | toy::C_WALL;
     body.enableVision = true;
-    body.visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
+    body.visionFilter = EnemyBodyFilter();
 
     CombatBehaviorDesc ai;
     ai.trigger = CombatTrigger::OnSight;

@@ -203,8 +203,7 @@ void PhysWorld::QueryView(const ViewQueryDesc& desc,
             continue;
         }
 
-        // Any 判定
-        if (desc.flagMask != 0 && (0 == (col->GetFlags() & desc.flagMask)))
+        if (!desc.filter.Matches(col->GetFlags()))
         {
             continue;
         }
@@ -320,28 +319,24 @@ void PhysWorld::QueryView(const ViewQueryDesc& desc,
         }
 
         ViewQueryHit h;
-        h.actor    = owner;
-        h.collider = col;
+        h.mCollider = col;
+        h.mRegistration = mColliderRegistrations.at(col);
         h.dist     = dist;
         h.cosAngle = cosAng;
         outHits.emplace_back(h);
     }
 }
 
-//-----------------------------------------------------------------------------
-// HasCollider
-// ・mColliders に指定されたコライダーが存在するかを確認
-// ・削除済みコライダーへのアクセスを防ぐために使用
-//-----------------------------------------------------------------------------
+const ColliderComponent* PhysWorld::ResolveViewHit(const ViewQueryHit& hit) const
+{
+    const auto it = mColliderRegistrations.find(hit.mCollider);
+    if (it == mColliderRegistrations.end() || it->second != hit.mRegistration) return nullptr;
+    return it->first->GetEnabled() ? it->first : nullptr;
+}
+
 bool PhysWorld::HasCollider(const ColliderComponent* c) const
 {
-    if (!c)
-    {
-        return false;
-    }
-
-    auto it = std::find(mColliders.begin(), mColliders.end(), c);
-    return it != mColliders.end();
+    return mColliderRegistrations.contains(c);
 }
 
 } // namespace toy

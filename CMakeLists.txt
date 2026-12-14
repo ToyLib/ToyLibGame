@@ -152,11 +152,16 @@ set(
 # Game executable
 # ============================================================
 
-add_executable(
-    ${PROJECT_NAME}
-    ${SOURCES}
-    ${IMGUI_SOURCES}
-)
+option(BUILD_TESTING "Build regression tests" OFF)
+if(BUILD_TESTING)
+    enable_testing()
+    set(GAME_MAIN "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Core/main.cpp")
+    list(REMOVE_ITEM SOURCES "${GAME_MAIN}")
+    add_library(GameObjects OBJECT ${SOURCES} ${IMGUI_SOURCES})
+    add_executable(${PROJECT_NAME} "${GAME_MAIN}" $<TARGET_OBJECTS:GameObjects>)
+else()
+    add_executable(${PROJECT_NAME} ${SOURCES} ${IMGUI_SOURCES})
+endif()
 
 # ToyLib.h の解析を 1 回にまとめてビルドを短縮する (プリコンパイル済みヘッダー)
 target_precompile_headers(
@@ -657,6 +662,16 @@ endif()
 
 add_subdirectory(ToyGen)
 target_link_libraries(${PROJECT_NAME} PRIVATE ToyGen)
+
+if(BUILD_TESTING)
+    add_executable(SensorTests tests/SensorTests.cpp ${MAC_WINDOW_SOURCE} $<TARGET_OBJECTS:GameObjects>)
+    # 両方の main と共通オブジェクトでコンパイル条件を揃える。
+    foreach(prop INCLUDE_DIRECTORIES COMPILE_DEFINITIONS COMPILE_OPTIONS LINK_LIBRARIES PRECOMPILE_HEADERS)
+        get_property(settings TARGET ${PROJECT_NAME} PROPERTY ${prop})
+        set_property(TARGET GameObjects SensorTests PROPERTY ${prop} "${settings}")
+    endforeach()
+    add_test(NAME SensorTests COMMAND SensorTests)
+endif()
 
 # ============================================================
 # Vulkan shader compiler

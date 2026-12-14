@@ -78,7 +78,8 @@ void OrbitMoveComponent::Update(float deltaTime)
     {
         return;
     }
-    if (!mCenterActor)
+    const auto* center = mResolveCenter ? mResolveCenter() : nullptr;
+    if (!center)
     {
         // 中心がいないときは何もしない or MoveComponent::Update を呼ぶかは好み
         return;
@@ -94,7 +95,7 @@ void OrbitMoveComponent::Update(float deltaTime)
         camRight.Normalize();
     }
 
-    const Vector3 centerPos = mCenterActor->GetPosition();
+    const Vector3 centerPos = center->GetPosition();
     Vector3       selfPos   = GetOwner()->GetPosition();
 
     // センター → 自分 のベクトル（XZ平面）
