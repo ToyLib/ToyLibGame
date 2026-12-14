@@ -251,7 +251,7 @@ std::unique_ptr<Walker> MakeWalker(toy::Application* app, const Vector3& positio
 ### 6-1. 外部に Signal を公開しない場合（OnitaijiPlayer）
 
 Scene から Behavior の中身を触る必要がなければ、`.cpp` の無名namespaceに隠せる。
-以下はまとめて書く場合の例（実際の `OnitaijiPlayer.h/.cpp` は、読みやすさのため宣言と実装を分けている）。
+以下はまとめて書く場合の例（実際の `OnitaijiPlayer.h/.cpp` は専用の型を作らず `toy::kit::character::Player` を返し、Behavior は読みやすさのため宣言と実装を分けている）。
 
 ```cpp
 // OnitaijiPlayer.h

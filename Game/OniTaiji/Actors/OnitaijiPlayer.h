@@ -13,8 +13,6 @@ class FireBall;
 class HealEffect;
 class PlayerHud;
 
-using OnitaijiPlayer = toy::kit::character::Player;
-
 //=============================================================================
 // PlayerControlBehavior
 //  プレイヤーの入力（IBehavior::OnInput）を受けて、どのアニメーションを
@@ -95,6 +93,6 @@ private:
     std::unique_ptr<PlayerHud> mHud;
 };
 
-std::unique_ptr<OnitaijiPlayer> MakeOnitaijiPlayer(toy::Application* app);
+std::unique_ptr<toy::kit::character::Player> MakeOnitaijiPlayer(toy::Application* app);
 
 } // namespace onitaiji

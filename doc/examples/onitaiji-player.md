@@ -12,12 +12,12 @@
 ## 1. OnitaijiPlayer は何でできているか（全体図）
 
 ```
-OnitaijiPlayer = toy::kit::character::Player = Agent<Humanoid>
+OnitaijiPlayer（型は toy::kit::character::Player = Agent<Humanoid>）
   ├─ Humanoid … 身体、移動、判定、ロックオン候補の管理
   └─ PlayerControlBehavior … 入力、技、復活、MP、HUD
 ```
 
-[OnitaijiPlayer.h](../../Game/OniTaiji/Actors/OnitaijiPlayer.h) は ToyKit の Player にゲーム側の別名を付ける。生成は [CreatePlayer](../../ToyKit/src/KitCharacter/Player.cpp) を通し、ゲーム専用の `PlayerControlBehavior` は、クラス宣言を同じヘッダに、実装を [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) に置く。
+専用のプレイヤー型は作らず、ToyKit の Player をそのまま使う。生成は [CreatePlayer](../../ToyKit/src/KitCharacter/Player.cpp) を通し、ゲーム専用の `PlayerControlBehavior` は、クラス宣言を同じヘッダに、実装を [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) に置く。
 
 移動入力は Humanoid の MoveComponent が受け取る。PlayerControlBehavior はボタン入力に合わせてモーションを再生し、ロックオンや対象切り替えを Humanoid に依頼する。
 
@@ -141,7 +141,7 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
 
 [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
 ```cpp
-std::unique_ptr<OnitaijiPlayer> MakeOnitaijiPlayer(toy::Application* app)
+std::unique_ptr<toy::kit::character::Player> MakeOnitaijiPlayer(toy::Application* app)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Toby.json");
     if (!loaded || !loaded->hasCombat) return nullptr;

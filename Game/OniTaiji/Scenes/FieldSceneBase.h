@@ -27,7 +27,7 @@ protected:
     void UpdateCharacters(float deltaTime);
 
     // NPC と敵が参照するため、Player は最後に破棄する。
-    std::unique_ptr<OnitaijiPlayer> mPlayer;
+    std::unique_ptr<toy::kit::character::Player> mPlayer;
 
     void PlaceBrick(const toy::kit::ScenePlacement& item);
     void PlaceTree(const toy::kit::ScenePlacement& item);
