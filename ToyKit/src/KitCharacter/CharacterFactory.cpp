@@ -16,6 +16,8 @@ void ApplyBody(const Character& c, auto& body)
     body.model = c.model;
     body.displayName = c.appearance.font.empty() ? "" : c.name;
     body.fontPath = c.appearance.font;
+    body.fontSize = c.appearance.fontSize;
+    body.nameColor = XYZ(c.appearance.nameColor);
     body.candidateTexture = c.appearance.candidateTexture;
     body.lockedTexture = c.appearance.lockedTexture;
     body.nameYOffset = c.appearance.nameHeight;
@@ -66,6 +68,7 @@ std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, const EnemyBehavior&
     ApplyBody(c, body);
     body.colliderFlags |= toy::C_HURTBOX | toy::C_ENEMY_TEAM;
     body.maxHp = c.hp;
+    body.showHpOnNameBoard = c.appearance.showHpOnNameBoard;
     const auto& b = c.behavior;
     // 戦闘の数値がないキャラクターは、指定されても戦闘に入らない。
     const auto trigger = c.hasCombat ? behavior.trigger : CombatTrigger::None;

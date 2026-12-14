@@ -1,0 +1,135 @@
+#pragma once
+
+#include "Project.h"
+#include "ToyLib.h"
+#include "Graphics/Billboard/TextBillboardComponent.h"
+#include "Graphics/Sprite/GroundConformSpriteComponent.h"
+#include <imgui.h>
+#include <imgui_stdlib.h>
+#include <algorithm>
+#include <cctype>
+#include <filesystem>
+
+namespace character_designer {
+
+class AppearancePanel
+{
+public:
+    explicit AppearancePanel(toy::Application& app) : assets(*app.GetAssetManager())
+    {
+        board = app.CreateActor<toy::Actor>()->CreateComponent<toy::TextBillboardComponent>(101);
+        board->SetScale(.01f);
+        board->SetVisible(false);
+        marker = app.CreateActor<toy::Actor>()->CreateComponent<toy::GroundConformSpriteComponent>();
+        marker->SetSize(5, 5);
+        marker->SetBlendAdd(false);
+        marker->SetGroundLift(.2f);
+        marker->SetVisible(false);
+        Scan();
+    }
+
+    void Draw(Character& c)
+    {
+        auto& look = c.appearance;
+        if (ImGui::Button("Refresh assets")) Scan();
+        ImGui::TextWrapped("Assets 内の素材を選びます。None で表示をオフにできます。");
+        ImGui::SeparatorText("Name board");
+        if (Pick("Font", look.font, fonts)) dirty = true;
+        ImGui::BeginDisabled(look.font.empty());
+        ImGui::InputText("Name", &c.name);
+        if (ImGui::SliderInt("Font size", &look.fontSize, 1, 256, "%d", ImGuiSliderFlags_AlwaysClamp))
+            dirty = true;
+        ImGui::SliderFloat("Height", &look.nameHeight, -5, 30, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        if (ImGui::ColorEdit3("Color", look.nameColor.data())) dirty = true;
+        if (c.hasCombat) ImGui::Checkbox("Show HP", &look.showHpOnNameBoard);
+        ImGui::EndDisabled();
+        if (!look.font.empty() && c.name.empty()) ImGui::TextWrapped("名前を入力すると表示されます。");
+
+        ImGui::SeparatorText("Lock-on");
+        ImGui::TextWrapped("Candidate は選択候補、Locked はロックオン中に足元に表示する画像です。");
+        if (Pick("Candidate", look.candidateTexture, images)) { preview = 1; dirty = true; }
+        if (Pick("Locked", look.lockedTexture, images)) { preview = 2; dirty = true; }
+        ImGui::TextWrapped("プレビューだけに表示するマークを選びます。");
+        if (ImGui::Combo("Preview", &preview, "Off\0Candidate\0Locked\0")) dirty = true;
+        if (!dirty && !warning.empty()) ImGui::TextWrapped("%s", warning.c_str());
+    }
+
+    void Reload() { dirty = true; }
+
+    void Update(const Character& c, bool visible)
+    {
+        const auto& look = c.appearance;
+        if (dirty)
+        {
+            warning.clear();
+            board->SetFont(look.font.empty() ? nullptr : assets.GetFont(look.font, look.fontSize));
+            if (!look.font.empty() && !board->GetFont()) warning = "フォントを読み込めません。";
+            const auto& rgb = look.nameColor;
+            board->SetColor(Vector3(rgb[0], rgb[1], rgb[2]));
+            const auto& path = preview == 1 ? look.candidateTexture : look.lockedTexture;
+            marker->SetTexture(!preview || path.empty() ? nullptr : assets.GetTexture(path));
+            if (preview && !path.empty() && !marker->GetTexture()) warning += "画像を読み込めません。";
+            dirty = false;
+        }
+        std::string text = c.name;
+        if (!text.empty() && c.hasCombat && look.showHpOnNameBoard)
+            text += "  HP " + std::to_string(c.hp) + "/" + std::to_string(c.hp);
+        board->SetText(text);
+        board->GetOwner()->SetPosition(Vector3(0, look.nameHeight, 0));
+        board->SetVisible(visible && board->GetFont() && !text.empty());
+        marker->SetVisible(visible && marker->GetTexture());
+    }
+
+private:
+    void Scan()
+    {
+        namespace fs = std::filesystem;
+        fonts.clear();
+        images.clear();
+        const fs::path root = assets.GetAssetsPath();
+        std::error_code ec;
+        for (fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end;
+             !ec && it != end; it.increment(ec))
+        {
+            if (!it->is_regular_file(ec)) continue;
+            auto ext = it->path().extension().string();
+            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char ch) { return std::tolower(ch); });
+            const auto path = it->path().lexically_relative(root).generic_u8string();
+            if (ext == ".ttf" || ext == ".otf" || ext == ".ttc")
+                fonts.emplace_back(reinterpret_cast<const char*>(path.data()), path.size());
+            if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp")
+                images.emplace_back(reinterpret_cast<const char*>(path.data()), path.size());
+        }
+        std::sort(fonts.begin(), fonts.end());
+        std::sort(images.begin(), images.end());
+        dirty = true;
+    }
+
+    static bool Pick(const char* label, std::string& value, const std::vector<std::string>& paths)
+    {
+        bool changed = false;
+        if (ImGui::BeginCombo(label, value.empty() ? "None" : value.c_str()))
+        {
+            if (ImGui::Selectable("None", value.empty())) { value.clear(); changed = true; }
+            for (const auto& path : paths)
+            {
+                if (ImGui::Selectable(path.c_str(), path == value)) { value = path; changed = true; }
+                if (path == value) ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+        if (!value.empty() && !std::binary_search(paths.begin(), paths.end(), value))
+            ImGui::TextWrapped("素材一覧にありません。%s", value.c_str());
+        return changed;
+    }
+
+    toy::AssetManager& assets;
+    toy::TextBillboardComponent* board;
+    toy::GroundConformSpriteComponent* marker;
+    std::vector<std::string> fonts, images;
+    int preview = 0;
+    bool dirty = true;
+    std::string warning;
+};
+
+} // namespace character_designer

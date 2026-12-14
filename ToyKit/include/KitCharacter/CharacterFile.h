@@ -25,6 +25,9 @@ struct Appearance
     float nameHeight = 4;
     bool toon = false;
     float contour = 1;
+    int fontSize = 40;
+    std::array<float, 3> nameColor = {1, 0, 0};
+    bool showHpOnNameBoard = true;
 };
 
 struct Character

@@ -1,6 +1,7 @@
 #include "Entry.h"
 #include "Project.h"
 #include "BehaviorTest.h"
+#include "AppearancePanel.h"
 #include "Physics/PhysWorld.h"
 #include "Guides.h"
 #include "ToyLib.h"
@@ -38,6 +39,7 @@ struct CharacterDesigner::Workspace
     bool showGrid = true;
     bool showAxes = true;
     Character character;
+    AppearancePanel appearance{app};
     std::unique_ptr<BehaviorTest> test;
     Vector3 targetPosition{0, 0, 8};
     // Test AI で試す動き方。キャラクターJSONには保存しない。
@@ -130,6 +132,7 @@ struct CharacterDesigner::Workspace
 
         app.GetRenderer()->WaitIdle();
         character = next;
+        appearance.Reload();
         skin->SetMesh(mesh);
         skin->SetToonRender(next.appearance.toon);
         skin->SetContourFactor(next.appearance.contour);
@@ -269,6 +272,8 @@ struct CharacterDesigner::Workspace
         ImGui::SliderFloat("Scale", &c.scale, 0.1f, 6, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SliderFloat("Yaw", &c.yaw, -180, 180, "%.0f", ImGuiSliderFlags_AlwaysClamp);
     }
+
+    void Appearance() { appearance.Draw(character); }
 
     void Colliders()
     {
@@ -700,6 +705,7 @@ struct CharacterDesigner::Workspace
                     ImGui::EndTabItem();
                 };
                 tab("Character", &Workspace::Inspector);
+                tab("Appearance", &Workspace::Appearance);
                 tab("Animation", &Workspace::Animations);
                 tab("Collider", &Workspace::Colliders);
                 tab("Sensor", &Workspace::Sensor);
@@ -836,7 +842,9 @@ void CharacterDesigner::UpdateGame(float deltaTime)
         mChooser.reset();
         mWorkspace = std::make_unique<Workspace>(*this);
     }
-    if (mWorkspace && mWorkspace->test) mWorkspace->test->Update(deltaTime);
+    if (!mWorkspace) return;
+    mWorkspace->appearance.Update(mWorkspace->character, !mWorkspace->test && mWorkspace->skin->GetMesh());
+    if (mWorkspace->test) mWorkspace->test->Update(deltaTime);
 }
 
 void CharacterDesigner::ShutdownGame()

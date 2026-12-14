@@ -23,6 +23,14 @@
 
 両者が共有するのはキャラクターJSONの形式だけで、ゲームと Character Designer は互いのコードを参照しない。JSON（version 5）は表示設定も含めて1ファイルで完結するので、ゲーム側にモデルの登録は要らない。
 
+`appearance` の `font` と `nameHeight` はネームボードのフォントと表示高さ、`candidateTexture` と `lockedTexture` はロックオン候補と確定時の画像を指定する。素材のパスを空文字にすると該当する表示を無効にできる。次の項目は既存の version 5 の JSON でも省略できる。
+
+| 項目 | 値 | 省略時 |
+|---|---|---|
+| `fontSize` | 1〜256 の整数 | 40 |
+| `nameColor` | RGB の配列。各成分は 0〜1 | `[1, 0, 0]` |
+| `showHpOnNameBoard` | 敵の名前に HP を併記するか | `true` |
+
 ## 2. ゲームで読み込む
 
 `LoadCharacter` に Assets からの相対パスを指定する。ファイル名と ID の不一致、存在しないモデル、範囲外のクリップ番号、Assets の外を指すパスなどはログに残し、`std::nullopt` を返す。

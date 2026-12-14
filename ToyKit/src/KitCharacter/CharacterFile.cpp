@@ -45,6 +45,8 @@ Json Encode(const Character& c)
     data["appearance"] = {
         {"font", look.font}, {"candidateTexture", look.candidateTexture},
         {"lockedTexture", look.lockedTexture}, {"rootBone", look.rootBone},
+        {"fontSize", look.fontSize}, {"nameColor", look.nameColor},
+        {"showHpOnNameBoard", look.showHpOnNameBoard},
         {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
     };
     for (const auto& binding : MotionBindings)
@@ -139,6 +141,16 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         look.candidateTexture = AssetPath(source.at("candidateTexture"), true);
         look.lockedTexture = AssetPath(source.at("lockedTexture"), true);
         source.at("rootBone").get_to(look.rootBone);
+        // 既存ファイルでは Humanoid / Creature と同じ表示の初期値を使う。
+        if (source.contains("fontSize")) look.fontSize = Number(source.at("fontSize"), 1, 256);
+        if (source.contains("nameColor"))
+        {
+            const auto& rgb = source.at("nameColor");
+            if (!rgb.is_array() || rgb.size() != 3) throw std::runtime_error("Expected RGB nameColor.");
+            for (size_t i = 0; i < 3; ++i) look.nameColor[i] = Number(rgb.at(i), 0.f, 1.f);
+        }
+        if (source.contains("showHpOnNameBoard"))
+            source.at("showHpOnNameBoard").get_to(look.showHpOnNameBoard);
         look.nameHeight = Number(source.at("nameHeight"), -5.f, 30.f);
         look.toon = source.at("toon").get<bool>();
         look.contour = Number(source.at("contour"), .9f, 1.2f);
