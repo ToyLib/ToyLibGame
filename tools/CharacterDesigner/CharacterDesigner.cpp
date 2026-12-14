@@ -139,12 +139,17 @@ struct CharacterDesigner::Workspace
         rate = 1;
     }
 
-    void ColliderEditor(const char* label, Collider& collider, const Collider& defaults)
+    void ColliderEditor(const char* label, const char* tooltip, Collider& collider, const Collider& defaults)
     {
-        if (!ImGui::TreeNode(label)) return;
+        const bool open = ImGui::TreeNode(label);
+        ImGui::SetItemTooltip("%s", tooltip);
+        if (!open) return;
         ImGui::DragFloat3("Offset", collider.offset.data(), .01f, -20, 20, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SetItemTooltip("判定の箱をずらす量です（X, Y, Z）。\nScale の倍率は、ずらした後の位置にも掛かります。");
         ImGui::DragFloat3("Scale", collider.scale.data(), .01f, .01f, 10, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SetItemTooltip("モデルの大きさから求めた箱に掛ける倍率です（X: 幅, Y: 高さ, Z: 奥行き）。");
         if (ImGui::SmallButton("Reset collider")) collider = defaults;
+        ImGui::SetItemTooltip("キャラクターを開いた時点（モデルを選び直した場合はその直後）の値に戻します。");
         ImGui::TreePop();
     }
 
@@ -344,17 +349,22 @@ struct CharacterDesigner::Workspace
         auto& c = character;
         ImGui::TextWrapped("Model  %s", c.model.c_str());
         if (ImGui::Button("Open Model...")) ChooseModel(!skin->GetMesh());
+        ImGui::SetItemTooltip("モデルだけを差し替えます。名前と能力値を維持し、\nクリップは名前で照合します。");
         if (!skin->GetMesh())
         {
             ImGui::TextWrapped("New で Assets 内のアニメーション付きモデルを選択してください。");
             return;
         }
-        ImGui::TextWrapped("モデル変更時は名前と能力値を維持し、クリップを名前で照合します。");
         ImGui::InputText("ID", &c.id);
+        ImGui::SetItemTooltip("ファイル名になる識別子です（<ID>.json）。\n半角英字で始め、半角英数字と _ を使います。");
         ImGui::InputText("Name", &c.name);
+        ImGui::SetItemTooltip("ネームボードに表示する名前です。");
         ImGui::Checkbox("Combat stats", &c.hasCombat);
+        ImGui::SetItemTooltip("HP、攻撃力、攻撃判定、戦闘の性格を持たせます。\n戦わない NPC はオフにします。");
         ImGui::SliderFloat("Scale", &c.scale, 0.1f, 6, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SetItemTooltip("キャラクター全体の大きさの倍率です。");
         ImGui::SliderFloat("Yaw", &c.yaw, -180, 180, "%.0f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SetItemTooltip("モデルの向きの補正です（度）。\nモデルの正面と進む向きを合わせます。");
     }
 
     void Appearance() { appearance.Draw(character); }
@@ -364,8 +374,8 @@ struct CharacterDesigner::Workspace
         auto& c = character;
         ImGui::SeparatorText("Collider   /   X Y Z");
         if (!skin->GetMesh()) return;
-        ColliderEditor("Body", c.body, defaults.body);
-        if (c.hasCombat) ColliderEditor("Attack", c.attack, defaults.attack);
+        ColliderEditor("Body", "体の当たり判定です。", c.body, defaults.body);
+        if (c.hasCombat) ColliderEditor("Attack", "攻撃が当たる範囲です。攻撃モーション中だけ有効になります。", c.attack, defaults.attack);
     }
 
     void Sensor()
@@ -373,11 +383,13 @@ struct CharacterDesigner::Workspace
         auto& c = character;
         ImGui::SeparatorText("Vision");
         ImGui::SliderFloat("FOV", &c.fov, 1, 180, "%.0f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SetItemTooltip("正面の視野角です（度）。");
         ImGui::SliderFloat("Distance", &c.sight, 1, 50, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SetItemTooltip("視界の最大距離です。");
         ImGui::SliderFloat("Near distance", &c.nearDistance, 0, 50, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::TextWrapped("黄色の円は全方向の検知範囲です。半径は最大でも Distance までです。");
+        ImGui::SetItemTooltip("この距離以内では、背後の相手も検知します（黄色の円）。\n0 で無効になります。半径は最大でも Distance までです。");
         ImGui::Checkbox("Require LOS", &c.requireLOS);
-        ImGui::TextWrapped("オンにすると、近距離でも壁や地面に遮られた相手を検知しません。ガイドは遮蔽物を考慮しません。");
+        ImGui::SetItemTooltip("オンにすると、近距離でも壁や地面に遮られた相手を検知しません。\nガイドは遮蔽物を考慮しません。");
     }
 
     void Parameters()
@@ -388,14 +400,21 @@ struct CharacterDesigner::Workspace
         constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
         ImGui::TextWrapped("ここで調整した数値は JSON に保存されます。行動は Test AI で試せます。ゲームで使う行動はコードで指定します。");
         if (ImGui::Button("Reset AI parameters")) b = defaults.behavior;
+        ImGui::SetItemTooltip("AI の数値を、キャラクターを開いた時点（モデルを選び直した場合はその直後）に戻します。\nHP と Damage は戻りません。");
         if (c.hasCombat)
+        {
             ImGui::SliderInt("HP", &c.hp, 1, 500, "%d", clamp);
+            ImGui::SetItemTooltip("最大 HP です。");
+        }
         ImGui::SliderFloat("Wander radius", &b.wander, .01f, 25, "%.2f", clamp);
+        ImGui::SetItemTooltip("出現地点を中心に歩き回る半径です。");
 
         auto slider = [](auto& desc, const auto& p)
         {
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .52f);
-            return ImGui::SliderFloat(p.label, &(desc.*p.member), p.min, p.max, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            const bool changed = ImGui::SliderFloat(p.label, &(desc.*p.member), p.min, p.max, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SetItemTooltip("%s", p.help);
+            return changed;
         };
         {
             ImGui::SeparatorText("Flee and observe");
@@ -419,10 +438,11 @@ struct CharacterDesigner::Workspace
         if (!c.hasCombat) return;
         ImGui::SeparatorText("Combat");
         ImGui::SliderInt("Damage", &c.damage, 1, 100, "%d", clamp);
+        ImGui::SetItemTooltip("攻撃が当たったときに与えるダメージです。");
         ImGui::SliderFloat("Disengage", &b.disengage, 1, 100, "%.1f", clamp);
+        ImGui::SetItemTooltip("相手がこの距離以上離れると、戦闘をやめます。");
         if (b.disengage <= b.personality.attackRange)
             ImGui::TextWrapped("戦闘をやめる距離（Disengage）が攻撃開始距離以下です。");
-        ImGui::TextWrapped("確率と HP のしきい値は 0～1 で指定します。Attack range は攻撃を始める距離です。当たり判定は Collider で調整します。");
         ImGui::PushID("combat");
         for (const auto& p : CombatParameters) slider(b.personality, p);
         ImGui::PopID();

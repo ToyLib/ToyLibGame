@@ -48,32 +48,53 @@ struct BehaviorParameter
     float T::* member;
     float min;
     float max;
+    const char* help; // Character Designer のツールチップに表示する説明
 };
 
 inline constexpr BehaviorParameter<toy::kit::FleeBehaviorDesc> FleeParameters[] = {
-    {"moveSpeed", "Flee speed", &toy::kit::FleeBehaviorDesc::moveSpeed, .1f, 20},
-    {"loseDistance", "Lose distance", &toy::kit::FleeBehaviorDesc::loseDistance, 1, 120},
-    {"stopRange", "Stop range", &toy::kit::FleeBehaviorDesc::stopRange, 0, 25},
-    {"resumeFleeDistance", "Resume distance", &toy::kit::FleeBehaviorDesc::resumeFleeDistance, 0, 60},
-    {"fleeDurationMin", "Flee min (s)", &toy::kit::FleeBehaviorDesc::fleeDurationMin, .1f, 10},
-    {"fleeDurationMax", "Flee max (s)", &toy::kit::FleeBehaviorDesc::fleeDurationMax, .1f, 10},
-    {"observeDurationMin", "Watch min (s)", &toy::kit::FleeBehaviorDesc::observeDurationMin, .1f, 10},
-    {"observeDurationMax", "Watch max (s)", &toy::kit::FleeBehaviorDesc::observeDurationMax, .1f, 10},
+    {"moveSpeed", "Flee speed", &toy::kit::FleeBehaviorDesc::moveSpeed, .1f, 20,
+        "逃げるときの移動速度です。"},
+    {"loseDistance", "Lose distance", &toy::kit::FleeBehaviorDesc::loseDistance, 1, 120,
+        "相手がこれより離れると見失います。"},
+    {"stopRange", "Stop range", &toy::kit::FleeBehaviorDesc::stopRange, 0, 25,
+        "相手がこの距離以内まで来ると、逃げずに立ち止まります。0 で無効です。"},
+    {"resumeFleeDistance", "Resume distance", &toy::kit::FleeBehaviorDesc::resumeFleeDistance, 0, 60,
+        "相手がこの距離以内にいると、すぐに逃げます。\n様子見の後も、この距離以内ならまた逃げます。"},
+    {"fleeDurationMin", "Flee min (s)", &toy::kit::FleeBehaviorDesc::fleeDurationMin, .1f, 10,
+        "1回の逃走を続ける時間の下限（秒）です。"},
+    {"fleeDurationMax", "Flee max (s)", &toy::kit::FleeBehaviorDesc::fleeDurationMax, .1f, 10,
+        "1回の逃走を続ける時間の上限（秒）です。"},
+    {"observeDurationMin", "Watch min (s)", &toy::kit::FleeBehaviorDesc::observeDurationMin, .1f, 10,
+        "逃げた後に様子を見る時間の下限（秒）です。"},
+    {"observeDurationMax", "Watch max (s)", &toy::kit::FleeBehaviorDesc::observeDurationMax, .1f, 10,
+        "逃げた後に様子を見る時間の上限（秒）です。"},
 };
 
 inline constexpr BehaviorParameter<CombatPersonality> CombatParameters[] = {
-    {"moveSpeed", "Chase speed", &CombatPersonality::moveSpeed, .1f, 20},
-    {"attackRange", "Attack range", &CombatPersonality::attackRange, .1f, 20},
-    {"attackCooldownSec", "Cooldown (s)", &CombatPersonality::attackCooldownSec, 0, 10},
-    {"retreatSpeed", "Retreat speed", &CombatPersonality::retreatSpeed, .1f, 20},
-    {"retreatSec", "Retreat (s)", &CombatPersonality::retreatSec, .1f, 10},
-    {"observeSec", "Watch (s)", &CombatPersonality::observeSec, .1f, 10},
-    {"strafeSpeed", "Strafe speed", &CombatPersonality::strafeSpeed, .1f, 20},
-    {"strafeSec", "Strafe (s)", &CombatPersonality::strafeSec, .1f, 10},
-    {"retreatChance", "Retreat chance", &CombatPersonality::retreatChance, 0, 1},
-    {"lowHpRatio", "Low HP threshold", &CombatPersonality::lowHpRatio, 0, 1},
-    {"lowHpRetreatChance", "Low HP retreat", &CombatPersonality::lowHpRetreatChance, 0, 1},
-    {"strafeAfterObserveChance", "Watch to strafe", &CombatPersonality::strafeAfterObserveChance, 0, 1},
+    {"moveSpeed", "Chase speed", &CombatPersonality::moveSpeed, .1f, 20,
+        "相手を追いかけるときの移動速度です。"},
+    {"attackRange", "Attack range", &CombatPersonality::attackRange, .1f, 20,
+        "追跡を止めて攻撃を始める距離です。\n当たる範囲は Collider の Attack で調整します。"},
+    {"attackCooldownSec", "Cooldown (s)", &CombatPersonality::attackCooldownSec, 0, 10,
+        "追跡を始めてから攻撃できるようになるまでの時間（秒）です。"},
+    {"retreatSpeed", "Retreat speed", &CombatPersonality::retreatSpeed, .1f, 20,
+        "攻撃の後に離脱するときの移動速度です。"},
+    {"retreatSec", "Retreat (s)", &CombatPersonality::retreatSec, .1f, 10,
+        "離脱して走る時間（秒）です。"},
+    {"observeSec", "Watch (s)", &CombatPersonality::observeSec, .1f, 10,
+        "離脱した後に相手の様子を見る時間（秒）です。"},
+    {"strafeSpeed", "Strafe speed", &CombatPersonality::strafeSpeed, .1f, 20,
+        "相手の周りを横移動するときの速度です。"},
+    {"strafeSec", "Strafe (s)", &CombatPersonality::strafeSec, .1f, 10,
+        "横移動を続ける時間（秒）です。"},
+    {"retreatChance", "Retreat chance", &CombatPersonality::retreatChance, 0, 1,
+        "攻撃の後に離脱する確率（0～1）です。\n相手が Attack range の2倍以内にいるときに抽選します。"},
+    {"lowHpRatio", "Low HP threshold", &CombatPersonality::lowHpRatio, 0, 1,
+        "残り HP が最大 HP のこの割合（0～1）以下になると、\n離脱の確率に Low HP retreat を使います。"},
+    {"lowHpRetreatChance", "Low HP retreat", &CombatPersonality::lowHpRetreatChance, 0, 1,
+        "HP が少ないときに、攻撃の後で離脱する確率（0～1）です。"},
+    {"strafeAfterObserveChance", "Watch to strafe", &CombatPersonality::strafeAfterObserveChance, 0, 1,
+        "様子見の後に横移動する確率（0～1）です。\n残りはそのまま追いかけます。"},
 };
 
 } // namespace toy::kit::character
