@@ -38,7 +38,14 @@ public:
     {
         auto& look = c.appearance;
         if (ImGui::Button("Refresh assets")) Scan();
-        ImGui::TextWrapped("Assets 内の素材を選びます。None で表示をオフにできます。");
+        ImGui::TextWrapped("Assets 内の素材を選びます。None で設定を解除できます。");
+        ImGui::SeparatorText("Sound");
+        Pick("Footstep WAV", c.footstepSound, sounds);
+        ImGui::BeginDisabled(c.footstepSound.empty());
+        int volume = static_cast<int>(c.footstepVolume * 100.f + .5f);
+        if (ImGui::SliderInt("Footstep Volume", &volume, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp))
+            c.footstepVolume = volume / 100.f;
+        ImGui::EndDisabled();
         ImGui::SeparatorText("Name board");
         if (Pick("Font", look.font, fonts)) dirty = true;
         ImGui::BeginDisabled(look.font.empty());
@@ -92,6 +99,7 @@ private:
         namespace fs = std::filesystem;
         fonts.clear();
         images.clear();
+        sounds.clear();
         const auto base = assets.GetAssetsPath();
         const fs::path root = std::u8string(base.begin(), base.end());
         std::error_code ec;
@@ -104,10 +112,13 @@ private:
             const auto path = it->path().lexically_relative(root).generic_u8string();
             if (ext == ".ttf" || ext == ".otf" || ext == ".ttc")
                 fonts.emplace_back(reinterpret_cast<const char*>(path.data()), path.size());
+            if (ext == ".wav")
+                sounds.emplace_back(reinterpret_cast<const char*>(path.data()), path.size());
             if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp")
                 images.emplace_back(reinterpret_cast<const char*>(path.data()), path.size());
         }
         std::sort(fonts.begin(), fonts.end());
+        std::sort(sounds.begin(), sounds.end());
         std::sort(images.begin(), images.end());
         dirty = true;
     }
@@ -133,7 +144,7 @@ private:
     toy::AssetManager& assets;
     toy::TextBillboardComponent* board;
     toy::GroundConformSpriteComponent* marker;
-    std::vector<std::string> fonts, images;
+    std::vector<std::string> fonts, images, sounds;
     int preview = 0;
     bool dirty = true;
     std::string warning;

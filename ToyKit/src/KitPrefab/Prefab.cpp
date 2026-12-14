@@ -10,6 +10,7 @@
 #include "Asset/AssetManager.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/GravityComponent.h"
+#include "Audio/SoundComponent.h"
 #include "Physics/PhysWorld.h"
 #include "Physics/SensorComponent.h"
 #include "Graphics/Sprite/GroundConformSpriteComponent.h"
@@ -130,6 +131,38 @@ Prefab::~Prefab()
         // Actor 側からの逆参照を先に断ってから Dead マークする
         static_cast<detail::PrefabActorAdapter*>(mActor)->ClearOwner();
         mActor->DestroyActor();
+    }
+}
+
+void Prefab::SetupFootstep(const std::string& path, float volume)
+{
+    if (path.empty() || volume <= 0.0f) return;
+
+    mFootstepSound = GetActor()->CreateComponent<toy::SoundComponent>();
+    mFootstepSound->SetSound(path);
+    mFootstepSound->SetVolume(volume);
+    mFootstepSound->Enable3DSound(true);
+}
+
+void Prefab::UpdateFootstepSound(bool movable)
+{
+    if (!mFootstepSound) return;
+
+    // NPC は MoveComponent を使わずに座標を更新する。旋回と上下移動は除く。
+    const auto& pos = GetPosition();
+    const float dx = pos.x - mFootstepPosition.x;
+    const float dz = pos.z - mFootstepPosition.z;
+    const bool moving = mHasFootstepPosition && dx * dx + dz * dz > 1e-8f;
+    mFootstepPosition = pos;
+    mHasFootstepPosition = true;
+
+    if (moving && movable && IsActive() && !IsDefeated() && (!mGravity || mGravity->IsGrounded()))
+    {
+        if (!mFootstepSound->IsPlaying()) mFootstepSound->Play();
+    }
+    else if (mFootstepSound->IsPlaying())
+    {
+        mFootstepSound->Stop();
     }
 }
 

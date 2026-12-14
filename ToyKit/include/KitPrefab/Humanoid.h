@@ -131,7 +131,6 @@ private:
     void SetupGravity(const HumanoidDesc& desc);
     void SetupMove();
     void SetupCamera(const HumanoidDesc& desc);
-    void SetupFootstep(const HumanoidDesc& desc);
 
     void ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker = {},
                      toy::Knockback knockback = {false});
@@ -144,7 +143,6 @@ private:
 
     void UpdateMode();
     void UpdateMovableRecovery();
-    void UpdateFootstepSound();
 
     HumanoidDesc mDesc;
 
@@ -160,7 +158,6 @@ private:
     toy::OrbitCameraComponent*  mOrbitCamera  = nullptr;
     toy::FollowCameraComponent* mFollowCamera = nullptr;
 
-    toy::SoundComponent*  mFootstepSound = nullptr;
 
     std::optional<LockOnController> mLockOn;
     float mHitStopRemaining = 0.0f;

@@ -60,6 +60,8 @@ std::string CharacterCpp(const Character& c, bool includeDefaults)
     assign("id", c.id, defaults.id);
     assign("name", c.name, defaults.name);
     code += std::string("c.role = toy::kit::character::CharacterRole::") + RoleNames[static_cast<int>(c.role)] + ";\n";
+    assign("footstepVolume", c.footstepVolume, defaults.footstepVolume);
+    assign("footstepSound", c.footstepSound, defaults.footstepSound);
     assign("model", c.model, defaults.model);
     assign("hasCombat", c.hasCombat, defaults.hasCombat);
     assign("scale", c.scale, defaults.scale);

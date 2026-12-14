@@ -15,7 +15,6 @@
 #include "Movement/OrbitMoveComponent.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Camera/FollowCameraComponent.h"
-#include "Audio/SoundComponent.h"
 
 #include <algorithm>
 #include <cmath>
@@ -67,7 +66,7 @@ Humanoid::Humanoid(toy::Application* app, const HumanoidDesc& desc)
         });
     }
 
-    SetupFootstep(desc);
+    SetupFootstep(desc.footstepSound, desc.footstepVolume);
 
     if (!desc.displayName.empty())
     {
@@ -476,16 +475,6 @@ void Humanoid::SetupCamera(const HumanoidDesc& desc)
     // 受けて判断・実行する（Humanoid はカメラ切換えの実行責務を持たない）。
 }
 
-void Humanoid::SetupFootstep(const HumanoidDesc& desc)
-{
-    if (desc.footstepSound.empty()) return;
-
-    mFootstepSound = GetActor()->CreateComponent<toy::SoundComponent>();
-    mFootstepSound->SetSound(desc.footstepSound);
-    mFootstepSound->SetVolume(desc.footstepVolume);
-    mFootstepSound->Enable3DSound(true);
-}
-
 //=============================================================================
 // 毎フレーム処理
 //=============================================================================
@@ -494,6 +483,7 @@ void Humanoid::OnUpdate(float deltaTime)
     mPreviousHitboxes.swap(mCurrentHitboxes);
     mCurrentHitboxes.clear();
 
+    UpdateFootstepSound(IsMovable());
     if (IsHitStopping())
     {
         if (deltaTime < mHitStopRemaining)
@@ -515,7 +505,6 @@ void Humanoid::OnUpdate(float deltaTime)
 
     if (mLockOn) mLockOn->Update(deltaTime, mAttackClip >= 0, mMovable);
     if (mDesc.enablePlayerControl || mDesc.enableLockOnCombat) UpdateMode();
-    UpdateFootstepSound();
 }
 
 //-----------------------------------------------------------------------------
@@ -646,22 +635,6 @@ void Humanoid::HandleCollision(const CollisionEvent& event)
     auto* attacker = dynamic_cast<Humanoid*>(attackerHandle.Resolve());
     if (!attacker || attacker->mAttackCollider != other) return;
     attacker->mOnAttackHit.Emit(AttackHitEvent{GetActor(), position, previousHp - mHp, mHp});
-}
-
-void Humanoid::UpdateFootstepSound()
-{
-    if (!mFootstepSound) return;
-
-    const bool airborne = (GetVerticalVelocity() != 0.0f);
-
-    if (mMovable && !IsDefeated() && IsMoving() && !airborne)
-    {
-        if (!mFootstepSound->IsPlaying()) mFootstepSound->Play();
-    }
-    else
-    {
-        mFootstepSound->Stop();
-    }
 }
 
 } // namespace toy::kit

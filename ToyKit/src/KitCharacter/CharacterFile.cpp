@@ -52,6 +52,7 @@ Json Encode(const Character& c)
 {
     Json data = {
         {"version", 8}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"footstepSound", c.footstepSound}, {"footstepVolume", c.footstepVolume},
         {"scale", c.scale}, {"yaw", c.yaw},
         {"body", Box(c.body)},
         {"vision", {{"fov", c.fov}, {"distance", c.sight},
@@ -155,6 +156,8 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         throw std::runtime_error("Old character file. Open and save it in ToyKit Character Designer: " + model);
     Character c = preset != presets.end() ? preset->second : Character{};
     c.model = model;
+    if (data.contains("footstepVolume")) c.footstepVolume = Number(data.at("footstepVolume"), 0.f, 1.f);
+    if (data.contains("footstepSound")) c.footstepSound = AssetPath(data.at("footstepSound"), true);
     c.role = CharacterRole::None;
     c.behavior.standard = {};
     c.behavior.style = CombatStyle::Custom;

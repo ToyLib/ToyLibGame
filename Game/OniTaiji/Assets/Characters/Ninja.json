@@ -88,6 +88,8 @@
     "stopRange": 4.0
   },
   "id": "Ninja",
+  "footstepSound": "SE/Walk.wav",
+  "footstepVolume": 0.8,
   "model": "Monsters/Big/Ninja.gltf",
   "motions": {
     "alert": 3,

@@ -16,6 +16,8 @@ Vector3 XYZ(const std::array<float, 3>& v)
 void ApplyBody(const Character& c, auto& body)
 {
     body.model = c.model;
+    body.footstepSound = c.footstepSound;
+    body.footstepVolume = c.footstepVolume;
     body.displayName = c.appearance.font.empty() ? "" : c.name;
     body.fontPath = c.appearance.font;
     body.fontSize = c.appearance.fontSize;

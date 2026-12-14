@@ -34,6 +34,7 @@ public:
     void SetCollisionEnabled(bool enabled) override;
 
 private:
+    void OnUpdate(float) override { UpdateFootstepSound(true); }
     void SetupMesh(const CreatureDesc& desc);
     void SetupCollider(const CreatureDesc& desc);
     void SetupGravity(const CreatureDesc& desc);

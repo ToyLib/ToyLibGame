@@ -339,9 +339,8 @@ std::unique_ptr<toy::kit::character::Player> MakeOnitaijiPlayer(toy::Application
         return nullptr;
     }
     auto player = CreatePlayer(c, app, Vector3(0, 30, 0),
-        [app](const toy::kit::character::PlayerControlDesc& control, toy::kit::HumanoidDesc& body)
+        [app](const toy::kit::character::PlayerControlDesc& control, toy::kit::HumanoidDesc&)
         {
-            body.footstepSound = "SE/Walk.wav";
             return std::make_unique<PlayerControlBehavior>(app, control.motions);
         });
     player->GetBody().SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(180.0f)));

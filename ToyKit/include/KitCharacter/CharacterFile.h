@@ -53,6 +53,8 @@ struct CompanionDesc
 struct Character
 {
     std::string model;
+    std::string footstepSound;
+    float footstepVolume = 1.0f;
     std::string id;
     std::string name;
     // 戦闘の数値（HP、攻撃力、攻撃判定、戦闘の性格）を持つか。敵か NPC かの扱いは生成するコードが決める。

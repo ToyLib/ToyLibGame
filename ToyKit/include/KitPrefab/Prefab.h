@@ -17,6 +17,7 @@ class Application;
 class Actor;
 class ColliderComponent;
 class GravityComponent;
+class SoundComponent;
 class GroundConformSpriteComponent;
 class SensorComponent;
 struct ViewQueryHit;
@@ -137,6 +138,8 @@ public:
     void EnableSensorDebugLines();
 
 protected:
+    void SetupFootstep(const std::string& path, float volume);
+    void UpdateFootstepSound(bool movable);
     explicit Prefab(toy::Application* app);
     void TrackLifecycleMesh(toy::SkeletalMeshComponent* mesh) { mLifecycleMesh = mesh; }
     virtual void StopAttacking() {}
@@ -224,6 +227,9 @@ private:
     toy::Actor*        mActor = nullptr;
 
     toy::ColliderComponent* mCollider = nullptr;
+    toy::SoundComponent* mFootstepSound = nullptr;
+    Vector3 mFootstepPosition = Vector3::Zero;
+    bool mHasFootstepPosition = false;
     toy::GravityComponent*  mGravity  = nullptr;
     toy::SensorComponent*   mSensor   = nullptr;
 

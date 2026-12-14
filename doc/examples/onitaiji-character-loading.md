@@ -162,14 +162,13 @@ if (!loaded || !loaded->hasCombat) return nullptr;
 
 auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
     [app](const toy::kit::character::PlayerControlDesc& control,
-          toy::kit::HumanoidDesc& body)
+          toy::kit::HumanoidDesc&)
     {
-        body.footstepSound = "SE/Walk.wav";
         return std::make_unique<PlayerControlBehavior>(app, control.motions);
     });
 ```
 
-[CreatePlayer](../../ToyKit/src/KitCharacter/Player.cpp) の第4引数を省略すると Designer と同じ標準操作になる。OniTaiji はこの引数にラムダを渡し、身体を作る前に足音を設定する。さらに `player.motions` をゲーム専用の Behavior に渡す。
+[CreatePlayer](../../ToyKit/src/KitCharacter/Player.cpp) の第4引数を省略すると Designer と同じ標準操作になる。足音は Designer の Appearance で設定し、`footstepSound` に保存する。OniTaiji はこの引数にラムダを渡し、 `player.motions` をゲーム専用の Behavior に渡す。
 
 | 機能 | Designer の Player テスト | OniTaiji |
 |---|---|---|

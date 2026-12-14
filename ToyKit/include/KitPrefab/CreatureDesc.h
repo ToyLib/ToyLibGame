@@ -18,6 +18,8 @@ struct CreatureDesc
 {
     // メッシュ
     std::string model;
+    std::string footstepSound;
+    float footstepVolume = 1.0f;
     float       scale         = 1.0f;
     float       yawOffsetDeg  = 0.0f;
     bool        toonRender    = false;

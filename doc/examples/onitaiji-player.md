@@ -36,7 +36,7 @@ OnitaijiPlayer（型は toy::kit::character::Player = Agent<Humanoid>）
 | Animation | Player 用の待機、移動、ジャンプ、ロック中の移動、攻撃、被弾、死亡 |
 | Parameters / Player | ロックオンの有効化、解除距離、見失い猶予 |
 
-`MakePlayerDesc` が `MakeHumanoidDesc` にプレイヤーチーム、移動、カメラ、対象の絞り込みを加える。Toby は視野角60度、最大距離40、近距離20、解除距離35、見失い猶予0.7秒。ゲーム固有の足音は生成時に指定する。
+`MakePlayerDesc` が `MakeHumanoidDesc` にプレイヤーチーム、移動、カメラ、対象の絞り込みを加える。Toby は視野角60度、最大距離40、近距離20、解除距離35、見失い猶予0.7秒。足音は Toby.json の `footstepSound` で指定する。
 
 `player.motions` の基本クリップをゲームでも利用する。被弾後の処理はゲーム側で決め、回復と火球には Toby 専用の Spin と Stab を使う。Designer では標準操作をテストできる。
 
@@ -147,9 +147,8 @@ std::unique_ptr<toy::kit::character::Player> MakeOnitaijiPlayer(toy::Application
     if (!loaded || !loaded->hasCombat) return nullptr;
 
     auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
-        [app](const toy::kit::character::PlayerControlDesc& control, toy::kit::HumanoidDesc& body)
+        [app](const toy::kit::character::PlayerControlDesc& control, toy::kit::HumanoidDesc&)
         {
-            body.footstepSound = "SE/Walk.wav";
             return std::make_unique<PlayerControlBehavior>(app, control.motions);
         });
     player->GetBody().SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(180.0f)));

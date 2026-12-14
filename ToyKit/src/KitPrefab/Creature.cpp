@@ -16,6 +16,7 @@ Creature::Creature(toy::Application* app, const CreatureDesc& desc)
     SetupMesh(desc);
     SetupCollider(desc);
     SetupGravity(desc);
+    SetupFootstep(desc.footstepSound, desc.footstepVolume);
 
     if (!desc.displayName.empty())
     {

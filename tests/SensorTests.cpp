@@ -91,6 +91,40 @@ void MeleeApproach()
     CHECK(legacy.behavior.personality.maxApproach == 2.5f);
 }
 
+void CharacterFootsteps()
+{
+    using namespace toy::kit::character;
+    Character c;
+    c.id = "Test";
+    c.model = "Test.gltf";
+    c.footstepSound = "SE/Walk.wav";
+    c.footstepVolume = 0.8f;
+    for (auto role : {CharacterRole::Player, CharacterRole::NPC, CharacterRole::Companion})
+    {
+        c.role = role;
+        if (role == CharacterRole::Companion)
+        {
+            c.hasCombat = true;
+            c.behavior.standard.routine = Routine::Idle;
+            c.behavior.standard.trigger = CombatTrigger::OnSight;
+        }
+        auto data = nlohmann::json::parse(CharacterJson(c));
+        const auto loaded = ParseCharacter(data.dump());
+        CHECK(loaded.footstepSound == c.footstepSound);
+        CHECK(loaded.footstepVolume == c.footstepVolume);
+        if (role != CharacterRole::NPC)
+        {
+            const auto body = MakeHumanoidDesc(loaded);
+            CHECK(body.footstepSound == c.footstepSound);
+            CHECK(body.footstepVolume == c.footstepVolume);
+        }
+        data.erase("footstepVolume");
+        CHECK(ParseCharacter(data.dump()).footstepVolume == 1.0f);
+        data.erase("footstepSound");
+        CHECK(ParseCharacter(data.dump()).footstepSound.empty());
+    }
+}
+
 void AttackKnockback()
 {
     using namespace toy::kit::character;
@@ -588,6 +622,7 @@ int main()
     try
     {
         MeleeApproach();
+        CharacterFootsteps();
         AttackKnockback();
         DespawnOnDeath();
         FilterConditions();
