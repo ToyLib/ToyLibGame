@@ -14,4 +14,4 @@
 
 ## Oni Taiji の実装を調べる
 
-[プレイヤーの構成](onitaiji-player.md) · [NPC の行動](onitaiji-npc.md)
+[キャラクター JSON の読み込み・生成・配置](onitaiji-character-loading.md) · [プレイヤーの構成](onitaiji-player.md) · [NPC の行動](onitaiji-npc.md)

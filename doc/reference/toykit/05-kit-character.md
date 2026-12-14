@@ -1,6 +1,6 @@
 # KitCharacter でゲームとCharacter Designerのキャラクター定義を共有する
 
-[目次](README.md) ・ [Character Designerの使い方](../../../tools/CharacterDesigner/README.md)
+[目次](README.md) · [OniTaiji で読み込みから配置までを追う](../../examples/onitaiji-character-loading.md) ・ [Character Designerの使い方](../../../tools/CharacterDesigner/README.md)
 
 `toy::kit::character` は、キャラクターJSONまたはコードで用意した `Character` から、プレイヤー・敵の `Agent<Humanoid>` または非戦闘NPCの `Agent<Creature>` を作る。ゲームとCharacter Designerの **Test Character** は同じ生成処理を呼ぶ。
 
