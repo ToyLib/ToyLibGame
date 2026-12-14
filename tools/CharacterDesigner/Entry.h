@@ -1,7 +1,9 @@
 #pragma once
 
 #include "Engine/Core/Application.h"
+#include <filesystem>
 #include <memory>
+#include <vector>
 
 namespace character_designer {
 
@@ -17,13 +19,14 @@ private:
     void UpdateGame(float deltaTime) override;
     void ShutdownGame() override;
 
-    void Open();
+    void Open(const std::filesystem::path& game);
+    void ShowGameList();
 
     struct Workspace;
     std::unique_ptr<Workspace> mWorkspace;
-    // 初回起動とゲームの切り替えで共用する。
-    struct Chooser;
-    std::unique_ptr<Chooser> mChooser;
+    // ゲームを選ぶ画面。開くゲームが1つに決まらないときに使う。
+    struct GameList;
+    std::unique_ptr<GameList> mGameList;
 };
 
 } // namespace character_designer
