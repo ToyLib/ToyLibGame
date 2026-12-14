@@ -22,6 +22,7 @@ enum class Kind
     Text,
     Int,
     Float,
+    Volume, // 0.0〜1.0 で保存し、画面では % のスライダーにする
     Bool,
     Backend,
     Vector3,
@@ -44,7 +45,8 @@ constexpr Field APPLICATION_FIELDS[] = {
     {nullptr, "/screen/screen_height", "高さ", Kind::Int},
     {nullptr, "/screen/fullscreen", "フルスクリーン", Kind::Bool},
     {nullptr, "/screen/fullscreen_use_setting_resolution", "全画面でもこの解像度", Kind::Bool},
-    {"サウンド", "/sound/master_volume", "マスターボリューム", Kind::Float},
+    {"サウンド", "/sound/master_volume", "マスターボリューム", Kind::Volume},
+    {nullptr, "/sound/bgm_volume", "BGMボリューム", Kind::Volume},
     {"デバッグ", "/debug/enabled", "デバッグ機能", Kind::Bool},
     {nullptr, "/debug/editorWindow", "F9・F10を別ウィンドウで開く", Kind::Bool},
 };
@@ -136,6 +138,13 @@ bool DrawField(ordered_json& data, const Field& field)
         double value = ReadValue(data, path, 0.0);
         return ImGui::InputDouble(field.label, &value, 0.0, 0.0, "%g") &&
             WriteValue(data, path, value);
+    }
+    case Kind::Volume:
+    {
+        // 項目が無いときは SoundMixer の初期値 (100%) を表示する
+        int percent = static_cast<int>(std::lround(ReadValue(data, path, 1.0) * 100.0));
+        return ImGui::SliderInt(field.label, &percent, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp) &&
+            WriteValue(data, path, percent / 100.0);
     }
     case Kind::Bool:
     {

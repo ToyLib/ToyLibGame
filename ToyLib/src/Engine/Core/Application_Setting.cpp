@@ -70,7 +70,8 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
     //---------------------------------------------------------
     // サウンド
     //   "sound": {
-    //       "master_volume": 1.0
+    //       "master_volume": 1.0,
+    //       "bgm_volume": 1.0
     //   }
     //---------------------------------------------------------
     if (data.contains("sound"))
@@ -78,6 +79,10 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
         float masterVolume = mSoundMixer->GetMasterVolume();
         JsonHelper::GetFloat(data["sound"], "master_volume", masterVolume);
         mSoundMixer->SetMasterVolume(masterVolume);
+
+        float bgmVolume = mSoundMixer->GetBgmVolume();
+        JsonHelper::GetFloat(data["sound"], "bgm_volume", bgmVolume);
+        mSoundMixer->SetBgmVolume(bgmVolume);
     }
 
     //---------------------------------------------------------

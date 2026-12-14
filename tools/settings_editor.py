@@ -383,6 +383,7 @@ APPLICATION_FIELDS = [
     ]),
     ("サウンド", [
         (("sound", "master_volume"), "マスターボリューム", "float", {}),
+        (("sound", "bgm_volume"), "BGMボリューム", "float", {}),
     ]),
     ("デバッグ", [
         (("debug", "enabled"), "デバッグ機能を有効化", "bool", {}),

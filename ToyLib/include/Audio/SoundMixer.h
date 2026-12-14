@@ -47,6 +47,7 @@ public:
     void Update(float deltaTime, const Matrix4& invViewMatrix);
     
     float GetMasterVolume() const { return mMasterVolume; }
+    float GetBgmVolume() const { return mBgmVolume; }
     
     // OpenAL 初期化/終了
     void InitOpenAL();
@@ -84,7 +85,7 @@ private:
     // 共通設定（ミュート系／音量）
     bool  mBgmEnabled   { true };                      // BGM 全体の ON/OFF
     bool  mSoundEnabled { true };                      // 効果音 全体の ON/OFF
-    float mBgmVolume       { 1.0f };                      // BGM全体ボリューム
+    float mBgmVolume       { 1.0f };                      // BGM全体ボリューム（効果音には影響しない）
     float mMasterVolume    { 1.0f };
 };
 

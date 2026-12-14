@@ -272,7 +272,7 @@ void SoundMixer::PlaySoundEffect(const std::string& fileName, float volumeScale)
     alGenSources(1, &src);
 
     alSourcei(src, AL_BUFFER, se->GetBuffer());
-    alSourcef(src, AL_GAIN, mBgmVolume * std::clamp(volumeScale, 0.0f, 1.0f));
+    alSourcef(src, AL_GAIN, mMasterVolume * std::clamp(volumeScale, 0.0f, 1.0f));
     alSource3f(src, AL_POSITION, 0, 0, 0);   // 現状は 2D 的に原点固定
     alSourcef(src, AL_ROLLOFF_FACTOR, 0.0f); // 距離減衰なし
 

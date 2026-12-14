@@ -12,7 +12,7 @@
 | `SoundMixer::LoadBGM(fileName)` | BGM を読み込み、成功時に `true` を返します。 |
 | `PlayBGM()` / `StopBGM()` | 読み込んだ BGM の再生・停止を行います。 |
 | `SetBGMEnable(enable)` / `SetSoundEnable(enable)` | ミキサーの BGM と効果音をそれぞれ有効・無効にします。 |
-| `SetBgmVolume(volume)` / `SetMasterVolume(volume)` | BGM と全体の音量設定を操作します。 |
+| `SetBgmVolume(volume)` / `SetMasterVolume(volume)` | BGM と全体の音量設定を操作します。BGM 音量は BGM だけ、全体音量は BGM と効果音に掛かります。起動時の値は `Application_Settings.json` の `sound.bgm_volume` / `sound.master_volume` で指定します。 |
 | `PlaySoundEffect(fileName)` | ミキサーから効果音を再生します。 |
 
 BGM と効果音はゲームのアセット基準パスから取得されます。アセット側の型は [Asset](03-asset.md) を参照してください。

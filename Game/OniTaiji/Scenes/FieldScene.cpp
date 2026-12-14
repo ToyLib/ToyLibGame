@@ -19,7 +19,6 @@ void FieldScene::DefineEnvironment()
 
     GetApp()->GetSoundMixer()->LoadBGM("BGM/MusMus-BGM-112.ogg");
     GetApp()->GetSoundMixer()->PlayBGM();
-    GetApp()->GetSoundMixer()->SetBgmVolume(0.5f);
 }
 
 //-----------------------------------------------------------------------------
