@@ -48,19 +48,20 @@
     "disengage": 30.0,
     "hp": 30,
     "personality": {
-      "attackCooldownSec": 1.0,
+      "attackCooldownSec": 1.8,
       "attackRange": 4.0,
-      "lowHpRatio": 0.4000000059604645,
-      "lowHpRetreatChance": 0.8999999761581421,
+      "lowHpRatio": 0.6,
+      "lowHpRetreatChance": 1.0,
       "moveSpeed": 8.0,
-      "observeSec": 1.0,
-      "retreatChance": 0.550000011920929,
-      "retreatSec": 1.5,
+      "observeSec": 1.8,
+      "retreatChance": 0.85,
+      "retreatSec": 2.0,
       "retreatSpeed": 6.0,
-      "strafeAfterObserveChance": 0.6000000238418579,
+      "strafeAfterObserveChance": 0.8,
       "strafeSec": 0.800000011920929,
       "strafeSpeed": 3.0
-    }
+    },
+    "style": "Defensive"
   },
   "flee": {
     "fleeDurationMax": 2.5,

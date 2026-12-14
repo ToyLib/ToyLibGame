@@ -76,13 +76,14 @@ toy::kit::ProjectileDesc MakeExplosionDesc()
 
 //-----------------------------------------------------------------------------
 FireBall::FireBall(toy::Application* app, const Vector3& position, const Vector3& direction,
-                   const toy::ColliderComponent* homingTarget)
+                   const toy::ColliderComponent* homingTarget, const toy::kit::Prefab& shooter)
     : mApp(app)
     , mBody(app, MakeFireBallDesc())
     , mDirection(direction)
     , mHomingTargetId(toy::kit::Prefab::TargetId(homingTarget))
     , mChargeRemaining(kChargeSec)
 {
+    mBody.SetShooter(shooter);
     mBody.SetPosition(position);
     mBody.SetVisible(true);
     mBody.SetCollisionEnabled(false); // タメの間は当たらない

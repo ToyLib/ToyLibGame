@@ -19,6 +19,9 @@ public:
     Projectile(toy::Application* app, const ProjectileDesc& desc);
     ~Projectile() override = default;
 
+    void SetShooter(const Prefab& shooter) { mShooter = shooter.GetTargetHandle(); }
+    TargetHandle GetDamageSource() const override { return mShooter; }
+
     //-------------------------------------------------------------------
     // Interface（設計方針 6）
     //-------------------------------------------------------------------
@@ -48,6 +51,7 @@ protected:
     void OnUpdate(float deltaTime) override;
 
 private:
+    TargetHandle mShooter;
     void HandleCollision(const CollisionEvent& event);
 
     toy::ParticleComponent*   mParticle = nullptr;

@@ -26,7 +26,8 @@ void IScene::RefreshCharacters()
     mCharacterNames.clear();
     for (const auto& [id, entry] : catalog)
     {
-        if (entry.role != character::CharacterRole::NPC && entry.role != character::CharacterRole::Enemy) continue;
+        if (entry.role != character::CharacterRole::NPC && entry.role != character::CharacterRole::Enemy
+            && entry.role != character::CharacterRole::Companion) continue;
         if (mNPCFactories.contains(id) || mEnemyFactories.contains(id)) continue;
         mRegisterCharacter(id, entry);
         if (mNPCFactories.contains(id) || mEnemyFactories.contains(id))

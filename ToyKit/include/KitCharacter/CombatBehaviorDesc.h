@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CharacterMotions.h"
+#include "KitBehavior/TargetSelector.h"
 
 namespace toy::kit::character {
 
@@ -8,6 +9,9 @@ namespace toy::kit::character {
 // OnSight には本体の enableVision と検知マスク、OnDamage には正の maxHp が必要。
 // 攻撃を命中させるには、本体側にも攻撃判定（HumanoidDesc::enableAttackCollider）を用意する。
 enum class CombatTrigger { None, OnSight, OnDamage };
+
+enum class CombatStyle { Aggressive, Balanced, Defensive, Custom };
+inline constexpr const char* CombatStyleNames[] = {"Aggressive", "Balanced", "Defensive", "Custom"};
 
 // 戦闘中の間合い・テンポ・行動選択。距離はXZ平面、時間は秒、確率は0～1。
 struct CombatPersonality
@@ -38,6 +42,48 @@ struct CombatPersonality
 
     // 離脱して観察を終えた後の抽選。横移動を挟む確率で、残りは直接追跡に戻る。
     float strafeAfterObserveChance = 0.60f;
+
+    bool operator==(const CombatPersonality&) const = default;
+};
+
+// 間合い・移動速度・横移動時間はキャラクター固有。Custom は現在値を維持する。
+inline CombatPersonality MakeCombatPersonality(CombatStyle style, CombatPersonality base = {})
+{
+    if (style == CombatStyle::Custom) return base;
+
+    CombatPersonality result;
+    result.attackRange = base.attackRange;
+    result.moveSpeed = base.moveSpeed;
+    result.retreatSpeed = base.retreatSpeed;
+    result.strafeSpeed = base.strafeSpeed;
+    result.strafeSec = base.strafeSec;
+    if (style == CombatStyle::Aggressive)
+    {
+        result.attackCooldownSec = 0.5f;
+        result.retreatChance = 0.15f;
+        result.lowHpRatio = 0.20f;
+        result.lowHpRetreatChance = 0.45f;
+        result.retreatSec = 0.6f;
+        result.observeSec = 0.3f;
+        result.strafeAfterObserveChance = 0.25f;
+    }
+    else if (style == CombatStyle::Defensive)
+    {
+        result.attackCooldownSec = 1.8f;
+        result.retreatChance = 0.85f;
+        result.lowHpRatio = 0.60f;
+        result.lowHpRetreatChance = 1.0f;
+        result.retreatSec = 2.0f;
+        result.observeSec = 1.8f;
+        result.strafeAfterObserveChance = 0.80f;
+    }
+    return result;
+}
+
+struct TargetingDesc
+{
+    TargetPolicy policy = TargetPolicy::Nearest;
+    float switchCooldownSec = 1.5f;
 };
 
 struct CombatBehaviorDesc
@@ -47,6 +93,7 @@ struct CombatBehaviorDesc
     // この値以上で戦闘終了。発見できる距離は本体の visionMaxDist でも制限される。
     float disengageDistance = 30.0f;
     CombatPersonality personality;
+    TargetingDesc targeting;
 
     // 戦闘と通常行動で待機を共有する。攻撃終了後もこの待機へ戻る。
     CharacterMotions motions;

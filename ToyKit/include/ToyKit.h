@@ -26,6 +26,7 @@
 // KitBehavior: 任意の振る舞いを差し込む仕組み
 #include "KitBehavior/IBehavior.h"
 #include "KitBehavior/CompositeBehavior.h"
+#include "KitBehavior/TargetSelector.h"
 #include "KitBehavior/Actions/FleeActions.h"
 #include "KitBehavior/Actions/ChaseAction.h"
 #include "KitBehavior/Actions/MovementActions.h"

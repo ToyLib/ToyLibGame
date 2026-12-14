@@ -17,7 +17,7 @@
 2. **Copy to clipboard** で `Character c` の宣言と設定をコピーする。通常は ToyKit の既定値を省略する。既定値も明記したい場合は **Include defaults** をオンにする。
 3. `KitCharacter/CharacterFactory.h` をインクルードした生成関数の中で、`LoadCharacter` から `const auto& c = *loaded;` までを置き換える。後続の `CreatePlayer(c, ...)`、`CreateEnemy(c, ...)`、`CreateNPC(c, ...)` はそのまま使う。
 
-出力対象はキャラクター JSON に保存する設定。モデル・画像などは引き続き Assets から読み込む。コードに貼り付けた後の変更は自動同期されないため、再度コピーしてビルドする。手動設定例は [Ninja と Bunny](../../Game/OniTaiji/Actors/FieldEnemies.cpp)、[Noriko](../../Game/OniTaiji/Actors/FieldNPCs.cpp)、[Dino と Orc](../../Game/OniTaiji/Actors/SnowEnemies.cpp)、[Toby](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) を参照。
+出力対象はキャラクター JSON に保存する設定。モデル・画像などは引き続き Assets から読み込む。コードに貼り付けた後の変更は自動同期されないため、再度コピーしてビルドする。手動設定例は [Cactoro と Bunny](../../Game/OniTaiji/Actors/FieldEnemies.cpp)、[Noriko](../../Game/OniTaiji/Actors/FieldNPCs.cpp)、[Dino と Orc](../../Game/OniTaiji/Actors/SnowEnemies.cpp)、[Toby](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) を参照。
 
 ## 新しいモデルから作成する
 
@@ -27,7 +27,7 @@
 
 新しいゲームに導入する場合は [キャラクターの制作と配置](../../doc/toykit/character-workflow.md) を参照。ゲーム側の初期実装を済ませると、[Scene Viewer で NPC と敵を配置](../../doc/toykit/character-workflow.md#place)できる。
 
-保存した定義をゲームに反映する流れは [OniTaiji のキャラクター読み込みと配置](../../doc/examples/onitaiji-character-loading.md) を参照。生成 API の使い方は [JSON から敵・NPC を組み立てて配置する](../../doc/reference/toykit/05-kit-character.md#from-json) で、忍者と Noriko の生成関数を例に説明している。
+保存した定義をゲームに反映する流れは [OniTaiji のキャラクター読み込みと配置](../../doc/examples/onitaiji-character-loading.md) を参照。生成 API の使い方は [JSON から敵・NPC を組み立てて配置する](../../doc/reference/toykit/05-kit-character.md#from-json) で、Cactoroと Noriko の生成関数を例に説明している。
 
 ## OniTaiji のプレイヤーを編集する
 
@@ -72,7 +72,7 @@
 
 ## Parameters で数値を調整する
 
-**Character → Role** で役割を選ぶ。**Parameters → Standard Behavior** で決めた行動は Role とともに JSON v7 に保存する。**Combat stats** は役割と独立している。
+**Character → Role** で役割を選ぶ。**Parameters → Standard Behavior** で決めた行動は Role とともに JSON v8 に保存する。Companion は **Combat stats** が必須で、選択時にオンになる。
 
 - **Enemy** は Idle、Wander、Flee から選ぶ。戦闘能力があれば **Start combat** で None、OnSight、OnDamage を指定できる。戦闘能力をオフにすると戦闘開始条件は無効になる。
 - **NPC** は Idle または Flee。Wander の状態から NPC に切り替えると Idle になる。戦闘開始条件は使わない。
@@ -86,6 +86,27 @@
 - **Combat** で追跡速度、攻撃開始距離、クールダウン、戦闘終了距離、離脱や横移動の速度・時間・確率を調整する。確率と低HPの境界は0〜1で、0.25は25%を表す。Attack range は攻撃を始める距離で、実際に届く範囲は Collider で調整する。
 - **Reset AI parameters** で行動の数値を読み込み時またはモデル選択時の値に戻す。HP、ダメージ、モーションは維持する。
 
+### Companion を作成する
+
+1. **Character → Role** で **Companion** を選ぶ。既存の Ninja を **Save As** で複製してもよい。通常時はリーダーに追従し、敵を発見すると戦闘に入る。待機と走行には Idle と Chase のクリップを使う。
+2. **Parameters → Companion** で距離を調整する。リーダーとの距離が Follow を超えたら走り、Stop で止まる。戦闘中に Max leader distance を超えたら追跡を中断し、Return distance 以内に戻るまで索敵と反撃を止める。設定範囲は `0 ≤ Stop < Follow ≤ Return < Max ≤ 100`。
+3. **Targeting** で新しい敵の選び方を設定する。Nearest は最寄り、LowestHp は残り HP の絶対値が最少の相手を優先する。同じ HP なら近い方を、HP 未設定の相手は最後に選ぶ。現在の相手が有効な間は維持する。**Switch cooldown (s)** は反撃先の変更後に再変更を抑える時間（0〜10 秒）。この設定は動的索敵を使う Enemy にも適用される。
+4. **Test Character** で選んだテスト相手がリーダーになる。Top view でリーダーを動かして追従を確認する。**Place enemy in front** で正面に攻撃練習用の敵を置き、戦闘中にリーダーを離して帰還を確認する。**Remove enemy** で敵を除く。
+5. **Save** 後、OniTaiji の **F10 → Refresh Characters → + NPC** から配置し、**Save JSON + restart** で反映する。
+
+### Combat Style
+
+**Combat stats** を有効にした Enemy、Companion、NPC は、**Parameters → Combat → Combat Style** で戦闘中の行動を選べる。戦闘を始める条件は変更しない。OniTaiji の Ninja はゲーム内でこの設定を使う。通常の NPC プレビューは戦闘を行わない。
+
+| スタイル | 攻撃までの待ち時間 | 後退率（通常 / 低 HP） | 低 HP の境界 | 後退 / 観察時間 | 観察後の横移動率 |
+|---|---|---|---|---|---|
+| Aggressive（攻撃重視） | 0.5 秒 | 15% / 45% | 20% | 0.6 / 0.3 秒 | 25% |
+| Balanced（バランス） | 1.0 秒 | 55% / 90% | 40% | 1.5 / 1.0 秒 | 60% |
+| Defensive（生存重視） | 1.8 秒 | 85% / 100% | 60% | 2.0 / 1.8 秒 | 80% |
+| Custom（個別設定） | 現在値 | 現在値 | 現在値 | 現在値 | 現在値 |
+
+表の値をスライダーで変更すると Custom に切り替わる。攻撃範囲、追跡・後退・横移動の速度、横移動時間はスタイルを変更しても維持する。JSON の `combat.style` がない既存データは Custom として読み込む。プリセット指定時は表の項目にプリセット値を優先するので、JSON でこれらの数値を直接編集するときは `"style": "Custom"` にする。
+
 ## Test Character で動作を確認する
 
 ### Player
@@ -96,7 +117,7 @@
 |---|---|
 | Free | 相手なし。移動、カメラ、ジャンプを確認する |
 | Dummy | テスト相手を2体置く。Current なら編集中のモデル。対象切り替え、HP、Hits、攻撃判定を確認する |
-| Enemy | テスト相手に Ninja など Role が Enemy の定義を選ぶ。標準 AI と戦う |
+| Enemy | テスト相手に Cactoro など Role が Enemy の定義を選ぶ。標準 AI と戦う |
 
 | 動作 | パッド | 既定のキーボード |
 |---|---|---|
@@ -123,7 +144,7 @@ NPC と Enemy ではテスト中も **Standard Behavior** を変更できる。�
 
 リポジトリのルートから起動すると、Designer はソース側の JSON を直接編集する。リポジトリのルートから起動すれば、ゲームも同じ JSON を読む。実行ファイルのあるディレクトリから起動する場合は、[環境構築](../../doc/setup/README.md) の `PrepareRun` で変更を反映する。保存確認画面でパスを確認できる。
 
-OniTaiji の通常フィールドと雪原では、保存後に **F10 → Refresh Characters** で候補を更新する。NPC は **+ NPC**、Enemy は **+ Spawn** から選び、**Save JSON + restart** で[配置を保存](../../doc/examples/onitaiji-npc.md)する。既存の種類は JSON を更新してシーンを読み直す。テストの相手、カメラ、ガイド、再生状態は保存されない。
+OniTaiji の通常フィールドと雪原では、保存後に **F10 → Refresh Characters** で候補を更新する。NPC と Companion は **+ NPC**、Enemy は **+ Spawn** から選び、**Save JSON + restart** で[配置を保存](../../doc/examples/onitaiji-npc.md)する。既存の種類は JSON を更新してシーンを読み直す。テストの相手、カメラ、ガイド、再生状態は保存されない。
 
 ## 既存の設定を引き継ぐ
 

@@ -113,12 +113,13 @@ Prefab::Prefab(toy::Application* app)
     : mApp(app)
 {
     static uint64_t nextInstanceId = 1;
-    mInstanceId = nextInstanceId++;
+    mTargetSlot = std::make_shared<TargetHandle::Slot>(this, nextInstanceId++);
     mActor = mApp->CreateActor<detail::PrefabActorAdapter>(this);
 }
 
 Prefab::~Prefab()
 {
+    mTargetSlot.reset();
     if (mNameActor)
     {
         mNameActor->SetState(toy::Actor::State::Dead);
@@ -180,7 +181,7 @@ float Prefab::GetScale() const
 uint64_t Prefab::TargetId(const toy::ColliderComponent* collider)
 {
     auto* body = collider ? FromActor(collider->GetOwner()) : nullptr;
-    return body ? body->mInstanceId : 0;
+    return body ? body->mTargetSlot->id : 0;
 }
 
 void Prefab::Spawn(const LifecycleDesc& desc)
@@ -272,6 +273,8 @@ void Prefab::TickFromActor(float deltaTime)
         // 無効化した Collider をセンサーの前回リストから外す更新を挟み、
         // 次の Scene 更新で初めて所有者が回収できるようにする。
         mCanCollect = true;
+        // シーンが所有を続ける味方も、退場後はセンサーや重力を更新しない。
+        mActor->SetState(toy::Actor::State::Paused);
         return;
     }
     if (IsActive()) DetectCollisionEvents();
@@ -412,7 +415,7 @@ void Prefab::SetupSpeechText(const std::string& text, const std::string& fontPat
 //=============================================================================
 // 視界センサー
 //=============================================================================
-void Prefab::SetupSensor(float fovDeg, float maxDist, uint32_t targetMask, bool requireLOS, float nearDist)
+void Prefab::SetupSensor(float fovDeg, float maxDist, uint32_t targetMask, bool requireLOS, float nearDist, bool updateTargetState)
 {
     if (mSensor) return;
     toy::SensorComponent::Desc desc;
@@ -422,6 +425,7 @@ void Prefab::SetupSensor(float fovDeg, float maxDist, uint32_t targetMask, bool 
     desc.requireLOS = requireLOS;
     desc.nearOverrideDist = nearDist;
     desc.nearOverrideRequireLOS = requireLOS;
+    desc.updateTargetState = updateTargetState;
 
     mSensor = mActor->CreateComponent<toy::SensorComponent>(desc);
 }
@@ -443,7 +447,7 @@ bool Prefab::CanSee(const Prefab& target) const
 
 std::span<const toy::ViewQueryHit> Prefab::GetSensorHits() const
 {
-    if (!mSensor) return {};
+    if (!mSensor || IsDespawned()) return {};
     return mSensor->GetHits();
 }
 

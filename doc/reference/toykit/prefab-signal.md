@@ -39,7 +39,7 @@ Prefab が Emit する「事実」のペイロード構造体。
 | `GroundedEvent` | `bool grounded` | 接地状態が変化した（立ち上がり/立ち下がりの瞬間だけ発火） |
 | `PlayModeEvent` | `bool locked` | `Humanoid` のロックオン索敵がターゲットを Free⇔Locked（ロック中）へ切り替えた（立ち上がり/立ち下がりの瞬間だけ発火） |
 | `AttackReceivedEvent` | `attacker`, `position`, `attackDamage` | 被弾側の `OnAttackReceived()`。敵の攻撃との接触開始時に HP 適用前の攻撃値を通知。HP 未設定でも発火する |
-| `DamageEvent` | `amount`, `remainingHp`, `hitDirection` | 被弾側の `OnDamaged()`。HP の減少量、残り HP、攻撃者から被弾者への水平方向を通知。方向不明時はゼロベクトル |
+| `DamageEvent` | `amount`, `remainingHp`, `hitDirection`, `attacker` | 被弾側の `OnDamaged()`。HP の減少量、残り HP、攻撃者から被弾者への水平方向を通知。方向不明時はゼロベクトル。`attacker` は攻撃者の `TargetHandle`。飛び道具は `Projectile::SetShooter()` で登録した発射者を返し、直接の `TakeDamage` では空 |
 | `AttackHitEvent` | `target`, `position`, `damage`, `remainingHp` | 攻撃側の `OnAttackHit()`。Humanoid の攻撃コライダーで相手の HP を減らしたときに実ダメージと相手の残り HP を通知 |
 
 `attacker` と `target` は通知中のみ参照する `toy::Actor*`。`position` は両コライダーのワールド AABB が重なる領域の中心を使った近似位置（`Vector3`）。
@@ -85,10 +85,13 @@ Humanoid が決めて渡す）だったが、それだと Humanoid が「カメ�
   - `SetupTargetSprites` — ロックオン候補/ロック中の足元スプライト（`TrackCollider` 済み前提）。
   - `SetupAmbientSound` — 常時ループする3Dサウンド（唸り声等）。
   - `SetupSpeechText` — 本体に直接つく常時表示テキート（吹き出し等）。
-  - `SetupSensor(fovDeg, maxDist, targetMask, requireLOS=false, nearDist=4)` — 視界センサーを1個だけ作る。
+  - `SetupSensor(fovDeg, maxDist, targetMask, requireLOS=false, nearDist=4, updateTargetState=false)` — 視界センサーを1個だけ作る。
     `Creature` は `enableVision`、`Humanoid` は `enableVision` または `enableLockOnCombat` が有効なら呼び出す。
     両方を有効にしても検知範囲と対象マスクは共通。AI は `CanSee(*target)`、ロックオン候補の選択は
-    `GetSensorHits()` で同じ検知結果を使う。候補の並べ替えとロック解除は `Humanoid` が担当する。
+    `GetSensorHits()` で同じ検知結果を使う。退場完了後は空の結果を返す。
+    `enableLockOnCombat` が有効な Humanoid のみ標準で `updateTargetState` を有効にする。
+    AI の視界に入ったり視界から外れたりしても、プレイヤーの候補・ロック表示は変化しない。
+    候補の並べ替えとロック解除は `Humanoid` が担当する。
     設定は `visionFovDeg`、`visionMaxDist`、`visionNearDist`、`visionTargetMask`、`visionRequireLOS` に統一した。
     旧ロックオン用の `sensorFovDeg`、`sensorMaxDist`、`sensorNearOverrideDist` は順に先頭3項目に移し、
     ロックオン対象には `visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX` を指定する。
@@ -232,7 +235,7 @@ Behavior側の符号をいじって帳尻を合わせるのではなく、まず
 `FollowBehavior`（Stan、ToTarget のみ・索敵/見失いなし）も同じ `MovementUtil` を使っている
 （[prefab.md](../../toykit/prefab.md) 参照）。
 
-Onitaiji の Ninja と Bunny は `CompositeBehavior` で複数の `IAction` を組み合わせる。
+Onitaiji の Cactoro と Bunny は `CompositeBehavior` で複数の `IAction` を組み合わせる。
 `AddTransition`、`AddChoice`、`RequestState` の使い方と、ゲーム固有の `AttackAction` を組み込む例は
 [NPC の Behavior 実践ガイド](../../examples/onitaiji-npc.md) を参照。
 

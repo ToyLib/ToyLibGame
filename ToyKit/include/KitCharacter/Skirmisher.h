@@ -22,6 +22,10 @@ struct SkirmisherBehaviorDesc
     CombatBehaviorDesc combat;
 };
 
+// 敵の視界からプレイヤー陣営の本体を選ぶ。行動中のターゲットは変更しない。
+TargetHandle SelectPlayerTeamTarget(const Prefab& observer, TargetHandle current = {},
+                                    TargetPolicy policy = TargetPolicy::Nearest);
+
 // 標準・独自AIに共通の初期姿勢と被弾処理を設定する。
 std::unique_ptr<Enemy> MakeEnemy(toy::Application* app, const Vector3& position,
                                  const toy::kit::HumanoidDesc& bodyDesc, const CharacterMotions& motions,

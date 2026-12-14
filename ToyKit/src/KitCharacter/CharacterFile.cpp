@@ -51,7 +51,7 @@ Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N]
 Json Encode(const Character& c)
 {
     Json data = {
-        {"version", 7}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"version", 8}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
         {"scale", c.scale}, {"yaw", c.yaw},
         {"body", Box(c.body)},
         {"vision", {{"fov", c.fov}, {"distance", c.sight},
@@ -80,12 +80,22 @@ Json Encode(const Character& c)
         {"routine", RoutineNames[static_cast<int>(b.standard.routine)]},
         {"trigger", TriggerNames[static_cast<int>(b.standard.trigger)]}
     };
+    if (c.role == CharacterRole::Companion)
+    {
+        const auto& f = c.companion;
+        data["companion"] = {{"followDistance", f.followDistance}, {"stopDistance", f.stopDistance},
+                             {"maxLeaderDistance", f.maxLeaderDistance}, {"returnDistance", f.returnDistance}};
+    }
+    if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
+        data["targeting"] = {{"policy", TargetPolicyNames[static_cast<int>(b.targeting.policy)]},
+                             {"switchCooldownSec", b.targeting.switchCooldownSec}};
     data["wanderRadius"] = b.wander;
     for (const auto& p : FleeParameters) data["flee"][p.key] = b.flee.*p.member;
     if (c.hasCombat)
     {
         auto& combat = data["combat"];
         combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)}, {"disengage", b.disengage}};
+        combat["style"] = CombatStyleNames[static_cast<int>(b.GetCombatStyle())];
         for (const auto& p : CombatParameters) combat["personality"][p.key] = b.personality.*p.member;
     }
     return data;
@@ -132,7 +142,7 @@ std::string AssetPath(const Json& value, bool allowEmpty)
 
 Character Decode(const Json& data, const CharacterPresets& presets)
 {
-    const int version = Number(data.at("version"), 1, 7);
+    const int version = Number(data.at("version"), 1, 8);
     const auto model = AssetPath(data.at("model"), false);
     const auto preset = presets.find(model);
     // version 3 以前は表示設定などをファイルに持たないため、モデルの初期値が必要。
@@ -142,6 +152,7 @@ Character Decode(const Json& data, const CharacterPresets& presets)
     c.model = model;
     c.role = CharacterRole::None;
     c.behavior.standard = {};
+    c.behavior.style = CombatStyle::Custom;
     if (version >= 6)
     {
         c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
@@ -162,6 +173,23 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         c.role = c.hasCombat ? CharacterRole::Enemy : CharacterRole::NPC;
     }
     auto& b = c.behavior;
+    if (c.role == CharacterRole::Companion)
+    {
+        if (version < 8 || !c.hasCombat || b.standard.routine != Routine::Idle || b.standard.trigger != CombatTrigger::OnSight)
+            throw std::runtime_error("Companion requires version 8, combat, Idle and OnSight.");
+        const auto& f = data.at("companion");
+        c.companion.followDistance = Number(f.at("followDistance"), 0.f, 100.f);
+        c.companion.stopDistance = Number(f.at("stopDistance"), 0.f, 100.f);
+        c.companion.maxLeaderDistance = Number(f.at("maxLeaderDistance"), 0.f, 100.f);
+        c.companion.returnDistance = Number(f.at("returnDistance"), 0.f, 100.f);
+        if (!c.companion.IsValid()) throw std::runtime_error("Invalid companion distances.");
+    }
+    if (data.contains("targeting"))
+    {
+        const auto& t = data.at("targeting");
+        b.targeting.policy = ReadEnum<TargetPolicy>(t, "policy", TargetPolicyNames);
+        b.targeting.switchCooldownSec = Number(t.at("switchCooldownSec"), 0.f, 10.f);
+    }
     data.at("id").get_to(c.id);
     data.at("name").get_to(c.name);
     if (!ValidId(c.id) || c.name.find('\0') != std::string::npos)
@@ -230,8 +258,20 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         b.disengage = Number(combat.at("disengage"), 1.f, 100.f);
         if (version >= 3)
         {
-            for (const auto& p : CombatParameters)
-                b.personality.*p.member = Number(combat.at("personality").at(p.key), p.min, p.max);
+            const auto style = combat.contains("style")
+                ? ReadEnum<CombatStyle>(combat, "style", CombatStyleNames) : CombatStyle::Custom;
+            // 旧形式と Custom は全項目必須。プリセットでは個体固有の値だけ指定してもよい。
+            if (style == CombatStyle::Custom || combat.contains("personality"))
+            {
+                const auto& values = combat.at("personality");
+                if (!values.is_object()) throw std::runtime_error("Invalid combat.personality");
+                for (const auto& p : CombatParameters)
+                {
+                    if (style != CombatStyle::Custom && !values.contains(p.key)) continue;
+                    b.personality.*p.member = Number(values.at(p.key), p.min, p.max);
+                }
+            }
+            b.SetCombatStyle(style);
         }
         else
         {

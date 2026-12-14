@@ -1,5 +1,6 @@
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CharacterCatalog.h"
+#include "KitCharacter/CombatBehavior.h"
 #include "KitBehavior/FleeBehavior.h"
 #include "KitBehavior/MakeAgent.h"
 #include "Asset/Animation/AnimationClip.h"
@@ -92,6 +93,14 @@ static std::optional<Character> LoadForRole(toy::Application& app, const std::fi
     return c;
 }
 
+CompanionFactory MakeCompanionFactory(std::filesystem::path path)
+{
+    return [path = std::move(path)](toy::Application* app, const Vector3& pos, Prefab& leader) {
+        auto c = LoadForRole(*app, path, CharacterRole::Companion);
+        return c ? CreateCompanion(*c, app, pos, leader) : nullptr;
+    };
+}
+
 NPCFactory MakeNPCFactory(std::filesystem::path path)
 {
     return [path = std::move(path)](toy::Application* app, const Vector3& pos, Prefab* target) {
@@ -100,11 +109,20 @@ NPCFactory MakeNPCFactory(std::filesystem::path path)
     };
 }
 
-EnemyFactory MakeEnemyFactory(std::filesystem::path path)
+EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting)
 {
-    return [path = std::move(path)](toy::Application* app, const Vector3& pos, Prefab* target) {
+    EnemyBehaviorFactory factory;
+    if (targeting == EnemyTargeting::PlayerTeam)
+    {
+        factory = [](const SkirmisherBehaviorDesc& desc, Prefab* player) {
+            auto ai = BuildSkirmisherBehavior(desc);
+            ai->EnablePlayerTeamTargeting(player);
+            return ai;
+        };
+    }
+    return [path = std::move(path), factory = std::move(factory)](toy::Application* app, const Vector3& pos, Prefab* target) {
         auto c = LoadForRole(*app, path, CharacterRole::Enemy);
-        return c ? CreateEnemy(*c, app, pos, target) : nullptr;
+        return c ? CreateEnemy(*c, app, pos, target, factory) : nullptr;
     };
 }
 
@@ -134,6 +152,7 @@ static std::unique_ptr<Enemy> CreateEnemyImpl(const Character& c, const EnemyBeh
     if (behavior.routine == Routine::Flee) ai.roaming = b.flee;
     if (behavior.routine != Routine::Idle) ai.wanderRadius = b.wander;
     ai.combat.trigger = trigger;
+    ai.combat.targeting = b.targeting;
     ai.combat.disengageDistance = b.disengage;
     ai.combat.personality = b.personality;
 

@@ -1,11 +1,13 @@
 #pragma once
 
+#include "KitPrefab/TargetHandle.h"
 #include "KitSignal/Signal.h"
 #include "KitSignal/Events.h"
 #include "Utils/MathUtil.h"
 #include "Engine/Runtime/AnimFlags.h"
 
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string>
 
@@ -65,6 +67,9 @@ public:
     Signal<LifecycleEvent>& OnDespawned() { return mOnDespawned; }
 
     // Collider のアドレスが再利用されても、発射時の相手と区別する。
+    TargetHandle GetTargetHandle() const { return TargetHandle(mTargetSlot); }
+    // 近接攻撃は本人、飛び道具は発射者。発生源が不明なら空。
+    virtual TargetHandle GetDamageSource() const { return {}; }
     static uint64_t TargetId(const toy::ColliderComponent* collider);
 
     Prefab(const Prefab&)            = delete;
@@ -170,7 +175,7 @@ protected:
     // HasSensorHit() が true になる。requireLOS=true なら losBlock相当の壁
     // 等に遮られている場合は検出しない（既定 false ＝壁越しでも検出する）。
     void SetupSensor(float fovDeg, float maxDist, uint32_t targetMask, bool requireLOS = false,
-                     float nearDist = 4.0f);
+                     float nearDist = 4.0f, bool updateTargetState = false);
     // 未設定なら空。次のセンサー更新をまたいで保持しない。
     std::span<const toy::ViewQueryHit> GetSensorHits() const;
 
@@ -178,6 +183,7 @@ protected:
     virtual void OnUpdate(float /*deltaTime*/) {}
 
 private:
+    friend struct TargetSelector;
     friend class detail::PrefabActorAdapter;
 
     // 内部の Actor アダプタから毎フレーム呼ばれる
@@ -200,7 +206,7 @@ private:
     float mFadeStartOpacity = 1.0f;
     bool mSpawnCalled = false;
     bool mCanCollect = false;
-    uint64_t mInstanceId;
+    std::shared_ptr<TargetHandle::Slot> mTargetSlot;
     toy::SkeletalMeshComponent* mLifecycleMesh = nullptr;
     toy::TextBillboardComponent* mLifecycleBoard = nullptr;
     Signal<LifecycleEvent> mOnSpawned, mOnDespawnStarted, mOnDespawned;

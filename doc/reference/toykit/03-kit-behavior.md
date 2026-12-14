@@ -18,6 +18,30 @@
 
 [Agent.h](../../../ToyKit/include/KitBehavior/Agent.h) · [IBehavior.h](../../../ToyKit/include/KitBehavior/IBehavior.h) · [ChaseBehavior.h](../../../ToyKit/include/KitBehavior/ChaseBehavior.h) · [ChaseBehaviorDesc.h](../../../ToyKit/include/KitBehavior/ChaseBehaviorDesc.h) · [FleeBehavior.h](../../../ToyKit/include/KitBehavior/FleeBehavior.h) · [FleeBehaviorDesc.h](../../../ToyKit/include/KitBehavior/FleeBehaviorDesc.h) · [MovementUtil.h](../../../ToyKit/include/KitBehavior/MovementUtil.h)
 
+## 戦闘対象を選び直す
+
+`CompositeBehavior` と、それを継承する `CombatBehavior` は、固定の `Prefab*` を渡した場合も内部では `TargetHandle` で対象を保持します。対象が破棄されると次のコールバックの `ctx.target` は `nullptr` になります。同じ場所に再生成された個体は別の対象です。
+
+自動索敵を使う場合は、行動側で索敵するタイミングを決めて次の処理を呼びます。
+
+```cpp
+void SelectEnemy(const toy::kit::Prefab& body, toy::kit::character::CombatBehavior& ai)
+{
+    toy::kit::TargetSelector selector;
+    selector.maxDistance = 12.0f;
+    ai.SetTarget(selector.Select(body, ai.GetTarget()));
+}
+```
+
+- センサーを有効にし、検知マスクに敵の本体を含めます。既定の `requiredFlags` は同じコライダーに `C_ENEMY_TEAM` と `C_HURTBOX` の両方を要求します。
+- 最新の検知結果から、有効なコライダーを持つ活動中かつ未撃破の相手を選びます。現在の相手が候補に残っていれば維持し、外れたら検知距離が最短の相手を返します。候補がなければ空のハンドルです。
+- `GetTargetHandle().Resolve()` は個体が存在する間は退場演出中でも参照を返します。返されたポインターを次のフレームに持ち越さず、戦闘可能かどうかは別途判定します。
+- `SetTarget` は行動の状態を変更しません。攻撃中に相手を変更したくない場合は、待機中や攻撃終了時に選び直します。
+
+敵側からプレイヤー陣営を探すには `toy::kit::character::SelectPlayerTeamTarget(body, ai.GetTarget())` を使います。センサーは `C_BODY` を検知し、選択時に同じコライダーが `C_PLAYER_TEAM` も持つことを確認します。OniTaiji の Player と Ninja が該当し、攻撃判定や FireBall は対象外です。この関数は候補を返すだけで、AI の追跡先は変更しません。
+
+[TargetSelector.h](../../../ToyKit/include/KitBehavior/TargetSelector.h) · [CompositeBehavior.h](../../../ToyKit/include/KitBehavior/CompositeBehavior.h)
+
 ## 使用例
 
 追跡 Behavior を Creature に取り付けます。体の設定では必要な視界センサーを有効にし、シーンの `Update()` から Agent を更新します。

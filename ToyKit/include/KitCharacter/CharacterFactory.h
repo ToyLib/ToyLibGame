@@ -4,6 +4,7 @@
 #include <functional>
 #include <optional>
 #include "NPC.h"
+#include "Companion.h"
 #include "Skirmisher.h"
 
 namespace toy::kit::character {
@@ -12,8 +13,11 @@ namespace toy::kit::character {
 std::optional<Character> LoadCharacter(toy::Application& app, const std::filesystem::path& relativePath);
 
 using EnemyFactory = std::function<std::unique_ptr<Enemy>(toy::Application*, const Vector3&, toy::kit::Prefab*)>;
+using CompanionFactory = std::function<std::unique_ptr<Companion>(toy::Application*, const Vector3&, Prefab&)>;
+CompanionFactory MakeCompanionFactory(std::filesystem::path path);
 NPCFactory MakeNPCFactory(std::filesystem::path path);
-EnemyFactory MakeEnemyFactory(std::filesystem::path path);
+enum class EnemyTargeting { Fixed, PlayerTeam };
+EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting = EnemyTargeting::Fixed);
 
 // 身体と戦闘能力を反映する。所属チーム、索敵・ロックオンの有効化は呼び出し側で決める。
 toy::kit::HumanoidDesc MakeHumanoidDesc(const Character& c);

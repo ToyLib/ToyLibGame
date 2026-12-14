@@ -91,9 +91,29 @@ std::string CharacterCpp(const Character& c, bool includeDefaults)
         assign("attack.offset", c.attack.offset, defaults.attack.offset);
         assign("attack.scale", c.attack.scale, defaults.attack.scale);
         assign("behavior.disengage", c.behavior.disengage, defaults.behavior.disengage);
+        const auto style = c.behavior.GetCombatStyle();
+        if (includeDefaults || style != CombatStyle::Custom)
+            code += std::string("c.behavior.SetCombatStyle(toy::kit::character::CombatStyle::") +
+                    CombatStyleNames[static_cast<int>(style)] + ");\n";
+        const auto preset = MakeCombatPersonality(style);
         for (const auto& p : CombatParameters)
             assign(std::string("behavior.personality.") + p.key, c.behavior.personality.*p.member,
-                   defaults.behavior.personality.*p.member);
+                   preset.*p.member);
+    }
+
+    if (c.role == CharacterRole::Companion)
+    {
+        assign("companion.followDistance", c.companion.followDistance, defaults.companion.followDistance);
+        assign("companion.stopDistance", c.companion.stopDistance, defaults.companion.stopDistance);
+        assign("companion.maxLeaderDistance", c.companion.maxLeaderDistance, defaults.companion.maxLeaderDistance);
+        assign("companion.returnDistance", c.companion.returnDistance, defaults.companion.returnDistance);
+    }
+    if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
+    {
+        const auto& t = c.behavior.targeting;
+        code += std::string("c.behavior.targeting.policy = toy::kit::TargetPolicy::") +
+                toy::kit::TargetPolicyNames[static_cast<int>(t.policy)] + ";\n";
+        assign("behavior.targeting.switchCooldownSec", t.switchCooldownSec, defaults.behavior.targeting.switchCooldownSec);
     }
 
     const auto& ai = c.behavior.standard;

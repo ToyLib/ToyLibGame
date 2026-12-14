@@ -6,9 +6,9 @@
     "fontSize": 40,
     "lockedTexture": "UI/lockon.png",
     "nameColor": [
-      1.0,
-      0.0,
-      0.0
+      0.20000000298023224,
+      0.8999999761581421,
+      1.0
     ],
     "nameHeight": 4.0,
     "rootBone": "",
@@ -16,14 +16,14 @@
     "toon": false
   },
   "behavior": {
-    "routine": "Wander",
+    "routine": "Idle",
     "trigger": "OnSight"
   },
   "body": {
     "offset": [
       0.0,
       0.0,
-      0.3237
+      0.3237000107765198
     ],
     "scale": [
       0.4399999976158142,
@@ -36,7 +36,7 @@
       "offset": [
         0.0,
         0.0,
-        1.212
+        1.4900000095367432
       ],
       "scale": [
         0.6000000238418579,
@@ -45,22 +45,29 @@
       ]
     },
     "damage": 10,
-    "disengage": 37.5,
+    "disengage": 18.0,
     "hp": 30,
     "personality": {
-      "attackCooldownSec": 1.0,
+      "attackCooldownSec": 0.5,
       "attackRange": 4.0,
-      "lowHpRatio": 0.4000000059604645,
-      "lowHpRetreatChance": 0.8999999761581421,
+      "lowHpRatio": 0.20000000298023224,
+      "lowHpRetreatChance": 0.44999998807907104,
       "moveSpeed": 8.0,
-      "observeSec": 1.0,
-      "retreatChance": 0.550000011920929,
-      "retreatSec": 1.5,
+      "observeSec": 0.30000001192092896,
+      "retreatChance": 0.15000000596046448,
+      "retreatSec": 0.6000000238418579,
       "retreatSpeed": 6.0,
-      "strafeAfterObserveChance": 0.6000000238418579,
+      "strafeAfterObserveChance": 0.25,
       "strafeSec": 0.800000011920929,
       "strafeSpeed": 3.0
-    }
+    },
+    "style": "Aggressive"
+  },
+  "companion": {
+    "followDistance": 4.0,
+    "maxLeaderDistance": 20.0,
+    "returnDistance": 4.0,
+    "stopDistance": 2.0
   },
   "flee": {
     "fleeDurationMax": 2.5,
@@ -90,12 +97,16 @@
     "wander": 10
   },
   "name": "忍者くん",
-  "role": "Enemy",
+  "role": "Companion",
   "scale": 1.0,
-  "version": 6,
+  "targeting": {
+    "policy": "Nearest",
+    "switchCooldownSec": 1.5
+  },
+  "version": 8,
   "vision": {
     "distance": 17.799999237060547,
-    "fov": 56.0,
+    "fov": 120.0,
     "nearDistance": 4.0,
     "requireLOS": false
   },

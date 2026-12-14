@@ -1,20 +1,20 @@
-# Onitaiji の NPC を作る — Ninja と Bunny の Behavior 実践ガイド
+# Onitaiji の NPC を作る — Cactoro と Bunny の Behavior 実践ガイド
 
-Ninja・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。見た目や当たり判定は
+Cactoro・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。見た目や当たり判定は
 `HumanoidDesc`、行動の順序と判断条件は Behavior、配置と毎フレームの更新は Scene が担当する。
 
 | 作りたいもの | 最初に見る場所 |
 |---|---|
 | 既存の敵を追加したい | [FieldScene.json](../../Game/OniTaiji/Assets/Field/FieldScene.json) の `points` |
 | 雪原の敵を追加したい | [SnowScene.json](../../Game/OniTaiji/Assets/Field_snow/SnowScene.json) の `points` |
-| 見つけたら攻撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeNinja` |
+| 見つけたら攻撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeCactoro` |
 | 普段は逃げ、被弾したら反撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeBunny` |
 | 行動の順番や確率を変えたい | [Routines.cpp](../../ToyKit/src/KitCharacter/Routines.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |
 | 新しい動きを作りたい | [IAction.h](../../ToyKit/include/KitBehavior/IAction.h) と [CompositeBehavior.h](../../ToyKit/include/KitBehavior/CompositeBehavior.h) |
 
 各生成関数のコメントに、コードだけで定義する例がある。[ToyKit Character Designer](../../tools/CharacterDesigner/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。標準の動き方は JSON の behavior で指定する。
 
-ゲーム側の実装は [JSON から敵・NPC を組み立てて配置する](../reference/toykit/05-kit-character.md#from-json) で、忍者と Noriko の生成関数を例に説明している。
+ゲーム側の実装は [JSON から敵・NPC を組み立てて配置する](../reference/toykit/05-kit-character.md#from-json) で、Cactoroと Noriko の生成関数を例に説明している。
 
 ## F5 で索敵範囲を確認する
 
@@ -26,14 +26,19 @@ Ninja・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。�
 配置はシーンの JSON の `spawners` に種類別に指定する。
 
 ```json
-{ "type": "Ninja", "respawnDelaySec": 15, "points": [{ "position": [8, 0, 18] }] }
+{ "type": "Cactoro", "respawnDelaySec": 15, "points": [{ "position": [8, 0, 18] }] }
 ```
 
 [EnemyPopulation.cpp](../../Game/OniTaiji/Scenes/EnemyPopulation.cpp) が難易度を適用し、
 各地点の地面の高さを求めて 登録済みの生成関数を呼ぶ。
-NPC の更新中は対象の寿命を保証する。
-`SetTarget()` で指定した相手が視界に入ったかを `CanSee(*target)` で判定する。
-複数のプレイヤーから攻撃者を選び直す処理は現在の構成にはない。
+
+通常フィールドと雪原では `MakeEnemyFactory(path, EnemyTargeting::PlayerTeam)` を使う。待機・徘徊・帰還中は、視界にいる Player と Ninja のうち現在の対象を優先し、対象がいなければ `targeting.policy` に従って選ぶ（既定は最寄り）。戦闘・逃走中は視界から外れても追跡や逃走を続け、撃破・退場・距離超過で通常行動に戻って再索敵する。
+
+Bunny は発見時には逃走または警戒し、被弾してから反撃する。Noriko の逃走対象は引き続き Player のみ。
+
+Ninja は HP が 0 になると攻撃判定を閉じて死亡モーションに入り、敵の索敵対象から外れる。退場後は本体の衝突判定と更新を停止する。シーン編集用の参照を保つため本体はシーンが所有し、同じシーン内では自動復活しない。
+
+敵は HP が減ると、次の AI 更新で直近の攻撃者を確認する。近接攻撃なら本人、FireBall なら発射者が活動中で戦闘終了距離内にいれば、視界外からの攻撃にも反撃する。反撃先を変更した後は AI 更新時間で `targeting.switchCooldownSec` 秒間（既定 1.5 秒）、別の相手から攻撃されても対象を維持する。対象の撃破・退場・距離超過でこの制限は解除される。攻撃者を指定しない `TakeDamage` では、Bunny は現在の相手、対象がいなければ Player を追う。
 
 ## 2. 既存の行動で新しい敵を作る
 
@@ -42,7 +47,7 @@ NPC の更新中は対象の寿命を保証する。
 3. Role が Enemy であることを確認し、ゲームの **F10 → Refresh Characters** で候補を更新する。
 4. **+ Spawn** から Scout を選び、座標を調整して **Save JSON + restart** で保存する。
 
-**モデルを替えるとき**は、Ninja と Bunny が共有する Death=0、HitReact=2、Idle=3、Punch=8、Run=9、Walk=10 を照合する。
+**モデルを替えるとき**は、Cactoro と Bunny が共有する Death=0、HitReact=2、Idle=3、Punch=8、Run=9、Walk=10 を照合する。
 被弾・死亡・歩行も含め、各クリップは Character Designer の Animation タブまたは `CharacterMotions` でモデルごとに指定する。
 向きは Actor の +Z が前方。見た目が逆向きなら `yawOffsetDeg` を確認する。
 
@@ -94,9 +99,9 @@ std::unique_ptr<toy::kit::IBehavior> MakeLookout(toy::kit::Prefab* target)
 | [WanderAction・ReturnAction・StrafeAction](../../ToyKit/include/KitBehavior/Actions/MovementActions.h) | 出現位置周辺を歩く、帰還する、相手を中心に回り込む |
 | [AttackAction](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) | Humanoid の攻撃モーション、移動制限、攻撃コライダーを制御する |
 
-## 4. Ninja と Bunny の判断を追う
+## 4. Cactoro と Bunny の判断を追う
 
-### Ninja の戦闘
+### Cactoro の戦闘
 
 出現地点で1〜2秒待機し、半径4mの円周上にランダムに選んだ地点まで2〜3秒かけて歩く。到着後は待機と歩行を繰り返す。待機・歩行・帰還のどの状態でも、視界で発見すると追跡を開始する。追跡開始から1秒以上経ち、距離が4m以内なら攻撃を予約する。
 次の更新で間合いから外れていた場合は追い直す。攻撃終了時に相手が8mより遠ければ追跡を優先する。
@@ -113,8 +118,8 @@ flowchart LR
     D --> A
 ```
 
-離脱確率は通常55%、HPが40%以下なら90%。戦闘終了距離 `combat.disengageDistance` は Ninja が 37.5m、Bunny が 30m。
-[戦闘設定の既定値](../../ToyKit/include/KitCharacter/CombatBehaviorDesc.h) と [Ninja の設定](../../Game/OniTaiji/Assets/Characters/Ninja.json) を合わせて確認する。
+離脱確率は通常55%、HPが40%以下なら90%。戦闘終了距離 `combat.disengageDistance` は Cactoro が 37.5m、Bunny が 30m。
+[戦闘設定の既定値](../../ToyKit/include/KitCharacter/CombatBehaviorDesc.h) と [Cactoro の設定](../../Game/OniTaiji/Assets/Characters/Cactoro.json) を合わせて確認する。
 
 ### Bunny の逃走と反撃
 

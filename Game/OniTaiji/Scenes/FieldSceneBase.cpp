@@ -32,10 +32,22 @@ void FieldSceneBase::RegisterCharactersFromAssets()
 {
     using namespace toy::kit::character;
     IScene::RegisterCharactersFromAssets([this](const std::string& id, const CharacterEntry& entry) {
-        if (entry.role == CharacterRole::NPC)
+        if (entry.role == CharacterRole::Companion)
+        {
+            IScene::RegisterNPC(id, [this, create = MakeCompanionFactory(entry.path)](const toy::kit::ScenePlacement& item) {
+                if (!mPlayer) return;
+                auto companion = create(GetApp(), item.position, mPlayer->GetBody());
+                if (!companion) return;
+                PlaceCharacter(companion->GetBody(), item);
+                companion->GetBody().EnableSensorDebugLines();
+                BindPreview(item.position, &companion->GetBody());
+                mCompanions.push_back(std::move(companion));
+            });
+        }
+        else if (entry.role == CharacterRole::NPC)
             RegisterNPC(id, MakeNPCFactory(entry.path));
         else if (entry.role == CharacterRole::Enemy)
-            RegisterEnemy(id, MakeEnemyFactory(entry.path));
+            RegisterEnemy(id, MakeEnemyFactory(entry.path, EnemyTargeting::PlayerTeam));
     });
 }
 
@@ -79,6 +91,11 @@ void FieldSceneBase::UpdateCharacters(float deltaTime)
     for (auto& npc : mNPCs)
     {
         npc->Update(deltaTime);
+    }
+    for (auto& companion : mCompanions)
+    {
+        const auto& body = companion->GetBody();
+        if (body.IsMovable() && !body.IsPlayingAnimationOnce()) companion->Update(deltaTime);
     }
     mEnemies.Update(deltaTime);
 }

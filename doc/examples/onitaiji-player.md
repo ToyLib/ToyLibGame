@@ -127,10 +127,10 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
 | 相手の攻撃が自分に触れた | `OnAttackReceived()` | `HandleAttackReceived` が攻撃者、命中位置、HP 適用前の攻撃値を受け取る |
 | 自分の HP が減った | `OnDamaged()` | [Skirmisher.cpp](../../ToyKit/src/KitCharacter/Skirmisher.cpp) の `CreateSkirmisher`が実ダメージと残り HP を受け取り、被弾・死亡モーションを選ぶ |
 
-**プレイヤーが Ninja に攻撃した場合**、[Humanoid::HandleCollision](../../ToyKit/src/KitPrefab/Humanoid.cpp) は Ninja の `OnAttackReceived()`、HP 減少時に Ninja の `OnDamaged()`、続いてプレイヤーの `OnAttackHit()` の順で通知する。
+**プレイヤーが Cactoro に攻撃した場合**、[Humanoid::HandleCollision](../../ToyKit/src/KitPrefab/Humanoid.cpp) は Cactoro の `OnAttackReceived()`、HP 減少時に Cactoro の `OnDamaged()`、続いてプレイヤーの `OnAttackHit()` の順で通知する。
 同じ攻撃コライダーが接触し続ける間は初回だけ処理し、離れて再接触すると再び処理する。
 
-**Ninja がプレイヤーに攻撃した場合**、現在のプレイヤーは HP 未設定なので、プレイヤーの `OnAttackReceived()` だけが発火する。
+**Cactoro がプレイヤーに攻撃した場合**、現在のプレイヤーは HP 未設定なので、プレイヤーの `OnAttackReceived()` だけが発火する。
 `HandleAttackHit` は命中時に `Hero/Attack.wav` を再生する。被弾演出は `HandleAttackReceived` に追加できる。両 Slot はデバッグビルドでログを出力する。
 
 各イベントのフィールドは [KitSignal リファレンス](../reference/toykit/prefab-signal.md) を参照。
@@ -219,7 +219,7 @@ Player を NPC と敵より先にメンバー宣言している。
 
 ## 7. NPCとの対比で理解を固める
 
-OnitaijiPlayer の理解を、同じ `Humanoid` を使う NPC（`CombatBehavior` 適用のNinja）と対比すると
+OnitaijiPlayer の理解を、同じ `Humanoid` を使う NPC（`CombatBehavior` 適用のCactoro）と対比すると
 「Prefab（体）は共有し、IBehavior（行動）だけが違う」という設計方針がより明確になる。
 
 | 観点 | OnitaijiPlayer（`PlayerControlBehavior`） | NPC（`CombatBehavior`、[CombatBehavior.h](../../ToyKit/include/KitCharacter/CombatBehavior.h)） |
@@ -230,7 +230,7 @@ OnitaijiPlayer の理解を、同じ `Humanoid` を使う NPC（`CombatBehavior`
 | 攻撃の実行方法 | `PlayAttack` で判定区間・踏み込みを指定 | `AttackAction` で単発再生、移動制限、攻撃判定を制御 |
 | ダメージ判定 | `Humanoid::HandleCollision`（共通コード） | 同上（**OnitaijiPlayer/NPCで分岐なし**） |
 
-Ninja と Bunny の行動の組み立て方、被弾による反撃、Scene での更新条件は
+Cactoro と Bunny の行動の組み立て方、被弾による反撃、Scene での更新条件は
 [NPC の Behavior 実践ガイド](onitaiji-npc.md) を参照。
 
 ---

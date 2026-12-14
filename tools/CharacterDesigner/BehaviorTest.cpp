@@ -25,8 +25,19 @@ BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Cha
         mNPC = toy::kit::character::CreateNPC(c, &app, Vector3::Zero, mTarget.get());
     else
     {
-        mEnemy = toy::kit::character::CreateEnemy(c, &app, Vector3::Zero, mTarget.get());
-        mEnemy->GetBody().OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& e) {
+        if (c.role == toy::kit::character::CharacterRole::Companion)
+        {
+            mFighter = toy::kit::character::CreateCompanion(c, &app, Vector3::Zero, *mTarget);
+            body.colliderFlags = toy::C_FOOT | toy::C_ENEMY_TEAM | toy::C_HURTBOX;
+            body.maxHp = 100;
+            body.displayName.clear();
+            mDummy = std::make_unique<toy::kit::Humanoid>(&app, body);
+            mDummy->PlayAnimation(target.motions.idle);
+            mDummy->SetCollisionEnabled(false);
+            mDummy->SetVisible(false);
+        }
+        else mFighter = toy::kit::character::CreateEnemy(c, &app, Vector3::Zero, mTarget.get());
+        mFighter->GetBody().OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& e) {
             if (e.damage > 0) ++mHits;
         });
     }
@@ -37,14 +48,15 @@ BehaviorTest::~BehaviorTest()
 {
     // Actor はフレーム末尾で回収されるため、再開始直後の判定から先に除外する。
     mTarget->SetCollisionEnabled(false);
+    if (mDummy) mDummy->SetCollisionEnabled(false);
     Body().SetCollisionEnabled(false);
-    if (mEnemy) mEnemy->GetBody().SetAttackColliderActive(false);
+    if (mFighter) mFighter->GetBody().SetAttackColliderActive(false);
 }
 
 toy::kit::Prefab& BehaviorTest::Body() const
 {
     if (mNPC) return mNPC->GetBody();
-    return mEnemy->GetBody();
+    return mFighter->GetBody();
 }
 
 void BehaviorTest::MoveTarget(Vector3 position)
@@ -60,8 +72,8 @@ void BehaviorTest::Update(float dt)
     else
     {
         // EnemyPopulation と同様に、攻撃・被弾・ノックバック中は意思決定を止める。
-        auto& body = mEnemy->GetBody();
-        if (body.IsMovable() && !body.IsPlayingAnimationOnce()) mEnemy->Update(dt);
+        auto& body = mFighter->GetBody();
+        if (body.IsMovable() && !body.IsPlayingAnimationOnce()) mFighter->Update(dt);
     }
 }
 
@@ -80,10 +92,10 @@ const char* BehaviorTest::StateName() const
         }
         return "Unknown";
     }
-    const auto& body = mEnemy->GetBody();
+    const auto& body = mFighter->GetBody();
     if (body.IsDefeated()) return "Defeated";
     using State = toy::kit::character::SkirmisherState;
-    const auto* ai = dynamic_cast<const toy::kit::character::CombatBehavior*>(mEnemy->GetBehavior());
+    const auto* ai = dynamic_cast<const toy::kit::character::CombatBehavior*>(mFighter->GetBehavior());
     if (!ai) return "Idle";
     if (body.IsPlayingAnimationOnce() && !AttackActive()) return "Hit reaction";
     switch (ai->GetState())
@@ -103,22 +115,47 @@ const char* BehaviorTest::StateName() const
     return "Unknown";
 }
 
+void BehaviorTest::PlaceEnemy()
+{
+    if (!mDummy) return;
+    mDummy->Heal(mDummy->GetMaxHp());
+    mDummy->SetPosition(Body().GetPosition() + Body().GetForward() * 6.f);
+    mDummy->SetVisible(true);
+    mDummy->SetCollisionEnabled(true);
+}
+
+void BehaviorTest::RemoveEnemy()
+{
+    if (!mDummy) return;
+    mDummy->SetCollisionEnabled(false);
+    mDummy->SetVisible(false);
+    if (auto* ai = dynamic_cast<toy::kit::character::CombatBehavior*>(mFighter->GetBehavior()))
+        ai->SetTarget(nullptr);
+}
+
 void BehaviorTest::DrawStatus()
 {
     ImGui::SeparatorText("Live behavior");
     ImGui::Text("State   %s", StateName());
-    ImGui::Text("Sensor   %s    Distance   %.2f", Body().HasSensorHit() ? "Detected" : "Clear",
-                toy::kit::GetDistanceXZ(Body(), TargetPosition()));
-    if (!mEnemy) return;
-    auto& body = mEnemy->GetBody();
-    ImGui::Text("Enemy HP   %d / %d", body.GetHp(), body.GetMaxHp());
-    ImGui::Text("Target HP   %d / %d    Hits   %d", mTarget->GetHp(), mTarget->GetMaxHp(), mHits);
+    ImGui::Text("Sensor   %s    %s distance   %.2f", Body().HasSensorHit() ? "Detected" : "Clear",
+                mDummy ? "Leader" : "Target", toy::kit::GetDistanceXZ(Body(), TargetPosition()));
+    if (!mFighter) return;
+    auto& body = mFighter->GetBody();
+    if (mDummy)
+    {
+        if (ImGui::Button("Place enemy in front")) PlaceEnemy();
+        ImGui::SameLine();
+        if (ImGui::Button("Remove enemy")) RemoveEnemy();
+    }
+    const auto& opponent = mDummy ? *mDummy : *mTarget;
+    ImGui::Text("%s HP   %d / %d", mDummy ? "Companion" : "Enemy", body.GetHp(), body.GetMaxHp());
+    ImGui::Text("Target HP   %d / %d    Hits   %d", opponent.GetHp(), opponent.GetMaxHp(), mHits);
     ImGui::Text("Attack collider   %s", AttackActive() ? "Active" : "Off");
     ImGui::BeginDisabled(body.IsDefeated());
     ImGui::SliderInt("Damage", &mDamage, 1, body.GetMaxHp(), "%d", ImGuiSliderFlags_AlwaysClamp);
-    if (ImGui::Button("Damage enemy")) body.TakeDamage(mDamage);
+    if (ImGui::Button(mDummy ? "Damage companion" : "Damage enemy")) body.TakeDamage(mDamage);
     ImGui::EndDisabled();
-    if (body.IsDefeated() || mTarget->IsDefeated())
+    if (body.IsDefeated() || opponent.IsDefeated())
         ImGui::TextWrapped("Restart で両方のキャラクターを初期状態に戻せます。");
 }
 

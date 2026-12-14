@@ -252,7 +252,7 @@ void PlayerControlBehavior::ShootFireBall()
     if (direction.LengthSq() < Math::NearZeroEpsilon) direction = mBody->GetForward();
     direction.Normalize();
 
-    mFireBalls.push_back(std::make_unique<FireBall>(mApp, position, direction, target));
+    mFireBalls.push_back(std::make_unique<FireBall>(mApp, position, direction, target, *mBody));
 }
 
 //-----------------------------------------------------------------------------

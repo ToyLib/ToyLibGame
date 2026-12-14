@@ -3,19 +3,19 @@
 
 namespace onitaiji {
 
-std::unique_ptr<toy::kit::character::Skirmisher> MakeNinja(
+std::unique_ptr<toy::kit::character::Skirmisher> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Ninja.json");
+    const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Cactoro.json");
     if (!loaded) return nullptr;
     const auto& c = *loaded;
 
     /* 手動設定の場合は、上の3行を次のコードに置き換える。
     toy::kit::character::Character c;
-    c.id = "Ninja";
-    c.name = "忍者くん";
+    c.id = "Cactoro";
+    c.name = "サボテンくん";
     c.role = toy::kit::character::CharacterRole::Enemy;
-    c.model = "Monsters/Big/Ninja.gltf";
+    c.model = "Monsters/Big/Cactoro.gltf";
     c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
     c.appearance.candidateTexture = "UI/candidate.png";
     c.appearance.lockedTexture = "UI/lockon.png";
