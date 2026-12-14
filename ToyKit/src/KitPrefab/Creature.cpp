@@ -93,7 +93,7 @@ void Creature::SetupCollider(const CreatureDesc& desc)
 
     if (hasOffset || hasScale)
     {
-        mCollider->GetBoundingVolume()->AdjustBoundingBox(desc.colliderOffset, desc.colliderScale);
+        mCollider->GetBoundingVolume()->AdjustBoundingBox(desc.colliderOffset * desc.scale, desc.colliderScale);
     }
 
     mCollider->SetFlags(desc.colliderFlags);

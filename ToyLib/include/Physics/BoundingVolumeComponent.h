@@ -78,8 +78,8 @@ public:
     // MeshComponentからAABBポリゴンを生成する
     void ComputeFromMeshComponent(const class MeshComponent* meshComp);
     
-    // 手動補正用ヘルパー：
-    // ・pos : ボックス全体の平行移動
+    // 手動補正用ヘルパー：原点を基準に拡大してから平行移動する。
+    // ・pos : ボックス全体の平行移動（sc の倍率は掛からない）
     // ・sc  : 各軸ごとのスケール倍率
     void AdjustBoundingBox(const Vector3& pos, const Vector3& sc);
     

@@ -145,7 +145,7 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("%s", tooltip);
         if (!open) return;
         ImGui::DragFloat3("Offset", collider.offset.data(), .01f, -20, 20, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SetItemTooltip("判定の箱をずらす量です（X, Y, Z）。\nScale の倍率は、ずらした後の位置にも掛かります。");
+        ImGui::SetItemTooltip("判定の箱をずらす量です（X, Y, Z）。\n元モデルの単位で指定し、キャラクターの Scale に合わせて変わります。");
         ImGui::DragFloat3("Scale", collider.scale.data(), .01f, .01f, 10, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetItemTooltip("モデルの大きさから求めた箱に掛ける倍率です（X: 幅, Y: 高さ, Z: 奥行き）。");
         if (ImGui::SmallButton("Reset collider")) collider = defaults;

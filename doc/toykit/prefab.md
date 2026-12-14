@@ -50,6 +50,8 @@ Game Logic クラス（Wolf / Noriko / OnitaijiPlayer / Hero など）
 
 - `CreatureDesc` / `HumanoidDesc` 共通: `model`（メッシュパス）, `scale`, `colliderOffset/Scale/Flags`,
   `useGravity`, `displayName`（頭上の名前ビルボード, 空なら非表示）, `candidateTexture`/`lockedTexture`（ロックオン用足元スプライト）
+- 当たり判定の箱は、モデルの箱を `scale` × `colliderScale` 倍してから、`colliderOffset` × `scale` だけずらす。
+  `colliderOffset` は元モデルの単位で指定し、`colliderScale` は掛からない（`HumanoidDesc` の攻撃判定も同じ）。
 - `HumanoidDesc` 固有: `gravityAccel`/`jumpSpeed`, `enableLockOnCombat`（**プレイヤー操作キャラだけ true**。
   NPCはfalseのままにして、AIは IBehavior 側で索敵する）, `footstepSound`, `ambientSound`（常時ループ音）, `speechText`（吹き出し）
 - `StaticObjectDesc`: `model`, `actorScale`/`meshScale`, `colliderFromMeshComponent`（頂点直接 or MeshComponent経由）

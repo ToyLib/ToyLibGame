@@ -404,7 +404,7 @@ void Humanoid::SetupCollider(const HumanoidDesc& desc)
 {
     mCollider = GetActor()->CreateComponent<toy::ColliderComponent>();
     mCollider->GetBoundingVolume()->ComputeFromMeshComponent(mMesh);
-    mCollider->GetBoundingVolume()->AdjustBoundingBox(desc.colliderOffset, desc.colliderScale);
+    mCollider->GetBoundingVolume()->AdjustBoundingBox(desc.colliderOffset * desc.scale, desc.colliderScale);
     mCollider->SetFlags(desc.colliderFlags);
     mCollider->SetEnabled(true);
 
@@ -415,7 +415,7 @@ void Humanoid::SetupAttackCollider(const HumanoidDesc& desc)
 {
     mAttackCollider = GetActor()->CreateComponent<toy::ColliderComponent>();
     mAttackCollider->GetBoundingVolume()->ComputeFromMeshComponent(mMesh);
-    mAttackCollider->GetBoundingVolume()->AdjustBoundingBox(desc.attackColliderOffset, desc.attackColliderScale);
+    mAttackCollider->GetBoundingVolume()->AdjustBoundingBox(desc.attackColliderOffset * desc.scale, desc.attackColliderScale);
 
     // 本体と同じチームフラグ + C_HITBOX。相手の識別（フレンドリーファイア防止）は
     // HandleCollision 側でチームフラグを見て行う。

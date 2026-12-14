@@ -213,10 +213,6 @@ void BoundingVolumeComponent::ComputeBoundingVolume(const Vector3& min, const Ve
 //------------------------------------------------------------------------------
 Cube BoundingVolumeComponent::AdjustedBounds(Cube box, const Vector3& pos, const Vector3& sc)
 {
-    // 平行移動
-    box.max += pos;
-    box.min += pos;
-
     // 各軸でスケール
     box.max.x *= sc.x;
     box.min.x *= sc.x;
@@ -224,6 +220,10 @@ Cube BoundingVolumeComponent::AdjustedBounds(Cube box, const Vector3& pos, const
     box.min.y *= sc.y;
     box.max.z *= sc.z;
     box.min.z *= sc.z;
+
+    // 平行移動（指定した量がそのまま効くように、スケールの後に行う）
+    box.max += pos;
+    box.min += pos;
 
     return box;
 }

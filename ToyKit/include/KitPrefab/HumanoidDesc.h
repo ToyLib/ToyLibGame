@@ -28,6 +28,7 @@ struct HumanoidDesc
     std::string cancelRootTranslationBone;
 
     // コライダー
+    // Offset は元モデルの単位（scale が掛かる）。Collider の Scale は掛からない。
     Vector3  colliderOffset = Vector3::Zero;
     Vector3  colliderScale  = Vector3::One;
     uint32_t colliderFlags  = 0;

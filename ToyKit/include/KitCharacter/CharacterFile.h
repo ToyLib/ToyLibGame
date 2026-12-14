@@ -9,6 +9,7 @@
 
 namespace toy::kit::character {
 
+// offset は元モデルの単位で、キャラクターの scale に追従する。scale の倍率は掛からない。
 struct Collider
 {
     std::array<float, 3> offset = {0, 0, 0};
@@ -40,7 +41,7 @@ struct Character
     float scale = 1;
     float yaw = 180;
     Collider body;
-    Collider attack{{0, 0, 1}, {0.6f, 1, 0.6f}};
+    Collider attack{{0, 0, 0.6f}, {0.6f, 1, 0.6f}};
     float fov = 60;
     float sight = 15;
     float nearDistance = 4;

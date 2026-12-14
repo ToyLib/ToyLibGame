@@ -22,7 +22,8 @@ inline toy::Cube ColliderBounds(const toy::Cube& mesh, float scale, const Collid
     auto box = Bounds::AdjustedBounds(mesh, Vector3::Zero, Vector3(scale, scale, scale));
     const auto& o = collider.offset;
     const auto& s = collider.scale;
-    return Bounds::AdjustedBounds(box, Vector3(o[0], o[1], o[2]), Vector3(s[0], s[1], s[2]));
+    // Humanoid と同じく、Offset はモデルの Scale に追従させる。
+    return Bounds::AdjustedBounds(box, Vector3(o[0], o[1], o[2]) * scale, Vector3(s[0], s[1], s[2]));
 }
 
 inline float NearRadius(const Character& c)
