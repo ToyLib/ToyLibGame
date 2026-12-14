@@ -1,117 +1,81 @@
 #include "Project.h"
-#include "Physics/ColliderFlags.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <cctype>
 #include <fstream>
-#include <iostream>
 #include <stdexcept>
 
 namespace character_designer {
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
-using toy::kit::character::Character;
 
 Project current;
-
-// キャラクターJSONと同じキーで書いた差分を、共通の初期値に重ねる。
-// モーションはクリップ名でも書けるので、名前は控えて番号に戻してから読み込む。
-void AddPreset(Project& project, const std::string& model, const Json& enemy, const Json& patch)
-{
-    Character base;
-    base.model = model;
-    // "type": "npc" は戦闘の数値を持たないモデル。Character Designer が編集項目を決めるために使う。
-    base.hasCombat = patch.value("type", "enemy") != "npc";
-    base.id = fs::path(model).stem().string();
-    base.name = base.id;
-    auto data = Json::parse(toy::kit::character::CharacterJson(base));
-    const auto numbers = data.at("motions");
-    if (base.hasCombat) data.merge_patch(enemy);
-    data.merge_patch(patch);
-
-    auto& names = project.motionNames[model];
-    names.clear();
-    for (auto& [key, value] : data.at("motions").items())
-    {
-        if (!value.is_string()) continue;
-        bool known = false;
-        for (const auto& binding : toy::kit::character::MotionBindings) known = known || key == binding.key;
-        if (!known) throw std::runtime_error("Unknown motion: " + key);
-        names[key] = value.get<std::string>();
-        value = numbers.value(key, 0);
-    }
-    project.presets.insert_or_assign(model, toy::kit::character::ParseCharacter(data.dump()));
-}
-
-Project Load(const fs::path& file)
-{
-    std::ifstream input(file);
-    if (!input) throw std::runtime_error("Cannot open project file.");
-    const auto data = Json::parse(input);
-
-    Project project;
-    data.at("name").get_to(project.name);
-    // パスはプロジェクトファイルのあるフォルダが基準。
-    project.assets = file.parent_path().generic_string() + "/";
-    data.at("initialModel").get_to(project.initialModel);
-    data.at("panelFont").get_to(project.panelFont);
-
-    // 敵のモデルはディレクトリに置くだけで一覧に出る。
-    const auto& enemy = data.at("enemy");
-    const fs::path root = project.assets;
-    std::error_code ec;
-    const auto directory = root / data.at("enemyModelDirectory").get<std::string>();
-    for (fs::directory_iterator it(directory, ec), end; !ec && it != end; it.increment(ec))
-    {
-        const auto& path = it->path();
-        if (path.extension() != ".gltf" || !toy::kit::character::ValidId(path.stem().string())) continue;
-        AddPreset(project, path.lexically_relative(root).generic_string(), enemy, Json::object());
-    }
-    for (const auto& [model, patch] : data.at("models").items())
-        AddPreset(project, model, enemy, patch);
-
-    // 当たり判定の種類や接地の有無は、テスト用の固定値。
-    const auto& source = data.at("testTarget");
-    auto& target = project.target;
-    source.at("model").get_to(target.model);
-    source.at("scale").get_to(target.scale);
-    source.at("yaw").get_to(target.yawOffsetDeg);
-    const auto& box = source.at("colliderScale");
-    target.colliderScale = Vector3(box.at(0).get<float>(), box.at(1).get<float>(), box.at(2).get<float>());
-    target.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
-    target.enableGroundPose = false;
-    target.maxHp = 100;
-    const auto& idle = source.at("idle");
-    if (idle.is_string()) idle.get_to(project.targetIdleName);
-    else idle.get_to(project.targetIdle);
-    return project;
-}
 } // namespace
+
+std::string Utf8(const fs::path& path)
+{
+    const auto text = path.generic_u8string();
+    return {reinterpret_cast<const char*>(text.data()), text.size()};
+}
 
 std::vector<fs::path> FindProjects()
 {
-    std::vector<fs::path> found;
+#ifdef TOYLIB_SOURCE_DIR
+    const std::string base = TOYLIB_SOURCE_DIR;
+    fs::path root = fs::path(std::u8string(base.begin(), base.end())) / "Game";
+#else
+    fs::path root = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game";
+#endif
     std::error_code ec;
-    for (fs::directory_iterator it("Game", ec), end; !ec && it != end; it.increment(ec))
+    if (!fs::is_directory(root, ec)) root = "Game";
+    std::vector<fs::path> found;
+    for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
     {
-        const auto file = it->path() / "Assets" / "studio.json";
+        const auto dir = it->path() / "Assets" / "Characters";
         std::error_code missing;
-        if (fs::is_regular_file(file, missing)) found.push_back(file);
+        if (fs::is_directory(dir, missing)) found.push_back(dir);
     }
     std::sort(found.begin(), found.end());
     return found;
 }
 
-void OpenProject(const fs::path& file)
+std::vector<CharacterEntry> ListCharacters(const fs::path& directory)
 {
-    try { current = Load(file); }
-    catch (const std::exception& e)
+    std::vector<CharacterEntry> entries;
+    for (const auto& item : fs::directory_iterator(directory))
     {
-        current = {};
-        current.error = file.generic_string() + " : " + e.what();
-        std::cerr << current.error << '\n';
+        const auto& file = item.path();
+        if (file.extension() != ".json" || !item.is_regular_file()) continue;
+        auto label = Utf8(file.stem());
+        std::ifstream input(file);
+        const auto data = Json::parse(input, nullptr, false);
+        if (data.is_object() && data.contains("name") && data["name"].is_string())
+        {
+            const auto name = data["name"].get<std::string>();
+            if (!name.empty() && name != label) label += "    " + name;
+        }
+        entries.push_back({file, label});
     }
+    std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) { return a.file < b.file; });
+    return entries;
+}
+
+std::string ModelPath(const fs::path& assets, const fs::path& file)
+{
+    const auto relative = fs::canonical(file).lexically_relative(fs::canonical(assets));
+    if (relative.empty() || *relative.begin() == ".." || !fs::is_regular_file(file))
+        throw std::runtime_error("選択したゲームの Assets 内にあるモデルを指定してください。");
+    return Utf8(relative);
+}
+
+void OpenProject(const fs::path& directory)
+{
+    current = {};
+    current.directory = directory;
+    const auto root = directory.parent_path();
+    current.name = Utf8(root.parent_path().filename());
+    current.assets = Utf8(root) + "/";
 }
 
 const Project& CurrentProject() { return current; }

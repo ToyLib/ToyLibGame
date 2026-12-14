@@ -18,8 +18,6 @@
 #include <filesystem>
 #include <fstream>
 #include <future>
-#include <map>
-#include <set>
 #include <vector>
 
 namespace character_designer {
@@ -32,10 +30,7 @@ struct CharacterDesigner::Workspace
     toy::SkeletalMeshComponent* skin;
     toy::ImGuiSystem::PanelHandle panel;
     toy::ImGuiSystem::PanelHandle controls;
-    // クリップ名を番号に直した初期値。モデルを読む時点で解決する。
-    toy::kit::character::CharacterPresets presets = project.presets;
-    std::set<std::string> resolved;
-    std::map<std::string, std::string> missingClips;
+    Character defaults; // 開いた定義、またはモデルを選び直した直後の値。
     bool showGrid = true;
     bool showAxes = true;
     Character character;
@@ -53,12 +48,14 @@ struct CharacterDesigner::Workspace
     bool showAttack = false;
     bool showSensor = false;
     bool top = false;
-    std::vector<std::string> models;
+    std::vector<CharacterEntry> entries;
+    fs::path opened, pending, targetFile;
+    std::string savedJson, saveId;
+    bool newModel = false;
+    bool saveAs = false;
     std::string error;
     std::string status;
     std::future<std::string> selection;
-    bool choosingFolder = false;
-    fs::path directory;
     int clip = 0;
     float rate = 1;
     float angle = 0;
@@ -69,15 +66,12 @@ struct CharacterDesigner::Workspace
     explicit Workspace(CharacterDesigner& owner) : app(owner)
     {
         skin = app.CreateActor<toy::Actor>()->CreateComponent<toy::SkeletalMeshComponent>();
-        const fs::path root = app.GetAssetManager()->GetAssetsPath();
-        std::error_code ec;
-        const auto font = root / project.panelFont;
-        if (fs::is_regular_file(font, ec)) app.GetImGuiSystem()->SetPanelFallbackFont(font.string());
-        for (const auto& [path, preset] : presets) models.push_back(path);
-        if (!models.empty())
-            Load(project.presets.contains(project.initialModel) ? project.initialModel : models.front());
-        else if (!project.error.empty()) error = project.error;
-        else error = project.assets.empty() ? "No Game/*/Assets/studio.json found." : "No character models found.";
+        Refresh();
+        for (const auto& entry : entries)
+        {
+            OpenCharacter(entry.file);
+            if (skin->GetMesh()) break;
+        }
         OpenControls();
         panel = app.GetImGuiSystem()->RegisterPanel([this] { Draw(); });
     }
@@ -90,33 +84,15 @@ struct CharacterDesigner::Workspace
         return names;
     }
 
-    const Character& Defaults(const std::string& model)
+    void Load(const Character& next)
     {
-        auto& preset = presets.at(model);
-        const auto wanted = project.motionNames.find(model);
-        if (wanted == project.motionNames.end() || !resolved.insert(model).second) return preset;
-        const auto clips = ClipNames(model);
-        for (const auto& binding : toy::kit::character::MotionBindings)
-        {
-            if (!binding.AppliesTo(preset.hasCombat)) continue;
-            const auto name = wanted->second.find(binding.key);
-            if (name == wanted->second.end()) continue;
-            const int index = FindClip(clips, name->second);
-            preset.motions.*binding.member = std::max(index, 0);
-            if (index < 0) missingClips[model] += std::string(" ") + binding.label + "=" + name->second;
-        }
-        return preset;
-    }
-
-    void Load(const std::string& path, const Character* saved = nullptr)
-    {
+        const auto& path = next.model;
         auto mesh = app.GetAssetManager()->GetMesh(path);
         if (!mesh || mesh->GetAnimationClips().empty())
         {
             error = "キャラクターを読み込めませんでした。 " + path;
             return;
         }
-        const auto next = saved ? *saved : Defaults(path);
         if (!ValidMotions(next, mesh->GetAnimationClips().size()))
         {
             error = "割り当てたクリップが見つかりません。 " + path;
@@ -124,14 +100,15 @@ struct CharacterDesigner::Workspace
         }
         error.clear();
         status.clear();
-        if (!next.appearance.rootBone.empty())
-        {
-            mesh->SetCancelRootTranslation(true);
-            mesh->SetCancelNodeName(next.appearance.rootBone);
-        }
-
         app.GetRenderer()->WaitIdle();
+        mesh->SetCancelRootTranslation(!next.appearance.rootBone.empty());
+        mesh->SetCancelNodeName(next.appearance.rootBone);
         character = next;
+        // 非戦闘の JSON に省略されたクリップも、後で戦闘を有効にできるようにする。
+        for (const auto& binding : toy::kit::character::MotionBindings)
+            if (size_t(character.motions.*binding.member) >= mesh->GetAnimationClips().size())
+                character.motions.*binding.member = 0;
+        defaults = character;
         appearance.Reload();
         skin->SetMesh(mesh);
         skin->SetToonRender(next.appearance.toon);
@@ -151,12 +128,6 @@ struct CharacterDesigner::Workspace
         ImGui::TreePop();
     }
 
-    static std::string Utf8(const fs::path& path)
-    {
-        const auto text = path.u8string();
-        return {reinterpret_cast<const char*>(text.data()), text.size()};
-    }
-
     // SDL may finish on another thread, even after the workspace has closed.
     static void SDLCALL Selected(void* data, const char* const* paths, int)
     {
@@ -168,33 +139,99 @@ struct CharacterDesigner::Workspace
             reply->set_value(paths[0] ? paths[0] : "");
     }
 
-    void Choose(bool folder)
+    void ChooseModel(bool create)
     {
-        choosingFolder = folder;
+        newModel = create;
         auto reply = std::make_unique<std::promise<std::string>>();
         selection = reply->get_future();
-        const auto start = Utf8(directory);
-        const char* location = start.empty() ? nullptr : start.c_str();
-        static constexpr SDL_DialogFileFilter filter{"Character JSON", "json"};
-        if (folder)
-            SDL_ShowOpenFolderDialog(Selected, reply.release(), nullptr, location, false);
-        else
-            SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, location, false);
+        static constexpr SDL_DialogFileFilter filter{"Animated model", "gltf;glb;fbx;dae"};
+        SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, project.assets.c_str(), false);
+    }
+
+    void Refresh()
+    {
+        try
+        {
+            entries = ListCharacters(project.directory);
+            if (std::none_of(entries.begin(), entries.end(), [&](const auto& e) { return e.file == targetFile; }))
+                targetFile.clear();
+        }
+        catch (const std::exception& e) { error = e.what(); }
+    }
+
+    Character Read(const fs::path& file)
+    {
+        std::ifstream input(file);
+        const auto data = nlohmann::json::parse(input);
+        toy::kit::character::CharacterPresets legacy;
+        if (data.at("version").get<int>() < 4)
+        {
+            // 旧形式には表示設定がない。ゲーム固有の値を仮定せず、標準値で補う。
+            const auto model = data.at("model").get<std::string>();
+            auto& base = legacy[model];
+            base.hasCombat = data.at("type") == "enemy";
+            for (const auto& binding : toy::kit::character::MotionBindings)
+                base.motions.*binding.member = 0;
+        }
+        auto c = toy::kit::character::ParseCharacter(data.dump(), legacy);
+        if (c.id != Utf8(file.stem())) throw std::runtime_error("ファイル名と ID が一致しません。");
+        return c;
     }
 
     void OpenCharacter(const fs::path& file)
     {
-        // 旧形式のJSONはモデルの初期値で補うので、先にクリップ名を解決しておく。
-        std::ifstream input(file);
-        const auto data = nlohmann::json::parse(input, nullptr, false);
-        if (data.is_object() && data.contains("model") && data["model"].is_string() &&
-            presets.contains(data["model"].get<std::string>()))
-            Defaults(data["model"].get<std::string>());
-        auto saved = toy::kit::character::ReadCharacter(file, presets);
-        if (std::find(models.begin(), models.end(), saved.model) == models.end())
-            throw std::runtime_error("このモデルは使用できません。");
-        Load(saved.model, &saved);
-        if (error.empty()) status = "読み込みました。 " + Utf8(file);
+        try
+        {
+            Load(Read(file));
+            if (!error.empty()) return;
+            opened = file;
+            savedJson = toy::kit::character::CharacterJson(character);
+        }
+        catch (const std::exception& e) { error = Utf8(file.filename()) + "  " + e.what(); }
+    }
+
+    void ApplyModel(const fs::path& file)
+    {
+        const auto path = ModelPath(project.directory.parent_path(), file);
+        if (!newModel && path == character.model) { error.clear(); return; }
+        const auto clips = ClipNames(path);
+        if (clips.empty())
+            throw std::runtime_error("アニメーション付きのモデルを選択してください。");
+        auto next = newModel ? Character{} : character;
+        next.model = path;
+        next.appearance.rootBone.clear();
+        if (newModel)
+        {
+            next.name = Utf8(file.stem());
+            if (ValidId(next.name)) next.id = next.name;
+        }
+        const auto oldClips = newModel ? std::vector<std::string>{} : ClipNames(character.model);
+        std::string missing;
+        for (const auto& binding : toy::kit::character::MotionBindings)
+        {
+            const auto old = character.motions.*binding.member;
+            int index = size_t(old) < oldClips.size() ? FindClip(clips, oldClips[old]) : -1;
+            if (index < 0) index = FindClip(clips, binding.key);
+            if (index < 0 && binding.AppliesTo(next.hasCombat))
+                missing += std::string(" ") + binding.label;
+            next.motions.*binding.member = std::max(index, 0);
+        }
+        if (newModel && ValidId(next.id) && fs::exists(project.directory / (next.id + ".json")))
+            next.id.clear();
+        Load(next);
+        if (!error.empty()) return;
+        if (newModel)
+        {
+            opened.clear();
+            savedJson.clear();
+        }
+        if (!missing.empty()) status = "クリップ 0 を仮に割り当てました。Animation で確認してください。" + missing;
+    }
+
+    void SwitchCharacter()
+    {
+        if (pending.empty()) ChooseModel(true);
+        else OpenCharacter(pending);
     }
 
     bool Files()
@@ -203,72 +240,111 @@ struct CharacterDesigner::Workspace
         {
             if (selection.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
             {
-                ImGui::TextDisabled("ファイル選択画面での操作を待っています。");
+                ImGui::TextDisabled("モデルを選択してください。");
                 return false;
             }
             try
             {
                 const auto path = selection.get();
-                if (!path.empty())
-                {
-                    const fs::path chosen = std::u8string(
-                        reinterpret_cast<const char8_t*>(path.data()), path.size());
-                    directory = choosingFolder ? chosen : chosen.parent_path();
-                    if (choosingFolder) ImGui::OpenPopup("Save character");
-                    else OpenCharacter(chosen);
-                }
+                if (!path.empty()) ApplyModel(std::u8string(path.begin(), path.end()));
             }
             catch (const std::exception& e) { error = e.what(); }
         }
-        if (ImGui::Button("Load JSON")) Choose(false);
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("ファイルを開くと、編集中の内容が置き換わります。");
-        ImGui::SameLine();
-        ImGui::BeginDisabled(!skin->GetMesh() || !ValidId(character.id));
-        if (ImGui::Button("Save JSON")) Choose(true);
-        ImGui::EndDisabled();
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s.json の保存先フォルダを選択します。", character.id.c_str());
-        if (selection.valid()) return false;
 
-        if (ImGui::BeginPopupModal("Save character", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        bool change = false;
+        ImGui::SetNextItemWidth(-1);
+        const auto label = opened.empty() ? std::string("New character") : Utf8(opened.stem());
+        if (ImGui::BeginCombo("##characters", label.c_str()))
         {
-            try
-            {
-                const auto file = directory / (character.id + ".json");
-                const bool exists = fs::exists(file);
-                ImGui::Text("%s.json を保存します。", character.id.c_str());
-                ImGui::TextWrapped("%s", Utf8(directory).c_str());
-                if (exists) ImGui::TextUnformatted("上書き前に元のファイルをバックアップします。");
-                if (ImGui::Button(exists ? "Overwrite" : "Save"))
+            for (const auto& entry : entries)
+                if (ImGui::Selectable(entry.label.c_str(), opened == entry.file))
                 {
-                    toy::kit::character::SaveCharacter(directory, character, exists);
-                    error.clear();
-                    status = "保存しました。 " + Utf8(file);
-                    ImGui::CloseCurrentPopup();
+                    pending = entry.file;
+                    change = true;
                 }
-            }
-            catch (const std::exception& e) { error = e.what(); ImGui::CloseCurrentPopup(); }
+            ImGui::EndCombo();
+        }
+        if (ImGui::Button("New")) { pending.clear(); change = true; }
+        ImGui::SameLine();
+        if (ImGui::Button("Refresh")) { error.clear(); Refresh(); }
+        if (change)
+        {
+            if (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character))
+                ImGui::OpenPopup("Unsaved changes");
+            else SwitchCharacter();
+        }
+        if (ImGui::BeginPopupModal("Unsaved changes", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::TextUnformatted("未保存の変更を破棄して切り替えますか？");
+            if (ImGui::Button("Discard")) { ImGui::CloseCurrentPopup(); SwitchCharacter(); }
             ImGui::SameLine();
             if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }
-        return true;
+
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!skin->GetMesh());
+        ImGui::BeginDisabled(!ValidId(character.id));
+        if (ImGui::Button("Save")) { saveAs = false; saveId = character.id; ImGui::OpenPopup("Save character"); }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button("Save As")) { saveAs = true; saveId.clear(); ImGui::OpenPopup("Save character"); }
+        ImGui::EndDisabled();
+        if (ImGui::BeginPopupModal("Save character", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            if (saveAs) ImGui::InputText("ID", &saveId);
+            ImGui::PushTextWrapPos(400);
+            ImGui::TextUnformatted(Utf8(project.directory).c_str());
+            ImGui::PopTextWrapPos();
+            const bool valid = ValidId(saveId);
+            const auto file = project.directory / (valid ? saveId + ".json" : "");
+            std::error_code ec;
+            const bool exists = valid && fs::exists(file, ec);
+            if (!valid) ImGui::TextUnformatted("半角英字で始まる有効な ID を入力してください。");
+            else ImGui::Text("%s.json を保存します。", saveId.c_str());
+            if (ec) ImGui::TextUnformatted("保存先を確認できません。");
+            else if (saveAs && exists) ImGui::TextUnformatted("既存の ID です。別の ID を指定してください。");
+            else if (exists) ImGui::TextUnformatted("上書き前に元のファイルをバックアップします。");
+            ImGui::BeginDisabled(!valid || bool(ec) || (saveAs && exists));
+            if (ImGui::Button(exists && !saveAs ? "Overwrite" : "Save"))
+            {
+                try
+                {
+                    auto copy = character;
+                    copy.id = saveId;
+                    toy::kit::character::SaveCharacter(project.directory, copy, exists);
+                    character.id = saveId;
+                    opened = file;
+                    savedJson = toy::kit::character::CharacterJson(character);
+                    error.clear();
+                    status = "保存しました。 " + Utf8(file);
+                    Refresh();
+                }
+                catch (const std::exception& e) { error = e.what(); }
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+        return !selection.valid();
     }
 
     void Inspector()
     {
         auto& c = character;
-        ImGui::SetNextItemWidth(-1);
-        if (ImGui::BeginCombo("##model", c.model.c_str()))
+        ImGui::TextWrapped("Model  %s", c.model.c_str());
+        if (ImGui::Button("Open Model...")) ChooseModel(!skin->GetMesh());
+        if (!skin->GetMesh())
         {
-            for (const auto& path : models)
-                if (ImGui::Selectable(path.c_str(), path == c.model)) Load(path);
-            ImGui::EndCombo();
+            ImGui::TextWrapped("New で Assets 内のアニメーション付きモデルを選択してください。");
+            return;
         }
-        if (!skin->GetMesh()) return;
-        ImGui::TextDisabled("モデルを変更すると設定がリセットされます。");
-        ImGui::Spacing();
+        ImGui::TextWrapped("モデル変更時は名前と能力値を維持し、クリップを名前で照合します。");
         ImGui::InputText("ID", &c.id);
         ImGui::InputText("Name", &c.name);
+        ImGui::Checkbox("Combat stats", &c.hasCombat);
         ImGui::SliderFloat("Scale", &c.scale, 0.1f, 6, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SliderFloat("Yaw", &c.yaw, -180, 180, "%.0f", ImGuiSliderFlags_AlwaysClamp);
     }
@@ -280,7 +356,6 @@ struct CharacterDesigner::Workspace
         auto& c = character;
         ImGui::SeparatorText("Collider   /   X Y Z");
         if (!skin->GetMesh()) return;
-        const auto& defaults = Defaults(c.model);
         ColliderEditor("Body", c.body, defaults.body);
         if (c.hasCombat) ColliderEditor("Attack", c.attack, defaults.attack);
     }
@@ -297,14 +372,14 @@ struct CharacterDesigner::Workspace
         ImGui::TextWrapped("オンにすると、近距離でも壁や地面に遮られた相手を検知しません。ガイドは遮蔽物を考慮しません。");
     }
 
-    void Behavior()
+    void Parameters()
     {
         using namespace toy::kit::character;
         auto& c = character;
         auto& b = c.behavior;
         constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
-        if (ImGui::Button("Reset behavior")) b = Defaults(c.model).behavior;
-        ImGui::TextWrapped("ここは標準の行動で使う数値です。どの行動をするかはゲームのコードで指定します。Test AI では行動を選んで試せます。");
+        ImGui::TextWrapped("ここで調整した数値は JSON に保存されます。行動は Test AI で試せます。ゲームで使う行動はコードで指定します。");
+        if (ImGui::Button("Reset AI parameters")) b = defaults.behavior;
         if (c.hasCombat)
             ImGui::SliderInt("HP", &c.hp, 1, 500, "%d", clamp);
         ImGui::SliderFloat("Wander radius", &b.wander, .01f, 25, "%.2f", clamp);
@@ -435,7 +510,7 @@ struct CharacterDesigner::Workspace
         ImGui::SeparatorText("Action assignments");
         if (ImGui::Button("Reset assignments"))
         {
-            character.motions = Defaults(character.model).motions;
+            character.motions = defaults.motions;
             preview(character.motions.idle, false);
         }
         if (!ImGui::BeginTable("Motion clips", 3, ImGuiTableFlags_RowBg)) return;
@@ -477,11 +552,11 @@ struct CharacterDesigner::Workspace
     void StartTest()
     {
         if (!skin->GetMesh()) return;
-        const auto mesh = project.target.model.empty() ? nullptr :
-            app.GetAssetManager()->GetMesh(project.target.model, project.target.isRightHanded);
-        const int idle = !mesh ? -1 : project.targetIdleName.empty() ? project.targetIdle
-            : FindClip(ClipNames(project.target.model), project.targetIdleName);
-        if (idle < 0 || size_t(idle) >= mesh->GetAnimationClips().size())
+        Character target;
+        try { target = targetFile.empty() ? character : Read(targetFile); }
+        catch (const std::exception& e) { error = e.what(); return; }
+        const auto mesh = app.GetAssetManager()->GetMesh(target.model);
+        if (!mesh || size_t(target.motions.idle) >= mesh->GetAnimationClips().size())
         {
             error = "テスト用のターゲットを読み込めませんでした。";
             return;
@@ -490,7 +565,7 @@ struct CharacterDesigner::Workspace
         test.reset();
         const auto behavior = character.hasCombat ? testEnemy
             : toy::kit::character::EnemyBehavior{testNPC, toy::kit::character::CombatTrigger::None};
-        test = std::make_unique<BehaviorTest>(app, character, behavior, targetPosition, idle);
+        test = std::make_unique<BehaviorTest>(app, character, behavior, targetPosition, target);
         skin->SetVisible(false);
     }
 
@@ -507,7 +582,8 @@ struct CharacterDesigner::Workspace
         using namespace toy::kit::character;
         auto& routine = character.hasCombat ? testEnemy.routine : testNPC;
         bool changed = false;
-        ImGui::SeparatorText("Test behavior (not saved)");
+        ImGui::SeparatorText("Behavior Preview");
+        ImGui::TextWrapped("ここで選んだ行動はテスト専用です。JSON には保存されません。");
         if (ImGui::BeginCombo("Routine", RoutineNames[static_cast<int>(routine)]))
         {
             for (auto value : {Routine::Idle, Routine::Wander, Routine::Flee})
@@ -679,8 +755,17 @@ struct CharacterDesigner::Workspace
                 return;
             }
             if (!Files()) { ImGui::End(); return; }
-            ImGui::SameLine();
             ImGui::BeginDisabled(!skin->GetMesh());
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .46f);
+            const auto targetLabel = targetFile.empty() ? std::string("Current") : Utf8(targetFile.stem());
+            if (ImGui::BeginCombo("Target", targetLabel.c_str()))
+            {
+                if (ImGui::Selectable("Current", targetFile.empty())) targetFile.clear();
+                for (const auto& entry : entries)
+                    if (ImGui::Selectable(entry.label.c_str(), entry.file == targetFile)) targetFile = entry.file;
+                ImGui::EndCombo();
+            }
+            ImGui::SameLine();
             if (ImGui::Button("Test AI"))
             {
                 StartTest();
@@ -688,14 +773,13 @@ struct CharacterDesigner::Workspace
                 ImGui::End();
                 return;
             }
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("標準の行動を試します。行動の選択は保存されません。");
             ImGui::EndDisabled();
             if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
             else if (!status.empty()) ImGui::TextWrapped("%s", status.c_str());
-            if (const auto it = missingClips.find(character.model); it != missingClips.end())
-                ImGui::TextWrapped("次のクリップが見つからないため、クリップ 0 を使用します。%s", it->second.c_str());
-            if (!ValidId(character.id))
+            if (skin->GetMesh() && !ValidId(character.id))
                 ImGui::TextWrapped("ID は半角英字で始め、半角英数字と _ のみを使ってください。_ は連続して使えません。");
-            ImGui::SeparatorText(character.id.c_str());
+            ImGui::SeparatorText(character.id.empty() ? "Character" : character.id.c_str());
             GuideControls();
             if (ImGui::BeginTabBar("Settings", ImGuiTabBarFlags_FittingPolicyScroll))
             {
@@ -712,7 +796,7 @@ struct CharacterDesigner::Workspace
                 tab("Animation", &Workspace::Animations);
                 tab("Collider", &Workspace::Colliders);
                 tab("Sensor", &Workspace::Sensor);
-                tab("Behavior", &Workspace::Behavior);
+                tab("Parameters", &Workspace::Parameters);
                 tab("JSON", &Workspace::Json);
                 ImGui::EndTabBar();
             }
@@ -797,19 +881,22 @@ CharacterDesigner::CharacterDesigner()
     // 1つだけならすぐに開く。複数ある場合は InitGame で選ぶ。
     const auto projects = FindProjects();
     if (projects.size() == 1) Open(projects.front());
-    else if (projects.size() > 1) mChooser = std::make_unique<Chooser>(Chooser{projects, {}, {}});
+    else mChooser = std::make_unique<Chooser>(Chooser{projects, {}, {}});
 }
 
 CharacterDesigner::~CharacterDesigner() = default;
 
-void CharacterDesigner::Open(const fs::path& projectFile)
+void CharacterDesigner::Open(const fs::path& directory)
 {
-    OpenProject(projectFile);
+    OpenProject(directory);
     GetAssetManager()->SetAssetsPath(CurrentProject().assets);
 }
 
 void CharacterDesigner::InitGame()
 {
+    // ゲーム側にフォント設定がなくてもランチャーと同じ日本語フォントを使う。
+    const auto font = fs::path(GetSysAssetManager()->GetAssetsPath()) / "rounded-mplus-1c-bold.ttf";
+    if (fs::is_regular_file(font)) GetImGuiSystem()->SetPanelFallbackFont(Utf8(font));
     GetRenderer()->SetClearColor(Vector3(0.085f, 0.105f, 0.14f));
     auto lights = GetRenderer()->GetLightingManager();
     lights->SetAmbientColor(Vector3(0.55f, 0.56f, 0.6f));
@@ -829,9 +916,15 @@ void CharacterDesigner::InitGame()
     mChooser->panel = GetImGuiSystem()->RegisterPanel([this]
     {
         ImGui::SetNextWindowPos({24, 24}, ImGuiCond_Appearing);
-        if (ImGui::Begin("Open project", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-            for (const auto& file : mChooser->files)
-                if (ImGui::Button(file.generic_string().c_str())) mChooser->selected = file;
+        if (ImGui::Begin("Select game", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            if (mChooser->files.empty())
+                ImGui::TextUnformatted("Game/*/Assets/Characters を作成して Refresh を押してください。");
+            for (const auto& dir : mChooser->files)
+                if (ImGui::Button(Utf8(dir.parent_path().parent_path().filename()).c_str(), {240, 0}))
+                    mChooser->selected = dir;
+            if (ImGui::Button("Refresh")) mChooser->files = FindProjects();
+        }
         ImGui::End();
     });
 }

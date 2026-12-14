@@ -18,11 +18,11 @@ private:
     void UpdateGame(float deltaTime) override;
     void ShutdownGame() override;
 
-    void Open(const std::filesystem::path& projectFile);
+    void Open(const std::filesystem::path& directory);
 
     struct Workspace;
     std::unique_ptr<Workspace> mWorkspace;
-    // プロジェクトが複数ある場合の選択画面。
+    // プロジェクトが複数または未検出の場合の選択画面。
     struct Chooser;
     std::unique_ptr<Chooser> mChooser;
 };

@@ -43,14 +43,14 @@ public:
 
 ## 2. Toby の JSON から身体を作る
 
-[Character Designer](../../tools/CharacterDesigner/README.md) の **Load JSON** で [Toby.json](../../Game/OniTaiji/Assets/Characters/Toby.json) を開く。変更後は **Save JSON** で保存し、ゲームが読む `Assets/Characters/Toby.json` に反映する。ファイル名と ID は `Toby` にそろえる。
+[Character Designer](../../tools/CharacterDesigner/README.md) の一覧で [Toby](../../Game/OniTaiji/Assets/Characters/Toby.json) を開く。変更後は **Save** で `Assets/Characters/Toby.json` に保存する。ファイル名と ID は `Toby` にそろえる。
 
 | 設定場所 | 項目 |
 |---|---|
 | Character / Appearance | モデル、スケール、向き、名前、フォント、名前の高さ・色・HP 表示 |
 | Collider | 本体と近接攻撃の判定位置・大きさ |
 | Sensor | ロックオンの視野角、最大距離、全方向の検知半径、遮蔽判定 |
-| Behavior | 最大 HP と近接攻撃のダメージ |
+| Parameters | 最大 HP と近接攻撃のダメージ |
 
 [CharacterFactory.cpp](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の `MakeHumanoidDesc` は敵とプレイヤーで共通の身体設定を作る。プレイヤーに必要な所属チームやロックオン機能は [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) の `MakeOnitaijiPlayerDesc` で追加する。
 

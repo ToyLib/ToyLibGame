@@ -37,8 +37,8 @@ NPC の更新中は対象の寿命を保証する。
 
 ## 2. 既存の行動で新しい敵を作る
 
-1. Character Designer で [Bunny.json](../../Game/OniTaiji/Assets/Characters/Bunny.json) を開き、ID を `Scout`、名前を「斥候」にする。Behavior で逃走速度などの数値を調整する。
-2. **Save JSON** で作業フォルダに保存し、`Scout.json` を `Game/OniTaiji/Assets/Characters/` にコピーする。
+1. Character Designer で [Bunny.json](../../Game/OniTaiji/Assets/Characters/Bunny.json) を選び、名前を「斥候」にする。Parameters で逃走速度などの数値を調整する。
+2. **Save As** で ID に `Scout` を指定し、`Game/OniTaiji/Assets/Characters/Scout.json` に複製する。
 3. `MakeBunny` を手本に、`Scout.json` を読んで動き方を指定する `MakeScout` を書く。対象シーンの `DefineWorld()` で `LoadLayout` より前に `RegisterEnemy("Scout", MakeScout);` を追加して再ビルドする。
 4. F10 の **+ Spawn** から Scout を選び、座標を調整して **Save JSON + restart** で保存する。
 
@@ -127,7 +127,7 @@ flowchart LR
 | 戦闘中に30m以上離れる | `Return` を経由して元の場所へ戻る。次に発見したときは再び逃走型として判断する |
 
 逃走速度や停止距離は [CharacterBehavior.h](../../ToyKit/include/KitCharacter/CharacterBehavior.h)、
-警戒確率や帰還の距離は `AddRoamingPattern`、反撃開始時の戦闘の数値は Character Designer の Behavior タブで調整する。
+警戒確率や帰還の距離は `AddRoamingPattern`、反撃開始時の戦闘の数値は Character Designer の Parameters タブで調整する。
 
 ### 非戦闘 NPC の Noriko
 

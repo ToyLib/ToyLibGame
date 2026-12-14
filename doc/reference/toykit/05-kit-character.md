@@ -42,7 +42,7 @@ OniTaiji の忍者を例に、**定義を読む → 行動を決める → 身�
 
 ### ① キャラクターの定義を読む
 
-Character Designer の **Save JSON** で保存した [Ninja.json](../../../Game/OniTaiji/Assets/Characters/Ninja.json) を `Game/OniTaiji/Assets/Characters/` に置く。生成関数の中で、ゲームの `Assets` からの相対パスを指定する。
+Character Designer で Ninja を選んで **Save** を押すと、[Ninja.json](../../../Game/OniTaiji/Assets/Characters/Ninja.json) に保存される。生成関数の中で、ゲームの `Assets` からの相対パスを指定する。
 
 ```cpp
 auto c = toy::kit::character::LoadCharacter(*app, "Characters/Ninja.json");
@@ -151,21 +151,6 @@ return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target)
 
 ## 4. 別のゲームをCharacter Designerで編集する
 
-Character Designer は起動時に `Game/*/Assets/studio.json` を探す（例: [Onitaiji の studio.json](../../../Game/OniTaiji/Assets/studio.json)）。別のゲームはこのファイルを置くだけで追加でき、再ビルドは要らない。複数見つかった場合は起動後の **Open project** で選ぶ。切り替えるには起動し直す。ファイル内のパスは、そのファイルがある `Assets` フォルダが基準。
+ゲームの `Assets` 直下に `Characters` フォルダを作成する。起動時に `Game/*/Assets/Characters/` があるゲームを検出する。一覧には直下の `.json` をファイル名順に表示する。モデルは **New** または **Open Model...** から選び、同じモデルを複数の ID で利用できる。保存先は `Characters/<ID>.json`。操作は [Character Designer の使い方](../../../tools/CharacterDesigner/README.md) を参照。
 
-| キー | 内容 |
-|---|---|
-| `name` | パネルの表示名 |
-| `initialModel`、`panelFont` | 起動時に選ぶモデルと、操作パネルのフォント |
-| `enemyModelDirectory` | この中の `.gltf` を敵のモデルとして一覧に出す |
-| `enemy` | 敵のモデルに共通の初期値 |
-| `models` | モデルごとの初期値。戦闘の数値を持たないNPC用モデルは `"type": "npc"` を指定する |
-| `testTarget` | **Test AI** で追いかけられる側のモデル、大きさ、待機クリップ（`idle`） |
-
-`enemy` と `models` は、キャラクターJSONと同じキーで、標準値と違う項目だけを書く。ただし `motions` と `testTarget.idle` は番号の代わりにクリップ名でも指定できる。
-
-```json
-"motions": { "idle": "Idle", "chase": "Run", "attack": "Punch" }
-```
-
-大文字小文字は区別せず、`Armature|run` のような `|` より前の部分は省ける。見つからない名前は0番になり、パネルに警告が出る。保存するキャラクターJSONには番号が入る。
+ゲームごとの設定ファイルは不要。表示名はゲームのフォルダ名から決まり、AI テストの相手は **Target** で選ぶ。見た目やモーションを引き継ぐ場合は、既存のキャラクターを **Save As** で複製する。
