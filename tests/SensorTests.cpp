@@ -1,5 +1,6 @@
 #include "ToyLib.h"
 #include "KitBehavior/TargetSelector.h"
+#include "KitBehavior/LockOnController.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitBehavior/FleeBehavior.h"
 #include "Physics/BoundingVolumeComponent.h"
@@ -35,6 +36,14 @@ struct Body final : Prefab
         collider->SetEnabled(true);
         collider->GetBoundingVolume()->GetOBB()->pos = Vector3(x, 0, z);
         return collider;
+    }
+
+    toy::ColliderComponent* AddTarget(float screenX, float distance)
+    {
+        SetPosition(Vector3(0, 0, distance));
+        auto* col = AddCollider(screenX, toy::C_ENEMY_TEAM | toy::C_HURTBOX);
+        TrackCollider(col);
+        return col;
     }
 
     void Scan() { GetActor()->GetComponent<toy::SensorComponent>()->Update(0); }
@@ -222,12 +231,138 @@ void FixedTargetFlee()
     CHECK(flee.GetState() == FleeBehavior::State::Flee);
 }
 
+using Direction = LockOnController::Direction;
+using Mode = LockOnController::Mode;
+
+float ProjectX(const toy::ColliderComponent& col)
+{
+    return col.GetBoundingVolume()->GetOBB()->pos.x;
+}
+
+void LockSelection()
+{
+    toy::Application app;
+    Body eye(app), right(app), left(app), middle(app);
+    eye.SetupSensor(90, 20, character::EnemyBodyFilter(), false, 4, true);
+    auto* r = right.AddTarget(2, 3);
+    auto* l = left.AddTarget(-2, 1);
+    auto* m = middle.AddTarget(1, 2);
+    middle.AddCollider(1.5f, toy::C_ENEMY_TEAM | toy::C_HURTBOX);
+    eye.Scan();
+
+    HumanoidDesc desc;
+    LockOnController lock(eye, desc, ProjectX);
+    CHECK(!lock.TryLock(true));
+    CHECK(lock.TryLock(false) && lock.LockedCollider() == m);
+    lock.Select(Direction::Right, true);
+    CHECK(lock.LockedCollider() == m);
+    lock.Select(Direction::Right, false);
+    CHECK(lock.LockedCollider() == r && m->GetTargetState() == toy::TargetState::Candidate);
+    lock.Select(Direction::Right, false);
+    CHECK(lock.LockedCollider() == r);
+    lock.Select(Direction::Left, false);
+    CHECK(lock.LockedCollider() == m);
+    lock.Release();
+    CHECK(lock.GetMode() == Mode::Free && !lock.LockedCollider());
+
+    desc.preferNearestLockOnTarget = true;
+    LockOnController nearest(eye, desc, ProjectX);
+    CHECK(nearest.TryLock(false) && nearest.LockedCollider() == l);
+    nearest.Select(Direction::Left, false);
+    CHECK(nearest.LockedCollider() == l);
+}
+
+void LockGraceAndDistance()
+{
+    toy::Application app;
+    Body eye(app), enemy(app);
+    eye.SetupSensor(90, 20, character::EnemyBodyFilter(), false, 4, true);
+    auto* col = enemy.AddTarget(1, 3);
+    HumanoidDesc desc;
+    desc.lockLostGraceSec = 0.5f;
+    desc.lockBreakDist = 5;
+    bool onScreen = false;
+    LockOnController lock(eye, desc, [&](const toy::ColliderComponent& c) -> std::optional<float> {
+        if (!onScreen) return {};
+        return ProjectX(c);
+    });
+    eye.Scan();
+    CHECK(eye.CanSee(enemy) && !lock.TryLock(false));
+    onScreen = true;
+    CHECK(lock.TryLock(false));
+    onScreen = false;
+    lock.Update(0.4f, false, true);
+    CHECK(lock.LockedCollider() == col);
+    onScreen = true;
+    lock.Update(0, false, true);
+    auto box = col->GetBoundingVolume()->GetOBB();
+    box->pos.x = 8;
+    eye.Scan();
+    lock.Update(0.4f, false, true);
+    lock.Update(1, true, false);
+    CHECK(lock.LockedCollider() == col);
+    box->pos.x = 1;
+    eye.Scan();
+    lock.Update(0, false, true);
+    CHECK(col->GetTargetState() == toy::TargetState::Locked);
+    box->pos.x = 8;
+    eye.Scan();
+    lock.Update(0.4f, false, true);
+    CHECK(lock.LockedCollider() == col);
+    lock.Update(0.2f, false, true);
+    CHECK(lock.GetMode() == Mode::Free && col->GetTargetState() == toy::TargetState::None);
+    box->pos.x = 1;
+    eye.Scan();
+    CHECK(lock.TryLock(false));
+    enemy.SetPosition(Vector3(0, 0, 6));
+    lock.Update(0, true, false);
+    CHECK(lock.GetMode() == Mode::Free && !lock.TryLock(false));
+}
+
+void LockLifetime()
+{
+    toy::Application app;
+    Body eye(app), other(app);
+    eye.SetupSensor(90, 20, character::EnemyBodyFilter(), false, 4, true);
+    auto* fallback = other.AddTarget(2, 3);
+    std::optional<Body> slot;
+    auto* first = slot.emplace(app).AddTarget(1, 1);
+    HumanoidDesc desc;
+    desc.autoRetargetOnDefeat = true;
+    desc.preferNearestLockOnTarget = true;
+    LockOnController lock(eye, desc, ProjectX);
+    eye.Scan();
+    CHECK(lock.TryLock(false) && lock.LockedCollider() == first);
+    const auto launchId = Prefab::TargetId(first);
+    slot.reset();
+    auto* replacement = slot.emplace(app).AddTarget(1, 1);
+    CHECK(launchId && Prefab::TargetId(replacement) != launchId);
+    lock.Select(Direction::Right, false);
+    CHECK(!lock.LockedCollider() && !lock.TryLock(false));
+    eye.Scan();
+    lock.Update(0, false, true);
+    CHECK(lock.GetMode() == Mode::Free);
+    CHECK(lock.TryLock(false) && lock.LockedCollider() == replacement);
+    slot->defeated = true;
+    lock.ValidateTarget();
+    CHECK(lock.GetMode() == Mode::Retargeting && !lock.LockedCollider());
+    lock.Select(Direction::Right, false);
+    lock.Update(1, true, false);
+    CHECK(lock.GetMode() == Mode::Retargeting);
+    lock.Update(0, false, true);
+    CHECK(lock.LockedCollider() == fallback);
+    slot->defeated = false;
+    other.Despawn();
+    lock.Update(0, false, true);
+    CHECK(lock.GetMode() == Mode::Free && !lock.LockedCollider());
+}
+
 void IndependentObservers()
 {
     toy::Application app;
     Body player(app), ally(app), enemy(app);
     const auto flags = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
-    auto* collider = enemy.AddCollider(1, flags);
+    auto* collider = enemy.AddTarget(1, 1);
     ally.SetupSensor(90, 10, character::EnemyBodyFilter(), false, 3);
     player.SetupSensor(90, 10, character::MakePlayerDesc({}).visionFilter, false, 3, true);
     ally.Scan();
@@ -236,7 +371,8 @@ void IndependentObservers()
     player.Scan();
     CHECK(player.GetSensorHits().size() == 1 && attack->GetTargetState() == toy::TargetState::None);
     CHECK(collider->GetTargetState() == toy::TargetState::Candidate);
-    collider->SetTargetState(toy::TargetState::Locked);
+    LockOnController lock(player, HumanoidDesc{}, ProjectX);
+    CHECK(lock.TryLock(false));
     collider->SetEnabled(false);
     ally.Scan();
     CHECK(!ally.CanSee(enemy) && collider->GetTargetState() == toy::TargetState::Locked);
@@ -276,6 +412,9 @@ int main()
         EnemySelection();
         PlayerTeamSelection();
         FixedTargetFlee();
+        LockSelection();
+        LockGraceAndDistance();
+        LockLifetime();
         IndependentObservers();
         TargetLifetime();
     }

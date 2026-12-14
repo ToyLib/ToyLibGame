@@ -52,6 +52,21 @@ Humanoid::Humanoid(toy::Application* app, const HumanoidDesc& desc)
                     desc.visionRequireLOS, desc.visionNearDist, desc.enableLockOnCombat);
     }
 
+    if (desc.enableLockOnCombat)
+    {
+        mLockOn.emplace(*this, desc, [this](const toy::ColliderComponent& col) -> std::optional<float> {
+            const auto pos = GetApp()->GetRenderer()->WorldToScreen(col.GetCenterPosition()).virtualScreen;
+            if (!std::isfinite(pos.x) || !std::isfinite(pos.y)) return {};
+            if (std::fabs(pos.x) < 1e-4f && std::fabs(pos.y) < 1e-4f) return {};
+            return pos.x;
+        });
+        mOrbitMove->SetCenterResolver([self = GetTargetHandle()]() -> toy::Actor* {
+            const auto* owner = static_cast<const Humanoid*>(self.Resolve());
+            const auto* target = owner ? owner->GetLockedTarget() : nullptr;
+            return target ? target->GetOwner() : nullptr;
+        });
+    }
+
     SetupFootstep(desc);
 
     if (!desc.displayName.empty())
@@ -267,15 +282,16 @@ void Humanoid::BeginAttackMovement()
 {
     mApproachOffset = Vector3::Zero;
     mLastAttackProgress = 0.0f;
-    if (!IsTargetLocked() || !mTargetCollider || !mAttackCollider || mAttackTiming.maxApproach <= 0.0f) return;
+    const auto* collider = GetLockedTarget();
+    if (!collider || !mAttackCollider || mAttackTiming.maxApproach <= 0.0f) return;
 
     mAttackOrigin = GetPosition();
-    const Vector3 target = mTargetCollider->GetOwner()->GetPosition();
+    const Vector3 target = collider->GetOwner()->GetPosition();
     FaceTowardPointXZ(*this, target);
     const Vector3 direction = DirectionTowardPointXZ(*this, target);
 
     // 相手の手前側の面と攻撃判定の先端が少し重なる間合いまで詰める。
-    const auto box = mTargetCollider->GetBoundingVolume()->GetOBB();
+    const auto box = collider->GetBoundingVolume()->GetOBB();
     const float extent = std::fabs(Vector3::Dot(direction, box->axisX)) * box->radius.x
                        + std::fabs(Vector3::Dot(direction, box->axisZ)) * box->radius.z;
     const float nearSide = extent + Vector3::Dot(target - box->pos, direction);
@@ -335,55 +351,22 @@ void Humanoid::SetAttackColliderActive(bool active)
 
 bool Humanoid::TryLockOnTarget()
 {
-    if (IsTargetLocked()) return true;
-    if (!mDesc.enableLockOnCombat || !HasSensor() || mAttackClip >= 0) return false;
-
-    if (mTargetCollider) EnterFreeMode();
-    RefreshCandidates(true);
-    if (mCandidates.empty()) return false;
-
-    mSelectedTarget = FindInitialTarget();
-    CommitSelectedTarget();
-    return IsTargetLocked();
+    return mLockOn && mLockOn->TryLock(mAttackClip >= 0);
 }
 
-void Humanoid::SelectNextTarget() // R1: 右へ
+void Humanoid::SelectNextTarget()
 {
-    if (!mDesc.enableLockOnCombat || !HasSensor() || mPlayMode == PlayMode::Retargeting || IsUnavailableTarget(mTargetCollider)) return;
-    RefreshCandidates();
-    if (mCandidates.empty()) return;
-
-    if (mSelectedTarget == NO_TARGET)
-    {
-        mSelectedTarget = FindInitialTarget();
-    }
-    else if (mSelectedTarget < static_cast<int>(mCandidates.size()) - 1)
-    {
-        ++mSelectedTarget;
-    }
-    CommitSelectedTarget();
+    if (mLockOn) mLockOn->Select(LockOnController::Direction::Right, mAttackClip >= 0);
 }
 
-void Humanoid::SelectPrevTarget() // L1: 左へ
+void Humanoid::SelectPrevTarget()
 {
-    if (!mDesc.enableLockOnCombat || !HasSensor() || mPlayMode == PlayMode::Retargeting || IsUnavailableTarget(mTargetCollider)) return;
-    RefreshCandidates();
-    if (mCandidates.empty()) return;
-
-    if (mSelectedTarget == NO_TARGET)
-    {
-        mSelectedTarget = FindInitialTarget();
-    }
-    else if (mSelectedTarget > 0)
-    {
-        --mSelectedTarget;
-    }
-    CommitSelectedTarget();
+    if (mLockOn) mLockOn->Select(LockOnController::Direction::Left, mAttackClip >= 0);
 }
 
 void Humanoid::ReleaseTarget()
 {
-    EnterFreeMode();
+    if (mLockOn) mLockOn->Release();
 }
 
 //=============================================================================
@@ -490,19 +473,15 @@ void Humanoid::OnUpdate(float deltaTime)
     mPreviousHitboxes.swap(mCurrentHitboxes);
     mCurrentHitboxes.clear();
 
-    // ヒットストップ中でも撃破済みの相手を外す。再選択まではカメラを維持する。
-    if (IsUnavailableTarget(mTargetCollider))
-    {
-        // 強制退場は撃破ではないので、別の敵に勝手にロックを移さない。
-        const bool defeated = FromActor(mTargetCollider->GetOwner())->IsDefeated();
-        EnterFreeMode();
-        if (defeated && mDesc.autoRetargetOnDefeat) mPlayMode = PlayMode::Retargeting;
-    }
-
     if (IsHitStopping())
     {
         if (deltaTime < mHitStopRemaining)
         {
+            if (mLockOn)
+            {
+                mLockOn->ValidateTarget();
+                if (mLockOn->GetMode() == LockOnController::Mode::Free && mWasLocked) UpdateMode();
+            }
             mHitStopRemaining -= deltaTime;
             return;
         }
@@ -513,174 +492,9 @@ void Humanoid::OnUpdate(float deltaTime)
     UpdateKnockback(deltaTime);
     UpdateMovableRecovery();
 
-    if (mDesc.enableLockOnCombat) SearchTarget(deltaTime);
+    if (mLockOn) mLockOn->Update(deltaTime, mAttackClip >= 0, mMovable);
     if (mDesc.enablePlayerControl || mDesc.enableLockOnCombat) UpdateMode();
     UpdateFootstepSound();
-}
-
-//-----------------------------------------------------------------------------
-// Prefab を持たない Actor も従来どおり選択可能。
-bool Humanoid::IsUnavailableTarget(toy::ColliderComponent* collider)
-{
-    const auto* target = collider ? FromActor(collider->GetOwner()) : nullptr;
-    return target && (!target->IsActive() || target->IsDefeated());
-}
-
-// 入力時にも候補を更新し、前回の索敵後に倒れた敵を左右切り替えで選ばない。
-void Humanoid::RefreshCandidates(bool limitToLockRange)
-{
-    const auto hits = GetSensorHits();
-    mCandidates.clear();
-
-    for (const auto& h : hits)
-    {
-        auto* col = h.collider;
-        if (!col || !col->GetEnabled() || IsUnavailableTarget(col)) continue;
-        if (limitToLockRange)
-        {
-            const Vector3 offset = col->GetOwner()->GetPosition() - GetPosition();
-            if (offset.LengthSq() > mDesc.lockBreakDist * mDesc.lockBreakDist) continue;
-        }
-
-        const Vector3 pos    = col->GetCenterPosition();
-        const auto     scInfo = GetApp()->GetRenderer()->WorldToScreen(pos);
-
-        const float x = scInfo.virtualScreen.x;
-        const float y = scInfo.virtualScreen.y;
-
-        // WorldToScreen の失敗値対策（NaN/Inf・(0,0)近傍を除外）
-        if (!std::isfinite(x) || !std::isfinite(y)) continue;
-        if (std::fabs(x) < 1e-4f && std::fabs(y) < 1e-4f) continue;
-
-        // 同じ Actor は一度だけ並べる。検知順が変わってもロック中の部位を優先する。
-        const auto duplicate = std::find_if(mCandidates.begin(), mCandidates.end(),
-            [col](const TargetInfo& item) { return item.collider->GetOwner() == col->GetOwner(); });
-        if (duplicate != mCandidates.end())
-        {
-            if (col != mTargetCollider) continue;
-            mCandidates.erase(duplicate);
-        }
-
-        TargetInfo info;
-        info.collider  = col;
-        info.screenPos = scInfo.virtualScreen;
-
-        auto itr = mCandidates.begin();
-        for (; itr != mCandidates.end(); ++itr)
-        {
-            if (info.screenPos.x < itr->screenPos.x) break;
-        }
-        mCandidates.insert(itr, info);
-    }
-
-    // ロック中ターゲットが候補に残っているか
-    mSelectedTarget = NO_TARGET;
-    for (int i = 0; i < static_cast<int>(mCandidates.size()); ++i)
-    {
-        if (mCandidates[i].collider == mTargetCollider)
-        {
-            mTargetCollider->SetTargetState(toy::TargetState::Locked);
-            mSelectedTarget = i;
-            break;
-        }
-    }
-}
-
-void Humanoid::SearchTarget(float deltaTime)
-{
-    // 踏み込みから戻り切った位置で、新しい候補との距離を比較する。
-    if (mPlayMode == PlayMode::Retargeting)
-    {
-        if (mAttackClip >= 0) return;
-        if (!TryLockOnTarget()) EnterFreeMode();
-        return;
-    }
-
-    RefreshCandidates();
-    if (!mTargetCollider)
-    {
-        mLockLostTime = 0.0f;
-        return;
-    }
-
-    // 解除条件：攻撃中(!mMovable)は見失い猶予を進めない。距離が遠すぎれば即解除。
-    const bool inAttackLock = !mMovable;
-
-    const Vector3 d      = mTargetCollider->GetOwner()->GetPosition() - GetPosition();
-    const float   distSq = d.x * d.x + d.y * d.y + d.z * d.z;
-    const float   breakSq = mDesc.lockBreakDist * mDesc.lockBreakDist;
-    const bool    tooFar  = (distSq > breakSq);
-
-    const bool stillInCandidates = (mSelectedTarget != NO_TARGET);
-
-    if (stillInCandidates)
-    {
-        mLockLostTime = 0.0f;
-    }
-    else if (!inAttackLock)
-    {
-        mLockLostTime += deltaTime;
-    }
-
-    if (tooFar || (!inAttackLock && mLockLostTime > mDesc.lockLostGraceSec))
-    {
-        EnterFreeMode();
-        mLockLostTime = 0.0f;
-    }
-}
-
-int Humanoid::FindInitialTarget() const
-{
-    if (!mDesc.preferNearestLockOnTarget)
-    {
-        return static_cast<int>(mCandidates.size()) / 2;
-    }
-
-    const Vector3 playerPosition = GetPosition();
-    const auto distanceSquared = [&playerPosition](const TargetInfo& target)
-    {
-        const Vector3 offset = target.collider->GetOwner()->GetPosition() - playerPosition;
-        return offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
-    };
-    const auto nearest = std::min_element(mCandidates.begin(), mCandidates.end(),
-        [&distanceSquared](const TargetInfo& left, const TargetInfo& right)
-        {
-            return distanceSquared(left) < distanceSquared(right);
-        });
-    return static_cast<int>(nearest - mCandidates.begin());
-}
-
-void Humanoid::CommitSelectedTarget()
-{
-    if (mSelectedTarget == NO_TARGET) return;
-
-    if (mTargetCollider)
-    {
-        mTargetCollider->SetTargetState(toy::TargetState::Candidate);
-    }
-
-    mTargetCollider = mCandidates[mSelectedTarget].collider;
-    if (mTargetCollider)
-    {
-        mTargetCollider->SetTargetState(toy::TargetState::Locked);
-    }
-
-    mPlayMode     = PlayMode::Locked;
-    mLockLostTime = 0.0f;
-}
-
-void Humanoid::EnterFreeMode()
-{
-    if (mTargetCollider)
-    {
-        mTargetCollider->SetTargetState(IsUnavailableTarget(mTargetCollider)
-            ? toy::TargetState::None : toy::TargetState::Candidate);
-    }
-    if (mOrbitMove) mOrbitMove->SetCenterActor(nullptr);
-    mTargetCollider = nullptr;
-    mSelectedTarget = NO_TARGET;
-    mPlayMode = PlayMode::Free;
-    mLockLostTime = 0.0f;
 }
 
 //-----------------------------------------------------------------------------
@@ -694,20 +508,19 @@ void Humanoid::EnterFreeMode()
 void Humanoid::UpdateMode()
 {
     // 再選択待ちの間は Free を通知せず、次の相手へ直接切り替える。
-    if (mPlayMode == PlayMode::Retargeting)
+    if (mLockOn && mLockOn->GetMode() == LockOnController::Mode::Retargeting)
     {
         mOrbitMove->SetIsMovable(false);
         mDirMove->SetIsMovable(false);
         return;
     }
 
-    const bool locked = (mPlayMode == PlayMode::Locked && mTargetCollider != nullptr);
+    const bool locked = IsTargetLocked();
 
     if (locked)
     {
         mDirMove->SetIsMovable(false);
 
-        mOrbitMove->SetCenterActor(mTargetCollider->GetOwner());
         mOrbitMove->SetIsMovable(IsMovable());
         mActiveMove = mOrbitMove;
     }
@@ -716,11 +529,7 @@ void Humanoid::UpdateMode()
         mOrbitMove->SetIsMovable(false);
         mDirMove->SetIsMovable(IsMovable());
 
-        mActiveMove     = mDirMove;
-        mPlayMode       = PlayMode::Free;
-        mTargetCollider = nullptr;
-        mSelectedTarget = NO_TARGET;
-        mLockLostTime   = 0.0f;
+        mActiveMove = mDirMove;
     }
 
     if (locked != mWasLocked || !mPlayModeEventEmitted)

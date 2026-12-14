@@ -1,6 +1,6 @@
 # ToyLib の視界判定と ToyKit のロックオンの整理計画
 
-作業ブランチは `codex/sensor-lockon-refactor`。起点は Companion 統合後の main（`f9e6da9d`）。Phase 2b までの検証記録と後続の改修計画を記録する。
+作業ブランチは `codex/sensor-lockon-refactor`。起点は Companion 統合後の main（`f9e6da9d`）。Phase 3a までの検証記録と後続の改修計画を記録する。
 
 ## 目的
 
@@ -93,6 +93,13 @@ macOS Debug で TestRPG を含む GameApp のビルド成功、CTest 1/1 成功�
 - 左右切り替えには投影済みの画面 X、最寄り判定にはワールド距離を使う。対象の一時的な視界外と、破棄済み Handle を区別する。
 - [OnitaijiPlayer](../../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) の GetLockedTarget 利用箇所と、OrbitMove の中心 Actor を点検する。対象が消滅したら古い Collider を読まず、カメラ・移動側の参照も解除する。
 - 破棄と同じフレームに入力があった場合、同一座標への再生成、見失い猶予中の再検知をテストする。
+
+#### Phase 3a の実行記録
+
+- [LockOnController](../../../ToyKit/src/KitBehavior/LockOnController.cpp) は対象を TargetHandle で保持し、Prefab が TrackCollider で登録した本体だけを選ぶ。画面 X の投影は Humanoid から渡す。表示は Phase 3b まで Collider の TargetState を使う。
+- OrbitMoveComponent は移動時に中心を解決する。対象の破棄時は次の移動更新で中心を参照せず、Humanoid の更新で解除を通知する。撃破時の再選択待ちに限りカメラの Free 通知を保留する。
+- GameApp ビルド成功。SensorTests は 12 ケース。LockSelection、LockGraceAndDistance、LockLifetime を追加し、IndependentObservers も実際の選択処理を経由するようにした。
+- 一時検証アプリで Toby が Cactoro をロックし、FireBall 発射後に対象を破棄。同フレームの左右入力、同じ位置への再生成、手動再選択、解除を確認した。固定フレームでの再選択には成功・失敗の両方があった。投影ログでは画面上端付近から画面外への移動を確認。失敗した瞬間の座標は未記録。センサー内でも投影できない間は新規選択せず、既存ロックには猶予を適用するケースを自動テストに追加。再検知を確認してから入力し、弾の更新時間を固定した検証では通常フィールド 2 回、雪原 1 回で成功。各回でモード通知は Free → Locked → Free → Locked → Free、追尾処理は発射時の個体 ID のみ。画像とカメラの目視確認は未実施。
 
 #### 3b. 表示状態の受け渡し
 

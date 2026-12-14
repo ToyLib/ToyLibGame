@@ -185,6 +185,7 @@ protected:
 
 private:
     friend struct TargetSelector;
+    friend class LockOnController;
     friend class detail::PrefabActorAdapter;
 
     // 内部の Actor アダプタから毎フレーム呼ばれる

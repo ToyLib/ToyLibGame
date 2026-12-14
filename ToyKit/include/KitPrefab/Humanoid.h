@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitPrefab/Prefab.h"
+#include "KitBehavior/LockOnController.h"
 #include "KitPrefab/HumanoidDesc.h"
 #include "ToyLib.h"
 
@@ -94,11 +95,14 @@ public:
     void SelectPrevTarget();
     void ReleaseTarget();
 
-    bool IsTargetLocked()  const { return mPlayMode == PlayMode::Locked && HasLockedTarget(); }
-    bool HasLockedTarget() const { return mTargetCollider && !IsUnavailableTarget(mTargetCollider); }
+    bool IsTargetLocked() const { return GetLockedTarget() != nullptr; }
+    bool HasLockedTarget() const { return IsTargetLocked(); }
 
-    // ロック中の相手の当たり判定。ロックしていなければ nullptr。
-    const toy::ColliderComponent* GetLockedTarget() const { return IsTargetLocked() ? mTargetCollider : nullptr; }
+    // 取得した本体 Collider はその場でのみ使用する。
+    const toy::ColliderComponent* GetLockedTarget() const
+    {
+        return mLockOn ? mLockOn->LockedCollider() : nullptr;
+    }
 
     // Free/Lockedモードが切り替わった事実の通知。これが「カメラ切換え」を
     // 意味することは Humanoid は知らない——どのカメラを有効化するかの対応付けと
@@ -133,12 +137,6 @@ private:
     void UpdateAttackMovement(float progress);
     void HandleCollision(const CollisionEvent& event);
 
-    static bool IsUnavailableTarget(toy::ColliderComponent* collider);
-    void RefreshCandidates(bool limitToLockRange = false);
-    void SearchTarget(float deltaTime);
-    int FindInitialTarget() const;
-    void CommitSelectedTarget();
-    void EnterFreeMode();
     void UpdateMode();
     void UpdateMovableRecovery();
     void UpdateFootstepSound();
@@ -159,21 +157,7 @@ private:
 
     toy::SoundComponent*  mFootstepSound = nullptr;
 
-    static constexpr int NO_TARGET = -1;
-
-    struct TargetInfo
-    {
-        toy::ColliderComponent* collider  = nullptr;
-        Vector2                 screenPos = Vector2::Zero;
-    };
-
-    std::vector<TargetInfo> mCandidates;
-    toy::ColliderComponent* mTargetCollider = nullptr;
-    int                     mSelectedTarget = NO_TARGET;
-    float                   mLockLostTime   = 0.0f;
-
-    enum class PlayMode { Free, Locked, Retargeting };
-    PlayMode mPlayMode = PlayMode::Free;
+    std::optional<LockOnController> mLockOn;
     float mHitStopRemaining = 0.0f;
     Vector3 mKnockbackOffset = Vector3::Zero;
     float mKnockbackDuration = 0.0f;

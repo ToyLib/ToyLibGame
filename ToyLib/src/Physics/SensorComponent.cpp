@@ -59,7 +59,7 @@ void SensorComponent::Update(float)
     // Leave
     for (auto* c : mPrev)
     {
-        if (std::find(mCurr.begin(), mCurr.end(), c) == mCurr.end())
+        if (std::find(mCurr.begin(), mCurr.end(), c) == mCurr.end() && phys->HasCollider(c))
         {
             c->SetTargetState(TargetState::None);
         }

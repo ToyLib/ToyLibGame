@@ -439,7 +439,8 @@ bool Prefab::CanSee(const Prefab& target) const
 {
     for (const auto& hit : GetSensorHits())
     {
-        if (hit.actor == target.mActor && hit.collider && hit.collider->GetEnabled())
+        if (hit.actor == target.mActor && mApp->GetPhysWorld()->HasCollider(hit.collider)
+            && hit.collider->GetOwner() == hit.actor && hit.collider->GetEnabled())
             return true;
     }
     return false;
