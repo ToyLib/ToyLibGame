@@ -70,7 +70,7 @@ GetAssetManager()->SetAssetsPath("Game/OniTaiji/Assets/");
 4. 読み込んだ配置の `npcs`、`spawners` の順に、種類名に対応する登録関数を呼ぶ。
 5. `DefineUI()` でシーンの UI を作る。
 
-プレイヤーを先に作る理由は、NPC と敵に追跡・逃走の対象として `&mPlayer->GetBody()` を渡すため。[FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がこの受け渡しを担当する。
+プレイヤーを先に作る理由は、NPC の追従・逃走先や敵の反撃先の候補として `&mPlayer->GetBody()` を渡すため。[FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がこの受け渡しを担当する。
 
 [FieldScene::DefineWorld](../../Game/OniTaiji/Scenes/FieldScene.cpp) の登録部分は次のとおり。
 
@@ -91,13 +91,13 @@ FieldScene.json の spawners[].type = "Cactoro"
   → 出現地点の地面の高さを取得
   → MakeEnemyFactory が返した生成関数(app, pos, player)
       → LoadCharacter(*app, "Characters/Cactoro.json")
-      → CreateEnemy(c, app, pos, player)
+      → CreateEnemy(c, app, pos, player, factory)
   → 敵のグループに追加
 ```
 
 ### JSON から Character を取得する
 
-自動登録の生成関数は毎回 Role が Enemy か確認する。手動登録用の例として残した [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeCactoro` を簡略化すると、次の処理になる。
+自動登録では `EnemyTargeting::PlayerTeam` を指定して Player と Ninja を索敵し、生成のたびに Role が Enemy か確認する。既定の `EnemyTargeting::Fixed` や下記の手動生成例では、渡した対象を固定して使う。手動登録用の例として残した [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeCactoro` を簡略化すると、次の処理になる。
 
 ```cpp
 using namespace toy::kit::character;
@@ -130,7 +130,7 @@ std::unique_ptr<Enemy> MakeCactoro(
 | [Bunny](../../Game/OniTaiji/Assets/Characters/Bunny.json) | Flee（逃走） | OnDamage（被弾時） |
 | [Dino](../../Game/OniTaiji/Assets/Characters/Dino.json)・[Orc](../../Game/OniTaiji/Assets/Characters/Orc.json) | Idle（待機） | OnSight（発見時） |
 
-たとえば Cactoro を見張り役にするには、Designer の **Parameters → Standard Behavior** で Routine を Idle にし、Start combat は OnSight のまま保存する。出現時は待機し、プレイヤーを発見すると戦闘に入る。特定の個体だけ設定を上書きする場合や独自 AI を使う場合は [KitCharacter の生成 API](../reference/toykit/05-kit-character.md) を参照。
+たとえば Cactoro を見張り役にするには、Designer の **Parameters → Standard Behavior** で Routine を Idle にし、Start combat は OnSight のまま保存する。出現時は待機し、Player または Ninja を発見すると戦闘に入る。特定の個体だけ設定を上書きする場合や独自 AI を使う場合は [KitCharacter の生成 API](../reference/toykit/05-kit-character.md) を参照。
 
 ### 出現と再出現を管理する
 

@@ -31,9 +31,10 @@ Cactoro・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。
 
 [EnemyPopulation.cpp](../../Game/OniTaiji/Scenes/EnemyPopulation.cpp) が難易度を適用し、
 各地点の地面の高さを求めて 登録済みの生成関数を呼ぶ。
-NPC の更新中は対象の寿命を保証する。
-`SetTarget()` で指定した相手が視界に入ったかを `CanSee(*target)` で判定する。
-複数のプレイヤーから攻撃者を選び直す処理は現在の構成にはない。
+
+通常フィールドと雪原では `MakeEnemyFactory(path, EnemyTargeting::PlayerTeam)` を使う。待機・徘徊・帰還中は、視界にいる Player と Ninja のうち現在の対象を優先し、対象がいなければ最寄りを選ぶ。戦闘・逃走中は視界から外れても追跡や逃走を続け、撃破・退場・距離超過で通常行動に戻って再索敵する。
+
+Bunny は発見時には逃走または警戒し、被弾すると現在の相手を追う。対象がいない場合は Player を反撃先に使う。攻撃者の特定は行わない。Noriko の逃走対象は引き続き Player のみ。
 
 ## 2. 既存の行動で新しい敵を作る
 

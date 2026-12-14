@@ -48,7 +48,7 @@ void FieldSceneBase::RegisterCharactersFromAssets()
         else if (entry.role == CharacterRole::NPC)
             RegisterNPC(id, MakeNPCFactory(entry.path));
         else if (entry.role == CharacterRole::Enemy)
-            RegisterEnemy(id, MakeEnemyFactory(entry.path));
+            RegisterEnemy(id, MakeEnemyFactory(entry.path, EnemyTargeting::PlayerTeam));
     });
 }
 

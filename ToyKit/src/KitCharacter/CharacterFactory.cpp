@@ -1,5 +1,6 @@
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CharacterCatalog.h"
+#include "KitCharacter/CombatBehavior.h"
 #include "KitBehavior/FleeBehavior.h"
 #include "KitBehavior/MakeAgent.h"
 #include "Asset/Animation/AnimationClip.h"
@@ -100,11 +101,20 @@ NPCFactory MakeNPCFactory(std::filesystem::path path)
     };
 }
 
-EnemyFactory MakeEnemyFactory(std::filesystem::path path)
+EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting)
 {
-    return [path = std::move(path)](toy::Application* app, const Vector3& pos, Prefab* target) {
+    EnemyBehaviorFactory factory;
+    if (targeting == EnemyTargeting::PlayerTeam)
+    {
+        factory = [](const SkirmisherBehaviorDesc& desc, Prefab* player) {
+            auto ai = BuildSkirmisherBehavior(desc);
+            ai->EnablePlayerTeamTargeting(player);
+            return ai;
+        };
+    }
+    return [path = std::move(path), factory = std::move(factory)](toy::Application* app, const Vector3& pos, Prefab* target) {
         auto c = LoadForRole(*app, path, CharacterRole::Enemy);
-        return c ? CreateEnemy(*c, app, pos, target) : nullptr;
+        return c ? CreateEnemy(*c, app, pos, target, factory) : nullptr;
     };
 }
 

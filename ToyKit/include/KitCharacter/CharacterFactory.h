@@ -13,7 +13,8 @@ std::optional<Character> LoadCharacter(toy::Application& app, const std::filesys
 
 using EnemyFactory = std::function<std::unique_ptr<Enemy>(toy::Application*, const Vector3&, toy::kit::Prefab*)>;
 NPCFactory MakeNPCFactory(std::filesystem::path path);
-EnemyFactory MakeEnemyFactory(std::filesystem::path path);
+enum class EnemyTargeting { Fixed, PlayerTeam };
+EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting = EnemyTargeting::Fixed);
 
 // 身体と戦闘能力を反映する。所属チーム、索敵・ロックオンの有効化は呼び出し側で決める。
 toy::kit::HumanoidDesc MakeHumanoidDesc(const Character& c);

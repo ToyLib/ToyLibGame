@@ -33,10 +33,16 @@ class CombatBehavior : public toy::kit::CompositeBehavior<SkirmisherState>
 public:
     // disengage は戦闘終了時の戻り先。生成側で登録する Idle または Return を渡す。
     CombatBehavior(const CombatBehaviorDesc& desc, SkirmisherState disengage, AfterAttack after = {});
+    // 生成時に指定する。視界外から被弾し、対象がいないときの反撃先は player。
+    void EnablePlayerTeamTargeting(Prefab* player);
     void OnStart(toy::kit::Prefab& body) override;
+    void OnUpdate(Prefab& body, float deltaTime) override;
 
 private:
     CombatTrigger mTrigger;
+    bool mTargetPlayerTeam = false;
+    bool mRetaliationPending = false;
+    TargetHandle mPlayer;
 };
 
 // from の各状態から、視界に相手を捉えたら追跡に入る遷移を登録する。
