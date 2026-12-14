@@ -83,8 +83,11 @@ public:
     int GetMaxHp() const { return mDesc.maxHp; }
 
     // 近接攻撃用コライダーの有効/無効切り替え（攻撃モーション中だけ true にする想定）
+    float MeleeReach(const toy::ColliderComponent* target) const;
     void PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing,
-                    toy::AnimFlags flags = toy::AnimFlags::None);
+                    toy::AnimFlags flags = toy::AnimFlags::None,
+                    const toy::ColliderComponent* target = nullptr);
+    void CancelAttack();
     void SetAttackColliderActive(bool active);
     bool IsAttackColliderActive() const;
 
@@ -133,7 +136,7 @@ private:
     void UpdateKnockback(float deltaTime);
     void StopAttacking() override;
     bool MoveUntilWall(Vector3 step);
-    void BeginAttackMovement();
+    void BeginAttackMovement(const toy::ColliderComponent* collider);
     void UpdateAttackMovement(float progress);
     void HandleCollision(const CollisionEvent& event);
 

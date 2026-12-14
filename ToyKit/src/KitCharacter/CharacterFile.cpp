@@ -95,6 +95,8 @@ Json Encode(const Character& c)
     {
         auto& combat = data["combat"];
         combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)}, {"disengage", b.disengage}};
+        combat["approachOnAttack"] = b.personality.approachOnAttack;
+        combat["maxApproach"] = b.personality.maxApproach;
         combat["style"] = CombatStyleNames[static_cast<int>(b.GetCombatStyle())];
         for (const auto& p : CombatParameters) combat["personality"][p.key] = b.personality.*p.member;
     }
@@ -255,6 +257,9 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         c.hp = Number(combat.at("hp"), 1, 500);
         c.damage = Number(combat.at("damage"), 1, 100);
         c.attack = ReadBox(combat.at("attack"));
+        b.personality.approachOnAttack = combat.value("approachOnAttack", false);
+        b.personality.maxApproach = combat.contains("maxApproach")
+            ? Number(combat.at("maxApproach"), 0.f, 20.f) : 2.5f;
         b.disengage = Number(combat.at("disengage"), 1.f, 100.f);
         if (version >= 3)
         {

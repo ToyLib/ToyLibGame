@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include "CharacterMotions.h"
 #include "KitBehavior/TargetSelector.h"
 
@@ -16,7 +17,7 @@ inline constexpr const char* CombatStyleNames[] = {"Aggressive", "Balanced", "De
 // 戦闘中の間合い・テンポ・行動選択。距離はXZ平面、時間は秒、確率は0～1。
 struct CombatPersonality
 {
-    // 追跡を止めて攻撃を始める中心間距離。攻撃コライダーの奥行きは HumanoidDesc で調整する。
+    // 攻撃を始める中心間距離の上限。攻撃コライダーの奥行きは HumanoidDesc で調整する。
     // 本体同士が押し合って到達できる距離より小さくすると、近づいても攻撃に移れない。
     float attackRange = 4.0f;
     float moveSpeed = 8.0f;
@@ -43,6 +44,15 @@ struct CombatPersonality
     // 離脱して観察を終えた後の抽選。横移動を挟む確率で、残りは直接追跡に戻る。
     float strafeAfterObserveChance = 0.60f;
 
+    bool approachOnAttack = false;
+    float maxApproach = 2.5f;
+
+    float ApproachDistance() const { return approachOnAttack ? maxApproach : 0.0f; }
+    float AttackStartRange(float reach) const
+    {
+        return std::min(attackRange, reach + ApproachDistance());
+    }
+
     bool operator==(const CombatPersonality&) const = default;
 };
 
@@ -53,6 +63,8 @@ inline CombatPersonality MakeCombatPersonality(CombatStyle style, CombatPersonal
 
     CombatPersonality result;
     result.attackRange = base.attackRange;
+    result.approachOnAttack = base.approachOnAttack;
+    result.maxApproach = base.maxApproach;
     result.moveSpeed = base.moveSpeed;
     result.retreatSpeed = base.retreatSpeed;
     result.strafeSpeed = base.strafeSpeed;

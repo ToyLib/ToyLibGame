@@ -96,6 +96,8 @@ std::string CharacterCpp(const Character& c, bool includeDefaults)
             code += std::string("c.behavior.SetCombatStyle(toy::kit::character::CombatStyle::") +
                     CombatStyleNames[static_cast<int>(style)] + ");\n";
         const auto preset = MakeCombatPersonality(style);
+        assign("behavior.personality.approachOnAttack", c.behavior.personality.approachOnAttack, preset.approachOnAttack);
+        assign("behavior.personality.maxApproach", c.behavior.personality.maxApproach, preset.maxApproach);
         for (const auto& p : CombatParameters)
             assign(std::string("behavior.personality.") + p.key, c.behavior.personality.*p.member,
                    preset.*p.member);

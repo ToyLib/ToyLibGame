@@ -263,7 +263,8 @@ bool Humanoid::MoveUntilWall(Vector3 step)
     return true;
 }
 
-void Humanoid::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing, toy::AnimFlags flags)
+void Humanoid::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing, toy::AnimFlags flags,
+                          const toy::ColliderComponent* target)
 {
     if (!mMesh) return;
 
@@ -274,16 +275,29 @@ void Humanoid::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timin
     mMovable = false;
     mAttackClip = clipIndex;
     mAttackTiming = timing;
-    BeginAttackMovement();
+    BeginAttackMovement(target ? target : GetLockedTarget());
     mAttackActiveEmitted = false;
     SetAttackColliderActive(false);
 }
 
-void Humanoid::BeginAttackMovement()
+float Humanoid::MeleeReach(const toy::ColliderComponent* collider) const
+{
+    if (!collider || !mAttackCollider) return 0.0f;
+    const Vector3 target = collider->GetOwner()->GetPosition();
+    const Vector3 direction = DirectionTowardPointXZ(*this, target);
+    // 相手の手前側の面と攻撃判定の先端が少し重なる間合いまで詰める。
+    const auto box = collider->GetBoundingVolume()->GetOBB();
+    const float extent = std::fabs(Vector3::Dot(direction, box->axisX)) * box->radius.x
+                       + std::fabs(Vector3::Dot(direction, box->axisZ)) * box->radius.z;
+    const float nearSide = extent + Vector3::Dot(target - box->pos, direction);
+    const float reach = mAttackCollider->GetBoundingVolume()->GetAABB()->max.z * GetScale();
+    return std::max(0.0f, reach + nearSide - 0.1f);
+}
+
+void Humanoid::BeginAttackMovement(const toy::ColliderComponent* collider)
 {
     mApproachOffset = Vector3::Zero;
     mLastAttackProgress = 0.0f;
-    const auto* collider = GetLockedTarget();
     if (!collider || !mAttackCollider || mAttackTiming.maxApproach <= 0.0f) return;
 
     mAttackOrigin = GetPosition();
@@ -291,13 +305,7 @@ void Humanoid::BeginAttackMovement()
     FaceTowardPointXZ(*this, target);
     const Vector3 direction = DirectionTowardPointXZ(*this, target);
 
-    // 相手の手前側の面と攻撃判定の先端が少し重なる間合いまで詰める。
-    const auto box = collider->GetBoundingVolume()->GetOBB();
-    const float extent = std::fabs(Vector3::Dot(direction, box->axisX)) * box->radius.x
-                       + std::fabs(Vector3::Dot(direction, box->axisZ)) * box->radius.z;
-    const float nearSide = extent + Vector3::Dot(target - box->pos, direction);
-    const float reach = mAttackCollider->GetBoundingVolume()->GetAABB()->max.z * GetScale();
-    const float range = std::clamp(reach + nearSide - 0.1f, 0.0f, std::max(0.0f, mAttackTiming.attackRange));
+    const float range = std::min(MeleeReach(collider), std::max(0.0f, mAttackTiming.attackRange));
     const float distance = GetDistanceXZ(*this, target);
     mApproachOffset = direction * std::clamp(distance - range, 0.0f, mAttackTiming.maxApproach);
 }
@@ -337,6 +345,11 @@ void Humanoid::UpdateAttackMovement(float progress)
 void Humanoid::StopAttacking()
 {
     if (mLockOn) mLockOn->Reset();
+    CancelAttack();
+}
+
+void Humanoid::CancelAttack()
+{
     mAttackClip = -1;
     SetAttackColliderActive(false);
 }
@@ -417,6 +430,8 @@ void Humanoid::SetupAttackCollider(const HumanoidDesc& desc)
     // HandleCollision 側でチームフラグを見て行う。
     const uint32_t team = desc.colliderFlags & (toy::C_PLAYER_TEAM | toy::C_ENEMY_TEAM);
     mAttackCollider->SetFlags(team | toy::C_HITBOX);
+    // C_WALL を持つ相手にも命中を通知し、押し戻しは本体に任せる。
+    mAttackCollider->SetIsTrigger(true);
     mAttackCollider->SetDamage(desc.attackDamage);
 
     // 攻撃モーション中だけ SetAttackColliderActive(true) で有効化する

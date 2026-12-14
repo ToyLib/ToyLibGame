@@ -1,4 +1,7 @@
 #include "ToyLib.h"
+#include "KitBehavior/Actions/ChaseAction.h"
+#include "KitCharacter/CharacterFile.h"
+#include "Utils/JsonHelper.h"
 #include "KitBehavior/TargetSelector.h"
 #include "KitBehavior/LockOnController.h"
 #include "KitCharacter/CharacterFactory.h"
@@ -48,6 +51,43 @@ struct Body final : Prefab
 
     void Scan() { GetActor()->GetComponent<toy::SensorComponent>()->Update(0); }
 };
+
+void MeleeApproach()
+{
+    using namespace toy::kit::character;
+    Character c;
+    c.id = "Test";
+    c.model = "Test.gltf";
+    c.role = CharacterRole::Enemy;
+    auto& style = c.behavior.personality;
+    toy::Application app;
+    Body fighter(app), target(app);
+    target.SetPosition(Vector3(0, 0, 3));
+    ActionContext ctx{fighter, &target, 0, 0, Vector3::Zero};
+    ChaseAction chase(0, 1, 0, 2, style.attackRange,
+        [&style](const ActionContext&) { return style.AttackStartRange(2.0f); });
+    chase.OnUpdate(ctx, 0.25f);
+    CHECK(ctx.TargetDistance() == 2.5f);
+    style.approachOnAttack = true;
+    style.maxApproach = 0.5f;
+    chase.OnUpdate(ctx, 0.25f);
+    CHECK(ctx.TargetDistance() == 2.5f);
+    CHECK(style.AttackStartRange(3.9f) == style.attackRange);
+    style.approachOnAttack = false;
+    chase.OnUpdate(ctx, 0.25f);
+    chase.OnUpdate(ctx, 0.25f);
+    CHECK(ctx.TargetDistance() == 2.0f);
+
+    style.approachOnAttack = true;
+    c.behavior.SetCombatStyle(CombatStyle::Aggressive);
+    auto data = nlohmann::json::parse(CharacterJson(c));
+    CHECK(ParseCharacter(data.dump()).behavior.personality.ApproachDistance() == 0.5f);
+    data["combat"].erase("approachOnAttack");
+    data["combat"].erase("maxApproach");
+    const auto legacy = ParseCharacter(data.dump());
+    CHECK(!legacy.behavior.personality.approachOnAttack);
+    CHECK(legacy.behavior.personality.maxApproach == 2.5f);
+}
 
 void FilterConditions()
 {
@@ -475,6 +515,7 @@ int main()
 {
     try
     {
+        MeleeApproach();
         FilterConditions();
         SensorFilterAndOcclusion();
         LegacyMask();

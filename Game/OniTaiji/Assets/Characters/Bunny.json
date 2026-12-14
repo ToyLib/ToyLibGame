@@ -32,6 +32,8 @@
     ]
   },
   "combat": {
+    "approachOnAttack": true,
+    "maxApproach": 3.0,
     "attack": {
       "offset": [
         0.0,

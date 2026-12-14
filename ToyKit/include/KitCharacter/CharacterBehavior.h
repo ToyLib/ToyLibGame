@@ -89,7 +89,7 @@ inline constexpr BehaviorParameter<CombatPersonality> CombatParameters[] = {
     {"moveSpeed", "Chase speed", &CombatPersonality::moveSpeed, .1f, 20,
         "相手を追いかけるときの移動速度です。"},
     {"attackRange", "Attack range", &CombatPersonality::attackRange, .1f, 20,
-        "追跡を止めて攻撃を始める距離です。\n当たる範囲は Collider の Attack で調整します。"},
+        "攻撃開始距離の上限です。踏み込みを含めて届くまで追跡します。\n当たる範囲は Collider の Attack で調整します。"},
     {"attackCooldownSec", "Cooldown (s)", &CombatPersonality::attackCooldownSec, 0, 10,
         "追跡を始めてから攻撃できるようになるまでの時間（秒）です。"},
     {"retreatSpeed", "Retreat speed", &CombatPersonality::retreatSpeed, .1f, 20,

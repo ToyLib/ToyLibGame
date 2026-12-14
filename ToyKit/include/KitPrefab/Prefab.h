@@ -74,6 +74,7 @@ public:
     TargetHandle GetTargetHandle() const { return TargetHandle(mTargetSlot); }
     // 近接攻撃は本人、飛び道具は発射者。発生源が不明なら空。
     virtual TargetHandle GetDamageSource() const { return {}; }
+    const toy::ColliderComponent* GetBodyCollider() const { return mCollider; }
     static uint64_t TargetId(const toy::ColliderComponent* collider);
 
     Prefab(const Prefab&)            = delete;

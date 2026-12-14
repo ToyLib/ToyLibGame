@@ -538,6 +538,12 @@ struct CharacterDesigner::Workspace
         if (b.disengage <= b.personality.attackRange)
             ImGui::TextWrapped("戦闘をやめる距離（Disengage）が攻撃開始距離以下です。");
         ImGui::PushID("combat");
+        ImGui::Checkbox("Approach on attack", &b.personality.approachOnAttack);
+        ImGui::SetItemTooltip("攻撃時に相手へ踏み込みます。OFF では攻撃が届くまで歩いて近づきます。");
+        ImGui::BeginDisabled(!b.personality.approachOnAttack);
+        ImGui::SliderFloat("Max approach", &b.personality.maxApproach, 0, 20, "%.2f", clamp);
+        ImGui::SetItemTooltip("攻撃時に踏み込める最大距離です。すでに届く場合は踏み込みません。");
+        ImGui::EndDisabled();
         for (const auto& p : CombatParameters)
         {
             if (!slider(b.personality, p)) continue;
@@ -836,7 +842,7 @@ struct CharacterDesigner::Workspace
             ImGui::SliderFloat("View radius", &testRadius, 5, 70, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         test->DrawStatus();
         if (CanShowAttack() && showAttack)
-            ImGui::TextWrapped("円は攻撃を始める距離（%.2f）を示します。箱は攻撃の当たり判定で、有効な間は明るくなります。",
+            ImGui::TextWrapped("円は攻撃開始距離の上限（%.2f）を示します。箱は攻撃の当たり判定で、有効な間は明るくなります。",
                                character.behavior.personality.attackRange);
         ImGui::SeparatorText("Guides");
         GuideControls();
