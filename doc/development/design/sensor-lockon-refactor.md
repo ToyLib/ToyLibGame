@@ -1,6 +1,6 @@
 # ToyLib の視界判定と ToyKit のロックオンの整理計画
 
-起点は Companion 統合後の main（`f9e6da9d`）。この文書は実装前の計画。
+作業ブランチは `codex/sensor-lockon-refactor`。起点は Companion 統合後の main（`f9e6da9d`）。Phase 1 の検証手順と後続の改修計画を記録する。
 
 ## 目的
 
@@ -8,13 +8,54 @@ ToyLib は視界に入った対象と距離を返す。ToyKit は観測者ごと
 
 現在は [SensorComponent](../../../ToyLib/src/Physics/SensorComponent.cpp) が検知の出入りに応じて Collider の Candidate / None を更新し、[Humanoid](../../../ToyKit/src/KitPrefab/Humanoid.cpp) が Locked を書き込む。AI の書き込みは updateTargetState で抑えている。観測者が複数になると Collider 上の状態は共有されるため、書き込み元を一つずつ移行する。
 
+## TestRPG の削除条件（全工程共通）
+
+TestRPG はビルドが通る間は残す。ToyLib / ToyKit の改修で TestRPG がビルドできなくなった時点で、互換対応を加えずに `Game/TestRPG` を削除する。環境や他のゲームに起因するビルドエラーは削除の理由にしない。
+
+削除は独立したコミットで扱う。[ランチャー一覧](../../../cmake/GenerateGameFactories.cmake) は Entry.h、[CMake](../../../CMakeLists.txt) は Game 以下の cpp と各 Assets を別々に検出する。Entry.h だけを外してもビルドと配布は続く。Xcode の同期対象、資料の参照先、クリーンビルド後の配布物も確認する。
+
+## 変更の分け方
+
+各段階で GameApp をビルドし、先に追加した回帰テストを実行する。下表の単位でコミットし、途中でも動作確認できる状態を保つ。
+
+| 順序 | 主な変更先 | 完了判定 |
+|---|---|---|
+| 1. 現状の確認 | tests、CMake、検証手順 | 現在の挙動を再現でき、期待する変更点と既存の仕様を区別できる |
+| 2a. フィルター | ToyLib の PhysWorld、SensorComponent | 組み合わせ条件を単体テストし、既存の検索結果を維持できる |
+| 2b. 検知条件の移行 | ToyKit の Prefab、HumanoidDesc、CreatureDesc、Player、Companion、CharacterFactory | 本体だけが候補になり、一般 NPC の逃走条件が変わらない |
+| 3a. 選択処理の抽出 | ToyKit の KitBehavior/LockOnController、Humanoid | 既存の表示経路のまま選択と解除のテストが通る |
+| 3b. 表示の移行 | ToyKit の Prefab、Humanoid、LockOnController | Collider の表示状態を読まずに候補とロックを描画できる |
+| 4. 旧処理の撤去 | ToyLib の SensorComponent、ColliderComponent と ToyKit の SetupSensor | 旧 API の参照がなく、クリーンビルドと統合確認が通る |
+
 ## 実施順と完了条件
 
-### 1. TestRPG の役割を移す
+### 1. 検証項目を移す
 
 - Hero の左右切り替え、Wolf / Shiro の候補・ロック表示、Stan の追従を棚卸しする。OniTaiji の Toby、Cactoro、Ninja で再現できる項目と、単独の確認が必要な項目に分ける。特に候補画像のみの相手、対象消滅、シーン終了時の参照を確認する。
-- 一時テストで確認してきた視界・対象選択・寿命のケースをリポジトリに残し、再実行手順を記載する。TestRPG 固有のシーン・素材を維持する必要性は別途判断する。
-- 引退する場合は独立したコミットで扱う。[ランチャー一覧](../../../cmake/GenerateGameFactories.cmake) は Entry.h、[CMake](../../../CMakeLists.txt) は Game 以下の cpp と各 Assets を別々に検出する。Entry.h だけを外してもビルドと配布は続く。Xcode の同期対象、資料の参照先、クリーンビルド後の配布物も確認する。
+- 一時テストで確認してきた視界・対象選択・寿命のケースをリポジトリに残し、再実行手順を記載する。
+
+最初に `tests/` に描画不要の判定テストを置き、CMake のテスト用ターゲットから実行できるようにする。通常の GameApp へテスト用 main を混入させない。実機での確認が必要な描画・カメラ・入力は、下記の統合確認に手順と結果を追記する。
+
+- **基準として維持する挙動** — 攻撃中の切り替え制限、見失い猶予、撃破時のみの自動再選択、強制退場時の解除、FireBall の発射時の個体識別。
+- **意図して変える挙動** — 本体と同じチームの攻撃 Collider が候補に混ざる場合や、同じ個体が複数候補になる場合を排除する。修正の段階で該当ケースをテストに追加する。
+
+#### Phase 1 の実行記録
+
+リポジトリ直下から実行する。通常構成では BUILD_TESTING は OFF。ON では GameApp と [SensorTests](../../../tests/SensorTests.cpp) が main を除く C++ オブジェクトを共有する。ビルドにはゲームと同じ依存ライブラリが必要。テストはウィンドウを開かず、アセットも読み込まない。
+
+```sh
+cmake -S . -B build -DBUILD_TESTING=ON
+cmake --build build --target GameApp SensorTests -j 8
+(cd build && ctest --output-on-failure -R '^SensorTests$')
+```
+
+macOS Debug で TestRPG を含む GameApp のビルド成功、CTest 1/1 成功。次の 5 ケースを実行した。
+
+- Visibility — センサー未設定、自身の除外、近距離の視野角免除、正面の距離上限、複数 Collider の個別無効化、退場後の検知結果。
+- EnemySelection — 最近傍、現在の相手の維持、距離制限、味方・攻撃判定・無効化・撃破・退場の除外。
+- PlayerTeamSelection — プレイヤーと味方の選択、飛び道具と本体に付随する攻撃判定の除外。
+- IndependentObservers — プレイヤーの候補表示と、AI が見失い再検知した際の Locked 維持。現段階では Locked を直接設定する。Phase 3 で選択処理を経由する検証に置き換える。
+- TargetLifetime — 破棄直後の古い検知結果と同一アドレスでの再生成。FireBall 自体の命中判定は統合確認で扱う。
 
 ### 2. ToyLib の視界フィルターを明確にする
 
@@ -22,18 +63,49 @@ ToyLib は視界に入った対象と距離を返す。ToyKit は観測者ごと
 - 敵の本体は ENEMY_TEAM と HURTBOX、味方の本体は PLAYER_TEAM と BODY を同一 Collider に要求する。攻撃判定と FireBall を候補から除く。複数 Collider の個体は表示・選択時に一個体として扱う。
 - 視野角、近距離の全方向検知、遮蔽物、自己除外、無効 Collider、ゼロマスクの回帰を確認する。衝突応答や RayCast の仕様変更は含めない。
 
+フィルターは Collider ごとに評価し、別々の Collider のフラグを合算しない。視界の設定から QueryView まで同じ条件を渡す。遮蔽物の losBlockMask は独立して扱う。
+
+| 利用箇所 | 必要なフラグ（allOf） | 除外（noneOf） |
+|---|---|---|
+| Player のロックオン・Companion の索敵 | C_ENEMY_TEAM と C_HURTBOX | C_HITBOX |
+| 動的索敵の Enemy | C_PLAYER_TEAM と C_BODY | C_HITBOX |
+| 一般 NPC・固定対象 AI | 既存マスクを anyOf に引き継ぐ | 追加なし |
+
+[CharacterFactory](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の ConfigureAIBody は敵と一般 NPC が共有している。動的索敵向けの条件は生成側で明示し、Noriko が Ninja から逃げないことを確認する。活動状態、撃破判定、Nearest / LowestHp は ToyKit に残す。
+
 ### 3. ToyKit にロックオンを集約する
 
 - Humanoid から候補の画面順、最寄り選択、左右切り替え、解除距離、見失い猶予、撃破後の再選択を LockOnController に移す。Humanoid の入力用 API は委譲に切り替える。AI の TargetSelector は画面座標を使わず独立させる。
 - 継続参照は TargetHandle で保持する。命中位置や追尾位置が必要なときだけ有効な本体 Collider を解決し、OniTaiji の魔法が別個体へ乗り移らないことを確認する。
 - 候補・ロック表示は操作中の観測者の選択結果から描画する。AI の出入り、観測者の破棄、対象の死亡・退場で他者の表示を変更しない。複数視点の描画そのものは今回の対象外。
 
+#### 3a. 選択状態の所有者
+
+`Humanoid` がロックオンを有効にした個体ごとに Controller を持つ。Controller は候補一覧、選択中の TargetHandle、Free / Locked / Retargeting、猶予タイマーを管理する。入力、カメラ、移動、攻撃モーション、状態変更の Signal は Humanoid に残す。更新と入力時の候補再取得が同じ選択処理を通るようにする。
+
+- 左右切り替えには投影済みの画面 X、最寄り判定にはワールド距離を使う。対象の一時的な視界外と、破棄済み Handle を区別する。
+- [OnitaijiPlayer](../../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) の GetLockedTarget 利用箇所と、OrbitMove の中心 Actor を点検する。対象が消滅したら古い Collider を読まず、カメラ・移動側の参照も解除する。
+- 破棄と同じフレームに入力があった場合、同一座標への再生成、見失い猶予中の再検知をテストする。
+
+#### 3b. 表示状態の受け渡し
+
+操作中の Controller だけが前回と今回の候補の差分を対象 Prefab の表示に反映する。離脱・解除・観測者の破棄時には前の表示を消す。候補画像のみ、ロック画像のみ、画像なしでも選択結果は変えない。移行した時点でセンサーの表示更新を全経路で止め、旧処理と二重に書き込まない。
+
 ### 4. ToyLib からターゲット状態を除く
 
 - 表示の移行後、SensorComponent の updateTargetState、表示用の前回・今回リスト、ColliderComponent の TargetState とアクセサーを削除する。GetNearestActor / GetBestTarget は利用箇所と定義を再確認して整理する。
 - 検知結果の有効期間を明示し、回収済み Collider を参照しない。ToyLib 内にロックオン表示の書き込みが残っていないことを確認する。
 
+撤去時は `rg 'TargetState|updateTargetState|GetNearestActor|GetBestTarget' ToyLib ToyKit Game tools` で残存参照を確認する。OniTaiji の JSON v8、Character Designer の保存形式、既存のシーン配置は変更しない。
+
 ## 統合確認
+
+Phase 1 ではコード上の対応を確認。以下の画面・入力・カメラを伴う操作は実機未確認。
+
+1. TestRPG の Hero に相当する操作は OniTaiji の Toby で確認する。敵を左右に置き、L1 / R1 で切り替え、攻撃中にも同じ操作を試す。L2 を離して B で解除し、カメラが戻ることを確認する。
+2. Shiro の候補画像とロック画像の切り替えは Cactoro で比較する。Wolf は候補画像 target_scope.png のみ。TestRPG の屋外で Wolf を選択・解除し、専用画像なしでの表示を別途確認する。削除後は候補画像のみの設定をテスト用に用意する。
+3. Stan の追従は屋外で Hero の移動・停止を繰り返して確認する。Ninja では追従に加え、敵への接近から戦闘終了後の帰還までを見る。
+4. 敵を複数残してロックし、短時間の視界外、撃破、強制退場を別々に試す。猶予内は維持、撃破時のみ再選択、強制退場では解除を確認する。続いてロック中に雪原へ移動し、戻った直後の表示とカメラを確認する。
 
 | 確認先 | 合格条件 |
 |---|---|
