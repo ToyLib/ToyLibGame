@@ -85,12 +85,14 @@
     "strafe": 10,
     "wander": 10
   },
-  "name": "忍者",
+  "name": "忍者くん",
   "scale": 1.0,
   "version": 5,
   "vision": {
     "distance": 17.799999237060547,
-    "fov": 56.0
+    "fov": 56.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
   },
   "wanderRadius": 4.0,
   "yaw": 180.0
