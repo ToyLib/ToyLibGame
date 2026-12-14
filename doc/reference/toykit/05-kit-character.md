@@ -23,7 +23,7 @@
 
 ## 1. ゲームとCharacter Designerの関係
 
-両者が共有するのはキャラクターJSONの形式だけで、ゲームと Character Designer は互いのコードを参照しない。JSON（version 7）は表示設定も含めて1ファイルで完結するので、ゲーム側にモデルの登録は要らない。
+両者が共有するのはキャラクターJSONの形式だけで、ゲームと Character Designer は互いのコードを参照しない。JSON（version 8）は表示設定も含めて1ファイルで完結するので、ゲーム側にモデルの登録は要らない。
 
 `appearance` の `font` と `nameHeight` はネームボードのフォントと表示高さ、`candidateTexture` と `lockedTexture` はロックオン候補と確定時の画像を指定する。素材のパスを空文字にすると該当する表示を無効にできる。次の項目は既存の version 5 の JSON でも省略できる。
 
@@ -63,7 +63,7 @@ if (!c) return nullptr;
 
 ### ② 標準行動を設定する
 
-JSON の `role` は None / Player / NPC / Enemy のいずれか。ゲームは `c->role` を参照して生成方法を選べる。OniTaiji のフィールドは Role に応じて NPC と Enemy を自動登録する。既存の配置は Role を変更しても移動しない。戦闘能力は引き続き `combat` の有無で決まる。
+JSON の `role` は None / Player / NPC / Enemy / Companion のいずれか。ゲームは `c->role` を参照して生成方法を選べる。OniTaiji のフィールドは Role に応じて NPC、Enemy、Companion を自動登録する。既存の配置は Role を変更しても移動しない。戦闘能力は引き続き `combat` の有無で決まる。
 
 `behavior.routine` と `behavior.trigger` は `c->behavior.standard` に読み込まれる。v5 は Role が None、v1〜4 は旧 type に対応する Role になる。v1〜5 の標準行動は Idle / None。従来の明示指定付き生成関数も使用できる。
 
@@ -186,3 +186,27 @@ return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target)
 ゲームの `Assets` 直下に `Characters` フォルダを作成する。起動時に `Game/*/Assets/Characters/` があるゲームを検出する。一覧には直下の `.json` をファイル名順に表示する。モデルは **New** または **Open Model...** から選び、同じモデルを複数の ID で利用できる。保存先は `Characters/<ID>.json`。操作は [Character Designer の使い方](../../../tools/CharacterDesigner/README.md) を参照。
 
 ゲームごとの設定ファイルは不要。表示名はゲームのフォルダ名から決まり、AI テストの相手は **テスト相手** で選ぶ。見た目やモーションを引き継ぐ場合は、既存のキャラクターを **Save As** で複製する。
+
+## Companion の生成と索敵
+
+`CreateCompanion(c, app, position, leader)` に読み込み済みの定義とリーダーの Prefab 参照を渡す。ファイルから生成する場合は `MakeCompanionFactory(path)` が Role を確認する。リーダーと戦闘対象は別々の TargetHandle で保持する。
+
+JSON v8 の Companion は combat と、通常行動 Idle・戦闘開始 OnSight を使用する。以下は [Ninja.json](../../../Game/OniTaiji/Assets/Characters/Ninja.json) の抜粋。
+
+```json
+{
+  "role": "Companion",
+  "companion": {
+    "followDistance": 4.0,
+    "stopDistance": 2.0,
+    "maxLeaderDistance": 20.0,
+    "returnDistance": 4.0
+  },
+  "targeting": {
+    "policy": "Nearest",
+    "switchCooldownSec": 1.5
+  }
+}
+```
+
+`targeting` は動的索敵を使う Enemy と共通。省略時は Nearest と 1.5 秒を使う。LowestHp は残り HP の絶対値を比較する。v7 以前の既存 Role は引き続き読み込める。

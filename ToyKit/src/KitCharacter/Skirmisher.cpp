@@ -6,10 +6,10 @@
 
 namespace toy::kit::character {
 
-TargetHandle SelectPlayerTeamTarget(const Prefab& observer, TargetHandle current)
+TargetHandle SelectPlayerTeamTarget(const Prefab& observer, TargetHandle current, TargetPolicy policy)
 {
     // センサーのマスクは OR 判定。候補には同じ Collider 上の両フラグを要求する。
-    const TargetSelector selector{.requiredFlags = toy::C_PLAYER_TEAM | toy::C_BODY};
+    const TargetSelector selector{.requiredFlags = toy::C_PLAYER_TEAM | toy::C_BODY, .policy = policy};
     return selector.Select(observer, current);
 }
 

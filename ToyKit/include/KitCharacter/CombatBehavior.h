@@ -38,9 +38,15 @@ public:
     void OnStart(toy::kit::Prefab& body) override;
     void OnUpdate(Prefab& body, float deltaTime) override;
 
+protected:
+    void EnableEnemyTeamTargeting() { mTargetTeam = TargetTeam::Enemy; }
+    void UpdateCombat(Prefab& body, float deltaTime, bool allowTargeting);
+
 private:
+    TargetingDesc mTargeting;
+    enum class TargetTeam { Fixed, Player, Enemy };
+    TargetTeam mTargetTeam = TargetTeam::Fixed;
     CombatTrigger mTrigger;
-    bool mTargetPlayerTeam = false;
     bool mRetaliationPending = false;
     TargetHandle mLastAttacker;
     float mSwitchCooldown = 0.0f;

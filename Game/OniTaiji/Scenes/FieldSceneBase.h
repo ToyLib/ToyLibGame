@@ -2,6 +2,7 @@
 
 #include "EnemyPopulation.h"
 #include "KitCharacter/NPC.h"
+#include "KitCharacter/Companion.h"
 #include "../Actors/OnitaijiPlayer.h"
 #include "KitCore/SceneDesc.h"
 
@@ -39,7 +40,7 @@ protected:
 private:
     void PlaceCharacter(toy::kit::Prefab& body, const toy::kit::ScenePlacement& item);
     std::vector<std::unique_ptr<toy::kit::character::NPC>> mNPCs;
-    std::vector<std::unique_ptr<toy::kit::character::Skirmisher>> mCompanions;
+    std::vector<std::unique_ptr<toy::kit::character::Companion>> mCompanions;
     EnemyPopulation mEnemies;
     std::vector<std::unique_ptr<toy::kit::StaticObject>> mStaticObjects;
 };

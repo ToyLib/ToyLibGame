@@ -375,10 +375,15 @@ struct CharacterDesigner::Workspace
         using namespace toy::kit::character;
         if (ImGui::BeginCombo("Role", RoleNames[static_cast<int>(c.role)]))
         {
-            for (auto role : {CharacterRole::None, CharacterRole::Player, CharacterRole::NPC, CharacterRole::Enemy})
+            for (auto role : {CharacterRole::None, CharacterRole::Player, CharacterRole::NPC, CharacterRole::Enemy, CharacterRole::Companion})
             {
                 if (!ImGui::Selectable(RoleNames[static_cast<int>(role)], role == c.role)) continue;
                 c.role = role;
+                if (role == CharacterRole::Companion)
+                {
+                    c.hasCombat = true;
+                    c.behavior.standard = {Routine::Idle, CombatTrigger::OnSight};
+                }
                 clip = IdleClip();
                 skin->GetAnimPlayer()->Play(clip, true);
                 if (role == CharacterRole::NPC && c.behavior.standard.routine == Routine::Wander)
@@ -386,7 +391,9 @@ struct CharacterDesigner::Workspace
             }
             ImGui::EndCombo();
         }
+        ImGui::BeginDisabled(c.role == CharacterRole::Companion);
         ImGui::Checkbox("Combat stats", &c.hasCombat);
+        ImGui::EndDisabled();
         ImGui::SetItemTooltip("HP、攻撃力、攻撃判定、戦闘の性格を持たせます。\n戦わない NPC はオフにします。");
         ImGui::SliderFloat("Scale", &c.scale, 0.1f, 6, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetItemTooltip("キャラクター全体の大きさの倍率です。");
@@ -443,12 +450,14 @@ struct CharacterDesigner::Workspace
             if (!c.hasCombat) ImGui::TextWrapped("Combat stats がオフのため、通常攻撃は無効です。");
             return;
         }
-        if (c.role != CharacterRole::Enemy && c.role != CharacterRole::NPC) return;
+        const bool companion = c.role == CharacterRole::Companion;
+        if (!companion && c.role != CharacterRole::Enemy && c.role != CharacterRole::NPC) return;
         BehaviorControls();
         if (ImGui::Button("Reset AI parameters"))
         {
             const auto standard = b.standard;
             b = defaults.behavior;
+            c.companion = defaults.companion;
             b.standard = standard;
         }
         ImGui::SetItemTooltip("AI の数値を、キャラクターを開いた時点（モデルを選び直した場合はその直後）に戻します。\nHP と Damage は戻りません。");
@@ -464,6 +473,18 @@ struct CharacterDesigner::Workspace
             ImGui::SetItemTooltip("%s", p.help);
             return changed;
         };
+        if (companion)
+        {
+            ImGui::SeparatorText("Companion");
+            auto& f = c.companion;
+            ImGui::SliderFloat("Follow distance", &f.followDistance, 0, 100, "%.1f", clamp);
+            ImGui::SliderFloat("Stop distance", &f.stopDistance, 0, 100, "%.1f", clamp);
+            ImGui::SliderFloat("Max leader distance", &f.maxLeaderDistance, 0, 100, "%.1f", clamp);
+            ImGui::SliderFloat("Return distance", &f.returnDistance, 0, 100, "%.1f", clamp);
+            ImGui::TextWrapped("Follow で追従し Stop で停止。Max を超えると戦闘を中断し Return まで合流します。");
+            if (!f.IsValid()) ImGui::TextWrapped("Stop < Follow <= Return < Max にしてください。");
+        }
+        else
         {
             ImGui::SeparatorText("Flee and observe");
             auto& f = b.flee;
@@ -484,6 +505,21 @@ struct CharacterDesigner::Workspace
                 ImGui::TextWrapped("逃走を繰り返すには、Stop range < Resume distance < Lose distance になるように設定してください。");
         }
         if (!c.hasCombat) return;
+        if (companion || c.role == CharacterRole::Enemy)
+        {
+            ImGui::SeparatorText("Targeting");
+            auto& t = b.targeting;
+            using namespace toy::kit;
+            if (ImGui::BeginCombo("Target policy", TargetPolicyNames[static_cast<int>(t.policy)]))
+            {
+                for (auto value : {TargetPolicy::Nearest, TargetPolicy::LowestHp})
+                    if (ImGui::Selectable(TargetPolicyNames[static_cast<int>(value)], t.policy == value))
+                        t.policy = value;
+                ImGui::EndCombo();
+            }
+            ImGui::SliderFloat("Switch cooldown (s)", &t.switchCooldownSec, 0, 10, "%.2f", clamp);
+            ImGui::SetItemTooltip("反撃先を変更後、別の相手に切り替えない時間です。");
+        }
         ImGui::SeparatorText("Combat");
         if (ImGui::BeginCombo("Combat Style", CombatStyleNames[static_cast<int>(b.style)]))
         {
@@ -539,7 +575,7 @@ struct CharacterDesigner::Workspace
     bool CanShowAttack() const
     {
         using namespace toy::kit::character;
-        return character.hasCombat && (!test || (character.role == CharacterRole::Enemy &&
+        return character.hasCombat && (!test || character.role == CharacterRole::Companion || (character.role == CharacterRole::Enemy &&
                character.behavior.standard.trigger != CombatTrigger::None));
     }
 
@@ -672,6 +708,11 @@ struct CharacterDesigner::Workspace
     {
         if (!skin->GetMesh()) return;
         error.clear();
+        if (character.role == toy::kit::character::CharacterRole::Companion && !character.companion.IsValid())
+        {
+            error = "Companion: Stop < Follow <= Return < Max にしてください。";
+            return;
+        }
         Character target;
         if (!IsPlayer() || playerMode != PlayerTestMode::Free)
         {
@@ -711,6 +752,7 @@ struct CharacterDesigner::Workspace
         using namespace toy::kit::character;
         auto& standard = character.behavior.standard;
         auto& routine = standard.routine;
+        if (character.role == CharacterRole::Companion) return false;
         const bool npc = character.role == CharacterRole::NPC;
         bool changed = false;
         ImGui::SeparatorText("Standard Behavior");
@@ -766,7 +808,7 @@ struct CharacterDesigner::Workspace
         // 選び直した動き方は、最初の状態から確認できるように生成し直す。
         if (BehaviorControls()) StartTest();
         if (!test) return;
-        ImGui::SeparatorText("Target");
+        ImGui::SeparatorText(character.role == toy::kit::character::CharacterRole::Companion ? "Leader" : "Target");
         ImGui::TextWrapped("Top view ではクリックまたはドラッグでプレイヤーを移動できます。ホイールでズームします。");
         bool moved = ImGui::SliderFloat("Target X", &targetPosition.x, -48, 48, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         moved |= ImGui::SliderFloat("Target Z", &targetPosition.z, -48, 48, "%.1f", ImGuiSliderFlags_AlwaysClamp);

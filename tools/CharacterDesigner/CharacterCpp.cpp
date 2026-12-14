@@ -101,6 +101,21 @@ std::string CharacterCpp(const Character& c, bool includeDefaults)
                    preset.*p.member);
     }
 
+    if (c.role == CharacterRole::Companion)
+    {
+        assign("companion.followDistance", c.companion.followDistance, defaults.companion.followDistance);
+        assign("companion.stopDistance", c.companion.stopDistance, defaults.companion.stopDistance);
+        assign("companion.maxLeaderDistance", c.companion.maxLeaderDistance, defaults.companion.maxLeaderDistance);
+        assign("companion.returnDistance", c.companion.returnDistance, defaults.companion.returnDistance);
+    }
+    if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
+    {
+        const auto& t = c.behavior.targeting;
+        code += std::string("c.behavior.targeting.policy = toy::kit::TargetPolicy::") +
+                toy::kit::TargetPolicyNames[static_cast<int>(t.policy)] + ";\n";
+        assign("behavior.targeting.switchCooldownSec", t.switchCooldownSec, defaults.behavior.targeting.switchCooldownSec);
+    }
+
     const auto& ai = c.behavior.standard;
     if (includeDefaults || c.role == CharacterRole::Enemy || c.role == CharacterRole::NPC ||
         ai.routine != Routine::Idle || ai.trigger != CombatTrigger::None)

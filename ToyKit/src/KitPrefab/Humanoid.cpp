@@ -165,6 +165,12 @@ bool Humanoid::IsPlayerTeamBody() const
     return mCollider && mCollider->GetEnabled() && (mCollider->GetFlags() & flags) == flags;
 }
 
+bool Humanoid::IsEnemyTeamBody() const
+{
+    const uint32_t flags = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
+    return mCollider && mCollider->GetEnabled() && (mCollider->GetFlags() & flags) == flags;
+}
+
 void Humanoid::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker)
 {
     const char* name = mDesc.displayName.empty() ? "(unnamed)" : mDesc.displayName.c_str();

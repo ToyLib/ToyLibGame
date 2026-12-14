@@ -2,6 +2,8 @@
 #include "Engine/Core/Application.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/PhysWorld.h"
+#include "KitPrefab/Humanoid.h"
+#include <limits>
 
 namespace toy::kit {
 
@@ -10,7 +12,8 @@ TargetHandle TargetSelector::Select(const Prefab& observer, TargetHandle current
     const auto* world = observer.GetApp()->GetPhysWorld();
     if (!world || !observer.IsActive()) return {};
     const auto* previous = current.Resolve();
-    Prefab* nearest = nullptr;
+    Prefab* best = nullptr;
+    int bestHp = std::numeric_limits<int>::max();
     float bestDistance = maxDistance;
     for (const auto& hit : observer.GetSensorHits())
     {
@@ -25,13 +28,21 @@ TargetHandle TargetSelector::Select(const Prefab& observer, TargetHandle current
         if (!candidate || candidate == &observer || !candidate->IsActive() || candidate->IsDefeated())
             continue;
         if (candidate == previous) return current;
-        if (!nearest || hit.dist < bestDistance)
+        // HP 未設定の相手は最後に選ぶ。同じ HP なら近い方を優先する。
+        int hp = std::numeric_limits<int>::max();
+        if (policy == TargetPolicy::LowestHp)
         {
-            nearest = candidate;
+            const auto* body = dynamic_cast<const Humanoid*>(candidate);
+            if (body && body->GetMaxHp() > 0) hp = body->GetHp();
+        }
+        if (!best || hp < bestHp || (hp == bestHp && hit.dist < bestDistance))
+        {
+            best = candidate;
+            bestHp = hp;
             bestDistance = hit.dist;
         }
     }
-    return nearest ? nearest->GetTargetHandle() : TargetHandle{};
+    return best ? best->GetTargetHandle() : TargetHandle{};
 }
 
 } // namespace toy::kit

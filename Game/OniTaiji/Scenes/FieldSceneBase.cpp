@@ -1,6 +1,5 @@
 #include "FieldSceneBase.h"
 #include "TitleScene.h"
-#include "../Actors/Ninja.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "../Actors/FieldEffects.h"
@@ -33,16 +32,16 @@ void FieldSceneBase::RegisterCharactersFromAssets()
 {
     using namespace toy::kit::character;
     IScene::RegisterCharactersFromAssets([this](const std::string& id, const CharacterEntry& entry) {
-        if (entry.role == CharacterRole::NPC && id == "Ninja")
+        if (entry.role == CharacterRole::Companion)
         {
-            IScene::RegisterNPC(id, [this, path = entry.path](const toy::kit::ScenePlacement& item) {
+            IScene::RegisterNPC(id, [this, create = MakeCompanionFactory(entry.path)](const toy::kit::ScenePlacement& item) {
                 if (!mPlayer) return;
-                auto ninja = MakeNinja(GetApp(), path, item.position, mPlayer->GetBody());
-                if (!ninja) return;
-                PlaceCharacter(ninja->GetBody(), item);
-                ninja->GetBody().EnableSensorDebugLines();
-                BindPreview(item.position, &ninja->GetBody());
-                mCompanions.push_back(std::move(ninja));
+                auto companion = create(GetApp(), item.position, mPlayer->GetBody());
+                if (!companion) return;
+                PlaceCharacter(companion->GetBody(), item);
+                companion->GetBody().EnableSensorDebugLines();
+                BindPreview(item.position, &companion->GetBody());
+                mCompanions.push_back(std::move(companion));
             });
         }
         else if (entry.role == CharacterRole::NPC)

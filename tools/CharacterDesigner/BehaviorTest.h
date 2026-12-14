@@ -17,12 +17,15 @@ public:
     const char* StateName() const;
     void MoveTarget(Vector3 position);
     void DrawStatus();
-    bool AttackActive() const { return mEnemy && mEnemy->GetBody().IsAttackColliderActive(); }
+    void PlaceEnemy();
+    void RemoveEnemy();
+    bool AttackActive() const { return mFighter && mFighter->GetBody().IsAttackColliderActive(); }
     const Vector3& TargetPosition() const { return mTarget->GetPosition(); }
 
 private:
     std::unique_ptr<toy::kit::Humanoid> mTarget;
-    std::unique_ptr<toy::kit::character::Skirmisher> mEnemy;
+    std::unique_ptr<toy::kit::Humanoid> mDummy;
+    std::unique_ptr<toy::kit::character::Skirmisher> mFighter;
     std::unique_ptr<toy::kit::character::NPC> mNPC;
     int mHits = 0;
     int mDamage = 1;

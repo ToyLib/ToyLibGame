@@ -4,6 +4,7 @@
 #include <functional>
 #include <optional>
 #include "NPC.h"
+#include "Companion.h"
 #include "Skirmisher.h"
 
 namespace toy::kit::character {
@@ -12,6 +13,8 @@ namespace toy::kit::character {
 std::optional<Character> LoadCharacter(toy::Application& app, const std::filesystem::path& relativePath);
 
 using EnemyFactory = std::function<std::unique_ptr<Enemy>(toy::Application*, const Vector3&, toy::kit::Prefab*)>;
+using CompanionFactory = std::function<std::unique_ptr<Companion>(toy::Application*, const Vector3&, Prefab&)>;
+CompanionFactory MakeCompanionFactory(std::filesystem::path path);
 NPCFactory MakeNPCFactory(std::filesystem::path path);
 enum class EnemyTargeting { Fixed, PlayerTeam };
 EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting = EnemyTargeting::Fixed);

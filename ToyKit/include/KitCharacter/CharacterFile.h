@@ -32,8 +32,22 @@ struct Appearance
     bool showHpOnNameBoard = true;
 };
 
-enum class CharacterRole { None, Player, NPC, Enemy };
-inline constexpr const char* RoleNames[] = {"None", "Player", "NPC", "Enemy"};
+enum class CharacterRole { None, Player, NPC, Enemy, Companion };
+inline constexpr const char* RoleNames[] = {"None", "Player", "NPC", "Enemy", "Companion"};
+
+struct CompanionDesc
+{
+    float followDistance = 4.f;
+    float stopDistance = 2.f;
+    float maxLeaderDistance = 20.f;
+    float returnDistance = 4.f;
+
+    bool IsValid() const
+    {
+        return stopDistance >= 0 && stopDistance < followDistance && followDistance < maxLeaderDistance
+            && returnDistance >= followDistance && returnDistance < maxLeaderDistance && maxLeaderDistance <= 100.f;
+    }
+};
 
 struct Character
 {
@@ -57,6 +71,7 @@ struct Character
     Appearance appearance;
     CharacterRole role = CharacterRole::None;
     PlayerControlDesc player;
+    CompanionDesc companion;
 };
 
 // モデルの相対パスごとの初期値。version 3 以前のJSONに無い設定を補うために使う。

@@ -93,6 +93,14 @@ static std::optional<Character> LoadForRole(toy::Application& app, const std::fi
     return c;
 }
 
+CompanionFactory MakeCompanionFactory(std::filesystem::path path)
+{
+    return [path = std::move(path)](toy::Application* app, const Vector3& pos, Prefab& leader) {
+        auto c = LoadForRole(*app, path, CharacterRole::Companion);
+        return c ? CreateCompanion(*c, app, pos, leader) : nullptr;
+    };
+}
+
 NPCFactory MakeNPCFactory(std::filesystem::path path)
 {
     return [path = std::move(path)](toy::Application* app, const Vector3& pos, Prefab* target) {
@@ -144,6 +152,7 @@ static std::unique_ptr<Enemy> CreateEnemyImpl(const Character& c, const EnemyBeh
     if (behavior.routine == Routine::Flee) ai.roaming = b.flee;
     if (behavior.routine != Routine::Idle) ai.wanderRadius = b.wander;
     ai.combat.trigger = trigger;
+    ai.combat.targeting = b.targeting;
     ai.combat.disengageDistance = b.disengage;
     ai.combat.personality = b.personality;
 

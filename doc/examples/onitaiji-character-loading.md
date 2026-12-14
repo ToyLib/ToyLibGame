@@ -58,7 +58,7 @@ GetAssetManager()->SetAssetsPath("Game/OniTaiji/Assets/");
 | 定義の `id` | `LoadCharacter` がファイル名と照合する | `Cactoro.json` の ID は `"Cactoro"` |
 | 定義の `role` | Designer がテスト方法を、フィールドが登録先を選ぶ | `"Enemy"` なら標準の敵 AI を試せる |
 
-**自動登録では配置の type、定義の id、ファイル名の拡張子を除いた部分を一致させる。** Role が Enemy なら `spawners`、NPC なら `npcs` に配置する。Player と None は候補から除外する。Role を変更しても既存の配置は自動変換されない。移行する場合は、元の配置を削除して新しい Role のメニューから追加する。
+**自動登録では配置の type、定義の id、ファイル名の拡張子を除いた部分を一致させる。** Role が Enemy なら `spawners`、NPC と Companion なら `npcs` に配置する。Player と None は候補から除外する。Role を変更しても既存の配置は自動変換されない。移行する場合は、元の配置を削除して新しい Role のメニューから追加する。
 
 ## 2. シーンの初期化順を追う
 
@@ -217,6 +217,6 @@ LoadLayout<FieldScene>("Field/FieldScene.json");
 
 ## 味方の Ninja
 
-通常フィールドの `npcs` に置いた Ninja は、[FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) で専用の [MakeNinja](../../Game/OniTaiji/Actors/Ninja.cpp) に登録する。一般の NPC と異なり、プレイヤーチームの Humanoid として戦闘に参加する。Character Designer の通常 NPC プレビューではこの専用行動を再現しない。
+[Ninja.json](../../Game/OniTaiji/Assets/Characters/Ninja.json) の Role は `Companion`。通常フィールドと雪原では [FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がこの Role を持つキャラクターを `MakeCompanionFactory` で登録し、シーンの `npcs` から生成する。個別の ID 判定は不要。追従・索敵・帰還は [ToyKit の Companion](../../ToyKit/src/KitCharacter/Companion.cpp) を使う。
 
-追従中は 4 m を超えると走り出し、2 m で停止する。視界内の敵を見つけると戦闘を開始し、プレイヤーから 20 m を超えて離れたら 4 m 以内に戻るまで索敵しない。追従距離と発見時の行動は専用コードで指定し、視野、攻撃、移動速度、戦闘終了距離は [Ninja.json](../../Game/OniTaiji/Assets/Characters/Ninja.json) を使う。
+Ninja はリーダーから 4 m を超えると走り出し、2 m で止まる。戦闘中に 20 m を超えて離れたら 4 m 以内に戻るまで索敵を休む。視界、攻撃、戦闘スタイル、距離、反撃先の変更間隔は [Character Designer](../../tools/CharacterDesigner/README.md) で調整できる。

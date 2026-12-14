@@ -34,6 +34,7 @@ struct CharacterBehavior
     toy::kit::FleeBehaviorDesc flee = MakeSkirmisherFleeDesc();
     CombatPersonality personality;
     EnemyBehavior standard;
+    TargetingDesc targeting;
     CombatStyle style = CombatStyle::Custom;
 
     // C++ からプリセットの数値を直接調整した場合も、保存時に上書きしない。

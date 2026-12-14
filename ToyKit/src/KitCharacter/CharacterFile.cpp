@@ -51,7 +51,7 @@ Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N]
 Json Encode(const Character& c)
 {
     Json data = {
-        {"version", 7}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"version", 8}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
         {"scale", c.scale}, {"yaw", c.yaw},
         {"body", Box(c.body)},
         {"vision", {{"fov", c.fov}, {"distance", c.sight},
@@ -80,6 +80,15 @@ Json Encode(const Character& c)
         {"routine", RoutineNames[static_cast<int>(b.standard.routine)]},
         {"trigger", TriggerNames[static_cast<int>(b.standard.trigger)]}
     };
+    if (c.role == CharacterRole::Companion)
+    {
+        const auto& f = c.companion;
+        data["companion"] = {{"followDistance", f.followDistance}, {"stopDistance", f.stopDistance},
+                             {"maxLeaderDistance", f.maxLeaderDistance}, {"returnDistance", f.returnDistance}};
+    }
+    if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
+        data["targeting"] = {{"policy", TargetPolicyNames[static_cast<int>(b.targeting.policy)]},
+                             {"switchCooldownSec", b.targeting.switchCooldownSec}};
     data["wanderRadius"] = b.wander;
     for (const auto& p : FleeParameters) data["flee"][p.key] = b.flee.*p.member;
     if (c.hasCombat)
@@ -133,7 +142,7 @@ std::string AssetPath(const Json& value, bool allowEmpty)
 
 Character Decode(const Json& data, const CharacterPresets& presets)
 {
-    const int version = Number(data.at("version"), 1, 7);
+    const int version = Number(data.at("version"), 1, 8);
     const auto model = AssetPath(data.at("model"), false);
     const auto preset = presets.find(model);
     // version 3 以前は表示設定などをファイルに持たないため、モデルの初期値が必要。
@@ -164,6 +173,23 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         c.role = c.hasCombat ? CharacterRole::Enemy : CharacterRole::NPC;
     }
     auto& b = c.behavior;
+    if (c.role == CharacterRole::Companion)
+    {
+        if (version < 8 || !c.hasCombat || b.standard.routine != Routine::Idle || b.standard.trigger != CombatTrigger::OnSight)
+            throw std::runtime_error("Companion requires version 8, combat, Idle and OnSight.");
+        const auto& f = data.at("companion");
+        c.companion.followDistance = Number(f.at("followDistance"), 0.f, 100.f);
+        c.companion.stopDistance = Number(f.at("stopDistance"), 0.f, 100.f);
+        c.companion.maxLeaderDistance = Number(f.at("maxLeaderDistance"), 0.f, 100.f);
+        c.companion.returnDistance = Number(f.at("returnDistance"), 0.f, 100.f);
+        if (!c.companion.IsValid()) throw std::runtime_error("Invalid companion distances.");
+    }
+    if (data.contains("targeting"))
+    {
+        const auto& t = data.at("targeting");
+        b.targeting.policy = ReadEnum<TargetPolicy>(t, "policy", TargetPolicyNames);
+        b.targeting.switchCooldownSec = Number(t.at("switchCooldownSec"), 0.f, 10.f);
+    }
     data.at("id").get_to(c.id);
     data.at("name").get_to(c.name);
     if (!ValidId(c.id) || c.name.find('\0') != std::string::npos)

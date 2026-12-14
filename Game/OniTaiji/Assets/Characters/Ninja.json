@@ -91,9 +91,19 @@
     "wander": 10
   },
   "name": "忍者くん",
-  "role": "NPC",
+  "role": "Companion",
   "scale": 1.0,
-  "version": 6,
+  "companion": {
+    "followDistance": 4.0,
+    "stopDistance": 2.0,
+    "maxLeaderDistance": 20.0,
+    "returnDistance": 4.0
+  },
+  "targeting": {
+    "policy": "Nearest",
+    "switchCooldownSec": 1.5
+  },
+  "version": 8,
   "vision": {
     "distance": 17.799999237060547,
     "fov": 120.0,
