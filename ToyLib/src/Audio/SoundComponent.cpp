@@ -4,7 +4,6 @@
 
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
-#include "Audio/SoundMixer.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Audio/SoundEffect.h"
 #include "Render/IRenderer.h"
@@ -92,10 +91,9 @@ void SoundComponent::Play()
         if (!mSource) return;
     }
 
-    float mixerVolume = app->GetSoundMixer()->GetMasterVolume();
     // バッファ・ボリューム・ループ設定
     alSourcei(mSource, AL_BUFFER, sound->GetBuffer());
-    alSourcef(mSource, AL_GAIN, mVolume * mixerVolume);
+    alSourcef(mSource, AL_GAIN, mVolume);
     alSourcei(mSource, AL_LOOPING, mIsLoop ? AL_TRUE : AL_FALSE);
 
     ApplySpatialMode();

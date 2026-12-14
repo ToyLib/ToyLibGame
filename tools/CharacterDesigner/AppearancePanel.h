@@ -3,7 +3,6 @@
 #include "Project.h"
 #include "ToyLib.h"
 #include "Asset/Audio/SoundEffect.h"
-#include "Audio/SoundMixer.h"
 #include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Graphics/Sprite/GroundConformSpriteComponent.h"
 #include <imgui.h>
@@ -17,7 +16,7 @@ namespace character_designer {
 class AppearancePanel
 {
 public:
-    explicit AppearancePanel(toy::Application& app) : assets(*app.GetAssetManager()), mixer(*app.GetSoundMixer())
+    explicit AppearancePanel(toy::Application& app) : assets(*app.GetAssetManager())
     {
         board = app.CreateActor<toy::Actor>()->CreateComponent<toy::TextBillboardComponent>(101);
         board->SetScale(.01f);
@@ -114,7 +113,7 @@ public:
 private:
     void SetPreviewVolume(float volume)
     {
-        alSourcef(previewSource, AL_GAIN, volume * mixer.GetMasterVolume());
+        alSourcef(previewSource, AL_GAIN, volume);
     }
 
     void StartPreview(const Character& c)
@@ -195,7 +194,6 @@ private:
     }
 
     toy::AssetManager& assets;
-    toy::SoundMixer& mixer;
     ALuint previewSource = 0;
     bool soundPanelVisible = false;
     bool previewFailed = false;

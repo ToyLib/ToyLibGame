@@ -62,6 +62,7 @@ void SoundMixer::InitOpenAL()
     }
 
     alcMakeContextCurrent(mContext);
+    alListenerf(AL_GAIN, mMasterVolume);
 
     // 距離減衰モデル（デフォルト: 逆数距離 + クランプ）
     alDistanceModel(AL_INVERSE_DISTANCE_CLAMPED);
@@ -164,17 +165,15 @@ void SoundMixer::SetBgmVolume(float volume)
 
     if (mBgmSource != 0)
     {
-        alSourcef(mBgmSource, AL_GAIN, mBgmVolume * mMasterVolume);
+        alSourcef(mBgmSource, AL_GAIN, mBgmVolume);
     }
 }
 void SoundMixer::SetMasterVolume(float volume)
 {
     mMasterVolume = std::clamp(volume, 0.0f, 1.0f);
 
-    if (mBgmSource != 0)
-    {
-        alSourcef(mBgmSource, AL_GAIN, mBgmVolume * mMasterVolume);
-    }
+    // 再生中の SE、ループ音、BGM にも一度だけ適用する。
+    if (mContext) alListenerf(AL_GAIN, mMasterVolume);
 }
 
 //--------------------------------------
@@ -234,7 +233,7 @@ void SoundMixer::PlayBGM()
         alSourceQueueBuffers(mBgmSource, 1, &mBgmBuffers[i]);
     }
 
-    alSourcef(mBgmSource, AL_GAIN, mBgmVolume * mMasterVolume);
+    alSourcef(mBgmSource, AL_GAIN, mBgmVolume);
     alSourcePlay(mBgmSource);
     mBgmPlaying = true;
 }
@@ -282,7 +281,7 @@ void SoundMixer::PlayOneShot(const std::string& fileName, float volumeScale, con
     if (!src) return;
 
     alSourcei(src, AL_BUFFER, se->GetBuffer());
-    alSourcef(src, AL_GAIN, mMasterVolume * std::clamp(volumeScale, 0.0f, 1.0f));
+    alSourcef(src, AL_GAIN, std::clamp(volumeScale, 0.0f, 1.0f));
     if (position)
         detail::SetSource3D(src, position->x, position->y, position->z);
     else

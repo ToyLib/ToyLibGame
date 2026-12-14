@@ -1,6 +1,7 @@
 #include "Engine/Debug/ImGuiSystem.h"
 #include "../ImeOverlay.h"
 #include "Engine/Core/Application.h"
+#include "Audio/SoundMixer.h"
 #include "Render/IRenderer.h"
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
@@ -221,7 +222,7 @@ void ImGuiSystem::PrepareInput()
         }
     }
     std::erase_if(mPanels, [](const auto& panel) { return panel.expired(); });
-    if (mPanels.empty()) mBackend.reset();
+    if (mPanels.empty() && !mVolumeOpen) mBackend.reset();
     else if (!mBackend) mBackend = std::make_unique<Backend>(mApp, mPanelFallbackFont);
 }
 
@@ -263,6 +264,12 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
         }
         return true;
     }
+    if (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_F12 &&
+        event.key.windowID == SDL_GetWindowID(mApp.GetSDLWindow()))
+    {
+        if (!event.key.repeat) mVolumeOpen = !mVolumeOpen;
+        return true;
+    }
     if (!mBackend || !mBackend->platformReady) return false;
     ContextScope scope;
     ImGui::SetCurrentContext(mBackend->context);
@@ -299,7 +306,9 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
     }
     mBackend->ime.ProcessEvent(event);
     ImGui_ImplSDL3_ProcessEvent(&event);
-    return false;
+    // ゲーム側で既に押されていたボタンの解放は通す。
+    return mVolumeOpen && mBackend->mouse &&
+           (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_WHEEL);
 }
 
 void ImGuiSystem::RenderEditor()
@@ -353,6 +362,26 @@ void ImGuiSystem::RenderEditor()
     SDL_RenderPresent(r);
 }
 
+void ImGuiSystem::RenderVolume()
+{
+    auto* mixer = mApp.GetSoundMixer();
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
+    if (ImGui::Begin("Volume (F12)", &mVolumeOpen,
+                     ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
+    {
+        auto slider = [mixer](const char* label, float value, auto setter)
+        {
+            int percent = static_cast<int>(std::lround(value * 100.f));
+            ImGui::SetNextItemWidth(220.f);
+            if (ImGui::SliderInt(label, &percent, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp))
+                (mixer->*setter)(percent / 100.f);
+        };
+        slider("Master", mixer->GetMasterVolume(), &SoundMixer::SetMasterVolume);
+        slider("BGM", mixer->GetBgmVolume(), &SoundMixer::SetBgmVolume);
+    }
+    ImGui::End();
+}
+
 void ImGuiSystem::Render()
 {
     if (mEditor) RenderEditor();
@@ -383,6 +412,7 @@ void ImGuiSystem::Render()
     for (const auto& panel : panels)
         if (auto draw = panel.lock()) (*draw)();
 
+    if (mVolumeOpen) RenderVolume();
     backend.ime.Draw();
     ImGui::Render();
     backend.mouse = io.WantCaptureMouse;

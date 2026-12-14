@@ -57,6 +57,8 @@ private:
     std::weak_ptr<const DrawPanel> mActiveTool;
     bool mFallback = false;
     void RenderEditor();
+    bool mVolumeOpen = false;
+    void RenderVolume();
 
     struct Backend;
     Application& mApp;
