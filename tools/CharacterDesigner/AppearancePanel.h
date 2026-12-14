@@ -2,6 +2,8 @@
 
 #include "Project.h"
 #include "ToyLib.h"
+#include "Asset/Audio/SoundEffect.h"
+#include "Audio/SoundMixer.h"
 #include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Graphics/Sprite/GroundConformSpriteComponent.h"
 #include <imgui.h>
@@ -15,7 +17,7 @@ namespace character_designer {
 class AppearancePanel
 {
 public:
-    explicit AppearancePanel(toy::Application& app) : assets(*app.GetAssetManager())
+    explicit AppearancePanel(toy::Application& app) : assets(*app.GetAssetManager()), mixer(*app.GetSoundMixer())
     {
         board = app.CreateActor<toy::Actor>()->CreateComponent<toy::TextBillboardComponent>(101);
         board->SetScale(.01f);
@@ -27,6 +29,10 @@ public:
         marker->SetVisible(false);
         Scan();
     }
+
+    ~AppearancePanel() { StopPreview(); }
+    AppearancePanel(const AppearancePanel&) = delete;
+    AppearancePanel& operator=(const AppearancePanel&) = delete;
 
     void RemoveActors()
     {
@@ -40,12 +46,22 @@ public:
         if (ImGui::Button("Refresh assets")) Scan();
         ImGui::TextWrapped("Assets 内の素材を選びます。None で設定を解除できます。");
         ImGui::SeparatorText("Sound");
-        Pick("Footstep WAV", c.footstepSound, sounds);
+        soundPanelVisible = true;
+        if (Pick("Footstep WAV", c.footstepSound, sounds)) StopPreview();
         ImGui::BeginDisabled(c.footstepSound.empty());
         int volume = static_cast<int>(c.footstepVolume * 100.f + .5f);
         if (ImGui::SliderInt("Footstep Volume", &volume, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp))
+        {
             c.footstepVolume = volume / 100.f;
+            if (previewSource) SetPreviewVolume(c.footstepVolume);
+        }
+        if (ImGui::Button(previewSource ? "Stop##Footstep" : "Preview##Footstep"))
+        {
+            if (previewSource) StopPreview();
+            else StartPreview(c);
+        }
         ImGui::EndDisabled();
+        if (previewFailed) ImGui::TextWrapped("足音を再生できません。WAV ファイルと音声出力を確認してください。");
         ImGui::SeparatorText("Name board");
         if (Pick("Font", look.font, fonts)) dirty = true;
         ImGui::BeginDisabled(look.font.empty());
@@ -67,10 +83,12 @@ public:
         if (!dirty && !warning.empty()) ImGui::TextWrapped("%s", warning.c_str());
     }
 
-    void Reload() { dirty = true; }
+    void Reload() { StopPreview(); dirty = true; }
 
     void Update(const Character& c, bool visible)
     {
+        if (!visible || !soundPanelVisible) StopPreview();
+        soundPanelVisible = false;
         const auto& look = c.appearance;
         if (dirty)
         {
@@ -94,6 +112,41 @@ public:
     }
 
 private:
+    void SetPreviewVolume(float volume)
+    {
+        alSourcef(previewSource, AL_GAIN, volume * mixer.GetMasterVolume());
+    }
+
+    void StartPreview(const Character& c)
+    {
+        previewFailed = true;
+        if (!alcGetCurrentContext()) return;
+        auto sound = assets.GetSoundEffect(c.footstepSound);
+        if (!sound || !sound->GetBuffer()) return;
+
+        alGenSources(1, &previewSource);
+        if (!previewSource) return;
+        // カメラの位置にかかわらず、設定した音量で試聴する。
+        alSourcei(previewSource, AL_SOURCE_RELATIVE, AL_TRUE);
+        alSourcei(previewSource, AL_BUFFER, sound->GetBuffer());
+        alSourcei(previewSource, AL_LOOPING, AL_TRUE);
+        SetPreviewVolume(c.footstepVolume);
+        alSourcePlay(previewSource);
+        ALint state = 0;
+        alGetSourcei(previewSource, AL_SOURCE_STATE, &state);
+        if (state != AL_PLAYING) StopPreview();
+        previewFailed = state != AL_PLAYING;
+    }
+
+    void StopPreview()
+    {
+        previewFailed = false;
+        if (!previewSource) return;
+        alSourceStop(previewSource);
+        alDeleteSources(1, &previewSource);
+        previewSource = 0;
+    }
+
     void Scan()
     {
         namespace fs = std::filesystem;
@@ -142,6 +195,10 @@ private:
     }
 
     toy::AssetManager& assets;
+    toy::SoundMixer& mixer;
+    ALuint previewSource = 0;
+    bool soundPanelVisible = false;
+    bool previewFailed = false;
     toy::TextBillboardComponent* board;
     toy::GroundConformSpriteComponent* marker;
     std::vector<std::string> fonts, images, sounds;

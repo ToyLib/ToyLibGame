@@ -76,7 +76,7 @@ void SoundComponent::Play()
         //    ここを分ける実装も可能
         alSourcef(mSource, AL_REFERENCE_DISTANCE, 3.0f);  // この距離まではほぼフル音量
         alSourcef(mSource, AL_MAX_DISTANCE,      50.0f);  // これ以上離れてもあまり変わらない
-        alSourcef(mSource, AL_ROLLOFF_FACTOR,    1.0f);   // 減衰の強さ
+        alSourcef(mSource, AL_ROLLOFF_FACTOR,    0.2f);   // 減衰の強さ
     }
 
     float mixerVolume = app->GetSoundMixer()->GetMasterVolume();
