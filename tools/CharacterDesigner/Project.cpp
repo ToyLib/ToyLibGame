@@ -11,7 +11,6 @@ namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 
-Project current;
 } // namespace
 
 std::string Utf8(const fs::path& path)
@@ -20,28 +19,43 @@ std::string Utf8(const fs::path& path)
     return {reinterpret_cast<const char*>(text.data()), text.size()};
 }
 
-bool IsGameDirectory(const fs::path& game)
+bool Project::HasGame() const
 {
     std::error_code ec;
-    return game.is_absolute() && fs::is_directory(game / "Assets" / "Characters", ec);
+    return game.is_absolute() && fs::is_directory(Assets(), ec);
+}
+
+bool Project::Ready() const
+{
+    std::error_code ec;
+    return HasGame() && work.is_absolute() && fs::is_directory(work, ec);
 }
 
 static constexpr char SettingsName[] = "CharacterDesigner.json";
 
-fs::path LastGameDirectory()
+Project LastProject()
 {
     std::ifstream input(fs::path("Game/Settings/System") / SettingsName);
     if (!input) return {};
     const auto data = Json::parse(input, nullptr, false);
-    if (!data.contains("lastGameDirectory") || !data["lastGameDirectory"].is_string()) return {};
-    const auto path = data["lastGameDirectory"].get<std::string>();
-    return std::u8string(path.begin(), path.end());
+    auto readPath = [&](const char* key) -> fs::path
+    {
+        if (!data.contains(key) || !data[key].is_string()) return {};
+        const auto path = data[key].get<std::string>();
+        return std::u8string(path.begin(), path.end());
+    };
+    Project project{readPath("lastGameDirectory"), readPath("lastWorkDirectory")};
+    // 旧設定では作業先が固定だった。明示した作業先が消えた場合は再選択する。
+    if (!data.contains("lastWorkDirectory") && project.HasGame())
+        project.work = project.Assets() / "Characters";
+    return project;
 }
 
-bool RememberGameDirectory(const fs::path& game)
+bool RememberProject(const Project& project)
 {
     toy::launcher::SettingsFile settings{SettingsName};
-    settings.data["lastGameDirectory"] = Utf8(game);
+    settings.data["lastGameDirectory"] = Utf8(project.game);
+    settings.data["lastWorkDirectory"] = Utf8(project.work);
     return toy::launcher::SaveSettingsFile(settings);
 }
 
@@ -73,17 +87,6 @@ std::string ModelPath(const fs::path& assets, const fs::path& file)
         throw std::runtime_error("選択したゲームの Assets 内にあるモデルを指定してください。");
     return Utf8(relative);
 }
-
-void OpenProject(const fs::path& game)
-{
-    current = {};
-    const auto root = game / "Assets";
-    current.directory = root / "Characters";
-    current.name = Utf8(root.parent_path().filename());
-    current.assets = Utf8(root) + "/";
-}
-
-const Project& CurrentProject() { return current; }
 
 int FindClip(const std::vector<std::string>& clips, const std::string& name)
 {

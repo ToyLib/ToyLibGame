@@ -1,14 +1,19 @@
 # ToyKit Character Designer でキャラクターを作る
 
-ランチャーの **ツール → Character Designer** を開く。初回はゲームフォルダ（例 `Game/OniTaiji`）を選ぶ。直下に `Assets/Characters/` が必要で、空でも始められる。次回からは前回のゲームを開く。移動などで見つからない場合は再選択する。編集中は **ゲームフォルダを変更...** で切り替えられる。
+ランチャーの **ツール → Character Designer** を開き、初回は次の順でフォルダを選ぶ。
+
+1. **ゲームフォルダ**（例 `Game/OniTaiji`）を選ぶ。直下の `Assets/` が素材の参照先になる。
+2. **作業フォルダ**を選ぶ。ゲーム用の定義を直接編集する場合は `Assets/Characters/` を、試作する場合は任意の別フォルダを選ぶ。ゲームの外にある空のフォルダでもよい。
+
+次回は両方の選択を復元する。**作業フォルダを変更...** で素材の参照先を保ったまま JSON の読み書き先を切り替えられる。**ゲームフォルダを変更...** では作業フォルダも選び直す。試作用の JSON はゲーム側へ自動コピーされない。
 
 選択したフォルダの絶対パスは Git 管理対象外の `Game/Settings/System/CharacterDesigner.json` に保存する。CMake の開発ビルドでは選択時にソース側にも書き込み、ビルド時に他の設定と一緒に実行先へコピーする。AssetManager のルートはそのゲームの `Assets/` で、キャラクター JSON のモデル、フォント、画像には `Models/oni.glb` のようなルートからの相対パスを使う。
 
 ## 既存のキャラクターを編集する
 
-1. パネル上部の一覧で ID と表示名を見てキャラクターを選ぶ。一覧には `Characters` 直下の `.json` が並ぶ。外部で追加したファイルは **Refresh** で一覧を更新して選ぶ。未保存の変更があれば切り替え前に確認が出る。
+1. パネル上部の一覧で ID と表示名を見てキャラクターを選ぶ。一覧には作業フォルダ直下の `.json` が並ぶ。外部で追加したファイルは **Refresh** で一覧を更新して選ぶ。未保存の変更があれば切り替え前に確認が出る。
 2. **Character** で名前や大きさ、**Collider** で体と攻撃の判定、**Sensor** で検知範囲を調整する。**JSON** で保存する内容を確認できる。
-3. **Save** で保存先を確認し、**Save** または **Overwrite** を押す。保存先は選択中のゲームの `Assets/Characters/<ID>.json`。上書き前のファイルは `.json.bak01`、`.json.bak02` の順に残る。
+3. **Save** で保存先を確認し、**Save** または **Overwrite** を押す。保存先は作業フォルダ直下の `<ID>.json`。上書き前のファイルは `.json.bak01`、`.json.bak02` の順に残る。
 4. 複製したい場合は **Save As** で未使用の ID を入力する。保存後は新しい ID の編集に切り替わる。元の JSON は残る。
 
 ## 新しいモデルから作成する
@@ -21,7 +26,7 @@
 
 ## OniTaiji のプレイヤーを編集する
 
-一覧で [Toby](../../Game/OniTaiji/Assets/Characters/Toby.json) を選択する。ゲームで使うファイル名と ID は `Toby` のままにする。
+作業フォルダを `Game/OniTaiji/Assets/Characters` にして、一覧で [Toby](../../Game/OniTaiji/Assets/Characters/Toby.json) を選択する。ゲームで使うファイル名と ID は `Toby` のままにする。
 
 見た目、ネームボード、本体・攻撃判定、HP、攻撃力、ロックオンの視野角と距離を編集できる。**Test AI** と **Animation** の割り当ては標準 AI 用で、プレイヤー操作のアニメーションはゲーム側で指定する。**Sensor** の黄色い円は Toby の近距離検知範囲を示す。ゲーム内では **F5** で確認できる。詳しくは [OnitaijiPlayer の組み立て](../../doc/examples/onitaiji-player.md) を参照。
 

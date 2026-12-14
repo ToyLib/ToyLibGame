@@ -37,16 +37,25 @@ static void SDLCALL Selected(void* data, const char* const* paths, int)
 struct CharacterDesigner::Chooser
 {
     std::future<std::string> selection;
-    fs::path selected;
+    Project candidate;
+    bool ready = false;
     std::string error;
     toy::ImGuiSystem::PanelHandle panel;
 
-    void Choose()
+    // ゲームが未指定なら先に選び、次に JSON の作業フォルダを選ぶ。
+    void Choose(const fs::path& game = {})
     {
+        candidate = {game, {}};
         error.clear();
         auto reply = std::make_unique<std::promise<std::string>>();
         selection = reply->get_future();
-        SDL_ShowOpenFolderDialog(Selected, reply.release(), nullptr, nullptr, false);
+        const auto props = SDL_CreateProperties();
+        SDL_SetStringProperty(props, SDL_PROP_FILE_DIALOG_TITLE_STRING, game.empty()
+            ? "Assets を含むゲームフォルダを選択" : "キャラクター JSON の作業フォルダを選択");
+        if (!game.empty())
+            SDL_SetStringProperty(props, SDL_PROP_FILE_DIALOG_LOCATION_STRING, Utf8(game).c_str());
+        SDL_ShowFileDialogWithProperties(SDL_FILEDIALOG_OPENFOLDER, Selected, reply.release(), props);
+        SDL_DestroyProperties(props);
     }
 
     void Poll()
@@ -56,10 +65,17 @@ struct CharacterDesigner::Chooser
         {
             const auto path = selection.get();
             if (path.empty()) return;
-            fs::path game = std::u8string(path.begin(), path.end());
-            if (game.filename().empty()) game = game.parent_path();
-            if (IsGameDirectory(game)) selected = game;
-            else error = "Assets/Characters があるゲームフォルダを選択してください。";
+            fs::path folder = std::u8string(path.begin(), path.end());
+            if (folder.filename().empty()) folder = folder.parent_path();
+            if (candidate.game.empty())
+            {
+                if (Project{folder, {}}.HasGame()) Choose(folder);
+                else error = "Assets があるゲームフォルダを選択してください。";
+                return;
+            }
+            candidate.work = folder;
+            ready = candidate.Ready();
+            if (!ready) error = "ゲームと作業フォルダを確認してください。";
         }
         catch (const std::exception& e) { error = e.what(); }
     }
@@ -68,7 +84,8 @@ struct CharacterDesigner::Chooser
 struct CharacterDesigner::Workspace
 {
     CharacterDesigner& app;
-    const Project& project = CurrentProject();
+    const Project project;
+    bool changeGame = false;
     toy::SkeletalMeshComponent* skin;
     toy::ImGuiSystem::PanelHandle panel;
     toy::ImGuiSystem::PanelHandle controls;
@@ -105,7 +122,7 @@ struct CharacterDesigner::Workspace
     float distance = 8;
     std::string copyStatus;
 
-    explicit Workspace(CharacterDesigner& owner) : app(owner)
+    Workspace(CharacterDesigner& owner, const Project& folders) : app(owner), project(folders)
     {
         skin = app.CreateActor<toy::Actor>()->CreateComponent<toy::SkeletalMeshComponent>();
         Refresh();
@@ -176,14 +193,14 @@ struct CharacterDesigner::Workspace
         auto reply = std::make_unique<std::promise<std::string>>();
         selection = reply->get_future();
         static constexpr SDL_DialogFileFilter filter{"Animated model", "gltf;glb;fbx;dae"};
-        SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, project.assets.c_str(), false);
+        SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, app.GetAssetManager()->GetAssetsPath().c_str(), false);
     }
 
     void Refresh()
     {
         try
         {
-            entries = ListCharacters(project.directory);
+            entries = ListCharacters(project.work);
             if (std::none_of(entries.begin(), entries.end(), [&](const auto& e) { return e.file == targetFile; }))
                 targetFile.clear();
         }
@@ -223,7 +240,7 @@ struct CharacterDesigner::Workspace
 
     void ApplyModel(const fs::path& file)
     {
-        const auto path = ModelPath(project.directory.parent_path(), file);
+        const auto path = ModelPath(project.Assets(), file);
         if (!newModel && path == character.model) { error.clear(); return; }
         const auto clips = ClipNames(path);
         if (clips.empty())
@@ -247,7 +264,7 @@ struct CharacterDesigner::Workspace
                 missing += std::string(" ") + binding.label;
             next.motions.*binding.member = std::max(index, 0);
         }
-        if (newModel && ValidId(next.id) && fs::exists(project.directory / (next.id + ".json")))
+        if (newModel && ValidId(next.id) && fs::exists(project.work / (next.id + ".json")))
             next.id.clear();
         Load(next);
         if (!error.empty()) return;
@@ -325,10 +342,10 @@ struct CharacterDesigner::Workspace
         {
             if (saveAs) ImGui::InputText("ID", &saveId);
             ImGui::PushTextWrapPos(400);
-            ImGui::TextUnformatted(Utf8(project.directory).c_str());
+            ImGui::TextUnformatted(Utf8(project.work).c_str());
             ImGui::PopTextWrapPos();
             const bool valid = ValidId(saveId);
-            const auto file = project.directory / (valid ? saveId + ".json" : "");
+            const auto file = project.work / (valid ? saveId + ".json" : "");
             std::error_code ec;
             const bool exists = valid && fs::exists(file, ec);
             if (!valid) ImGui::TextUnformatted("半角英字で始まる有効な ID を入力してください。");
@@ -343,7 +360,7 @@ struct CharacterDesigner::Workspace
                 {
                     auto copy = character;
                     copy.id = saveId;
-                    toy::kit::character::SaveCharacter(project.directory, copy, exists);
+                    toy::kit::character::SaveCharacter(project.work, copy, exists);
                     character.id = saveId;
                     opened = file;
                     savedJson = toy::kit::character::CharacterJson(character);
@@ -774,11 +791,9 @@ struct CharacterDesigner::Workspace
             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
         if (ImGui::Begin("Character Designer controls", nullptr, flags))
         {
-            if (!project.name.empty())
-            {
-                ImGui::Text("Game: %s", project.name.c_str());
-                ImGui::Separator();
-            }
+            ImGui::Text("Game: %s", Utf8(project.game.filename()).c_str());
+            ImGui::TextWrapped("作業フォルダ  %s", Utf8(project.work).c_str());
+            ImGui::Separator();
             if (test)
             {
                 TestControls();
@@ -788,16 +803,23 @@ struct CharacterDesigner::Workspace
             auto& chooser = *app.mChooser;
             if (!chooser.error.empty()) ImGui::TextWrapped("%s", chooser.error.c_str());
             if (chooser.selection.valid()) { ImGui::End(); return; }
-            if (!selection.valid() && ImGui::Button("ゲームフォルダを変更..."))
+            auto choose = [&] { chooser.Choose(changeGame ? fs::path{} : project.game); };
+            if (!selection.valid())
             {
-                if (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character))
-                    ImGui::OpenPopup("Change game");
-                else chooser.Choose();
+                const bool game = ImGui::Button("ゲームフォルダを変更...");
+                const bool work = ImGui::Button("作業フォルダを変更...");
+                if (game || work)
+                {
+                    changeGame = game;
+                    if (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character))
+                        ImGui::OpenPopup("Change folder");
+                    else choose();
+                }
             }
-            if (ImGui::BeginPopupModal("Change game", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            if (ImGui::BeginPopupModal("Change folder", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
             {
-                ImGui::TextUnformatted("ゲームを切り替えると未保存の変更は破棄されます。");
-                if (ImGui::Button("続ける")) { ImGui::CloseCurrentPopup(); chooser.Choose(); }
+                ImGui::TextUnformatted("フォルダを切り替えると未保存の変更は破棄されます。");
+                if (ImGui::Button("続ける")) { ImGui::CloseCurrentPopup(); choose(); }
                 ImGui::SameLine();
                 if (ImGui::Button("キャンセル")) ImGui::CloseCurrentPopup();
                 ImGui::EndPopup();
@@ -921,10 +943,11 @@ CharacterDesigner::CharacterDesigner() = default;
 
 CharacterDesigner::~CharacterDesigner() = default;
 
-void CharacterDesigner::Open(const fs::path& directory)
+void CharacterDesigner::Open()
 {
-    OpenProject(directory);
-    GetAssetManager()->SetAssetsPath(CurrentProject().assets);
+    const auto& project = mChooser->candidate;
+    GetAssetManager()->SetAssetsPath(Utf8(project.Assets()) + "/");
+    mWorkspace = std::make_unique<Workspace>(*this, project);
 }
 
 void CharacterDesigner::InitGame()
@@ -944,22 +967,31 @@ void CharacterDesigner::InitGame()
     const Vector3 a(-60, 0, -60), b(-60, 0, 60), c(60, 0, 60), d(60, 0, -60);
     GetPhysWorld()->SetGroundPolygons({{a, b, c}, {a, c, d}});
     mChooser = std::make_unique<Chooser>();
-    const auto last = LastGameDirectory();
-    if (IsGameDirectory(last))
+    const auto last = LastProject();
+    if (last.Ready())
     {
-        Open(last);
-        mWorkspace = std::make_unique<Workspace>(*this);
+        mChooser->candidate = last;
+        Open();
         return;
     }
-    mChooser->Choose();
+    mChooser->Choose(last.HasGame() ? last.game : fs::path{});
     mChooser->panel = GetImGuiSystem()->RegisterPanel([this]
     {
         ImGui::SetNextWindowPos({24, 24}, ImGuiCond_Appearing);
         if (ImGui::Begin("Select game", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::TextUnformatted("Assets/Characters があるゲームフォルダを選択してください。");
+            ImGui::TextUnformatted("ゲームフォルダ（Assets を含む）と JSON の作業フォルダを順に選択してください。");
             if (!mChooser->error.empty()) ImGui::TextUnformatted(mChooser->error.c_str());
-            if (!mChooser->selection.valid() && ImGui::Button("ゲームフォルダを選択...")) mChooser->Choose();
+            if (!mChooser->selection.valid())
+            {
+                const auto game = mChooser->candidate.game;
+                if (!game.empty())
+                {
+                    ImGui::Text("Game: %s", Utf8(game).c_str());
+                    if (ImGui::Button("作業フォルダを選択...")) mChooser->Choose(game);
+                }
+                if (ImGui::Button("ゲームフォルダを選択...")) mChooser->Choose();
+            }
         }
         ImGui::End();
     });
@@ -969,7 +1001,7 @@ void CharacterDesigner::UpdateGame(float deltaTime)
 {
     // パネルの登録を変えるので、選択の反映は描画の外で行う。
     mChooser->Poll();
-    if (!mChooser->selected.empty())
+    if (mChooser->ready)
     {
         if (mWorkspace)
         {
@@ -979,12 +1011,11 @@ void CharacterDesigner::UpdateGame(float deltaTime)
             mWorkspace.reset();
             GetAssetManager()->UnloadData();
         }
-        Open(mChooser->selected);
-        if (!RememberGameDirectory(mChooser->selected))
-            mChooser->error = "ゲームフォルダの設定を保存できませんでした。";
-        mChooser->selected.clear();
+        if (!RememberProject(mChooser->candidate))
+            mChooser->error = "フォルダの設定を保存できませんでした。";
+        mChooser->ready = false;
         mChooser->panel = {};
-        mWorkspace = std::make_unique<Workspace>(*this);
+        Open();
     }
     if (!mWorkspace) return;
     mWorkspace->appearance.Update(mWorkspace->character, !mWorkspace->test && mWorkspace->skin->GetMesh());

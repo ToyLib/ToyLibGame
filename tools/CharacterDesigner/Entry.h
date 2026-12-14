@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Engine/Core/Application.h"
-#include <filesystem>
 #include <memory>
 
 namespace character_designer {
@@ -18,7 +17,7 @@ private:
     void UpdateGame(float deltaTime) override;
     void ShutdownGame() override;
 
-    void Open(const std::filesystem::path& directory);
+    void Open();
 
     struct Workspace;
     std::unique_ptr<Workspace> mWorkspace;
