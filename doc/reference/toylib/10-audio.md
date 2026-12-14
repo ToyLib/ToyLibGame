@@ -13,7 +13,15 @@
 | `PlayBGM()` / `StopBGM()` | 読み込んだ BGM の再生・停止を行います。 |
 | `SetBGMEnable(enable)` / `SetSoundEnable(enable)` | ミキサーの BGM と効果音をそれぞれ有効・無効にします。 |
 | `SetBgmVolume(volume)` / `SetMasterVolume(volume)` | BGM と全体の音量設定を操作します。BGM 音量は BGM だけ、全体音量は BGM と効果音に掛かります。起動時の値は `Application_Settings.json` の `sound.bgm_volume` / `sound.master_volume` で指定します。 |
-| `PlaySoundEffect(fileName)` | ミキサーから効果音を再生します。 |
+| `PlaySoundEffect2D(fileName, volumeScale)` | カメラの位置や向きに影響されない 2D 効果音を再生します。 |
+| `PlaySoundEffect3D(fileName, position, volumeScale)` | 指定したワールド座標（`Vector3`）に音源を固定し、カメラとの位置関係に応じて定位と音量を変えます。 |
+
+どちらも単発再生です。`volumeScale` は 0〜1 の範囲で指定し、省略時は 1 です。3D の定位にはモノラル WAV を使ってください。
+
+```cpp
+mixer->PlaySoundEffect2D("SE/Attack.wav");
+mixer->PlaySoundEffect3D("SE/Hit.wav", hitPosition, 0.8f);
+```
 
 BGM と効果音はゲームのアセット基準パスから取得されます。アセット側の型は [Asset](03-asset.md) を参照してください。
 
@@ -25,7 +33,7 @@ BGM と効果音はゲームのアセット基準パスから取得されます�
 |---|---|
 | `SoundComponent::SetSound(fileName)` | 再生する効果音のファイル名を設定します。 |
 | `Play()` / `Stop()` / `IsPlaying()` | 再生、停止、再生状態の確認を行います。 |
-| `Enable3DSound(enable)` | 3D サウンドを有効・無効にします。 |
+| `Enable3DSound(enable)` | 既定の `false` は 2D 再生です。`true` は Actor の位置に追従し、距離に応じて減衰します。再生中にも切り替えられます。 |
 | `SetLoop(loop)` / `SetVolume(volume)` | 再生時のループと音量を設定します。 |
 | `SetExclusive(exclusive)` | 有効にすると、すでに再生中の `Play()` をスキップします。 |
 

@@ -80,7 +80,7 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
     {
         if (ball->Update(deltaTime, mBody->GetLockedTarget()))
         {
-            mApp->GetSoundMixer()->PlaySoundEffect("SE/Hit.wav");
+            mApp->GetSoundMixer()->PlaySoundEffect2D("SE/Hit.wav");
         }
     }
     std::erase_if(mFireBalls, [](const auto& ball) { return ball->IsFinished(); });
@@ -124,7 +124,7 @@ void PlayerControlBehavior::OnInput(toy::kit::Prefab& /*body*/, const toy::Input
 void PlayerControlBehavior::HandleAttackHit([[maybe_unused]] const toy::kit::AttackHitEvent& hit)
 {
     mBody->StartHitStop(0.08f);
-    mApp->GetSoundMixer()->PlaySoundEffect("SE/Attack.wav");
+    mApp->GetSoundMixer()->PlaySoundEffect2D("SE/Attack.wav");
 #ifndef NDEBUG
     std::cout << "[OnitaijiPlayer] Hit: " << hit.damage
               << " damage, remaining HP: " << hit.remainingHp << '\n';
@@ -176,7 +176,7 @@ void PlayerControlBehavior::InputAttack(const toy::InputState& state)
         FaceTowardPointXZ(*mBody, target->GetCenterPosition());
         mSpell = Spell::Fire;
         mBody->PlayAttack(H_Stab, mMotions.idle, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false }, toy::AnimFlags::Trail);
-        mApp->GetSoundMixer()->PlaySoundEffect("SE/FireCast.wav", 0.5f);
+        mApp->GetSoundMixer()->PlaySoundEffect2D("SE/FireCast.wav", 0.5f);
         return; // 下の剣の素振り音は鳴らさない
     }
     else
@@ -184,7 +184,7 @@ void PlayerControlBehavior::InputAttack(const toy::InputState& state)
         return;
     }
 
-    mApp->GetSoundMixer()->PlaySoundEffect("SE/Shake.wav", 0.5f);
+    mApp->GetSoundMixer()->PlaySoundEffect2D("SE/Shake.wav", 0.5f);
 }
 
 //-----------------------------------------------------------------------------
@@ -236,7 +236,7 @@ void PlayerControlBehavior::CastHeal()
     // 近接判定は出さず、hitStart の時点で OnAttackActive を受けて回復する。
     mSpell = Spell::Heal;
     mBody->PlayAttack(H_Spin, mMotions.idle, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false });
-    mApp->GetSoundMixer()->PlaySoundEffect("SE/Cast.wav", 0.5f);
+    mApp->GetSoundMixer()->PlaySoundEffect2D("SE/Cast.wav", 0.5f);
 }
 
 //-----------------------------------------------------------------------------

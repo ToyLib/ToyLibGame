@@ -1,5 +1,6 @@
 // Audio/SoundComponent.cpp
 #include "Audio/SoundComponent.h"
+#include "SourcePosition.h"
 
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
@@ -43,6 +44,24 @@ void SoundComponent::SetSound(const std::string& fileName)
     mSoundName = fileName;
 }
 
+void SoundComponent::Enable3DSound(bool use3DSound)
+{
+    if (mUse3DSound == use3DSound) return;
+    mUse3DSound = use3DSound;
+    if (mSource) ApplySpatialMode();
+}
+
+void SoundComponent::ApplySpatialMode()
+{
+    if (!mUse3DSound)
+    {
+        detail::SetSource2D(mSource);
+        return;
+    }
+    const auto& pos = GetOwner()->GetPosition();
+    detail::SetSource3D(mSource, pos.x, pos.y, pos.z);
+}
+
 //--------------------------------------
 // 再生開始
 //--------------------------------------
@@ -70,13 +89,7 @@ void SoundComponent::Play()
     if (mSource == 0)
     {
         alGenSources(1, &mSource);
-
-        // 距離減衰に関するパラメータ（3D SE 用）
-        // ※ mUse3DSound のオン/オフに応じて
-        //    ここを分ける実装も可能
-        alSourcef(mSource, AL_REFERENCE_DISTANCE, 3.0f);  // この距離まではほぼフル音量
-        alSourcef(mSource, AL_MAX_DISTANCE,      50.0f);  // これ以上離れてもあまり変わらない
-        alSourcef(mSource, AL_ROLLOFF_FACTOR,    0.2f);   // 減衰の強さ
+        if (!mSource) return;
     }
 
     float mixerVolume = app->GetSoundMixer()->GetMasterVolume();
@@ -85,9 +98,7 @@ void SoundComponent::Play()
     alSourcef(mSource, AL_GAIN, mVolume * mixerVolume);
     alSourcei(mSource, AL_LOOPING, mIsLoop ? AL_TRUE : AL_FALSE);
 
-    // 現在の Actor 位置を OpenAL ソースに反映
-    auto pos = GetOwner()->GetPosition();
-    alSource3f(mSource, AL_POSITION, pos.x, pos.y, pos.z);
+    ApplySpatialMode();
 
     // 再生開始
     alSourcePlay(mSource);
@@ -131,24 +142,10 @@ void SoundComponent::Update(float)
         mHasPlayed = true;
     }
 
-    if (mSource != 0)
+    if (mUse3DSound && IsPlaying())
     {
-        ALint state = 0;
-        alGetSourcei(mSource, AL_SOURCE_STATE, &state);
-
-        // 再生中なら Actor の位置に追従させる
-        if (state == AL_PLAYING)
-        {
-            auto pos = GetOwner()->GetPosition();
-            alSource3f(mSource, AL_POSITION, pos.x, pos.y, pos.z);
-        }
-
-        // ループしない場合、再生終了後にフラグリセットなどを行いたければここで処理
-        if (!mIsLoop && state == AL_STOPPED)
-        {
-            // TODO: 必要ならここでイベント通知やフラグリセットを行う
-            // 例: mHasPlayed = false;
-        }
+        const auto& pos = GetOwner()->GetPosition();
+        alSource3f(mSource, AL_POSITION, pos.x, pos.y, pos.z);
     }
 }
 

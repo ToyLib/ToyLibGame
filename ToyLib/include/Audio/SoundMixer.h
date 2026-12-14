@@ -39,7 +39,9 @@ public:
     void StopBGM();
     
     // 効果音のワンショット再生
-    void PlaySoundEffect(const std::string& fileName, float volumeScale = 1.0f);
+    void PlaySoundEffect2D(const std::string& fileName, float volumeScale = 1.0f);
+    // 再生開始時のワールド座標に固定。Actor に追従させる場合は SoundComponent を使う。
+    void PlaySoundEffect3D(const std::string& fileName, const Vector3& position, float volumeScale = 1.0f);
     
     // 毎フレーム呼び出し
     //  - BGM のストリーミング更新
@@ -55,6 +57,8 @@ public:
 
 private:
     
+    void PlayOneShot(const std::string& fileName, float volumeScale, const Vector3* position);
+
     // BGM 用ソース/バッファの初期化/破棄
     void InitBGMSource();
     void ShutdownBGMSource();

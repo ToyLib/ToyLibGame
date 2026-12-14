@@ -32,10 +32,9 @@ public:
     void SetLoop(bool loop) { mIsLoop = loop; }
     void SetAutoPlay(bool autoPlay) { mAutoPlay = autoPlay; }
     
-    // 3D 音響設定
-    //  - useAttenuation = true の場合、Actor のワールド位置から距離減衰を行う
-    void Enable3DSound(bool use3DSound) { mUse3DSound = use3DSound; }
-    
+    // 既定は 2D。true で Actor に追従する。再生中の変更も即時反映する。
+    void Enable3DSound(bool use3DSound);
+
     // 排他モード
     //  - true の場合、他の SoundComponent が同じ音を再生中なら再生しない
     void SetExclusive(bool isExclusive) { mIsExclusive = isExclusive; }
@@ -44,6 +43,8 @@ public:
     void Update(float deltaTime) override;
     
 private:
+    void ApplySpatialMode();
+
     // 再生するサウンド名（AssetManager のキーになる）
     std::string mSoundName;
     

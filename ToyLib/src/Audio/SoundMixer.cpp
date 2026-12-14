@@ -1,5 +1,6 @@
 // Audio/SoundMixer.cpp
 #include "Audio/SoundMixer.h"
+#include "SourcePosition.h"
 
 #include "Asset/AssetManager.h"
 #include "Asset/Audio/Music.h"
@@ -111,9 +112,7 @@ void SoundMixer::InitBGMSource()
         alGenSources(1, &mBgmSource);
         alGenBuffers(BGM_NUM_BUFFERS, mBgmBuffers);
 
-        // BGM は原点固定＆距離減衰なし（2D 的）
-        alSource3f(mBgmSource, AL_POSITION, 0, 0, 0);
-        alSourcef (mBgmSource, AL_ROLLOFF_FACTOR, 0.0f);
+        detail::SetSource2D(mBgmSource);
         alSourcei (mBgmSource, AL_LOOPING, AL_FALSE); // ループは自前で実装
     }
 }
@@ -257,7 +256,17 @@ void SoundMixer::StopBGM()
 //--------------------------------------
 // 効果音（ワンショット）
 //--------------------------------------
-void SoundMixer::PlaySoundEffect(const std::string& fileName, float volumeScale)
+void SoundMixer::PlaySoundEffect2D(const std::string& fileName, float volumeScale)
+{
+    PlayOneShot(fileName, volumeScale, nullptr);
+}
+
+void SoundMixer::PlaySoundEffect3D(const std::string& fileName, const Vector3& position, float volumeScale)
+{
+    PlayOneShot(fileName, volumeScale, &position);
+}
+
+void SoundMixer::PlayOneShot(const std::string& fileName, float volumeScale, const Vector3* position)
 {
     if (!mSoundEnabled) return;
 
@@ -270,11 +279,14 @@ void SoundMixer::PlaySoundEffect(const std::string& fileName, float volumeScale)
     // 1 回使い捨てソースを生成
     ALuint src = 0;
     alGenSources(1, &src);
+    if (!src) return;
 
     alSourcei(src, AL_BUFFER, se->GetBuffer());
     alSourcef(src, AL_GAIN, mMasterVolume * std::clamp(volumeScale, 0.0f, 1.0f));
-    alSource3f(src, AL_POSITION, 0, 0, 0);   // 現状は 2D 的に原点固定
-    alSourcef(src, AL_ROLLOFF_FACTOR, 0.0f); // 距離減衰なし
+    if (position)
+        detail::SetSource3D(src, position->x, position->y, position->z);
+    else
+        detail::SetSource2D(src);
 
     alSourcePlay(src);
     mOneShotSources.push_back(src);

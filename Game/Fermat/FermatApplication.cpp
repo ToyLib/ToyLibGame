@@ -228,7 +228,7 @@ void FermatApplication::PlayDiscoveries()
                                  static_cast<float>(point.b)}, pulse);
             if (point.exact && mPinLoaded && now >= mNextPinAt)
             {
-                GetSoundMixer()->PlaySoundEffect(PinSound);
+                GetSoundMixer()->PlaySoundEffect2D(PinSound);
                 mNextPinAt = now + PinIntervalMs;
             }
         }
