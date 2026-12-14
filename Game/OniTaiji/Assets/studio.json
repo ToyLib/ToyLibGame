@@ -26,6 +26,33 @@
     }
   },
   "models": {
+    "Hero/hero_f.gltf": {
+      "id": "Toby",
+      "name": "Toby",
+      "scale": 0.1,
+      "body": { "scale": [0.5, 1.0, 0.4] },
+      "vision": { "fov": 60.0, "distance": 40.0, "nearDistance": 20.0 },
+      "combat": {
+        "hp": 100,
+        "damage": 10,
+        "attack": { "offset": [0.0, 0.0, 1.2], "scale": [0.6, 1.0, 0.9] }
+      },
+      "appearance": {
+        "candidateTexture": "",
+        "lockedTexture": "",
+        "nameHeight": 3.5,
+        "showHpOnNameBoard": false,
+        "toon": true,
+        "contour": 1.01
+      },
+      "motions": {
+        "idle": "standSS", "wander": "walk", "returnHome": "walk",
+        "alert": "standSS", "flee": "run", "observe": "standSS",
+        "chase": "run", "attack": "slash", "retreat": "run",
+        "combatObserve": "standSS", "strafe": "walkSS",
+        "hitReact": "hit1", "death": "dead"
+      }
+    },
     "Monsters/Big/Ninja.gltf": {},
     "Monsters/Big/Bunny.gltf": { "appearance": { "toon": true, "contour": 1.001 } },
     "Monsters/Big/Dino.gltf": { "appearance": { "nameHeight": 4.2 } },

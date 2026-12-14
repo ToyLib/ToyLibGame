@@ -57,10 +57,6 @@ struct HumanoidDesc
     bool preferNearestLockOnTarget = false;
     bool autoRetargetOnDefeat = false; // 撃破時に限り、攻撃終了後に生存中の候補を選び直す
 
-    float sensorFovDeg           = 60.0f;
-    float sensorMaxDist          = 40.0f;
-    float sensorNearOverrideDist = 20.0f;
-
     float lockBreakDist    = 35.0f;
     float lockLostGraceSec = 0.7f;
 
@@ -92,12 +88,11 @@ struct HumanoidDesc
     int         speechFontSize = 50;
     Vector3     speechColor    = Vector3(1.0f, 1.0f, 1.0f);
 
-    // 視界センサー（索敵/視認判定。任意。Prefab::SetupSensor/HasSensorHit の設定値。
-    // 上の enableLockOnCombat 用センサー（Player 専用のロックオン索敵）とは別物——
-    // こちらは NPC が Player 等を見つけるための汎用センサー。CreatureDesc と同じ形）
+    // Prefab の視界センサー。Humanoid はロックオン時もこの設定を使う。
     bool     enableVision     = false;
     float    visionFovDeg     = 90.0f;
     float    visionMaxDist    = 30.0f;
+    float    visionNearDist   = 4.0f;
     uint32_t visionTargetMask = 0; // 例: C_PLAYER_TEAM。見るべき対象のフラグを指定する
     bool     visionRequireLOS = false;
 };

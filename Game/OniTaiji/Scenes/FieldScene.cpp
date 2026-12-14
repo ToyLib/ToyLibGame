@@ -91,6 +91,7 @@ std::vector<toy::kit::PauseMenuItem> FieldScene::GetPauseMenuItems()
 
 void FieldScene::Update(float deltaTime)
 {
+    if (!mPlayer) return;
     UpdateCharacters(deltaTime);
 
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
@@ -107,7 +108,7 @@ void FieldScene::Update(float deltaTime)
 
     Vector3 pos = mPlayer->GetBody().GetPosition();
     UpdatePlayAreaBoundary(pos);
-    toy::DebugDraw::Sphere(pos, 4.0f, 32);
+    //toy::DebugDraw::Sphere(pos, 4.0f, 32);
     // toy::DebugDraw::Box(min, max);
 }
 

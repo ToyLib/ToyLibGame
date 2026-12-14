@@ -1,0 +1,99 @@
+{
+  "appearance": {
+    "candidateTexture": "",
+    "contour": 1.01,
+    "font": "Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "lockedTexture": "",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameHeight": 3.5,
+    "rootBone": "",
+    "showHpOnNameBoard": false,
+    "toon": true
+  },
+  "body": {
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": [
+      0.5,
+      1.0,
+      0.4
+    ]
+  },
+  "combat": {
+    "attack": {
+      "offset": [
+        0.0,
+        0.0,
+        1.2
+      ],
+      "scale": [
+        0.6,
+        1.0,
+        0.9
+      ]
+    },
+    "damage": 10,
+    "disengage": 37.5,
+    "hp": 100,
+    "personality": {
+      "attackCooldownSec": 1.0,
+      "attackRange": 4.0,
+      "lowHpRatio": 0.4,
+      "lowHpRetreatChance": 0.9,
+      "moveSpeed": 8.0,
+      "observeSec": 1.0,
+      "retreatChance": 0.55,
+      "retreatSec": 1.5,
+      "retreatSpeed": 6.0,
+      "strafeAfterObserveChance": 0.6,
+      "strafeSec": 0.8,
+      "strafeSpeed": 3.0
+    }
+  },
+  "flee": {
+    "fleeDurationMax": 2.5,
+    "fleeDurationMin": 1.0,
+    "loseDistance": 30.0,
+    "moveSpeed": 6.0,
+    "observeDurationMax": 2.0,
+    "observeDurationMin": 0.5,
+    "resumeFleeDistance": 10.0,
+    "stopRange": 4.0
+  },
+  "id": "Toby",
+  "model": "Hero/hero_f.gltf",
+  "motions": {
+    "alert": 17,
+    "attack": 13,
+    "chase": 11,
+    "combatObserve": 17,
+    "death": 0,
+    "flee": 11,
+    "hitReact": 2,
+    "idle": 17,
+    "observe": 17,
+    "retreat": 11,
+    "returnHome": 18,
+    "strafe": 19,
+    "wander": 18
+  },
+  "name": "Toby",
+  "scale": 0.1,
+  "version": 5,
+  "vision": {
+    "distance": 40.0,
+    "fov": 60.0,
+    "nearDistance": 20.0,
+    "requireLOS": false
+  },
+  "wanderRadius": 4.0,
+  "yaw": 180.0
+}

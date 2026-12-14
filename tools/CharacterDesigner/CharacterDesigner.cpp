@@ -291,7 +291,10 @@ struct CharacterDesigner::Workspace
         ImGui::SeparatorText("Vision");
         ImGui::SliderFloat("FOV", &c.fov, 1, 180, "%.0f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SliderFloat("Distance", &c.sight, 1, 50, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::TextWrapped("距離 %.1f 以内なら全方向を検知します。", NearRadius(c.sight));
+        ImGui::SliderFloat("Near distance", &c.nearDistance, 0, 50, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::TextWrapped("黄色の円は全方向の検知範囲です。半径は最大でも Distance までです。");
+        ImGui::Checkbox("Require LOS", &c.requireLOS);
+        ImGui::TextWrapped("オンにすると、近距離でも壁や地面に遮られた相手を検知しません。ガイドは遮蔽物を考慮しません。");
     }
 
     void Behavior()
@@ -384,7 +387,7 @@ struct CharacterDesigner::Workspace
         if (showSensor)
         {
             ImGui::SameLine();
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(NearColor), "Near  %.1f", NearRadius(character.sight));
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(NearColor), "Near  %.1f", NearRadius(character));
         }
         if (!test && ImGui::TreeNode("Camera"))
         {
@@ -629,7 +632,7 @@ struct CharacterDesigner::Workspace
     void DrawGuides(const Guides& guides, bool overhead)
     {
         const auto& c = character;
-        if (showSensor) guides.Sensor(c.fov, c.sight, overhead);
+        if (showSensor) guides.Sensor(c, overhead);
         if (showBody) guides.Box(ColliderBounds(meshBounds, c.scale, c.body), BodyColor);
         if (showAttack && c.hasCombat)
         {
@@ -737,7 +740,7 @@ struct CharacterDesigner::Workspace
         {
             ImGui::TextUnformatted("上面図（前方は +Z 方向）");
             // サイドパネルを除いた表示領域に、全方位の近距離判定も含めて収める。
-            const float r = NearRadius(c.sight);
+            const float r = NearRadius(c);
             const float extent = std::max(r, c.sight * std::sin(Math::ToRadians(c.fov * .5f)));
             const float dx = extent * projection.mat[0][0] * size.x / (size.x - width);
             const float dy = (c.sight + r) * .5f * projection.mat[1][1];

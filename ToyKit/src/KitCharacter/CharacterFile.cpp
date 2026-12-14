@@ -39,7 +39,9 @@ Json Encode(const Character& c)
     Json data = {
         {"version", 5}, {"id", c.id}, {"name", c.name}, {"model", c.model},
         {"scale", c.scale}, {"yaw", c.yaw},
-        {"body", Box(c.body)}, {"vision", {{"fov", c.fov}, {"distance", c.sight}}}
+        {"body", Box(c.body)},
+        {"vision", {{"fov", c.fov}, {"distance", c.sight},
+                    {"nearDistance", c.nearDistance}, {"requireLOS", c.requireLOS}}}
     };
     const auto& look = c.appearance;
     data["appearance"] = {
@@ -133,6 +135,9 @@ Character Decode(const Json& data, const CharacterPresets& presets)
     const auto& vision = data.at("vision");
     c.fov = Number(vision.at("fov"), 1.f, 180.f);
     c.sight = Number(vision.at("distance"), 1.f, 50.f);
+    // 旧ファイルは従来の全方向半径 4、遮蔽判定なしを維持する。
+    c.nearDistance = vision.contains("nearDistance") ? Number(vision.at("nearDistance"), 0.f, 50.f) : 4.f;
+    c.requireLOS = vision.value("requireLOS", false);
     if (version >= 4)
     {
         const auto& source = data.at("appearance");

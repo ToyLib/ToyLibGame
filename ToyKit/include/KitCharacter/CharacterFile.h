@@ -43,6 +43,8 @@ struct Character
     Collider attack{{0, 0, 1}, {0.6f, 1, 0.6f}};
     float fov = 60;
     float sight = 15;
+    float nearDistance = 4;
+    bool requireLOS = false;
     int hp = 30;
     int damage = 10;
     CharacterBehavior behavior;

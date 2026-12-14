@@ -24,9 +24,10 @@ toy::kit::HumanoidDesc MakeHeroDesc()
 
     desc.enableLockOnCombat = true; // L1/R1で切替、L2+ボタンで攻撃
 
-    desc.sensorFovDeg           = 180.0f;
-    desc.sensorMaxDist          = 90.0f;
-    desc.sensorNearOverrideDist = 30.0f;
+    desc.visionFovDeg = 180.0f;
+    desc.visionMaxDist = 90.0f;
+    desc.visionNearDist = 30.0f;
+    desc.visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
 
     desc.footstepSound  = "Walk.wav";
     desc.footstepVolume = 0.5f;

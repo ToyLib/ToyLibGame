@@ -84,16 +84,13 @@ Humanoid が決めて渡す）だったが、それだと Humanoid が「カメ�
   - `SetupTargetSprites` — ロックオン候補/ロック中の足元スプライト（`TrackCollider` 済み前提）。
   - `SetupAmbientSound` — 常時ループする3Dサウンド（唸り声等）。
   - `SetupSpeechText` — 本体に直接つく常時表示テキート（吹き出し等）。
-  - `SetupSensor(fovDeg, maxDist, targetMask, requireLOS=false)` — `HasSensorHit()` を有効にする。
-    Humanoid は元々ロックオン索敵用に自前で `toy::SensorComponent`（`Humanoid::SetupCombatSensor`、
-    候補一覧・画面ソート等ロックオン固有のロジックを含む、Humanoid内で完結した実装のまま）を
-    持っていたが、「センサーを持つ」という部分だけを2人目の利用者（Creature/Noriko）のために
-    Prefab 基底へ昇格した。`Humanoid` は `enableLockOnCombat`（ロックオン専用センサー、Player用）と
-    `enableVision`（この汎用センサー、NPC が Player 等を見つける用）の両方を独立に持てる——
-    `CreatureDesc`/`HumanoidDesc` はどちらも `enableVision`/`visionFovDeg`/`visionMaxDist`/
-    `visionTargetMask`/`visionRequireLOS` という同じ名前のフィールドでこれを設定する
-    （`HumanoidDesc` 側は既存の `sensorFovDeg` 等＝ロックオン専用センサーの設定と名前が
-    衝突しないよう、あえて `sensor` ではなく `vision` を接頭辞にしている）。
+  - `SetupSensor(fovDeg, maxDist, targetMask, requireLOS=false, nearDist=4)` — 視界センサーを1個だけ作る。
+    `Creature` は `enableVision`、`Humanoid` は `enableVision` または `enableLockOnCombat` が有効なら呼び出す。
+    両方を有効にしても検知範囲と対象マスクは共通。AI は `HasSensorHit()`、ロックオン候補の選択は
+    `GetSensor()->GetHits()` で同じ検知結果を使う。候補の並べ替えとロック解除は `Humanoid` が担当する。
+    設定は `visionFovDeg`、`visionMaxDist`、`visionNearDist`、`visionTargetMask`、`visionRequireLOS` に統一した。
+    旧ロックオン用の `sensorFovDeg`、`sensorMaxDist`、`sensorNearOverrideDist` は順に先頭3項目に移し、
+    ロックオン対象には `visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX` を指定する。
   - `OnUpdate(float)` — 派生 Prefab 固有の毎フレーム処理（仮想、既定は何もしない）。
 - ゲーム的な意味（HP・AI等）は一切持たない。装飾ヘルパーは呼ばなければ生成コストゼロ。
 

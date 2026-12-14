@@ -13,6 +13,12 @@
 
 ゲーム側の実装は [JSON から敵・NPC を組み立てて配置する](../../doc/reference/toykit/05-kit-character.md#from-json) で、忍者と Noriko の生成関数を例に説明している。
 
+## OniTaiji のプレイヤーを編集する
+
+**Load JSON** で [Toby.json](../../Game/OniTaiji/Assets/Characters/Toby.json) を開く。モデル一覧から `Hero/hero_f.gltf` を選ぶとプロジェクトの初期値に戻る。ゲームで使うファイル名と ID は `Toby` のままにする。
+
+見た目、ネームボード、本体・攻撃判定、HP、攻撃力、ロックオンの視野角と距離を編集できる。**Test AI** と **Animation** の割り当ては標準 AI 用で、プレイヤー操作のアニメーションはゲーム側で指定する。**Sensor** の黄色い円は Toby の近距離検知範囲を示す。ゲーム内では **F5** で確認できる。詳しくは [OnitaijiPlayer の組み立て](../../doc/examples/onitaiji-player.md) を参照。
+
 ## 操作パネルとプレビュー
 
 `Application_Settings.json` の `debug.enabled` と `debug.editorWindow` が両方とも `true` なら、操作パネルはF9・F10と同じ別ウィンドウに開く。閉じたときはプレビューの **Controls** ボタンで再表示できる。どちらかが無効な場合やウィンドウを作成できない場合は、プレビューの右側に表示する。
@@ -20,6 +26,10 @@
 - **Animation** でクリップの再生と速度を調整する。**Behavior** で標準の行動が使う数値を編集する。
 - プレビューをドラッグすると回転し、ホイールでズームする。**Camera** で高さの調整と視点のリセットができる。
 - **Grid** は1単位ごとの地面の目盛り、**Axes** は原点からの正方向を赤（X）、緑（Y）、青（Z）で示す。**Top view** では索敵範囲全体を真上から確認できる。
+
+## Sensor で検知範囲を調整する
+
+**FOV** は正面の視野角、**Distance** は最大距離。**Near distance** 以内では背後も検知する。0 にすると全方向検知が無効になり、Distance を超える値を指定しても最大距離の外は検知しない。**Require LOS** をオンにすると、近距離も含めて壁や地面に遮られた相手を検知しない。ガイドには遮蔽物を反映しない。
 
 ## Appearance でネームボードとロックオン画像を設定する
 
@@ -78,4 +88,4 @@ Character Designer とゲームが共有するのは [キャラクターJSON](..
 
 ## Onitaijiの対応モデル
 
-敵には `Monsters/Big/*.gltf` の共通アニメーション構成、非戦闘NPCには `Field/noriko.glb` を使用する。Bunnyの輪郭はモデルに応じて適用する。敵のモデルの初期値には名前や戦闘特性などキャラクターごとの値を含めない。作成済みのキャラクターを編集する場合は **Load JSON** で `Characters/*.json` を開く。OniTaiji は全5体を JSON から読み込み、各生成関数のコメントに手動設定例を残している。JSONのバージョンは `5`。表示設定（フォント、ロックオン画像、名前の高さ、輪郭など）は `appearance` に保存する。行動の数値は `flee`、`wanderRadius`、戦闘能力がある場合は `combat` に、モデル内のクリップ番号は `motions` に保存する。バージョン4の `type`、`routine`、`trigger` は読み飛ばすので、そのまま読み込めて、次の保存時に新形式へ移行する。バージョン `1` の敵は従来の標準値、NPCは `flee.idleClip` と `flee.fleeClip` を引き継ぐ。バージョン3以前のファイルはゲームでは読み込めないため、Character Designerで開いて保存し直す。各シーンの地形、個体の座標、再出現の設定は従来どおりシーンのJSONで管理する。
+敵には `Monsters/Big/*.gltf` の共通アニメーション構成、非戦闘NPCには `Field/noriko.glb` を使用する。Bunnyの輪郭はモデルに応じて適用する。敵のモデルの初期値には名前や戦闘特性などキャラクターごとの値を含めない。作成済みのキャラクターを編集する場合は **Load JSON** で `Characters/*.json` を開く。OniTaiji はプレイヤー・敵・NPC を JSON から読み込み、各生成関数のコメントに手動設定例を残している。JSONのバージョンは `5`。表示設定（フォント、ロックオン画像、名前の高さ、輪郭など）は `appearance` に保存する。行動の数値は `flee`、`wanderRadius`、戦闘能力がある場合は `combat` に、モデル内のクリップ番号は `motions` に保存する。バージョン4の `type`、`routine`、`trigger` は読み飛ばすので、そのまま読み込めて、次の保存時に新形式へ移行する。バージョン `1` の敵は従来の標準値、NPCは `flee.idleClip` と `flee.fleeClip` を引き継ぐ。バージョン3以前のファイルはゲームでは読み込めないため、Character Designerで開いて保存し直す。各シーンの地形、個体の座標、再出現の設定は従来どおりシーンのJSONで管理する。

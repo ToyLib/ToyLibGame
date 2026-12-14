@@ -33,6 +33,8 @@
 | `nameColor` | RGB の配列。各成分は 0〜1 | `[1, 0, 0]` |
 | `showHpOnNameBoard` | 敵の名前に HP を併記するか | `true` |
 
+`vision` はプレイヤーのロックオンと敵・NPC の索敵に共通の設定。視野角 `fov` と最大距離 `distance` に加え、`nearDistance`（全方向の検知半径、0〜50、省略時 4）と `requireLOS`（壁や地面による遮蔽判定、省略時 `false`）を指定できる。検知対象のマスクはゲーム側で決める。
+
 <a id="from-json"></a>
 ## 2. JSON から敵・NPC を組み立てて配置する
 
@@ -52,7 +54,7 @@ if (!c) return nullptr;
 | 読み込んだ値 | 用途 |
 |---|---|
 | `c->id`、`c->name`、`c->model`、`c->appearance` | 識別、表示名、モデル、ネームボードやロックオン画像 |
-| `c->body`、`c->fov`、`c->sight` | 体の当たり判定、視野角、索敵距離 |
+| `c->body`、`c->fov`、`c->sight`、`c->nearDistance`、`c->requireLOS` | 体の当たり判定、視野角、索敵距離、全方向検知、遮蔽判定 |
 | `c->motions` | 各動作で再生するクリップ |
 | `c->hp`、`c->damage`、`c->attack` | HP、攻撃力、攻撃判定 |
 | `c->behavior` | 標準行動が使う徘徊半径、逃走速度、戦闘中の確率など |
@@ -129,6 +131,10 @@ LoadLayout<FieldScene>("Field/FieldScene.json");
 [FieldScene.json](../../../Game/OniTaiji/Assets/Field/FieldScene.json) の `spawners` にある `"type": "Ninja"` が `MakeNinja` に、`npcs` の `"type": "Noriko"` が `MakeNoriko` に対応する。配置は **F10** の Scene Viewer で編集する。
 
 例えば忍者をもう1体出すなら、シーン側に出現地点を追加する。すべての忍者の索敵距離を調整するなら、Character Designer で `Ninja.json` を編集する。新しい種類を追加する手順は [OniTaiji の実践ガイド](../../examples/onitaiji-npc.md) を参照。
+
+### プレイヤーに同じ定義形式を使う場合
+
+[OniTaiji のプレイヤー](../../examples/onitaiji-player.md) は `LoadCharacter` で `Characters/Toby.json` を読み、`MakeHumanoidDesc(*loaded)` で身体の設定を作る。ゲーム側でプレイヤーチームとロックオン機能を設定し、`PlayerControlBehavior` と組み合わせる。入力やカメラ制御はゲーム側が担当する。
 
 ## 3. コードだけで作る
 
