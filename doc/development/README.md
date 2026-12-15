@@ -4,6 +4,7 @@
 
 ## 構成と設計判断
 
+- ToyLib の [Renderer リファクタリング記録（R1〜R7）](design/renderer-refactor.md)
 - ToyKit の [設計ガイドライン](design/toykit.md) と [GameFlow のレビュー](design/gameflow-review.md)
 - ToyGen の [構成と責務](architecture/toygen.md) と [設計判断](design/toygen.md)
 
