@@ -412,7 +412,9 @@ void GLParticleBackend::UpdateParticlesGPU(float deltaTime)
     mUpdateShader->SetFloatUniform(ParticleUpdate::LifeMax,   mDesc.particleLife);
 
     const Matrix4 actorWorld = GetOwner()->GetWorldTransform();
-    const Vector3 emitterWorld = Vector3::Transform(mDesc.emitterOffset, actorWorld);
+    const Vector3 emitterWorld = mDesc.worldSpaceOffset
+        ? actorWorld.GetTranslation() + mDesc.emitterOffset
+        : Vector3::Transform(mDesc.emitterOffset, actorWorld);
     mUpdateShader->SetVectorUniform(ParticleUpdate::EmitterPos, emitterWorld);
 
     mUpdateShader->SetIntUniform  (ParticleUpdate::Mode,    (int)mDesc.mode);

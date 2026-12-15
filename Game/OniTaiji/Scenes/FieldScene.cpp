@@ -15,8 +15,6 @@ void FieldScene::OnLayoutLoaded()
 //-----------------------------------------------------------------------------
 void FieldScene::DefineWorld()
 {
-    RegisterStaticObject("Brick", &FieldScene::PlaceBrick);
-    RegisterStaticObject("Campfire", &FieldScene::PlaceCampfire);
     RegisterStaticObject("Tree", &FieldScene::PlaceTree);
     RegisterStaticObject("Mirror", &FieldScene::PlaceMirror);
     RegisterStaticObject("Water", &FieldScene::PlaceWater);

@@ -1,0 +1,53 @@
+{
+  "format": "ToyKit.Object.1",
+  "id": "Campfire",
+  "model": "Studio/Objects/campfire.glb",
+  "scale": 0.02,
+  "offset": [
+    0,
+    0,
+    0
+  ],
+  "rotation": [
+    0,
+    0,
+    0
+  ],
+  "toon": false,
+  "shadow": true,
+  "collider": {
+    "wall": true,
+    "ground": true,
+    "ceiling": false,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "gravity": true
+  },
+  "sound": {
+    "file": "Studio/SE/fire.wav",
+    "volume": 1,
+    "loop": true
+  },
+  "smoke": {
+    "texture": "Studio/Textures/Field/fire.png",
+    "offset": [
+      0,
+      -1,
+      0
+    ],
+    "size": 5.5,
+    "rate": 30,
+    "lift": 2,
+    "maxParticles": 10,
+    "life": 0.6,
+    "ramp": 0.6
+  }
+}

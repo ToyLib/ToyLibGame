@@ -28,8 +28,16 @@ public:
     bool IsPlaying() const;
     
     // 基本設定
-    void SetVolume(float volume) { mVolume = volume; }
-    void SetLoop(bool loop) { mIsLoop = loop; }
+    void SetVolume(float volume)
+    {
+        mVolume = volume;
+        if (mSource) alSourcef(mSource, AL_GAIN, volume);
+    }
+    void SetLoop(bool loop)
+    {
+        mIsLoop = loop;
+        if (mSource) alSourcei(mSource, AL_LOOPING, loop ? AL_TRUE : AL_FALSE);
+    }
     void SetAutoPlay(bool autoPlay) { mAutoPlay = autoPlay; }
     
     // 既定は 2D。true で Actor に追従する。再生中の変更も即時反映する。

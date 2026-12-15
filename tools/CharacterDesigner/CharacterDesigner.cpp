@@ -172,7 +172,7 @@ struct CharacterDesigner::Workspace
     {
         try
         {
-            entries = ListCharacters(project.Work());
+            entries = ListCharacters(project.Characters());
             if (std::none_of(entries.begin(), entries.end(), [&](const auto& e) { return e.file == targetFile; }))
                 targetFile.clear();
         }
@@ -347,7 +347,7 @@ struct CharacterDesigner::Workspace
             if (ImGui::IsWindowAppearing()) Refresh();
             if (saveAs) ImGui::InputText("ID", &saveId);
             ImGui::PushTextWrapPos(400);
-            const auto directory = opened.empty() || saveAs ? project.Work() : opened.parent_path();
+            const auto directory = opened.empty() || saveAs ? project.Characters() : opened.parent_path();
             ImGui::TextUnformatted(Utf8(directory).c_str());
             ImGui::PopTextWrapPos();
             const bool valid = ValidId(saveId);

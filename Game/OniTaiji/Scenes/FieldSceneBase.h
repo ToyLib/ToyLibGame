@@ -30,19 +30,16 @@ protected:
     // NPC と敵が参照するため、Player は最後に破棄する。
     std::unique_ptr<toy::kit::character::Player> mPlayer;
 
-    void PlaceBrick(const toy::kit::ScenePlacement& item);
     void PlaceTree(const toy::kit::ScenePlacement& item);
     void PlaceWaterEffect(const toy::kit::ScenePlacement& item);
     void PlaceWater(const toy::kit::ScenePlacement& item);
     void PlaceMirror(const toy::kit::ScenePlacement& item);
-    void PlaceCampfire(const toy::kit::ScenePlacement& item);
 
 private:
     void PlaceCharacter(toy::kit::Prefab& body, const toy::kit::ScenePlacement& item);
     std::vector<std::unique_ptr<toy::kit::character::NPC>> mNPCs;
     std::vector<std::unique_ptr<toy::kit::character::Companion>> mCompanions;
     EnemyPopulation mEnemies;
-    std::vector<std::unique_ptr<toy::kit::StaticObject>> mStaticObjects;
 };
 
 } // namespace onitaiji

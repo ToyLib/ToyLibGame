@@ -237,7 +237,9 @@ const char* GetSceneID() const override { return "Meadow"; }
 
 OniTaiji では `UsesEnvironmentShortcut()` が false を返すようにし、開閉キーを F10 に統一しています。[Scene Editor のタブ操作](../reference/toylib/12-engine-debug.md)も参照してください。
 
-表示だけの小物は `Assets/Studio/Objects/` にモデルを置き、**Layout → + Static** から選択します。ファイルの Assets 相対パスが配置の `type` になります。起動中に追加したら **Refresh Assets** で更新します。自動登録したメッシュには当たり判定や演出は付きません。OniTaiji の焚き火のように音や炎を追加する場合は、専用の生成関数を登録した `Campfire` を選びます。
+当たり判定を付ける場合は、ランチャーの [Object Designer](../../tools/ObjectDesigner/README.md) でモデルと箱の大きさを調整して保存します。**F10 → Layout → Refresh Assets → + Static** で `Object/<ID>` を選びます。モデルだけを選んだ場合は定義の当たり判定や音を使いません。
+
+表示だけの小物は `Assets/Studio/Objects/` にモデルを置き、**Layout → + Static** から選択します。ファイルの Assets 相対パスが配置の `type` になります。起動中に追加したら **Refresh Assets** で更新します。自動登録したメッシュには当たり判定や演出は付きません。OniTaiji では [Object/Campfire](../../Game/OniTaiji/Assets/Studio/Objects/Campfire.json) で炎と燃焼音を含む焚き火、[Object/Brick](../../Game/OniTaiji/Assets/Studio/Objects/Brick.json) で上に乗れる煉瓦を配置できます。
 
 この例では `Application_Settings.json` の `debug.enabled` を有効にします。`DefineWorld()` で配置する種類を登録します。以下は静的オブジェクトだけを扱う例です。第 3 節の `mStaticObjects` を使い、シーン名とファイル名を自作のものに合わせます。
 

@@ -24,7 +24,7 @@
 | `Textures/` | PNG、JPEG、BMP | Designer のマーカー画像 |
 | `SE/` | WAV | Designer → Footstep WAV |
 | `Terrain/` | 地形メッシュ | F10 → Stage → Ground |
-| `Objects/` | 背景や小物のメッシュ | F10 → Layout → + Static |
+| `Objects/` | 背景や小物のメッシュ、[Object Designer](../../tools/ObjectDesigner/README.md) の定義 JSON | F10 → Layout → + Static |
 | `BGM/` | Ogg Vorbis | F10 → Environment → BGM |
 | `Scenes/<シーンID>/` | Layout.json と Environment.json | F10 の保存先 |
 

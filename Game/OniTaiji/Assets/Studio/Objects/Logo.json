@@ -1,0 +1,25 @@
+{
+  "format": "ToyKit.Object.1",
+  "id": "Logo",
+  "model": "Studio/Objects/Logo.x",
+  "scale": 0.05,
+  "offset": [0, 0, 0],
+  "rotation": [0, 0, 0],
+  "toon": false,
+  "shadow": true,
+  "outline": {
+    "factor": 1.05,
+    "start": [0, 1, 0],
+    "end": [1, 0, 0],
+    "cycleSec": 1
+  },
+  "collider": {
+    "wall": false,
+    "ground": false,
+    "ceiling": false,
+    "offset": [0, 0, 0],
+    "scale": [1, 1, 1]
+  },
+  "sound": { "file": "", "volume": 1, "loop": true },
+  "smoke": { "texture": "", "offset": [0, 0, 0], "size": 1, "rate": 12, "lift": 2 }
+}

@@ -8,6 +8,7 @@
 #include "Graphics/Mesh/MeshComponent.h"
 #include "Graphics/Mesh/UnlitMeshComponent.h"
 #include "KitPrefab/Prefab.h"
+#include "KitPrefab/StudioObject.h"
 #include "Physics/PhysWorld.h"
 
 #include <algorithm>
@@ -22,6 +23,22 @@ void IScene::RefreshStudioObjects()
     mStudioObjects.clear();
     const StudioPaths paths(mApp->GetAssetManager()->GetAssetsPath());
     if (!paths.Enabled()) return;
+    for (const auto& file : paths.Files(StudioPaths::Objects, {".json"}))
+    {
+        try
+        {
+            auto object = ReadObject(std::filesystem::path(mApp->GetAssetManager()->GetAssetsPath()) / file);
+            const auto type = "Object/" + object.id;
+            if (mStaticFactories.contains(type)) continue;
+            RegisterStaticObject(type, [this, object](const ScenePlacement& item) {
+                auto* actor = CreateActor<toy::Actor>();
+                object.Place(*actor, item);
+                BindPreview(item.position, actor);
+            });
+            mStudioObjects.push_back(type);
+        }
+        catch (const std::exception& e) { SDL_Log("%s: %s", file.c_str(), e.what()); }
+    }
     for (const auto& path : paths.Meshes(StudioPaths::Objects))
     {
         // 相対パスを配置 ID に使う。独自動作を登録済みならそちらを優先する。

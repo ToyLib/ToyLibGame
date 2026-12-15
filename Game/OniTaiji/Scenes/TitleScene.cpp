@@ -1,28 +1,11 @@
 #include "TitleScene.h"
 #include "ToyLib.h"
-#include "FieldScene.h"
 #include "StoryScene.h"
 
 namespace onitaiji {
 
-TitleScene::TitleScene()
-    : toy::kit::IScene()
-    , mColor(0.0f)
-{
-    
-}
-
 void TitleScene::DefineWorld()
 {
-    std::cout << "[TitleScene] Enter\n";
-    
-    
-    mLogoActor = CreateActor<toy::Actor>();
-    mLogoMesh = mLogoActor->CreateComponent<toy::MeshComponent>();
-    mLogoMesh->SetMesh(GetApp()->GetAssetManager()->GetMesh("Studio/Objects/Logo.x"));
-    mLogoMesh->SetContourFactor(1.05f);
-    mLogoActor->SetScale(0.05f);
-
     // 定点カメラ（Renderer のデフォルトビューと同じアングル）
     auto cameraActor = CreateActor<toy::Actor>();
     auto cameraComp = cameraActor->CreateComponent<toy::FixedCameraComponent>();
@@ -43,22 +26,6 @@ void TitleScene::DefineWorld()
     menuDesc.layout.offset = Vector2(0.0f, -80.0f);
     menuDesc.layout.size   = Vector2(240.0f, 0.0f);   // 高さは項目数から自動
     mMenu = CreateActor<toy::ChoiceListActor>(menuDesc);
-}
-
-void TitleScene::UnloadScene()
-{
-    
-}
-
-
-void TitleScene::Update(float dt)
-{
-    mColor += dt;
-    if (mColor > 1.0f)
-    {
-        mColor = 0.0f;
-    }
-    mLogoMesh->SetContourColor(Vector3(mColor, 1.0f - mColor, 0.0f));
 }
 
 void TitleScene::ProcessInput(const toy::InputState& input)

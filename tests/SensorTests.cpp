@@ -4,6 +4,7 @@
 #include "../tools/CharacterDesigner/Project.h"
 #include <fstream>
 #include "KitCore/IScene.h"
+#include "KitPrefab/StudioObject.h"
 #include "../ToyKit/src/KitEditor/LayoutDraft.h"
 #include <filesystem>
 #include "KitBehavior/Actions/ChaseAction.h"
@@ -60,7 +61,7 @@ void StudioAssetPaths()
     const auto entries = ScanCharacters(assets);
     CHECK(entries.size() == 1);
     CHECK(entries.at("Hero").path.generic_string() == "Studio/Characters/Party/Hero.json");
-    CHECK(character_designer::ListCharacters(character_designer::Project{root}.Work()).size() == 1);
+    CHECK(character_designer::ListCharacters(character_designer::Project{root}.Characters()).size() == 1);
 
     struct Town : IScene { const char* GetSceneID() const override { return "Town"; } };
     toy::Application app;
@@ -74,6 +75,39 @@ void StudioAssetPaths()
     std::ofstream(rock) << "mesh";
     town.RefreshStudioObjects();
     CHECK(town.StaticObjects().contains("Studio/Objects/Rock.glb"));
+    const auto definition = assets / "Studio/Objects/Props/Rock.json";
+    StudioObject prop;
+    prop.id = "Rock";
+    prop.model = "Studio/Objects/Rock.glb";
+    prop.scale = 2;
+    prop.wall = true;
+    prop.gravity = true;
+    prop.maxParticles = 10;
+    prop.ramp = .6f;
+    prop.life = .75f;
+    prop.boxScale = Vector3(2, 1, 1);
+    prop.sound = "Studio/SE/Rock.wav";
+    prop.smokeTexture = "Studio/Textures/Smoke.png";
+    SaveObject(definition, prop, {});
+    CHECK(ObjectJson(ReadObject(definition)) == ObjectJson(prop));
+    CHECK(prop.Bounds({Vector3(1, 0, 0), Vector3(3, 2, 2)}).min == Vector3(0, 0, 0));
+    town.RefreshStudioObjects();
+    CHECK(town.StaticObjects().contains("Object/Rock"));
+    const auto original = ObjectJson(prop);
+    prop.scale = 3;
+    SaveObject(definition, prop, original);
+    CHECK(fs::exists(definition.string() + ".bak01"));
+    auto rejected = [&](const std::string& previous) {
+        try { SaveObject(definition, prop, previous); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    CHECK(rejected({}) && rejected(original));
+    const auto saved = ObjectJson(prop);
+    prop.model = "Studio/Objects/../../outside.glb";
+    CHECK(rejected(saved));
+    CHECK(ObjectJson(ReadObject(definition)) == saved);
+    fs::remove(definition);
     fs::remove(rock);
     town.RefreshStudioObjects();
     CHECK(town.StaticObjects().empty());

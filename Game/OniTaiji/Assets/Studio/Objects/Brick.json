@@ -1,0 +1,50 @@
+{
+  "format": "ToyKit.Object.1",
+  "id": "Brick",
+  "model": "Studio/Objects/brick.glb",
+  "scale": 4,
+  "offset": [
+    0,
+    0,
+    0
+  ],
+  "rotation": [
+    0,
+    0,
+    0
+  ],
+  "toon": false,
+  "shadow": true,
+  "collider": {
+    "wall": true,
+    "ground": true,
+    "ceiling": true,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "gravity": false
+  },
+  "sound": {
+    "file": "",
+    "volume": 1,
+    "loop": true
+  },
+  "smoke": {
+    "texture": "",
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "size": 1,
+    "rate": 12,
+    "lift": 2
+  }
+}

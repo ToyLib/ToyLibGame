@@ -100,16 +100,6 @@ void FieldSceneBase::UpdateCharacters(float deltaTime)
     mEnemies.Update(deltaTime);
 }
 
-void FieldSceneBase::PlaceBrick(const toy::kit::ScenePlacement& item)
-{
-    toy::kit::StaticObjectDesc brick;
-    brick.model = "Studio/Objects/brick.glb";
-    brick.actorScale = item.scale.value_or(4.0f);
-    brick.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_CEILING;
-    mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {brick, item.position, item.rotation}));
-    BindPreview(item.position, mStaticObjects.back().get());
-}
-
 void FieldSceneBase::PlaceWaterEffect(const toy::kit::ScenePlacement& item)
 {
     auto* effect = CreateActor<toy::kit::EffectObject>(WaterEffect(), item.position);
@@ -175,49 +165,6 @@ void FieldSceneBase::PlaceWater(const toy::kit::ScenePlacement& item)
     waterComp->SetFlip(true, false);
     waterComp->SetSurfaceMode(toy::SurfaceMode::Water);
     waterComp->SetOpacity(0.7f);
-}
-
-void FieldSceneBase::PlaceCampfire(const toy::kit::ScenePlacement& item)
-{
-    using namespace toy::kit;
-
-    auto base = MakeStaticObject(GetApp(), {
-        .desc = {
-            .model = "Studio/Objects/campfire.glb",
-            .actorScale = item.scale.value_or(0.02f),
-            .colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT,
-            .useGravity = true,
-        },
-        .position = item.position,
-        .rotation = item.rotation,
-    });
-
-    const EffectObjectDesc flame{
-        .particles = EffectObjectDesc::Particles{
-            .texture = "Studio/Textures/Field/fire.png",
-            .desc = {
-                .mode = toy::ParticleMode::Smoke,
-                .maxParticles = 10,
-                .particleLife = 0.6f,
-                .size = 5.5f,
-                .spawnRatePerSec = 30.0f,
-                .spawnRampSec = 0.6f,
-                .lift = 2.0f,
-                .emitterOffset = Vector3(0.0f, -1.0f, 0.0f),
-            },
-        },
-    };
-    auto* effect = CreateActor<EffectObject>(flame, *base);
-    effect->SetActorID(item.type);
-    auto* sound = effect->CreateComponent<toy::SoundComponent>();
-    sound->SetSound("Studio/SE/fire.wav");
-    sound->SetLoop(true);
-    sound->SetVolume(1.0f);
-    sound->Enable3DSound(true);
-    sound->Play();
-
-    BindPreview(item.position, base.get());
-    mStaticObjects.push_back(std::move(base));
 }
 
 } // namespace onitaiji

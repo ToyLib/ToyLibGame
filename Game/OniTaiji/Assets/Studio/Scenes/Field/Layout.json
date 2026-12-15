@@ -154,7 +154,7 @@
         0,
         -30
       ],
-      "type": "Campfire"
+      "type": "Object/Campfire"
     },
     {
       "position": [
@@ -170,7 +170,7 @@
         20,
         20
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -178,7 +178,7 @@
         20,
         20
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -186,7 +186,7 @@
         20,
         20
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -194,7 +194,7 @@
         20,
         20
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -202,7 +202,7 @@
         20,
         20
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -210,7 +210,7 @@
         20,
         20
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -218,7 +218,7 @@
         20,
         20
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -226,7 +226,7 @@
         20,
         20
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -234,7 +234,7 @@
         20,
         27.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -242,7 +242,7 @@
         20,
         27.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -250,7 +250,7 @@
         20,
         27.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -258,7 +258,7 @@
         20,
         27.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -266,7 +266,7 @@
         20,
         27.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -274,7 +274,7 @@
         20,
         27.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -282,7 +282,7 @@
         20,
         27.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -290,7 +290,7 @@
         20,
         27.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -298,7 +298,7 @@
         20,
         35
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -306,7 +306,7 @@
         20,
         35
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -314,7 +314,7 @@
         20,
         35
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -322,7 +322,7 @@
         20,
         35
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -330,7 +330,7 @@
         20,
         35
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -338,7 +338,7 @@
         20,
         35
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -346,7 +346,7 @@
         20,
         35
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -354,7 +354,7 @@
         20,
         35
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -362,7 +362,7 @@
         20,
         42.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -370,7 +370,7 @@
         20,
         42.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -378,7 +378,7 @@
         20,
         42.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -386,7 +386,7 @@
         20,
         42.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -394,7 +394,7 @@
         20,
         42.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -402,7 +402,7 @@
         20,
         42.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -410,7 +410,7 @@
         20,
         42.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -418,7 +418,7 @@
         20,
         42.5
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -426,7 +426,7 @@
         20,
         50
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -434,7 +434,7 @@
         20,
         50
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -442,7 +442,7 @@
         20,
         50
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -450,7 +450,7 @@
         20,
         50
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -458,7 +458,7 @@
         20,
         50
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -466,7 +466,7 @@
         20,
         50
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -474,7 +474,7 @@
         20,
         50
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -482,7 +482,7 @@
         20,
         50
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -490,7 +490,7 @@
         -3,
         -20
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -498,7 +498,7 @@
         -1,
         -16
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -506,7 +506,7 @@
         1,
         -12
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -514,7 +514,7 @@
         3,
         -8
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -522,7 +522,7 @@
         5,
         -4
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -530,7 +530,7 @@
         7,
         0
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -538,7 +538,7 @@
         9,
         4
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -546,7 +546,7 @@
         11,
         8
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -554,7 +554,7 @@
         13,
         12
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -562,7 +562,7 @@
         15,
         16
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -570,7 +570,7 @@
         17,
         20
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [
@@ -578,7 +578,7 @@
         19,
         24
       ],
-      "type": "Brick"
+      "type": "Object/Brick"
     },
     {
       "position": [

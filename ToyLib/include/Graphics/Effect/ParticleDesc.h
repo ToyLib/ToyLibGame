@@ -44,6 +44,9 @@ struct ParticleDesc
     bool  followCamera    { false };
     bool  respawnTop      { true };
 
+    // Actor の回転・倍率に影響されないワールド単位の発生位置補正。
+    bool worldSpaceOffset { false };
+
 };
 
 } // namespace toy
