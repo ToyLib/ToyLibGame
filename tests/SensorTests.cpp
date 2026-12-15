@@ -887,6 +887,75 @@ void PlayerTeamSelection()
     CHECK(!SelectPlayerTeamTarget(guard).Resolve());
 }
 
+void NPCRoutines()
+{
+    using namespace toy::kit::character;
+    CharacterData c;
+    c.id = "Villager";
+    c.model = "Villager.gltf";
+    c.role = CharacterRole::NPC;
+    c.hasCombat = false;
+    c.motions.idle = 0;
+    c.motions.flee = 1;
+    c.motions.wander = 2;
+    c.motions.chase = 3;
+    c.behavior.wanderRadius = 3;
+    c.behavior.chase.moveSpeed = 2;
+    c.behavior.chase.stopRange = 1;
+    CHECK(!BuildNPCBehavior(c, Routine::Idle, nullptr));
+    CHECK(dynamic_cast<FleeBehavior*>(BuildNPCBehavior(c, Routine::Flee, nullptr).get()));
+
+    toy::Application app;
+    Body walker(app);
+    const Vector3 home(12, 0, 9);
+    walker.SetPosition(home);
+    c.behavior.standard.routine = Routine::Wander;
+    auto data = ParseCharacter(CharacterJson(c));
+    auto wander = BuildNPCBehavior(data, data.behavior.standard.routine, nullptr);
+    CHECK(wander);
+    wander->OnStart(walker);
+    wander->OnUpdate(walker, 2.0f);
+    wander->OnUpdate(walker, 3.0f);
+    CHECK(std::abs(GetDistanceXZ(walker, home) - 3.0f) < 0.001f);
+    wander->OnUpdate(walker, 0.1f);
+    CHECK(walker.blends == std::vector<int>({0, 2, 0}));
+
+    Body follower(app), target(app);
+    follower.SetupSensor(90, 10, EnemyVisionFilter(EnemyTargeting::Fixed), false, 2);
+    target.SetPosition(Vector3(0, 0, 5));
+    target.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 5);
+    c.behavior.standard.routine = Routine::Chase;
+    auto json = nlohmann::json::parse(CharacterJson(c));
+    data = ParseCharacter(json.dump());
+    CHECK(ValidMotions(data, 4) && !ValidMotions(data, 3));
+    auto chase = BuildNPCBehavior(data, data.behavior.standard.routine, &target);
+    CHECK(chase);
+    chase->OnStart(follower);
+    follower.Scan();
+    chase->OnUpdate(follower, 0.1f);
+    chase->OnUpdate(follower, 1.0f);
+    CHECK(follower.GetPosition().z == 2 && follower.blends.back() == 3);
+    CHECK(!MakeNPCDesc(data).enableAttackCollider);
+    const auto code = character_designer::CharacterCpp(data);
+    CHECK(code.find("Routine::Chase") != std::string::npos);
+    CHECK(code.find("c.behavior.chase.moveSpeed") != std::string::npos);
+    CHECK(code.find("c.motions.wander") != std::string::npos);
+    CHECK(code.find("c.motions.chase") != std::string::npos);
+
+    json.erase("chase");
+    json["motions"].erase("wander");
+    json["motions"].erase("chase");
+    json["behavior"]["routine"] = "Flee";
+    const auto legacy = ParseCharacter(json.dump());
+    CHECK(ValidMotions(legacy, 2) && legacy.motions.wander == 1 && legacy.motions.chase == 1);
+    json["role"] = "Enemy";
+    json["behavior"]["routine"] = "Chase";
+    bool rejected = false;
+    try { ParseCharacter(json.dump()); }
+    catch (const std::runtime_error&) { rejected = true; }
+    CHECK(rejected);
+}
+
 void ChaseStopsAtRange()
 {
     toy::Application app;
@@ -1256,6 +1325,7 @@ int main()
         Visibility();
         EnemySelection();
         PlayerTeamSelection();
+        NPCRoutines();
         ChaseStopsAtRange();
         TimedFlee();
         FixedTargetFlee();

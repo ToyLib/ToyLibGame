@@ -1,12 +1,13 @@
 #pragma once
 
 #include "CombatBehaviorDesc.h"
+#include "KitBehavior/ChaseBehaviorDesc.h"
 #include "KitBehavior/FleeBehaviorDesc.h"
 
 namespace toy::kit::character {
 
-// NPC は待機・逃走のみ。
-enum class Routine { Idle, Wander, Flee };
+// Chase は戦闘に移らず対象を追う NPC 専用の行動。
+enum class Routine { Idle, Wander, Flee, Chase };
 
 // 逃走パターンの距離と時間。クリップは CharacterMotions から各 Action に渡す。
 inline toy::kit::FleeBehaviorDesc MakeDefaultFleeDesc()
@@ -32,6 +33,7 @@ struct BehaviorData
     float wanderRadius = 4;
     float disengageDistance = 37.5f;
     toy::kit::FleeBehaviorDesc flee = MakeDefaultFleeDesc();
+    ChaseBehaviorDesc chase;
     CombatPersonality personality;
     RoutineData standard;
     TargetingDesc targeting;
@@ -50,7 +52,7 @@ struct BehaviorData
     }
 };
 
-inline constexpr const char* RoutineNames[] = {"Idle", "Wander", "Flee"};
+inline constexpr const char* RoutineNames[] = {"Idle", "Wander", "Flee", "Chase"};
 inline constexpr const char* TriggerNames[] = {"None", "OnSight", "OnDamage"};
 
 // JSON とスライダーが同じ項目と範囲を使うようにする。
@@ -64,6 +66,13 @@ struct BehaviorParameter
     float min;
     float max;
     const char* help; // Character Designer のツールチップに表示する説明
+};
+
+inline constexpr BehaviorParameter<ChaseBehaviorDesc> ChaseParameters[] = {
+    {"moveSpeed", "Chase speed", &ChaseBehaviorDesc::moveSpeed, .1f, 20, "追いかける速度です。"},
+    {"stopRange", "Stop range", &ChaseBehaviorDesc::stopRange, 0, 25, "対象にこの距離まで近づくと待機します。"},
+    {"loseDistance", "Lose distance", &ChaseBehaviorDesc::loseDistance, 1, 120, "追跡をやめる基準距離です。"},
+    {"loseRangeMultiplier", "Lose multiplier", &ChaseBehaviorDesc::loseRangeMultiplier, 1, 5, "基準距離に掛ける倍率です。"},
 };
 
 inline constexpr BehaviorParameter<toy::kit::FleeBehaviorDesc> FleeParameters[] = {

@@ -72,7 +72,7 @@
 | Retreat / Combat watch / Strafe | 戦闘中の離脱・様子見・横移動 |
 | Hit reaction / Death | 被弾・死亡 |
 
-- 非戦闘NPCには **Idle** と **Flee** の2行が表示される。敵は行動パターンで使用するアクションだけをゲーム内で再生する。
+- Combat stats がオフの NPC には **Idle / Wander / Flee / Chase** の4行が表示される。旧 JSON に Wander や Chase がない場合は Flee のクリップを引き継ぐ。敵は行動パターンで使用するアクションだけをゲーム内で再生する。
 - **Once** は攻撃・被弾・死亡を1回再生し、プレビューでは最終姿勢を保持する。**Loop** はそれ以外の動きを繰り返す。プレビューの再生速度は保存されない。
 - **Reset assignments** でモーションだけを読み込み時またはモデル選択時の値に戻せる。**Save** で保存する。
 
@@ -81,7 +81,11 @@
 **Character → Role** で役割を選ぶ。**Parameters → Standard Behavior** で決めた行動は Role とともに JSON v8 に保存する。Companion は **Combat stats** が必須で、選択時にオンになる。
 
 - **Enemy** は Idle、Wander、Flee から選ぶ。戦闘能力があれば **Start combat** で None、OnSight、OnDamage を指定できる。戦闘能力をオフにすると戦闘開始条件は無効になる。
-- **NPC** は Idle または Flee。Wander の状態から NPC に切り替えると Idle になる。戦闘開始条件は使わない。
+- **NPC** は Idle、Wander、Flee、Chase から選ぶ。どの行動でも戦闘には入らない。Chase のまま NPC 以外に変更すると Idle に戻る。
+  - **Idle** はその場で待機する。
+  - **Wander** は出現位置を中心に、1〜2秒の待機と2〜3秒の歩行を繰り返す。**Wander radius** で目的地までの半径を指定する。
+  - **Flee** は視界に入った対象から逃げる。**Flee and observe** で振り返るまでの時間を調整できる。
+  - **Chase** は視界に入った対象を **Chase speed** で追い、**Stop range** 以内で待機する。**Lose distance × Lose multiplier** を超えると追跡をやめる。開始距離は **Sensor** で決める。
 - **Player** は **Lock on** で対象選択を有効にする。**Break distance** は解除距離、**Lost grace (s)** は見失ってから解除するまでの秒数。オフでも移動とカメラ操作は可能。
 - **None** は外見とアニメーションの確認用。
 
@@ -137,6 +141,8 @@
 **Combat stats** をオフにすると通常攻撃は無効。**Restart** で初期位置と HP を戻し、**Stop test** で編集に戻る。OniTaiji 固有のボタン割り当てや魔法はゲームで確認する。
 
 ### NPC / Enemy
+
+**Wander** は対象を動かさずに待機と歩行の切り替えを確認できる。**Chase** は **Top view** で対象を視界内の停止距離より遠い場所に置く。対象を追い越さず近くで止まるか、追跡終了距離の外へ動かすと待機に戻るかを確認する。
 
 **テスト相手** で相手役のキャラクターを選ぶ。**Current** は編集中の定義を相手役にも使う。操作パネル上部の **Test Character** で、編集中の値をそのまま使って平地に1体を生成する。保存は不要。ピンクの十字がプレイヤー役のターゲット。開始時の位置は原点の前方8で、座標はX・Zともに−48〜48の範囲で変更できる。
 

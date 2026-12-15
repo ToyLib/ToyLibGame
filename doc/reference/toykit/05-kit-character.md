@@ -18,7 +18,7 @@
 | 定義の読み込み、敵・NPCの生成 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
 | 行動パラメーターとモーションの対応 | [BehaviorData.h](../../../ToyKit/include/KitCharacter/BehaviorData.h)、[CharacterMotions.h](../../../ToyKit/include/KitCharacter/CharacterMotions.h) |
 | 敵と仲間の初期姿勢、被弾・死亡 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
-| 普段の行動（待機・徘徊・逃走） | [Routines.cpp](../../../ToyKit/src/KitCharacter/Routines.cpp) |
+| 普段の行動（待機・徘徊・逃走・追跡） | [Routines.cpp](../../../ToyKit/src/KitCharacter/Routines.cpp) |
 | 発見、戦闘中の遷移（追跡と攻撃・離脱・横移動） | [CombatBehavior.cpp](../../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |
 
 ## 1. ゲームとCharacter Designerの関係
@@ -71,7 +71,9 @@ JSON の `role` は None / Player / NPC / Enemy / Companion のいずれか。�
 
 v5 は Role が None、v1〜4 は旧 type に対応する Role になる。v1〜5 の標準行動は Idle / None。従来の明示指定付き生成関数も使用できる。
 
-`Routine` は普段の行動を指定する。敵には `Idle`（待機）、`Wander`（徘徊）、`Flee`（逃走）を、標準の NPC には `Idle` と `Flee` を使える。敵にはさらに `CombatTrigger` で戦闘開始条件を指定する。
+`Routine` は普段の行動を指定する。敵には `Idle`（待機）、`Wander`（徘徊）、`Flee`（逃走）を、NPC にはこの3種類に加えて `Chase`（非戦闘の追跡）を使える。敵にはさらに `CombatTrigger` で戦闘開始条件を指定する。
+
+NPC の `Wander` は `wanderRadius` を使い、出現位置の周囲で待機と歩行を繰り返す。`Chase` は `chase` の `moveSpeed`、`stopRange`、`loseDistance`、`loseRangeMultiplier` を使う。対象は `CreateNPC` に渡した `target`。攻撃には移らない。旧 JSON に `chase` がなければ追跡設定は既定値を使い、非戦闘 NPC の `motions.wander` と `motions.chase` は未指定なら `motions.flee` を使う。
 
 | OniTaiji の例 | 手動登録用の例 | 普段の行動 | 戦闘開始条件 |
 |---|---|---|---|
@@ -122,7 +124,7 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
 | 呼び出し | 身体の設定 | 行動の設定 | 生成される個体 |
 |---|---|---|---|
 | `CreateEnemy` | `CharacterDesc` | `CombatBehaviorDesc` に平常時の行動、戦闘開始条件、モーション、性格を反映 | `MakeCombatAgent` → `Agent<Character>` |
-| `CreateNPC` | `CharacterDesc` | 逃走する場合は `FleeBehavior` に逃走パラメーターと対象を設定 | `MakeAgent` → `Agent<Character>` |
+| `CreateNPC` | `CharacterDesc` | `BuildNPCBehavior` で待機・徘徊・逃走・追跡を選択 | `MakeAgent` → `Agent<Character>` |
 
 #### ゲーム固有の AI を渡す
 

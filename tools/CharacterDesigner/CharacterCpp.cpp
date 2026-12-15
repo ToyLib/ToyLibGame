@@ -139,10 +139,13 @@ std::string CharacterCpp(const CharacterData& c, bool includeDefaults)
                     TriggerNames[static_cast<int>(ai.trigger)] + ";\n";
     }
     assign("behavior.wanderRadius", c.behavior.wanderRadius, defaults.behavior.wanderRadius);
+    if (c.role == CharacterRole::NPC)
+        for (const auto& p : ChaseParameters)
+            assign(std::string("behavior.chase.") + p.key, c.behavior.chase.*p.member, defaults.behavior.chase.*p.member);
     for (const auto& p : FleeParameters)
         assign(std::string("behavior.flee.") + p.key, c.behavior.flee.*p.member, defaults.behavior.flee.*p.member);
     for (const auto& p : MotionBindings)
-        if (p.AppliesTo(c.hasCombat))
+        if (c.UsesMotion(p))
             assign(std::string("motions.") + p.key, c.motions.*p.member, defaults.motions.*p.member);
 
     if (c.role == CharacterRole::Player)

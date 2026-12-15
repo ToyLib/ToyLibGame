@@ -1,4 +1,7 @@
 #include "KitCharacter/CombatBehavior.h"
+#include "KitCharacter/CharacterFactory.h"
+#include "KitBehavior/ChaseBehavior.h"
+#include "KitBehavior/FleeBehavior.h"
 #include "KitBehavior/Actions/FleeAction.h"
 #include "KitBehavior/Actions/IdleAction.h"
 #include "KitBehavior/Actions/ObserveAction.h"
@@ -18,13 +21,21 @@ struct RoutineBlock
     std::function<void(CombatBehavior&)> add;
 };
 
-// 徘徊と帰還の共通動作。どこで歩行を中断するかは各パターンで決める。
-void AddWanderActions(CombatBehavior& ai, const CharacterMotions& motions, float blend, float radius)
+// NPC と敵で待機・歩行の周期を共有する。逃走型は中断条件が異なる。
+template<class State>
+void AddWanderActions(CompositeBehavior<State>& ai, const CharacterMotions& motions, float blend, float radius)
 {
-    using State = CombatState;
     ai.AddAction(State::Idle, std::make_unique<IdleAction>(motions.idle, blend), 1.0f, 2.0f);
     ai.AddAction(State::Wander, std::make_unique<WanderAction>(motions.wander, blend, radius), 2.0f, 3.0f);
-    ai.AddAction(State::Return, std::make_unique<ReturnAction>(motions.returnHome, blend, 3.0f));
+}
+
+template<class State>
+void AddWanderCycle(CompositeBehavior<State>& ai, const CharacterMotions& motions, float blend, float radius)
+{
+    AddWanderActions(ai, motions, blend, radius);
+    const auto elapsed = [](const ActionContext& ctx) { return ctx.elapsedTime >= ctx.duration; };
+    ai.AddTransition(State::Idle, State::Wander, elapsed, "elapsed");
+    ai.AddTransition(State::Wander, State::Idle, elapsed, "elapsed");
 }
 
 void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& desc,
@@ -35,6 +46,7 @@ void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& des
     constexpr float injuredFleeChance = 0.95f;
     constexpr float safeDistance = 15.0f;
     AddWanderActions(ai, motions, desc.animBlendSec, radius > 0 ? radius : 3.0f);
+    ai.AddAction(State::Return, std::make_unique<ReturnAction>(motions.returnHome, desc.animBlendSec, 3.0f));
     ai.AddAction(State::Alert, std::make_unique<ObserveAction>(
         motions.alert, desc.animBlendSec, desc.loseDistance), 0.5f, 1.0f);
     ai.AddAction(State::Flee, std::make_unique<FleeAction>(
@@ -130,10 +142,8 @@ RoutineBlock WanderRoutine(const CombatBehaviorDesc& combat, float radius)
     return {{State::Idle, State::Wander, State::Return}, State::Return,
             [motions = combat.motions, blend = combat.animBlendSec, radius](CombatBehavior& ai)
     {
-        AddWanderActions(ai, motions, blend, radius);
-        const auto elapsed = [](const ActionContext& ctx) { return ctx.elapsedTime >= ctx.duration; };
-        ai.AddTransition(State::Idle, State::Wander, elapsed, "elapsed");
-        ai.AddTransition(State::Wander, State::Idle, elapsed, "elapsed");
+        AddWanderCycle(ai, motions, blend, radius);
+        ai.AddAction(State::Return, std::make_unique<ReturnAction>(motions.returnHome, blend, 3.0f));
         // 戦闘で遠くまで追いかけた後は、一定速度で出現地点へ戻ってから徘徊を再開する。
         ai.AddTransition(State::Return, State::Idle, [](const ActionContext& ctx)
         {
@@ -176,6 +186,40 @@ std::unique_ptr<CombatBehavior> BuildCombatBehavior(const CombatBehaviorDesc& co
     }
     routine.add(*behavior);
     return behavior;
+}
+
+std::unique_ptr<IBehavior> BuildNPCBehavior(const CharacterData& c, Routine routine, Prefab* target)
+{
+    switch (routine)
+    {
+    case Routine::Idle:
+        return nullptr;
+    case Routine::Wander:
+    {
+        auto ai = std::make_unique<CompositeBehavior<Routine>>(Routine::Idle);
+        AddWanderCycle(*ai, c.motions, 0.5f, c.behavior.wanderRadius);
+        return ai;
+    }
+    case Routine::Flee:
+    {
+        auto desc = c.behavior.flee;
+        desc.idleAnim = c.motions.idle;
+        desc.fleeAnim = c.motions.flee;
+        auto ai = std::make_unique<FleeBehavior>(desc);
+        ai->SetTarget(target);
+        return ai;
+    }
+    case Routine::Chase:
+    {
+        auto desc = c.behavior.chase;
+        desc.idleAnim = c.motions.idle;
+        desc.chaseAnim = c.motions.chase;
+        auto ai = std::make_unique<ChaseBehavior>(desc);
+        ai->SetTarget(target);
+        return ai;
+    }
+    }
+    return nullptr;
 }
 
 } // namespace toy::kit::character

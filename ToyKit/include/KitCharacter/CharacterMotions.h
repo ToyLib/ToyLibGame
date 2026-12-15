@@ -2,7 +2,7 @@
 
 namespace toy::kit::character {
 
-// 既存の戦闘モデル用の既定値。プロジェクトのモデル定義で上書きできる。戦闘の数値を持たないキャラクターは idle と flee だけを使う。
+// 既存の戦闘モデル用の既定値。プロジェクトのモデル定義で上書きできる。非戦闘 NPC は idle、flee、wander、chase を使う。
 struct CharacterMotions
 {
     int idle = 3;

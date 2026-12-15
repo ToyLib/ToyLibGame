@@ -81,6 +81,12 @@ struct CharacterData
     CharacterRole role = CharacterRole::None;
     PlayerControlDesc player;
     CompanionDesc companion;
+
+    bool UsesMotion(const MotionBinding& binding) const
+    {
+        return binding.AppliesTo(hasCombat) || (role == CharacterRole::NPC &&
+            (binding.member == &CharacterMotions::wander || binding.member == &CharacterMotions::chase));
+    }
 };
 
 // モデルの相対パスごとの初期値。version 3 以前のJSONに無い設定を補うために使う。

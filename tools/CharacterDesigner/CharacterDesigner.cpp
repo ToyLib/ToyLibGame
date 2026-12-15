@@ -232,7 +232,7 @@ struct CharacterDesigner::Workspace
             const auto old = character.motions.*binding.member;
             int index = size_t(old) < oldClips.size() ? FindClip(clips, oldClips[old]) : -1;
             if (index < 0) index = FindClip(clips, binding.key);
-            if (index < 0 && next.role != toy::kit::character::CharacterRole::Player && binding.AppliesTo(next.hasCombat))
+            if (index < 0 && next.role != toy::kit::character::CharacterRole::Player && next.UsesMotion(binding))
                 missing += std::string(" ") + binding.label;
             next.motions.*binding.member = std::max(index, 0);
         }
@@ -417,7 +417,7 @@ struct CharacterDesigner::Workspace
                 }
                 clip = IdleClip();
                 skin->GetAnimPlayer()->Play(clip, true);
-                if (role == CharacterRole::NPC && c.behavior.standard.routine == Routine::Wander)
+                if (role != CharacterRole::NPC && c.behavior.standard.routine == Routine::Chase)
                     c.behavior.standard.routine = Routine::Idle;
             }
             ImGui::EndCombo();
@@ -505,7 +505,7 @@ struct CharacterDesigner::Workspace
             b.standard = standard;
         }
         ImGui::SetItemTooltip("AI の数値を、キャラクターを開いた時点（モデルを選び直した場合はその直後）に戻します。\nHP と Damage は戻りません。");
-        if (c.role == CharacterRole::Enemy)
+        if (c.role == CharacterRole::Enemy || b.standard.routine == Routine::Wander)
         {
             ImGui::SliderFloat("Wander radius", &b.wanderRadius, .01f, 25, "%.2f", clamp);
             ImGui::SetItemTooltip("出現地点を中心に歩き回る半径です。");
@@ -528,7 +528,16 @@ struct CharacterDesigner::Workspace
             ImGui::TextWrapped("Follow で追従し Stop で停止。Max を超えると戦闘を中断し Return まで合流します。");
             if (!f.IsValid()) ImGui::TextWrapped("Stop < Follow <= Return < Max にしてください。");
         }
-        else
+        else if (c.role == CharacterRole::NPC && b.standard.routine == Routine::Chase)
+        {
+            ImGui::SeparatorText("Chase");
+            for (const auto& p : ChaseParameters) slider(b.chase, p);
+            const float limit = b.chase.loseDistance * b.chase.loseRangeMultiplier;
+            ImGui::Text("Lose target at %.2f m", limit);
+            if (b.chase.stopRange >= limit || b.chase.stopRange >= c.sight)
+                ImGui::TextWrapped("Stop range は視界距離と追跡終了距離より小さくしてください。");
+        }
+        else if (c.role == CharacterRole::Enemy || b.standard.routine == Routine::Flee)
         {
             ImGui::SeparatorText("Flee and observe");
             auto& f = b.flee;
@@ -747,7 +756,7 @@ struct CharacterDesigner::Workspace
         else
         {
             for (const auto& binding : toy::kit::character::MotionBindings)
-                if (binding.AppliesTo(character.hasCombat)) row(binding, character.motions.*binding.member);
+                if (character.UsesMotion(binding)) row(binding, character.motions.*binding.member);
         }
         ImGui::EndTable();
         if (IsPlayer() && character.player.motions.jump == character.player.motions.idle)
@@ -809,9 +818,9 @@ struct CharacterDesigner::Workspace
         ImGui::TextWrapped("標準の行動を JSON に保存します。");
         if (ImGui::BeginCombo("Routine", RoutineNames[static_cast<int>(routine)]))
         {
-            for (auto value : {Routine::Idle, Routine::Wander, Routine::Flee})
+            for (auto value : {Routine::Idle, Routine::Wander, Routine::Flee, Routine::Chase})
             {
-                if (npc && value == Routine::Wander) continue;
+                if (!npc && value == Routine::Chase) continue;
                 if (ImGui::Selectable(RoutineNames[static_cast<int>(value)], routine == value))
                 {
                     changed = routine != value;

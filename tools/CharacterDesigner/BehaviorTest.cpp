@@ -2,6 +2,7 @@
 #include "Physics/ColliderFlags.h"
 #include "KitCharacter/CombatBehavior.h"
 #include "KitBehavior/FleeBehavior.h"
+#include "KitBehavior/ChaseBehavior.h"
 #include "KitBehavior/MovementUtil.h"
 #include <imgui.h>
 #include <algorithm>
@@ -80,8 +81,14 @@ const char* BehaviorTest::StateName() const
 {
     if (mNPC)
     {
+        using namespace toy::kit;
+        const auto* behavior = mNPC->GetBehavior();
+        if (const auto* chase = dynamic_cast<const ChaseBehavior*>(behavior))
+            return chase->GetState() == ChaseState::Chase ? "Chase" : "Idle";
+        if (const auto* wander = dynamic_cast<const CompositeBehavior<character::Routine>*>(behavior))
+            return character::RoutineNames[static_cast<int>(wander->GetState())];
         using Flee = toy::kit::FleeBehavior;
-        const auto* ai = dynamic_cast<const Flee*>(mNPC->GetBehavior());
+        const auto* ai = dynamic_cast<const Flee*>(behavior);
         if (!ai) return "Idle";
         switch (ai->GetState())
         {

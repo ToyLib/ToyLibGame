@@ -1,7 +1,6 @@
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/CombatBehavior.h"
-#include "KitBehavior/FleeBehavior.h"
 #include "KitBehavior/MakeAgent.h"
 #include "Asset/Animation/AnimationClip.h"
 #include <iostream>
@@ -171,7 +170,7 @@ CombatBehaviorDesc MakeCombatBehaviorDesc(const CharacterData& c, RoutineData se
         motions.wander = motions.returnHome = motions.flee;
     }
     if (settings.routine == Routine::Flee) ai.roaming = b.flee;
-    if (settings.routine != Routine::Idle) ai.wanderRadius = b.wanderRadius;
+    if (settings.routine == Routine::Wander || settings.routine == Routine::Flee) ai.wanderRadius = b.wanderRadius;
     ai.trigger = trigger;
     ai.targeting = b.targeting;
     ai.disengageDistance = b.disengageDistance;
@@ -233,15 +232,7 @@ std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, Routine routine, toy::
                               const Vector3& pos, toy::kit::Prefab* target)
 {
     auto body = MakeNPCDesc(c);
-    std::unique_ptr<toy::kit::FleeBehavior> behavior;
-    if (routine == Routine::Flee)
-    {
-        auto ai = c.behavior.flee;
-        ai.idleAnim = c.motions.idle;
-        ai.fleeAnim = c.motions.flee;
-        behavior = std::make_unique<toy::kit::FleeBehavior>(ai);
-        behavior->SetTarget(target);
-    }
+    auto behavior = BuildNPCBehavior(c, routine, target);
     auto npc = toy::kit::MakeAgent(app, body, std::move(behavior), pos);
     npc->GetBody().PlayAnimation(c.motions.idle);
     return npc;

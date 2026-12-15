@@ -69,7 +69,8 @@ std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, toy::Application* app,
 // ファイルの数値と、コードで選んだ動き方を組み合わせて生成する。
 std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, const RoutineData& settings, toy::Application* app,
                                         const Vector3& pos, toy::kit::Prefab* target);
-// routine が Flee なら逃走し、それ以外は待機する。
+// Idle は行動なし。Wander は出現地点を中心に歩き、Flee と Chase は指定した対象に反応する。
+std::unique_ptr<IBehavior> BuildNPCBehavior(const CharacterData& c, Routine routine, Prefab* target);
 std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, Routine routine, toy::Application* app,
                                const Vector3& pos, toy::kit::Prefab* target);
 

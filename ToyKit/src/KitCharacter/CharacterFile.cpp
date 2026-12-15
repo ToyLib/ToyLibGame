@@ -11,7 +11,7 @@ bool ValidMotions(const CharacterData& c, std::size_t clipCount)
 {
     for (const auto& binding : MotionBindings)
     {
-        if (!binding.AppliesTo(c.hasCombat)) continue;
+        if (!c.UsesMotion(binding)) continue;
         const int index = c.motions.*binding.member;
         if (index < 0 || static_cast<std::size_t>(index) >= clipCount) return false;
     }
@@ -70,7 +70,7 @@ Json Encode(const CharacterData& c)
         {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
     };
     for (const auto& binding : MotionBindings)
-        if (binding.AppliesTo(c.hasCombat)) data["motions"][binding.key] = c.motions.*binding.member;
+        if (c.UsesMotion(binding)) data["motions"][binding.key] = c.motions.*binding.member;
     if (c.role == CharacterRole::Player)
     {
         auto& player = data["player"];
@@ -94,6 +94,8 @@ Json Encode(const CharacterData& c)
         data["targeting"] = {{"policy", TargetPolicyNames[static_cast<int>(b.targeting.policy)]},
                              {"switchCooldownSec", b.targeting.switchCooldownSec}};
     data["wanderRadius"] = b.wanderRadius;
+    if (c.role == CharacterRole::NPC)
+        for (const auto& p : ChaseParameters) data["chase"][p.key] = b.chase.*p.member;
     for (const auto& p : FleeParameters) data["flee"][p.key] = b.flee.*p.member;
     if (c.hasCombat)
     {
@@ -171,8 +173,8 @@ CharacterData Decode(const Json& data, const CharacterPresets& presets)
         auto& standard = c.behavior.standard;
         standard.routine = ReadEnum<Routine>(behavior, "routine", RoutineNames);
         standard.trigger = ReadEnum<CombatTrigger>(behavior, "trigger", TriggerNames);
-        if (c.role == CharacterRole::NPC && standard.routine == Routine::Wander)
-            throw std::runtime_error("NPC routine must be Idle or Flee.");
+        if (c.role != CharacterRole::NPC && standard.routine == Routine::Chase)
+            throw std::runtime_error("Chase routine requires NPC role.");
     }
     if (version >= 5) c.hasCombat = data.contains("combat");
     else
@@ -248,6 +250,9 @@ CharacterData Decode(const Json& data, const CharacterPresets& presets)
         // 従来の非戦闘キャラクターには徘徊半径がないため、未指定なら初期値を維持する。
         if (data.contains("wanderRadius"))
             b.wanderRadius = Number(data.at("wanderRadius"), .01f, 25.f);
+        if (c.role == CharacterRole::NPC && data.contains("chase"))
+            for (const auto& p : ChaseParameters)
+                b.chase.*p.member = Number(data.at("chase").at(p.key), p.min, p.max);
         const auto& flee = data.at("flee");
         for (const auto& p : FleeParameters)
             b.flee.*p.member = Number(flee.at(p.key), p.min, p.max);
@@ -314,9 +319,16 @@ CharacterData Decode(const Json& data, const CharacterPresets& presets)
     {
         const auto& motions = data.at("motions");
         for (const auto& binding : MotionBindings)
-            if (binding.AppliesTo(c.hasCombat))
-                c.motions.*binding.member = Number(motions.at(binding.key), 0, std::numeric_limits<int>::max());
+        {
+            if (!c.UsesMotion(binding)) continue;
+            // 旧 NPC の移動クリップは flee のみ。徘徊・追跡の指定がなければ引き継ぐ。
+            const bool fallback = !binding.AppliesTo(c.hasCombat) && !motions.contains(binding.key);
+            const auto& clip = motions.at(fallback ? "flee" : binding.key);
+            c.motions.*binding.member = Number(clip, 0, std::numeric_limits<int>::max());
+        }
     }
+    else if (c.role == CharacterRole::NPC)
+        c.motions.wander = c.motions.chase = c.motions.flee;
     if (version >= 7 && c.role == CharacterRole::Player)
     {
         const auto& player = data.at("player");
