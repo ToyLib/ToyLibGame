@@ -3,6 +3,7 @@
 #include "Engine/Runtime/Shortcuts.h"
 #include "Engine/Core/ApplicationSettings.h"
 #include "KitCore/GameFlow.h"
+#include <optional>
 #include "KitObject/EffectActor.h"
 
 namespace tests {
@@ -115,13 +116,85 @@ void DeveloperModeSettings()
     fs::remove_all(dir);
 }
 
+void ActorHandleLifetime()
+{
+    toy::ActorHandle handle;
+    CHECK(!handle.Resolve());
+    {
+        toy::Application app;
+        std::optional<toy::Actor> slot;
+        auto& first = slot.emplace(&app);
+        handle = first.GetHandle();
+        first.SetState(toy::Actor::State::Paused);
+        CHECK(handle.Resolve() == &first);
+        slot.reset();
+        slot.emplace(&app);
+        CHECK(!handle.Resolve()); // 同じ記憶域の別個体を指さない
+        handle = app.GetActorManager()->Create<toy::Actor>()->GetHandle();
+        CHECK(handle.Resolve());
+    }
+    CHECK(!handle.Resolve());
+}
+
+void ActorFrameOrder()
+{
+    struct Probe : toy::Actor
+    {
+        using Actor::Actor;
+        int inputs = 0;
+        int updates = 0;
+        void ActorInput(const toy::InputState&) override { ++inputs; }
+        void UpdateActor(float) override { ++updates; }
+    };
+    struct Parent : toy::Actor
+    {
+        using Actor::Actor;
+        Probe* fromInput = nullptr;
+        Probe* fromUpdate = nullptr;
+        void ActorInput(const toy::InputState&) override
+        {
+            if (!fromInput) fromInput = GetApp()->GetActorManager()->Create<Probe>();
+        }
+        void UpdateActor(float) override
+        {
+            if (!fromUpdate) fromUpdate = GetApp()->GetActorManager()->Create<Probe>();
+        }
+    };
+    toy::Application app;
+    auto* manager = app.GetActorManager();
+    auto* parent = manager->Create<Parent>();
+    auto* observer = manager->Create<Probe>();
+    observer->SetAlwaysReceiveInput(true);
+    observer->SetUpdateWhilePaused(true);
+    const toy::InputState input{};
+    manager->ProcessInput(input, true);
+    CHECK(!parent->fromInput && observer->inputs == 1);
+    manager->ProcessInput(input, false);
+    CHECK(parent->fromInput && parent->fromInput->inputs == 0 && observer->inputs == 2);
+    manager->Update(0.1f, false);
+    CHECK(parent->fromInput->updates == 1);
+    CHECK(parent->fromUpdate && parent->fromUpdate->updates == 0 && manager->GetCount() == 3);
+    manager->Finalize();
+    CHECK(manager->GetCount() == 4);
+    manager->Update(0.1f, true);
+    CHECK(observer->updates == 2 && parent->fromInput->updates == 1);
+    manager->Finalize();
+    manager->Update(0.1f, false);
+    CHECK(parent->fromUpdate->updates == 1);
+    const auto handle = observer->GetHandle();
+    manager->Destroy(observer);
+    CHECK(!handle.Resolve() && manager->GetCount() == 4);
+    manager->Finalize();
+    CHECK(!handle.Resolve() && manager->GetCount() == 3);
+}
+
 void StandaloneEffectActor()
 {
     toy::Application app;
     EffectActorDesc desc;
     desc.scale = 2.5f;
     const Vector3 position(3, 4, 5);
-    auto* effect = app.CreateActor<EffectActor>(desc, position);
+    auto* effect = app.GetActorManager()->Create<EffectActor>(desc, position);
     effect->UpdateActor(0.016f);
     CHECK(effect->GetPosition() == position && effect->GetScale() == desc.scale);
     CHECK(effect->GetState() != toy::Actor::State::Dead);
@@ -133,6 +206,8 @@ void RunRuntimeTests()
     QuitShortcut();
     SceneSelection();
     DeveloperModeSettings();
+    ActorHandleLifetime();
+    ActorFrameOrder();
     StandaloneEffectActor();
 }
 } // namespace tests

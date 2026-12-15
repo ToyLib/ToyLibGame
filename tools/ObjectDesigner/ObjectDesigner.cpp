@@ -146,7 +146,7 @@ struct ObjectDesigner::Workspace
         }
         project = next;
         app.GetAssetManager()->SetAssetsPath(Utf8(project.Assets()) + "/");
-        actor = app.CreateActor<Actor>();
+        actor = app.GetActorManager()->Create<Actor>();
         mesh = actor->CreateComponent<MeshComponent>();
         audio = actor->CreateComponent<SoundComponent>();
         effects.clear();

@@ -196,13 +196,13 @@ protected:
 
     //========================================================
     // Scene 管理下の Actor を生成する
-    //  - Application::CreateActor() をラップ
+    //  - ActorManager::Create() をラップ
     //  - 生成した Actor は自動的に Scene に登録される
     //========================================================
     template<class T, class... Args>
     T* CreateActor(Args&&... args)
     {
-        T* actor = mApp->CreateActor<T>(std::forward<Args>(args)...);
+        T* actor = mApp->GetActorManager()->Create<T>(std::forward<Args>(args)...);
         mActors.push_back(actor);
         return actor;
     }

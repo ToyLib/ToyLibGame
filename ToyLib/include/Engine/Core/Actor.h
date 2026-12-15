@@ -10,6 +10,23 @@
 
 namespace toy {
 
+class Actor;
+
+// Actor の所有権を持たない。Resolve の結果は次の回収処理をまたいで保持しない。
+class ActorHandle
+{
+public:
+    ActorHandle() = default;
+    Actor* Resolve() const;
+
+private:
+    friend class Actor;
+    struct Slot { Actor* actor; };
+    explicit ActorHandle(const std::shared_ptr<Slot>& slot) : mSlot(slot) {}
+    std::weak_ptr<Slot> mSlot;
+};
+
+
 //-------------------------------------------------------------
 // Actor
 //------------------------------------------------------------------------------
@@ -36,6 +53,9 @@ public:
     //=========================================================================
     Actor(class Application* a);
     virtual ~Actor();
+    Actor(const Actor&) = delete;
+    Actor& operator=(const Actor&) = delete;
+    ActorHandle GetHandle();
 
     //=========================================================================
     // Update / Input
@@ -123,7 +143,11 @@ public:
     // State / Application
     //=========================================================================
     const State& GetState() const { return mStatus; }
-    void SetState(const State& state) { mStatus = state; }
+    void SetState(const State& state)
+    {
+        mStatus = state;
+        if (state == State::Dead) mHandleSlot.reset();
+    }
 
     class Application* GetApp() { return mApp; }
     const Application* GetApp() const { return mApp; }
@@ -175,7 +199,7 @@ public:
     }
 
     // Actor削除用
-    void DestroyActor() { mStatus = State::Dead; }
+    void DestroyActor() { SetState(State::Dead); }
     
     //=========================================================================
     // ID
@@ -213,6 +237,7 @@ private:
     //=========================================================================
     std::vector<std::unique_ptr<class Component>> mComponents;
     class Application* mApp {};
+    std::shared_ptr<ActorHandle::Slot> mHandleSlot;
 
     //=========================================================================
     // State / ID

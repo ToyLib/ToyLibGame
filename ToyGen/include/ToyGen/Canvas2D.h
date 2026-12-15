@@ -110,7 +110,7 @@ class Canvas2D
 {
 public:
     explicit Canvas2D(toy::Application& app)
-        : mActor(app.CreateActor<toy::Actor>()),
+        : mActor(app.GetActorManager()->Create<toy::Actor>()),
           mWhite(app.GetAssetManager()->GetWhite1x1Texture())
     {
     }

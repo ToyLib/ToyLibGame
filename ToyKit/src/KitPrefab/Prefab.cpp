@@ -115,7 +115,7 @@ Prefab::Prefab(toy::Application* app)
 {
     static uint64_t nextInstanceId = 1;
     mTargetSlot = std::make_shared<TargetHandle::Slot>(this, nextInstanceId++);
-    mActor = mApp->CreateActor<detail::PrefabActorAdapter>(this);
+    mActor = mApp->GetActorManager()->Create<detail::PrefabActorAdapter>(this);
 }
 
 Prefab::~Prefab()
@@ -363,7 +363,7 @@ toy::TextBillboardComponent* Prefab::SetupNameBoard(const std::string& name, con
 
     // ビルボードを本体の Actor に持たせるとスケールの影響を受けるため、
     // 独立した Actor に持たせる
-    mNameActor = mApp->CreateActor<toy::Actor>();
+    mNameActor = mApp->GetActorManager()->Create<toy::Actor>();
 
     auto* board = mNameActor->CreateComponent<toy::TextBillboardComponent>(101);
     auto  font  = mApp->GetAssetManager()->GetFont(fontPath, fontSize);

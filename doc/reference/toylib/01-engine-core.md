@@ -40,8 +40,10 @@ ToyLib の `main()` は `CreateUserApplication(toy::LaunchMode& mode)` を呼び
 
 | API | 挙動 |
 |---|---|
-| `Application::CreateActor<T>(args...)` | `T(Application*, args...)` で生成し、`Application` に登録します。 |
-| `Actor::DestroyActor()` / `Application::DestroyActor(actor)` | 状態を `State::Dead` に設定し、フレーム更新の終盤での破棄を予約します。 |
+| `app.GetActorManager()->Create<T>(args...)` | `T(Application*, args...)` で生成し、`ActorManager` が所有します。 |
+| `Actor::DestroyActor()` / `ActorManager::Destroy(actor)` | 状態を `State::Dead` に設定し、フレーム更新の終盤での破棄を予約します。 |
+| `Actor::GetHandle()` / `ActorHandle::Resolve()` | 生存中は `Actor*` を返し、破棄予約以降は `nullptr` を返します。 |
+| `ActorManager::GetCount()` | 追加保留中を除く登録数です。破棄予約済みの個体は回収時に減ります。 |
 | `SetState(state)` / `GetState()` | Actor の状態を設定・取得します。初期状態は `Active` です。`Paused` と `Dead` では Actor の更新と入力処理がスキップされます。 |
 | `SetPosition(pos)` / `SetRotation(rot)` / `SetScale(scale)` | ワールド座標の位置、クォータニオンの回転、一様スケールを設定します。各値は対応する `Get...` で取得できます。 |
 | `GetWorldTransform()` / `GetRenderWorldTransform()` | 通常のワールド行列、または描画用の姿勢を合成したワールド行列を返します。必要に応じて行列を再計算します。 |
@@ -51,9 +53,9 @@ ToyLib の `main()` は `CreateUserApplication(toy::LaunchMode& mode)` を呼び
 
 Actor 固有の処理は `UpdateActor(float deltaTime)` と `ActorInput(const InputState& state)` に記述します。フレーム更新は Actor 固有処理、Component 更新、必要に応じた行列の再計算の順に進みます。入力は Component、Actor 固有処理の順に渡ります。
 
-`CreateActor<T>()` が返すポインタは、`Application` が所有する Actor を指します。`CreateComponent<T>()` や検索 API が返すポインタは Actor が所有する Component を指します。それぞれ破棄後は無効になります。
+`ActorManager::Create<T>()` が返すポインタは非所有です。フレームをまたぐ参照には [ActorHandle](../../toykit/actor-lifecycle.md) が使えます。`CreateComponent<T>()` や検索 API が返すポインタは Actor が所有する Component を指します。それぞれ破棄後は無効になります。
 
-[Actor.h](../../../ToyLib/include/Engine/Core/Actor.h)
+[Actor.h](../../../ToyLib/include/Engine/Core/Actor.h) · [ActorManager.h](../../../ToyLib/include/Engine/Core/ActorManager.h)
 
 ## Component
 
@@ -99,7 +101,7 @@ class ExampleApp final : public toy::Application
 protected:
     void InitGame() override
     {
-        auto* actor = CreateActor<toy::Actor>();
+        auto* actor = GetActorManager()->Create<toy::Actor>();
         actor->CreateComponent<DriftComponent>(2.0f);
     }
 };

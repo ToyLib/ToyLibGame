@@ -37,6 +37,7 @@ Application::Application()
     : mIsFullScreen(false)
     , mDeveloperMode(false)
 {
+    mActorManager  = std::make_unique<ActorManager>(this);
     mInputSys      = std::make_unique<InputSystem>();
     mPhysWorld     = std::make_unique<PhysWorld>();
     mAssetManager  = std::make_unique<AssetManager>();
@@ -226,7 +227,7 @@ bool Application::Initialize()
         mLightingEditor = std::make_unique<LightingEditor>(*this);
         mLightingEditor->SetEnvironment(mSceneEnvironment);
         mDebugMonitor = std::make_unique<DebugMonitor>(*this);
-        CreateActor<toy::DebugDrawActor>();
+        mActorManager->Create<toy::DebugDrawActor>();
         DebugDraw::Initialize();
 
     }
@@ -461,51 +462,14 @@ void Application::ProcessInput()
     const bool uiCaptured = mUIStack->ProcessInput(state);
     // モーダル画面の表示中もデバッグキーを受け付ける。
     if (mDebugMonitor) mDebugMonitor->ProcessInput(state);
-    for (auto& actor : mActors)
-    {
-        // UIScreen は UIStack 経由でのみ入力を受け取る
-        if (dynamic_cast<UIScreen*>(actor.get()))
-        {
-            continue;
-        }
-        if (uiCaptured && !actor->GetAlwaysReceiveInput())
-        {
-            continue;
-        }
-        actor->ProcessInput(state);
-    }
-    
+    mActorManager->ProcessInput(state, uiCaptured);
+
     // ゲーム側は GetUIStack()->IsInputCaptured() でゲームプレイ入力を止める
     ProcessInput(state);
 
     if (!mEnvironmentShortcutConsumed && mLightingEditor && UsesEnvironmentShortcut() &&
         state.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed)
         mLightingEditor->SetEnabled(!mLightingEditor->IsEnabled());
-}
-
-
-//=============================================================
-// Actor 管理
-//=============================================================
-
-void Application::AddActor(std::unique_ptr<Actor> actor)
-{
-    if (mIsUpdatingActors)
-    {
-        mPendingActors.emplace_back(std::move(actor));
-    }
-    else
-    {
-        mActors.emplace_back(std::move(actor));
-    }
-}
-
-void Application::DestroyActor(Actor* actor)
-{
-    if (actor)
-    {
-        actor->SetState(Actor::State::Dead);
-    }
 }
 
 
@@ -525,7 +489,7 @@ void Application::UnloadData()
         mSystemAssetManager->UnloadData();
         mSystemAssetManager.reset();
     }
-    mActors.clear();
+    mActorManager->Clear();
     if (mRenderer)
     {
         mRenderer->UnloadData();
@@ -632,16 +596,7 @@ void Application::UpdateFrame()
     //==========================================================
     Uint64 actorBegin = SDL_GetPerformanceCounter();
 
-    mIsUpdatingActors = true;
-    for (auto& a : mActors)
-    {
-        if (uiPaused && !a->GetUpdateWhilePaused() && !dynamic_cast<UIScreen*>(a.get()))
-        {
-            continue;
-        }
-        a->Update(deltaTime);
-    }
-    mIsUpdatingActors = false;
+    mActorManager->Update(deltaTime, uiPaused);
 
     Uint64 actorEnd = SDL_GetPerformanceCounter();
     mDebugStats.ActorUpdateTimeMs = ToMs(actorBegin, actorEnd);
@@ -653,24 +608,7 @@ void Application::UpdateFrame()
     //==========================================================
     Uint64 finalizeBegin = SDL_GetPerformanceCounter();
 
-    for (auto& p : mPendingActors)
-    {
-        p->ComputeWorldTransform();
-        mActors.emplace_back(std::move(p));
-    }
-    mPendingActors.clear();
-
-    mActors.erase(
-        std::remove_if(
-            mActors.begin(),
-            mActors.end(),
-            [](const std::unique_ptr<Actor>& actor)
-            {
-                return actor->GetState() == Actor::State::Dead;
-            }
-        ),
-        mActors.end()
-    );
+    mActorManager->Finalize();
 
     Uint64 finalizeEnd = SDL_GetPerformanceCounter();
     mDebugStats.ActorFinalizeTimeMs = ToMs(finalizeBegin, finalizeEnd);
@@ -698,7 +636,7 @@ void Application::UpdateFrame()
     stats.DeltaTimeMs      = frameSeconds * 1000.0f;
     stats.FPS              = frameSeconds > 0.0f ? 1.0f / frameSeconds : 0.0f;
 
-    stats.ActorCount       = static_cast<int>(mActors.size());
+    stats.ActorCount       = static_cast<int>(mActorManager->GetCount());
     stats.ColliderCount    = mPhysWorld ? static_cast<int>(mPhysWorld->GetColliderCount()) : 0;
     stats.DrawCallCount    = mRenderer  ? mRenderer->GetDrawCallCount() : 0;
     stats.OffDrawCallCount = mRenderer  ? mRenderer->GetRTTDrawCallCount() : 0;
@@ -749,16 +687,7 @@ void Application::HandleWindowResized()
     }
 
     // UI ルート矩形が変わるので、アンカー配置を解決し直す
-    for (auto* list : { &mActors, &mPendingActors })
-    {
-        for (auto& actor : *list)
-        {
-            if (auto* screen = dynamic_cast<UIScreen*>(actor.get()))
-            {
-                screen->ApplyLayout();
-            }
-        }
-    }
+    mActorManager->ApplyScreenLayouts();
     std::cerr << "[Application] Window Resiezed : Width = " << mScreenWidth << " : Height = " << mScreenHeight << std::endl;
     
 }

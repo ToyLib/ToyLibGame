@@ -117,7 +117,7 @@ struct ParticleDesigner::Workspace
         }
         project = next;
         app.GetAssetManager()->SetAssetsPath(Utf8(project.Assets()) + "/");
-        actor = app.CreateActor<Actor>();
+        actor = app.GetActorManager()->Create<Actor>();
         draft = {};
         opened.clear();
         baseline = ParticleJson(draft);

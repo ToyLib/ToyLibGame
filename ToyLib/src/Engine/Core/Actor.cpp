@@ -24,6 +24,21 @@ Actor::Actor(Application* a)
 //-------------------------------------------------------------
 Actor::~Actor()
 {
+    mHandleSlot.reset();
+}
+
+ActorHandle Actor::GetHandle()
+{
+    if (mStatus == State::Dead) return {};
+    if (!mHandleSlot)
+        mHandleSlot = std::make_shared<ActorHandle::Slot>(ActorHandle::Slot{this});
+    return ActorHandle(mHandleSlot);
+}
+
+Actor* ActorHandle::Resolve() const
+{
+    const auto slot = mSlot.lock();
+    return slot ? slot->actor : nullptr;
 }
 
 //=============================================================================

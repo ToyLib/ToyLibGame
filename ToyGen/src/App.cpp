@@ -87,7 +87,7 @@ PixelArt App::MakePixelArt(std::initializer_list<std::string_view> rows,
     {
         return {};
     }
-    CreateActor<PixelArtOwner>(texture);
+    GetActorManager()->Create<PixelArtOwner>(texture);
     return PixelArt(texture);
 }
 
@@ -175,7 +175,7 @@ void App::SetAssetRoot(const std::string& directory)
 
 toy::Actor& App::AddObject(const Vector3& position, float scale)
 {
-    auto* actor = CreateActor<toy::Actor>();
+    auto* actor = GetActorManager()->Create<toy::Actor>();
     actor->SetPosition(position);
     actor->SetScale(scale);
     return *actor;
@@ -195,7 +195,7 @@ ObjectVisual App::AddVisualObject(const Vector3& position, float scale,
     auto visual = AttachObjectVisual(actor, std::move(geometry), appearance);
     if (visual.Source() == VisualSource::None)
     {
-        DestroyActor(&actor);
+        GetActorManager()->Destroy(&actor);
     }
     return visual;
 }

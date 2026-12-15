@@ -16,10 +16,10 @@ class AppearancePanel
 public:
     explicit AppearancePanel(toy::Application& app) : assets(*app.GetAssetManager())
     {
-        board = app.CreateActor<toy::Actor>()->CreateComponent<toy::TextBillboardComponent>(101);
+        board = app.GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::TextBillboardComponent>(101);
         board->SetScale(.01f);
         board->SetVisible(false);
-        marker = app.CreateActor<toy::Actor>()->CreateComponent<toy::GroundConformSpriteComponent>();
+        marker = app.GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::GroundConformSpriteComponent>();
         marker->SetSize(5, 5);
         marker->SetBlendAdd(false);
         marker->SetGroundLift(.2f);

@@ -40,7 +40,7 @@
 
 void UseFixedCamera(toy::Application& app)
 {
-    auto* actor = app.CreateActor<toy::Actor>();
+    auto* actor = app.GetActorManager()->Create<toy::Actor>();
     auto* camera = actor->CreateComponent<toy::FixedCameraComponent>();
     camera->LookAt(Vector3(0.0f, 5.0f, -10.0f), Vector3::Zero);
     app.GetCameraManager()->SetActiveCamera(camera);

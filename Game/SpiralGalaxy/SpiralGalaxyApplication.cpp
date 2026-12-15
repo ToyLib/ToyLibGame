@@ -324,11 +324,11 @@ void SpiralGalaxyApplication::InitGame()
     renderer->SetClearColor(Vector3{0.012f, 0.017f, 0.045f});
     renderer->SetPostEffect({.stage0 = {toy::PostEffectType::Bloom, 0.38f}});
 
-    mField = CreateActor<toy::Actor>()->CreateComponent<StarField>();
-    mCamera = CreateActor<toy::Actor>()->CreateComponent<toy::FixedCameraComponent>();
+    mField = GetActorManager()->Create<toy::Actor>()->CreateComponent<StarField>();
+    mCamera = GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::FixedCameraComponent>();
     GetCameraManager()->SetActiveCamera(mCamera);
 
-    auto* hud = CreateActor<toy::Actor>();
+    auto* hud = GetActorManager()->Create<toy::Actor>();
     const auto small = GetSysAssetManager()->GetFont("Hermit-Bold.otf", 15);
     for (auto*& text : mHUD)
     {

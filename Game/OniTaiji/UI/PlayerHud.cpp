@@ -28,7 +28,7 @@ const Vector3 kMagicWaitColor(0.55f, 0.45f, 0.25f);
 //-----------------------------------------------------------------------------
 PlayerHud::PlayerHud(toy::Application* app)
     : mApp(app)
-    , mActor(app->CreateActor<toy::Actor>())
+    , mActor(app->GetActorManager()->Create<toy::Actor>())
 {
     CreateRect(90, kPanelX, kPanelY, kPanelWidth, kPanelHeight, Vector3(0.05f, 0.05f, 0.08f), 0.6f);
     mHp = CreateGauge(kPanelY + 14.0f, "HP", kHpColor);

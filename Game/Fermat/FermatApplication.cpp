@@ -39,12 +39,12 @@ void FermatApplication::InitGame()
     assets->SetAssetsPath("Game/Fermat/Assets/");
     mPinLoaded = static_cast<bool>(assets->GetSoundEffect(PinSound));
 
-    mField = CreateActor<toy::Actor>()->CreateComponent<FermatFieldComponent>();
-    mPulses = CreateActor<toy::Actor>()->CreateComponent<toy::PulseComponent>();
-    mHUD = CreateActor<FermatHUD>(*mField);
+    mField = GetActorManager()->Create<toy::Actor>()->CreateComponent<FermatFieldComponent>();
+    mPulses = GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::PulseComponent>();
+    mHUD = GetActorManager()->Create<FermatHUD>(*mField);
     mSearch.emplace(mField->GetExponent());
     RefreshSearchHUD();
-    mCamera = CreateActor<toy::Actor>()->CreateComponent<toy::FixedCameraComponent>();
+    mCamera = GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::FixedCameraComponent>();
     AimCamera();
     GetCameraManager()->SetActiveCamera(mCamera);
 }

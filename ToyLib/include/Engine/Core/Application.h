@@ -1,9 +1,9 @@
 #pragma once
 
 #include "Engine/Developer/DebugStats.h"
+#include "Engine/Core/ActorManager.h"
 
 #include <SDL3/SDL.h>
-#include <vector>
 #include <memory>
 #include <string>
 
@@ -26,24 +26,9 @@ public:
     void Shutdown();
     
     //-----------------------------------------
-    // Actor 管理
-    //-----------------------------------------
-    void AddActor(std::unique_ptr<class Actor> a);
-    
-    template <typename T, typename... Args>
-    T* CreateActor(Args&&... args)
-    {
-        auto actor = std::make_unique<T>(this, std::forward<Args>(args)...);
-        T* rawPtr = actor.get();
-        AddActor(std::move(actor));
-        return rawPtr;
-    }
-    
-    void DestroyActor(class Actor* actor);
-    
-    //-----------------------------------------
     // システム取得
     //-----------------------------------------
+    ActorManager*          GetActorManager() const { return mActorManager.get(); }
     class IRenderer*       GetRenderer()        const { return mRenderer.get(); }
     class PhysWorld*       GetPhysWorld()       const { return mPhysWorld.get(); }
     class AssetManager*    GetAssetManager()    const { return mAssetManager.get(); }
@@ -158,7 +143,7 @@ private:
     std::unique_ptr<class SoundMixer>      mSoundMixer;
     std::unique_ptr<class TimeOfDaySystem> mTimeOfDaySys;
     std::unique_ptr<class CameraManager>   mCameraManager;
-    // UIScreen のデストラクタから参照されるため、mActors より先に宣言する（後に破棄される）
+    // UIScreen のデストラクタから参照されるため、mActorManager より先に宣言する（後に破棄される）
     std::unique_ptr<class ImGuiSystem>     mImGuiSystem;
     SceneEnvironment* mSceneEnvironment = nullptr; // InitGame 中はエディタが未生成
     std::unique_ptr<class LightingEditor>  mLightingEditor;
@@ -170,10 +155,8 @@ private:
     //-----------------------------------------
     // Actor 管理
     //-----------------------------------------
-    std::vector<std::unique_ptr<class Actor>> mActors;
-    std::vector<std::unique_ptr<class Actor>> mPendingActors;
-    bool mIsUpdatingActors { false };
-    
+    std::unique_ptr<ActorManager> mActorManager;
+
     //-----------------------------------------
     // デバッグ情報
     //-----------------------------------------

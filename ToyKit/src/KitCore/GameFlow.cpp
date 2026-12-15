@@ -189,7 +189,7 @@ void GameFlow::UnloadCurrentScene()
 void GameFlow::EnableSceneEditor()
 {
     if (!mViewer && mState != FlowState::Stopped)
-        mViewer = mApp->CreateActor<SceneViewer>();
+        mViewer = mApp->GetActorManager()->Create<SceneViewer>();
 }
 
 bool GameFlow::IsSceneEditorOpen() const
@@ -338,7 +338,7 @@ void GameFlow::EnablePauseMenu(const PauseMenuDesc& desc)
     // Scene の CreateActor ではなく Application に直接作る（Scene 切り替えで破棄されない）
     if (!mPauseMenu)
     {
-        mPauseMenu = mApp->CreateActor<toy::ChoiceListActor>(listDesc);
+        mPauseMenu = mApp->GetActorManager()->Create<toy::ChoiceListActor>(listDesc);
     }
 }
 

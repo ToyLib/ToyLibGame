@@ -13,6 +13,7 @@
 #include "Engine/Core/Application.h"
 #include "Engine/Core/ApplicationEntry.h"
 #include "Engine/Core/Actor.h"
+#include "Engine/Core/ActorManager.h"
 #include "Engine/Core/Component.h"
 
 //======================================

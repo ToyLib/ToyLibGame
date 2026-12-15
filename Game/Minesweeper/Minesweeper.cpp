@@ -156,7 +156,7 @@ void Game::BuildTiles()
     {
         mTileActor->SetState(toy::Actor::State::Dead);
     }
-    mTileActor = CreateActor<toy::Actor>();
+    mTileActor = GetActorManager()->Create<toy::Actor>();
     mTiles.clear();
     const auto level = Levels[mDifficulty];
     mPitch = mDifficulty == 0 ? 42.0f : mDifficulty == 1 ? 26.0f : 24.0f;

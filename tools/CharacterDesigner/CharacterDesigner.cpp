@@ -86,7 +86,7 @@ struct CharacterDesigner::Workspace
 
     Workspace(CharacterDesigner& owner, const Project& folders) : app(owner), project(folders)
     {
-        skin = app.CreateActor<toy::Actor>()->CreateComponent<toy::SkeletalMeshComponent>();
+        skin = app.GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::SkeletalMeshComponent>();
         Refresh();
         for (const auto& entry : entries)
         {
