@@ -5,10 +5,10 @@
 namespace toy::kit::character {
 namespace {
 
-class FollowLeader final : public IAction
+class FollowLeaderAction final : public IAction
 {
 public:
-    FollowLeader(TargetHandle leader, const CombatBehaviorDesc& desc, CompanionDesc distances)
+    FollowLeaderAction(TargetHandle leader, const CombatBehaviorDesc& desc, CompanionDesc distances)
         : mLeader(leader), mDistances(distances), mIdle(desc.motions.idle),
           mRun(desc.motions.chase), mSpeed(desc.personality.moveSpeed) {}
 
@@ -45,7 +45,7 @@ public:
         : CombatBehavior(desc, CombatState::Idle), mLeader(leader.GetTargetHandle()), mDistances(distances)
     {
         EnableEnemyTeamTargeting();
-        AddAction(CombatState::Idle, std::make_unique<FollowLeader>(mLeader, desc, distances));
+        AddAction(CombatState::Idle, std::make_unique<FollowLeaderAction>(mLeader, desc, distances));
         AddSightTrigger(*this, {CombatState::Idle}, desc.disengageDistance);
     }
 

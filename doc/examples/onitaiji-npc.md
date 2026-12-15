@@ -91,12 +91,24 @@ std::unique_ptr<toy::kit::IBehavior> MakeLookout(toy::kit::Prefab* target)
 - **割り込み** — `RequestState` は次の更新で入る状態を予約する。同じ状態への予約ではタイマーはリセットされない。通常更新より後の予約が優先される。
 - **参照の寿命** — `ActionContext` はコールバック内で使う。Factory のローカル設定値をラムダから使う場合は値でキャプチャする。
 
-| 部品 | 主な役割 |
+汎用の動作は `KitBehavior/Actions/<クラス名>.h` から個別に読み込める。`ToyKit.h` には7種類すべてが含まれる。
+
+| 汎用 Action | 主な役割 |
 |---|---|
-| [IdleAction・ObserveAction・FleeAction](../../ToyKit/include/KitBehavior/Actions/FleeActions.h) | 入場時に対象を向く、継続して対象を向く、背を向けて逃げる |
+| [IdleAction](../../ToyKit/include/KitBehavior/Actions/IdleAction.h) | 待機に入るときに対象を向く |
+| [ObserveAction](../../ToyKit/include/KitBehavior/Actions/ObserveAction.h) | 観察中は範囲内の対象を向き続ける |
 | [ChaseAction](../../ToyKit/include/KitBehavior/Actions/ChaseAction.h) | 距離を詰め、間合いでは待機モーションに切り替える |
-| [WanderAction・ReturnAction・StrafeAction](../../ToyKit/include/KitBehavior/Actions/MovementActions.h) | 出現位置周辺を歩く、帰還する、相手を中心に回り込む |
+| [FleeAction](../../ToyKit/include/KitBehavior/Actions/FleeAction.h) | 対象に背を向けて逃げる |
+| [WanderAction](../../ToyKit/include/KitBehavior/Actions/WanderAction.h) | 出現位置の周囲を歩く |
+| [ReturnAction](../../ToyKit/include/KitBehavior/Actions/ReturnAction.h) | 出現位置へ戻る |
+| [StrafeAction](../../ToyKit/include/KitBehavior/Actions/StrafeAction.h) | 対象との距離を保って回り込む |
+
+キャラクター固有の2種類は、それぞれの Behavior の実装ファイル内で使う。
+
+| 専用 Action | 主な役割 |
+|---|---|
 | [AttackAction](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) | Character の攻撃モーション、移動制限、攻撃コライダーを制御する |
+| [FollowLeaderAction](../../ToyKit/src/KitCharacter/Companion.cpp) | リーダーとの距離に応じて追従と待機を切り替える |
 
 ## 4. Cactoro と Bunny の判断を追う
 

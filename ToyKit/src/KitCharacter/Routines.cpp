@@ -1,6 +1,9 @@
 #include "KitCharacter/CombatBehavior.h"
-#include "KitBehavior/Actions/FleeActions.h"
-#include "KitBehavior/Actions/MovementActions.h"
+#include "KitBehavior/Actions/FleeAction.h"
+#include "KitBehavior/Actions/IdleAction.h"
+#include "KitBehavior/Actions/ObserveAction.h"
+#include "KitBehavior/Actions/ReturnAction.h"
+#include "KitBehavior/Actions/WanderAction.h"
 #include "KitPrefab/Character.h"
 
 namespace toy::kit::character {
