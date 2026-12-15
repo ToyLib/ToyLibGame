@@ -6,9 +6,9 @@
 
 | 作業するタイミング | 作るもの | 担当する内容 |
 |---|---|---|
-| ゲームを立ち上げるとき | `Entry.h` | プレイヤーの選択、入力、NPC と敵の生成・更新、F10 の接続 |
+| ゲームを立ち上げるとき | `Entry.h` | プレイヤーの選択、入力、NPC と敵の生成・更新 |
 | 種類を増やすとき | Character Designer で `Characters/<ID>.json` | モデル、モーション、能力、Role、標準行動 |
-| ステージを作るとき | Scene Viewer で `Field/Meadow.json` | 出現位置、向き、数、再出現の間隔 |
+| ステージを作るとき | Scene Editor で `Scenes/Meadow/Layout.json` | 出現位置、向き、数、再出現の間隔 |
 
 **標準の NPC と Enemy は、初期実装の後は JSON の保存と配置だけで追加できます。** すでに対応済みのゲームで作業する場合は [配置の手順](#place) へ進んでください。
 
@@ -22,12 +22,13 @@ Game/Meadow/
 └── Assets/
     ├── Characters/       ← 空でも Designer で選択できる
     ├── Models/           ← キャラクターのモデルと関連素材
-    └── Field/
-        ├── ground.glb
-        └── Meadow.json
+    ├── Field/
+    │   └── ground.glb
+    └── Scenes/Meadow/
+        └── Layout.json
 ```
 
-最初の `Field/Meadow.json` に以下を保存します。地面が原点を含む想定です。地形に合わせて player の座標を変更してください。
+最初の `Scenes/Meadow/Layout.json` に以下を保存します。地面が原点を含む想定です。地形に合わせて player の座標を変更してください。
 
 ```json
 {
@@ -66,6 +67,8 @@ namespace ch = toy::kit::character;
 
 class MeadowScene final : public toy::kit::IScene
 {
+    const char* GetSceneID() const override { return "Meadow"; }
+
     // NPC と敵が参照する Hero を最後に破棄する。
     std::unique_ptr<ch::Player> hero;
     std::vector<std::unique_ptr<ch::NPC>> npcs;
@@ -107,7 +110,7 @@ class MeadowScene final : public toy::kit::IScene
                 });
             }
         });
-        LoadLayout<MeadowScene>("Field/Meadow.json");
+        LoadLayout<MeadowScene>();
     }
 
     void SpawnCharacters() override
@@ -116,7 +119,7 @@ class MeadowScene final : public toy::kit::IScene
         auto c = ch::LoadCharacter(*GetApp(), "Characters/Hero.json");
         if (!scene || !scene->player || !c || c->role != ch::CharacterRole::Player)
         {
-            std::cerr << "Check Meadow.json player and Hero.json Role\n";
+            std::cerr << "Check Layout.json player and Hero.json Role\n";
             return;
         }
         const auto& start = *scene->player;
@@ -148,9 +151,9 @@ class MeadowScene final : public toy::kit::IScene
 
 この例は配置した座標をそのまま使います。斜面や高低差のある地形では **Ground Snap** で高さを調整してください。複数体を半径内に広げる場合は、各出現位置の高さをゲーム側で求めると地形に合わせられます。
 
-## 4. F10 を接続して起動する
+## 4. GameFlow で起動する
 
-`Entry.h` に次を追記します。編集画面が開いている間はゲーム側の操作を止めます。
+`Entry.h` に次を追記します。Scene Editor の F10 は `GameFlow` が処理するため、編集中も入力を渡します。
 
 ```cpp
 namespace meadow {
@@ -170,13 +173,7 @@ public:
 
     void ProcessInput(const toy::InputState& input) override
     {
-        if (GetEnableDebug() &&
-            input.Keyboard.GetKeyState(SDL_SCANCODE_F10) == toy::EPressed)
-        {
-            flow->ToggleSceneEditor();
-            return;
-        }
-        if (!flow->IsSceneEditorOpen()) flow->ProcessInput(input);
+        flow->ProcessInput(input);
     }
 
     void UpdateGame(float dt) override { flow->Update(dt); }
@@ -190,7 +187,7 @@ inline constexpr char DisplayName[] = "Meadow";
 }
 ```
 
-`Game/Settings/System/Application_Settings.json` の `debug.enabled` を有効にし、[ビルド手順](../setup/README.md) に沿って `PrepareRun` をビルドします。ランチャーで **Meadow** を選ぶか、実行ファイルに `--game Meadow` を渡します。最初は Hero だけが登場します。フェードが終わったら、移動できることと F10 で Scene Viewer が開くことを確認します。
+`Game/Settings/System/Application_Settings.json` の `debug.enabled` を有効にし、[ビルド手順](../setup/README.md) に沿って `PrepareRun` をビルドします。ランチャーで **Meadow** を選ぶか、実行ファイルに `--game Meadow` を渡します。最初は Hero だけが登場します。フェードが終わったら、移動できることと F10 で Scene Editor が開くことを確認します。
 
 <a id="place"></a>
 ## 5. NPC と敵を配置する
@@ -201,7 +198,7 @@ inline constexpr char DisplayName[] = "Meadow";
 4. **Save JSON + restart** で保存します。再起動後、Guide がその場に立ち、Scout が徘徊することを確認します。
 5. Designer で Scout を **Save As** して ID を `Guard` に変え、Routine を Idle にして保存します。ゲームで **F10 → Refresh Characters → + Spawn** を開き、Guard が追加されていれば、再ビルドなしで種類を増やせています。
 
-保存後の `Field/Meadow.json` は次のようになります。座標は一例です。
+保存後の `Scenes/Meadow/Layout.json` は次のようになります。座標は一例です。
 
 ```json
 {

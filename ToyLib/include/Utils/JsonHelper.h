@@ -119,6 +119,9 @@ namespace JsonHelper
     // エディタ用。既存ファイルを .bak01 からの空き番号へコピーしてから差し替える。
     bool ReplaceWithBackup(const std::filesystem::path& path, const nlohmann::json& data);
 
+    // 親フォルダを作成し、既存のファイルを上書きせず新規保存する。
+    bool CreateNewFile(const std::filesystem::path& path, const nlohmann::json& data);
+
     // data を整形済み(indentスペース)JSONとして path に書き出す。
     // 失敗時は false（ファイルオープン失敗など）。
     bool SaveToFile(const std::string& path, const nlohmann::json& data, int indent = 4);

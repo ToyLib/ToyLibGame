@@ -9,13 +9,6 @@ namespace onitaiji {
 //-----------------------------------------------------------------------------
 void SnowScene::DefineEnvironment()
 {
-    if (!LoadEnvironment("Field_snow/Environment.json"))
-    {
-        GetApp()->GetTimeOfDaySystem()->SetTimeScale(3000.0f);
-        GetApp()->GetTimeOfDaySystem()->SetTime(22.0f, 0.0f);
-        SetSkyWeather(toy::WeatherType::SNOW);
-    }
-
     GetApp()->GetSoundMixer()->LoadBGM("BGM/MusMus-BGM-112.ogg");
     GetApp()->GetSoundMixer()->PlayBGM();
 }
@@ -30,7 +23,7 @@ void SnowScene::DefineWorld()
     RegisterStaticObject("WaterEffect", &SnowScene::PlaceWaterEffect);
     RegisterCharactersFromAssets();
 
-    LoadLayout<SnowScene>("Field_snow/SnowScene.json");
+    LoadLayout<SnowScene>();
 
 /*
     // 鏡を出す

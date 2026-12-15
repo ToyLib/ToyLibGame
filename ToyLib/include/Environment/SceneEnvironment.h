@@ -5,6 +5,7 @@
 #include "Render/PostEffect.h"
 #include <array>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -63,9 +64,14 @@ public:
     ~SceneEnvironment();
     bool Reload();
     bool Save();
+    // Assets からの相対パス。既存のファイルは上書きしない。
+    bool SaveAs(const std::string& relativePath, bool useAsCurrent = true);
     void Reset();
     void Apply(bool setClock);
     void Update(float deltaTime);
+    // 演出用の一時設定。nullopt で通常の再生に戻す。保存対象には含めない。
+    void SetPostEffectOverride(std::optional<PostEffectDesc> effect);
+    bool HasPostEffectOverride() const { return mPostOverride.has_value(); }
     void RestartStage(size_t index, bool play = true);
     void StopStage(size_t index) { mPlayback.at(index).playing = false; }
     const EnvironmentDesc& Settings() const { return mSettings; }
@@ -81,6 +87,7 @@ private:
     // 再生位置や停止状態は JSON に保存しない。
     struct Playback { double elapsed = 0; bool playing = true; };
     std::array<Playback, 2> mPlayback{};
+    std::optional<PostEffectDesc> mPostOverride;
     PostEffectDesc mPreviousPost;
     Application& mApp;
     WeatherManager& mWeather;

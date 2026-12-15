@@ -15,11 +15,6 @@ TitleScene::TitleScene()
 void TitleScene::DefineEnvironment()
 {
     GetApp()->GetSoundMixer()->StopBGM();
-    if (!LoadEnvironment("Title/Environment.json"))
-    {
-        GetApp()->GetTimeOfDaySystem()->SetTimeScale(0.0f);
-        GetApp()->GetTimeOfDaySystem()->SetTime(14, 0);
-    }
 }
 
 void TitleScene::DefineWorld()

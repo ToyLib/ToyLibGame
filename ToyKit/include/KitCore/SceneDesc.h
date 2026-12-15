@@ -13,6 +13,9 @@ struct ScenePlacement
     std::optional<float> scale;
 };
 
+// ID を持たないシーンや不正な ID では空文字列を返す。
+std::string SceneDirectory(const std::string& id);
+
 struct SceneDesc
 {
     std::optional<ScenePlacement> player;
@@ -23,6 +26,7 @@ struct SceneDesc
     // 読み込み後の外部変更を保存時に検出する。
     std::string sourcePath;
     std::string sourceJson;
+    bool newLayout = false;
 };
 
 // 読み込み時と同じ検証を行い、外部で変更されていない場合だけ置き換える。

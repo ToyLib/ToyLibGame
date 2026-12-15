@@ -415,7 +415,7 @@ EnemyPopulation mEnemies;
 ```cpp
 // FieldScene::DefineWorld() より抜粋
 RegisterCharactersFromAssets();
-LoadLayout<FieldScene>("Field/FieldScene.json");
+LoadLayout<FieldScene>();
 ```
 
 `SpawnCharacters()` で Player を生成した後、登録した生成関数が呼ばれる。

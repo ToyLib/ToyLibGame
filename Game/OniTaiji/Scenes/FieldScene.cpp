@@ -10,13 +10,6 @@ namespace onitaiji {
 //-----------------------------------------------------------------------------
 void FieldScene::DefineEnvironment()
 {
-    if (!LoadEnvironment("Field/Environment.json"))
-    {
-        GetApp()->GetTimeOfDaySystem()->SetTimeScale(6000.0f);
-        GetApp()->GetTimeOfDaySystem()->SetTime(10.0f, 0.0f);
-        SetSkyWeather(toy::WeatherType::CLEAR);
-    }
-
     GetApp()->GetSoundMixer()->LoadBGM("BGM/MusMus-BGM-112.ogg");
     GetApp()->GetSoundMixer()->PlayBGM();
 }
@@ -37,7 +30,7 @@ void FieldScene::DefineWorld()
     RegisterStaticObject("WaterEffect", &FieldScene::PlaceWaterEffect);
     RegisterCharactersFromAssets();
 
-    LoadLayout<FieldScene>("Field/FieldScene.json");
+    LoadLayout<FieldScene>();
 }
 
 //-----------------------------------------------------------------------------

@@ -9,7 +9,7 @@ Character Designer で Cactoro の行動を変えると、ゲームのどこに�
 | 変更したいこと | 編集する場所 | 反映のタイミング |
 |---|---|---|
 | Cactoro を徘徊から待機に変える | [Cactoro.json](../../Game/OniTaiji/Assets/Characters/Cactoro.json) の `behavior.routine` | 次にその個体を生成するとき |
-| Cactoro の出現位置や再出現までの時間を変える | [FieldScene.json](../../Game/OniTaiji/Assets/Field/FieldScene.json) の `spawners` | シーンを読み直すとき |
+| Cactoro の出現位置や再出現までの時間を変える | [Field/Layout.json](../../Game/OniTaiji/Assets/Scenes/Field/Layout.json) の `spawners` | シーンを読み直すとき |
 | Noriko をもう1人配置する | 同じシーンの `npcs` | シーンを読み直すとき |
 | Toby のジャンプモーションを変える | [Toby.json](../../Game/OniTaiji/Assets/Characters/Toby.json) の `player.motions.jump` | プレイヤーを生成するとき |
 | Toby の魔法や入力の組み合わせを変える | [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) の `PlayerControlBehavior` | 再ビルド後 |
@@ -24,7 +24,7 @@ Character Designer で Cactoro の行動を変えると、ゲームのどこに�
 GetAssetManager()->SetAssetsPath("Game/OniTaiji/Assets/");
 ```
 
-以下は [FieldScene.json](../../Game/OniTaiji/Assets/Field/FieldScene.json) から、プレイヤー、NPC 1人、敵の出現地点1か所を抜き出した例。座標や向きはシーンが持つ。
+以下は [Field/Layout.json](../../Game/OniTaiji/Assets/Scenes/Field/Layout.json) から、プレイヤー、NPC 1人、敵の出現地点1か所を抜き出した例。座標や向きはシーンが持つ。
 
 ```json
 {
@@ -77,15 +77,15 @@ GetAssetManager()->SetAssetsPath("Game/OniTaiji/Assets/");
 ```cpp
 RegisterCharactersFromAssets();
 
-LoadLayout<FieldScene>("Field/FieldScene.json");
+LoadLayout<FieldScene>();
 ```
 
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は `Assets/Characters` 直下の JSON を調べて、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) でも同じ候補を使い、配置は [SnowScene.json](../../Game/OniTaiji/Assets/Field_snow/SnowScene.json) に分けて保存する。
+[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は `Assets/Characters` 直下の JSON を調べて、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/Assets/Scenes/Snow/Layout.json) に分けて保存する。
 
 ## 3. Cactoro が1体出現するまで
 
 ```text
-FieldScene.json の spawners[].type = "Cactoro"
+Field/Layout.json の spawners[].type = "Cactoro"
   → FieldSceneBase::RegisterEnemy で登録した処理
   → EnemyPopulation::Spawn
   → 出現地点の地面の高さを取得
@@ -207,7 +207,7 @@ auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
 ```cpp
 RegisterEnemy("Cactoro", MakeCactoro);
 RegisterCharactersFromAssets();
-LoadLayout<FieldScene>("Field/FieldScene.json");
+LoadLayout<FieldScene>();
 ```
 
 この場合は Cactoro だけが手動登録した関数を使う。**Refresh Characters** でもその登録を維持する。NPC の場合は `RegisterNPC` を使う。独自の AI を追加する場合にこの方法を使い、標準動作だけなら JSON の保存と配置で完結する。

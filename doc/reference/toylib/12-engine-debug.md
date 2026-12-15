@@ -98,7 +98,7 @@ private:
 ```
 
 - `editorWindow` が未指定または false の場合、従来どおりゲーム画面内に表示します。`enabled` が false の場合はどちらの表示方式でもデバッグ機能は無効です。
-- OniTaiji では **F10** で Scene Editor を開閉します。フィールドでは **Layout** が最初に開き、ゲームが一時停止します。タブをクリックして **Environment** と切り替えます。タイトル画面では環境設定だけが開きます。
+- OniTaiji では **F10** で Scene Editor を開閉します。画面内表示では右上に開きます。タイトルバーをドラッグして移動でき、右下の角でサイズを変更できます。フィールドでは **Layout** が最初に開き、ゲームが一時停止します。タブをクリックして **Environment** と切り替えます。タイトル画面でも同じ Scene Editor が開きます。配置データのないシーンでは **Layout** が無効になり、**Environment** が選択されます。環境 JSON がない場合も現在の設定を編集できます。
 - Environment に移っても注視位置と配置の下書きを保ちます。**Play** でゲームのカメラと配置に戻り、**Pause** で下書きを再表示します。
 - 閉じると未保存の配置は破棄され、環境のプレビューはゲームに残ります。保存先はタブごとに異なります。Layout の保存や再読み込みでシーンを再起動する前に、必要な環境変更を Environment の **Save** で保存してください。
 - エディタにフォーカスがある間は F3・F9・F10 以外のキーボード入力をゲームに渡しません。エディタのマウス座標はウィンドウ内の論理座標で扱います。
@@ -107,14 +107,15 @@ private:
 
 ## Environment Editor
 
-デバッグが有効で、`LoadEnvironment()` に成功したシーンで [LightingEditor](../../../ToyLib/include/Engine/Debug/LightingEditor.h) が使えます。OniTaiji では **F10 → Environment** で開きます。単独の環境エディタを使うアプリの標準キーは F9 です。シーン終了時にパネルは自動で閉じます。`Application::GetLightingEditor()` はデバッグ無効時に `nullptr` を返します。
+デバッグが有効な ToyKit の全シーンで [LightingEditor](../../../ToyLib/include/Engine/Debug/LightingEditor.h) が使えます。OniTaiji では **F10 → Environment** で開きます。単独の環境エディタを使うアプリの標準キーは F9 です。シーン終了時にパネルは自動で閉じます。`Application::GetLightingEditor()` はデバッグ無効時に `nullptr` を返します。
 
-シーンの `DefineEnvironment()` で `LoadEnvironment("Field/Environment.json")` を呼びます。パスはゲームの Assets からの相対指定です。[Field](../../../Game/OniTaiji/Assets/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Assets/Field_snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
+ToyKit では `GetSceneID()` でシーン ID を返すと、`Assets/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Assets/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Assets/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
 
 - **Time & weather** の Start は保存する開始時刻です。操作すると現在時刻にも反映します。Now は進行中の時刻で、保存しても Start に上書きしません。Running を外すと時計だけが止まります。
 - **Dome** は空の描画と天候による照明制御を切り替えます。オフにすると Manual lighting & fog で環境光、平行光源、太陽の強さ、霧の色を調整できます。霧の距離は常に編集できます。**Overlay** は雨や雪などの画面効果を独立して切り替えます。
 - **Add point light** で固定光源を追加します。名前、位置、有効状態、色、強度、半径、距離減衰を設定できます。F10 で焚き火などを移動しても固定光源の位置は変わりません。
 - 固定光源は無効なものを含めて最大8灯です。描画対象は動的光源と合わせて登録順に有効な8灯までです。Dynamic の編集はプレビューのみです。
+- シーン ID があれば **Save** で標準の JSON を新規作成できます。**Save As...** には別のシーン ID を入力します。[保存先とコード設定](../../toykit/field.md#シーン-id-と保存先)も参照してください。
 - **Save** はパネル上部のファイルに保存します。実行用にコピーされた Assets を使用している場合は、再ビルド前に変更した JSON をソース側に反映してください。外部変更を検出すると保存を中止します。**Reload** はディスクから再読込し、**Reset** は最後に読み込みまたは保存した状態へ戻します。どちらも未保存の変更を破棄します。
 
 ### Post Effect
@@ -126,7 +127,7 @@ Environment の **Post Effect** で Stage 0 → Stage 1 の順に画面効果を
 - 設定を変更した段は先頭から再生します。段ごとの **Play** は先頭から再生、**Stop** は現在値で停止、**Reset** は開始値に戻して停止します。パネル上部の **Reset** は環境全体を保存済みの状態に戻します。
 - 再生はシーンの更新時間に従い、ゲーム内時計の Running や Time scale には影響されません。Save は設定だけを記録します。再生位置と停止状態は保存しません。
 
-[タイトル画面の設定](../../../Game/OniTaiji/Assets/Title/Environment.json) では CRT をかけたまま、10 秒で白黒からカラーに戻します。
+[タイトル画面の設定](../../../Game/OniTaiji/Assets/Scenes/Title/Environment.json) では CRT をかけたまま、10 秒で白黒からカラーに戻します。
 
 ```json
 {

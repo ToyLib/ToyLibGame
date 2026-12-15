@@ -14,14 +14,6 @@ void StoryScene::DefineWorld()
     a->SetRotation(q);
     mesh->GetAnimPlayer()->Play(17);
 
-    toy::PostEffectDesc effectDesc;
-    effectDesc.stage0.type = toy::PostEffectType::Sepia;
-    effectDesc.stage0.intensity = 1.0f;
-    effectDesc.stage1.type = toy::PostEffectType::OldFilm;
-    effectDesc.stage1.intensity = 1.0f;
-    GetApp()->GetRenderer()->SetPostEffect(effectDesc);
-
-    
     auto font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 20);
     // メッセージボックス生成
     toy::MessageBoxActor::Desc d;
@@ -53,16 +45,6 @@ void StoryScene::DefineWorld()
     auto cameraComp = cameraActor->CreateComponent<toy::FixedCameraComponent>();
     cameraComp->LookAt(Vector3(0.0f, 1.5f, -3.0f), Vector3(0.0f, 1.5f, 0.0f));
     GetApp()->GetCameraManager()->SetActiveCamera(cameraComp);
-    
-    DeploySky();
-    
-}
-
-void StoryScene::Update(float delatTime)
-{
-}
-void StoryScene::ProcessInput(const toy::InputState &input)
-{
 }
 
 // 読み終えたら（最後のページで）選択肢を出す
@@ -80,24 +62,6 @@ void StoryScene::OpenStory()
                                        OpenStory();
                                    }
                                });
-}
-
-
-void StoryScene::DeploySky()
-{
-    // スカイドーム
-    auto skyActor = CreateActor<toy::Actor>();
-    auto dome = skyActor->CreateComponent<toy::WeatherDomeComponent>();
-    // オーバーレイ
-    auto overlay = skyActor->CreateComponent<toy::WeatherOverlayComponent>();
-
-    GetApp()->GetTimeOfDaySystem()->SetTimeScale(000.0f);
-    GetApp()->GetTimeOfDaySystem()->SetTime(21.0f, 0.0f);
-    
-    mWeather = std::make_unique<toy::WeatherManager>();
-    mWeather->SetWeatherDome(dome);
-    mWeather->SetWeatherOverlay(overlay);
-    mWeather->ChangeWeather(toy::WeatherType::STORM);
 }
 
 } // namespace onitaiji

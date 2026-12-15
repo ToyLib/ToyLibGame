@@ -13,7 +13,7 @@ public:
     LightingEditor& operator=(const LightingEditor&) = delete;
 
     void SetEnvironment(class SceneEnvironment* env);
-    void DrawContents(); // 呼び出し元のウィンドウまたはタブに描画
+    void DrawContents(bool showFileControls = true); // 呼び出し元のウィンドウまたはタブに描画
     void SetEnabled(bool enabled);
     bool IsEnabled() const { return bool(mPanel); }
 

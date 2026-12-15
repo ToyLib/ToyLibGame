@@ -1,4 +1,6 @@
 #include "ToyLib.h"
+#include "KitCore/IScene.h"
+#include <filesystem>
 #include "KitBehavior/Actions/ChaseAction.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
@@ -16,6 +18,43 @@ namespace {
 using namespace toy::kit;
 
 #define CHECK(expr) do { if (!(expr)) throw std::runtime_error(#expr); } while (false)
+
+void SceneSettingsPaths()
+{
+    namespace fs = std::filesystem;
+    CHECK(SceneDirectory("Snow_2") == "Scenes/Snow_2/");
+    CHECK(SceneDirectory("").empty());
+    CHECK(SceneDirectory("../Field").empty());
+    CHECK(SceneDirectory("A/B").empty());
+
+    struct Stage final : IScene
+    {
+        const char* GetSceneID() const override { return "Stage"; }
+        void DefineWorld() override { CHECK(LoadLayout<Stage>()); }
+    };
+    const auto root = fs::temp_directory_path() / ("ToyKitSceneTest_" + std::to_string(SDL_GetTicksNS()));
+    CHECK(fs::create_directory(root));
+    toy::Application app;
+    app.GetAssetManager()->SetAssetsPath(root.string());
+    const auto path = root / "Scenes" / "Stage" / "Layout.json";
+    Stage first;
+    first.Init({&app});
+    const auto* draft = first.GetSceneDesc();
+    CHECK(draft && draft->newLayout && !fs::exists(path));
+    CHECK(SaveSceneLayout(*draft, R"({"player":{"position":[1,2,3]}})"));
+    CHECK(!SaveSceneLayout(*draft, "{}"));
+    first.Unload();
+
+    Stage second;
+    second.Init({&app});
+    const auto* loaded = second.GetSceneDesc();
+    CHECK(loaded && !loaded->newLayout && loaded->player);
+    CHECK(loaded->player->position == Vector3(1, 2, 3));
+    CHECK(SaveSceneLayout(*loaded, "{}"));
+    CHECK(fs::exists(path.string() + ".bak01"));
+    second.Unload();
+    fs::remove_all(root);
+}
 
 // Application::Initialize を呼ばず、物理ワールドと Actor のみを使う。
 struct Body final : Prefab
@@ -621,6 +660,7 @@ int main()
 {
     try
     {
+        SceneSettingsPaths();
         MeleeApproach();
         CharacterFootsteps();
         AttackKnockback();

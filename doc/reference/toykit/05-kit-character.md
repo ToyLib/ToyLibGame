@@ -144,10 +144,10 @@ auto enemy = CreateEnemy(*c, app, pos, target,
 ```cpp
 RegisterCharactersFromAssets();
 
-LoadLayout<FieldScene>("Field/FieldScene.json");
+LoadLayout<FieldScene>();
 ```
 
-[FieldScene.json](../../../Game/OniTaiji/Assets/Field/FieldScene.json) の `spawners` にある Cactoro には `MakeEnemyFactory`、`npcs` の Noriko には `MakeNPCFactory` が返す生成関数を使う。配置は **F10** の Scene Editor（Layout） で編集する。
+[Field/Layout.json](../../../Game/OniTaiji/Assets/Scenes/Field/Layout.json) の `spawners` にある Cactoro には `MakeEnemyFactory`、`npcs` の Noriko には `MakeNPCFactory` が返す生成関数を使う。配置は **F10** の Scene Editor（Layout） で編集する。
 
 [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) は Assets のルートを受け取り、Characters 直下の JSON を ID 順に返す。モデルの存在まで確認し、メッシュやクリップは実際の生成時に検証する。`IScene::RegisterCharactersFromAssets` に渡すコールバックは、ID と `CharacterEntry` を受け取ってシーン用の生成関数を登録する。[FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がその実装例。再スキャン時もコールバックが呼ばれるので、引数への参照を保持しない。
 

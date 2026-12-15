@@ -46,7 +46,7 @@ public:
     bool IsPauseMenuOpen() const;
     void ClosePauseMenu();
 
-    // 操作キーはゲーム側が決める。未対応のシーンや遷移中は開かない。
+    // デバッグ時は ProcessInput で F10 を処理する。
     void EnableSceneEditor();
     void ToggleSceneEditor();
     bool IsSceneEditorOpen() const;

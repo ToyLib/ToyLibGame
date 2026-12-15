@@ -6,6 +6,8 @@
 #include "Graphics/Light/PointLightComponent.h"
 #include "Render/IRenderer.h"
 #include "Utils/JsonHelper.h"
+#include "Asset/AssetManager.h"
+#include <filesystem>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -189,6 +191,19 @@ SceneEnvironment::SceneEnvironment(Application& app, WeatherManager& weather, st
     mPrevious.fog = lm->GetFogInfo();
     mPrevious.running = app.GetTimeOfDaySystem()->IsRunning();
     mPrevious.timeScale = app.GetTimeOfDaySystem()->GetTimeScale();
+    if (mPath.empty())
+    {
+        // 初回表示では Apply せず、現在の空や時計、画面効果をそのまま保つ。
+        mSettings = mPrevious;
+        mSettings.hour = app.GetTimeOfDaySystem()->GetHour();
+        mSettings.minute = app.GetTimeOfDaySystem()->GetMinute();
+        mSettings.weather = weather.GetWeatherType();
+        mSettings.dome = weather.IsDomeVisible();
+        mSettings.overlay = weather.IsOverlayVisible();
+        mSettings.stages[0].effect = mPreviousPost.stage0;
+        mSettings.stages[1].effect = mPreviousPost.stage1;
+        mSaved = mSettings;
+    }
 }
 
 SceneEnvironment::~SceneEnvironment()
@@ -209,6 +224,12 @@ void SceneEnvironment::Apply(bool setClock)
     ApplyLighting(*mApp.GetRenderer()->GetLightingManager(), d);
     mWeather.SetLayers(d.dome, d.overlay);
     mWeather.ChangeWeather(d.weather);
+}
+
+void SceneEnvironment::SetPostEffectOverride(std::optional<PostEffectDesc> effect)
+{
+    mPostOverride = effect;
+    Update(0);
 }
 
 void SceneEnvironment::RestartStage(size_t index, bool play)
@@ -242,7 +263,9 @@ void SceneEnvironment::Update(float deltaTime)
         result.intensity = std::lerp(stage.start, stage.end, static_cast<float>(t));
         return result;
     };
-    mApp.GetRenderer()->SetPostEffect({sample(0), sample(1)});
+    // 一時効果の表示中も、通常のアニメーションの再生位置を進める。
+    const PostEffectDesc current{sample(0), sample(1)};
+    mApp.GetRenderer()->SetPostEffect(mPostOverride.value_or(current));
 }
 
 bool SceneEnvironment::Reload()
@@ -267,6 +290,7 @@ bool SceneEnvironment::Reload()
 
 void SceneEnvironment::Reset()
 {
+    mPostOverride.reset();
     mLights.clear();
     mSettings = mSaved;
     mSettings.pointLights.clear();
@@ -274,6 +298,42 @@ void SceneEnvironment::Reset()
     Apply(true);
     mPlayback = {};
     Update(0);
+}
+
+bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent)
+{
+    namespace fs = std::filesystem;
+    try
+    {
+        fs::path file(relativePath);
+        if (file.empty() || file.has_root_path() || !file.has_filename()) return false;
+        if (!file.has_extension()) file += ".json";
+        if (file.extension() != ".json") return false;
+        const fs::path assets(mApp.GetAssetManager()->GetAssetsPath());
+        if (assets.empty()) return false;
+        auto path = assets;
+        for (const auto& part : file)
+        {
+            if (part == ".." || part == ".") return false;
+            path /= part;
+            if (fs::is_symlink(path)) return false;
+        }
+
+        SyncLights();
+        const auto root = Encode(mSettings);
+        Decode(root);
+        if (!JsonHelper::CreateNewFile(path, root)) return false;
+        if (!useAsCurrent) return true;
+        mPath = path.string();
+        mSaved = mSettings;
+        mSource = root.dump();
+        return true;
+    }
+    catch (const std::exception& e)
+    {
+        SDL_Log("Environment Save As: %s", e.what());
+        return false;
+    }
 }
 
 bool SceneEnvironment::Save()

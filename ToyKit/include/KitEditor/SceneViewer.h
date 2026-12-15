@@ -17,7 +17,7 @@ public:
     explicit SceneViewer(toy::Application* app);
     ~SceneViewer() override;
     void Open(IScene& owner);
-    bool IsOpen() const { return mScene != nullptr; }
+    bool IsOpen() const { return mSession != nullptr; }
     void Close();
 
 private:

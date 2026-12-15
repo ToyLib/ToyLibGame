@@ -1,0 +1,20 @@
+{
+  "time": { "hour": 21, "minute": 0, "timeScale": 0, "running": true },
+  "weather": { "type": "STORM", "dome": true, "overlay": true },
+  "lighting": {
+    "ambient": [0.5, 0.5, 0.5],
+    "directional": {
+      "position": [0, 10, -20],
+      "target": [0, 0, 0],
+      "diffuse": [0.8, 0.8, 0.8],
+      "specular": [0.5, 0.5, 0.5],
+      "intensity": 1.0
+    }
+  },
+  "fog": { "color": [0.4, 0.4, 0.4], "near": 0.001, "far": 200.0 },
+  "postEffect": {
+    "stage0": { "type": "Sepia", "intensity": 1.0 },
+    "stage1": { "type": "OldFilm", "intensity": 1.0 }
+  },
+  "pointLights": []
+}

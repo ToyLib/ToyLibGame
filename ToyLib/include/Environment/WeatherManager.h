@@ -39,6 +39,8 @@ public:
     void SetLayers(bool dome, bool overlay);
     void ChangeWeather(WeatherType weather);
 
+    bool IsDomeVisible() const { return mWeatherDome && mWeatherDome->IsVisible(); }
+    bool IsOverlayVisible() const { return mWeatherOverlay && mWeatherOverlay->IsVisible(); }
     WeatherType GetWeatherType() const { return mWeather; }
 
 private:

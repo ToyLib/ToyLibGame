@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 
 namespace toy::kit {
 
@@ -54,8 +55,9 @@ private:
 
 bool IScene::LoadEnvironment(const std::string& file)
 {
-    if (mEnvironment) return mEnvironment->Path() == mApp->GetAssetManager()->GetAssetsPath() + file && mEnvironment->Reload();
-    auto env = std::make_unique<SceneEnvironment>(*mApp, mWeather, mApp->GetAssetManager()->GetAssetsPath() + file);
+    const auto path = (std::filesystem::path(mApp->GetAssetManager()->GetAssetsPath()) / file).string();
+    if (mEnvironment) return mEnvironment->Path() == path && mEnvironment->Reload();
+    auto env = std::make_unique<SceneEnvironment>(*mApp, mWeather, path);
     if (!mSkyWeather) mSkyWeather = CreateActor<SkyWeatherActor>(mWeather);
     if (!env->Reload())
     {
@@ -65,6 +67,19 @@ bool IScene::LoadEnvironment(const std::string& file)
     mEnvironment = std::move(env);
     mApp->SetSceneEnvironment(mEnvironment.get());
     return true;
+}
+
+SceneEnvironment& IScene::EnsureEditorEnvironment()
+{
+    if (mEnvironment) return *mEnvironment;
+    if (!mSkyWeather)
+    {
+        mSkyWeather = CreateActor<SkyWeatherActor>(mWeather);
+        mWeather.SetLayers(false, false);
+    }
+    mEnvironment = std::make_unique<SceneEnvironment>(*mApp, mWeather, "");
+    mApp->SetSceneEnvironment(mEnvironment.get());
+    return *mEnvironment;
 }
 
 void IScene::SetSkyWeather(WeatherType weather)
@@ -100,7 +115,25 @@ void PlaceRegistered(const auto& items, const auto& factories)
 bool IScene::ReadLayout(const std::string& file)
 {
     if (mLayout) return false; // プレビューが参照している配置配列を差し替えない。
-    mLayout = LoadSceneDesc(mApp->GetAssetManager()->GetAssetsPath() + file);
+    const std::filesystem::path assets(mApp->GetAssetManager()->GetAssetsPath());
+    auto path = assets / file;
+    if (file.empty())
+    {
+        const auto dir = SceneDirectory(GetSceneID());
+        if (dir.empty()) return false;
+        path = assets / dir / "Layout.json";
+        std::error_code ec;
+        if (!std::filesystem::exists(path, ec) && !ec)
+        {
+            // 宣言だけで編集を開始できる。初回保存まではファイルを作らない。
+            mLayout.emplace();
+            mLayout->sourcePath = path.string();
+            mLayout->sourceJson = "{}";
+            mLayout->newLayout = true;
+            return true;
+        }
+    }
+    mLayout = LoadSceneDesc(path.string());
     if (!mLayout) return false;
     PlaceRegistered(mLayout->staticObjects, mStaticFactories);
     return true;
@@ -112,6 +145,14 @@ bool IScene::ReadLayout(const std::string& file)
 //============================================================
 void IScene::InitScene()
 {
+    const auto dir = SceneDirectory(GetSceneID());
+    if (!dir.empty())
+    {
+        const auto file = dir + "Environment.json";
+        std::error_code ec;
+        if (std::filesystem::exists(std::filesystem::path(mApp->GetAssetManager()->GetAssetsPath()) / file, ec))
+            LoadEnvironment(file);
+    }
     DefineEnvironment();
     DefineWorld();
     SpawnCharacters();

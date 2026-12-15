@@ -284,6 +284,29 @@ namespace JsonHelper
     // JSONファイル書き込み
     //==========================================================================
 
+    bool CreateNewFile(const std::filesystem::path& path, const nlohmann::json& data)
+    {
+        namespace fs = std::filesystem;
+        const auto contents = data.dump(2) + "\n";
+        std::error_code ec;
+        if (path.has_parent_path()) fs::create_directories(path.parent_path(), ec);
+        if (ec) return false;
+#ifdef _WIN32
+        auto* out = _wfopen(path.c_str(), L"wbx");
+#else
+        auto* out = std::fopen(path.c_str(), "wbx");
+#endif
+        if (!out) return false;
+        const bool written = std::fwrite(contents.data(), 1, contents.size(), out) == contents.size();
+        const bool closed = std::fclose(out) == 0;
+        if (!written || !closed)
+        {
+            fs::remove(path, ec);
+            return false;
+        }
+        return true;
+    }
+
     bool ReplaceWithBackup(const std::filesystem::path& path, const nlohmann::json& data)
     {
         namespace fs = std::filesystem;

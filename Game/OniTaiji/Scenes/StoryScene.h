@@ -10,9 +10,7 @@ namespace onitaiji {
 class StoryScene : public toy::kit::IScene
 {
 public:
-    explicit StoryScene(){}
-    void Update(float delatTime) override;
-    void ProcessInput(const struct toy::InputState& input) override;
+    const char* GetSceneID() const override { return "Story"; }
 
     // タイトル / ストーリー中はポーズメニューを開かない
     bool AllowsPause() const override { return false; }
@@ -23,9 +21,6 @@ private:
     class toy::MessageBoxActor* mMsgActor;
     std::string mStory;
     void OpenStory();
-    void ChangeScene();
-    void DeploySky();
-    std::unique_ptr<class toy::WeatherManager> mWeather;
 };
 
 } // namespace onitaiji

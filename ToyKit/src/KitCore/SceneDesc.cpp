@@ -155,6 +155,15 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
     }
 }
 
+std::string SceneDirectory(const std::string& id)
+{
+    constexpr auto letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    if (id.find_first_of(letters) != 0 ||
+        id.find_first_not_of(std::string(letters) + "_0123456789") != std::string::npos)
+        return {};
+    return "Scenes/" + id + "/";
+}
+
 std::optional<SceneDesc> LoadSceneDesc(const std::string& path)
 {
     Json root;
@@ -166,6 +175,8 @@ bool SaveSceneLayout(const SceneDesc& scene, const std::string& json)
 {
     const auto root = Json::parse(json, nullptr, false);
     if (root.is_discarded() || !ParseScene(scene.sourcePath, root)) return false;
+
+    if (scene.newLayout) return JsonHelper::CreateNewFile(scene.sourcePath, root);
 
     std::ifstream input(scene.sourcePath);
     if (!input) return false;

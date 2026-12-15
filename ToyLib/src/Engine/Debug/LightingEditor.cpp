@@ -90,6 +90,8 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
 void EditPostEffect(SceneEnvironment& env, const PostEffectDesc& current)
 {
     if (!ImGui::CollapsingHeader("Post Effect")) return;
+    if (env.HasPostEffectOverride())
+        ImGui::TextWrapped("A runtime effect is active. Edits and saves apply to the base effect.");
     auto& stages = env.Settings().stages;
     if (ImGui::Button("Swap Stages"))
     {
@@ -219,7 +221,7 @@ void LightingEditor::DrawPanel()
     if (!open) SetEnabled(false);
 }
 
-void LightingEditor::DrawContents()
+void LightingEditor::DrawContents(bool showFileControls)
 {
     auto* env = mEnvironment;
     if (!env) return;
@@ -227,7 +229,8 @@ void LightingEditor::DrawContents()
     if (!lighting) return;
 
     ImGui::BeginChild("EnvironmentTab", {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8});
-    ImGui::TextWrapped("%s", env->Path().c_str());
+    const bool unsaved = env->Path().empty();
+    ImGui::TextWrapped("%s", unsaved ? "Current scene (unsaved)" : env->Path().c_str());
     EditEnvironment(*env, *mApp.GetTimeOfDaySystem());
     EditPostEffect(*env, mApp.GetRenderer()->GetPostEffect());
     if (ImGui::CollapsingHeader("Name board"))
@@ -287,6 +290,7 @@ void LightingEditor::DrawContents()
     }
     ImGui::EndChild();
     ImGui::Separator();
+    if (!showFileControls) return;
     if (ImGui::Button("Save")) mStatus = env->Save() ? "Saved" : "Save failed - check file and values";
     ImGui::SameLine();
     if (ImGui::Button("Reload")) mStatus = env->Reload() ? "Reloaded" : "Reload failed - preview unchanged";

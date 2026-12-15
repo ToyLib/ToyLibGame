@@ -10,6 +10,7 @@ namespace onitaiji {
 class TitleScene : public toy::kit::IScene
 {
 public:
+    const char* GetSceneID() const override { return "Title"; }
     TitleScene();
 
     void ProcessInput(const struct toy::InputState& input) override;

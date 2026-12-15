@@ -44,6 +44,8 @@ public:
     size_t group = 0, index = 0;
     bool selected = false;
 
+    // 配置データのないシーンではグループを作らず、環境設定のみを扱う。
+    LayoutDraft() = default;
     explicit LayoutDraft(const SceneDesc& scene) : root(Json::parse(scene.sourceJson))
     {
         groups.push_back({Player, "Player", {}, {}});

@@ -5,8 +5,8 @@ Cactoro・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。
 
 | 作りたいもの | 最初に見る場所 |
 |---|---|
-| 既存の敵を追加したい | [FieldScene.json](../../Game/OniTaiji/Assets/Field/FieldScene.json) の `points` |
-| 雪原の敵を追加したい | [SnowScene.json](../../Game/OniTaiji/Assets/Field_snow/SnowScene.json) の `points` |
+| 既存の敵を追加したい | [Field/Layout.json](../../Game/OniTaiji/Assets/Scenes/Field/Layout.json) の `points` |
+| 雪原の敵を追加したい | [Snow/Layout.json](../../Game/OniTaiji/Assets/Scenes/Snow/Layout.json) の `points` |
 | 見つけたら攻撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeCactoro` |
 | 普段は逃げ、被弾したら反撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeBunny` |
 | 行動の順番や確率を変えたい | [Routines.cpp](../../ToyKit/src/KitCharacter/Routines.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |

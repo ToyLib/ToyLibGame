@@ -25,9 +25,12 @@
 
 class MeadowScene final : public toy::kit::IScene
 {
+public:
+    const char* GetSceneID() const override { return "Meadow"; }
 protected:
     void DefineEnvironment() override
     {
+        if (GetEnvironment()) return;
         auto* time = GetApp()->GetTimeOfDaySystem();
         time->SetTime(10.0f, 0.0f);
         time->SetTimeScale(0.0f);
@@ -171,15 +174,34 @@ void Update(float dt) override
 
 NPC と敵を Designer から追加できるようにする手順は、[新しいゲームでキャラクターを作り、フィールドに配置する](character-workflow.md) にまとめています。
 
-配置を何度も調整する場合は、配置 JSON を読み込んでエディタを使えます。アプリの `ProcessInput()` で F10 を `GameFlow` に渡す例です。
+Scene Editor は ToyKit の標準機能です。デバッグが有効なとき、`GameFlow::ProcessInput()` が **F10** で開閉します。ゲーム側でキーを判定する必要はありません。編集中も毎フレーム入力を渡してください。
 
 ```cpp
-if (GetEnableDebug() && input.Keyboard.GetKeyState(SDL_SCANCODE_F10) == toy::EPressed) {
-    mFlow->ToggleSceneEditor();
-    return;
+void ProcessInput(const toy::InputState& input) override
+{
+    mFlow->ProcessInput(input);
 }
-mFlow->ProcessInput(input);
 ```
+
+**Environment** は全シーンで利用できます。`LoadLayout<Scene>()` に成功すると **Layout** も有効になり、通常は一時停止して Layout が開きます。配置データがない場合やメニューが入力を占有している場合は Environment が開きます。
+
+### シーン ID と保存先
+
+`GetSceneID()` に英字で始まる ID（半角英数字とアンダースコア）を指定します。配置を編集するシーンでは、生成関数を登録した後に `LoadLayout<MeadowScene>();` を呼びます。
+
+```cpp
+const char* GetSceneID() const override { return "Meadow"; }
+```
+
+| 設定 | ゲームの Assets からの相対パス | 読み込み |
+|---|---|---|
+| Environment | `Scenes/Meadow/Environment.json` | `DefineEnvironment()` の前に自動読み込み |
+| Layout | `Scenes/Meadow/Layout.json` | `DefineWorld()` 内で `LoadLayout<MeadowScene>()` を呼ぶ |
+
+- **Save** はシーン ID から保存先を決めます。JSON がない場合、Environment は最初にエディタを開いた時点の設定、Layout は空の配置から始めます。保存すると次回から読み込まれます。既存ファイルの上書き前にはバックアップを作成します。
+- **Save As...** は現在のタブの設定を別の ID に新規保存します。たとえば `MeadowNight` なら `Scenes/MeadowNight/` に保存します。既存ファイルは上書きしません。元のシーン ID は変わりません。
+- ID を指定しないシーンは従来どおりコードで設定できます。Environment を別名保存しても次回はコードの設定で開始します。従来の明示パス付き `LoadEnvironment(file)` と `LoadLayout<Scene>(file)` も使えます。
+- 起動時に実行用の Assets コピーを参照している場合、再ビルド前に編集した JSON をソース側にも反映してください。
 
 OniTaiji では `UsesEnvironmentShortcut()` が false を返すようにし、開閉キーを F10 に統一しています。[Scene Editor のタブ操作](../reference/toylib/12-engine-debug.md)も参照してください。
 
@@ -193,12 +215,37 @@ RegisterStaticObject("Brick", [this](const toy::kit::ScenePlacement& item) {
         .rotation = item.rotation,
     }));
 });
-LoadLayout<MeadowScene>("Field/MeadowScene.json");
+LoadLayout<MeadowScene>();
 ```
 
 - `RegisterNPC` は `const ScenePlacement&`、`RegisterEnemy` は `const SpawnerDesc&` を受け取る生成関数を登録します。名前は配置 JSON の `type` と一致させます。未登録の種類はログを出して生成をスキップします。
 - 静的オブジェクトは読み込み時に生成します。`SpawnCharacters()` で Player を作った後に NPC、敵の順で生成します。既存の個体をその場でプレビューするには、生成時に `BindPreview(item.position, object)` を呼びます。参照先はシーン終了まで保持します。
-- `LoadLayout<Scene>` の型は保存後に再生成するシーンです。引数なしで構築できる具体的な型を指定します。パスはゲームの Assets からの相対指定です。
+- `LoadLayout<Scene>` の型は保存後に再生成するシーンです。引数なしで構築できる具体的な型を指定します。パスを省略するとシーン ID から決定します。
+
+### JSON 読み込み後の演出
+
+OniTaiji の [Story](../../Game/OniTaiji/Assets/Scenes/Story/Environment.json) は、21 時の嵐と Sepia → OldFilm の初期値を JSON にまとめています。初期化時に上書きするなら `DefineEnvironment()`、途中で変更するならシーン内のイベントで次のように指定します。
+
+```cpp
+// 例：イベント開始時に夜明けの晴天へ切り替える。
+GetApp()->GetTimeOfDaySystem()->SetTime(6, 0);
+SetSkyWeather(toy::WeatherType::CLEAR);
+if (auto* env = GetEnvironment())
+{
+    toy::PostEffectDesc effect;
+    effect.stage0 = {toy::PostEffectType::Bloom, 0.4f};
+    env->SetPostEffectOverride(effect);
+}
+```
+
+この操作では保存用の開始時刻・天候・画面効果は変わりません。`GetEnvironment()` は環境がまだ読み込まれていなければ `nullptr` を返します。空と天候の表示には JSON の `dome` と `overlay` の設定も使われます。
+
+```cpp
+// イベント終了時に画面効果だけを通常の再生に戻す。
+if (auto* env = GetEnvironment()) env->SetPostEffectOverride(std::nullopt);
+```
+
+上書き中も元の画面効果のアニメーションは進みます。時刻や天候も含めて最後に保存・読み込みした設定へ戻すには `env->Reset()` を使用します。未保存のエディタ変更も破棄されます。F10 の **Reset** と **Reload** も画面効果の上書きを解除します。
 
 ### 配置と保存
 

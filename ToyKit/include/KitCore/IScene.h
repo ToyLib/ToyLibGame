@@ -57,6 +57,10 @@ class IScene
 public:
     virtual ~IScene() = default;
 
+    // 空なら自動読込を行わず、コード設定や従来の明示パスを使う。
+    virtual const char* GetSceneID() const { return ""; }
+    SceneEnvironment* GetEnvironment() const { return mEnvironment.get(); }
+
     // シーン開始時に呼ばれる
     void Init(const SceneContext& ctx);
 
@@ -82,7 +86,9 @@ public:
     // この Scene でポーズメニューを開けるか（タイトル / ムービー等は false にする）
     virtual bool AllowsPause() const { return true; }
 
-    // 配置を公開するシーンだけ Viewer を開ける。
+    // JSON がない場合は、初めてエディタを開く時点の環境を使う。
+    SceneEnvironment& EnsureEditorEnvironment();
+    // 配置を公開するシーンだけ Layout を有効にする。
     const SceneDesc* GetSceneDesc() const { return mLayout ? &*mLayout : nullptr; }
     using PlacementFactory = std::function<void(const ScenePlacement&)>;
     using EnemyFactory = std::function<void(const SpawnerDesc&)>;
@@ -154,7 +160,7 @@ protected:
     void RegisterEnemy(std::string type, EnemyFactory fn) { mEnemyFactories.emplace(std::move(type), std::move(fn)); }
 
     template<class Scene>
-    bool LoadLayout(const std::string& file)
+    bool LoadLayout(const std::string& file = {})
     {
         if (!ReadLayout(file)) return false;
         mReload = [] { return std::make_unique<Scene>(); };
