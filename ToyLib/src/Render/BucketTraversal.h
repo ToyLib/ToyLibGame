@@ -4,11 +4,6 @@
 
 namespace toy::render {
 
-inline bool IsUI(const RenderItem& item)
-{
-    return item.pass == RenderPass::UI || item.layer == VisualLayer::UI;
-}
-
 // GL/Vulkan で同じ対象を同じ順番に描く。RT の設定と復元は各バックエンドが担当。
 inline void ForEachCaptureItem(const FrameQueue& frame,
                                const SceneCaptureRequest& request, auto&& draw)

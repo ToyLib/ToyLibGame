@@ -306,7 +306,7 @@ PipelineHandle GLRenderer::GetPipelineHandle(const std::string& name)
     return h;
 }
 
-// SortBucket_Shadow でシェーダー単位にまとめるためのソートキー
+// シャドウ描画時にシェーダー単位にまとめるためのソートキー
 // ptrGLShader が同一 → SetActive 呼び出しを削減できる
 uint64_t GLRenderer::GetPipelineSortKey(const PipelineHandle& h) const
 {

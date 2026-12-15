@@ -6,6 +6,15 @@
 
 namespace toy {
 
+namespace render {
+
+inline bool IsUI(const RenderItem& item)
+{
+    return item.pass == RenderPass::UI || item.layer == VisualLayer::UI;
+}
+
+} // namespace render
+
 constexpr int kShadowCascadeCountMax = 2;
 
 //==============================================================================

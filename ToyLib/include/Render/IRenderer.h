@@ -489,7 +489,7 @@ protected:
     void DrawBucket_World(const std::vector<uint32_t>& bucket);
     void DrawBucket_Shadow(const std::vector<uint32_t>& bucket, int cascadeIndex);
 
-    // SortBucket_Shadow でシェーダー/パイプラインをまとめるためのキー
+    // シャドウ描画時にシェーダー/パイプラインをまとめるためのキー
     //  GL  : ptrGLShader のアドレス（SetActive 削減）
     //  VK  : ptrVKPipeline のアドレス（bind 削減）
     virtual uint64_t GetPipelineSortKey(const PipelineHandle& h) const { return 0; }
@@ -504,10 +504,7 @@ protected:
     FrameQueue mFrameQueue;
 
     void BuildFrameQueues();
-    void SortBucket(std::vector<uint32_t>& bucket);
-    void SortBucket_Shadow(std::vector<uint32_t>& bucket);
 
-    
     virtual bool BeginFrame() = 0;
 
     // カスケードのライトVP行列を「今のフレームのカメラ/ライト」から再計算する。

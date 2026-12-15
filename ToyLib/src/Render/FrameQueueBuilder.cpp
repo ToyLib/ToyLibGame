@@ -1,0 +1,197 @@
+#include "FrameQueueBuilder.h"
+#include "Engine/Core/Actor.h"
+#include "Graphics/VisualComponent.h"
+#include "Physics/BoundingVolumeComponent.h"
+#include "Utils/FrustumUtil.h"
+
+#include <algorithm>
+
+namespace toy {
+
+void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const Matrix4& viewProjection,
+                              const std::array<Matrix4, kShadowCascadeCountMax>& lightMatrices)
+{
+    frame.Clear();
+    auto& queue = frame.queue;
+    const Frustum camera = BuildFrustumFromMatrix(viewProjection);
+    std::array<Frustum, kShadowCascadeCountMax> cascades;
+    for (size_t c = 0; c < cascades.size(); ++c)
+        cascades[c] = BuildFrustumFromMatrix(lightMatrices[c]);
+
+    for (auto* visual : visuals)
+    {
+        if (!visual || !visual->IsVisible()) continue;
+
+        // カメラ外の物体も影を落とすので、通常描画のカリングより先に収集する。
+        if (visual->GetEnableShadow())
+        {
+            const auto first = static_cast<uint32_t>(queue.Items().size());
+            visual->GatherShadowItems(queue);
+            auto* owner = visual->GetOwner();
+            const auto* bounds = owner ? owner->GetComponent<BoundingVolumeComponent>() : nullptr;
+            const Cube box = bounds ? bounds->GetWorldAABB() : Cube{};
+            for (size_t c = 0; c < cascades.size(); ++c)
+            {
+                if (bounds && !FrustumIntersectsAABB(cascades[c], box)) continue;
+                for (uint32_t i = first; i < queue.Items().size(); ++i)
+                    frame.buckets.shadowCaster[c].push_back(i);
+            }
+        }
+
+        const auto layer = visual->GetLayer();
+        if (layer == VisualLayer::Object3D || layer == VisualLayer::Effect3D)
+        {
+            auto* owner = visual->GetOwner();
+            const auto* bounds = owner ? owner->GetComponent<BoundingVolumeComponent>() : nullptr;
+            if (bounds && !FrustumIntersectsAABB(camera, bounds->GetWorldAABB())) continue;
+        }
+
+        const auto first = static_cast<uint32_t>(queue.Items().size());
+        visual->GatherRenderItems(queue);
+        for (uint32_t i = first; i < queue.Items().size(); ++i)
+            Classify(i);
+    }
+    Sort();
+}
+
+void FrameQueueBuilder::Classify(uint32_t index)
+{
+    auto& buckets = frame.buckets;
+    const auto& item = frame.queue.Items()[index];
+    if (item.pass == RenderPass::Shadow)
+    {
+        for (auto& cascade : buckets.shadowCaster) cascade.push_back(index);
+        return;
+    }
+    if (render::IsUI(item))
+    {
+        buckets.ui.push_back(index);
+        return;
+    }
+
+    switch (item.layer)
+    {
+    case VisualLayer::Sky:
+        buckets.sky.push_back(index);
+        break;
+    case VisualLayer::OverlayScreen:
+        buckets.overlayScreen.push_back(index);
+        break;
+    case VisualLayer::Effect3D:
+        if (item.type == RenderItemType::Sprite || item.type == RenderItemType::Debug)
+            buckets.effectPre.push_back(index);
+        else
+            buckets.effectOverlay.push_back(index);
+        break;
+    default:
+        if (item.blend == BlendMode::Opaque)
+            buckets.worldOpaque.push_back(index);
+        else
+            buckets.worldTransparent.push_back(index);
+        break;
+    }
+}
+
+static void SortBucket(const std::vector<RenderItem>& items, std::vector<uint32_t>& bucket)
+{
+    if (bucket.size() <= 1)
+    {
+        return;
+    }
+
+    std::stable_sort(
+        bucket.begin(),
+        bucket.end(),
+        [&items](uint32_t ia, uint32_t ib)
+        {
+            // safety: 範囲外は末尾へ
+            const bool aValid = (ia < items.size());
+            const bool bValid = (ib < items.size());
+            if (aValid != bValid) return aValid;
+            if (!aValid && !bValid) return false;
+
+            const RenderItem& a = items[ia];
+            const RenderItem& b = items[ib];
+
+            // 1) RenderPass（enum順）
+            if (a.pass != b.pass) return a.pass < b.pass;
+
+            // 2) VisualLayer（enum順）
+            if (a.layer != b.layer) return a.layer < b.layer;
+
+            // 3) BlendMode：Opaque を先に（Z 確定）
+            const bool aOpaque = (a.blend == BlendMode::Opaque);
+            const bool bOpaque = (b.blend == BlendMode::Opaque);
+            if (aOpaque != bOpaque) return aOpaque;
+
+            // 4) DrawOrder
+            if (a.drawOrder != b.drawOrder) return a.drawOrder < b.drawOrder;
+
+            // 5) 完全一致：stable_sort で投入順維持
+            return false;
+        }
+    );
+}
+
+void FrameQueueBuilder::Sort()
+{
+    auto& buckets = frame.buckets;
+    const auto& items = frame.queue.Items();
+    SortBucket(items, buckets.sky);
+    SortBucket(items, buckets.worldOpaque);
+    SortBucket(items, buckets.effectPre);
+    SortBucket(items, buckets.worldTransparent);
+    SortBucket(items, buckets.effectOverlay);
+    SortBucket(items, buckets.overlayScreen);
+    SortBucket(items, buckets.ui);
+
+    for (auto& bucket : buckets.shadowCaster)
+    {
+        std::stable_sort(
+            bucket.begin(),
+            bucket.end(),
+            [&](uint32_t a, uint32_t b)
+            {
+                const RenderItem& A = items[a];
+                const RenderItem& B = items[b];
+
+                // 0) safety: Shadow 以外が混入していたら後ろへ
+                const bool aShadow = (A.pass == RenderPass::Shadow);
+                const bool bShadow = (B.pass == RenderPass::Shadow);
+                if (aShadow != bShadow)
+                {
+                    return aShadow;
+                }
+
+                // 1) pipeline/shader でまとめる（SetActive / bind 削減）
+                const uint64_t aKey = pipelineSortKey(A.pipeline);
+                const uint64_t bKey = pipelineSortKey(B.pipeline);
+                if (aKey != bKey)
+                {
+                    return aKey < bKey;
+                }
+
+                // 2) geometry でまとめる（VAO bind 削減）
+                if (A.type != RenderItemType::Particle)
+                {
+                    if (A.geometry.ptr != B.geometry.ptr)
+                    {
+                        return A.geometry.ptr < B.geometry.ptr;
+                    }
+                }
+
+                // 3) Skinned をまとめる（任意）
+                const bool aSkinned = (A.type == RenderItemType::SkinnedMesh);
+                const bool bSkinned = (B.type == RenderItemType::SkinnedMesh);
+                if (aSkinned != bSkinned)
+                {
+                    return aSkinned;
+                }
+
+                return false; // stable_sort に任せる（投入順維持）
+            }
+        );
+    }
+}
+
+} // namespace toy

@@ -1,38 +1,15 @@
 //==============================================================================
 // IRenderer_DrawPass.cpp
-//  - RenderQueue draw helpers
-//  - GL state apply
-//  - Shadow / World / UI / Post passes
-//  - Draw(), BuildFrameQueues(), DrawToRenderTarget()
+//  - ポリライン用バッファ、描画パスの実行、視点ごとのキュー構築の呼び出し
 //==============================================================================
 
-#include "BucketTraversal.h"
+#include "FrameQueueBuilder.h"
 #include "Render/IRenderer.h"
 #include "Engine/Developer/ImGuiSystem.h"
-
-// Engine / Render
-#include "Render/LightingManager.h"
-#include "Render/IRenderTarget.h"
-
-
-// Geometry / Visual
 #include "Asset/Geometry/VertexArray.h"
-#include "Graphics/VisualComponent.h"
 
-// Core / Physics
-#include "Engine/Core/Actor.h"
-#include "Physics/BoundingVolumeComponent.h"
-
-// Utils
-#include "Utils/FrustumUtil.h"
-
-
-
-// Std
-#include <algorithm>
 #include <bit>
 #include <limits>
-#include <iostream>
 
 namespace toy {
 
@@ -174,308 +151,27 @@ void IRenderer::Draw(ImGuiSystem* gui)
 }
 
 //==============================================================================
-// BuildFrameQueues
-//  - VisualComponent から RenderItem を回収し、mFrameQueue.queue に集約
-//  - 同時に bucket に分類し、DrawPass では bucket を走査して描画する
+// キャプチャ中はメインカメラ基準のシャドウマップに対応するライト行列を維持する。
 //==============================================================================
-
 void IRenderer::BuildFrameQueues()
 {
-    mFrameQueue.Clear();
-    auto& queue = mFrameQueue.queue;
-    auto& buckets = mFrameQueue.buckets;
-
-    // メインカメラ用 frustum（通常描画用）
     const Matrix4 vp = GetViewMatrix() * GetProjectionMatrix();
-    const Frustum cameraFrustum = BuildFrustumFromMatrix(vp);
-
-    // シャドウ用: 各カスケードのライトVPを今フレームぶん再計算し、frustumを作っておく
-    // （シャドウキャスターのカリング判定に使う。DrawShadowPass 側はこの後の値をそのまま使う）
-    //
-    // SceneCapture（ミラー等のRTT）は DrawToRenderTarget() 内で mViewMatrix/mInvView を
-    // 一時的にキャプチャ用カメラへ差し替えた上でこの BuildFrameQueues() を再度呼ぶ。
-    // ここで再計算してしまうと、実際にレンダリング済みの（メインカメラ基準の）シャドウマップと
-    // ライトVPがズレてキャプチャ内のシャドウ位置がおかしくなるため、キャプチャ中は再計算しない。
     if (!mIsDrawingCapture)
     {
         UpdateShadowLightMatrices();
     }
 
-    Frustum cascadeFrustum[kShadowCascadeCount];
+    std::array<Matrix4, kShadowCascadeCount> lightMatrices;
     for (int c = 0; c < kShadowCascadeCount; ++c)
     {
-        cascadeFrustum[c] = BuildFrustumFromMatrix(GetLightSpaceMatrix(c));
+        lightMatrices[c] = GetLightSpaceMatrix(c);
     }
 
-    for (auto* vc : mVisualComps)
-    {
-        if (!vc || !vc->IsVisible())
-        {
-            continue;
-        }
-
-        //====================================================
-        // (B) Shadow caster
-        //  - カスケードごとのライト視錐台とAABBを比較し、
-        //    交差するカスケードのbucketにだけ積む（cull）
-        //  - AABBが取れないオブジェクトは安全側に倒して全カスケードへ積む
-        //  - payload も queue に直接積まれるので消えない
-        //====================================================
-        if (vc->GetEnableShadow())
-        {
-            const uint32_t before = static_cast<uint32_t>(queue.Items().size());
-
-            vc->GatherShadowItems(queue);
-
-            const uint32_t after = static_cast<uint32_t>(queue.Items().size());
-
-            const BoundingVolumeComponent* shadowBV = nullptr;
-            if (Actor* owner = vc->GetOwner())
-            {
-                shadowBV = owner->GetComponent<BoundingVolumeComponent>();
-            }
-
-            if (shadowBV)
-            {
-                const Cube shadowAABB = shadowBV->GetWorldAABB();
-
-                for (int c = 0; c < kShadowCascadeCount; ++c)
-                {
-                    if (!FrustumIntersectsAABB(cascadeFrustum[c], shadowAABB))
-                    {
-                        continue;
-                    }
-
-                    for (uint32_t i = before; i < after; ++i)
-                    {
-                        buckets.shadowCaster[c].push_back(i);
-                    }
-                }
-            }
-            else
-            {
-                for (int c = 0; c < kShadowCascadeCount; ++c)
-                {
-                    for (uint32_t i = before; i < after; ++i)
-                    {
-                        buckets.shadowCaster[c].push_back(i);
-                    }
-                }
-            }
-        }
-
-        //====================================================
-        // (A) 通常描画だけ frustum cull
-        //====================================================
-        const VisualLayer layer = vc->GetLayer();
-        const bool shouldCull =
-            (layer == VisualLayer::Object3D) ||
-            (layer == VisualLayer::Effect3D);
-
-        if (shouldCull)
-        {
-            Actor* owner = vc->GetOwner();
-            if (owner)
-            {
-                auto* bv = owner->GetComponent<BoundingVolumeComponent>();
-                if (bv)
-                {
-                    const Cube aabb = bv->GetWorldAABB();
-                    if (!FrustumIntersectsAABB(cameraFrustum, aabb))
-                    {
-                        continue; // ★Shadowは上で積んでるので「通常描画」だけ止める
-                    }
-                }
-            }
-        }
-
-        //====================================================
-        // (C) 通常 items（World/UI/Overlay...）
-        //  - payload も queue に直接積まれるので消えない
-        //====================================================
-        const uint32_t before = static_cast<uint32_t>(queue.Items().size());
-
-        vc->GatherRenderItems(queue);
-
-        const uint32_t after = static_cast<uint32_t>(queue.Items().size());
-        const auto& items = queue.Items();
-
-        for (uint32_t i = before; i < after; ++i)
-        {
-            const RenderItem& it = items[i];
-
-            // safety: RenderItems 側に Shadow が混ざってた場合
-            //  - ここではAABBが手元にないため cull せず全カスケードへ積む
-            if (it.pass == RenderPass::Shadow)
-            {
-                for (int c = 0; c < kShadowCascadeCount; ++c)
-                {
-                    buckets.shadowCaster[c].push_back(i);
-                }
-                continue;
-            }
-
-            // UI
-            if (render::IsUI(it))
-            {
-                buckets.ui.push_back(i);
-                continue;
-            }
-
-            switch (it.layer)
-            {
-                case VisualLayer::Sky:
-                    buckets.sky.push_back(i);
-                    break;
-
-                case VisualLayer::OverlayScreen:
-                    buckets.overlayScreen.push_back(i);
-                    break;
-
-                case VisualLayer::Object3D:
-                    if (it.blend == BlendMode::Opaque)
-                        buckets.worldOpaque.push_back(i);
-                    else
-                        buckets.worldTransparent.push_back(i);
-                    break;
-
-                case VisualLayer::Effect3D:
-                {
-                    const bool isPre =
-                        (it.type == RenderItemType::Sprite) ||
-                        (it.type == RenderItemType::Debug);
-
-                    if (isPre) buckets.effectPre.push_back(i);
-                    else       buckets.effectOverlay.push_back(i);
-                    break;
-                }
-
-                default:
-                    if (it.blend == BlendMode::Opaque)
-                        buckets.worldOpaque.push_back(i);
-                    else
-                        buckets.worldTransparent.push_back(i);
-                    break;
-            }
-        }
-    }
-
-    mRenderStats.RecordQueue(mIsDrawingCapture, static_cast<unsigned int>(queue.Items().size()));
-
-    // Sort
-    SortBucket(buckets.sky);
-    SortBucket(buckets.worldOpaque);
-    SortBucket(buckets.effectPre);
-    SortBucket(buckets.worldTransparent);
-    SortBucket(buckets.effectOverlay);
-    SortBucket(buckets.overlayScreen);
-    SortBucket(buckets.ui);
-
-    for (int c = 0; c < kShadowCascadeCount; ++c)
-    {
-        SortBucket_Shadow(buckets.shadowCaster[c]);
-    }
+    FrameQueueBuilder builder{mFrameQueue, [this](const PipelineHandle& pipeline) {
+        return GetPipelineSortKey(pipeline);
+    }};
+    builder.Build(mVisualComps, vp, lightMatrices);
+    mRenderStats.RecordQueue(mIsDrawingCapture, static_cast<unsigned int>(mFrameQueue.queue.Items().size()));
 }
-
-//==============================================================================
-// Bucket sort
-//==============================================================================
-
-void IRenderer::SortBucket(std::vector<uint32_t>& bucket)
-{
-    if (bucket.size() <= 1)
-    {
-        return;
-    }
-
-    auto& items = mFrameQueue.queue.Items();
-
-    std::stable_sort(
-        bucket.begin(),
-        bucket.end(),
-        [&items](uint32_t ia, uint32_t ib)
-        {
-            // safety: 範囲外は末尾へ
-            const bool aValid = (ia < items.size());
-            const bool bValid = (ib < items.size());
-            if (aValid != bValid) return aValid;
-            if (!aValid && !bValid) return false;
-
-            const RenderItem& a = items[ia];
-            const RenderItem& b = items[ib];
-
-            // 1) RenderPass（enum順）
-            if (a.pass != b.pass) return a.pass < b.pass;
-
-            // 2) VisualLayer（enum順）
-            if (a.layer != b.layer) return a.layer < b.layer;
-
-            // 3) BlendMode：Opaque を先に（Z 確定）
-            const bool aOpaque = (a.blend == BlendMode::Opaque);
-            const bool bOpaque = (b.blend == BlendMode::Opaque);
-            if (aOpaque != bOpaque) return aOpaque;
-
-            // 4) DrawOrder
-            if (a.drawOrder != b.drawOrder) return a.drawOrder < b.drawOrder;
-
-            // 5) 完全一致：stable_sort で投入順維持
-            return false;
-        }
-    );
-}
-
-void IRenderer::SortBucket_Shadow(std::vector<uint32_t>& bucket)
-{
-    auto& items = mFrameQueue.queue.Items();
-
-    std::stable_sort(
-        bucket.begin(),
-        bucket.end(),
-        [&](uint32_t a, uint32_t b)
-        {
-            const RenderItem& A = items[a];
-            const RenderItem& B = items[b];
-
-            // 0) safety: Shadow 以外が混入していたら後ろへ
-            const bool aShadow = (A.pass == RenderPass::Shadow);
-            const bool bShadow = (B.pass == RenderPass::Shadow);
-            if (aShadow != bShadow)
-            {
-                return aShadow;
-            }
-            
-            // 1) pipeline/shader でまとめる（SetActive / bind 削減）
-            //    バックエンド非依存: GetPipelineSortKey() を各 Renderer がオーバーライド
-            //      GL → ptrGLShader アドレス（SetActive 削減）
-            //      VK → ptrVKPipeline アドレス（bind 削減）
-            const uint64_t aKey = GetPipelineSortKey(A.pipeline);
-            const uint64_t bKey = GetPipelineSortKey(B.pipeline);
-            if (aKey != bKey)
-            {
-                return aKey < bKey;
-            }
-            
-            // 2) geometry でまとめる（VAO bind 削減）
-            if (A.type != RenderItemType::Particle)
-            {
-                if (A.geometry.ptr != B.geometry.ptr)
-                {
-                    return A.geometry.ptr < B.geometry.ptr;
-                }
-            }
-
-            // 3) Skinned をまとめる（任意）
-            const bool aSkinned = (A.type == RenderItemType::SkinnedMesh);
-            const bool bSkinned = (B.type == RenderItemType::SkinnedMesh);
-            if (aSkinned != bSkinned)
-            {
-                return aSkinned;
-            }
-            
-            return false; // stable_sort に任せる（投入順維持）
-        }
-    );
-}
-
 
 } // namespace toy

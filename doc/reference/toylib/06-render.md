@@ -32,6 +32,8 @@ OpenGL と Vulkan のシーンキャプチャは[共通の描画順](../../../To
 
 描画項目を生成する入口は `VisualComponent::GatherRenderItems()` です。OpenGL と Vulkan の実装や固有のリソース型は各バックエンドのヘッダにあります。
 
+描画時は [FrameQueueBuilder](../../../ToyLib/src/Render/FrameQueueBuilder.h) が視点ごとに描画項目を収集し、カリングと分類を行います。[FrameQueue](../../../ToyLib/include/Render/FrameQueue.h) 内の項目は登録順のまま、各バケットのインデックスを並べ替えます。シャドウのソートキーは各レンダラーが提供します。
+
 [RenderQueue.h](../../../ToyLib/include/Render/RenderQueue.h) · [RenderItem.h](../../../ToyLib/include/Render/RenderItem.h) · [RenderItemPayloads.h](../../../ToyLib/include/Render/RenderItemPayloads.h) · [IRenderTarget.h](../../../ToyLib/include/Render/IRenderTarget.h) · [GLRenderer.h](../../../ToyLib/include/Render/GL/GLRenderer.h) · [VKRenderer.h](../../../ToyLib/include/Render/VK/VKRenderer.h)
 
 ## シェーダー一覧

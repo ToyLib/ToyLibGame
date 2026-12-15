@@ -1,10 +1,66 @@
 #include "TestSupport.h"
+#include "../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../ToyLib/src/Render/BucketTraversal.h"
 
 namespace tests {
 
+static void TestFrameQueueBuilder()
+{
+    using namespace toy;
+    FrameQueue frame;
+    FrameQueueBuilder builder{frame, [](const PipelineHandle& pipeline) -> uint64_t {
+        return pipeline.ptrVKPipeline ? 1 : 2;
+    }};
+    auto submit = [&](RenderItem item) {
+        const auto index = frame.queue.Push(item);
+        builder.Classify(index);
+        return index;
+    };
+
+    RenderItem item;
+    item.type = RenderItemType::Mesh;
+    item.drawOrder = 9;
+    const auto last = submit(item);
+    item.drawOrder = 1;
+    const auto first = submit(item);
+    const auto second = submit(item);
+    item.blend = BlendMode::Alpha;
+    const auto transparent = submit(item);
+    item.layer = VisualLayer::Effect3D;
+    item.type = RenderItemType::Debug;
+    const auto pre = submit(item);
+    item.type = RenderItemType::Particle;
+    const auto overlay = submit(item);
+    item.pass = RenderPass::UI;
+    const auto ui = submit(item);
+
+    item = {};
+    item.pass = RenderPass::Shadow;
+    item.type = RenderItemType::Mesh;
+    const auto shadow = submit(item);
+    item.pipeline.ptrVKPipeline = &frame;
+    const auto priority = submit(item);
+    builder.Sort();
+
+    const auto& buckets = frame.buckets;
+    CHECK(buckets.worldOpaque == std::vector<uint32_t>({first, second, last}));
+    CHECK(buckets.worldTransparent == std::vector<uint32_t>{transparent});
+    CHECK(buckets.effectPre == std::vector<uint32_t>{pre});
+    CHECK(buckets.effectOverlay == std::vector<uint32_t>{overlay});
+    CHECK(buckets.ui == std::vector<uint32_t>{ui});
+    for (const auto& cascade : buckets.shadowCaster)
+        CHECK(cascade == std::vector<uint32_t>({priority, shadow}));
+
+    std::array<Matrix4, kShadowCascadeCountMax> lights;
+    lights.fill(Matrix4::Identity);
+    builder.Build({}, Matrix4::Identity, lights);
+    CHECK(frame.queue.Items().empty() && buckets.worldOpaque.empty());
+    for (const auto& cascade : buckets.shadowCaster) CHECK(cascade.empty());
+}
+
 void RunRenderTests()
 {
+    TestFrameQueueBuilder();
     using namespace toy;
     RenderStats stats;
     stats.RecordQueue(true, 3);
