@@ -1,12 +1,19 @@
 {
   "appearance": {
-    "candidateTexture": "UI/candidate.png",
+    "candidateTexture": "Studio/Textures/UI/candidate.png",
     "contour": 1.0,
     "font": "Font/rounded-mplus-1c-bold.ttf",
-    "lockedTexture": "UI/lockon.png",
+    "fontSize": 40,
+    "lockedTexture": "Studio/Textures/UI/lockon.png",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
     "useSceneNameBoard": true,
     "nameHeight": 4.199999809265137,
     "rootBone": "",
+    "showHpOnNameBoard": true,
     "toon": false
   },
   "behavior": {
@@ -20,19 +27,19 @@
       0.0
     ],
     "scale": [
+      0.3799999952316284,
       1.0,
-      1.0,
-      1.0
+      0.8700000047683716
     ]
   },
   "combat": {
     "knockback": {
       "enabled": true,
-      "distance": 3.0,
-      "duration": 0.3
+      "distance": 1.5,
+      "duration": 0.2
     },
     "approachOnAttack": true,
-    "maxApproach": 1.5,
+    "maxApproach": 2.0,
     "attack": {
       "offset": [
         0.0,
@@ -45,23 +52,24 @@
         0.6000000238418579
       ]
     },
-    "damage": 15,
-    "disengage": 30.0,
-    "hp": 50,
+    "damage": 10,
+    "disengage": 40.0,
+    "hp": 30,
     "personality": {
-      "attackCooldownSec": 1.600000023841858,
+      "attackCooldownSec": 0.5,
       "attackRange": 4.0,
-      "lowHpRatio": 0.4000000059604645,
-      "lowHpRetreatChance": 0.30000001192092896,
-      "moveSpeed": 5.0,
-      "observeSec": 1.0,
-      "retreatChance": 0.15000000596046448,
-      "retreatSec": 1.5,
+      "lowHpRatio": 0.2,
+      "lowHpRetreatChance": 0.45,
+      "moveSpeed": 9.0,
+      "observeSec": 0.3,
+      "retreatChance": 0.15,
+      "retreatSec": 0.6,
       "retreatSpeed": 6.0,
-      "strafeAfterObserveChance": 0.6000000238418579,
+      "strafeAfterObserveChance": 0.25,
       "strafeSec": 0.800000011920929,
-      "strafeSpeed": 2.0
-    }
+      "strafeSpeed": 3.0
+    },
+    "style": "Aggressive"
   },
   "flee": {
     "fleeDurationMax": 2.5,
@@ -73,8 +81,8 @@
     "resumeFleeDistance": 10.0,
     "stopRange": 4.0
   },
-  "id": "Orc",
-  "model": "Monsters/Big/Orc.gltf",
+  "id": "Dino",
+  "model": "Studio/Models/Monsters/Big/Dino.gltf",
   "motions": {
     "alert": 3,
     "attack": 8,
@@ -90,13 +98,15 @@
     "strafe": 10,
     "wander": 10
   },
-  "name": "オーク",
+  "name": "ディノ",
   "role": "Enemy",
   "scale": 1.0,
   "version": 6,
   "vision": {
-    "distance": 15.0,
-    "fov": 90.0
+    "distance": 20.0,
+    "fov": 90.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
   },
   "wanderRadius": 4.0,
   "yaw": 180.0

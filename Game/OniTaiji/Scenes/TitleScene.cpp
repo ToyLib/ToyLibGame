@@ -19,7 +19,7 @@ void TitleScene::DefineWorld()
     
     mLogoActor = CreateActor<toy::Actor>();
     mLogoMesh = mLogoActor->CreateComponent<toy::MeshComponent>();
-    mLogoMesh->SetMesh(GetApp()->GetAssetManager()->GetMesh("Logo.x"));
+    mLogoMesh->SetMesh(GetApp()->GetAssetManager()->GetMesh("Studio/Objects/Logo.x"));
     mLogoMesh->SetContourFactor(1.05f);
     mLogoActor->SetScale(0.05f);
 

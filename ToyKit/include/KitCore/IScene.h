@@ -92,6 +92,7 @@ public:
 
     bool CanRefreshCharacters() const { return bool(mRegisterCharacter); }
     void RefreshCharacters();
+    void RefreshStudioObjects();
     const auto& CharacterNames() const { return mCharacterNames; }
 
     // この Scene の間だけ出す項目（「再開」の次に並ぶ）
@@ -250,6 +251,7 @@ private:
     bool ReadLayout(const std::string& file);
     std::optional<SceneDesc> mLayout;
     std::map<std::string, PlacementFactory> mStaticFactories, mNPCFactories;
+    std::vector<std::string> mStudioObjects;
     std::map<std::string, EnemyFactory> mEnemyFactories;
     CharacterRegistrar mRegisterCharacter;
     std::map<std::string, std::string> mCharacterNames; // 自動登録した ID のみ

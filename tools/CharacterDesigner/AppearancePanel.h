@@ -8,8 +8,6 @@
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <algorithm>
-#include <cctype>
-#include <filesystem>
 
 namespace character_designer {
 
@@ -43,7 +41,7 @@ public:
     {
         auto& look = c.appearance;
         if (ImGui::Button("Refresh assets")) Scan();
-        ImGui::TextWrapped("Assets 内の素材を選びます。None で設定を解除できます。");
+        ImGui::TextWrapped("画像は Studio/Textures、足音は Studio/SE から選びます。None で設定を解除できます。");
         ImGui::SeparatorText("Sound");
         soundPanelVisible = true;
         if (Pick("Footstep WAV", c.footstepSound, sounds)) StopPreview();
@@ -159,38 +157,20 @@ private:
 
     void Scan()
     {
-        namespace fs = std::filesystem;
-        fonts.clear();
-        images.clear();
-        sounds.clear();
         const auto base = assets.GetAssetsPath();
-        const fs::path root = std::u8string(base.begin(), base.end());
-        std::error_code ec;
-        for (fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end;
-             !ec && it != end; it.increment(ec))
-        {
-            if (!it->is_regular_file(ec)) continue;
-            auto ext = it->path().extension().string();
-            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char ch) { return std::tolower(ch); });
-            const auto path = it->path().lexically_relative(root).generic_u8string();
-            if (ext == ".ttf" || ext == ".otf" || ext == ".ttc")
-                fonts.emplace_back(reinterpret_cast<const char*>(path.data()), path.size());
-            if (ext == ".wav")
-                sounds.emplace_back(reinterpret_cast<const char*>(path.data()), path.size());
-            if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp")
-                images.emplace_back(reinterpret_cast<const char*>(path.data()), path.size());
-        }
-        std::sort(fonts.begin(), fonts.end());
-        std::sort(sounds.begin(), sounds.end());
-        std::sort(images.begin(), images.end());
+        const toy::StudioPaths paths(std::u8string(base.begin(), base.end()));
+        fonts = paths.Files(nullptr, {".ttf", ".otf", ".ttc"});
+        sounds = paths.Files(toy::StudioPaths::SE, {".wav"});
+        images = paths.Files(toy::StudioPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
         dirty = true;
     }
 
-    static bool Pick(const char* label, std::string& value, const std::vector<std::string>& paths)
+    bool Pick(const char* label, std::string& value, const std::vector<std::string>& paths)
     {
         bool changed = false;
         if (ImGui::BeginCombo(label, value.empty() ? "None" : value.c_str()))
         {
+            if (ImGui::IsWindowAppearing()) Scan();
             if (ImGui::Selectable("None", value.empty())) { value.clear(); changed = true; }
             for (const auto& path : paths)
             {

@@ -103,7 +103,7 @@ void FieldSceneBase::UpdateCharacters(float deltaTime)
 void FieldSceneBase::PlaceBrick(const toy::kit::ScenePlacement& item)
 {
     toy::kit::StaticObjectDesc brick;
-    brick.model = "Field/brick.glb";
+    brick.model = "Studio/Objects/brick.glb";
     brick.actorScale = item.scale.value_or(4.0f);
     brick.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_CEILING;
     mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {brick, item.position, item.rotation}));
@@ -127,7 +127,7 @@ void FieldSceneBase::PlaceTree(const toy::kit::ScenePlacement& item)
     treeActor->SetRotation(item.rotation);
     treeActor->SetScale(item.scale.value_or(0.02f));
     auto treeBillboard = treeActor->CreateComponent<toy::BillboardComponent>();
-    treeBillboard->SetTexture(GetApp()->GetAssetManager()->GetTexture("Field/tree.png"));
+    treeBillboard->SetTexture(GetApp()->GetAssetManager()->GetTexture("Studio/Textures/Field/tree.png"));
     treeBillboard->SetVisible(true);
     treeActor->CreateComponent<toy::GravityComponent>();
     auto treeCollider = treeActor->CreateComponent<toy::ColliderComponent>();
@@ -183,7 +183,7 @@ void FieldSceneBase::PlaceCampfire(const toy::kit::ScenePlacement& item)
 
     auto base = MakeStaticObject(GetApp(), {
         .desc = {
-            .model = "Field/campfire.glb",
+            .model = "Studio/Objects/campfire.glb",
             .actorScale = item.scale.value_or(0.02f),
             .colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT,
             .useGravity = true,
@@ -194,7 +194,7 @@ void FieldSceneBase::PlaceCampfire(const toy::kit::ScenePlacement& item)
 
     const EffectObjectDesc flame{
         .particles = EffectObjectDesc::Particles{
-            .texture = "Field/fire.png",
+            .texture = "Studio/Textures/Field/fire.png",
             .desc = {
                 .mode = toy::ParticleMode::Smoke,
                 .maxParticles = 10,
@@ -210,7 +210,7 @@ void FieldSceneBase::PlaceCampfire(const toy::kit::ScenePlacement& item)
     auto* effect = CreateActor<EffectObject>(flame, *base);
     effect->SetActorID(item.type);
     auto* sound = effect->CreateComponent<toy::SoundComponent>();
-    sound->SetSound("SE/fire.wav");
+    sound->SetSound("Studio/SE/fire.wav");
     sound->SetLoop(true);
     sound->SetVolume(1.0f);
     sound->Enable3DSound(true);

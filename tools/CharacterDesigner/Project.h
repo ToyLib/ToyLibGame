@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitCharacter/CharacterFile.h"
+#include "Asset/StudioPaths.h"
 
 #include <vector>
 
@@ -16,7 +17,8 @@ struct Project
 {
     std::filesystem::path game;
     std::filesystem::path Assets() const { return game / "Assets"; }
-    std::filesystem::path Work() const { return Assets() / "Characters"; }
+    toy::StudioPaths Paths() const { return toy::StudioPaths(Assets()); }
+    std::filesystem::path Work() const { return Paths().Directory(toy::StudioPaths::Characters); }
 };
 
 struct CharacterEntry
@@ -25,7 +27,7 @@ struct CharacterEntry
     std::string label;
 };
 
-// 作業ディレクトリ直下の Game/ から、Assets/Characters を持つゲームを名前順に返す。
+// 作業ディレクトリ直下の Game/ から、Assets/Studio を持つゲームを名前順に返す。
 std::vector<std::filesystem::path> FindGames();
 std::vector<CharacterEntry> ListCharacters(const std::filesystem::path& directory);
 std::string ModelPath(const std::filesystem::path& assets, const std::filesystem::path& file);

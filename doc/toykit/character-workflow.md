@@ -7,36 +7,38 @@
 | 作業するタイミング | 作るもの | 担当する内容 |
 |---|---|---|
 | ゲームを立ち上げるとき | `Entry.h` | プレイヤーの選択、入力、NPC と敵の生成・更新 |
-| 種類を増やすとき | Character Designer で `Characters/<ID>.json` | モデル、モーション、能力、Role、標準行動 |
-| 景色と音を決めるとき | Environment で `Scenes/Meadow/Environment.json` | 時刻、天候、照明、霧、ネームボード、BGM |
-| ステージを作るとき | Stage と Layout で `Scenes/Meadow/Layout.json` | 地形、出現位置、向き、数、再出現の間隔 |
+| 種類を増やすとき | Character Designer で `Studio/Characters/<ID>.json` | モデル、モーション、能力、Role、標準行動 |
+| 景色と音を決めるとき | Environment で `Studio/Scenes/Meadow/Environment.json` | 時刻、天候、照明、霧、ネームボード、BGM |
+| ステージを作るとき | Stage と Layout で `Studio/Scenes/Meadow/Layout.json` | 地形、出現位置、向き、数、再出現の間隔 |
 
 **標準の NPC と Enemy は、初期実装の後は JSON の保存と配置だけで追加できます。** すでに対応済みのゲームで作業する場合は [環境の調整](#environment) または [配置の手順](#place) へ進んでください。
 
-## 1. 素材と空のステージを用意する
+## 1. Studio を用意する
 
-[環境構築](../setup/README.md) を済ませ、リポジトリ直下の `Game` に次の構成を作ります。Meadow は説明用のゲーム名です。地面とアニメーション付きモデルは手元の素材を使ってください。
+[環境構築](../setup/README.md) を済ませ、`Game/Meadow/Assets/Studio/` を作ります。ランチャーで **ツール → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の Studio でも選択でき、初回に以下の 8 フォルダが作成されます。
 
-```text
-Game/Meadow/
-├── Entry.h
-└── Assets/
-    ├── Characters/       ← 空でも Designer で選択できる
-    ├── BGM/Meadow.ogg    ← 音楽を付ける場合のみ。Ogg Vorbis 形式
-    ├── Models/           ← キャラクターのモデルと関連素材
-    ├── Terrain/
-    │   └── ground.glb
-    └── Scenes/Meadow/
-        └── Layout.json
-```
+| Assets/Studio 以下 | 置くもの | 使う場所 |
+|---|---|---|
+| `Characters/` | キャラクター定義 JSON | Designer の「編集中」、Layout の NPC と敵 |
+| `Models/` | アニメーション付きモデルと関連ファイル | Designer → New |
+| `Textures/` | PNG、JPEG、BMP | Designer のマーカー画像 |
+| `SE/` | WAV | Designer → Footstep WAV |
+| `Terrain/` | 地形メッシュ | F10 → Stage → Ground |
+| `Objects/` | 背景や小物のメッシュ | F10 → Layout → + Static |
+| `BGM/` | Ogg Vorbis | F10 → Environment → BGM |
+| `Scenes/<シーンID>/` | Layout.json と Environment.json | F10 の保存先 |
 
-ここではゲーム名とシーン ID がどちらも `Meadow` です。前者は `Game/` 直下のフォルダー、後者は `Assets/Scenes/` 内の保存先を決めます。
+この例では地面を `Studio/Terrain/ground.glb`、キャラクターのモデルを `Studio/Models/` に置きます。音楽を使う場合は `Studio/BGM/Meadow.ogg` を用意します。モデルが参照する画像や BIN はモデルとの相対位置を保ちます。素材はサブフォルダに分けられます。候補を開き直すか、Layout の **Refresh Assets** を押すと追加した素材を選べます。
 
-この例では Hero の開始地点を読むため、最初の `Scenes/Meadow/Layout.json` に以下を保存します。`Environment.json` は後でエディタから作成します。地面が原点を含む想定です。地形に合わせて player の座標を変更してください。
+**ゲーム側のアセットルートは `Game/Meadow/Assets/` のままです。** JSON やコードでは `Studio/` から始まる相対パスを使います。フォント、ゲーム専用の UI や Settings は従来どおり Assets 直下に置けます。Studio のないゲームでは従来の読み込み先を使います。既存ゲームに Studio を追加する場合は、定義とシーン設定もまとめて移し、参照パスを更新してください。
+
+ここではゲーム名とシーン ID がどちらも `Meadow` です。前者は `Game/` 直下のフォルダー、後者は `Assets/Studio/Scenes/` 内の保存先を決めます。
+
+この例では Hero の開始地点を読むため、最初の `Studio/Scenes/Meadow/Layout.json` に以下を保存します。`Environment.json` は後でエディタから作成します。地面が原点を含む想定です。地形に合わせて player の座標を変更してください。
 
 ```json
 {
-  "ground": { "model": "Terrain/ground.glb" },
+  "ground": { "model": "Studio/Terrain/ground.glb" },
   "player": { "position": [0, 2, 0], "yaw": 0 },
   "npcs": [],
   "spawners": []
@@ -47,7 +49,7 @@ Game/Meadow/
 
 ## 2. まず 3 種類を Designer で作る
 
-ランチャーの **ツール → Character Designer** で **Meadow** を選びます。候補にない場合は `Assets/Characters/` を作成して **Refresh** を押します。**New** でモデルを開き、**Animation** でクリップを割り当て、**Test Character** で動作を確認して **Save** します。同じモデルを使う場合は **Save As** で複製できます。
+ランチャーの **ツール → Character Designer** で **Meadow** を選びます。候補にない場合は `Assets/Studio/` を作成して **Refresh** を押します。**New** でモデルを開き、**Animation** でクリップを割り当て、**Test Character** で動作を確認して **Save** します。同じモデルを使う場合は **Save As** で複製できます。
 
 | ID | Role | 最初に試す設定 | 使われる場所 |
 |---|---|---|---|
@@ -119,7 +121,7 @@ class MeadowScene final : public toy::kit::IScene
     void SpawnCharacters() override
     {
         const auto* scene = GetSceneDesc();
-        auto c = ch::LoadCharacter(*GetApp(), "Characters/Hero.json");
+        auto c = ch::LoadCharacter(*GetApp(), "Studio/Characters/Hero.json");
         if (!scene || !scene->player || !c || c->role != ch::CharacterRole::Player)
         {
             std::cerr << "Check Layout.json player and Hero.json Role\n";
@@ -202,7 +204,7 @@ inline constexpr char DisplayName[] = "Meadow";
 
 ### F10 で地形を選ぶ
 
-**F10 → Stage → Ground** を開き、**Mesh** に `Terrain/ground.glb` が表示されることを確認します。別の地形を試すには、ファイルを Assets に置き、Mesh の一覧を開き直して選択します。最初の JSON に `ground` がない場合もこの操作で追加できます。
+**F10 → Stage → Ground** を開き、**Mesh** に `Studio/Terrain/ground.glb` が表示されることを確認します。別の地形を試すには、ファイルを Assets に置き、Mesh の一覧を開き直して選択します。最初の JSON に `ground` がない場合もこの操作で追加できます。
 
 まず **Collision** をオン、**Play Area** を **Auto** にします。変更したら **Save JSON + restart** で反映し、Hero が地面に立つことを確認します。変更前の地形で **Ground Snap** しないよう、NPC の配置は再起動後に行います。[複数の地形と移動範囲の設定](field.md#ground) も参照してください。
 
@@ -214,25 +216,25 @@ inline constexpr char DisplayName[] = "Meadow";
 1. **Time & weather** で **Running** をオフにし、**Start** を朝 8 時にします。保存される開始時刻は Start です。**Now** はプレイ中の時刻を示します。
 2. **Dome** をオンにして晴天を選びます。霧の距離を **Manual lighting & fog** で変え、遠くの地面の見え方を確認します。光の色を手動で決めたい場合は Dome をオフにします。
 3. **Name board** で **Max Distance** を 30、**Fade Distance** を 5 にします。カメラから離れると最後の 5 の範囲で名前が薄くなり、30 で消えます。常時表示は Max Distance を 0 にします。Designer で **Use Scene Settings** を外したキャラクターは個別設定を使います。
-4. 音源を用意した場合は **BGM → Play** で `BGM/Meadow.ogg` を選び、**Fade In (sec)** を 1 にします。**Preview** で聴きながら **Volume** を調整します。実際の音量は F12 の BGM 音量との掛け算です。試聴の **Stop** は元の曲に戻す操作です。
-5. **Environment → Save** を押し、`Game/Meadow/Assets/Scenes/Meadow/Environment.json` ができたことを確認します。選んだ BGM もここで適用されます。
+4. 音源を用意した場合は **BGM → Play** で `Studio/BGM/Meadow.ogg` を選び、**Fade In (sec)** を 1 にします。**Preview** で聴きながら **Volume** を調整します。実際の音量は F12 の BGM 音量との掛け算です。試聴の **Stop** は元の曲に戻す操作です。
+5. **Environment → Save** を押し、`Game/Meadow/Assets/Studio/Scenes/Meadow/Environment.json` ができたことを確認します。選んだ BGM もここで適用されます。
 
 **Environment の変更は先に保存します。** Stage と Layout は下書きを共有し、どちらから保存してもシーンが再起動し、未保存の環境調整が失われます。
 
 <a id="place"></a>
 ## 6. NPC と敵を配置する
 
-1. **Layout** タブに切り替えます。閉じている場合は **F10** で開きます。起動後にキャラクターを追加した場合は **Refresh Characters** を押します。編集中の配置は残ります。
+1. **Layout** タブに切り替えます。閉じている場合は **F10** で開きます。起動後にキャラクターを追加した場合は **Refresh Assets** を押します。編集中の配置は残ります。
 2. **+ NPC → Guide** を選び、Hero から少し離れた場所に移動します。**Ground Snap** で地面に合わせます。
 3. **+ Spawn → Scout** を選び、別の位置に移動します。新しい行は選択中の座標を引き継ぐので、Guide と重ならないようにします。
 4. **Save JSON + restart** で保存します。再起動後、Guide がその場に立ち、Scout が徘徊することを確認します。
-5. Designer で Scout を **Save As** して ID を `Guard` に変え、Routine を Idle にして保存します。ゲームで **F10 → Layout → Refresh Characters → + Spawn** を開き、Guard が追加されていれば、再ビルドなしで種類を増やせています。
+5. Designer で Scout を **Save As** して ID を `Guard` に変え、Routine を Idle にして保存します。ゲームで **F10 → Layout → Refresh Assets → + Spawn** を開き、Guard が追加されていれば、再ビルドなしで種類を増やせています。
 
-保存後の `Scenes/Meadow/Layout.json` は次のようになります。座標は一例です。
+保存後の `Studio/Scenes/Meadow/Layout.json` は次のようになります。座標は一例です。
 
 ```json
 {
-  "ground": { "model": "Terrain/ground.glb" },
+  "ground": { "model": "Studio/Terrain/ground.glb" },
   "player": { "position": [0, 2, 0], "yaw": 0 },
   "npcs": [{ "type": "Guide", "position": [3, 0, 0] }],
   "spawners": [
@@ -241,7 +243,7 @@ inline constexpr char DisplayName[] = "Meadow";
 }
 ```
 
-同じ Scout をもう 1 体置くなら出現地点を追加します。すべての Scout の能力を調整するなら `Characters/Scout.json` を Designer で編集します。1 体だけ別の能力にするなら Guard のように別 ID を作ります。
+同じ Scout をもう 1 体置くなら出現地点を追加します。すべての Scout の能力を調整するなら `Studio/Characters/Scout.json` を Designer で編集します。1 体だけ別の能力にするなら Guard のように別 ID を作ります。
 
 ## 7. ゲームを終了して保存結果を確かめる
 
@@ -250,9 +252,9 @@ inline constexpr char DisplayName[] = "Meadow";
 | 症状 | 確認する場所 |
 |---|---|
 | F10 が開かない | `debug.enabled` と App から GameFlow への入力。シーン遷移の終了を待ってから試す |
-| 配置を追加できない | 対応する生成関数の登録、Designer の Role、Refresh Characters の実行を確認する |
+| 配置を追加できない | 対応する生成関数の登録、Designer の Role、Refresh Assets の実行を確認する |
 | Stage と Layout の保存・再起動ができない | シーン ID、起動ログの JSON 読み込みエラー、[再起動方法の登録](field.md#シーン-id-と保存先)を確認する |
-| 曲が一覧にない | ゲームの `Assets/BGM/` 以下に Ogg Vorbis の `.ogg` を置き、曲一覧を開き直す |
+| 曲が一覧にない | ゲームの `Assets/Studio/BGM/` 以下に Ogg Vorbis の `.ogg` を置き、曲一覧を開き直す |
 | 再ビルド後に設定が戻る | 実行先のコピーだけに保存していないか確認し、変更した JSON と素材をソース側にも反映する |
 
 ### 編集を続けるとき
@@ -262,7 +264,7 @@ Environment の **Reset** は最後に保存・読み込みした値（初回保
 
 | やりたいこと | 操作 |
 |---|---|
-| 新しい ID を候補に出す | **Refresh Characters**。生成済みの個体はそのまま残ります |
+| 新しい ID を候補に出す | **Refresh Assets**。生成済みの個体はそのまま残ります |
 | 保存済みの能力やモーションを今いる個体に反映する | **Reload** でディスクから再起動します。未保存の配置があれば先に **Save JSON + restart** を使います |
 | 配置を確定する | **Save JSON + restart**。F10 で閉じると未保存の配置は破棄されます |
 | Role を NPC から Enemy に変える | 候補を更新し、元の NPC 配置を削除して **+ Spawn** で置き直します |
@@ -272,13 +274,13 @@ Environment の **Reset** は最後に保存・読み込みした値（初回保
 ## 8. 同じ地形で夜のシーンを作る
 
 1. Environment の **Save As...** に `MeadowNight` を入力します。Stage または Layout のどちらか一方でも同じ ID に **Save As...** します。これで環境と地形・配置の 2 ファイルができます。既存のファイルは上書きできません。
-2. ゲーム側で `GetSceneID()` が `MeadowNight` を返すシーンを用意し、GameFlow から起動します。複製直後はまだ Meadow を編集中です。夜の設定を保存する前に、保存先が `Scenes/MeadowNight/` になっていることを確認します。
+2. ゲーム側で `GetSceneID()` が `MeadowNight` を返すシーンを用意し、GameFlow から起動します。複製直後はまだ Meadow を編集中です。夜の設定を保存する前に、保存先が `Studio/Scenes/MeadowNight/` になっていることを確認します。
 3. Start を夜に変更し、**Add point light** で Guide の近くに明かりを置いて保存します。固定光源は Layout の移動に追従しないので、Guide を移したら位置を調整します。
 
-夜の草原でも同じ曲を流すなら **Play** で同じファイルを指定します。昼から移動したときは再生位置を保ち、夜から直接起動しても曲が流れます。会話シーンで直前の曲を引き継ぐなら **Continue**、タイトルで無音にするなら **Stop** を選びます。実例は OniTaiji の [Field](../../Game/OniTaiji/Assets/Scenes/Field/Environment.json)、[Story](../../Game/OniTaiji/Assets/Scenes/Story/Environment.json)、[Title](../../Game/OniTaiji/Assets/Scenes/Title/Environment.json) です。
+夜の草原でも同じ曲を流すなら **Play** で同じファイルを指定します。昼から移動したときは再生位置を保ち、夜から直接起動しても曲が流れます。会話シーンで直前の曲を引き継ぐなら **Continue**、タイトルで無音にするなら **Stop** を選びます。実例は OniTaiji の [Field](../../Game/OniTaiji/Assets/Studio/Scenes/Field/Environment.json)、[Story](../../Game/OniTaiji/Assets/Studio/Scenes/Story/Environment.json)、[Title](../../Game/OniTaiji/Assets/Studio/Scenes/Title/Environment.json) です。
 
 ## 9. ゲーム固有のルールを足す
 
-ボスだけに専用 AI が必要なら、`DefineWorld` で自動登録より先に `RegisterEnemy("Boss", ...)` を呼びます。コールバックは `const toy::kit::SpawnerDesc&` を受け取ります。手動登録した ID は **Refresh Characters** の後も優先されます。プレイヤーを選択式にする場合は、`SpawnCharacters` で読み込む Hero のパスを選択結果に合わせます。
+ボスだけに専用 AI が必要なら、`DefineWorld` で自動登録より先に `RegisterEnemy("Boss", ...)` を呼びます。コールバックは `const toy::kit::SpawnerDesc&` を受け取ります。手動登録した ID は **Refresh Assets** の後も優先されます。プレイヤーを選択式にする場合は、`SpawnCharacters` で読み込む Hero のパスを選択結果に合わせます。
 
 複数ステージで同じルールを使う場合は、生成・更新処理を共通のシーン基底クラスに移し、各ステージに地形と配置ファイルの選択を残します。[生成 API](../reference/toykit/05-kit-character.md) と [既存作品での実装例](../examples/onitaiji-character-loading.md) も参照してください。

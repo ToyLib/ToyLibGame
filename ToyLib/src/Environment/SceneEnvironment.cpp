@@ -1,3 +1,4 @@
+#include "Asset/StudioPaths.h"
 #include "Environment/SceneEnvironment.h"
 #include "Environment/WeatherManager.h"
 #include "Engine/Core/Application.h"
@@ -90,7 +91,10 @@ EnvironmentDesc Decode(const Json& root)
         if (d.bgm.mode == BGMMode::Play || !d.bgm.file.empty())
         {
             const std::filesystem::path path(d.bgm.file);
-            Require(d.bgm.file.starts_with("BGM/") && path.has_filename() &&
+            const auto folder = std::filesystem::path(StudioPaths::BGM);
+            const auto studio = std::filesystem::path(StudioPaths::Root) / folder;
+            Require((d.bgm.file.starts_with(folder.generic_string() + "/") ||
+                     d.bgm.file.starts_with(studio.generic_string() + "/")) && path.has_filename() &&
                     path.lexically_normal().generic_string() == d.bgm.file &&
                     d.bgm.file.find('\\') == std::string::npos, "bgm.file");
         }

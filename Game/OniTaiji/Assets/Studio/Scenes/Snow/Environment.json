@@ -1,5 +1,5 @@
 {
-  "bgm": { "mode": "Play", "file": "BGM/MusMus-BGM-112.ogg", "volume": 1.0, "fadeInSec": 1.0 },
+  "bgm": { "mode": "Play", "file": "Studio/BGM/MusMus-BGM-112.ogg", "volume": 1.0, "fadeInSec": 1.0 },
   "nameBoard": { "maxDistance": 30.0, "fadeDistance": 5.0 },
   "time": {
     "hour": 22,

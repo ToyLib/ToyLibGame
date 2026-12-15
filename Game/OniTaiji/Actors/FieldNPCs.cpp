@@ -6,7 +6,7 @@ namespace onitaiji {
 std::unique_ptr<toy::kit::character::NPC> MakeNoriko(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Noriko.json");
+    const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Noriko.json");
     if (!loaded) return nullptr;
     const auto& c = *loaded;
 
@@ -15,7 +15,7 @@ std::unique_ptr<toy::kit::character::NPC> MakeNoriko(
     c.id = "Noriko";
     c.name = "海苔子";
     c.role = toy::kit::character::CharacterRole::NPC;
-    c.model = "Field/noriko.glb";
+    c.model = "Studio/Models/Field/noriko.glb";
     c.hasCombat = false;
     c.scale = 3.0f;
     c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";

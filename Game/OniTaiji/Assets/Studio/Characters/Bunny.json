@@ -1,10 +1,10 @@
 {
   "appearance": {
-    "candidateTexture": "UI/candidate.png",
+    "candidateTexture": "Studio/Textures/UI/candidate.png",
     "contour": 1.0010000467300415,
     "font": "Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
-    "lockedTexture": "UI/lockon.png",
+    "lockedTexture": "Studio/Textures/UI/lockon.png",
     "nameColor": [
       1.0,
       0.0,
@@ -82,7 +82,7 @@
     "stopRange": 4.0
   },
   "id": "Bunny",
-  "model": "Monsters/Big/Bunny.gltf",
+  "model": "Studio/Models/Monsters/Big/Bunny.gltf",
   "motions": {
     "alert": 3,
     "attack": 8,

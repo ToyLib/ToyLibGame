@@ -8,7 +8,7 @@ inline toy::kit::EffectObjectDesc WaterEffect()
 {
     return {
         .particles = toy::kit::EffectObjectDesc::Particles{
-            .texture = "Field/parts.jpg",
+            .texture = "Studio/Textures/Field/parts.jpg",
             .desc = {
                 .mode = toy::ParticleMode::Water,
                 .maxParticles = 60,

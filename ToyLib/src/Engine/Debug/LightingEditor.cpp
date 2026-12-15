@@ -1,3 +1,4 @@
+#include "Asset/StudioPaths.h"
 #include "Engine/Debug/LightingEditor.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
@@ -8,8 +9,6 @@
 #include "Engine/Runtime/TimeOfDaySystem.h"
 #include "Asset/AssetManager.h"
 #include "Audio/SoundMixer.h"
-#include <filesystem>
-#include <cctype>
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <algorithm>
@@ -252,25 +251,14 @@ void LightingEditor::DrawBGM()
         return;
     }
 
-    namespace fs = std::filesystem;
     if (ImGui::BeginCombo("Music", bgm.file.empty() ? "Select Ogg Vorbis..." : bgm.file.c_str()))
     {
         if (ImGui::IsWindowAppearing())
         {
-            mTracks.clear();
-            const fs::path assets(mApp.GetAssetManager()->GetAssetsPath());
-            std::error_code ec;
-            for (fs::recursive_directory_iterator it(assets / "BGM", fs::directory_options::skip_permission_denied, ec), end;
-                 !ec && it != end; it.increment(ec))
-            {
-                if (!it->is_regular_file(ec)) continue;
-                auto ext = it->path().extension().string();
-                for (auto& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-                if (ext == ".ogg") mTracks.push_back(it->path().lexically_relative(assets).generic_string());
-            }
-            std::sort(mTracks.begin(), mTracks.end());
+            const StudioPaths paths(mApp.GetAssetManager()->GetAssetsPath());
+            mTracks = paths.Files(StudioPaths::BGM, {".ogg"});
         }
-        if (mTracks.empty()) ImGui::TextDisabled("No .ogg files in Assets/BGM");
+        if (mTracks.empty()) ImGui::TextDisabled("No .ogg files in the BGM folder");
         for (const auto& file : mTracks)
         {
             if (ImGui::Selectable(file.c_str(), bgm.file == file))

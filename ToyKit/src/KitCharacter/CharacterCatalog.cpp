@@ -1,3 +1,4 @@
+#include "Asset/StudioPaths.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include <iostream>
 
@@ -19,26 +20,21 @@ Character ReadCharacterAsset(const fs::path& root, const fs::path& relativePath)
 CharacterCatalog ScanCharacters(const std::filesystem::path& assets)
 {
     CharacterCatalog result;
-    const auto dir = assets / "Characters";
-    std::error_code ec;
-    for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+    const StudioPaths paths(assets);
+    for (const auto& file : paths.Files(StudioPaths::Characters, {".json"}))
     {
-        const auto& file = it->path();
-        if (file.extension() != ".json") continue;
         try
         {
-            if (!it->is_regular_file()) continue;
-            // 直下のファイル名と ID の一致を検証するので、同じ ID は重複しない。
-            const auto path = fs::path("Characters") / file.filename();
+            const fs::path path(std::u8string(file.begin(), file.end()));
             const auto c = ReadCharacterAsset(assets, path);
-            result.emplace(c.id, CharacterEntry{c.name, c.role, path});
+            if (!result.emplace(c.id, CharacterEntry{c.name, c.role, path}).second)
+                std::cerr << file << " : duplicate character ID " << c.id << '\n';
         }
         catch (const std::exception& e)
         {
             std::cerr << file << " : " << e.what() << '\n';
         }
     }
-    if (ec) std::cerr << dir << " : " << ec.message() << '\n';
     return result;
 }
 

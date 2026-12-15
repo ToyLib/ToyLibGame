@@ -14,7 +14,7 @@ struct ScenePlacement
 };
 
 // ID を持たないシーンや不正な ID では空文字列を返す。
-std::string SceneDirectory(const std::string& id);
+std::string SceneDirectory(const std::string& id, const std::string& assets = {});
 
 struct GroundDesc
 {

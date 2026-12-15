@@ -24,8 +24,7 @@ std::vector<fs::path> FindGames()
     std::error_code ec;
     for (fs::directory_iterator it("Game", ec), end; !ec && it != end; it.increment(ec))
     {
-        std::error_code missing;
-        if (fs::is_directory(Project{it->path()}.Work(), missing))
+        if (Project{it->path()}.Paths().Enabled())
             games.push_back(fs::absolute(it->path()));
     }
     std::sort(games.begin(), games.end());
@@ -35,11 +34,11 @@ std::vector<fs::path> FindGames()
 std::vector<CharacterEntry> ListCharacters(const fs::path& directory)
 {
     std::vector<CharacterEntry> entries;
-    for (const auto& item : fs::directory_iterator(directory))
+    for (const auto& item : fs::recursive_directory_iterator(directory, fs::directory_options::skip_permission_denied))
     {
         const auto& file = item.path();
         if (file.extension() != ".json" || !item.is_regular_file()) continue;
-        auto label = Utf8(file.stem());
+        auto label = Utf8(file.lexically_relative(directory).replace_extension());
         std::ifstream input(file);
         const auto data = Json::parse(input, nullptr, false);
         if (data.is_object() && data.contains("name") && data["name"].is_string())

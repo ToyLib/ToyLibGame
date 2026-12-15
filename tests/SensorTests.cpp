@@ -1,4 +1,8 @@
 #include "ToyLib.h"
+#include "Asset/StudioPaths.h"
+#include "KitCharacter/CharacterCatalog.h"
+#include "../tools/CharacterDesigner/Project.h"
+#include <fstream>
 #include "KitCore/IScene.h"
 #include "../ToyKit/src/KitEditor/LayoutDraft.h"
 #include <filesystem>
@@ -19,6 +23,63 @@ namespace {
 using namespace toy::kit;
 
 #define CHECK(expr) do { if (!(expr)) throw std::runtime_error(#expr); } while (false)
+
+void StudioAssetPaths()
+{
+    namespace fs = std::filesystem;
+    using toy::StudioPaths;
+    using namespace toy::kit::character;
+    const auto root = fs::temp_directory_path() / ("ToyKitStudio_" + std::to_string(SDL_GetTicksNS()));
+    const auto assets = root / "Assets";
+    fs::create_directories(assets / "Terrain");
+    std::ofstream(assets / "Terrain" / "old.glb") << "legacy";
+    CHECK(!StudioPaths(assets).Enabled());
+    CHECK(SceneDirectory("Town", assets.string()) == "Scenes/Town/");
+    CHECK(!fs::exists(assets / "Studio"));
+
+    fs::create_directory(assets / "Studio");
+    const StudioPaths paths(assets);
+    std::error_code ec;
+    CHECK(paths.Enabled() && paths.EnsureDirectories(ec));
+    for (const auto* folder : {"Characters","Scenes","Terrain","Objects","Textures","Models","SE","BGM"})
+        CHECK(fs::is_directory(assets / "Studio" / folder));
+    CHECK(SceneDirectory("Town", assets.string()) == "Studio/Scenes/Town/");
+    CHECK(SceneDirectory("../bad", assets.string()).empty());
+    CHECK(paths.Meshes(StudioPaths::Terrain).empty());
+    fs::create_directory(paths.Directory(StudioPaths::Terrain) / "Maps");
+    std::ofstream(paths.Directory(StudioPaths::Terrain) / "Maps" / "town.GLB") << "mesh";
+    std::ofstream(paths.Directory(StudioPaths::Terrain) / "Maps" / "town.bin") << "data";
+    CHECK(paths.Meshes(StudioPaths::Terrain) == std::vector<std::string>{"Studio/Terrain/Maps/town.GLB"});
+
+    Character hero;
+    hero.id = "Hero";
+    hero.model = "Studio/Models/Hero.gltf";
+    std::ofstream(assets / hero.model) << "model";
+    SaveCharacter(paths.Directory(StudioPaths::Characters) / "Party", hero, false);
+    CHECK(paths.EnsureDirectories(ec));
+    const auto entries = ScanCharacters(assets);
+    CHECK(entries.size() == 1);
+    CHECK(entries.at("Hero").path.generic_string() == "Studio/Characters/Party/Hero.json");
+    CHECK(character_designer::ListCharacters(character_designer::Project{root}.Work()).size() == 1);
+
+    struct Town : IScene { const char* GetSceneID() const override { return "Town"; } };
+    toy::Application app;
+    app.GetAssetManager()->SetAssetsPath(assets.string());
+    Town town;
+    town.Init({&app});
+    CHECK(town.GetSceneDesc() && town.GetSceneDesc()->newLayout);
+    CHECK(SaveSceneLayout(*town.GetSceneDesc(), "{}"));
+    CHECK(fs::is_regular_file(assets / "Studio/Scenes/Town/Layout.json"));
+    const auto rock = assets / "Studio/Objects/Rock.glb";
+    std::ofstream(rock) << "mesh";
+    town.RefreshStudioObjects();
+    CHECK(town.StaticObjects().contains("Studio/Objects/Rock.glb"));
+    fs::remove(rock);
+    town.RefreshStudioObjects();
+    CHECK(town.StaticObjects().empty());
+    town.Unload();
+    fs::remove_all(root);
+}
 
 void DistantTerrain()
 {
@@ -731,6 +792,7 @@ int main()
 {
     try
     {
+        StudioAssetPaths();
         DistantTerrain();
         SceneSettingsPaths();
         MeleeApproach();

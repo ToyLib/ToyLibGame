@@ -1,3 +1,4 @@
+#include "Asset/StudioPaths.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCore/IScene.h"
 
@@ -14,6 +15,30 @@
 #include <filesystem>
 
 namespace toy::kit {
+
+void IScene::RefreshStudioObjects()
+{
+    for (const auto& path : mStudioObjects) mStaticFactories.erase(path);
+    mStudioObjects.clear();
+    const StudioPaths paths(mApp->GetAssetManager()->GetAssetsPath());
+    if (!paths.Enabled()) return;
+    for (const auto& path : paths.Meshes(StudioPaths::Objects))
+    {
+        // 相対パスを配置 ID に使う。独自動作を登録済みならそちらを優先する。
+        if (mStaticFactories.contains(path)) continue;
+        RegisterStaticObject(path, [this](const ScenePlacement& item) {
+            auto mesh = mApp->GetAssetManager()->GetMesh(item.type);
+            if (!mesh) return;
+            auto* actor = CreateActor<toy::Actor>();
+            actor->SetPosition(item.position);
+            actor->SetRotation(item.rotation);
+            actor->SetScale(item.scale.value_or(1.f));
+            actor->CreateComponent<toy::MeshComponent>()->SetMesh(mesh);
+            BindPreview(item.position, actor);
+        });
+        mStudioObjects.push_back(path);
+    }
+}
 
 void IScene::RefreshCharacters()
 {
@@ -120,7 +145,7 @@ bool IScene::ReadLayout(const std::string& file)
     auto path = assets / file;
     if (file.empty())
     {
-        const auto dir = SceneDirectory(GetSceneID());
+        const auto dir = SceneDirectory(GetSceneID(), mApp->GetAssetManager()->GetAssetsPath());
         if (dir.empty()) return false;
         path = assets / dir / "Layout.json";
         std::error_code ec;
@@ -137,6 +162,7 @@ bool IScene::ReadLayout(const std::string& file)
     mLayout = LoadSceneDesc(path.string());
     if (!mLayout) return false;
     if (!mLayout->grounds.empty()) SetPlayArea(PlaceGrounds(mLayout->grounds));
+    if (!mLayout->staticObjects.empty()) RefreshStudioObjects();
     PlaceRegistered(mLayout->staticObjects, mStaticFactories);
     return true;
 }
@@ -147,7 +173,7 @@ bool IScene::ReadLayout(const std::string& file)
 //============================================================
 void IScene::InitScene()
 {
-    const auto dir = SceneDirectory(GetSceneID());
+    const auto dir = SceneDirectory(GetSceneID(), mApp->GetAssetManager()->GetAssetsPath());
     if (!dir.empty())
     {
         const auto file = dir + "Environment.json";

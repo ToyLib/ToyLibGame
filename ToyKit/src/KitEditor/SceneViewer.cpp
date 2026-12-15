@@ -1,3 +1,4 @@
+#include "Asset/StudioPaths.h"
 #include "KitEditor/SceneViewer.h"
 #include "LayoutDraft.h"
 #include "Engine/Debug/LightingEditor.h"
@@ -13,7 +14,6 @@
 #include <filesystem>
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <limits>
@@ -25,6 +25,8 @@ namespace toy::kit {
 struct SceneViewer::Session
 {
     IScene* owner = nullptr;
+    const std::string assetRoot;
+    const StudioPaths paths;
     const SceneDesc& scene;
     LayoutDraft draft;
     std::unordered_map<const Vector3*, IScene::PreviewTransform> originals;
@@ -46,8 +48,9 @@ struct SceneViewer::Session
         return empty;
     }
 
-    explicit Session(IScene& owner)
-        : owner(&owner), scene(LayoutSource(owner)), draft(scene),
+    Session(IScene& owner, Application& app)
+        : owner(&owner), assetRoot(app.GetAssetManager()->GetAssetsPath()), paths(assetRoot),
+          scene(LayoutSource(owner)), draft(scene),
           environment(owner.EnsureEditorEnvironment()) {}
 
     // 別名保存では元のシーン ID と編集中の配置を変更しない。
@@ -62,7 +65,7 @@ struct SceneViewer::Session
         if (!ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
         ImGui::SetNextItemWidth(260);
         if (ImGui::InputText("Scene ID", &saveID)) saveFailed = false;
-        const auto directory = SceneDirectory(saveID);
+        const auto directory = SceneDirectory(saveID, assetRoot);
         const auto file = directory + filename;
         if (directory.empty()) ImGui::TextDisabled("Start with A-Z or a-z. Use letters, digits and _.");
         else ImGui::Text("Assets/%s", file.c_str());
@@ -85,7 +88,7 @@ struct SceneViewer::Session
 
     void EnvironmentFiles()
     {
-        const auto dir = SceneDirectory(owner->GetSceneID());
+        const auto dir = SceneDirectory(owner->GetSceneID(), assetRoot);
         const bool saved = !environment.Path().empty();
         const auto file = dir + "Environment.json";
         if (saved || !dir.empty())
@@ -142,7 +145,11 @@ struct SceneViewer::Session
     void AddMenu(const char* title, LayoutDraft::Kind kind, const auto& registry)
     {
         ImGui::BeginDisabled(registry.empty());
-        if (ImGui::Button(title)) ImGui::OpenPopup(title);
+        if (ImGui::Button(title))
+        {
+            if (kind == LayoutDraft::Static) owner->RefreshStudioObjects();
+            ImGui::OpenPopup(title);
+        }
         if (registry.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("No %s registered for this scene.",
                 kind == LayoutDraft::Static ? "static objects" : kind == LayoutDraft::NPC ? "NPCs" : "enemy types");
@@ -309,30 +316,19 @@ struct SceneViewer::Session
     }
 
     std::vector<std::string> meshes;
-    bool MeshPicker(const std::filesystem::path& assets, const char* label, std::string& model)
+    bool MeshPicker(const char* label, std::string& model)
     {
-        namespace fs = std::filesystem;
         if (!ImGui::BeginCombo(label, model.empty() ? "Select mesh..." : model.c_str())) return false;
         if (ImGui::IsWindowAppearing())
         {
-            meshes.clear();
-            std::error_code ec;
-            for (fs::recursive_directory_iterator it(assets, fs::directory_options::skip_permission_denied, ec), end;
-                 !ec && it != end; it.increment(ec))
-            {
-                if (!it->is_regular_file(ec)) continue;
-                auto ext = it->path().extension().string();
-                for (auto& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-                if (ext == ".glb" || ext == ".gltf" || ext == ".obj" || ext == ".fbx" || ext == ".dae")
-                    meshes.push_back(it->path().lexically_relative(assets).generic_string());
-            }
-            std::sort(meshes.begin(), meshes.end(), [](const auto& a, const auto& b) {
-                const bool first = a.starts_with("Terrain/"), second = b.starts_with("Terrain/");
-                return first != second ? first : a < b;
-            });
+            meshes = paths.Meshes(paths.Enabled() ? StudioPaths::Terrain : nullptr);
+            if (!paths.Enabled())
+                std::stable_partition(meshes.begin(), meshes.end(), [](const auto& path) {
+                    return path.starts_with("Terrain/");
+                });
         }
         bool changed = false;
-        if (meshes.empty()) ImGui::TextDisabled("No mesh files in Assets");
+        if (meshes.empty()) ImGui::TextDisabled("No terrain meshes found");
         for (const auto& file : meshes)
         {
             if (ImGui::Selectable(file.c_str(), model == file))
@@ -355,7 +351,7 @@ struct SceneViewer::Session
             ImGui::PushID(static_cast<int>(i));
             auto& entry = draft.grounds[i];
             auto model = entry.at("model").get<std::string>();
-            if (MeshPicker(assets, "Mesh", model))
+            if (MeshPicker("Mesh", model))
             {
                 entry["model"] = model;
                 dirty = true;
@@ -401,7 +397,7 @@ struct SceneViewer::Session
             }
         }
         std::string model;
-        if (MeshPicker(assets, draft.grounds.empty() ? "Mesh" : "+ Ground", model))
+        if (MeshPicker(draft.grounds.empty() ? "Mesh" : "+ Ground", model))
         {
             draft.grounds.push_back({{"model", model}, {"position", {0,0,0}}, {"rotation", {0,0,0}},
                                      {"scale", {1,1,1}}, {"collision", true}, {"playArea", "Auto"}});
@@ -417,10 +413,14 @@ struct SceneViewer::Session
         AddMenu("+ NPC", LayoutDraft::NPC, owner->NPCs());
         ImGui::SameLine();
         AddMenu("+ Spawn", LayoutDraft::Enemy, owner->Enemies());
-        if (owner->CanRefreshCharacters())
+        if (owner->CanRefreshCharacters() || paths.Enabled())
         {
             ImGui::SameLine();
-            if (ImGui::Button("Refresh Characters")) owner->RefreshCharacters();
+            if (ImGui::Button("Refresh Assets"))
+            {
+                owner->RefreshStudioObjects();
+                owner->RefreshCharacters();
+            }
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("Reload placement choices. Existing actors stay unchanged.");
         }
         if (owner->StaticObjects().empty() && owner->NPCs().empty() && owner->Enemies().empty() &&
@@ -515,7 +515,8 @@ SceneViewer::~SceneViewer() = default;
 void SceneViewer::Open(IScene& owner)
 {
     if (IsOpen()) return;
-    mSession = std::make_unique<Session>(owner);
+    owner.RefreshStudioObjects();
+    mSession = std::make_unique<Session>(owner, *GetApp());
     mPanel = GetApp()->GetImGuiSystem()->RegisterEditorPanel("Scene Editor",
         [this] { DrawPanel(); }, [this] { Close(); });
     mTab = SceneEditorTab::Environment;

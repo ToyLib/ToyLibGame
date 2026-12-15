@@ -1,3 +1,4 @@
+#include "Asset/StudioPaths.h"
 #include "KitCore/SceneDesc.h"
 #include "Utils/JsonHelper.h"
 
@@ -193,13 +194,13 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
     }
 }
 
-std::string SceneDirectory(const std::string& id)
+std::string SceneDirectory(const std::string& id, const std::string& assets)
 {
     constexpr auto letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
     if (id.find_first_of(letters) != 0 ||
         id.find_first_not_of(std::string(letters) + "_0123456789") != std::string::npos)
         return {};
-    return "Scenes/" + id + "/";
+    return StudioPaths(assets).Relative(StudioPaths::Scenes).generic_string() + "/" + id + "/";
 }
 
 std::optional<SceneDesc> LoadSceneDesc(const std::string& path)

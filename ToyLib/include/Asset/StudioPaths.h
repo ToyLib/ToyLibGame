@@ -1,0 +1,85 @@
+#pragma once
+
+#include <algorithm>
+#include <cctype>
+#include <filesystem>
+#include <initializer_list>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace toy {
+
+// ツールとゲームで同じ Assets 相対パスを使う。Studio の有無はゲーム単位で決める。
+class StudioPaths
+{
+    using Path = std::filesystem::path;
+public:
+    static constexpr const char* Root = "Studio";
+    static constexpr const char* Characters = "Characters";
+    static constexpr const char* Models = "Models";
+    static constexpr const char* Terrain = "Terrain";
+    static constexpr const char* Objects = "Objects";
+    static constexpr const char* Textures = "Textures";
+    static constexpr const char* BGM = "BGM";
+    static constexpr const char* SE = "SE";
+    static constexpr const char* Scenes = "Scenes";
+
+    explicit StudioPaths(const Path& assets) : mAssets(assets)
+    {
+        std::error_code ec;
+        mEnabled = !assets.empty() && std::filesystem::is_directory(assets / Root, ec);
+    }
+
+    bool Enabled() const { return mEnabled; }
+    Path Relative(const char* folder) const { return mEnabled ? Path(Root) / folder : Path(folder); }
+    Path Directory(const char* folder) const { return mAssets / Relative(folder); }
+
+    // ゲーム選択時だけ作成する。参照するだけの実行環境では書き込まない。
+    bool EnsureDirectories(std::error_code& ec) const
+    {
+        if (!mEnabled)
+        {
+            ec = std::make_error_code(std::errc::no_such_file_or_directory);
+            return false;
+        }
+        for (auto name : {Characters, Models, Terrain, Objects, Textures, BGM, SE, Scenes})
+        {
+            std::filesystem::create_directories(Directory(name), ec);
+            if (ec) return false;
+        }
+        return true;
+    }
+
+    std::vector<std::string> Files(const char* folder, std::initializer_list<std::string_view> extensions) const
+    {
+        namespace fs = std::filesystem;
+        std::vector<std::string> result;
+        if (mAssets.empty()) return result;
+        std::error_code ec;
+        const auto dir = folder ? Directory(folder) : mAssets;
+        for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end;
+             !ec && it != end; it.increment(ec))
+        {
+            if (!it->is_regular_file(ec)) continue;
+            auto ext = it->path().extension().string();
+            for (auto& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            if (std::find(extensions.begin(), extensions.end(), ext) == extensions.end()) continue;
+            const auto text = it->path().lexically_relative(mAssets).generic_u8string();
+            result.emplace_back(reinterpret_cast<const char*>(text.data()), text.size());
+        }
+        std::sort(result.begin(), result.end());
+        return result;
+    }
+
+    std::vector<std::string> Meshes(const char* folder) const
+    {
+        return Files(folder, {".glb", ".gltf", ".obj", ".fbx", ".dae", ".x"});
+    }
+
+private:
+    Path mAssets;
+    bool mEnabled = false;
+};
+
+} // namespace toy

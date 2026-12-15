@@ -39,6 +39,7 @@ struct CharacterDesigner::GameList
 {
     std::vector<fs::path> games;
     fs::path selected;
+    std::string error;
     toy::ImGuiSystem::PanelHandle panel;
 };
 
@@ -68,7 +69,8 @@ struct CharacterDesigner::Workspace
     bool showSensor = false;
     bool top = false;
     std::vector<CharacterEntry> entries;
-    fs::path opened, pending, targetFile;
+    fs::path opened, pending, targetFile, pendingModel;
+    std::vector<std::string> models;
     std::string savedJson, saveId;
     bool newModel = false;
     bool saveAs = false;
@@ -163,7 +165,7 @@ struct CharacterDesigner::Workspace
         auto reply = std::make_unique<std::promise<std::string>>();
         selection = reply->get_future();
         static constexpr SDL_DialogFileFilter filter{"Animated model", "gltf;glb;fbx;dae"};
-        SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, app.GetAssetManager()->GetAssetsPath().c_str(), false);
+        SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, Utf8(project.Paths().Directory(toy::StudioPaths::Models)).c_str(), false);
     }
 
     void Refresh()
@@ -243,7 +245,8 @@ struct CharacterDesigner::Workspace
             if (index < 0 && next.role == toy::kit::character::CharacterRole::Player) missing += std::string(" ") + binding.label;
             next.player.motions.*binding.member = std::max(index, 0);
         }
-        if (newModel && ValidId(next.id) && fs::exists(project.Work() / (next.id + ".json")))
+        if (newModel && ValidId(next.id) && std::any_of(entries.begin(), entries.end(),
+            [&](const auto& entry) { return entry.file.stem() == next.id; }))
             next.id.clear();
         Load(next);
         if (!error.empty()) return;
@@ -257,8 +260,14 @@ struct CharacterDesigner::Workspace
 
     void SwitchCharacter()
     {
-        if (pending.empty()) ChooseModel(true);
-        else OpenCharacter(pending);
+        if (!pending.empty()) OpenCharacter(pending);
+        else if (pendingModel.empty()) ChooseModel(true);
+        else
+        {
+            newModel = true;
+            try { ApplyModel(pendingModel); }
+            catch (const std::exception& e) { error = e.what(); }
+        }
     }
 
     bool Files()
@@ -282,6 +291,7 @@ struct CharacterDesigner::Workspace
         const auto label = opened.empty() ? std::string("New character") : Utf8(opened.stem());
         if (ImGui::BeginCombo("編集中", label.c_str()))
         {
+            if (ImGui::IsWindowAppearing()) Refresh();
             for (const auto& entry : entries)
                 if (ImGui::Selectable(entry.label.c_str(), opened == entry.file))
                 {
@@ -290,7 +300,23 @@ struct CharacterDesigner::Workspace
                 }
             ImGui::EndCombo();
         }
-        if (ImGui::Button("New")) { pending.clear(); change = true; }
+        if (ImGui::Button("New")) ImGui::OpenPopup("New model");
+        if (ImGui::BeginPopup("New model"))
+        {
+            if (ImGui::IsWindowAppearing())
+                models = project.Paths().Files(toy::StudioPaths::Models, {".gltf", ".glb", ".fbx", ".dae"});
+            auto choose = [&](const fs::path& path) {
+                pending.clear();
+                pendingModel = path;
+                change = true;
+            };
+            if (ImGui::Selectable("Browse...")) choose({});
+            ImGui::Separator();
+            if (models.empty()) ImGui::TextDisabled("Place animated models in Studio/Models");
+            for (const auto& model : models)
+                if (ImGui::Selectable(model.c_str())) choose(project.Assets() / std::u8string(model.begin(), model.end()));
+            ImGui::EndPopup();
+        }
         ImGui::SameLine();
         if (ImGui::Button("Refresh")) { error.clear(); Refresh(); }
         if (change)
@@ -318,27 +344,32 @@ struct CharacterDesigner::Workspace
         ImGui::EndDisabled();
         if (ImGui::BeginPopupModal("Save character", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
+            if (ImGui::IsWindowAppearing()) Refresh();
             if (saveAs) ImGui::InputText("ID", &saveId);
             ImGui::PushTextWrapPos(400);
-            ImGui::TextUnformatted(Utf8(project.Work()).c_str());
+            const auto directory = opened.empty() || saveAs ? project.Work() : opened.parent_path();
+            ImGui::TextUnformatted(Utf8(directory).c_str());
             ImGui::PopTextWrapPos();
             const bool valid = ValidId(saveId);
-            const auto file = project.Work() / (valid ? saveId + ".json" : "");
+            const auto file = directory / (valid ? saveId + ".json" : "");
             std::error_code ec;
             const bool exists = valid && fs::exists(file, ec);
+            const bool duplicate = valid && std::any_of(entries.begin(), entries.end(), [&](const auto& entry) {
+                return entry.file != file && entry.file.stem() == saveId;
+            });
             if (!valid) ImGui::TextUnformatted("半角英字で始まる有効な ID を入力してください。");
             else ImGui::Text("%s.json を保存します。", saveId.c_str());
             if (ec) ImGui::TextUnformatted("保存先を確認できません。");
-            else if (saveAs && exists) ImGui::TextUnformatted("既存の ID です。別の ID を指定してください。");
+            else if (duplicate || (saveAs && exists)) ImGui::TextUnformatted("既存の ID です。別の ID を指定してください。");
             else if (exists) ImGui::TextUnformatted("上書き前に元のファイルをバックアップします。");
-            ImGui::BeginDisabled(!valid || bool(ec) || (saveAs && exists));
+            ImGui::BeginDisabled(!valid || bool(ec) || duplicate || (saveAs && exists));
             if (ImGui::Button(exists && !saveAs ? "Overwrite" : "Save"))
             {
                 try
                 {
                     auto copy = character;
                     copy.id = saveId;
-                    toy::kit::character::SaveCharacter(project.Work(), copy, exists);
+                    toy::kit::character::SaveCharacter(directory, copy, exists);
                     character.id = saveId;
                     opened = file;
                     savedJson = toy::kit::character::CharacterJson(character);
@@ -365,7 +396,7 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("モデルだけを差し替えます。名前と能力値を維持し、\nクリップは名前で照合します。");
         if (!skin->GetMesh())
         {
-            ImGui::TextWrapped("New で Assets 内のアニメーション付きモデルを選択してください。");
+            ImGui::TextWrapped("New で Studio/Models 内のアニメーション付きモデルを選択してください。");
             return;
         }
         ImGui::InputText("ID", &c.id);
@@ -1131,6 +1162,14 @@ CharacterDesigner::~CharacterDesigner() = default;
 void CharacterDesigner::Open(const fs::path& game)
 {
     const Project project{game};
+    std::error_code ec;
+    if (!project.Paths().EnsureDirectories(ec))
+    {
+        mGameList->error = "Studio フォルダを準備できません。 " + ec.message();
+        ShowGameList();
+        return;
+    }
+    mGameList->error.clear();
     GetAssetManager()->SetAssetsPath(Utf8(project.Assets()) + "/");
     mWorkspace = std::make_unique<Workspace>(*this, project);
 }
@@ -1142,8 +1181,9 @@ void CharacterDesigner::ShowGameList()
         ImGui::SetNextWindowPos({24, 24}, ImGuiCond_Appearing);
         if (ImGui::Begin("Select game", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
+            if (!mGameList->error.empty()) ImGui::TextWrapped("%s", mGameList->error.c_str());
             if (mGameList->games.empty())
-                ImGui::TextUnformatted("Game/<ゲーム名>/Assets/Characters を作成して Refresh を押してください。");
+                ImGui::TextUnformatted("Game/<ゲーム名>/Assets/Studio を作成して Refresh を押してください。");
             for (const auto& game : mGameList->games)
                 if (ImGui::Button(Utf8(game.filename()).c_str(), {240, 0})) mGameList->selected = game;
             if (ImGui::Button("Refresh")) mGameList->games = FindGames();

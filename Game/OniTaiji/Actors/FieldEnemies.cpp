@@ -6,7 +6,7 @@ namespace onitaiji {
 std::unique_ptr<toy::kit::character::Skirmisher> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Cactoro.json");
+    const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Cactoro.json");
     if (!loaded) return nullptr;
     const auto& c = *loaded;
 
@@ -15,10 +15,10 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeCactoro(
     c.id = "Cactoro";
     c.name = "サボテンくん";
     c.role = toy::kit::character::CharacterRole::Enemy;
-    c.model = "Monsters/Big/Cactoro.gltf";
+    c.model = "Studio/Models/Monsters/Big/Cactoro.gltf";
     c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
-    c.appearance.candidateTexture = "UI/candidate.png";
-    c.appearance.lockedTexture = "UI/lockon.png";
+    c.appearance.candidateTexture = "Studio/Textures/UI/candidate.png";
+    c.appearance.lockedTexture = "Studio/Textures/UI/lockon.png";
     c.body.offset = {0.0f, 0.0f, 0.3237f};
     c.body.scale = {0.44f, 1.0f, 0.39f};
     c.fov = 56.0f;
@@ -34,7 +34,7 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeCactoro(
 std::unique_ptr<toy::kit::character::Skirmisher> MakeBunny(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Bunny.json");
+    const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Bunny.json");
     if (!loaded) return nullptr;
     const auto& c = *loaded;
 
@@ -43,10 +43,10 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeBunny(
     c.id = "Bunny";
     c.name = "ウサギ団";
     c.role = toy::kit::character::CharacterRole::Enemy;
-    c.model = "Monsters/Big/Bunny.gltf";
+    c.model = "Studio/Models/Monsters/Big/Bunny.gltf";
     c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
-    c.appearance.candidateTexture = "UI/candidate.png";
-    c.appearance.lockedTexture = "UI/lockon.png";
+    c.appearance.candidateTexture = "Studio/Textures/UI/candidate.png";
+    c.appearance.lockedTexture = "Studio/Textures/UI/lockon.png";
     c.appearance.toon = true;
     c.appearance.contour = 1.001f;
     c.body.scale = {0.34f, 0.82f, 0.89f};

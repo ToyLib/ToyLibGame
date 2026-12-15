@@ -50,7 +50,7 @@ void SnowScene::DefineWorld()
     // 雪
     auto snowActor = CreateActor<toy::Actor>();
     auto snow = snowActor->CreateComponent<toy::ParticleComponent>();
-    snow->SetTexture(GetApp()->GetAssetManager()->GetTexture("Field/snow.png"));
+    snow->SetTexture(GetApp()->GetAssetManager()->GetTexture("Studio/Textures/Field/snow.png"));
 
     toy::ParticleDesc snowDesc;
     snowDesc.mode = toy::ParticleMode::SnowField;

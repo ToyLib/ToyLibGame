@@ -79,8 +79,8 @@
     "stopRange": 4.0
   },
   "id": "Toby",
-  "footstepSound": "SE/Walk.wav",
-  "model": "Hero/hero_f.gltf",
+  "footstepSound": "Studio/SE/Walk.wav",
+  "model": "Studio/Models/Hero/hero_f.gltf",
   "motions": {
     "alert": 17,
     "attack": 13,

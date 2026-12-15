@@ -109,7 +109,7 @@ private:
 
 デバッグが有効な ToyKit の全シーンで [LightingEditor](../../../ToyLib/include/Engine/Debug/LightingEditor.h) が使えます。OniTaiji では **F10 → Environment** で開きます。単独の環境エディタを使うアプリの標準キーは F9 です。シーン終了時にパネルは自動で閉じます。`Application::GetLightingEditor()` はデバッグ無効時に `nullptr` を返します。
 
-ToyKit では `GetSceneID()` でシーン ID を返すと、`Assets/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Assets/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Assets/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
+ToyKit では `GetSceneID()` でシーン ID を返すと、`Assets/Studio/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Assets/Studio/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Assets/Studio/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
 
 - **Time & weather** の Start は保存する開始時刻です。操作すると現在時刻にも反映します。Now は進行中の時刻で、保存しても Start に上書きしません。Running を外すと時計だけが止まります。
 - **Dome** は空の描画と天候による照明制御を切り替えます。オフにすると Manual lighting & fog で環境光、平行光源、太陽の強さ、霧の色を調整できます。霧の距離は常に編集できます。**Overlay** は雨や雪などの画面効果を独立して切り替えます。
@@ -120,7 +120,7 @@ ToyKit では `GetSceneID()` でシーン ID を返すと、`Assets/Scenes/<ID>/
 
 ### BGM
 
-**F10 → Environment → BGM** でシーン開始時の音楽を設定します。**Music** を開くたびに、ゲームの `Assets/BGM/` 以下にある Ogg Vorbis（`.ogg`）のファイルをサブフォルダーも含めて一覧にします。
+**F10 → Environment → BGM** でシーン開始時の音楽を設定します。**Music** を開くたびに、ゲームの `Assets/Studio/BGM/` 以下にある Ogg Vorbis（`.ogg`）のファイルをサブフォルダーも含めて一覧にします。
 
 | Mode | シーン開始時の動作 |
 |---|---|
@@ -132,13 +132,13 @@ ToyKit では `GetSceneID()` でシーン ID を返すと、`Assets/Scenes/<ID>/
 
 **Preview** で選択した曲を先頭から試聴できます。試聴中は Volume の変更をすぐに反映します。**Stop**、タブ切り替え、エディタを閉じる操作で元の曲の続きに戻ります。**Save** でシーンに反映します。
 
-以下は [Field](../../../Game/OniTaiji/Assets/Scenes/Field/Environment.json) の設定例です。`bgm` がない既存の JSON では Continue として扱います。
+以下は [Field](../../../Game/OniTaiji/Assets/Studio/Scenes/Field/Environment.json) の設定例です。`bgm` がない既存の JSON では Continue として扱います。
 
 ```json
 {
   "bgm": {
     "mode": "Play",
-    "file": "BGM/MusMus-BGM-161.ogg",
+    "file": "Studio/BGM/MusMus-BGM-161.ogg",
     "volume": 1.0,
     "fadeInSec": 1.0
   }
@@ -154,7 +154,7 @@ Environment の **Post Effect** で Stage 0 → Stage 1 の順に画面効果を
 - 設定を変更した段は先頭から再生します。段ごとの **Play** は先頭から再生、**Stop** は現在値で停止、**Reset** は開始値に戻して停止します。パネル上部の **Reset** は環境全体を保存済みの状態に戻します。
 - 再生はシーンの更新時間に従い、ゲーム内時計の Running や Time scale には影響されません。Save は設定だけを記録します。再生位置と停止状態は保存しません。
 
-[タイトル画面の設定](../../../Game/OniTaiji/Assets/Scenes/Title/Environment.json) では CRT をかけたまま、10 秒で白黒からカラーに戻します。
+[タイトル画面の設定](../../../Game/OniTaiji/Assets/Studio/Scenes/Title/Environment.json) では CRT をかけたまま、10 秒で白黒からカラーに戻します。
 
 ```json
 {

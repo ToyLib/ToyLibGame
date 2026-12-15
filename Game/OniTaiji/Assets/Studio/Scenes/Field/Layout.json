@@ -1,6 +1,6 @@
 {
   "ground": {
-    "model": "Terrain/Field.glb",
+    "model": "Studio/Terrain/Field.glb",
     "position": [0, 0, 0],
     "rotation": [0, 0, 0],
     "scale": [1, 1, 1],

@@ -38,7 +38,7 @@ toy::ParticleDesc MakeFireBallParticleDesc()
 toy::kit::ProjectileDesc MakeFireBallDesc(toy::Knockback knockback)
 {
     toy::kit::ProjectileDesc desc;
-    desc.particleTexture    = "Magic/fire.png";
+    desc.particleTexture    = "Studio/Textures/Magic/fire.png";
     desc.particle           = MakeFireBallParticleDesc();
     desc.lightColor         = Vector3(1.0f, 0.8f, 0.1f);
     desc.lifeTime           = kChargeSec + kFlightSec;
@@ -66,7 +66,7 @@ toy::kit::ProjectileDesc MakeExplosionDesc()
     particle.additiveBlend   = true;
 
     toy::kit::ProjectileDesc desc;
-    desc.particleTexture = "Magic/fire.png";
+    desc.particleTexture = "Studio/Textures/Magic/fire.png";
     desc.particle        = particle;
     desc.lightColor      = Vector3(1.0f, 0.5f, 0.1f);
     desc.lifeTime        = kExplodeSec;

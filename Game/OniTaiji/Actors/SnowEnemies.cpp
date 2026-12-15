@@ -7,7 +7,7 @@ namespace onitaiji {
 std::unique_ptr<toy::kit::character::Skirmisher> MakeDino(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Dino.json");
+    const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Dino.json");
     if (!loaded) return nullptr;
     const auto& c = *loaded;
 
@@ -16,11 +16,11 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeDino(
     c.id = "Dino";
     c.name = "ディノ";
     c.role = toy::kit::character::CharacterRole::Enemy;
-    c.model = "Monsters/Big/Dino.gltf";
+    c.model = "Studio/Models/Monsters/Big/Dino.gltf";
     c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
     c.appearance.nameHeight = 4.2f;
-    c.appearance.candidateTexture = "UI/candidate.png";
-    c.appearance.lockedTexture = "UI/lockon.png";
+    c.appearance.candidateTexture = "Studio/Textures/UI/candidate.png";
+    c.appearance.lockedTexture = "Studio/Textures/UI/lockon.png";
     c.body.scale = {0.38f, 1.0f, 0.87f};
     c.fov = 90.0f;
     c.sight = 20.0f;
@@ -39,7 +39,7 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeDino(
 std::unique_ptr<toy::kit::character::Skirmisher> MakeOrc(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Orc.json");
+    const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Orc.json");
     if (!loaded) return nullptr;
     const auto& c = *loaded;
 
@@ -48,11 +48,11 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeOrc(
     c.id = "Orc";
     c.name = "オーク";
     c.role = toy::kit::character::CharacterRole::Enemy;
-    c.model = "Monsters/Big/Orc.gltf";
+    c.model = "Studio/Models/Monsters/Big/Orc.gltf";
     c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
     c.appearance.nameHeight = 4.2f;
-    c.appearance.candidateTexture = "UI/candidate.png";
-    c.appearance.lockedTexture = "UI/lockon.png";
+    c.appearance.candidateTexture = "Studio/Textures/UI/candidate.png";
+    c.appearance.lockedTexture = "Studio/Textures/UI/lockon.png";
     c.fov = 90.0f;
     c.hp = 50;
     c.damage = 15;

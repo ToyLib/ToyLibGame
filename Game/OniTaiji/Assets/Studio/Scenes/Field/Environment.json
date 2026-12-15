@@ -1,7 +1,7 @@
 {
   "bgm": {
     "fadeInSec": 1.0,
-    "file": "BGM/MusMus-BGM-161.ogg",
+    "file": "Studio/BGM/MusMus-BGM-161.ogg",
     "mode": "Play",
     "volume": 1.0
   },

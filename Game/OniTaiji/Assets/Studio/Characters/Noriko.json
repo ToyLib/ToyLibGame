@@ -36,7 +36,7 @@
     "stopRange": 0.0
   },
   "id": "Noriko",
-  "model": "Field/noriko.glb",
+  "model": "Studio/Models/Field/noriko.glb",
   "motions": {
     "flee": 1,
     "idle": 0

@@ -80,7 +80,7 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
     {
         if (ball->Update(deltaTime, mBody->GetLockedTarget()))
         {
-            mApp->GetSoundMixer()->PlaySoundEffect2D("SE/Hit.wav");
+            mApp->GetSoundMixer()->PlaySoundEffect2D("Studio/SE/Hit.wav");
         }
     }
     std::erase_if(mFireBalls, [](const auto& ball) { return ball->IsFinished(); });
@@ -124,7 +124,7 @@ void PlayerControlBehavior::OnInput(toy::kit::Prefab& /*body*/, const toy::Input
 void PlayerControlBehavior::HandleAttackHit([[maybe_unused]] const toy::kit::AttackHitEvent& hit)
 {
     mBody->StartHitStop(0.08f);
-    mApp->GetSoundMixer()->PlaySoundEffect2D("SE/Attack.wav");
+    mApp->GetSoundMixer()->PlaySoundEffect2D("Studio/SE/Attack.wav");
 #ifndef NDEBUG
     std::cout << "[OnitaijiPlayer] Hit: " << hit.damage
               << " damage, remaining HP: " << hit.remainingHp << '\n';
@@ -176,7 +176,7 @@ void PlayerControlBehavior::InputAttack(const toy::InputState& state)
         FaceTowardPointXZ(*mBody, target->GetCenterPosition());
         mSpell = Spell::Fire;
         mBody->PlayAttack(H_Stab, mMotions.idle, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false }, toy::AnimFlags::Trail);
-        mApp->GetSoundMixer()->PlaySoundEffect2D("SE/FireCast.wav", 0.5f);
+        mApp->GetSoundMixer()->PlaySoundEffect2D("Studio/SE/FireCast.wav", 0.5f);
         return; // 下の剣の素振り音は鳴らさない
     }
     else
@@ -184,7 +184,7 @@ void PlayerControlBehavior::InputAttack(const toy::InputState& state)
         return;
     }
 
-    mApp->GetSoundMixer()->PlaySoundEffect2D("SE/Shake.wav", 0.5f);
+    mApp->GetSoundMixer()->PlaySoundEffect2D("Studio/SE/Shake.wav", 0.5f);
 }
 
 //-----------------------------------------------------------------------------
@@ -236,7 +236,7 @@ void PlayerControlBehavior::CastHeal()
     // 近接判定は出さず、hitStart の時点で OnAttackActive を受けて回復する。
     mSpell = Spell::Heal;
     mBody->PlayAttack(H_Spin, mMotions.idle, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false });
-    mApp->GetSoundMixer()->PlaySoundEffect2D("SE/Cast.wav", 0.5f);
+    mApp->GetSoundMixer()->PlaySoundEffect2D("Studio/SE/Cast.wav", 0.5f);
 }
 
 //-----------------------------------------------------------------------------
@@ -292,7 +292,7 @@ void PlayerControlBehavior::UpdateMovementAnimation(const toy::InputState& state
 //-----------------------------------------------------------------------------
 std::unique_ptr<toy::kit::character::Player> MakeOnitaijiPlayer(toy::Application* app)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, "Characters/Toby.json");
+    const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Toby.json");
     if (!loaded) return nullptr;
     const auto& c = *loaded;
 
@@ -301,7 +301,7 @@ std::unique_ptr<toy::kit::character::Player> MakeOnitaijiPlayer(toy::Application
     c.id = "Toby";
     c.name = "Toby";
     c.role = toy::kit::character::CharacterRole::Player;
-    c.model = "Hero/hero_f.gltf";
+    c.model = "Studio/Models/Hero/hero_f.gltf";
     c.scale = 0.1f;
     c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
     c.appearance.nameHeight = 3.5f;
@@ -335,7 +335,7 @@ std::unique_ptr<toy::kit::character::Player> MakeOnitaijiPlayer(toy::Application
 
     if (!c.hasCombat)
     {
-        std::cerr << "Characters/Toby.json に combat が必要です。\n";
+        std::cerr << "Studio/Characters/Toby.json に combat が必要です。\n";
         return nullptr;
     }
     auto player = CreatePlayer(c, app, Vector3(0, 30, 0),

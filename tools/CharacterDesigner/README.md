@@ -1,14 +1,14 @@
 # ToyKit Character Designer でキャラクターを作る
 
-ランチャーの **ツール → Character Designer** を開く。`Game/<ゲーム名>/Assets/Characters/` があるゲームが対象になる。1件なら自動的に開き、複数なら **Select game** で選ぶ。候補がなければフォルダを作って **Refresh** を押す。空のフォルダでも始められる。
+ランチャーの **ツール → Character Designer** を開く。`Game/<ゲーム名>/Assets/Studio/` があるゲームが対象になる。1件なら自動的に開き、複数なら **Select game** で選ぶ。候補がなければフォルダを作って **Refresh** を押す。空のフォルダでも始められる。選択時に不足している [Studio の標準フォルダ](../../doc/toykit/character-workflow.md) を作成する。
 
-開いた後は、パネル上部の **Game** でゲームを切り替える。AssetManager のルートはそのゲームの `Assets/` で、キャラクター JSON のモデル、フォント、画像には `Models/oni.glb` のようなルートからの相対パスを使う。`Game/` は作業ディレクトリから探すので、開発中はリポジトリのルートから起動する。
+開いた後は、パネル上部の **Game** でゲームを切り替える。AssetManager のルートはそのゲームの `Assets/` で、キャラクター JSON のモデル、フォント、画像には `Studio/Models/oni.glb` のようなルートからの相対パスを使う。`Game/` は作業ディレクトリから探すので、開発中はリポジトリのルートから起動する。
 
 ## 既存のキャラクターを編集する
 
-1. パネル上部の **編集中** の一覧で ID と表示名を見てキャラクターを選ぶ。一覧には `Characters` 直下の `.json` が並ぶ。外部で追加したファイルは **Refresh** で一覧を更新して選ぶ。未保存の変更があれば切り替え前に確認が出る。
+1. パネル上部の **編集中** の一覧で ID と表示名を見てキャラクターを選ぶ。一覧には `Studio/Characters` 以下の `.json` が並ぶ。外部で追加したファイルは **Refresh** で一覧を更新して選ぶ。未保存の変更があれば切り替え前に確認が出る。
 2. **Character** で名前や大きさ、**Collider** で体と攻撃の判定、**Sensor** で検知範囲を調整する。**JSON** で保存する内容を確認できる。
-3. **Save** で保存先を確認し、**Save** または **Overwrite** を押す。保存先は選択中のゲームの `Assets/Characters/<ID>.json`。上書き前のファイルは `.json.bak01`、`.json.bak02` の順に残る。
+3. **Save** で保存先を確認し、**Save** または **Overwrite** を押す。保存先は選択中のゲームの `Assets/Studio/Characters/<ID>.json`。サブフォルダの定義を開いて **Save** すると同じ場所に保存する。ID はフォルダをまたいで重複させない。上書き前のファイルは `.json.bak01`、`.json.bak02` の順に残る。
 4. 複製したい場合は **Save As** で未使用の ID を入力する。保存後は新しい ID の編集に切り替わる。元の JSON は残る。
 
 ## キャラクター定義を C++ で使う
@@ -21,7 +21,7 @@
 
 ## 新しいモデルから作成する
 
-1. **New** を押し、ゲームの `Assets` 内にあるアニメーション付きモデル（glTF、GLB、FBX、DAE）を選ぶ。JSON には `Assets` からの相対パスを保存する。
+1. **New** で `Assets/Studio/Models/` 以下のアニメーション付きモデル（glTF、GLB、FBX、DAE）を選ぶ。JSON には `Assets` からの相対パスを保存する。
 2. **ID**、**Name**、**Role** を設定する。戦闘能力を持たない NPC は **Combat stats** をオフにする。**Animation** で各動作に使うクリップを確認し、**Save** で保存する。
 3. 既存キャラクターのモデルだけを変更するには **Character → Open Model...** を使う。名前や能力値を維持し、同名のクリップを引き継ぐ。同名のクリップがなければアクションのキー名で検索し、見つからない場合は 0 番を仮に割り当てる。**Animation** で確認する。
 
@@ -31,7 +31,7 @@
 
 ## OniTaiji のプレイヤーを編集する
 
-**Game** で `OniTaiji` を選び、一覧で [Toby](../../Game/OniTaiji/Assets/Characters/Toby.json) を選択する。ゲームで使うファイル名と ID は `Toby` のままにする。
+**Game** で `OniTaiji` を選び、一覧で [Toby](../../Game/OniTaiji/Assets/Studio/Characters/Toby.json) を選択する。ゲームで使うファイル名と ID は `Toby` のままにする。
 
 見た目、ネームボード、本体・攻撃判定、HP、攻撃力、ロックオンの視野角と距離を編集できる。**Role** は Player のままにする。**Animation** で Idle、Run、Jump、Lock-on move、Attack、Hit reaction、Death を割り当てる。基本モーションはゲームでも使用する。魔法、復活、HUD は OniTaiji 固有の処理。**Sensor** の黄色い円は Toby の近距離検知範囲を示す。ゲーム内では **F5** で確認できる。詳しくは [OnitaijiPlayer の組み立て](../../doc/examples/onitaiji-player.md) を参照。
 
@@ -49,13 +49,13 @@
 
 ## Appearance で足音・ネームボード・ロックオン画像を設定する
 
-**Sound → Footstep WAV** で Assets 内の WAV を選ぶと、プレーヤーや NPC が地上を移動している間、キャラクターの位置から繰り返し再生される。歩くテンポに合わせた音源を使う。**Footstep Volume** でキャラクターごとに音量を 0〜100%（初期値 100%）で調整できる。**Preview** で距離減衰なしのループ試聴を開始し、再生中もスライダーで音量を調整できる。**Stop** で試聴を終了する。**None** で無音に戻せる。追加した WAV が見つからないときは **Refresh assets** を押す。
+**Sound → Footstep WAV** で `Assets/Studio/SE/` 以下の WAV を選ぶと、プレーヤーや NPC が地上を移動している間、キャラクターの位置から繰り返し再生される。歩くテンポに合わせた音源を使う。**Footstep Volume** でキャラクターごとに音量を 0〜100%（初期値 100%）で調整できる。**Preview** で距離減衰なしのループ試聴を開始し、再生中もスライダーで音量を調整できる。**Stop** で試聴を終了する。**None** で無音に戻せる。追加した WAV が見つからないときは **Refresh assets** を押す。
 
 - **Name board** で **Font** を選び、名前・文字サイズ・表示の高さ・色を調整する。名前は **Character** タブと共通。戦闘能力がある場合は **Show HP** で名前の横に HP を表示できる。**Font** を **None** にするとネームボードを非表示にできる。
 - **Use Scene Settings** は既定でオン。OniTaiji では各フィールドの **F10 → Environment → Name board** で距離を一括調整する。変更は即時反映され、**Save** で各フィールドの Environment.json に保存する。**Reset** で最後の保存状態に戻せる。シーン設定がない場合とデザイナーの単体プレビューでは距離制限なし。キャラクターごとに指定する場合はチェックを外す。
 - **Max Distance** はカメラからネームボードの中心までの表示限界。0 なら常時表示。**Fade Distance** は限界の手前で透明になる幅（最大で表示限界まで）。0 なら即座に切り替わる。例えば 30 と 5 の場合は距離 25 まで通常表示、25〜30 でフェードし、30 以上で消える。
 - **Lock-on** で候補の画像を **Candidate**、ロック中の画像を **Locked** に指定する。どちらも **None** で個別に非表示にできる。**Preview** で足元に表示する画像を切り替える。プレビューの選択は保存されない。
-- 素材は開いているゲームの `Assets` 以下から選ぶ。フォント（TTF・OTF・TTC）や画像（PNG・JPEG・BMP）を追加したら **Refresh assets** で一覧を更新する。JSON には素材の相対パスを保存する。
+- 画像は `Assets/Studio/Textures/`、フォントは `Assets/` 以下から選ぶ。フォント（TTF・OTF・TTC）や画像（PNG・JPEG・BMP）を追加したら **Refresh assets** で一覧を更新する。JSON には素材の相対パスを保存する。
 
 ## モーションをアクションに割り当てる
 
@@ -98,7 +98,7 @@
 2. **Parameters → Companion** で距離を調整する。リーダーとの距離が Follow を超えたら走り、Stop で止まる。戦闘中に Max leader distance を超えたら追跡を中断し、Return distance 以内に戻るまで索敵と反撃を止める。設定範囲は `0 ≤ Stop < Follow ≤ Return < Max ≤ 100`。
 3. **Targeting** で新しい敵の選び方を設定する。Nearest は最寄り、LowestHp は残り HP の絶対値が最少の相手を優先する。同じ HP なら近い方を、HP 未設定の相手は最後に選ぶ。現在の相手が有効な間は維持する。**Switch cooldown (s)** は反撃先の変更後に再変更を抑える時間（0〜10 秒）。この設定は動的索敵を使う Enemy にも適用される。
 4. **Test Character** で選んだテスト相手がリーダーになる。Top view でリーダーを動かして追従を確認する。**Place enemy in front** で正面に攻撃練習用の敵を置き、戦闘中にリーダーを離して帰還を確認する。**Remove enemy** で敵を除く。
-5. **Save** 後、OniTaiji の **F10 → Refresh Characters → + NPC** から配置し、**Save JSON + restart** で反映する。
+5. **Save** 後、OniTaiji の **F10 → Layout → Refresh Assets → + NPC** から配置し、**Save JSON + restart** で反映する。
 
 ### Combat Style
 
@@ -150,7 +150,7 @@ NPC と Enemy ではテスト中も **Standard Behavior** を変更できる。�
 
 リポジトリのルートから起動すると、Designer はソース側の JSON を直接編集する。リポジトリのルートから起動すれば、ゲームも同じ JSON を読む。実行ファイルのあるディレクトリから起動する場合は、[環境構築](../../doc/setup/README.md) の `PrepareRun` で変更を反映する。保存確認画面でパスを確認できる。
 
-OniTaiji の通常フィールドと雪原では、保存後に **F10 → Refresh Characters** で候補を更新する。NPC と Companion は **+ NPC**、Enemy は **+ Spawn** から選び、**Save JSON + restart** で[配置を保存](../../doc/examples/onitaiji-npc.md)する。既存の種類は JSON を更新してシーンを読み直す。テストの相手、カメラ、ガイド、再生状態は保存されない。
+OniTaiji の通常フィールドと雪原では、保存後に **F10 → Layout → Refresh Assets** で候補を更新する。NPC と Companion は **+ NPC**、Enemy は **+ Spawn** から選び、**Save JSON + restart** で[配置を保存](../../doc/examples/onitaiji-npc.md)する。既存の種類は JSON を更新してシーンを読み直す。テストの相手、カメラ、ガイド、再生状態は保存されない。
 
 ## 既存の設定を引き継ぐ
 
