@@ -1,16 +1,17 @@
-# 新しいゲームでキャラクターを作り、フィールドに配置する
+# 新しいゲームで最初のシーンを作る
 
 [制作ガイド](README.md) · [Character Designer の操作](../../tools/CharacterDesigner/README.md) · [フィールドの作り方](field.md)
 
-草原を歩くゲーム **Meadow** を例に、案内役の Guide を 1 人、敵の Scout を 1 体配置します。最後に Scout を複製し、C++ を変更せずに別の敵を追加できることを確かめます。
+草原を歩くゲーム **Meadow** を例に、案内役の Guide を 1 人、敵の Scout を 1 体配置します。Character Designer で登場人物を作り、ゲーム内の **F10 → Scene Editor** で朝の光、音楽、ネームボード、出現位置を調整します。ゲームを起動し直して、同じ草原から遊び始められたら完成です。
 
 | 作業するタイミング | 作るもの | 担当する内容 |
 |---|---|---|
 | ゲームを立ち上げるとき | `Entry.h` | プレイヤーの選択、入力、NPC と敵の生成・更新 |
 | 種類を増やすとき | Character Designer で `Characters/<ID>.json` | モデル、モーション、能力、Role、標準行動 |
-| ステージを作るとき | Scene Editor で `Scenes/Meadow/Layout.json` | 出現位置、向き、数、再出現の間隔 |
+| 景色と音を決めるとき | Environment で `Scenes/Meadow/Environment.json` | 時刻、天候、照明、霧、ネームボード、BGM |
+| ステージを作るとき | Layout で `Scenes/Meadow/Layout.json` | 出現位置、向き、数、再出現の間隔 |
 
-**標準の NPC と Enemy は、初期実装の後は JSON の保存と配置だけで追加できます。** すでに対応済みのゲームで作業する場合は [配置の手順](#place) へ進んでください。
+**標準の NPC と Enemy は、初期実装の後は JSON の保存と配置だけで追加できます。** すでに対応済みのゲームで作業する場合は [環境の調整](#environment) または [配置の手順](#place) へ進んでください。
 
 ## 1. 素材と空のステージを用意する
 
@@ -21,6 +22,7 @@ Game/Meadow/
 ├── Entry.h
 └── Assets/
     ├── Characters/       ← 空でも Designer で選択できる
+    ├── BGM/Meadow.ogg    ← 音楽を付ける場合のみ。Ogg Vorbis 形式
     ├── Models/           ← キャラクターのモデルと関連素材
     ├── Field/
     │   └── ground.glb
@@ -28,7 +30,9 @@ Game/Meadow/
         └── Layout.json
 ```
 
-最初の `Scenes/Meadow/Layout.json` に以下を保存します。地面が原点を含む想定です。地形に合わせて player の座標を変更してください。
+ここではゲーム名とシーン ID がどちらも `Meadow` です。前者は `Game/` 直下のフォルダー、後者は `Assets/Scenes/` 内の保存先を決めます。
+
+この例では Hero の開始地点を読むため、最初の `Scenes/Meadow/Layout.json` に以下を保存します。`Environment.json` は後でエディタから作成します。地面が原点を含む想定です。地形に合わせて player の座標を変更してください。
 
 ```json
 {
@@ -162,6 +166,7 @@ class App final : public toy::Application
     std::unique_ptr<toy::kit::GameFlow> flow;
 
 public:
+    bool UsesEnvironmentShortcut() const override { return false; }
     App() { GetAssetManager()->SetAssetsPath("Game/Meadow/Assets/"); }
     const char* GetGameWindowTitle() const override { return "Meadow"; }
 
@@ -189,14 +194,33 @@ inline constexpr char DisplayName[] = "Meadow";
 
 `Game/Settings/System/Application_Settings.json` の `debug.enabled` を有効にし、[ビルド手順](../setup/README.md) に沿って `PrepareRun` をビルドします。ランチャーで **Meadow** を選ぶか、実行ファイルに `--game Meadow` を渡します。最初は Hero だけが登場します。フェードが終わったら、移動できることと F10 で Scene Editor が開くことを確認します。
 
-<a id="place"></a>
-## 5. NPC と敵を配置する
+### 他のゲームに組み込むときの確認点
 
-1. **F10** を押します。起動後にキャラクターを追加した場合は **Refresh Characters** を押します。編集中の配置は残ります。
+- `GameFlow::ProcessInput()` に編集中も入力を渡します。上の App は `UsesEnvironmentShortcut()` で単独エディタの F9 を無効にし、入口を F10 に揃えています。
+- `GetSceneID()` には英字で始まる半角英数字とアンダースコアの ID を返します。起動時に `Environment.json` があれば `DefineEnvironment()` の前に読み込まれます。コードで初期値を用意する場合は、[地面と空の例](field.md) のように `if (GetEnvironment()) return;` を入れると保存値を優先できます。
+- タイトル画面でも Environment は使えます。配置も編集するシーンでは、`DefineWorld()` で生成処理を登録してから `LoadLayout<MeadowScene>()` を呼びます。読み込みが成功すると Layout が有効になります。
+
+<a id="environment"></a>
+## 5. 朝の草原を作って保存する
+
+**F10 → Environment** を開きます。画面内表示では右上のパネルをドラッグして、地面や空が見える位置に移動できます。
+
+1. **Time & weather** で **Running** をオフにし、**Start** を朝 8 時にします。保存される開始時刻は Start です。**Now** はプレイ中の時刻を示します。
+2. **Dome** をオンにして晴天を選びます。霧の距離を **Manual lighting & fog** で変え、遠くの地面の見え方を確認します。光の色を手動で決めたい場合は Dome をオフにします。
+3. **Name board** で **Max Distance** を 30、**Fade Distance** を 5 にします。カメラから離れると最後の 5 の範囲で名前が薄くなり、30 で消えます。常時表示は Max Distance を 0 にします。Designer で **Use Scene Settings** を外したキャラクターは個別設定を使います。
+4. 音源を用意した場合は **BGM → Play** で `BGM/Meadow.ogg` を選び、**Fade In (sec)** を 1 にします。**Preview** で聴きながら **Volume** を調整します。実際の音量は F12 の BGM 音量との掛け算です。試聴の **Stop** は元の曲に戻す操作です。
+5. **Environment → Save** を押し、`Game/Meadow/Assets/Scenes/Meadow/Environment.json` ができたことを確認します。選んだ BGM もここで適用されます。
+
+**両方のタブを編集したら、先に Environment を保存します。** 次の Layout の保存ではシーンが再起動し、未保存の環境調整が失われます。
+
+<a id="place"></a>
+## 6. NPC と敵を配置する
+
+1. **Layout** タブに切り替えます。閉じている場合は **F10** で開きます。起動後にキャラクターを追加した場合は **Refresh Characters** を押します。編集中の配置は残ります。
 2. **+ NPC → Guide** を選び、Hero から少し離れた場所に移動します。**Ground Snap** で地面に合わせます。
 3. **+ Spawn → Scout** を選び、別の位置に移動します。新しい行は選択中の座標を引き継ぐので、Guide と重ならないようにします。
 4. **Save JSON + restart** で保存します。再起動後、Guide がその場に立ち、Scout が徘徊することを確認します。
-5. Designer で Scout を **Save As** して ID を `Guard` に変え、Routine を Idle にして保存します。ゲームで **F10 → Refresh Characters → + Spawn** を開き、Guard が追加されていれば、再ビルドなしで種類を増やせています。
+5. Designer で Scout を **Save As** して ID を `Guard` に変え、Routine を Idle にして保存します。ゲームで **F10 → Layout → Refresh Characters → + Spawn** を開き、Guard が追加されていれば、再ビルドなしで種類を増やせています。
 
 保存後の `Scenes/Meadow/Layout.json` は次のようになります。座標は一例です。
 
@@ -212,7 +236,21 @@ inline constexpr char DisplayName[] = "Meadow";
 
 同じ Scout をもう 1 体置くなら出現地点を追加します。すべての Scout の能力を調整するなら `Characters/Scout.json` を Designer で編集します。1 体だけ別の能力にするなら Guard のように別 ID を作ります。
 
-## 6. 変更を反映する
+## 7. ゲームを終了して保存結果を確かめる
+
+ランチャーから Meadow をもう一度起動します。朝 8 時の光と選んだ曲で始まり、Hero、Guide、Scout が保存した地点に現れるか確かめます。Guide に近づいたり離れたりして、名前が表示される距離も確認します。
+
+| 症状 | 確認する場所 |
+|---|---|
+| F10 が開かない | `debug.enabled` と App から GameFlow への入力。シーン遷移の終了を待ってから試す |
+| Layout が灰色 | シーン ID、`LoadLayout` の呼び出し、起動ログの JSON 読み込みエラー |
+| 曲が一覧にない | ゲームの `Assets/BGM/` 以下に Ogg Vorbis の `.ogg` を置き、曲一覧を開き直す |
+| 再ビルド後に設定が戻る | 実行先のコピーだけに保存していないか確認し、変更した JSON と素材をソース側にも反映する |
+
+### 編集を続けるとき
+
+Environment の **Reset** は最後に保存・読み込みした値（初回保存前なら初期値）に戻します。**Reload** はディスクの設定を読み直します。どちらも未保存の環境変更は破棄されます。以下は **Layout** タブの操作です。
+
 
 | やりたいこと | 操作 |
 |---|---|
@@ -223,7 +261,15 @@ inline constexpr char DisplayName[] = "Meadow";
 
 行に **!** が付いたら、配置の `type`、ファイル名、定義の `id` と Role を確認します。参照先が見つからない行は保存しても残ります。候補にあるのに生成されない場合は、Hero が動いているか、モデルのクリップ番号や JSON のエラーがログに出ていないかを確認します。定義を修正したら **Reload** します。
 
-## 7. ゲーム固有のルールを足す
+## 8. 同じ地形で夜のシーンを作る
+
+1. Environment の **Save As...** に `MeadowNight` を入力します。Layout でも同じ ID に **Save As...** します。各タブがそれぞれの JSON を新規作成します。既存のファイルは上書きできません。
+2. ゲーム側で `GetSceneID()` が `MeadowNight` を返すシーンを用意し、GameFlow から起動します。複製直後はまだ Meadow を編集中です。夜の設定を保存する前に、保存先が `Scenes/MeadowNight/` になっていることを確認します。
+3. Start を夜に変更し、**Add point light** で Guide の近くに明かりを置いて保存します。固定光源は Layout の移動に追従しないので、Guide を移したら位置を調整します。
+
+夜の草原でも同じ曲を流すなら **Play** で同じファイルを指定します。昼から移動したときは再生位置を保ち、夜から直接起動しても曲が流れます。会話シーンで直前の曲を引き継ぐなら **Continue**、タイトルで無音にするなら **Stop** を選びます。実例は OniTaiji の [Field](../../Game/OniTaiji/Assets/Scenes/Field/Environment.json)、[Story](../../Game/OniTaiji/Assets/Scenes/Story/Environment.json)、[Title](../../Game/OniTaiji/Assets/Scenes/Title/Environment.json) です。
+
+## 9. ゲーム固有のルールを足す
 
 ボスだけに専用 AI が必要なら、`DefineWorld` で自動登録より先に `RegisterEnemy("Boss", ...)` を呼びます。コールバックは `const toy::kit::SpawnerDesc&` を受け取ります。手動登録した ID は **Refresh Characters** の後も優先されます。プレイヤーを選択式にする場合は、`SpawnCharacters` で読み込む Hero のパスを選択結果に合わせます。
 

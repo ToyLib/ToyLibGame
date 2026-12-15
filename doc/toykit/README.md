@@ -160,7 +160,7 @@ inline constexpr char DisplayName[] = "Signal Tap";
 
 プレイヤーを動かしてゴールを目指すなら、まず [フィールドの作り方](field.md) に沿って地面と移動範囲を決めます。次に [Prefab](prefab.md) でキャラクターを組み立て、成功条件を「時間内にゴールへ入る」に差し替えます。
 
-新しいゲームに操作キャラクター、NPC、敵を登場させるには [キャラクターの制作と配置](character-workflow.md) を参照してください。ゲームの初期実装から、Character Designer と Scene Viewer だけで敵を追加するところまでを扱います。
+新しいゲームに操作キャラクター、NPC、敵を登場させるには [キャラクターの制作と配置](character-workflow.md) を参照してください。Character Designer で登場人物を作り、F10 の Scene Editor で景色、音楽、配置を調整して、昼と夜のシーンに分けます。
 
 シーンが増えたら [全体構成](architecture.md) と [Actor の寿命管理](actor-lifecycle.md) を確認してください。
 

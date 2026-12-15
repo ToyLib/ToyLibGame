@@ -172,7 +172,7 @@ void Update(float dt) override
 
 ## F10 でシーンの配置を編集する
 
-NPC と敵を Designer から追加できるようにする手順は、[新しいゲームでキャラクターを作り、フィールドに配置する](character-workflow.md) にまとめています。
+NPC と敵を Designer から追加できるようにする手順は、[新しいゲームで最初のシーンを作る](character-workflow.md) にまとめています。
 
 Scene Editor は ToyKit の標準機能です。デバッグが有効なとき、`GameFlow::ProcessInput()` が **F10** で開閉します。ゲーム側でキーを判定する必要はありません。編集中も毎フレーム入力を渡してください。
 

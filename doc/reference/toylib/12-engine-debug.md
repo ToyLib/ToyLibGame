@@ -138,7 +138,7 @@ ToyKit では `GetSceneID()` でシーン ID を返すと、`Assets/Scenes/<ID>/
 {
   "bgm": {
     "mode": "Play",
-    "file": "BGM/MusMus-BGM-112.ogg",
+    "file": "BGM/MusMus-BGM-161.ogg",
     "volume": 1.0,
     "fadeInSec": 1.0
   }

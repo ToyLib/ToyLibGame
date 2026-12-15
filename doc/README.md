@@ -14,7 +14,7 @@
 |---|---|
 | タイトル、プレイ、結果画面をつなぐ仕組み | [シーンとゲームの全体構成](toykit/architecture.md) |
 | 地形、障害物、ゴールのあるステージ | [フィールドとクリア判定](toykit/field.md) |
-| 新作でキャラクターを作り、再ビルドせずに種類や配置を増やす | [Character Designer と Scene Viewer の導入](toykit/character-workflow.md) |
+| 新作のシーンを作り、キャラクター、配置、天候、BGM を調整する | [Character Designer と Scene Editor の導入](toykit/character-workflow.md) |
 | 操作キャラクターや NPC | [Prefab と行動の組み合わせ](toykit/prefab.md) |
 | シーン終了時の後片付け | [Actor のライフサイクル](toykit/actor-lifecycle.md) |
 | スコアやメニュー、画面演出 | [UI](toykit/ui.md) · [ポストエフェクト](toykit/post-effects.md) |

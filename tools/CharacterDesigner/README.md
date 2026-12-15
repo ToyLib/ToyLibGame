@@ -25,7 +25,7 @@
 2. **ID**、**Name**、**Role** を設定する。戦闘能力を持たない NPC は **Combat stats** をオフにする。**Animation** で各動作に使うクリップを確認し、**Save** で保存する。
 3. 既存キャラクターのモデルだけを変更するには **Character → Open Model...** を使う。名前や能力値を維持し、同名のクリップを引き継ぐ。同名のクリップがなければアクションのキー名で検索し、見つからない場合は 0 番を仮に割り当てる。**Animation** で確認する。
 
-新しいゲームに導入する場合は [キャラクターの制作と配置](../../doc/toykit/character-workflow.md) を参照。ゲーム側の初期実装を済ませると、[Scene Viewer で NPC と敵を配置](../../doc/toykit/character-workflow.md#place)できる。
+新しいゲームに導入する場合は [キャラクターの制作と配置](../../doc/toykit/character-workflow.md) を参照。ゲーム側の初期実装を済ませると、[Scene Editor で NPC と敵を配置](../../doc/toykit/character-workflow.md#place)できる。
 
 保存した定義をゲームに反映する流れは [OniTaiji のキャラクター読み込みと配置](../../doc/examples/onitaiji-character-loading.md) を参照。生成 API の使い方は [JSON から敵・NPC を組み立てて配置する](../../doc/reference/toykit/05-kit-character.md#from-json) で、Cactoroと Noriko の生成関数を例に説明している。
 
