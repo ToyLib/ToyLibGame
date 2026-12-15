@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "../tools/ScenarioDesigner/Document.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "../ToyKit/src/KitCore/EnvironmentJson.h"
 #include "TestBody.h"
@@ -98,6 +99,141 @@ void ScenarioEvents()
         catch (const std::exception&) { rejected = true; }
         CHECK(rejected);
     }
+}
+
+void ScenarioEditing()
+{
+    namespace fs = std::filesystem;
+    using namespace scenario_designer;
+    const auto dir = fs::temp_directory_path() / ("ScenarioEdit_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(dir / "Field");
+    const auto file = dir / "Field/renamed.json";
+    const auto source = fs::path(__FILE__).parent_path().parent_path() /
+        "Game/OniTaiji/Assets/Studio/Scenarios/MasterTalk.json";
+    fs::copy_file(source, file);
+    auto entries = Scan(dir);
+    CHECK(entries.size() == 1 && entries[0].id == "MasterTalk" && entries[0].error.empty());
+    Document draft;
+    draft.Open(entries.front().file);
+    auto rejects = [](auto action) {
+        try { action(); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    CHECK(!draft.Dirty());
+    CHECK(rejects([&] { draft.Remove(draft.Find("later")); }));
+    CHECK(rejects([&] { draft.Rename(draft.Find("ask"), "tracks"); }));
+    draft.Rename(draft.Find("tracks"), "opening");
+    draft.Rename(draft.Find("later"), "return");
+    draft.Rename(draft.Find("ask"), "reply");
+    int i = draft.Add();
+    CHECK(rejects([&] { draft.Save(); }));
+    auto& nodes = draft.data["nodes"];
+    nodes[i]["text"] = "また会おう。";
+    nodes[i]["editorPos"] = {10, 25};
+    nodes[draft.Find("return")]["next"] = nodes[i]["id"];
+    draft.AddChoice(i);
+    nodes[i]["choices"][0] = {{"text", "戻る"}, {"next", "opening"}};
+    draft.AddChoice(i);
+    nodes[i]["choices"][1] = {{"text", "終わる"}, {"signal", "Done"}};
+    draft.Save();
+    CHECK(!draft.Dirty() && fs::exists(file.string() + ".bak01"));
+    const auto saved = LoadScenario(file);
+    CHECK(saved.start == "opening" && saved.lines.at("opening").routes.front().next == "reply");
+    CHECK(saved.lines.at("offer").routes.at(1).next == "return");
+    CHECK(saved.lines.at("node1").routes.at(1).signal == "Done");
+    draft.Open(file);
+    CHECK(draft.data.at("nodes").at(i).at("editorPos").at(1) == 25);
+    draft.RemoveChoice(i, 1);
+    draft.RemoveChoice(i, 0);
+    CHECK(draft.data["nodes"][i]["next"] == "opening");
+    draft.Remove(draft.Add());
+    fs::copy_file(source, dir / "duplicate.json");
+    for (const auto& e : Scan(dir)) CHECK(!e.error.empty());
+    fs::copy_file(source, file, fs::copy_options::overwrite_existing);
+    CHECK(rejects([&] { draft.Save(); }));
+    CHECK(LoadScenario(file).start == "tracks");
+    fs::remove_all(dir);
+}
+
+void NewScenarioAndPreview()
+{
+    namespace fs = std::filesystem;
+    using namespace scenario_designer;
+    const auto assets = fs::temp_directory_path() / ("ScenarioNew_" + std::to_string(SDL_GetTicksNS()));
+    const auto dir = assets / "Studio/Scenarios";
+    auto rejects = [](auto action) {
+        try { action(); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+
+    Document draft;
+    CHECK(rejects([&] { draft.New(dir, "../bad"); }));
+    draft.New(dir, "VillageTalk");
+    CHECK(draft.Dirty() && !fs::exists(draft.file));
+    CHECK(rejects([&] { draft.Save(); }));
+    CHECK(!fs::exists(draft.file));
+    auto& opening = draft.data["nodes"].at(0);
+    opening["text"] = "旅立ちの朝。";
+    draft.Save();
+    CHECK(!draft.Dirty() && fs::exists(dir / "VillageTalk.json"));
+    CHECK(LoadScenario(draft.file).eventID == "VillageTalk");
+
+    opening["text"] = "準備はいいか？";
+    opening["speaker"] = "師匠";
+    opening["choices"] = Json::array({
+        {{"text","行く"}, {"signal","GoSnow"}},
+        {{"text","もう一度"}, {"next","start"}},
+        {{"text","やめる"}}
+    });
+    Preview preview;
+    preview.Start(draft.data);
+    CHECK(preview.Line().Message() == "師匠「準備はいいか？」");
+    CHECK(!preview.CanBack() && preview.Line().choices.size() == 3);
+    preview.Advance(1);
+    CHECK(preview.CanBack() && preview.Node() == "start");
+    preview.Advance(0);
+    CHECK(preview.Finished() && preview.Signal() == "GoSnow");
+    preview.Back();
+    CHECK(!preview.Finished() && preview.Signal().empty());
+    preview.Advance(2);
+    CHECK(preview.Finished() && preview.Signal().empty());
+    preview.Restart();
+    CHECK(!preview.CanBack() && !preview.Finished());
+    CHECK(LoadScenario(draft.file).lines.at("start").text == "旅立ちの朝。");
+    CHECK(draft.Dirty());
+
+    Document other;
+    CHECK(rejects([&] { other.New(dir, "VillageTalk"); }));
+    other.New(dir, "Camp");
+    other.data["nodes"][0]["text"] = "hello";
+    fs::create_directories(dir / "Field");
+    fs::rename(draft.file, dir / "Field/renamed.json");
+    CHECK(rejects([&] { draft.New(dir, "VillageTalk"); }));
+    Document first;
+    first.New(dir / "Field", "Camp");
+    first.data["nodes"][0]["text"] = "first";
+    first.Save();
+    CHECK(rejects([&] { other.Save(); }));
+    CHECK(!fs::exists(other.file));
+    fs::remove_all(assets);
+
+    draft.Open(fs::path(__FILE__).parent_path().parent_path() /
+        "Game/OniTaiji/Assets/Studio/Scenarios/MasterTalk.json");
+    preview.Start(draft.data, "offer");
+    preview.Advance(1);
+    CHECK(preview.Node() == "later");
+    preview.Back();
+    CHECK(preview.Node() == "offer");
+    preview.Advance(0);
+    CHECK(preview.Signal() == "GoSnow");
+    preview.Restart();
+    CHECK(preview.Node() == "offer");
+    preview.Start(draft.data);
+    preview.Advance();
+    CHECK(preview.Node() == "ask");
+    CHECK(rejects([&] { preview.Start(draft.data, "missing"); }));
 }
 
 void EnvironmentSkies()
@@ -537,6 +673,8 @@ void RunStudioTests()
 {
     Scenarios();
     ScenarioEvents();
+    ScenarioEditing();
+    NewScenarioAndPreview();
     EnvironmentSkies();
     StudioAssetPaths();
     SceneCharacterLifecycle();

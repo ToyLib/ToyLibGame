@@ -1,0 +1,60 @@
+#pragma once
+
+#include "json.hpp"
+#include "KitScenario/ScenarioPlayer.h"
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace scenario_designer {
+namespace fs = std::filesystem;
+using Json = nlohmann::json;
+
+struct Entry
+{
+    fs::path file;
+    std::string id;
+    std::string error;
+};
+
+std::vector<Entry> Scan(const fs::path& root);
+
+// 元の JSON を編集し、ランタイムが参照しないフィールドも保存する。
+struct Document
+{
+    fs::path file;
+    Json data, baseline;
+
+    void New(const fs::path& root, const std::string& eventID);
+    void Open(const fs::path& path);
+    void Save();
+    bool Dirty() const { return data != baseline; }
+    int Find(const std::string& id) const;
+    int Add();
+    void Rename(int index, const std::string& id);
+    void Remove(int index);
+    void AddChoice(int index);
+    void RemoveChoice(int index, int choice);
+};
+
+// 編集中のデータを検証したスナップショット。ゲームへの通知は行わない。
+class Preview
+{
+public:
+    void Start(const Json& data, const std::string& from = {});
+    void Advance(size_t choice = 0);
+    void Back();
+    void Restart();
+    const std::string& Node() const { return history.back(); }
+    const toy::kit::ScenarioLine& Line() const { return scenario.lines.at(Node()); }
+    bool CanBack() const { return finished || history.size() > 1; }
+    bool Finished() const { return finished; }
+    const std::string& Signal() const { return signal; }
+
+private:
+    toy::kit::ScenarioDesc scenario;
+    std::vector<std::string> history;
+    bool finished = false;
+    std::string signal;
+};
+} // namespace scenario_designer

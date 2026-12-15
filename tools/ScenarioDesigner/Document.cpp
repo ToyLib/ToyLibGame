@@ -1,0 +1,208 @@
+#include "Document.h"
+#include "Asset/StudioPaths.h"
+#include "Utils/JsonHelper.h"
+#include <algorithm>
+#include <fstream>
+#include <map>
+#include <stdexcept>
+
+namespace scenario_designer {
+namespace {
+Json Read(const fs::path& file)
+{
+    std::ifstream input(file, std::ios::binary);
+    if (!input) throw std::runtime_error("Cannot open scenario");
+    return Json::parse(input);
+}
+
+void TransferRoute(Json& from, Json& to)
+{
+    for (const auto* key : {"next", "signal"})
+        if (from.contains(key))
+        {
+            to[key] = from.at(key);
+            from.erase(key);
+        }
+}
+} // namespace
+
+std::vector<Entry> Scan(const fs::path& root)
+{
+    std::vector<Entry> entries;
+    std::map<std::string, int> counts;
+    if (!fs::exists(root)) return entries;
+    for (const auto& file : fs::recursive_directory_iterator(root))
+    {
+        if (!file.is_regular_file() || file.path().extension() != ".json") continue;
+        Entry entry{file.path(), {}, {}};
+        try
+        {
+            entry.id = toy::kit::LoadScenario(file.path()).eventID;
+            ++counts[entry.id];
+        }
+        catch (const std::exception& e) { entry.error = e.what(); }
+        entries.push_back(std::move(entry));
+    }
+    for (auto& entry : entries)
+        if (counts[entry.id] > 1) entry.error = "Duplicate eventID";
+    std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
+        return a.id == b.id ? a.file < b.file : a.id < b.id;
+    });
+    return entries;
+}
+
+namespace {
+void CheckNew(const fs::path& root, const std::string& id)
+{
+    if (!toy::StudioPaths::ValidId(id))
+        throw std::runtime_error("Start with a letter. Use A-Z, a-z, 0-9 and single underscores.");
+    if (fs::exists(root / (id + ".json")))
+        throw std::runtime_error("A file with that name already exists.");
+    for (const auto& entry : Scan(root))
+        if (entry.id == id) throw std::runtime_error("This event ID is already in use.");
+}
+} // namespace
+
+void Document::New(const fs::path& root, const std::string& eventID)
+{
+    CheckNew(root, eventID);
+    file = root / (eventID + ".json");
+    baseline = nullptr;
+    data = {{"eventID", eventID}, {"start", "start"},
+            {"nodes", Json::array({{{"id", "start"}, {"text", ""}}})}};
+}
+
+void Document::Open(const fs::path& path)
+{
+    auto json = Read(path);
+    toy::kit::ParseScenario(json.dump());
+    file = path;
+    data = baseline = std::move(json);
+}
+
+void Document::Save()
+{
+    toy::kit::ParseScenario(data.dump());
+    if (baseline.is_null())
+    {
+        CheckNew(file.parent_path(), data.at("eventID").get<std::string>());
+        if (!JsonHelper::CreateNewFile(file, data))
+            throw std::runtime_error("Could not create the scenario file.");
+        baseline = data;
+        return;
+    }
+    if (Read(file) != baseline) throw std::runtime_error("File changed on disk. Reload before saving.");
+    if (Dirty() && !JsonHelper::ReplaceWithBackup(file, data))
+        throw std::runtime_error("Backup or save failed");
+    baseline = data;
+}
+
+int Document::Find(const std::string& id) const
+{
+    const auto& nodes = data.at("nodes");
+    for (int i = 0; i < static_cast<int>(nodes.size()); ++i)
+        if (nodes[i].at("id") == id) return i;
+    return -1;
+}
+
+int Document::Add()
+{
+    int n = 1;
+    while (Find("node" + std::to_string(n)) >= 0) ++n;
+    auto& nodes = data.at("nodes");
+    nodes.push_back({{"id", "node" + std::to_string(n)}, {"text", ""}});
+    return static_cast<int>(nodes.size()) - 1;
+}
+
+void Document::Rename(int index, const std::string& id)
+{
+    auto& nodes = data.at("nodes");
+    auto& current = nodes.at(index).at("id").get_ref<std::string&>();
+    if (current == id) return;
+    if (id.empty() || Find(id) >= 0) throw std::runtime_error("Enter a unique, non-empty node ID.");
+    if (data.at("start") == current) data["start"] = id;
+    for (auto& node : nodes)
+    {
+        if (node.value("next", "") == current) node["next"] = id;
+        if (node.contains("choices"))
+            for (auto& choice : node["choices"])
+                if (choice.value("next", "") == current) choice["next"] = id;
+    }
+    current = id;
+}
+
+void Document::Remove(int index)
+{
+    auto& nodes = data.at("nodes");
+    const auto id = nodes.at(index).at("id").get<std::string>();
+    if (data.at("start") == id) throw std::runtime_error("Set another start node first.");
+    for (const auto& node : nodes)
+    {
+        if (node.at("id") == id) continue;
+        auto check = [&](const Json& route) {
+            if (route.value("next", "") == id)
+                throw std::runtime_error("Disconnect the link from " + node.at("id").get<std::string>() + " first.");
+        };
+        check(node);
+        if (node.contains("choices"))
+            for (const auto& choice : node.at("choices")) check(choice);
+    }
+    nodes.erase(nodes.begin() + index);
+}
+
+void Document::AddChoice(int index)
+{
+    auto& node = data.at("nodes").at(index);
+    Json choice = {{"text", ""}};
+    if (!node.contains("choices")) TransferRoute(node, choice);
+    node["choices"].push_back(std::move(choice));
+}
+
+void Document::RemoveChoice(int index, int choice)
+{
+    auto& node = data.at("nodes").at(index);
+    auto& choices = node.at("choices");
+    if (choices.size() == 1)
+    {
+        TransferRoute(choices.at(choice), node);
+        node.erase("choices");
+    }
+    else choices.erase(choices.begin() + choice);
+}
+
+void Preview::Start(const Json& data, const std::string& from)
+{
+    auto parsed = toy::kit::ParseScenario(data.dump());
+    if (!from.empty() && !parsed.lines.contains(from))
+        throw std::runtime_error("Unknown preview node: " + from);
+    scenario = std::move(parsed);
+    history = {from.empty() ? scenario.start : from};
+    Restart();
+}
+
+void Preview::Advance(size_t choice)
+{
+    if (finished) return;
+    const auto& route = Line().routes.at(choice);
+    if (!route.next.empty()) history.push_back(route.next);
+    else
+    {
+        signal = route.signal;
+        finished = true;
+    }
+}
+
+void Preview::Back()
+{
+    if (!finished && history.size() > 1) history.pop_back();
+    signal.clear();
+    finished = false;
+}
+
+void Preview::Restart()
+{
+    history.resize(1);
+    signal.clear();
+    finished = false;
+}
+} // namespace scenario_designer
