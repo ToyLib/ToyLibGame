@@ -5,6 +5,7 @@
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CombatBehavior.h"
 #include "KitPrefab/Character.h"
+#include "KitPrefab/CharacterCombat.h"
 
 namespace tests {
 namespace {
@@ -108,6 +109,40 @@ void CharacterFootsteps()
     }
 }
 
+void HitStopTiming()
+{
+    toy::kit::detail::CharacterCombat combat;
+    CHECK(!combat.IsHitStopping());
+    combat.StartHitStop(0.25f);
+    combat.StartHitStop(0.5f);
+    combat.StartHitStop(0.125f);
+    CHECK(combat.ConsumeHitStop(0.25f) == 0.0f);
+    CHECK(combat.IsHitStopping());
+    CHECK(combat.ConsumeHitStop(0.375f) == 0.125f);
+    CHECK(!combat.IsHitStopping());
+    combat.StartHitStop(0.25f);
+    CHECK(combat.ConsumeHitStop(0.25f) == 0.0f);
+    CHECK(!combat.IsHitStopping());
+}
+
+void KnockbackMotion()
+{
+    toy::kit::detail::CharacterCombat combat;
+    combat.StartKnockback(Vector3(0, 1, 0), 4, 1);
+    CHECK(!combat.IsKnockedBack());
+    combat.StartKnockback(Vector3(2, 5, 0), 4, 1);
+    CHECK(combat.AdvanceKnockback(0).LengthSq() == 0);
+    const auto first = combat.AdvanceKnockback(0.5f);
+    CHECK(first.x == 3 && first.y == 0 && first.z == 0);
+    CHECK(combat.IsKnockedBack());
+    CHECK(combat.AdvanceKnockback(1).x == 1);
+    CHECK(!combat.IsKnockedBack());
+
+    combat.StartKnockback(Vector3::UnitZ, 4, 1);
+    combat.StopKnockback();
+    CHECK(combat.AdvanceKnockback(1).LengthSq() == 0);
+}
+
 void AttackKnockback()
 {
     using namespace toy::kit::character;
@@ -184,6 +219,8 @@ void RunCharacterTests()
     MeleeApproach();
     CharacterGroundPose();
     CharacterFootsteps();
+    HitStopTiming();
+    KnockbackMotion();
     AttackKnockback();
     DespawnOnDeath();
 }

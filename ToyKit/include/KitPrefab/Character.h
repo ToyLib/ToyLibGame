@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitPrefab/Prefab.h"
+#include "KitPrefab/CharacterCombat.h"
 #include "KitBehavior/LockOnController.h"
 #include "KitPrefab/CharacterDesc.h"
 #include "ToyLib.h"
@@ -8,16 +9,6 @@
 #include <vector>
 
 namespace toy::kit {
-
-struct AttackTiming
-{
-    float hitStart;
-    float hitEnd;
-    float attackRange = 3.0f;
-    float maxApproach = 0.0f; // 0ならその場で攻撃
-    float returnRatio = 1.0f; // 実際に踏み込んだ距離のうち戻る割合
-    bool  useHitbox = true;   // false: 近接判定を出さない（飛び道具・魔法）
-};
 
 //=============================================================================
 // Character
@@ -49,11 +40,14 @@ public:
     bool  IsMoving() const;
 
     void SetMovable(bool movable) { mMovable = movable; }
-    bool IsMovable() const { return mMovable && !IsDefeated() && !IsHitStopping() && mKnockbackRemaining <= 0.0f; }
+    bool IsMovable() const { return mMovable && !IsDefeated() && !IsHitStopping() && !mCombat.IsKnockedBack(); }
 
     void StartHitStop(float duration);
-    bool IsHitStopping() const { return mHitStopRemaining > 0.0f; }
-    void StartKnockback(Vector3 direction, float distance, float duration);
+    bool IsHitStopping() const { return mCombat.IsHitStopping(); }
+    void StartKnockback(Vector3 direction, float distance, float duration)
+    {
+        mCombat.StartKnockback(direction, distance, duration);
+    }
 
     void PlayAnimation(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None) override;
     void PlayAnimationBlend(int clipIndex, float blendDuration,
@@ -134,11 +128,9 @@ private:
 
     void ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker = {},
                      toy::Knockback knockback = {false});
-    void UpdateKnockback(float deltaTime);
+    friend class detail::CharacterCombat;
     void StopAttacking() override;
     bool MoveUntilWall(Vector3 step);
-    void BeginAttackMovement(const toy::ColliderComponent* collider);
-    void UpdateAttackMovement(float progress);
     void HandleCollision(const CollisionEvent& event);
 
     void UpdateMode();
@@ -160,17 +152,7 @@ private:
 
 
     std::optional<LockOnController> mLockOn;
-    float mHitStopRemaining = 0.0f;
-    Vector3 mKnockbackOffset = Vector3::Zero;
-    float mKnockbackDuration = 0.0f;
-    float mKnockbackRemaining = 0.0f;
-
-    int mAttackClip = -1;
-    AttackTiming mAttackTiming {};
-    Vector3 mAttackOrigin = Vector3::Zero;
-    Vector3 mApproachOffset = Vector3::Zero;
-    float mLastAttackProgress = 0.0f;
-    bool  mAttackActiveEmitted = false;
+    detail::CharacterCombat mCombat;
     bool     mMovable  = true;
 
     Signal<PlayModeEvent> mOnPlayModeChanged;

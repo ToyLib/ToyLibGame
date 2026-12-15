@@ -212,34 +212,9 @@ void Character::StartHitStop(float duration)
 {
     if (!mMesh || duration <= 0.0f) return;
 
-    // 同時に複数体へ命中しても停止時間は加算しない。
-    mHitStopRemaining = std::max(mHitStopRemaining, duration);
+    mCombat.StartHitStop(duration);
     mMesh->GetAnimPlayer()->Pause(true);
     if (mActiveMove) mActiveMove->SetIsMovable(false);
-}
-
-void Character::StartKnockback(Vector3 direction, float distance, float duration)
-{
-    direction.y = 0.0f;
-    if (direction.LengthSq() < Math::NearZeroEpsilon || distance <= 0.0f || duration <= 0.0f) return;
-    direction.Normalize();
-    // 攻撃中の踏み込みや元の位置への復帰で押し出しを打ち消さない。
-    mApproachOffset = Vector3::Zero;
-    mKnockbackOffset = direction * distance;
-    mKnockbackDuration = duration;
-    mKnockbackRemaining = duration;
-}
-
-void Character::UpdateKnockback(float deltaTime)
-{
-    if (mKnockbackRemaining <= 0.0f || deltaTime <= 0.0f) return;
-
-    // 残り時間の二乗の差で減速させ、接地補正後の現在位置に加算する。
-    const float before = mKnockbackRemaining / mKnockbackDuration;
-    mKnockbackRemaining = std::max(0.0f, mKnockbackRemaining - deltaTime);
-    const float after = mKnockbackRemaining / mKnockbackDuration;
-    const Vector3 step = mKnockbackOffset * (before * before - after * after);
-    if (!MoveUntilWall(step)) mKnockbackRemaining = 0.0f;
 }
 
 // 壁で移動を打ち切った場合は false。高さは重力と接地処理に任せる。
@@ -276,11 +251,7 @@ void Character::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timi
     if (anim->GetAnimID() != clipIndex || anim->IsLooping()) return;
 
     mMovable = false;
-    mAttackClip = clipIndex;
-    mAttackTiming = timing;
-    BeginAttackMovement(target ? target : GetLockedTarget());
-    mAttackActiveEmitted = false;
-    SetAttackColliderActive(false);
+    mCombat.BeginAttack(*this, clipIndex, timing, target ? target : GetLockedTarget());
 }
 
 float Character::MeleeReach(const toy::ColliderComponent* collider) const
@@ -297,54 +268,6 @@ float Character::MeleeReach(const toy::ColliderComponent* collider) const
     return std::max(0.0f, reach + nearSide - 0.1f);
 }
 
-void Character::BeginAttackMovement(const toy::ColliderComponent* collider)
-{
-    mApproachOffset = Vector3::Zero;
-    mLastAttackProgress = 0.0f;
-    if (!collider || !mAttackCollider || mAttackTiming.maxApproach <= 0.0f) return;
-
-    mAttackOrigin = GetPosition();
-    const Vector3 target = collider->GetOwner()->GetPosition();
-    FaceTowardPointXZ(*this, target);
-    const Vector3 direction = DirectionTowardPointXZ(*this, target);
-
-    const float range = std::min(MeleeReach(collider), std::max(0.0f, mAttackTiming.attackRange));
-    const float distance = GetDistanceXZ(*this, target);
-    mApproachOffset = direction * std::clamp(distance - range, 0.0f, mAttackTiming.maxApproach);
-}
-
-void Character::UpdateAttackMovement(float progress)
-{
-    if (mApproachOffset.LengthSq() == 0.0f || progress <= mLastAttackProgress) return;
-
-    const float previous = mLastAttackProgress;
-    mLastAttackProgress = progress;
-    const float start = mAttackTiming.hitStart;
-    const float end = mAttackTiming.hitEnd;
-
-    // 入力時に決めた地点へ進む。壁に当たったら、その場で踏み込みを終了する。
-    if (previous < start)
-    {
-        const float fraction = (std::min(progress, start) - previous) / (start - previous);
-        const Vector3 step = (mAttackOrigin + mApproachOffset - GetPosition()) * fraction;
-        if (!MoveUntilWall(step))
-        {
-            mApproachOffset = GetPosition() - mAttackOrigin;
-            mApproachOffset.y = 0.0f;
-        }
-    }
-
-    if (progress <= end) return;
-    const float from = std::max(previous, end);
-    const float remaining = (1.0f - progress) / (1.0f - from);
-    const float ratio = std::clamp(mAttackTiming.returnRatio, 0.0f, 1.0f);
-    const Vector3 destination = mAttackOrigin + mApproachOffset * (1.0f - ratio);
-    if (!MoveUntilWall((destination - GetPosition()) * (1.0f - remaining * remaining)))
-    {
-        mApproachOffset = Vector3::Zero;
-    }
-}
-
 void Character::StopAttacking()
 {
     if (mLockOn) mLockOn->Reset();
@@ -353,8 +276,7 @@ void Character::StopAttacking()
 
 void Character::CancelAttack()
 {
-    mAttackClip = -1;
-    SetAttackColliderActive(false);
+    mCombat.CancelAttack(*this);
 }
 
 bool Character::IsAttackColliderActive() const
@@ -369,17 +291,17 @@ void Character::SetAttackColliderActive(bool active)
 
 bool Character::TryLockOnTarget()
 {
-    return mLockOn && mLockOn->TryLock(mAttackClip >= 0);
+    return mLockOn && mLockOn->TryLock(mCombat.IsAttacking());
 }
 
 void Character::SelectNextTarget()
 {
-    if (mLockOn) mLockOn->Select(LockOnController::Direction::Right, mAttackClip >= 0);
+    if (mLockOn) mLockOn->Select(LockOnController::Direction::Right, mCombat.IsAttacking());
 }
 
 void Character::SelectPrevTarget()
 {
-    if (mLockOn) mLockOn->Select(LockOnController::Direction::Left, mAttackClip >= 0);
+    if (mLockOn) mLockOn->Select(LockOnController::Direction::Left, mCombat.IsAttacking());
 }
 
 void Character::ReleaseTarget()
@@ -487,24 +409,23 @@ void Character::OnUpdate(float deltaTime)
     UpdateFootstepSound(IsMovable());
     if (IsHitStopping())
     {
-        if (deltaTime < mHitStopRemaining)
+        deltaTime = mCombat.ConsumeHitStop(deltaTime);
+        if (IsHitStopping())
         {
             if (mLockOn)
             {
                 mLockOn->ValidateTarget();
                 if (mLockOn->GetMode() == LockOnController::Mode::Free && mWasLocked) UpdateMode();
             }
-            mHitStopRemaining -= deltaTime;
             return;
         }
-        deltaTime -= mHitStopRemaining;
-        mHitStopRemaining = 0.0f;
         mMesh->GetAnimPlayer()->Pause(false);
     }
-    UpdateKnockback(deltaTime);
+    if (mCombat.IsKnockedBack() && !MoveUntilWall(mCombat.AdvanceKnockback(deltaTime)))
+        mCombat.StopKnockback();
     UpdateMovableRecovery();
 
-    if (mLockOn) mLockOn->Update(deltaTime, mAttackClip >= 0, mMovable);
+    if (mLockOn) mLockOn->Update(deltaTime, mCombat.IsAttacking(), mMovable);
     if (mDesc.enablePlayerControl || mDesc.enableLockOnCombat) UpdateMode();
 }
 
@@ -556,31 +477,7 @@ void Character::UpdateMovableRecovery()
     if (!mMesh) return;
 
     const auto* anim = mMesh->GetAnimPlayer();
-    if (mAttackClip >= 0)
-    {
-        if (mMovable || anim->GetAnimID() != mAttackClip || anim->IsLooping() || anim->IsFinished())
-        {
-            // PlayOnce は最終フレームで待機クリップへ戻り、進捗が0にリセットされる。
-            if (!mMovable && (anim->IsLooping() || anim->IsFinished()) && mLastAttackProgress >= mAttackTiming.hitEnd)
-            {
-                UpdateAttackMovement(1.0f);
-            }
-            mAttackClip = -1;
-            SetAttackColliderActive(false);
-        }
-        else
-        {
-            const float progress = anim->GetNormalizedTime();
-            UpdateAttackMovement(progress);
-            SetAttackColliderActive(mAttackTiming.useHitbox
-                && progress >= mAttackTiming.hitStart && progress < mAttackTiming.hitEnd);
-            if (!mAttackActiveEmitted && progress >= mAttackTiming.hitStart)
-            {
-                mAttackActiveEmitted = true;
-                mOnAttackActive.Emit(AttackActiveEvent{ mAttackClip });
-            }
-        }
-    }
+    mCombat.UpdateAttack(*this);
 
     if (mMovable) return;
     if (anim->IsLooping() || anim->IsFinished())
