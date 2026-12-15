@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "../ToyKit/src/KitCore/EnvironmentJson.h"
 #include "TestBody.h"
 #include "Asset/StudioPaths.h"
 #include "KitCharacter/CharacterCatalog.h"
@@ -16,6 +17,46 @@
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+void EnvironmentSkies()
+{
+    using toy::kit::detail::EncodeEnvironment;
+    using toy::kit::detail::DecodeEnvironment;
+    EnvironmentDesc d;
+    d.sun.Position = Vector3::UnitY;
+    d.sun.Target = Vector3::Zero;
+    d.fog.MinDist = 1;
+    d.fog.MaxDist = 100;
+    auto root = EncodeEnvironment(d);
+    root.erase("sky");
+    CHECK(DecodeEnvironment(root).sky == SkyType::Weather);
+    root["weather"]["dome"] = false;
+    CHECK(DecodeEnvironment(root).sky == SkyType::None);
+
+    root["sky"] = {{"type", "Space"}, {"rotationSpeed", -0.25}};
+    d = DecodeEnvironment(root);
+    CHECK(d.sky == SkyType::Space && d.space.rotationSpeed == -0.25f);
+    CHECK(d.space.starDensity == toy::SpaceDomeSettings{}.starDensity);
+    d.space.starDensity = 0.4f;
+    d.space.starBrightness = 1.5f;
+    d.space.nebulaStrength = 0.8f;
+    d.weather = toy::WeatherType::SNOW;
+    auto saved = EncodeEnvironment(d);
+    CHECK(saved["weather"]["dome"] == false);
+    const auto copy = DecodeEnvironment(saved);
+    CHECK(copy.sky == SkyType::Space && copy.weather == toy::WeatherType::SNOW);
+    CHECK(copy.space.starDensity == 0.4f && copy.space.starBrightness == 1.5f);
+    CHECK(copy.space.nebulaStrength == 0.8f && copy.space.rotationSpeed == -0.25f);
+    for (const auto& invalid : {nlohmann::json{{"type", "Unknown"}},
+                                nlohmann::json{{"type", "Space"}, {"starDensity", 2}}})
+    {
+        saved["sky"] = invalid;
+        bool rejected = false;
+        try { DecodeEnvironment(saved); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        CHECK(rejected);
+    }
+}
 
 void StudioAssetPaths()
 {
@@ -412,6 +453,7 @@ void SceneSettingsPaths()
 
 void RunStudioTests()
 {
+    EnvironmentSkies();
     StudioAssetPaths();
     SceneCharacterLifecycle();
     LayoutTopSurface();

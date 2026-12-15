@@ -185,10 +185,20 @@ float fbm3(vec3 p)
 //======================================================================
 // メイン
 //======================================================================
+uniform int uSpace;
+uniform float uSpaceAngle;
+uniform vec3 uSpaceParams;
+#include "StarField.glsl"
+
 void main()
 {
     // 視線方向（スカイドーム上の方向）
     vec3 dir = normalize(vWorldDir);
+    if (uSpace != 0)
+    {
+        FragColor = vec4(spaceSky(dir, uSpaceAngle, uSpaceParams), 1.0);
+        return;
+    }
 
     // 上方向ほど 1.0
     float t = clamp(dir.y, 0.0, 1.0);
@@ -302,21 +312,9 @@ void main()
         float up     = clamp(dir.y, 0.0, 1.0);
         float upFade = smoothstep(0.0, 0.4, up);
 
-        vec2 starUV = dir.xz * 40.0;
-
-        float seed = hash12(starUV);
-
-        // SIMPLE は少し星を増やす
-        float starThreshold = (uWeatherType == 0) ? 0.9978 : 0.9985;
-        float starMask      = smoothstep(starThreshold, 1.0, seed);
-
-        float cloudBlock = 1.0 - cloudAlpha;
-
-        vec3  starColor        = vec3(1.0, 0.97, 0.92);
-        float starWeatherScale = (uWeatherType == 0) ? 0.45 : 1.0;
-        float starIntensity    = starMask * nightStrength * upFade * cloudBlock * starWeatherScale;
-
-        finalColor += starColor * starIntensity;
+        float density = uWeatherType == 0 ? 0.55 : 0.38;
+        float brightness = uWeatherType == 0 ? 0.45 : 1.0;
+        finalColor += starField(dir, density) * brightness * nightStrength * upFade * (1.0 - cloudAlpha);
     }
 
     //==================================================================
@@ -351,19 +349,7 @@ void main()
     //==================================================================
     if (nightStrength > 0.01 && uWeatherType == 1)
     {
-        vec3 bandDir = normalize(vec3(0.5, -0.2, 0.0));
-
-        float milky = abs(dot(dir, bandDir));
-        float band  = smoothstep(0.5, 0.2, milky);
-
-        float noise = fbm3(dir * 4.0 + vec3(0.0, uTime * 0.02, 0.0));
-
-        float milkyMask = band * noise * nightStrength * (1.0 - cloudAlpha);
-
-        vec3 milkyColor = vec3(0.75, 0.8, 1.0);
-        milkyColor = mix(milkyColor, vec3(1.0, 0.8, 0.9), noise * 0.3);
-
-        finalColor += milkyColor * milkyMask * 0.7;
+        finalColor += galaxy(dir, uTime * 0.02) * nightStrength * (1.0 - cloudAlpha) * 0.7;
     }
 
     //==================================================================

@@ -24,6 +24,7 @@ public:
 
 
 protected:
+    virtual void FillSkyPayload(struct SkyDomePayload&) const {}
     std::unique_ptr<VertexArray>      mSkyVAO;
     std::shared_ptr<LightingManager>  mLightingManager;
 

@@ -79,6 +79,9 @@ struct SkyDomePayload
     float skyTime        { 0.0f };
     float skyTimeOfDay   { 0.0f };
     int   skyWeatherType { 0 };
+    bool space = false;
+    float spaceAngle = 0;
+    Vector3 spaceParams = Vector3::Zero; // density, brightness, nebula
 
     Vector3 skySunDir        { Vector3::UnitY };
     Vector3 skyMoonDir       { Vector3::NegUnitY };

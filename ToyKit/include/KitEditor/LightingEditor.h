@@ -2,7 +2,7 @@
 
 #include "Engine/Developer/ImGuiSystem.h"
 
-namespace toy {
+namespace toy::kit {
 
 // 環境設定を編集する非モーダルの開発用パネル。光源の所有権はシーンに残す。
 class LightingEditor
@@ -29,4 +29,4 @@ private:
     ImGuiSystem::PanelHandle mPanel;
 };
 
-} // namespace toy
+} // namespace toy::kit

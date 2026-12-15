@@ -173,6 +173,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `SkyDomeComponent` | [`Environment/SkyDomeComponent.h`](../../../ToyLib/include/Environment/SkyDomeComponent.h) | 直接 |
 | `SkyDomeMeshGenerator::CreateSkyDomeVAO` | [`Environment/SkyDomeMeshGenerator.h`](../../../ToyLib/include/Environment/SkyDomeMeshGenerator.h) | 直接 |
 | `SnowParticle`, `SnowFieldComponent` | [`Environment/SnowFieldComponent.h`](../../../ToyLib/include/Environment/SnowFieldComponent.h) | 直接 |
+| `SpaceDomeComponent`, `SpaceDomeSettings` | [`Environment/SpaceDomeComponent.h`](../../../ToyLib/include/Environment/SpaceDomeComponent.h) | 直接 |
 | `WeatherDomeComponent` | [`Environment/WeatherDomeComponent.h`](../../../ToyLib/include/Environment/WeatherDomeComponent.h) | 直接 |
 | `WeatherManager` | [`Environment/WeatherManager.h`](../../../ToyLib/include/Environment/WeatherManager.h) | 直接 |
 | `WeatherOverlayComponent` | [`Environment/WeatherOverlayComponent.h`](../../../ToyLib/include/Environment/WeatherOverlayComponent.h) | 直接 |
@@ -244,7 +245,6 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `DebugStats` | [`Engine/Developer/DebugStats.h`](../../../ToyLib/include/Engine/Developer/DebugStats.h) | — |
 | `DebugWireframeComponent` | [`Engine/Developer/DebugWireframeComponent.h`](../../../ToyLib/include/Engine/Developer/DebugWireframeComponent.h) | — |
 | `ImGuiSystem` | [`Engine/Developer/ImGuiSystem.h`](../../../ToyLib/include/Engine/Developer/ImGuiSystem.h) | 直接 |
-| `LightingEditor` | [`Engine/Developer/LightingEditor.h`](../../../ToyLib/include/Engine/Developer/LightingEditor.h) | — |
 
 ### ユーティリティ
 

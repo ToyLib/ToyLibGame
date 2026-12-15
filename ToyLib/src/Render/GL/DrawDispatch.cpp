@@ -471,6 +471,9 @@ static bool DispatchSkyDome(IRenderer& r,
         sh->SetMatrixUniform("uMVP", sky.mvp);
     }
 
+    sh->SetIntUniform("uSpace", sky.space);
+    sh->SetFloatUniform("uSpaceAngle", sky.spaceAngle);
+    sh->SetVectorUniform("uSpaceParams", sky.spaceParams);
     sh->SetFloatUniform("uTime",        sky.skyTime);
     sh->SetIntUniform  ("uWeatherType", sky.skyWeatherType);
     sh->SetFloatUniform("uTimeOfDay",   sky.skyTimeOfDay);

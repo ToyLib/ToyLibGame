@@ -1,11 +1,11 @@
 #include "Asset/StudioPaths.h"
-#include "Engine/Developer/LightingEditor.h"
+#include "KitEditor/LightingEditor.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
-#include "Environment/SceneEnvironment.h"
+#include "KitCore/SceneEnvironment.h"
 #include "Engine/Runtime/TimeOfDaySystem.h"
 #include "Asset/AssetManager.h"
 #include "Audio/SoundMixer.h"
@@ -14,7 +14,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace toy {
+namespace toy::kit {
 namespace {
 
 void ShowVector(const char* name, const Vector3& v)
@@ -61,20 +61,37 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
             setClock = true;
         }
         changed |= ImGui::DragFloat("Time scale", &d.timeScale, 10, 0, 86400, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        int type = static_cast<int>(d.weather);
-        if (ImGui::Combo("Weather", &type, WeatherNames, IM_ARRAYSIZE(WeatherNames)))
+        int sky = static_cast<int>(d.sky);
+        if (ImGui::Combo("Sky", &sky, SkyNames, IM_ARRAYSIZE(SkyNames)))
         {
-            d.weather = static_cast<WeatherType>(type);
+            d.sky = static_cast<SkyType>(sky);
             changed = true;
         }
-        changed |= ImGui::Checkbox("Dome", &d.dome);
-        ImGui::SameLine();
-        changed |= ImGui::Checkbox("Overlay", &d.overlay);
+        if (d.sky == SkyType::Space)
+        {
+            auto slider = [&](const char* label, float& value, float min, float max) {
+                changed |= ImGui::SliderFloat(label, &value, min, max, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+            };
+            slider("Star density", d.space.starDensity, 0, 1);
+            slider("Star brightness", d.space.starBrightness, 0, 5);
+            slider("Nebula strength", d.space.nebulaStrength, 0, 3);
+            slider("Rotation (rad/s)", d.space.rotationSpeed, -1, 1);
+        }
+        else
+        {
+            int type = static_cast<int>(d.weather);
+            if (ImGui::Combo("Weather", &type, WeatherNames, IM_ARRAYSIZE(WeatherNames)))
+            {
+                d.weather = static_cast<WeatherType>(type);
+                changed = true;
+            }
+            changed |= ImGui::Checkbox("Overlay", &d.overlay);
+        }
     }
     if (ImGui::CollapsingHeader("Manual lighting & fog"))
     {
-        if (d.dome) ImGui::TextDisabled("Turn off Dome to edit lighting.");
-        ImGui::BeginDisabled(d.dome);
+        if (d.sky == SkyType::Weather) ImGui::TextDisabled("Choose None or Space to edit lighting.");
+        ImGui::BeginDisabled(d.sky == SkyType::Weather);
         changed |= ImGui::ColorEdit3("Ambient", &d.ambient.x);
         changed |= ImGui::DragFloat3("Sun position", &d.sun.Position.x, 0.1f);
         changed |= ImGui::DragFloat3("Sun target", &d.sun.Target.x, 0.1f);
@@ -303,9 +320,9 @@ void LightingEditor::DrawContents(bool showFileControls)
     if (ImGui::CollapsingHeader("Name board"))
     {
         auto& settings = env->Settings();
-        ImGui::DragFloat("Max Distance", &settings.nameMaxDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::BeginDisabled(settings.nameMaxDistance <= 0);
-        ImGui::DragFloat("Fade Distance", &settings.nameFadeDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat("Max Distance", &settings.nameBoard.maxDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::BeginDisabled(settings.nameBoard.maxDistance <= 0);
+        ImGui::DragFloat("Fade Distance", &settings.nameBoard.fadeDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::EndDisabled();
         ImGui::TextWrapped("0 max = always visible. Characters with custom distances are unaffected.");
     }
@@ -366,4 +383,4 @@ void LightingEditor::DrawContents(bool showFileControls)
     if (*mStatus) ImGui::TextWrapped("%s", mStatus);
 }
 
-} // namespace toy
+} // namespace toy::kit

@@ -5,6 +5,8 @@
 
 #include <SDL3/SDL.h>
 #include <memory>
+#include <functional>
+#include <utility>
 #include <string>
 
 namespace toy {
@@ -37,9 +39,9 @@ public:
     class InputSystem*     GetInputSystem()     const { return mInputSys.get(); }
     class TimeOfDaySystem* GetTimeOfDaySystem() const { return mTimeOfDaySys.get(); }
     class CameraManager*   GetCameraManager()   const { return mCameraManager.get(); }
-    void SetSceneEnvironment(class SceneEnvironment* env);
-    const SceneEnvironment* GetSceneEnvironment() const { return mSceneEnvironment; }
-    class LightingEditor*  GetLightingEditor() const { return mLightingEditor.get(); }
+    void SetNameBoardDistance(const struct NameBoardDistance* distance) { mNameBoardDistance = distance; }
+    const NameBoardDistance* GetNameBoardDistance() const { return mNameBoardDistance; }
+    void SetEditorShortcut(std::function<void()> action) { mEditorShortcut = std::move(action); }
     class DebugMonitor*    GetDebugMonitor()   const { return mDebugMonitor.get(); }
     class ImGuiSystem*     GetImGuiSystem()    const { return mImGuiSystem.get(); }
     class UIStack*         GetUIStack()         const { return mUIStack.get(); }
@@ -145,8 +147,8 @@ private:
     std::unique_ptr<class CameraManager>   mCameraManager;
     // UIScreen のデストラクタから参照されるため、mActorManager より先に宣言する（後に破棄される）
     std::unique_ptr<class ImGuiSystem>     mImGuiSystem;
-    SceneEnvironment* mSceneEnvironment = nullptr; // InitGame 中はエディタが未生成
-    std::unique_ptr<class LightingEditor>  mLightingEditor;
+    const NameBoardDistance* mNameBoardDistance = nullptr;
+    std::function<void()> mEditorShortcut;
     std::unique_ptr<class DebugMonitor>    mDebugMonitor;
     std::unique_ptr<class UIStack>         mUIStack;
 

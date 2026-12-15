@@ -14,7 +14,6 @@
 #include "UI/UIStack.h"
 #include "UI/UIScreen.h"
 #include "Engine/Developer/DebugMonitor.h"
-#include "Engine/Developer/LightingEditor.h"
 #include "Engine/Developer/ImGuiSystem.h"
 #include "../ImeOverlay.h"
 #include "Utils/MathUtil.h"
@@ -224,8 +223,6 @@ bool Application::Initialize()
     
     if (mDeveloperMode)
     {
-        mLightingEditor = std::make_unique<LightingEditor>(*this);
-        mLightingEditor->SetEnvironment(mSceneEnvironment);
         mDebugMonitor = std::make_unique<DebugMonitor>(*this);
         mActorManager->Create<toy::DebugDrawActor>();
         DebugDraw::Initialize();
@@ -272,12 +269,6 @@ void Application::Draw()
     mRenderer->Draw(mImGuiSystem.get());
 }
 
-void Application::SetSceneEnvironment(SceneEnvironment* env)
-{
-    mSceneEnvironment = env;
-    if (mLightingEditor) mLightingEditor->SetEnvironment(env);
-}
-
 void Application::Shutdown()
 {
     if (mRenderer)
@@ -286,7 +277,6 @@ void Application::Shutdown()
     }
     
     ShutdownGame();
-    mLightingEditor.reset();
     mDebugMonitor.reset();
     mImGuiSystem->Shutdown();
     UnloadData();
@@ -467,9 +457,9 @@ void Application::ProcessInput()
     // ゲーム側は GetUIStack()->IsInputCaptured() でゲームプレイ入力を止める
     ProcessInput(state);
 
-    if (!mEnvironmentShortcutConsumed && mLightingEditor && UsesEnvironmentShortcut() &&
+    if (!mEnvironmentShortcutConsumed && mEditorShortcut && UsesEnvironmentShortcut() &&
         state.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed)
-        mLightingEditor->SetEnabled(!mLightingEditor->IsEnabled());
+        mEditorShortcut();
 }
 
 

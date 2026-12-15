@@ -104,6 +104,7 @@
 // Environment (Sky, Weather)
 //======================================
 #include "Environment/SkyDomeComponent.h"
+#include "Environment/SpaceDomeComponent.h"
 #include "Environment/SkyDomeMeshGenerator.h"
 #include "Environment/WeatherDomeComponent.h"
 #include "Environment/WeatherOverlayComponent.h"

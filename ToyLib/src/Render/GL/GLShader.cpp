@@ -2,6 +2,7 @@
 #include "Render/GL/GLBindingPoints.h"
 
 #include <cstring>
+#include <filesystem>
 
 namespace toy {
 
@@ -231,10 +232,30 @@ bool GLShader::CompileShader(const std::string& fileName, GLenum shaderType, GLu
     std::ifstream shaderFile(fileName);
     if (shaderFile.is_open())
     {
-        // ソース全体読み込み
-        std::stringstream sstream;
-        sstream << shaderFile.rdbuf();
-        std::string contents = sstream.str();
+        // GLSL 4.10 では隣接する共通ファイルを一段だけ展開する。
+        std::stringstream source;
+        std::string line;
+        while (std::getline(shaderFile, line))
+        {
+            if (line.compare(0, 10, "#include \"") != 0)
+            {
+                source << line << '\n';
+                continue;
+            }
+            const auto end = line.find('"', 10);
+            if (end == std::string::npos) return false;
+            const std::filesystem::path name(line.substr(10, end - 10));
+            if (name.has_parent_path()) return false;
+            const auto path = std::filesystem::path(fileName).parent_path() / name;
+            std::ifstream include(path);
+            if (!include)
+            {
+                std::cerr << "Missing GLSL include: " << path << std::endl;
+                return false;
+            }
+            source << include.rdbuf() << '\n';
+        }
+        const auto contents = source.str();
         const char* contentsChar = contents.c_str();
         
         // シェーダー作成＆コンパイル

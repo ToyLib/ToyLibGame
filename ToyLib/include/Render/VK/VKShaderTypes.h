@@ -52,6 +52,7 @@ struct VKSkyUBO
     float moonDir[4];
     float rawSkyColor[4];
     float rawCloudColor[4];
+    float spaceParams[4];
 };
 
 // OverlayScreen / WeatherOverlay

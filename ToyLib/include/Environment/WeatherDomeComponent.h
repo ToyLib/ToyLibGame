@@ -23,8 +23,6 @@ public:
     void SetWeatherEnabled(bool enabled);
     void Update(float deltaTime) override;
 
-    // 新パス：RenderItem を積む
-    void GatherRenderItems(class RenderQueue& outQueue) override;
 
     // 元のAPI（WeatherManager が使う）
     WeatherType GetWeatherType() const { return mWeatherType; }
@@ -34,6 +32,7 @@ public:
     const Vector3& GetMoonDir() const { return mMoonDir; }
 
 private:
+    void FillSkyPayload(SkyDomePayload& sky) const override;
     bool mWeatherEnabled = true;
     //==============================================================
     // 元の内部状態（そのまま）

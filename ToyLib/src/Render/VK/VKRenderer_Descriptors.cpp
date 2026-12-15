@@ -564,7 +564,12 @@ void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky)
     ubo.timeParams[0] = sky.skyTime;
     ubo.timeParams[1] = sky.skyTimeOfDay;
     ubo.timeParams[2] = static_cast<float>(sky.skyWeatherType);
-    ubo.timeParams[3] = 0.0f;
+    ubo.timeParams[3] = sky.space ? 1.f : 0.f;
+    ubo.spaceParams[0] = sky.spaceParams.x;
+    ubo.spaceParams[1] = sky.spaceParams.y;
+    ubo.spaceParams[2] = sky.spaceParams.z;
+    ubo.spaceParams[3] = sky.spaceAngle;
+
 
     // ---------------------------------------------------------
     // sun dir

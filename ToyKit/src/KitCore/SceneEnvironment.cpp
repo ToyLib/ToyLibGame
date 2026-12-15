@@ -1,7 +1,7 @@
 #include "Graphics/Effect/ParticleJson.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Asset/StudioPaths.h"
-#include "Environment/SceneEnvironment.h"
+#include "EnvironmentJson.h"
 #include "Environment/WeatherManager.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
@@ -18,7 +18,7 @@
 #include <fstream>
 #include <stdexcept>
 
-namespace toy {
+namespace toy::kit {
 namespace {
 using Json = nlohmann::json;
 
@@ -79,7 +79,9 @@ Json WriteStage(const EnvironmentStage& s)
     return value;
 }
 
-EnvironmentDesc Decode(const Json& root)
+} // namespace
+
+EnvironmentDesc detail::DecodeEnvironment(const Json& root)
 {
     EnvironmentDesc d;
     if (root.contains("particles")) root.at("particles").get_to(d.particles);
@@ -124,7 +126,26 @@ EnvironmentDesc Decode(const Json& root)
     auto it = std::find(std::begin(WeatherNames), std::end(WeatherNames), type);
     Require(it != std::end(WeatherNames), "weather.type");
     d.weather = static_cast<WeatherType>(it - std::begin(WeatherNames));
-    d.dome = sky.at("dome").get<bool>();
+    if (root.contains("sky"))
+    {
+        const auto& settings = root.at("sky");
+        const auto name = settings.at("type").get<std::string>();
+        auto mode = std::find(std::begin(SkyNames), std::end(SkyNames), name);
+        Require(mode != std::end(SkyNames), "sky.type");
+        d.sky = static_cast<SkyType>(mode - std::begin(SkyNames));
+        auto read = [&](const char* key, float& value, float minimum, float maximum) {
+            if (settings.contains(key)) value = Number(settings.at(key), minimum);
+            Require(value <= maximum, key);
+        };
+        read("starDensity", d.space.starDensity, 0, 1);
+        read("starBrightness", d.space.starBrightness, 0, 5);
+        read("nebulaStrength", d.space.nebulaStrength, 0, 3);
+        read("rotationSpeed", d.space.rotationSpeed, -1, 1);
+    }
+    else
+    {
+        d.sky = sky.at("dome").get<bool>() ? SkyType::Weather : SkyType::None;
+    }
     d.overlay = sky.at("overlay").get<bool>();
 
     const auto& lighting = root.at("lighting");
@@ -139,8 +160,8 @@ EnvironmentDesc Decode(const Json& root)
     if (root.contains("nameBoard"))
     {
         const auto& board = root.at("nameBoard");
-        d.nameMaxDistance = Number(board.at("maxDistance"));
-        d.nameFadeDistance = Number(board.at("fadeDistance"));
+        d.nameBoard.maxDistance = Number(board.at("maxDistance"));
+        d.nameBoard.fadeDistance = Number(board.at("fadeDistance"));
     }
 
     const auto& fog = root.at("fog");
@@ -174,7 +195,7 @@ EnvironmentDesc Decode(const Json& root)
     return d;
 }
 
-Json Encode(const EnvironmentDesc& d)
+Json detail::EncodeEnvironment(const EnvironmentDesc& d)
 {
     auto vec = [](const Vector3& v) { return Json::array({v.x, v.y, v.z}); };
     Json lights = Json::array();
@@ -191,17 +212,21 @@ Json Encode(const EnvironmentDesc& d)
         {"bgm", {{"mode", BGMModeNames[static_cast<int>(d.bgm.mode)]}, {"file", d.bgm.file},
                  {"volume", d.bgm.volume}, {"fadeInSec", d.bgm.fadeInSec}}},
         {"time", {{"hour", d.hour}, {"minute", d.minute}, {"running", d.running}, {"timeScale", d.timeScale}}},
-        {"weather", {{"type", WeatherNames[static_cast<int>(d.weather)]}, {"dome", d.dome}, {"overlay", d.overlay}}},
+        {"sky", {{"type", SkyNames[static_cast<int>(d.sky)]},
+                 {"starDensity", d.space.starDensity}, {"starBrightness", d.space.starBrightness},
+                 {"nebulaStrength", d.space.nebulaStrength}, {"rotationSpeed", d.space.rotationSpeed}}},
+        {"weather", {{"type", WeatherNames[static_cast<int>(d.weather)]}, {"dome", d.sky == SkyType::Weather}, {"overlay", d.overlay}}},
         {"lighting", {{"ambient", vec(d.ambient)}, {"directional", {
             {"position", vec(s.Position)}, {"target", vec(s.Target)}, {"diffuse", vec(s.DiffuseColor)},
             {"specular", vec(s.SpecColor)}, {"intensity", d.intensity}}}}},
-        {"nameBoard", {{"maxDistance", d.nameMaxDistance}, {"fadeDistance", d.nameFadeDistance}}},
+        {"nameBoard", {{"maxDistance", d.nameBoard.maxDistance}, {"fadeDistance", d.nameBoard.fadeDistance}}},
         {"fog", {{"color", vec(d.fog.Color)}, {"near", d.fog.MinDist}, {"far", d.fog.MaxDist}}},
         {"postEffect", {{"stage0", WriteStage(d.stages[0])}, {"stage1", WriteStage(d.stages[1])}}},
         {"pointLights", lights}
     };
 }
 
+namespace {
 void ApplyLighting(LightingManager& lm, const EnvironmentDesc& d)
 {
     lm.SetAmbientColor(d.ambient);
@@ -229,7 +254,7 @@ SceneEnvironment::SceneEnvironment(Application& app, WeatherManager& weather, st
         mSettings.hour = app.GetTimeOfDaySystem()->GetHour();
         mSettings.minute = app.GetTimeOfDaySystem()->GetMinute();
         mSettings.weather = weather.GetWeatherType();
-        mSettings.dome = weather.IsDomeVisible();
+        mSettings.sky = weather.IsDomeVisible() ? SkyType::Weather : SkyType::None;
         mSettings.overlay = weather.IsOverlayVisible();
         mSettings.stages[0].effect = mPreviousPost.stage0;
         mSettings.stages[1].effect = mPreviousPost.stage1;
@@ -279,7 +304,19 @@ void SceneEnvironment::Apply(bool setClock)
     clock->SetTimeScale(d.timeScale);
     clock->SetRunning(d.running);
     ApplyLighting(*mApp.GetRenderer()->GetLightingManager(), d);
-    mWeather.SetLayers(d.dome, d.overlay);
+    const bool space = d.sky == SkyType::Space;
+    mWeather.SetLayers(d.sky == SkyType::Weather, !space && d.overlay);
+    if (space && !mSpaceActor)
+    {
+        mSpaceActor = std::make_unique<Actor>(&mApp);
+        mSpaceActor->CreateComponent<SpaceDomeComponent>();
+    }
+    if (mSpaceActor)
+    {
+        auto* dome = mSpaceActor->GetComponent<SpaceDomeComponent>();
+        dome->SetVisible(space);
+        dome->SetSettings(d.space);
+    }
     mWeather.ChangeWeather(d.weather);
 }
 
@@ -312,6 +349,8 @@ void SceneEnvironment::RestartParticles()
 
 void SceneEnvironment::Update(float deltaTime)
 {
+    if (mSpaceActor && mSettings.sky == SkyType::Space && deltaTime > 0)
+        mSpaceActor->Update(deltaTime);
     for (size_t i = 0; i < mParticles.size() && i < mSettings.particles.size(); ++i)
     {
         if (mSettings.particles[i].followCamera)
@@ -354,7 +393,7 @@ bool SceneEnvironment::Reload()
         std::ifstream in(mPath);
         if (!in) return false;
         const auto root = Json::parse(in);
-        mSaved = Decode(root);
+        mSaved = detail::DecodeEnvironment(root);
         mSource = root.dump();
     }
     catch (const std::exception& e)
@@ -401,8 +440,8 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
         }
 
         SyncLights();
-        const auto root = Encode(mSettings);
-        Decode(root);
+        const auto root = detail::EncodeEnvironment(mSettings);
+        detail::DecodeEnvironment(root);
         if (!JsonHelper::CreateNewFile(path, root)) return false;
         if (!useAsCurrent) return true;
         mPath = path.string();
@@ -430,8 +469,8 @@ bool SceneEnvironment::Save()
         if (root.dump() != mSource) return false;
         // 固定とアニメーションを切り替えたときに古いキーを残さない。
         root.erase("postEffect");
-        root.merge_patch(Encode(mSettings));
-        Decode(root);
+        root.merge_patch(detail::EncodeEnvironment(mSettings));
+        detail::DecodeEnvironment(root);
         if (!JsonHelper::ReplaceWithBackup(mPath, root)) return false;
         mSaved = mSettings;
         mSource = root.dump();
@@ -498,4 +537,4 @@ void SceneEnvironment::SyncLights()
     }
 }
 
-} // namespace toy
+} // namespace toy::kit

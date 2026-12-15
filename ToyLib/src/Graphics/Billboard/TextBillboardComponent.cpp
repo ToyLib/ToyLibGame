@@ -1,7 +1,7 @@
 // Graphics/Billboard/TextBillboardComponent.cpp
 #include "Graphics/Billboard/TextBillboardComponent.h"
 #include <algorithm>
-#include "Environment/SceneEnvironment.h"
+#include "Graphics/Billboard/NameBoardDistance.h"
 
 #include "Asset/Font/TextFont.h"
 #include "Engine/Core/Actor.h"
@@ -94,9 +94,9 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
 
     Vector3 toCamera = pos - camPos;
     // 描画ごとに現在の設定を参照し、ポーズ中の編集や Reload も反映する。
-    const auto* env = mUseSceneNameBoard ? app->GetSceneEnvironment() : nullptr;
-    const float maxDistance = env ? env->Settings().nameMaxDistance : (mUseSceneNameBoard ? 0.f : mMaxDistance);
-    const float fadeDistance = env ? env->Settings().nameFadeDistance : mFadeDistance;
+    const auto* env = mUseSceneNameBoard ? app->GetNameBoardDistance() : nullptr;
+    const float maxDistance = env ? env->maxDistance : (mUseSceneNameBoard ? 0.f : mMaxDistance);
+    const float fadeDistance = env ? env->fadeDistance : mFadeDistance;
     float alpha = 1.0f;
     if (maxDistance > 0.0f)
     {

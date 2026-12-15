@@ -1,6 +1,7 @@
 #include "PlaceRegistered.h"
 #include "Asset/StudioPaths.h"
 #include "KitCore/IScene.h"
+#include "KitEditor/LightingEditor.h"
 
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
@@ -121,6 +122,37 @@ private:
     WeatherManager& mWeather;
 };
 
+IScene::IScene() = default;
+
+IScene::~IScene()
+{
+    ReleaseEnvironment();
+}
+
+void IScene::ReleaseEnvironment()
+{
+    if (!mEnvironment) return;
+    if (mApp->GetNameBoardDistance() == &mEnvironment->Settings().nameBoard)
+    {
+        mApp->SetNameBoardDistance(nullptr);
+        if (mLightingEditor) mApp->SetEditorShortcut({});
+    }
+    if (mLightingEditor) mLightingEditor->SetEnabled(false);
+    mLightingEditor.reset();
+    mEnvironment.reset();
+}
+
+void IScene::BindEnvironment()
+{
+    mApp->SetNameBoardDistance(&mEnvironment->Settings().nameBoard);
+    if (!mApp->IsDeveloperMode()) return;
+    mLightingEditor = std::make_unique<LightingEditor>(*mApp);
+    mLightingEditor->SetEnvironment(mEnvironment.get());
+    mApp->SetEditorShortcut([this] {
+        mLightingEditor->SetEnabled(!mLightingEditor->IsEnabled());
+    });
+}
+
 bool IScene::LoadEnvironment(const std::string& file)
 {
     const auto path = (std::filesystem::path(mApp->GetAssetManager()->GetAssetsPath()) / file).string();
@@ -133,7 +165,7 @@ bool IScene::LoadEnvironment(const std::string& file)
         return false;
     }
     mEnvironment = std::move(env);
-    mApp->SetSceneEnvironment(mEnvironment.get());
+    BindEnvironment();
     return true;
 }
 
@@ -146,7 +178,7 @@ SceneEnvironment& IScene::EnsureEditorEnvironment()
         mWeather.SetLayers(false, false);
     }
     mEnvironment = std::make_unique<SceneEnvironment>(*mApp, mWeather, "");
-    mApp->SetSceneEnvironment(mEnvironment.get());
+    BindEnvironment();
     return *mEnvironment;
 }
 
@@ -474,11 +506,7 @@ void IScene::Unload()
 
     mPlayAreaBoundary.clear();
     mPlayArea.reset();
-    if (mEnvironment)
-    {
-        mApp->SetSceneEnvironment(nullptr);
-        mEnvironment.reset();
-    }
+    ReleaseEnvironment();
     mWeather.SetLayers(false, false);
     mWeather.SetWeatherDome(nullptr);
     mWeather.SetWeatherOverlay(nullptr);

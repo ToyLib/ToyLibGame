@@ -1,3 +1,4 @@
+#include "Environment/SkyDomeMeshGenerator.h"
 // Environment/SkyDomeComponent.cpp
 #include "Environment/SkyDomeComponent.h"
 
@@ -13,15 +14,7 @@ namespace toy {
 SkyDomeComponent::SkyDomeComponent(Actor* owner, int drawOrder, VisualLayer layer)
     : VisualComponent(owner, drawOrder, layer)
 {
-    // Sky は最背面なので専用レイヤーがあるならそれを使う
-    // 無ければ Effect3D や Object3D でも可
-    mLayer = VisualLayer::Sky; // ★ VisualLayer::Sky が無いなら追加推奨
-    
-    // Renderer に「スカイドームとして登録」
-    // → Renderer側の描画パイプラインで SkyDomeComponent が呼ばれるようになる
-        // スカイドーム描画用の基本シェーダ取得
-    // 派生クラスがここに Uniform を詰めて描画する
-    //mShader = GetOwner()->GetApp()->GetRenderer()->GetShader("SkyDome");
+    mSkyVAO = SkyDomeMeshGenerator::CreateSkyDomeVAO(32, 16, 1.0f);
     mPipelineName = "SkyDome";
     
     auto light = GetOwner()->GetApp()->GetRenderer()->GetLightingManager();
@@ -77,7 +70,7 @@ void SkyDomeComponent::GatherRenderItems(RenderQueue& outQueue)
     it.depthTest  = true;
     it.depthWrite = false;
     it.blend      = BlendMode::Opaque;
-    it.cull       = CullMode::Front; // 内側
+    it.cull       = CullMode::None;
     it.frontFace  = FrontFace::CCW;
 
     it.pipeline   = renderer->GetPipelineHandle(mPipelineName);
@@ -89,8 +82,12 @@ void SkyDomeComponent::GatherRenderItems(RenderQueue& outQueue)
     it.topology   = PrimitiveTopology::Triangles;
     it.indexCount = mSkyVAO->GetNumIndices();
 
-    // payload無し（安全デフォルト）
-    it.payloadIndex = RenderItem::kInvalidPayload;
+    SkyDomePayload sky{};
+    sky.world = world;
+    sky.useMVP = true;
+    sky.mvp = world * view * proj;
+    FillSkyPayload(sky);
+    it.payloadIndex = outQueue.PushSkyDomePayload(sky);
 
     outQueue.Push(it);
 }

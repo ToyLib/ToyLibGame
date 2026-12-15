@@ -3,7 +3,7 @@
 #include "LayoutDraft.h"
 #include "StagePanel.h"
 #include "SceneFileControls.h"
-#include "Engine/Developer/LightingEditor.h"
+#include "KitEditor/LightingEditor.h"
 #include "UI/UIStack.h"
 #include "Physics/PhysWorld.h"
 #include "KitCore/IScene.h"
@@ -458,7 +458,7 @@ void SceneViewer::DrawPanel()
     if (!IsOpen() || (IsOnUIStack() && !HasFocus())) return;
     auto& session = *mSession;
     const bool separate = GetApp()->GetImGuiSystem()->HasEditorWindow();
-    auto* lighting = GetApp()->GetLightingEditor();
+    auto* lighting = session.owner->GetLightingEditor();
     // 共通フレームのウィンドウ座標を使う。縮小時も中央の注視点を隠さず、
     // 左側の F3 パネルにはフォントや余白の変更を持ち越さない。
     const auto size = ImGui::GetIO().DisplaySize;

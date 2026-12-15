@@ -4,7 +4,7 @@
 #include "Engine/Core/Actor.h"
 #include "Engine/Runtime/InputSystem.h"
 #include "Environment/WeatherManager.h"
-#include "Environment/SceneEnvironment.h"
+#include "KitCore/SceneEnvironment.h"
 #include "KitCore/PauseMenu.h"
 
 #include "KitCore/SceneDesc.h"
@@ -24,6 +24,7 @@ namespace toy { class UnlitMeshComponent; }
 namespace toy::kit {
 
 class Prefab;
+class LightingEditor;
 
 
 //============================================================
@@ -50,11 +51,12 @@ struct PlayArea
 class IScene
 {
 public:
-    IScene() = default;
-    virtual ~IScene() = default;
+    IScene();
+    virtual ~IScene();
 
     // 空なら自動読込を行わず、コード設定や従来の明示パスを使う。
     virtual const char* GetSceneID() const { return ""; }
+    LightingEditor* GetLightingEditor() const { return mLightingEditor.get(); }
     SceneEnvironment* GetEnvironment() const { return mEnvironment.get(); }
 
     // シーン開始時に呼ばれる
@@ -268,7 +270,10 @@ private:
     ReloadFactory mReload;
     bool mLayoutRequested = false;
     WeatherManager mWeather;
+    void BindEnvironment();
+    void ReleaseEnvironment();
     std::unique_ptr<SceneEnvironment> mEnvironment;
+    std::unique_ptr<LightingEditor> mLightingEditor;
     class SkyWeatherActor;
     ActorHandle mSkyWeather;
     toy::Application* mApp = nullptr;

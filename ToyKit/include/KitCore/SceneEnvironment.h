@@ -1,7 +1,9 @@
 #pragma once
+#include "Graphics/Billboard/NameBoardDistance.h"
 #include "Graphics/Effect/ParticleDefinition.h"
 
 #include "Environment/WeatherTypes.h"
+#include "Environment/SpaceDomeComponent.h"
 #include "Render/LightingManager.h"
 #include "Render/PostEffect.h"
 #include <array>
@@ -15,6 +17,9 @@ namespace toy {
 class Actor;
 class Application;
 class WeatherManager;
+}
+
+namespace toy::kit {
 
 struct EnvironmentLight
 {
@@ -46,6 +51,9 @@ struct EnvironmentBGM
     float fadeInSec = 0;
 };
 
+enum class SkyType { None, Weather, Space };
+inline constexpr const char* SkyNames[] = {"None", "Weather", "Space"};
+
 struct EnvironmentDesc
 {
     EnvironmentBGM bgm;
@@ -55,15 +63,15 @@ struct EnvironmentDesc
     float timeScale = 60;
     bool running = true;
     WeatherType weather = WeatherType::CLEAR;
-    bool dome = true;
+    SkyType sky = SkyType::Weather;
+    SpaceDomeSettings space;
     bool overlay = true;
-    // 自動制御中も手動設定は変更せず、Dome を切ったときに復元する。
+    // 自動制御中も手動設定は変更せず、Weather を外したときに復元する。
     DirectionalLight sun;
     float intensity = 1;
     Vector3 ambient{0.5f, 0.5f, 0.5f};
     FogInfo fog;
-    float nameMaxDistance = 0.0f;
-    float nameFadeDistance = 0.0f;
+    NameBoardDistance nameBoard;
     std::array<EnvironmentStage, 2> stages{};
     std::vector<EnvironmentLight> pointLights;
 };
@@ -107,6 +115,7 @@ private:
     PostEffectDesc mPreviousPost;
     Application& mApp;
     WeatherManager& mWeather;
+    std::unique_ptr<Actor> mSpaceActor;
     std::string mPath;
     std::string mSource;
     EnvironmentDesc mSettings;
@@ -115,4 +124,4 @@ private:
     std::vector<std::unique_ptr<Actor>> mLights, mParticles;
 };
 
-} // namespace toy
+} // namespace toy::kit

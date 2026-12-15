@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitCore/SceneDesc.h"
-#include "Environment/SceneEnvironment.h"
+#include "KitCore/SceneEnvironment.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <string>

@@ -1,6 +1,5 @@
 // Environment/WeatherDomeComponent.cpp
 #include "Environment/WeatherDomeComponent.h"
-#include "Environment/SkyDomeMeshGenerator.h"
 
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
@@ -26,9 +25,6 @@ WeatherDomeComponent::WeatherDomeComponent(Actor* owner, int drawOrder)
 {
     mMoonDir.Normalize();
 
-    mSkyVAO = SkyDomeMeshGenerator::CreateSkyDomeVAO(32, 16, 1.0f);
-
-    mPipelineName = "SkyDome";
     if (mLightingManager) ++mLightingManager->mWeatherDomeCount;
 }
 
@@ -38,44 +34,9 @@ WeatherDomeComponent::~WeatherDomeComponent()
 }
 
 //==============================================================
-// GatherRenderItems
-//==============================================================
-void WeatherDomeComponent::GatherRenderItems(RenderQueue& outQueue)
+// 天候固有の描画パラメータ
+void WeatherDomeComponent::FillSkyPayload(SkyDomePayload& sky) const
 {
-    if (!mIsVisible)
-    {
-        return;
-    }
-    if (!mSkyVAO)
-    {
-        return;
-    }
-
-    auto* app = GetOwner()->GetApp();
-    if (!app)
-    {
-        return;
-    }
-
-    auto* renderer = app->GetRenderer();
-    if (!renderer)
-    {
-        return;
-    }
-
-    const Matrix4 invView = renderer->GetInvViewMatrix();
-    const Vector3 camPos  = invView.GetTranslation();
-
-    const Matrix4 world =
-        Matrix4::CreateScale(200.0f) *
-        Matrix4::CreateTranslation(camPos);
-
-    const Matrix4 view     = renderer->GetViewMatrix();
-    const Matrix4 proj     = renderer->GetProjectionMatrix();
-    const Matrix4 viewProj = view * proj;
-
-    SkyDomePayload sky{};
-
     const float sec = static_cast<float>(SDL_GetTicks()) / 1000.0f;
     sky.skyTime = std::fmod(sec, 60.0f) / 60.0f;
 
@@ -85,41 +46,6 @@ void WeatherDomeComponent::GatherRenderItems(RenderQueue& outQueue)
     sky.skyMoonDir       = mMoonDir;
     sky.skyRawSkyColor   = mRawSkyColor;
     sky.skyRawCloudColor = mRawCloudColor;
-
-    sky.world = world;
-
-    sky.useMVP = true;
-    sky.mvp    = world * view * proj;
-
-    const uint32_t payloadIndex = outQueue.PushSkyDomePayload(sky);
-
-    RenderItem it{};
-    it.pass      = RenderPass::World;
-    it.layer     = VisualLayer::Sky;
-    it.drawOrder = GetDrawOrder();
-
-    it.type     = RenderItemType::SkyDome;
-    it.dispatch = GetDispatch(it.type);
-
-    it.depthTest  = true;
-    it.depthWrite = false;
-    it.blend      = BlendMode::Opaque;
-
-    it.cull      = CullMode::None;
-    it.frontFace = FrontFace::CCW;
-
-    it.pipeline     = renderer->GetPipelineHandle(mPipelineName);
-    it.geometry.ptr = mSkyVAO.get();
-
-    it.world    = world;
-    it.viewProj = viewProj;
-
-    it.topology   = PrimitiveTopology::Triangles;
-    it.indexCount = mSkyVAO->GetNumIndices();
-
-    it.payloadIndex = payloadIndex;
-
-    outQueue.Push(it);
 }
 
 //======================================
