@@ -8,89 +8,24 @@ ToyKitでの「ゲームを作る」流れの全体像をまとめる。個々�
 
 ## 1. 全体の流れ
 
-```
-Scene を定義する
-  └─ 4フェーズ: Environment / World / SpawnCharacters / UI
-       └─ SpawnCharacters() で Agent<TPrefab> + IBehavior を組み立てる
-            └─ Scene の Update()/ProcessInput() が毎フレーム転送する
-                 └─ Behavior が Prefab の Interface 越しに実際に動かす
+[Character Designer](character-workflow.md) でキャラクターの定義を作り、Layout に NPC・仲間・敵のスポナーを配置します。プレイヤーはゲーム側で生成します。
 
-Scene 間の遷移
-  └─ ProcessInput()/Update() の中で条件を見て RequestChange(次のScene)
-```
+## 2. Scene の初期化と更新
 
-**ゲームを作る作業のほとんどは、この形の上に「Behaviorを書き足す」「Scene遷移の条件を書き足す」ことになる。**
-どちらもフレームワーク化はせず、素直な C++ コードとして書く（理由は各項目を参照）。
+[IScene::InitScene](../../ToyKit/src/KitCore/IScene.cpp) には、ゲーム側で必要に応じて実装する主な処理が4つあります。
 
----
+1. `DefineEnvironment()` で時刻や BGM などを設定します。
+2. `DefineWorld()` で地形や静止物を配置します。Layout があれば続いて `OnLayoutLoaded()` が呼ばれます。
+3. `SpawnCharacters()` でプレイヤーを生成し、`SetCharacterPlayer(player->GetBody())` で参照先を渡します。続いて ToyKit が `RefreshCharacters()` を呼び、Layout の NPC、仲間、敵のスポナーを順に配置します。
+4. `DefineUI()` で UI を生成します。
 
-## 2. Scene: 4フェーズで定義する
+プレイヤーの所有・入力・更新はゲーム側が担当します。Layout 経由で生成した Agent は [ToyKit](../../ToyKit/src/KitCore/SceneCharacters.cpp) が管理するため、ゲーム側で重ねて更新する必要はありません。
 
-`toy::kit::IScene` は `Init()` から呼ばれる4つのフェーズを持つ（非virtualな`InitScene()`が固定の順序で呼ぶ）。
-必要なものだけ override すればよい。
+## 3. 身体と行動の組み合わせ
 
-```
-IScene::InitScene()
-  → DefineEnvironment()  … ポストエフェクト/時刻/BGM等、見た目・雰囲気
-  → DefineWorld()        … 地形・StaticObject の配置など、動かない世界
-  → SpawnCharacters()    … Player/NPC（Agent<TPrefab>）のスポーン
-  → DefineUI()           … UI Actor
-```
+`CharacterData` は保存する定義、`CharacterDesc` は身体の生成設定、`Character` は実行時の身体です。人間も動物も同じ `Character` を使います。
 
-UI（メッセージ / 選択肢 / 確認ダイアログ）の使い方と、UI を開いている間の入力のルールは
-[ui.md](ui.md) を参照。
-
-- `DefineWorld()` は「動かないもの」だけを扱う（地面・空・レンガ・家など）。
-  StaticObject の配置は procedural に1体ずつではなく、`StaticObjectPlacement` の配列（データ）を
-  組み立てて `MakeStaticObjects()` に渡す形にしてある（Scene構築のDesc化。設計方針16）。
-- `SpawnCharacters()` は「動くもの」（Player/NPC）だけを扱う。ここで `MakeXxx(app, ...)` ファクトリを
-  呼んで `Agent<TPrefab>` を組み立て、Scene のメンバ（`unique_ptr`/`vector<unique_ptr>`）に保持する。
-
-この4フェーズは、3つの Scene（FieldScene/SnowScene/OutdoorScene）が同じ形を個別に書いていたものを
-`IScene` 側へ昇格したもの（2人目・3人目の利用者が現れてから昇格、という一貫した方針）。
-
-### キャラクターの配置と参照
-
-OniTaiji では配置 JSON の `npcs` に Noriko などの非戦闘 NPC を、`spawners` に敵の出現地点を指定する。
-シーンに登録した生成関数が、Player の生成後に追跡・逃走対象の参照を受け取る。
-
-### 「いつ・なぜスポーンするか」はフレームワーク化しない
-
-`SpawnCharacters()` は「どうスポーンするか」（Descを組み立てて`MakeXxx`を呼ぶ）の置き場所を
-決めているだけで、「時間経過で湧く」「主人公の状態次第で湧く」「シナリオ進行で湧く」といった
-*条件* は各 Scene の `Update()` 等に普通の C++ コードとして書く。条件の種類はゲームによって
-大きく変わるため、具体的な2件目の要件が出てから汎用化を検討する（`ChaseBehavior`/`FleeBehavior`と
-同じ「2人目の利用者が現れてから昇格」の方針）。
-
----
-
-## 3. Actor: Agent + IBehavior で動かす
-
-Scene がスポーンした各キャラは `toy::kit::Agent<TPrefab>`（体=Prefab + 行動=IBehavior）。
-
-- **体（Prefab）**: `Character`/`Projectile`/`StaticObject` の3種から選ぶ。
-  見た目・当たり判定・共通Interfaceだけを持ち、ゲーム的な意味は一切持たない。
-- **行動（IBehavior）**: `OnStart`/`OnUpdate`/`OnInput`/`OnCollision` の4フック。
-  既存の汎用Behavior（`ChaseBehavior`＝視界に入ったら追う、`FleeBehavior`＝視界に入ったら逃げる、
-  `FollowBehavior`＝常について歩く）で足りるならDescの値だけ変えて使い回し、足りなければ
-  ゲーム側 `.cpp` にローカルな専用Behaviorを書く（1体専用なら無名namespace、2体目が現れたら
-  ToyKit側へ昇格）。
-
-**Sceneが毎フレーム明示的にやること**（自動化されていない部分）:
-
-```cpp
-// ProcessInput() — 入力が必要なものだけ
-mPlayer->ProcessInput(input);
-
-// Update() — 毎フレーム
-mPlayer->Update(deltaTime);
-for (auto& monster : mMonsters) monster->Update(deltaTime);
-```
-
-`Agent`（延いては`Prefab`）は `toy::Actor` を継承しないため、エンジンの自動Update対象にはならない。
-Sceneが保持しているAgentの`Update()`/`ProcessInput()`を回してあげる、という1行がキャラごとに要る。
-
----
+`Agent<Character>` が身体と任意の `IBehavior` を所有します。身体の型にかかわらず、行動は `Prefab&` を介して操作できます。追跡などに必要なセンサーは身体側で有効にします。異なる身体を持つ Agent を共通に扱うときは [IAgent](../reference/toykit/03-kit-behavior.md) を使います。
 
 ## 4. Scene 間の遷移
 

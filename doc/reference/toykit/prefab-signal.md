@@ -76,7 +76,7 @@ Character が決めて渡す）だったが、それだと Character が「カ�
   `PlayAnimation(int)`, `PlayAnimationBlend(int, float)`。
 - 提供する Signal: `OnCollision()`, `OnGrounded()`（`TickFromActor` の中で毎フレーム自動検出・Emit）。
 - `HasSensor()` はセンサーの有無、`CanSee(target)` は指定した Prefab の有効なコライダーが最新の検知結果に含まれるかを返す。
-- 公開の視界クエリ: `HasSensorHit()` — `SetupSensor()` 済みなら、`targetMask` に該当するコライダーが
+- 公開の視界クエリ: `HasSensorHit()` — `SetupSensor()` 済みなら、`ViewFilter` に該当するコライダーが
   視野角/距離（+任意でLOS）内にあるかどうかを返す（無ければ常に false）。中身は Character の
   ロックオン索敵と同じ `toy::SensorComponent`。Behavior 側からは `Prefab&` 越しにこれを呼ぶだけでよい。
 - 派生クラスが使う protected ヘルパー:
@@ -84,84 +84,16 @@ Character が決めて渡す）だったが、それだと Character が「カ�
   - `SetupNameBoard` — 頭上の名前ビルボード（追従する別Actorを内部生成）。
   - `SetupTargetSprites` — ロックオン候補/ロック中の足元スプライト（`TrackCollider` 済み前提）。
   - `SetupAmbientSound` — 常時ループする3Dサウンド（唸り声等）。
-  - `SetupSpeechText` — 本体に直接つく常時表示テキート（吹き出し等）。
-  - `SetupSensor(fovDeg, maxDist, targetMask, requireLOS=false, nearDist=4, updateTargetState=false)` — 視界センサーを1個だけ作る。
-    `Character` は `enableVision` または `enableLockOnCombat` が有効なら呼び出す。
-    両方を有効にしても検知範囲と対象マスクは共通。AI は `CanSee(*target)`、ロックオン候補の選択は
-    `GetSensorHits()` で同じ検知結果を使う。退場完了後は空の結果を返す。
-    `enableLockOnCombat` が有効な Character のみ標準で `updateTargetState` を有効にする。
-    AI の視界に入ったり視界から外れたりしても、プレイヤーの候補・ロック表示は変化しない。
-    候補の並べ替えとロック解除は `Character` が担当する。
-    設定は `visionFovDeg`、`visionMaxDist`、`visionNearDist`、`visionTargetMask`、`visionRequireLOS` に統一した。
-    旧ロックオン用の `sensorFovDeg`、`sensorMaxDist`、`sensorNearOverrideDist` は順に先頭3項目に移し、
-    ロックオン対象には `visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX` を指定する。
-  - `OnUpdate(float)` — 派生 Prefab 固有の毎フレーム処理（仮想、既定は何もしない）。
-- ゲーム的な意味（HP・AI等）は一切持たない。装飾ヘルパーは呼ばなければ生成コストゼロ。
+  - `SetupSpeechText` — 本体に直接つく常時表示テキスト（吹き出し等）。
+  - `SetupSensor(fovDeg, maxDist, filter, requireLOS=false, nearDist=4.0f)` は `toy::ViewFilter` で検知対象を指定する。`Character` では `enableVision` または `enableLockOnCombat` が有効なときに `visionFilter` を使ってセンサーを作る。AI の `CanSee` とロックオンの候補選択は同じ検知結果を使う。候補とロック状態は `LockOnController` が管理する。
 
-#### `IBehavior`（IBehavior.h）— Prefab に後付けできる行動インターフェース
+### Agent と Behavior
 
-```cpp
-class IBehavior
-{
-    virtual void OnStart(Prefab& body);
-    virtual void OnUpdate(Prefab& body, float deltaTime);
-    virtual void OnInput(Prefab& body, const toy::InputState& state);
-    virtual void OnCollision(Prefab& body, const CollisionEvent& event);
-};
-```
+`Agent<TPrefab>` は身体と任意の `IBehavior` を所有する。`IAgent` を通じて身体の型に依存せず更新できる。入力・更新・衝突の各フックは [KitBehavior](03-kit-behavior.md) を参照。
 
-- 全フック既定は空実装。使うものだけ override すればよい。
-- Prefab の型を新設せずに、同じ体（Character等）を使う複数キャラの「行動だけ」を差し替えるための仕組み。
-- 1体しかいない・複雑な一回性の処理は無理に `IBehavior` 化せず専用 Game Logic クラスでもよい
-  （`Hero`/`OnitaijiPlayer` はこの形で `IBehavior` を使っている＝両立する）。
+### 具体 Prefab
 
-#### `Agent<TPrefab>`（Agent.h）— Prefab + IBehavior を束ねる汎用ラッパー
-
-```cpp
-template<class TPrefab>
-class Agent
-{
-    Agent(Application* app, unique_ptr<IBehavior> behavior, Args&&... args); // TPrefab(app, args...) を構築
-    void Update(float deltaTime);              // → mBehavior->OnUpdate
-    void ProcessInput(const InputState& state); // → mBehavior->OnInput
-    TPrefab& GetBody();
-    IBehavior* GetBehavior();                   // Signal購読等で具体的なBehavior型に触りたい場合のみ使う
-};
-```
-
-- コンストラクタで `mBody.OnCollision()` を自動的に `mBehavior->OnCollision` へ配線し、`OnStart` を1回呼ぶ。
-- OniTaiji の Noriko も戦闘する敵も `Agent<Character>` を使う。
-- `GetBehavior()` は普段は不要。`Hero` のように Behavior の Signal を外部（Scene）から購読する必要があるときだけ、
-  派生クラス側に `GetControlBehavior()` のような型付きアクセサを追加して使う。
-
-### 具体 Prefab（体の種類）
-
-| クラス | Desc | 特徴 |
-|---|---|---|
-| `Character`（Character.h/.cpp） | `CharacterDesc` | 人間・動物・モンスターに共通の身体。Player/NPC を型で分けない共通クラス。`enableLockOnCombat` で以下を丸ごとON/OFF：Free/Locked切換え、索敵（`SensorComponent`）、ロックオン選択/解除、足音自動再生。ジャンプ・移動判定・`PlayAnimationOnce`（1回再生して指定クリップへ戻る）・`SetMovable`（攻撃中などの移動ロック）を提供。 |
-| `Projectile`（Projectile.h/.cpp） | `ProjectileDesc` | パーティクル+ポイントライトのみの一時エフェクト。コライダー・アニメーションは持たない（no-op実装）。`IsExpired()`で寿命切れを外部に伝えるだけで、破棄判断はGame Logic/Scene側。 |
-| `StaticObject`（StaticObject.h/.cpp） | `StaticObjectDesc` | メッシュ+コライダー（+任意で重力）のみ。行動ロジックなし。建物・岩・家具・障害物用。 |
-
-各 Desc（`CharacterDesc`/`ProjectileDesc`/`StaticObjectDesc`）はプリミティブ型のみで構成される
-「構築情報」構造体（JSON化を見据えた形、実行時参照は持たない）。
-
-#### `Character` のカメラ切換え —「事実の通知」と「実行」の分離
-
-`Character` は `enableLockOnCombat` 時、`OrbitCameraComponent`（Free時）と `FollowCameraComponent`
-（Locked時）の2つを自前で生成・保有する（`Actor::CreateComponent` を呼べるのは Prefab 側だけなので、
-Component の所有自体は Character から動かせない）。しかし、**どちらを `CameraManager::SetActiveCamera()`
-で実際にアクティブにするかは Character 自身では判断・実行しない**——Player/NPC 共通の Prefab に
-「カメラ切換え」という概念そのものを持たせないため。
-
-- `Character::OnPlayModeChanged()` — `Signal<PlayModeEvent>`。Free⇔Locked が切り替わった事実のみを通知。
-- `Character::GetOrbitCamera()` / `GetFollowCamera()` — Game Logic がカメラ切換えを判断する際に使う、
-  Character が所有する Component への読み取り専用アクセス。
-
-Game Logic（`PlayerControlBehavior`/`HeroControlBehavior`）側が `OnStart` で `OnPlayModeChanged()` を
-`Connect` し、`e.locked ? GetFollowCamera() : GetOrbitCamera()` を選んで `SetActiveCamera()` を呼ぶ、
-という形で実際の切換えを行う（`OnitaijiPlayer.cpp`/`Hero.cpp` 参照）。この形にしたことで、例えば「戦闘用の
-ロックはカメラそのまま・会話用のロックは Follow に切り替える」のような、Character が関知しない文脈での
-カメラ制御も Game Logic 側だけの変更で実現できる。
+`Character` は人間・動物・モンスターに共通の身体。`Projectile` は寿命付きの飛翔体、`StaticObject` は建物などの静止物に使う。[生成例とカメラの切り替え](../../toykit/prefab.md)を参照。
 
 #### `StaticObjectPlacement`（StaticObjectPlacement.h/.cpp）— Scene構築のDesc化の単位
 
@@ -169,19 +101,13 @@ Game Logic（`PlayerControlBehavior`/`HeroControlBehavior`）側が `OnStart` �
 Scene 側は「procedural に1体ずつ`new`する」代わりに、この構造体を要素とする
 `std::vector<StaticObjectPlacement>`（データ）を組み立てて、
 `MakeStaticObjects(app, placements)` に渡すだけで良い（1件だけなら `MakeStaticObject`）。
-`FieldScene`/`OutdoorScene` のレンガ・島・家の配置がこの形になっている
-（[prefab.md](../../toykit/prefab.md) 参照）。Character の配置はまだこの形に
-なっていない——`target`（追跡/逃走対象への実行時ポインタ）を伴うため、名前解決の仕組みを
-先に設計する必要があり、意図的に後回しにしている。
+キャラクターの配置は [Scene の初期化](../../toykit/architecture.md)を参照。
 
 ### 移動ユーティリティ
 
 #### `MovementUtil`（MovementUtil.h/.cpp）— Behavior が共有する移動の数式
 
-`IBehavior` ではなく、`Prefab&` を受け取るだけの素の free function 群。Walk/Run は速度（+アニメ）の
-パラメータ違い、Random/ToTarget は「向かう先の点」の決め方の違いでしかないという整理のもとに、
-`ChaseBehavior`/`FollowBehavior`（Stan）/`IdleWalkBehavior`（Noriko）で3重に重複していた移動の数式を
-1箇所へ集約したもの。壁避け等は行わない（呼び出し側の Behavior が必要なら判断する）。
+`Prefab&` を受け取る XZ 平面の移動関数。障害物回避は呼び出し側で判断する。
 
 | 関数 | 用途 |
 |---|---|
@@ -193,20 +119,7 @@ Scene 側は「procedural に1体ずつ`new`する」代わりに、この構造
 | `FaceTowardPointXZ(body, point)` | 対象点の方を向く（ToTarget 用） |
 | `MoveTowardPointXZ(body, point, speed, dt, stopRange)` | 対象点へ接近する。`stopRange`以内なら止まる |
 
-**モデルの前方向の規約:** キャラクターモデルは Blender で正面を向けてモデリング・エクスポート
-したものをそのまま使っている。この前方向は `toy::Actor::GetForward()`
-（`Vector3::Transform(Vector3::UnitZ, mRotation)`、ローカル+Z）とは逆向き（ローカル-Z）になる。
-`SensorComponent` の視界コーン（`q.forward = GetOwner()->GetForward()`）や `MovementUtil` の
-`Face*`系関数はすべて「`GetForward()` = 見た目の正面」を前提に書かれているため、**新しい
-Character の Desc には必ず `yawOffsetDeg = 180.0f` を設定し、見た目をエンジン側の
-前方向規約に合わせること**（`Noriko`/`Wolf`/`Shiro`/`Ninja` はすべてこの規約で統一済み）。
-
-以前は `FaceDirectionXZ`（Flee系）と `FaceTowardPointXZ`（Chase系）とで回転角の符号を逆に
-実装し、Behavior側で見た目のズレを吸収していた時期があったが、これは「センサーの向きだけ
-GetForward()のまま＝見た目と食い違う」というバグの温床だった。現在は `yawOffsetDeg=180` を
-モデル側の標準補正とし、`FaceDirectionXZ`/`FaceTowardPointXZ` はどちらも同じ規約
-（引数の方向がそのまま `GetForward()` になる）で統一されている。**見た目の向きがおかしいときは
-Behavior側の符号をいじって帳尻を合わせるのではなく、まず Desc の `yawOffsetDeg` を疑うこと。**
+モデルの正面と `GetForward()` が逆なら `yawOffsetDeg` を 180 度に設定する。視界と移動方向が一致するようにモデルごとに確認する。
 
 ### 汎用 Behavior
 
@@ -226,25 +139,10 @@ Behavior側の符号をいじって帳尻を合わせるのではなく、まず
 逃走中は対象に背を向けるため、見失いを距離で判定する。`fleeDurationMax` が正なら、一定時間後に振り返って観察する。
 観察時間が過ぎて対象が `resumeFleeDistance` 以内に入り、停止距離の外にいれば逃走を再開する。
 
-Onitaiji の Cactoro と Bunny は `CompositeBehavior` で複数の `IAction` を組み合わせる。
-`AddTransition`、`AddChoice`、`RequestState` の使い方と、ゲーム固有の `AttackAction` を組み込む例は
-[NPC の Behavior 実践ガイド](../../examples/onitaiji-npc.md) を参照。
+[NPC の Behavior 実践ガイド](../../examples/onitaiji-npc.md)に Action と遷移の組み合わせ例がある。
 
+## 関連モジュール
 
----
-
-## 依存関係の向き
-
-```
-KitSignal（Signal / Events）
-      ↑
-KitPrefab/Prefab ← Character / Projectile / StaticObject
-      ↑
-KitPrefab/IBehavior ← ChaseBehavior（ToyKit汎用） / ゲーム側ローカルBehavior（PlayerControlBehavior等）
-      ↑
-KitPrefab/Agent<TPrefab>  ← ゲーム側 Game Logic クラス（Wolf/Noriko/OnitaijiPlayer/Hero等）
-```
-
-`KitSignal` は他の何にも依存しない最下層。`Prefab` は `KitSignal` にのみ依存し `IBehavior`/`Agent` を知らない。
-`IBehavior`/`Agent` は `Prefab` を介してのみ体を操作し、具体 Prefab 型（`Character`等）には依存しない
-（必要なら呼び出し側で `static_cast` する）。
+- [KitBehavior](03-kit-behavior.md) が Agent、行動、対象の参照を提供する。
+- [KitCharacter](05-kit-character.md) がキャラクター定義から役割に応じた身体と行動を組み立てる。
+- [KitObject](06-kit-object.md) が静止物の定義と生成を扱う。

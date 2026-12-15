@@ -52,6 +52,8 @@
 
 ランチャーの **ツール → Character Designer** で **Meadow** を選びます。候補にない場合は `Assets/Studio/` を作成して **Refresh** を押します。**New** でモデルを開き、**Animation** でクリップを割り当て、**Test Character** で動作を確認して **Save** します。同じモデルを使う場合は **Save As** で複製できます。
 
+**Character → Role** を選び、Guide と Scout の行動は隣の **Parameters → Standard Behavior** で設定します。
+
 | ID | Role | 最初に試す設定 | 使われる場所 |
 |---|---|---|---|
 | Hero | Player | 移動、ジャンプ、攻撃のモーション | ゲームが Hero.json を指定し、初期位置を player から取得 |
@@ -77,7 +79,7 @@ class MeadowScene final : public toy::kit::IScene
 {
     const char* GetSceneID() const override { return "Meadow"; }
 
-    std::unique_ptr<ch::Player> hero;
+    std::unique_ptr<toy::kit::Agent<toy::kit::Character>> hero;
 
     void SpawnCharacters() override
     {

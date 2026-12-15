@@ -9,13 +9,13 @@
 ## 1. 全体像
 
 ```
-Game Logic クラス（Wolf / Noriko / OnitaijiPlayer / Hero など）
-  ├─ Prefab（Character / Projectile / StaticObject）… 見た目・当たり判定・Interface
-  └─ IBehavior（省略可）… 毎フレームの振る舞い・入力処理
+Agent<TPrefab>
+  ├─ TPrefab（Character / Projectile / StaticObject）
+  └─ IBehavior（省略可）
 ```
 
-- **Prefab** は「体」。位置・回転・見た目・コライダーの共通 Interface（`SetPosition`/`PlayAnimation`等）と
-  Signal（`OnCollision`/`OnGrounded`）だけを提供し、ゲーム的な意味（HP・AI等）は一切持たない。
+- **Prefab** は位置・向き・衝突通知などを提供する身体の基底です。`Character` は HP や移動、戦闘の機能も持ちます。
+
 - **IBehavior** は「行動」。`OnStart`/`OnUpdate`/`OnInput`/`OnCollision` の4フックを持ち、
   `Prefab&` 越しに動く。Prefab を継承せずに差し替えできる。
 - 多くの場合、`toy::kit::Agent<TPrefab>` という汎用ラッパーが両者を束ねる。
@@ -27,12 +27,12 @@ Game Logic クラス（Wolf / Noriko / OnitaijiPlayer / Hero など）
 |---|---|
 | 同じ体で「近づいたら追いかけてくる」等、既存の汎用 IBehavior で表現できる敵が複数いる | `Agent<TPrefab>` + 既存の `IBehavior`（例: `ChaseBehavior`） |
 | 敵固有の行動だが、他の敵とは体だけ違って行動ロジックは同じ | `Agent<TPrefab>` + 新規の専用 `IBehavior`（複数体で使うなら ToyKit 側へ） |
-| プレイヤー操作や Hero のような一回性の複雑な処理（Scene に Signal を出す等） | `Agent<TPrefab>` + ゲーム側専用の `IBehavior`（.cpp ローカル可） |
+| ゲーム固有の入力や通知処理（Scene に Signal を出す等） | `Agent<TPrefab>` + ゲーム側専用の `IBehavior`（.cpp ローカル可） |
 | メッシュ+コライダーを置くだけ（動かない） | `toy::kit::StaticObject` を直接使う（Behavior もラッパークラスも不要） |
 
 ---
 
-## 2. Prefab の種類（既存3種、体の形で選ぶ）
+## 2. Prefab の種類（用途で選ぶ）
 
 | Prefab | 用途 | Desc |
 |---|---|---|
@@ -40,12 +40,12 @@ Game Logic クラス（Wolf / Noriko / OnitaijiPlayer / Hero など）
 | `Projectile` | 魔法弾・回復エフェクト等、寿命付きの一発エフェクト | `ProjectileDesc` |
 | `StaticObject` | 建物・岩・家具など、メッシュ+コライダーだけの動かない物 | `StaticObjectDesc` |
 
-新しい Prefab 型を増やすのは「体の形」が本当に新しい場合だけ（例: 脚を持たない乗り物）。
+新しい Prefab 型を増やすのは既存の身体で必要な機能を表現できない場合だけ（例: 脚を持たない乗り物）。
 操作方式の違い（シューティング/格闘等）は Prefab ではなく IBehavior 側で吸収する。
 
 ### Desc の主なフィールド
 
-`XxxDesc` はプリミティブ型だけで構成され、JSON化を見据えた「構築情報」。実行時参照は持たない。
+`XxxDesc` は生成時の設定です。キャラクターでは保存用の `CharacterData` から `CharacterDesc` を組み立てます。
 
 - `CharacterDesc` の基本設定は `model`（メッシュパス）, `scale`, `colliderOffset/Scale/Flags`,
   `useGravity`, `displayName`（頭上の名前ビルボード, 空なら非表示）, `candidateTexture`/`lockedTexture`（ロックオン用足元スプライト）
@@ -110,68 +110,23 @@ OniTaiji では非戦闘 NPC の配置も JSON の `npcs` に記述する。Play
 
 ---
 
-## 4. パターンB: 汎用 IBehavior で動く NPC（ChaseBehavior の例）
+## 4. パターンB: 標準 NPC を追跡させる
 
-「近づいたら追いかけてくる」敵は、体（`CharacterDesc`）と AI パラメータ（`ChaseBehaviorDesc`）を変えるだけで量産できる。
-
-### 4-1. Game Logic クラスは薄いサブクラスにする
+Character Designer で NPC の `behavior.routine` を `Chase` に設定すると、対象を追う非戦闘 NPC になります。コードで行動を指定する場合も同じ生成関数を使えます。
 
 ```cpp
-// Wolf.h
-class Wolf : public toy::kit::Agent<toy::kit::Character>
+#include "ToyKit.h"
+
+std::unique_ptr<toy::kit::IAgent> MakeWolf(
+    toy::Application* app, const toy::kit::character::CharacterData& wolf,
+    const Vector3& pos, toy::kit::Prefab* target)
 {
-public:
-    using Agent::Agent;
-};
-
-std::unique_ptr<Wolf> MakeWolf(toy::Application* app, toy::kit::Prefab* target);
-```
-
-### 4-2. Desc を組み立てて Factory 関数を書く
-
-```cpp
-// Wolf.cpp
-namespace {
-
-toy::kit::CharacterDesc MakeWolfDesc()
-{
-    toy::kit::CharacterDesc desc;
-    desc.model          = "Enemy/wolf.gltf";
-    desc.yawOffsetDeg   = 180.0f; // モデルはBlenderで正面向きに作られているため、見た目をGetForward()に揃える補正（新規Descには常に設定する）
-    desc.colliderFlags  = toy::C_GROUND | toy::C_WALL | toy::C_FOOT
-                         | toy::C_HURTBOX | toy::C_ENEMY_TEAM;
-    desc.ambientSound       = "growling.wav";
-    desc.ambientSoundVolume = 0.2f;
-    return desc;
-}
-
-toy::kit::ChaseBehaviorDesc MakeWolfChaseDesc()
-{
-    toy::kit::ChaseBehaviorDesc desc;
-    desc.loseDistance = 30.0f;
-    desc.moveSpeed   = 8.0f;
-    desc.idleAnim    = 2;
-    desc.chaseAnim   = 3;
-    return desc;
-}
-
-} // namespace
-
-std::unique_ptr<Wolf> MakeWolf(toy::Application* app, toy::kit::Prefab* target)
-{
-    auto behavior = std::make_unique<toy::kit::ChaseBehavior>(MakeWolfChaseDesc());
-    behavior->SetTarget(target); // 追いかける相手（例: &hero->GetBody()）
-
-    auto wolf = std::make_unique<Wolf>(app, std::move(behavior), MakeWolfDesc());
-    wolf->GetBody().SetScale(3.0f);
-    return wolf;
+    namespace ch = toy::kit::character;
+    return ch::CreateNPC(wolf, ch::Routine::Chase, app, pos, target);
 }
 ```
 
-同じ形の敵をもう一種類増やしたくなったら、`Desc` の値だけ変えた `MakeXxxDesc()` を書けばよい
-（`Shiro` が同じパターンでもう一つの実例）。
-
----
+定義の行動をそのまま使う場合は `ch::CreateNPC(wolf, app, pos, target)` とします。手動で生成した場合は呼び出し側で所有し、`Update(dt)` を呼びます。
 
 ## 5. パターンC: 専用の IBehavior を書く（架空の Walker の例）
 
@@ -179,20 +134,11 @@ std::unique_ptr<Wolf> MakeWolf(toy::Application* app, toy::kit::Prefab* target)
 **他で使う予定がない限り ToyKit 側には昇格させない**（2人目の利用者が現れてから汎用化する）。
 
 ```cpp
-// Walker.h
-class Walker : public toy::kit::Agent<toy::kit::Character>
-{
-public:
-    using Agent::Agent;
-};
-std::unique_ptr<Walker> MakeWalker(toy::Application* app, const Vector3& position);
-```
+#include "ToyKit.h"
+#include "KitBehavior/MovementUtil.h"
 
-```cpp
 // Walker.cpp
 namespace {
-
-toy::kit::CharacterDesc MakeWalkerDesc() { /* ... */ }
 
 class IdleWalkBehavior : public toy::kit::IBehavior
 {
@@ -200,7 +146,7 @@ public:
     void OnStart(toy::kit::Prefab& body) override
     {
         mBody = &body;
-        mFSM.Register(State::Idle, [this](../Rules/float) {
+        mFSM.Register(State::Idle, [this](float /*dt*/) {
             if (mFSM.IsEnterFrame()) mBody->PlayAnimationBlend(0, kAnimBlendSec);
             if (mFSM.GetTimer() > 10.0f) mFSM.To(State::Walk);
         });
@@ -217,8 +163,8 @@ public:
 private:
     enum class State { Idle, Walk };
     static constexpr float kAnimBlendSec = 0.2f;
-    void PickRandomDirection() { /* ランダムXZ方向を決めて mBody->SetRotation */ }
-    void MoveForward(float dt) { /* mBody->SetPosition(pos + dir * speed * dt) */ }
+    void PickRandomDirection() { mMoveDir = toy::kit::PickRandomDirectionXZ(); toy::kit::FaceDirectionXZ(*mBody, mMoveDir); }
+    void MoveForward(float dt) { toy::kit::MoveInDirectionXZ(*mBody, mMoveDir, mMoveSpeed, dt); }
 
     toy::kit::Prefab* mBody = nullptr;
     toy::kit::KitStateMachine<State> mFSM;
@@ -228,9 +174,11 @@ private:
 
 } // namespace
 
-std::unique_ptr<Walker> MakeWalker(toy::Application* app, const Vector3& position)
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeWalker(
+    toy::Application* app, const toy::kit::CharacterDesc& desc, const Vector3& position)
 {
-    auto walker = std::make_unique<Walker>(app, std::make_unique<IdleWalkBehavior>(), MakeWalkerDesc());
+    auto walker = std::make_unique<toy::kit::Agent<toy::kit::Character>>(
+        app, std::make_unique<IdleWalkBehavior>(), desc);
     walker->GetBody().SetPosition(position);
     return walker;
 }
@@ -242,163 +190,11 @@ std::unique_ptr<Walker> MakeWalker(toy::Application* app, const Vector3& positio
 
 ---
 
-## 6. パターンD: 入力操作するキャラ（OnitaijiPlayer / Hero の例）
+## 6. パターンD: プレイヤーを操作する
 
-プレイヤー操作は `IBehavior::OnInput(Prefab&, const InputState&)` を使う。
-`Agent<TPrefab>::ProcessInput(state)` が `OnInput` に委譲する。
+標準の `character::CreatePlayer` は `std::unique_ptr<Agent<Character>>` を返します。[プレイヤーの生成・入力・更新例](character-workflow.md)を参照してください。
 
-### 6-1. 外部に Signal を公開しない場合（OnitaijiPlayer）
-
-Scene から Behavior の中身を触る必要がなければ、`.cpp` の無名namespaceに隠せる。
-以下はまとめて書く場合の例（実際の `OnitaijiPlayer.h/.cpp` は専用の型を作らず `toy::kit::Agent<toy::kit::Character>` を返し、Behavior は読みやすさのため宣言と実装を分けている）。
-
-```cpp
-// OnitaijiPlayer.h
-class OnitaijiPlayer : public toy::kit::Agent<toy::kit::Character>
-{
-public:
-    using Agent::Agent;
-};
-std::unique_ptr<OnitaijiPlayer> MakeOnitaijiPlayer(toy::Application* app);
-```
-
-```cpp
-// OnitaijiPlayer.cpp
-namespace {
-toy::kit::CharacterDesc MakeOnitaijiPlayerDesc() { /* ... enableLockOnCombat = true ... */ }
-
-class PlayerControlBehavior : public toy::kit::IBehavior
-{
-public:
-    explicit PlayerControlBehavior(toy::Application* app) : mApp(app) {}
-
-    void OnStart(toy::kit::Prefab& body) override
-    {
-        mBody = static_cast<toy::kit::Character*>(&body); // Character固有メソッドが必要なので static_cast
-
-        // Character は「ロック中かどうか」の事実だけを通知する（カメラという概念は知らない）。
-        // どちらのカメラを有効化するかは Game Logic 側の判断・実行。
-        mBody->OnPlayModeChanged().Connect(
-            [this](const toy::kit::PlayModeEvent& e)
-            {
-                mApp->GetCameraManager()->SetActiveCamera(
-                    e.locked ? static_cast<toy::CameraComponent*>(mBody->GetFollowCamera())
-                             : static_cast<toy::CameraComponent*>(mBody->GetOrbitCamera()));
-            });
-    }
-    void OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state) override
-    {
-        SelectTarget(state);
-        if (state.IsButtonDown(toy::GameButton::L2)) InputAttack(state);
-        if (state.IsButtonPressed(toy::GameButton::B)) mBody->ReleaseTarget();
-    }
-    void OnUpdate(toy::kit::Prefab& /*body*/, float /*dt*/) override { UpdateMovementAnimation(); }
-private:
-    toy::kit::Character* mBody = nullptr;
-    toy::Application*   mApp  = nullptr;
-    // ...
-};
-} // namespace
-
-std::unique_ptr<OnitaijiPlayer> MakeOnitaijiPlayer(toy::Application* app)
-{
-    auto player = std::make_unique<OnitaijiPlayer>(app, std::make_unique<PlayerControlBehavior>(app), MakeOnitaijiPlayerDesc());
-    player->GetBody().SetPosition(Vector3(0.0f, 30.0f, 0.0f));
-    return player;
-}
-```
-
-### 6-2. 外部から Signal を購読する必要がある場合（Hero）
-
-Scene が「魔法を撃った」等のイベントを受け取って Projectile を生成する必要があるなら、
-Behavior を**名前付きクラスとしてヘッダに公開**し、`Agent::GetBehavior()` 経由でアクセスする。
-
-```cpp
-// Hero.h
-struct CastMagicEvent { Vector3 position; Vector3 forward; };
-
-class HeroControlBehavior : public toy::kit::IBehavior
-{
-public:
-    void OnStart(toy::kit::Prefab& body) override;
-    void OnInput(toy::kit::Prefab& body, const toy::InputState& state) override;
-    void OnUpdate(toy::kit::Prefab& body, float deltaTime) override;
-
-    toy::kit::Signal<CastMagicEvent>& OnCastMagic() { return mOnCastMagic; }
-private:
-    toy::kit::Character* mBody = nullptr;
-    toy::kit::Signal<CastMagicEvent> mOnCastMagic;
-};
-
-class Hero : public toy::kit::Agent<toy::kit::Character>
-{
-public:
-    using Agent::Agent;
-    // Behavior固有のSignalを外から購読したいときだけ、こういうアクセサを足す
-    HeroControlBehavior& GetControlBehavior()
-    {
-        return static_cast<HeroControlBehavior&>(*GetBehavior());
-    }
-};
-
-std::unique_ptr<Hero> MakeHero(toy::Application* app);
-```
-
-```cpp
-// Hero.cpp（抜粋）
-void HeroControlBehavior::OnAttackInput(const toy::InputState& state)
-{
-    if (state.IsButtonPressed(toy::GameButton::Y))
-    {
-        mBody->PlayAnimationOnce(H_Stab, H_Stand);
-        mOnCastMagic.Emit(CastMagicEvent{ mBody->GetPosition(), mBody->GetForward() });
-    }
-}
-
-std::unique_ptr<Hero> MakeHero(toy::Application* app)
-{
-    return std::make_unique<Hero>(app, std::make_unique<HeroControlBehavior>(), MakeHeroDesc());
-}
-```
-
-```cpp
-// OutdoorScene.cpp（Scene側で購読）
-mHero = MakeHero(GetApp());
-mHero->GetControlBehavior().OnCastMagic().Connect(
-    [this](const CastMagicEvent& e)
-    {
-        mMagicBolts.push_back(std::make_unique<MagicBolt>(GetApp(), e.position, e.forward));
-    });
-```
-
-**OnitaijiPlayer と Hero、どちらの形にするかの判断基準はこれだけ**:
-Behavior が Scene に何かを伝える必要があるか（Signal を外に出す必要があるか）どうか。
-必要なければ `.cpp` に隠す（OnitaijiPlayer方式）、必要なら公開する（Hero方式）。
-
----
-
-## 6.5. Scene の4フェーズ（IScene）
-
-`toy::kit::IScene` は `Init()` から呼ばれる4つのフェーズを持つ（`IScene.h`/`IScene.cpp`）。
-必要なものだけ override すればよい（既定は何もしない）。
-
-```
-IScene::InitScene()  ※非virtual・固定の呼び出し順
-  → DefineEnvironment()  … ポストエフェクト/時刻/BGM等、見た目・雰囲気
-  → DefineWorld()        … 地形・StaticObject の配置など、動かない世界
-  → SpawnCharacters()    … Player/NPC（Agent<TPrefab>）のスポーン
-  → DefineUI()           … UI Actor
-```
-
-以前は各 Scene が自分で `InitScene()` を override して4つを手で呼んでいたが、
-3つの Scene（FieldScene/SnowScene/OutdoorScene）が同じ形をしていたので `IScene` 側に
-昇格した（2人目・3人目の利用者が現れてから昇格、というこのプロジェクトの一貫した方針）。
-
-「いつ・なぜスポーンするか」（時間経過・シナリオ進行・主人公の状態などの条件）は
-汎用フレームワーク化せず、各 Scene 固有の C++ コードとして書く
-（`SpawnCharacters()` は「どうスポーンするか」の置き場所を決めるだけ）。
-
----
+[CreatePlayer の実装](../../ToyKit/src/KitCharacter/Player.cpp)では `OnPlayModeChanged` を購読し、自由移動時は Orbit、ロックオン時は Follow にカメラを切り替えます。ゲーム固有の入力処理は `IBehavior::OnInput` に実装できます。
 
 ## 7. Scene への組み込み
 
@@ -413,7 +209,7 @@ IScene::InitScene()  ※非virtual・固定の呼び出し順
 
 ### 前方宣言だけで `unique_ptr` メンバを持つ場合の注意
 
-ヘッダで `class OnitaijiPlayer;` のように前方宣言し `std::unique_ptr<OnitaijiPlayer> mPlayer;` を持つ場合、
+ヘッダで `class MyPlayer;` のように前方宣言し `std::unique_ptr<MyPlayer> mPlayer;` を持つ場合、
 **コンストラクタ・デストラクタは必ず `.cpp` 側で out-of-line 定義する**
 （ヘッダにインラインで `= default;` と書くと、他の翻訳単位が暗黙にデストラクタを実体化しようとして
 「incomplete type」エラーになる）。
@@ -423,24 +219,15 @@ IScene::InitScene()  ※非virtual・固定の呼び出し順
 FieldScene();
 ~FieldScene() override; // 宣言のみ
 
-// FieldScene.cpp（OnitaijiPlayer等の完全な型が見える場所）
+// FieldScene.cpp（MyPlayer等の完全な型が見える場所）
 FieldScene::FieldScene() {}
 FieldScene::~FieldScene() = default;
 ```
 
 ---
 
-## 8. チェックリスト（新しいキャラを1体追加するとき）
+## 8. 新しいキャラクターを追加するとき
 
-1. 体（Prefab型）はどれか？ 新しい形が必要か、既存3種で足りるか。
-2. `XxxDesc` を作る関数（`MakeXxxDesc()`）を書く。JSON化前提なのでプリミティブのみ。
-3. 行動は既存の `IBehavior`（`ChaseBehavior`等）で足りるか？ 足りなければ専用 `IBehavior` を書く。
-   - 他のキャラでも使う可能性が高いなら ToyKit 側（`KitPrefab/`）へ。
-   - 1体専用なら `.cpp` の無名namespace に留める。
-4. Scene から Behavior の中身に触る必要があるか？
-   - ない → `Agent<TPrefab>` の薄いサブクラス + `.cpp` ローカル Behavior（OnitaijiPlayer方式）
-   - ある（Signal購読等） → Behavior を名前付きでヘッダ公開 + `GetBehavior()`/専用アクセサ（Hero方式）
-5. `MakeXxx(app, ...)` ファクトリ関数を書き、初期位置等をここで設定する。
-6. Scene 側に `unique_ptr`/`vector<unique_ptr>` メンバを追加し、`SpawnCharacters()` で生成、
-   `ProcessInput()`/`Update()` で呼び出す。
-7. ビルドして警告ゼロを確認する。
+1. Character Designer でモデル、当たり判定、地面への姿勢追従を設定します。
+2. 役割を選び、Parameters で行動を設定します。標準の行動で足りない場合は [Action の組み合わせ](../examples/onitaiji-npc.md)を検討します。
+3. Test Character で動きを確認し、Layout に配置します。プレイヤーは `SpawnCharacters()` で生成します。

@@ -4,6 +4,8 @@
 
 `Agent<TPrefab>` は、Prefab と `IBehavior` を一組として所有します。同じ Prefab の見た目と構成を使いながら、個体ごとに行動を差し替えられます。
 
+`IAgent` は身体の型に依存せずに更新・入力・身体へのアクセスを行う共通インターフェースです。`IAgent` 経由の `GetBody()` は `Prefab&`、`Agent<TPrefab>` 経由では `TPrefab&` を返します。Behavior は省略できます。
+
 | API | 挙動 |
 |---|---|
 | `Agent<TPrefab>(app, behavior, args...)` | Prefab と Behavior を組み立て、衝突通知を接続して `OnStart()` を呼びます。 |
@@ -14,9 +16,13 @@
 | `FleeBehavior::SetTarget(target)` | 逃走する相手を指定します。視界センサーの検出で逃走を始めます。 |
 | `DirectionTowardPointXZ(body, point)` / `MoveTowardPointXZ(body, point, speed, dt, stopRange)` | XZ 平面で対象への方向を求め、停止距離を考慮して移動します。 |
 
-標準の追跡・逃走は `SetTarget()` で指定した Prefab を `CanSee(*target)` で検知し、その位置から移動先を求めます。対象は参照で保持されるため、行動を続ける間は生存させます。`MovementUtil` の移動ヘルパーは XZ 座標を操作します。経路探索や障害物回避が必要な場合は行動側で組み合わせます。
+標準の追跡・逃走は `SetTarget()` で指定した Prefab を `CanSee(*target)` で検知し、その位置から移動先を求めます。対象は `TargetHandle` で参照し、破棄後は `nullptr` として扱います。`MovementUtil` の移動ヘルパーは XZ 座標を操作します。経路探索や障害物回避が必要な場合は行動側で組み合わせます。
 
 [Agent.h](../../../ToyKit/include/KitBehavior/Agent.h) · [IBehavior.h](../../../ToyKit/include/KitBehavior/IBehavior.h) · [ChaseBehavior.h](../../../ToyKit/include/KitBehavior/ChaseBehavior.h) · [ChaseBehaviorDesc.h](../../../ToyKit/include/KitBehavior/ChaseBehaviorDesc.h) · [FleeBehavior.h](../../../ToyKit/include/KitBehavior/FleeBehavior.h) · [FleeBehaviorDesc.h](../../../ToyKit/include/KitBehavior/FleeBehaviorDesc.h) · [MovementUtil.h](../../../ToyKit/include/KitBehavior/MovementUtil.h)
+
+## Action と状態遷移
+
+`CompositeBehavior` は状態ごとに `IAction` を実行し、遷移条件に従って次の状態を決めます。`ChaseBehavior` と `FleeBehavior` もこの仕組みを使います。[Action 一覧と組み合わせ例](../../examples/onitaiji-npc.md)を参照してください。
 
 ## 戦闘対象を選び直す
 

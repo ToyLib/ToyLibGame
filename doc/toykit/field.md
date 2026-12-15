@@ -150,7 +150,7 @@ CreateActor<toy::kit::EffectActor>(flame, base, Vector3::Zero);
 
 ## 4. キャラクターを配置して操作とAIをつなぐ
 
-`SpawnCharacters()` でキャラクターを生成し、シーンのメンバーで所有します。`Character` や `Character` は、モデル・アニメーション・当たり判定などを持つPrefabです。入力やAIの行動を組み合わせる場合は `Agent<TPrefab>` を使います。移動範囲を適用するときは、Prefabそのものか、Agentが持つ `GetBody()` を `ConstrainToPlayArea()` に渡します。
+ゲーム側で所有するプレイヤーは `SpawnCharacters()` で生成します。Layout に置いた標準 NPC は ToyKit が生成・更新します。`Character` は、モデル・アニメーション・当たり判定などを持つPrefabです。入力やAIの行動を組み合わせる場合は `Agent<TPrefab>` を使います。移動範囲を適用するときは、Prefabそのものか、Agentが持つ `GetBody()` を `ConstrainToPlayArea()` に渡します。
 
 シーンの `ProcessInput()` から操作キャラクターのAgentに入力を渡し、`Update()` から操作キャラクターを更新します。標準の NPC・仲間・敵は ToyKit が更新します。`DefineUI()` はステージの目標やHUDを初期化する場所です。表示値をプレイ中に変える場合は、たとえば `Update()` でキャラクターの状態を読み取ります。[KitPrefab](../reference/toykit/02-kit-prefab.md) · [KitBehavior](../reference/toykit/03-kit-behavior.md)
 

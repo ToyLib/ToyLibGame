@@ -192,11 +192,9 @@ Player を NPC と敵より先にメンバー宣言している。
 
 ここまでの構造を理解したら、同じ形をなぞって新しいキャラを作ってみるのが最短の習熟ルート。
 以下は「OnitaijiPlayerとよく似た、操作可能な2人目のキャラ」を作る想定の手順
-（Behaviorを`.cpp`に隠す形。判断基準は
-[ToyKit_Prefab_Manual.md 6-1/6-2](../toykit/prefab.md#6-パターンd-入力操作するキャラonitaijiplayer--hero-の例) 参照）。
+（[標準プレイヤーの生成例](../toykit/prefab.md#6-パターンd-プレイヤーを操作する)も参照）。
 
-1. **体を決める**: 二足歩行で見た目・移動・カメラを持つなら `Character` を再利用する
-   （新しい Prefab 型を作る必要はない。「体の形」自体が違う場合のみ新型を検討）。
+1. 人間も動物も身体には `Character` を使う。
 2. Character Designer で定義を保存し、`LoadCharacter` と `CreatePlayer` で標準操作を試す。
 3. **`IBehavior` を作る**: `PlayerControlBehavior` をコピーして、
    - `OnStart` で待機モーションや命中通知を初期化
@@ -216,18 +214,18 @@ Player を NPC と敵より先にメンバー宣言している。
 
 ---
 
-## 7. NPCとの対比で理解を固める
+## 7. 敵との対比で理解を固める
 
-OnitaijiPlayer の理解を、同じ `Character` を使う NPC（`CombatBehavior` 適用のCactoro）と対比すると
+OnitaijiPlayer の理解を、同じ `Character` を使う 敵（`CombatBehavior` 適用のCactoro）と対比すると
 「Prefab（体）は共有し、IBehavior（行動）だけが違う」という設計方針がより明確になる。
 
-| 観点 | OnitaijiPlayer（`PlayerControlBehavior`） | NPC（`CombatBehavior`、[CombatBehavior.h](../../ToyKit/include/KitCharacter/CombatBehavior.h)） |
+| 観点 | OnitaijiPlayer（`PlayerControlBehavior`） | 敵（`CombatBehavior`、[CombatBehavior.h](../../ToyKit/include/KitCharacter/CombatBehavior.h)） |
 |---|---|---|
 | 体 | `Character`（`enableLockOnCombat=true`） | `Character`（`enableLockOnCombat=false`、`enableVision=true`） |
 | 攻撃の起点 | ボタン入力（`OnInput`） | センサーが対象を検知＋距離条件（`OnUpdate`内の状態機械） |
 | 状態管理 | 状態機械なし。`IsMovable()`等をその場でチェック | `CompositeBehavior` で追跡・攻撃・離脱・観察・横移動を管理 |
 | 攻撃の実行方法 | `PlayAttack` で判定区間・踏み込みを指定 | `AttackAction` で単発再生、移動制限、攻撃判定を制御 |
-| ダメージ判定 | `Character::HandleCollision`（共通コード） | 同上（**OnitaijiPlayer/NPCで分岐なし**） |
+| ダメージ判定 | `Character::HandleCollision`（共通コード） | 同上（**OnitaijiPlayer/敵で分岐なし**） |
 
 Cactoro と Bunny の行動の組み立て方、被弾による反撃、Scene での更新条件は
 [NPC の Behavior 実践ガイド](onitaiji-npc.md) を参照。
