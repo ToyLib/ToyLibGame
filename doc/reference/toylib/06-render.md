@@ -28,6 +28,8 @@
 | `RenderItemPayloads.h` | スプライト、メッシュ、パーティクルなどの項目ごとに追加データを定義します。 |
 | `DrawToRenderTarget(request)` / `IRenderTarget::Resize(w, h)` | 指定した描画先への描画と、描画先の寸法変更を扱います。 |
 
+OpenGL と Vulkan のシーンキャプチャは[共通の描画順](../../../ToyLib/src/Render/BucketTraversal.h)を使います。`drawSky` で空、`drawWorld` で不透明物、前段のエフェクト、透明物、後段のエフェクトを順に描画します。UI やキャプチャ画像を使う水面などの `Surface` は除外します。
+
 描画項目を生成する入口は `VisualComponent::GatherRenderItems()` です。OpenGL と Vulkan の実装や固有のリソース型は各バックエンドのヘッダにあります。
 
 [RenderQueue.h](../../../ToyLib/include/Render/RenderQueue.h) · [RenderItem.h](../../../ToyLib/include/Render/RenderItem.h) · [RenderItemPayloads.h](../../../ToyLib/include/Render/RenderItemPayloads.h) · [IRenderTarget.h](../../../ToyLib/include/Render/IRenderTarget.h) · [GLRenderer.h](../../../ToyLib/include/Render/GL/GLRenderer.h) · [VKRenderer.h](../../../ToyLib/include/Render/VK/VKRenderer.h)

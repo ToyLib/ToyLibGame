@@ -1,3 +1,4 @@
+#include "../BucketTraversal.h"
 #include "Render/GL/GLRenderer.h"
 #include "Render/GL/GLRenderTarget.h"
 
@@ -766,62 +767,9 @@ void GLRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
 
     BuildFrameQueues();
 
-    const auto& items = mRenderQueue.Items();
-
-    auto drawBucket = [&](const std::vector<uint32_t>& bucket)
-    {
-        for (uint32_t idx : bucket)
-        {
-            if (idx >= items.size())
-            {
-                continue;
-            }
-
-            const RenderItem& it = items[idx];
-
-            // UI は SceneCapture に混ぜない
-            if (it.pass == RenderPass::UI || it.layer == VisualLayer::UI)
-            {
-                continue;
-            }
-
-            switch (it.type)
-            {
-                case RenderItemType::SkyDome:
-                case RenderItemType::Mesh:
-                case RenderItemType::SkinnedMesh:
-                case RenderItemType::UnlitMesh:
-                case RenderItemType::UnlitQuad:
-                case RenderItemType::Particle:
-                    DrawItem(it, RenderPass::World, -1);
-                    break;
-
-                // SceneCapture では除外
-                case RenderItemType::Surface:
-                case RenderItemType::Overlay:
-                case RenderItemType::Sprite:
-                case RenderItemType::Debug:
-                default:
-                    break;
-            }
-        }
-    };
-
-    //==========================================================================
-    // Draw capture contents
-    //==========================================================================
-    if (req.drawSky)
-    {
-        drawBucket(mBuckets.sky);
-    }
-
-    if (req.drawWorld)
-    {
-        drawBucket(mBuckets.worldOpaque);
-        drawBucket(mBuckets.effectPre);
-        drawBucket(mBuckets.worldTransparent);
-        drawBucket(mBuckets.effectOverlay);
-    }
+    render::ForEachCaptureItem(mRenderQueue, mBuckets, req, [this](const RenderItem& item) {
+        DrawItem(item, RenderPass::World, -1);
+    });
 
     //==========================================================================
     // Restore rasterizer state

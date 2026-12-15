@@ -6,6 +6,7 @@
 //  - Draw(), BuildFrameQueues(), DrawToRenderTarget()
 //==============================================================================
 
+#include "BucketTraversal.h"
 #include "Render/IRenderer.h"
 #include "Engine/Developer/ImGuiSystem.h"
 
@@ -107,49 +108,19 @@ VertexArray* IRenderer::UploadPolyline(std::span<const Vector3> points, bool clo
 
 void IRenderer::DrawBucket_World(const std::vector<uint32_t>& bucket)
 {
-    const auto& items = mRenderQueue.Items();
-
-    for (uint32_t idx : bucket)
-    {
-        if (idx >= items.size())
-        {
-            continue; // safety
-        }
-
-        const RenderItem& it = items[idx];
-
+    render::ForEachInBucket(mRenderQueue, bucket, [&](const RenderItem& it) {
         SDL_assert(it.dispatch && "RenderItem.dispatch must be set");
         DrawItem(it, RenderPass::World, -1);
-    }
+    });
 }
 
 void IRenderer::DrawBucket_Shadow(const std::vector<uint32_t>& bucket, int cascadeIndex)
 {
-    if (bucket.empty())
-    {
-        return;
-    }
-
-    const auto& items = mRenderQueue.Items();
-
-    for (uint32_t idx : bucket)
-    {
-        if (idx >= items.size())
-        {
-            continue; // safety
-        }
-
-        const RenderItem& it = items[idx];
-
-        // safety: UI が混入していた場合は Shadow から除外
-        if (it.pass == RenderPass::UI || it.layer == VisualLayer::UI)
-        {
-            continue;
-        }
-
+    render::ForEachInBucket(mRenderQueue, bucket, [&](const RenderItem& it) {
+        if (render::IsUI(it)) return;
         SDL_assert(it.dispatch && "RenderItem.dispatch must be set");
         DrawItem(it, RenderPass::Shadow, cascadeIndex);
-    }
+    });
 }
 
 
@@ -342,7 +313,7 @@ void IRenderer::BuildFrameQueues()
             }
 
             // UI
-            if (it.pass == RenderPass::UI || it.layer == VisualLayer::UI)
+            if (render::IsUI(it))
             {
                 mBuckets.ui.push_back(i);
                 continue;

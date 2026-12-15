@@ -665,7 +665,7 @@ add_subdirectory(ToyGen)
 target_link_libraries(${GAME_TARGET} PRIVATE ToyGen)
 
 if(BUILD_TESTING)
-    set(test_suites Runtime Studio Character Behavior Sensor LockOn)
+    set(test_suites Runtime Render Studio Character Behavior Sensor LockOn)
     add_executable(SensorTests tests/TestMain.cpp ${MAC_WINDOW_SOURCE} $<TARGET_OBJECTS:GameObjects>)
     foreach(suite IN LISTS test_suites)
         target_sources(SensorTests PRIVATE tests/${suite}Tests.cpp)

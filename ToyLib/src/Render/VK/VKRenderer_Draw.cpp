@@ -16,6 +16,7 @@
 //    -> DrawWorldPass() で Begin するが End しない
 //    -> EndSwapchainRenderPassIfNeeded() を EndFrame() 前に呼ぶ
 //======================================================================
+#include "../BucketTraversal.h"
 #include "Render/VK/VKPushConstants.h"
 #include "Render/VK/VKRenderer.h"
 
@@ -1224,25 +1225,11 @@ uint64_t VKRenderer::GetPipelineSortKey(const PipelineHandle& h) const
 //------------------------------------------------------------------------------
 void VKRenderer::DrawBucket_UI(const std::vector<uint32_t>& bucket)
 {
-    const auto& items = mRenderQueue.Items();
-
-    for (uint32_t idx : bucket)
-    {
-        if (idx >= items.size())
-        {
-            continue;
-        }
-
-        const RenderItem& it = items[idx];
-
-        if (it.pass != RenderPass::UI && it.layer != VisualLayer::UI)
-        {
-            continue;
-        }
-
+    render::ForEachInBucket(mRenderQueue, bucket, [&](const RenderItem& it) {
+        if (!render::IsUI(it)) return;
         SDL_assert(it.dispatch && "RenderItem.dispatch must be set");
         DrawItem(it, RenderPass::UI, -1);
-    }
+    });
 }
 
 //------------------------------------------------------------------------------
@@ -1250,24 +1237,10 @@ void VKRenderer::DrawBucket_UI(const std::vector<uint32_t>& bucket)
 //------------------------------------------------------------------------------
 void VKRenderer::DrawBucket_Sky(const std::vector<uint32_t>& bucket)
 {
-    const auto& items = mRenderQueue.Items();
-
-    for (uint32_t idx : bucket)
-    {
-        if (idx >= items.size())
-        {
-            continue;
-        }
-
-        const RenderItem& it = items[idx];
-
-        if (it.type != RenderItemType::SkyDome)
-        {
-            continue;
-        }
-
+    render::ForEachInBucket(mRenderQueue, bucket, [&](const RenderItem& it) {
+        if (it.type != RenderItemType::SkyDome) return;
         DrawItem(it, RenderPass::World, -1);
-    }
+    });
 }
 
 //------------------------------------------------------------------------------
@@ -1275,24 +1248,10 @@ void VKRenderer::DrawBucket_Sky(const std::vector<uint32_t>& bucket)
 //------------------------------------------------------------------------------
 void VKRenderer::DrawBucket_OverlayScreen(const std::vector<uint32_t>& bucket)
 {
-    const auto& items = mRenderQueue.Items();
-
-    for (uint32_t idx : bucket)
-    {
-        if (idx >= items.size())
-        {
-            continue;
-        }
-
-        const RenderItem& it = items[idx];
-
-        if (it.type != RenderItemType::Overlay)
-        {
-            continue;
-        }
-
+    render::ForEachInBucket(mRenderQueue, bucket, [&](const RenderItem& it) {
+        if (it.type != RenderItemType::Overlay) return;
         DrawItem(it, RenderPass::World, -1);
-    }
+    });
 }
 
 VkDescriptorSet VKRenderer::GetOrCreateEmptySet(const char* pipelineName, uint32_t setIndex)

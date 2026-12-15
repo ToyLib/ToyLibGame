@@ -4,6 +4,7 @@
 
 namespace tests {
 void RunRuntimeTests();
+void RunRenderTests();
 void RunStudioTests();
 void RunCharacterTests();
 void RunBehaviorTests();
@@ -25,6 +26,7 @@ int main(int argc, char** argv)
     try
     {
         run("Runtime", tests::RunRuntimeTests);
+        run("Render", tests::RunRenderTests);
         run("Studio", tests::RunStudioTests);
         run("Character", tests::RunCharacterTests);
         run("Behavior", tests::RunBehaviorTests);
