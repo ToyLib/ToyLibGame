@@ -213,7 +213,7 @@ void main()
 
             vec3 dir = randomDir(id, uTime);
             vel.x = uWind.x + dir.x * 0.12;
-            vel.y = -(0.35 + abs(dir.y) * 0.55);
+            vel.y = uWind.y - (0.35 + abs(dir.y) * 0.55);
             vel.z = uWind.z + dir.z * 0.12;
 
             life = 0.0;
@@ -238,7 +238,7 @@ void main()
                 dir.y =  abs(dir.y) * 0.6 + 0.4;
             }
 
-            vel = dir * uSpread;
+            vel = dir * uSpread + uWind;
         }
         else
         {
@@ -287,7 +287,7 @@ void main()
 
                 vec3 dir = randomDir(id, uTime);
                 vel.x = uWind.x + dir.x * 0.12;
-                vel.y = -(0.35 + abs(dir.y) * 0.55);
+                vel.y = uWind.y - (0.35 + abs(dir.y) * 0.55);
                 vel.z = uWind.z + dir.z * 0.12;
 
                 life = 0.0;

@@ -19,6 +19,7 @@ public:
     static constexpr const char* Characters = "Characters";
     static constexpr const char* Models = "Models";
     static constexpr const char* Terrain = "Terrain";
+    static constexpr const char* Particles = "Particles";
     static constexpr const char* Objects = "Objects";
     static constexpr const char* Textures = "Textures";
     static constexpr const char* BGM = "BGM";
@@ -43,7 +44,7 @@ public:
             ec = std::make_error_code(std::errc::no_such_file_or_directory);
             return false;
         }
-        for (auto name : {Characters, Models, Terrain, Objects, Textures, BGM, SE, Scenes})
+        for (auto name : {Characters, Models, Terrain, Objects, Particles, Textures, BGM, SE, Scenes})
         {
             std::filesystem::create_directories(Directory(name), ec);
             if (ec) return false;

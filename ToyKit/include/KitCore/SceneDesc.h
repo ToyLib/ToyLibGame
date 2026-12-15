@@ -31,7 +31,7 @@ struct SceneDesc
 {
     std::vector<GroundDesc> grounds;
     std::optional<ScenePlacement> player;
-    std::vector<ScenePlacement> staticObjects;
+    std::vector<ScenePlacement> staticObjects, particles;
     std::vector<ScenePlacement> npcs;
     std::vector<SpawnerDesc> spawners;
 

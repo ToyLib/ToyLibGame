@@ -31,7 +31,7 @@ protected:
     std::unique_ptr<toy::kit::character::Player> mPlayer;
 
     void PlaceTree(const toy::kit::ScenePlacement& item);
-    void PlaceWaterEffect(const toy::kit::ScenePlacement& item);
+
     void PlaceWater(const toy::kit::ScenePlacement& item);
     void PlaceMirror(const toy::kit::ScenePlacement& item);
 

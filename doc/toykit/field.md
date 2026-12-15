@@ -114,7 +114,9 @@ mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {
 
 ### エフェクト
 
-`EffectObjectDesc` に `particles` と `pointLight` を必要な分だけ設定します。次の例では、焚き火の炎と暖色のライトを定義します。
+[Particle Designer](../../tools/ParticleDesigner/README.md) で作った演出は、物に付けるときは Object Designer の **Particles**、独立した地点に置くときは **Layout → + Particle**、カメラに追従させるときは **Environment → Particles** で選びます。OniTaiji では焚き火の Fire、水辺の WaterSplash、雪原の Snow がそれぞれの例です。
+
+C++ で独自のエフェクトを組み立てる場合は `EffectObjectDesc` に `particles` と `pointLight` を必要な分だけ設定します。次の例では、焚き火の炎と暖色のライトを定義します。
 
 ```cpp
 const toy::kit::EffectObjectDesc flame{

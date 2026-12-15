@@ -1,0 +1,408 @@
+#include "Entry.h"
+#include "Studio/Project.h"
+#include "KitCharacter/CharacterFile.h"
+#include "Studio/PreviewGuides.h"
+#include "Graphics/Effect/ParticleDefinition.h"
+#include "ToyLib.h"
+#include "Engine/Debug/ImGuiSystem.h"
+#include "Graphics/Effect/ParticleComponent.h"
+#include "Render/LightingManager.h"
+#include <imgui.h>
+#include <imgui_stdlib.h>
+#include <functional>
+
+namespace particle_designer {
+namespace fs = std::filesystem;
+using namespace toy;
+using namespace toy::kit;
+using studio::Utf8;
+using studio::FindGames;
+using studio::Project;
+
+struct ParticleDesigner::Workspace
+{
+    ParticleDesigner& app;
+    Project project;
+    fs::path nextGame, opened;
+    std::vector<fs::path> games;
+    std::vector<std::string> definitions, textures;
+    ParticleDefinition draft;
+    std::string baseline, saveId, status;
+    std::function<void()> pending;
+    bool failed = false, grid = true;
+    Actor* actor = nullptr;
+    ParticleComponent* preview = nullptr;
+    Vector3 target = Vector3::Zero;
+    float yaw = .55f, pitch = .3f, distance = 5;
+    ImGuiSystem::PanelHandle panel, controls;
+
+    explicit Workspace(ParticleDesigner& owner) : app(owner), games(FindGames())
+    {
+        if (games.size() == 1) nextGame = games.front();
+        ShowControls();
+        panel = app.GetImGuiSystem()->RegisterPanel([this] { Viewport(); });
+    }
+
+    void ShowControls()
+    {
+        controls = app.GetImGuiSystem()->RegisterEditorPanel("ToyKit Particle Designer",
+            [this] { Controls(); }, [this] { controls.reset(); });
+    }
+
+    void Refresh()
+    {
+        auto paths = project.Paths();
+        definitions = paths.Files(StudioPaths::Particles, {".json"});
+        textures = paths.Files(StudioPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
+    }
+
+    void Message(std::string message = {}, bool error = false)
+    {
+        status = std::move(message);
+        failed = error;
+    }
+
+    void Stop()
+    {
+        if (!preview) return;
+        app.GetRenderer()->WaitIdle();
+        actor->RemoveComponent(preview);
+        preview = nullptr;
+    }
+
+    void Play()
+    {
+        if (preview) app.GetRenderer()->WaitIdle();
+        auto* next = draft.Attach(*actor, {}, preview);
+        if (!next) Stop();
+        preview = next;
+        if (!preview) Message("Select a readable texture in Studio/Textures.", true);
+        else Message();
+    }
+
+    void Fit()
+    {
+        target = draft.desc.emitterOffset;
+        distance = draft.desc.mode == ParticleMode::SnowField ? draft.desc.fieldExtent.Length() :
+            std::max(4.f, draft.desc.size * 3 + draft.desc.spread * draft.desc.particleLife);
+    }
+
+    void Load(ParticleDefinition value, const fs::path& file)
+    {
+        draft = std::move(value);
+        opened = file;
+        baseline = ParticleJson(draft);
+        Fit();
+        Play();
+    }
+
+    void New()
+    {
+        Refresh();
+        ParticleDefinition fresh;
+        if (!textures.empty()) fresh.texture = textures.front();
+        Load(fresh, {});
+    }
+
+    void SwitchGame()
+    {
+        Project next{std::exchange(nextGame, {})};
+        std::error_code ec;
+        if (!next.Paths().EnsureDirectories(ec)) return Message(ec.message(), true);
+        if (actor)
+        {
+            app.GetRenderer()->WaitIdle();
+            Stop();
+            actor->DestroyActor();
+            app.GetAssetManager()->UnloadData();
+        }
+        project = next;
+        app.GetAssetManager()->SetAssetsPath(Utf8(project.Assets()) + "/");
+        actor = app.CreateActor<Actor>();
+        draft = {};
+        opened.clear();
+        baseline = ParticleJson(draft);
+        Message();
+        Refresh();
+        if (!definitions.empty())
+        {
+            auto file = project.Assets() / definitions.front();
+            Load(ReadParticle(file), file);
+        }
+        else New();
+    }
+
+    bool Dirty() const { return actor && ParticleJson(draft) != baseline; }
+
+    void Save(const std::string& id, bool copy)
+    {
+        if (!character::ValidId(id)) throw std::runtime_error("Use letters, digits and _ starting with a letter.");
+        Refresh();
+        auto file = copy || opened.empty() ? project.Paths().Directory(StudioPaths::Particles) / (id + ".json") : opened;
+        for (const auto& path : definitions)
+            if (fs::path(path).stem() == id && (copy || project.Assets() / path != opened))
+                throw std::runtime_error("ID already exists. Choose a different ID.");
+        if (!fs::is_regular_file(project.Assets() / draft.texture))
+            throw std::runtime_error("Missing texture: " + draft.texture);
+        auto value = draft;
+        value.id = id;
+        SaveParticle(file, value, copy || opened.empty() ? "" : baseline);
+        opened = file;
+        draft = value;
+        baseline = ParticleJson(draft);
+        Refresh();
+        Message("Saved  •  Layout > + Particle > " + id);
+    }
+
+    template<class F> void Try(F fn)
+    {
+        try { fn(); }
+        catch (const std::exception& e) { Message(e.what(), true); }
+    }
+
+    void Change(std::function<void()> action)
+    {
+        if (Dirty()) pending = std::move(action);
+        else Try(action);
+    }
+
+    void Files()
+    {
+        if (ImGui::BeginCombo("Game", project.game.empty() ? "Select game..." : Utf8(project.game.filename()).c_str()))
+        {
+            if (ImGui::IsWindowAppearing()) games = FindGames();
+            for (const auto& game : games)
+                if (ImGui::Selectable(Utf8(game.filename()).c_str(), game == project.game) && game != project.game)
+                    Change([this, game] { nextGame = game; });
+            ImGui::EndCombo();
+        }
+        if (!actor)
+        {
+            ImGui::TextWrapped("Create Game/<name>/Assets/Studio and reopen the Game list.");
+            return;
+        }
+        if (ImGui::BeginCombo("Particle", opened.empty() ? "New particle" : draft.id.c_str()))
+        {
+            if (ImGui::IsWindowAppearing()) Refresh();
+            if (definitions.empty()) ImGui::TextDisabled("No saved particles");
+            for (const auto& path : definitions)
+            {
+                const auto file = project.Assets() / path;
+                if (ImGui::Selectable(path.c_str(), opened == file))
+                    Change([this, file] { Load(ReadParticle(file), file); });
+            }
+            ImGui::EndCombo();
+        }
+        if (ImGui::Button("New")) Change([this] { New(); });
+        ImGui::SameLine();
+        ImGui::BeginDisabled(draft.texture.empty());
+        if (ImGui::Button("Save")) Try([&] { Save(draft.id, false); });
+        ImGui::SetItemTooltip("Studio/Particles/<ID>.json (backup before overwrite)");
+        ImGui::SameLine();
+        if (ImGui::Button("Save As..."))
+        {
+            saveId.clear();
+            Message();
+            ImGui::OpenPopup("Save As");
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(opened.empty());
+        if (ImGui::Button("Reload")) Change([this] { Load(ReadParticle(opened), opened); });
+        ImGui::EndDisabled();
+        if (ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::InputText("New ID", &saveId);
+            ImGui::Text("Studio/Particles/%s.json", saveId.c_str());
+            if (failed) ImGui::TextWrapped("%s", status.c_str());
+            if (ImGui::Button("Create")) Try([&] { Save(saveId, true); ImGui::CloseCurrentPopup(); });
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+        if (pending && !ImGui::IsPopupOpen("Unsaved changes")) ImGui::OpenPopup("Unsaved changes");
+        if (ImGui::BeginPopupModal("Unsaved changes", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::TextUnformatted("Discard unsaved edits?");
+            if (ImGui::Button("Discard"))
+            {
+                ImGui::CloseCurrentPopup();
+                Try(std::exchange(pending, {}));
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel")) { pending = {}; ImGui::CloseCurrentPopup(); }
+            ImGui::EndPopup();
+        }
+        ImGui::BeginDisabled(!opened.empty());
+        ImGui::InputText("ID", &draft.id);
+        ImGui::EndDisabled();
+        if (opened.empty() && !character::ValidId(draft.id)) ImGui::TextDisabled("ID: letters, digits and _ starting with a letter");
+        if (Dirty()) ImGui::TextColored({1,.8f,.35f,1}, "Unsaved changes");
+    }
+
+    bool Pick(const char* label, const std::vector<std::string>& items, std::string& current, bool optional)
+    {
+        bool changed = false;
+        if (ImGui::BeginCombo(label, current.empty() ? "None" : current.c_str()))
+        {
+            if (ImGui::IsWindowAppearing()) Refresh();
+            if (optional && ImGui::Selectable("None", current.empty())) { current.clear(); changed = true; }
+            for (const auto& path : items)
+                if (ImGui::Selectable(path.c_str(), path == current)) { current = path; changed = true; }
+            ImGui::EndCombo();
+        }
+        return changed;
+    }
+
+    void Inspector()
+    {
+        ImGui::SeparatorText("Preview");
+        bool changed = ImGui::Button("Play / Restart");
+        ImGui::SameLine();
+        if (ImGui::Button("Stop")) Stop();
+        ImGui::TextDisabled("Editing a value restarts the preview.");
+        auto& d = draft.desc;
+        changed |= Pick("Texture", textures, draft.texture, false);
+        int mode = int(d.mode);
+        if (ImGui::Combo("Mode", &mode, ParticleModes, IM_ARRAYSIZE(ParticleModes)))
+        {
+            d.mode = ParticleMode(mode);
+            d.additiveBlend = d.mode != ParticleMode::SnowField;
+            if (d.mode == ParticleMode::Water) d.gravity = 9.8f;
+            if (d.mode == ParticleMode::Smoke) d.lift = 2;
+            if (d.mode == ParticleMode::SnowField) d.gravity = .6f;
+            else if (!d.spawnRatePerSec) d.spawnRatePerSec = 60;
+            changed = true;
+            Fit();
+        }
+        auto number = [&](const char* label, float& v, float min = 0, float max = 1000) {
+            changed |= ImGui::DragFloat(label,&v,.02f,min,max,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+        };
+        ImGui::SeparatorText("Emission");
+        int count = int(d.maxParticles);
+        if (ImGui::DragInt("Max particles",&count,1,1,65536,"%d",ImGuiSliderFlags_AlwaysClamp))
+        {
+            d.maxParticles = count;
+            changed = true;
+        }
+        bool loop = !d.componentLife;
+        if (ImGui::Checkbox("Loop",&loop))
+        {
+            d.componentLife = loop ? 0 : d.particleLife;
+            changed = true;
+        }
+        if (!loop) number("Duration (s)",d.componentLife,.01f);
+        number("Particle life (s)",d.particleLife,.01f);
+        changed |= ImGui::Checkbox("Warm start",&d.warmStart);
+        changed |= ImGui::DragFloat3("Offset",&d.emitterOffset.x,.02f);
+        if (d.mode == ParticleMode::SnowField)
+        {
+            changed |= ImGui::DragFloat3("Field size",&d.fieldExtent.x,.1f,.01f,10000,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+            changed |= ImGui::DragFloat3("Wind",&d.wind.x,.01f);
+            changed |= ImGui::Checkbox("Respawn at top",&d.respawnTop);
+        }
+        else
+        {
+            number("Rate / sec",d.spawnRatePerSec,0,65536);
+            number("Ramp (s)",d.spawnRampSec);
+            number("Spread",d.spread);
+            changed |= ImGui::DragFloat3("Velocity",&d.wind.x,.01f);
+        }
+        if (d.mode == ParticleMode::Smoke) number("Lift",d.lift);
+        else if (d.mode != ParticleMode::Spark) number("Gravity",d.gravity);
+        ImGui::SeparatorText("Appearance");
+        number("Size",d.size,.01f);
+        changed |= ImGui::ColorEdit3("Tint",&d.tint.x);
+        changed |= ImGui::SliderFloat("Opacity",&d.opacity,0,1);
+        changed |= ImGui::Checkbox("Additive blend",&d.additiveBlend);
+        if (changed) Play();
+    }
+
+    float Width() const
+    {
+        return std::min(450.f, ImGui::GetIO().DisplaySize.x * .49f);
+    }
+
+    void Controls()
+    {
+        if (!app.GetImGuiSystem()->HasEditorWindow())
+        {
+            const auto size = ImGui::GetIO().DisplaySize;
+            ImGui::SetNextWindowPos({size.x - Width(), 0});
+            ImGui::SetNextWindowSize({Width(), size.y});
+        }
+        if (ImGui::Begin("Particle Designer", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
+                         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings))
+        {
+            ImGui::TextColored({.4f,.86f,.8f,1}, "PARTICLE DESIGNER");
+            ImGui::SetNextItemWidth(-90);
+            Files();
+            if (!status.empty())
+            {
+                ImGui::PushStyleColor(ImGuiCol_Text, failed ? ImVec4(1,.55f,.4f,1) : ImVec4(.4f,.9f,.7f,1));
+                ImGui::TextWrapped("%s", status.c_str());
+                ImGui::PopStyleColor();
+            }
+            if (actor) Inspector();
+        }
+        ImGui::End();
+    }
+
+    void Viewport()
+    {
+        const auto& io = ImGui::GetIO();
+        const auto size = io.DisplaySize;
+        if (size.x <= 0 || size.y <= 0) return;
+        const float width = controls && !app.GetImGuiSystem()->HasEditorWindow() ? Width() : 0;
+        ImGui::SetNextWindowPos({0,0});
+        ImGui::SetNextWindowSize({size.x - width, size.y});
+        if (ImGui::Begin("Particle preview", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                         ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings))
+        {
+            if (!controls && ImGui::Button("Controls")) ShowControls();
+            if (ImGui::Button("Frame effect")) Fit();
+            ImGui::SameLine();
+            ImGui::Checkbox("Grid", &grid);
+            ImGui::SameLine();
+            ImGui::TextDisabled("Drag to orbit  /  Scroll to zoom");
+            auto area = ImGui::GetContentRegionAvail();
+            ImGui::InvisibleButton("Orbit", {std::max(1.f, area.x), std::max(1.f, area.y)});
+            if (ImGui::IsItemActive())
+            {
+                yaw += io.MouseDelta.x * .01f;
+                pitch = std::clamp(pitch + io.MouseDelta.y * .01f, -1.54f, 1.54f);
+            }
+            if (ImGui::IsItemHovered()) distance = std::max(.05f, distance * std::pow(.85f, io.MouseWheel));
+            const Vector3 dir(std::sin(yaw)*std::cos(pitch), std::sin(pitch), std::cos(yaw)*std::cos(pitch));
+            auto view = Matrix4::CreateLookAt(target + dir * distance, target, Vector3::UnitY);
+            auto* renderer = app.GetRenderer();
+            renderer->SetViewMatrix(view);
+            auto proj = renderer->GetProjectionMatrix();
+            proj.mat[2][0] = -width / size.x;
+            renderer->SetProjectionMatrix(proj);
+            studio::PreviewGuides world{view, proj, size, ImGui::GetWindowDrawList()};
+            if (grid) { world.Grid(std::min(50.f, distance)); world.Axes(); }
+        }
+        ImGui::End();
+    }
+};
+
+ParticleDesigner::ParticleDesigner() = default;
+ParticleDesigner::~ParticleDesigner() = default;
+
+void ParticleDesigner::InitGame()
+{
+    GetRenderer()->SetClearColor(Vector3(.07f, .095f, .13f));
+    GetRenderer()->GetLightingManager()->SetAmbientColor(Vector3(.65f,.65f,.65f));
+    GetRenderer()->GetLightingManager()->SetDirectionalLight({
+        .Position = Vector3(-4,8,5), .DiffuseColor = Vector3(.65f,.62f,.58f), .SpecColor = Vector3(.2f,.2f,.2f)});
+    mWorkspace = std::make_unique<Workspace>(*this);
+}
+
+void ParticleDesigner::UpdateGame(float)
+{
+    if (!mWorkspace->nextGame.empty()) mWorkspace->Try([this] { mWorkspace->SwitchGame(); });
+}
+
+void ParticleDesigner::ShutdownGame() { mWorkspace.reset(); }
+} // namespace particle_designer

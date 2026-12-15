@@ -11,6 +11,7 @@ layout(location = 0) out vec4 outColor;
 //============================================================
 layout(set = 1, binding = 0) uniform sampler2D uParticleTex;
 
+layout(location = 2) in vec4 vTint;
 void main()
 {
     if (vAlpha <= 0.0)
@@ -18,7 +19,7 @@ void main()
         discard;
     }
 
-    vec4 tex = texture(uParticleTex, vUV);
+    vec4 tex = texture(uParticleTex, vUV) * vTint;
 
     // 完全透明だけ落とす
     if (tex.a <= 0.001)

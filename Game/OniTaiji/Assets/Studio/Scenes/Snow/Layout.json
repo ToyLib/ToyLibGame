@@ -1,9 +1,21 @@
 {
   "ground": {
     "model": "Studio/Terrain/Snow.glb",
-    "position": [0, 0, 0],
-    "rotation": [0, 0, 0],
-    "scale": [1, 1, 1],
+    "position": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
     "collision": true,
     "playArea": "Auto"
   },
@@ -143,14 +155,15 @@
       "type": "Orc"
     }
   ],
-  "staticObjects": [
+  "staticObjects": [],
+  "particles": [
     {
       "position": [
         8,
         4,
         -30
       ],
-      "type": "WaterEffect"
+      "type": "WaterSplash"
     }
   ]
 }

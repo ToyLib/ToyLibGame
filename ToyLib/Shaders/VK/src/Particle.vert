@@ -27,6 +27,7 @@ layout(location = 4) in float iLife;
 layout(location = 0) out vec2 vUV;
 layout(location = 1) out float vAlpha;
 
+layout(location = 2) out vec4 vTint;
 void main()
 {
     float size    = pc.params.x;
@@ -43,6 +44,7 @@ void main()
     vec4 worldPos = vec4(posWS, 1.0);
     gl_Position = worldPos * uScene.viewProj;
 
+    vTint = vec4(pc.cameraRight.w, pc.cameraUp.w, pc.params.zw);
     vUV = aUV;
 
     float alpha = 1.0;

@@ -79,6 +79,8 @@ in float vAlpha;   // 粒の可視度（寿命やフェード結果）
 //==============================================================
 // Output
 //==============================================================
+uniform vec3 uTint;
+uniform float uOpacity;
 out vec4 outColor;
 
 void main()
@@ -118,5 +120,5 @@ void main()
     //
     // ※ ブレンド方法（加算/通常α）は OpenGL 側で設定される
     //----------------------------------------------------------
-    outColor = vec4(tex.rgb, tex.a * vAlpha);
+    outColor = vec4(tex.rgb * uTint, tex.a * vAlpha * uOpacity);
 }

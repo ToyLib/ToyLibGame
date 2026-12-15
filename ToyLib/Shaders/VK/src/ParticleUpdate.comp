@@ -159,7 +159,7 @@ void main()
 
             vec3 dir = randomDir(int(id), pc.time);
             vel.x = pc.wind.x + dir.x * 0.12;
-            vel.y = -(0.35 + abs(dir.y) * 0.55);
+            vel.y = pc.wind.y - (0.35 + abs(dir.y) * 0.55);
             vel.z = pc.wind.z + dir.z * 0.12;
 
             life = 0.0;
@@ -184,7 +184,7 @@ void main()
                 dir.y = abs(dir.y) * 0.6 + 0.4;
             }
 
-            vel = dir * pc.misc0.z;
+            vel = dir * pc.misc0.z + pc.wind.xyz;
         }
         else
         {
@@ -238,7 +238,7 @@ void main()
 
                 vec3 dir = randomDir(int(id), pc.time);
                 vel.x = pc.wind.x + dir.x * 0.12;
-                vel.y = -(0.35 + abs(dir.y) * 0.55);
+                vel.y = pc.wind.y - (0.35 + abs(dir.y) * 0.55);
                 vel.z = pc.wind.z + dir.z * 0.12;
 
                 life = 0.0;

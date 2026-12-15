@@ -36,15 +36,5 @@
     "volume": 1,
     "loop": true
   },
-  "smoke": {
-    "texture": "",
-    "offset": [
-      0,
-      0,
-      0
-    ],
-    "size": 1,
-    "rate": 12,
-    "lift": 2
-  }
+  "particles": []
 }

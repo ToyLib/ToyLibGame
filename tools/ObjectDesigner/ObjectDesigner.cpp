@@ -34,6 +34,7 @@ struct ObjectDesigner::Workspace
     Actor* actor = nullptr;
     MeshComponent* mesh = nullptr;
     SoundComponent* audio = nullptr;
+    std::vector<ParticleComponent*> effects;
     ParticleComponent* smoke = nullptr;
     Cube bounds{};
     Vector3 target = Vector3::Zero;
@@ -84,8 +85,24 @@ struct ObjectDesigner::Workspace
         draft.ApplyMesh(*mesh);
     }
 
-    void Smoke()
+    void RefreshEffects()
     {
+        app.GetRenderer()->WaitIdle();
+        size_t used = 0;
+        for (const auto& ref : draft.particles)
+        {
+            auto* reuse = used < effects.size() ? effects[used] : nullptr;
+            if (auto* effect = LoadParticle(app, ref.type).Attach(*actor, ref, reuse))
+            {
+                if (!reuse) effects.push_back(effect);
+                ++used;
+            }
+        }
+        while (effects.size() > used)
+        {
+            actor->RemoveComponent(effects.back());
+            effects.pop_back();
+        }
         smoke->Stop();
         smoke->SetVisible(!draft.smokeTexture.empty());
         draft.ApplySmoke(*smoke);
@@ -101,7 +118,7 @@ struct ObjectDesigner::Workspace
         bounds = BoundingVolumeComponent::MeshBounds(asset->GetVertexArray());
         draft = std::move(value);
         Transform();
-        Smoke();
+        RefreshEffects();
         Fit();
         if (!replaceMesh)
         {
@@ -137,6 +154,7 @@ struct ObjectDesigner::Workspace
         actor = app.CreateActor<Actor>();
         mesh = actor->CreateComponent<MeshComponent>();
         audio = actor->CreateComponent<SoundComponent>();
+        effects.clear();
         smoke = actor->CreateComponent<ParticleComponent>();
         smoke->SetVisible(false);
         draft = {};
@@ -354,7 +372,8 @@ struct ObjectDesigner::Workspace
             if (ImGui::Button("Stop")) audio->Stop();
             ImGui::EndDisabled();
         }
-        if (ImGui::CollapsingHeader("Smoke particles"))
+        if (EditParticles(app, draft.particles, false)) RefreshEffects();
+        if (!draft.smokeTexture.empty() && ImGui::CollapsingHeader("Legacy smoke"))
         {
             bool changed = Pick("Texture", textures, draft.smokeTexture, true);
             changed |= xyz("Emitter", draft.emitter, .01f);
@@ -365,7 +384,7 @@ struct ObjectDesigner::Workspace
             changed |= ImGui::DragFloat("Size", &draft.size, .01f, .01f, 100, "%.2f", ImGuiSliderFlags_AlwaysClamp);
             changed |= ImGui::DragFloat("Rate / sec", &draft.rate, .5f, .1f, 500, "%.1f", ImGuiSliderFlags_AlwaysClamp);
             changed |= ImGui::DragFloat("Lift", &draft.lift, .05f);
-            if (changed) Smoke();
+            if (changed) RefreshEffects();
         }
     }
 

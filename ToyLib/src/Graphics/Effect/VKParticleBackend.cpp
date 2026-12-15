@@ -234,7 +234,7 @@ void VKParticleBackend::Update(float deltaTime)
 
         if (mInitialized)
         {
-            InitParticleBuffers(false);
+            InitParticleBuffers(mDesc.studio && mDesc.warmStart);
 
             // ★ バッファを作り直したので descriptor set も張り直す
             if (mUseComputeUpdate)
@@ -317,8 +317,10 @@ void VKParticleBackend::GatherRenderItems(RenderQueue& outQueue,
     ParticlePayload pp{};
     pp.cameraRight     = renderer->GetInvViewMatrix().GetXAxis();
     pp.cameraUp        = renderer->GetInvViewMatrix().GetYAxis();
+    pp.tint = mDesc.tint;
+    pp.opacity = mDesc.opacity;
     pp.particleLifeMax = mDesc.particleLife;
-    pp.particleSize    = mDesc.size;
+    pp.particleSize    = mDesc.size * (mDesc.useActorScale ? GetOwner()->GetScale() : 1.f);
     
     const uint32_t payloadIndex = outQueue.PushParticlePayload(pp);
     
@@ -534,14 +536,24 @@ void VKParticleBackend::InitParticleBuffers(bool warmStart)
         //======================================================
         // warmStart のときだけ alive にして初速も与える
         //======================================================
-        if (warmStart && mDesc.maxParticles > 1)
+        if (warmStart && mDesc.studio && mDesc.mode == ParticleMode::SnowField)
+        {
+            const auto r = hash31(float(i) * 13.7f);
+            p.px += (r.x - .5f) * mDesc.fieldExtent.x;
+            p.py += (r.y - .5f) * mDesc.fieldExtent.y;
+            p.pz += (r.z - .5f) * mDesc.fieldExtent.z;
+            p.life = lifeMax * hash11(float(i));
+            p.vx = mDesc.wind.x;
+            p.vy = -.35f - r.y * .55f;
+            p.vz = mDesc.wind.z;
+        }
+        else if (warmStart && mDesc.maxParticles > 1)
         {
             p.life = lifeMax * (static_cast<float>(i) / static_cast<float>(mDesc.maxParticles - 1));
 
             const float x = static_cast<float>(i % 8) * 0.05f;
             const float z = static_cast<float>(i / 8) * 0.05f;
-            p.px += x;
-            p.pz += z;
+            if (!mDesc.studio) { p.px += x; p.pz += z; }
 
             Vector3 dir = randomDir(static_cast<int>(i), 0.0f);
 

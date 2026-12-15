@@ -2,7 +2,6 @@
 #include "TitleScene.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "../Actors/FieldEffects.h"
 
 namespace onitaiji {
 
@@ -98,15 +97,6 @@ void FieldSceneBase::UpdateCharacters(float deltaTime)
         if (body.IsMovable() && !body.IsPlayingAnimationOnce()) companion->Update(deltaTime);
     }
     mEnemies.Update(deltaTime);
-}
-
-void FieldSceneBase::PlaceWaterEffect(const toy::kit::ScenePlacement& item)
-{
-    auto* effect = CreateActor<toy::kit::EffectObject>(WaterEffect(), item.position);
-    effect->SetActorID(item.type);
-    BindPreview(item.position, effect);
-    effect->SetRotation(item.rotation);
-    if (item.scale) effect->SetScale(*item.scale);
 }
 
 void FieldSceneBase::PlaceTree(const toy::kit::ScenePlacement& item)

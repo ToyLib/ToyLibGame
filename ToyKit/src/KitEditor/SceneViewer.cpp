@@ -147,18 +147,18 @@ struct SceneViewer::Session
         ImGui::BeginDisabled(registry.empty());
         if (ImGui::Button(title))
         {
-            if (kind == LayoutDraft::Static) owner->RefreshStudioObjects();
+            if (kind == LayoutDraft::Static || kind == LayoutDraft::Particle) owner->RefreshStudioObjects();
             ImGui::OpenPopup(title);
         }
         if (registry.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("No %s registered for this scene.",
-                kind == LayoutDraft::Static ? "static objects" : kind == LayoutDraft::NPC ? "NPCs" : "enemy types");
+                kind == LayoutDraft::Particle ? "particles" : kind == LayoutDraft::Static ? "static objects" : kind == LayoutDraft::NPC ? "NPCs" : "enemy types");
         if (ImGui::BeginPopup(title))
         {
             for (const auto& [type, factory] : registry)
             {
                 const bool add = ImGui::MenuItem(type.c_str());
-                if (kind != LayoutDraft::Static && ImGui::IsItemHovered())
+                if (kind != LayoutDraft::Static && kind != LayoutDraft::Particle && ImGui::IsItemHovered())
                 {
                     const auto& names = owner->CharacterNames();
                     if (auto it = names.find(type); it != names.end())
@@ -190,7 +190,8 @@ struct SceneViewer::Session
                     const auto& r = g.rows[j];
                     const auto pos = r.Position();
                     const auto type = r.data.value("type", g.name);
-                    const bool missing = (g.kind == LayoutDraft::Static && !owner->StaticObjects().contains(type)) ||
+                    const bool missing = (g.kind == LayoutDraft::Particle && !owner->Particles().contains(type)) ||
+                                         (g.kind == LayoutDraft::Static && !owner->StaticObjects().contains(type)) ||
                                          (g.kind == LayoutDraft::NPC && !owner->NPCs().contains(type)) ||
                                          (g.kind == LayoutDraft::Enemy && !owner->Enemies().contains(g.name));
                     char text[192];
@@ -210,8 +211,8 @@ struct SceneViewer::Session
                     {
                         ImGui::PopStyleColor();
                         if (ImGui::IsItemHovered())
-                            ImGui::SetTooltip("Missing %s: %s. Check ID and Role. Placement will be kept.",
-                                              g.kind == LayoutDraft::NPC ? "NPC" : "Enemy", type.c_str());
+                            ImGui::SetTooltip("Missing definition in %s for %s. Placement will be kept.",
+                                              g.name.c_str(), type.c_str());
                     }
                     if (active && reveal) ImGui::SetScrollHereY(0.5f);
                     ImGui::PopID();
@@ -278,8 +279,11 @@ struct SceneViewer::Session
         }
         else
         {
-            number("yaw", "Yaw", 0, 0.5f, std::numeric_limits<float>::lowest());
-            ImGui::SameLine();
+            if (group.kind != LayoutDraft::Particle)
+            {
+                number("yaw", "Yaw", 0, 0.5f, std::numeric_limits<float>::lowest());
+                ImGui::SameLine();
+            }
             auto* target = row.source ? owner->FindPreviewTarget(*row.source) : nullptr;
             number("scale", "Scale", target ? target->get().scale : 1.f, 0.001f, 0.001f);
             if (!data.contains("scale") && !target) ImGui::TextDisabled("Scale uses the factory default until edited.");
@@ -413,6 +417,7 @@ struct SceneViewer::Session
         AddMenu("+ NPC", LayoutDraft::NPC, owner->NPCs());
         ImGui::SameLine();
         AddMenu("+ Spawn", LayoutDraft::Enemy, owner->Enemies());
+        AddMenu("+ Particle", LayoutDraft::Particle, owner->Particles());
         if (owner->CanRefreshCharacters() || paths.Enabled())
         {
             ImGui::SameLine();
@@ -423,7 +428,7 @@ struct SceneViewer::Session
             }
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("Reload placement choices. Existing actors stay unchanged.");
         }
-        if (owner->StaticObjects().empty() && owner->NPCs().empty() && owner->Enemies().empty() &&
+        if (owner->Particles().empty() && owner->StaticObjects().empty() && owner->NPCs().empty() && owner->Enemies().empty() &&
             std::ranges::none_of(draft.groups, [](const auto& group) { return !group.rows.empty(); }))
         {
             ImGui::Spacing();

@@ -1,4 +1,5 @@
 #include "FireBall.h"
+#include "Graphics/Effect/ParticleDefinition.h"
 #include "Physics/ColliderComponent.h"
 
 #include <algorithm>
@@ -14,32 +15,12 @@ constexpr float kFlightSec  = 1.5f;  // 飛ぶ時間。射程は約37m（ロッ�
 constexpr float kBurnSec    = 0.6f;  // 命中後に燃え続ける時間
 constexpr float kExplodeSec = 0.35f; // 爆発の長さ（kBurnSec より短くする）
 
-// TestRPG の MagicParticle.json が基準。ただし飛びながら出すので、出始めから粒が
-// 揃うように spawnRampSec を 0 にし、粒数と発生率を増やしている。
-toy::ParticleDesc MakeFireBallParticleDesc()
-{
-    toy::ParticleDesc desc;
-    desc.mode            = toy::ParticleMode::Spark;
-    desc.maxParticles    = 200;
-    desc.componentLife   = 0.0f; // 寿命は ProjectileDesc::lifeTime で管理する
-    desc.particleLife    = 0.8f;
-    desc.size            = 2.5f;
-    desc.spawnRatePerSec = 4.0f;
-    desc.spawnRampSec    = 0.0f;
-    desc.spread          = 1.4f;
-    desc.gravity         = 0.0f;
-    desc.lift            = 2.0f;
-    desc.additiveBlend   = true;
-    desc.warmStart       = true;
-    desc.emitterOffset   = Vector3::Zero;
-    return desc;
-}
-
-toy::kit::ProjectileDesc MakeFireBallDesc(toy::Knockback knockback)
+toy::kit::ProjectileDesc MakeFireBallDesc(toy::Application* app, toy::Knockback knockback)
 {
     toy::kit::ProjectileDesc desc;
-    desc.particleTexture    = "Studio/Textures/Magic/fire.png";
-    desc.particle           = MakeFireBallParticleDesc();
+    const auto p = toy::LoadParticle(*app, "FireBall");
+    desc.particleTexture = p.texture;
+    if (!p.id.empty()) desc.particle = p.desc;
     desc.lightColor         = Vector3(1.0f, 0.8f, 0.1f);
     desc.lifeTime           = kChargeSec + kFlightSec;
 
@@ -50,26 +31,14 @@ toy::kit::ProjectileDesc MakeFireBallDesc(toy::Knockback knockback)
     return desc;
 }
 
-// 一度だけ全方向に弾ける爆発。componentLife と particleLife を揃え、
-// 粒が再発生する前にパーティクル全体を止める。
-toy::kit::ProjectileDesc MakeExplosionDesc()
+toy::kit::ProjectileDesc MakeExplosionDesc(toy::Application* app)
 {
-    toy::ParticleDesc particle;
-    particle.mode            = toy::ParticleMode::Spark;
-    particle.maxParticles    = 80;
-    particle.componentLife   = kExplodeSec;
-    particle.particleLife    = kExplodeSec;
-    particle.size            = 1.8f;
-    particle.spawnRatePerSec = 1000.0f; // 最初の1フレームでほぼ全部を出す
-    particle.spawnRampSec    = 0.0f;
-    particle.spread          = 6.0f;    // 広がる速さ。半径は約2m
-    particle.additiveBlend   = true;
-
     toy::kit::ProjectileDesc desc;
-    desc.particleTexture = "Studio/Textures/Magic/fire.png";
-    desc.particle        = particle;
+    const auto p = toy::LoadParticle(*app, "Explosion");
+    desc.particleTexture = p.texture;
+    if (!p.id.empty()) desc.particle = p.desc;
     desc.lightColor      = Vector3(1.0f, 0.5f, 0.1f);
-    desc.lifeTime        = kExplodeSec;
+    desc.lifeTime = p.desc.componentLife > 0 ? p.desc.componentLife : kExplodeSec;
     return desc;
 }
 
@@ -79,7 +48,7 @@ toy::kit::ProjectileDesc MakeExplosionDesc()
 FireBall::FireBall(toy::Application* app, const Vector3& position, const Vector3& direction,
                    const toy::ColliderComponent* homingTarget, const toy::kit::Humanoid& shooter)
     : mApp(app)
-    , mBody(app, MakeFireBallDesc(shooter.GetAttackKnockback()))
+    , mBody(app, MakeFireBallDesc(app, shooter.GetAttackKnockback()))
     , mDirection(direction)
     , mHomingTargetId(toy::kit::Prefab::TargetId(homingTarget))
     , mChargeRemaining(kChargeSec)
@@ -137,7 +106,7 @@ bool FireBall::Update(float deltaTime, const toy::ColliderComponent* lockedTarge
 //-----------------------------------------------------------------------------
 void FireBall::Explode()
 {
-    mExplosion = std::make_unique<toy::kit::Projectile>(mApp, MakeExplosionDesc());
+    mExplosion = std::make_unique<toy::kit::Projectile>(mApp, MakeExplosionDesc(mApp));
     mExplosion->SetPosition(mBody.GetPosition());
     mExplosion->SetVisible(true);
 }

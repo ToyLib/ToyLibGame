@@ -105,7 +105,7 @@ void GLParticleBackend::Init(const ParticleDesc& desc)
     mDesc.spawnRatePerSec = std::max(0.0f,  mDesc.spawnRatePerSec);
     mDesc.spawnRampSec    = std::max(0.0f,  mDesc.spawnRampSec);
 
-    ApplyModePresetIfNeeded();
+    if (!mDesc.studio) ApplyModePresetIfNeeded();
 
     mRunning = true;
     mTimeAcc = 0.0f;
@@ -185,7 +185,7 @@ void GLParticleBackend::Update(float deltaTime)
 
         if (mInitialized)
         {
-            InitParticleBuffers(false);
+            InitParticleBuffers(mDesc.studio && mDesc.warmStart);
             mTimeAcc = 0.0f;
             mComponentLifeAcc = 0.0f;
         }
@@ -257,8 +257,10 @@ void GLParticleBackend::GatherRenderItems(RenderQueue& outQueue,
     ParticlePayload pp {};
     pp.cameraRight     = camRight;
     pp.cameraUp        = camUp;
+    pp.tint = mDesc.tint;
+    pp.opacity = mDesc.opacity;
     pp.particleLifeMax = mDesc.particleLife;
-    pp.particleSize    = mDesc.size;
+    pp.particleSize    = mDesc.size * (mDesc.useActorScale ? GetOwner()->GetScale() : 1.f);
 
     const uint32_t payloadIndex = outQueue.PushParticlePayload(pp);
 
@@ -425,6 +427,8 @@ void GLParticleBackend::UpdateParticlesGPU(float deltaTime)
     mUpdateShader->SetFloatUniform(ParticleUpdate::SpawnRampSec, mDesc.spawnRampSec);
     
     
+    mUpdateShader->SetVectorUniform("uWind", mDesc.studio || mDesc.mode == ParticleMode::SnowField ?
+                                    mDesc.wind : Vector3::Zero);
     if (mDesc.mode == ParticleMode::SnowField)
     {
         Vector3 fieldCenter = emitterWorld;
@@ -438,7 +442,6 @@ void GLParticleBackend::UpdateParticlesGPU(float deltaTime)
 
         mUpdateShader->SetVectorUniform("uFieldCenter", fieldCenter);
         mUpdateShader->SetVectorUniform("uFieldExtent", mDesc.fieldExtent);
-        mUpdateShader->SetVectorUniform("uWind",        mDesc.wind);
         mUpdateShader->SetIntUniform   ("uRespawnTop",  mDesc.respawnTop ? 1 : 0);
     }
 
@@ -625,9 +628,9 @@ void GLParticleBackend::InitParticleBuffers(bool warmStart)
             //======================================================
             // 既存モード（Spark / Water / Smoke）は従来のまま
             //======================================================
-            p.px = 0.0f;
-            p.py = 0.0f;
-            p.pz = 0.0f;
+            p.px = mDesc.studio ? emitterWorld.x : 0.0f;
+            p.py = mDesc.studio ? emitterWorld.y : 0.0f;
+            p.pz = mDesc.studio ? emitterWorld.z : 0.0f;
 
             p.vx = 0.0f;
             p.vy = 0.0f;

@@ -10,11 +10,10 @@ void SnowScene::OnLayoutLoaded()
 }
 
 //-----------------------------------------------------------------------------
-// DefineWorld — 配置の登録・降雪
+// DefineWorld — 配置の登録
 //-----------------------------------------------------------------------------
 void SnowScene::DefineWorld()
 {
-    RegisterStaticObject("WaterEffect", &SnowScene::PlaceWaterEffect);
     RegisterCharactersFromAssets();
 
 /*
@@ -47,37 +46,6 @@ void SnowScene::DefineWorld()
     auto tobyCameraSprite = tobyCameraDisplay->CreateComponent<toy::SpriteComponent>();
     tobyCameraSprite->SetTexture(playerCapture->GetColorTexture());
 */
-    // 雪
-    auto snowActor = CreateActor<toy::Actor>();
-    auto snow = snowActor->CreateComponent<toy::ParticleComponent>();
-    snow->SetTexture(GetApp()->GetAssetManager()->GetTexture("Studio/Textures/Field/snow.png"));
-
-    toy::ParticleDesc snowDesc;
-    snowDesc.mode = toy::ParticleMode::SnowField;
-
-    snowDesc.maxParticles = 512;
-    snowDesc.componentLife = 0.0f; // 常時稼働
-    snowDesc.particleLife = 10.0f;
-    snowDesc.size = 0.22f;
-
-    snowDesc.spawnRatePerSec = 0.0f; // SnowField では未使用
-    snowDesc.spawnRampSec = 0.0f;
-    snowDesc.spread = 0.0f; // SnowField では未使用
-    snowDesc.gravity = 0.45f;
-    snowDesc.lift = 0.0f;
-
-    snowDesc.additiveBlend = false;
-    snowDesc.warmStart = true;
-    snowDesc.emitterOffset = Vector3::Zero;
-
-    // SnowField 専用
-    snowDesc.fieldExtent = Vector3(60.0f, 16.0f, 60.0f);
-    snowDesc.wind = Vector3(0.12f, 0.0f, 0.05f);
-    snowDesc.followCamera = true;
-    snowDesc.respawnTop = true;
-
-    snow->Init(snowDesc);
-    snow->Start();
 }
 
 //-----------------------------------------------------------------------------

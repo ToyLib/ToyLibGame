@@ -70,6 +70,7 @@ public:
     void Tick(float deltaTime)
     {
         if (mEnvironment) mEnvironment->Update(deltaTime);
+        UpdateParticles(deltaTime);
         Update(deltaTime);
     }
     virtual void Update(float deltaTime) {}
@@ -86,6 +87,8 @@ public:
     const SceneDesc* GetSceneDesc() const { return mLayout ? &*mLayout : nullptr; }
     using PlacementFactory = std::function<void(const ScenePlacement&)>;
     using EnemyFactory = std::function<void(const SpawnerDesc&)>;
+    const auto& Particles() const { return mParticleFactories; }
+    toy::Actor* PlayParticle(const std::string& type, const Vector3& position, float scale = 1);
     const auto& StaticObjects() const { return mStaticFactories; }
     const auto& NPCs() const { return mNPCFactories; }
     const auto& Enemies() const { return mEnemyFactories; }
@@ -250,7 +253,7 @@ private:
     std::optional<PlayArea> PlaceGrounds(std::span<const GroundDesc> grounds);
     bool ReadLayout(const std::string& file);
     std::optional<SceneDesc> mLayout;
-    std::map<std::string, PlacementFactory> mStaticFactories, mNPCFactories;
+    std::map<std::string, PlacementFactory> mStaticFactories, mNPCFactories, mParticleFactories;
     std::vector<std::string> mStudioObjects;
     std::map<std::string, EnemyFactory> mEnemyFactories;
     CharacterRegistrar mRegisterCharacter;
@@ -273,6 +276,9 @@ private:
     };
     std::vector<PlayAreaBoundarySection> mPlayAreaBoundary;
     // Scene が生成した Actor 一覧
+    struct TimedParticle { std::unique_ptr<Actor> actor; float remaining; };
+    std::vector<TimedParticle> mTimedParticles;
+    void UpdateParticles(float deltaTime);
     std::vector<Actor*> mActors;
 
     // シーン開始時に4フェーズを順番に呼ぶ（Init() から呼ばれる。派生Sceneは

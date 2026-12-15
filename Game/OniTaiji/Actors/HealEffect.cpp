@@ -1,4 +1,5 @@
 #include "HealEffect.h"
+#include "Graphics/Effect/ParticleDefinition.h"
 
 #include <cmath>
 
@@ -12,30 +13,12 @@ constexpr float kFallSpeed   = 2.5f;   // m/s。2秒で足元まで降りる
 constexpr float kRadius      = 2.0f;
 constexpr float kTurnDegSec  = 480.0f; // 1秒あたりの回転角
 
-// 値は TestRPG の HealMagicParticle.json と同じ。
-toy::ParticleDesc MakeHealParticleDesc()
-{
-    toy::ParticleDesc desc;
-    desc.mode            = toy::ParticleMode::Smoke;
-    desc.maxParticles    = 50;
-    desc.componentLife   = 0.0f; // 寿命は ProjectileDesc::lifeTime で管理する
-    desc.particleLife    = 0.8f;
-    desc.size            = 1.5f;
-    desc.spawnRatePerSec = 2.0f;
-    desc.spawnRampSec    = 1.0f;
-    desc.spread          = 2.4f;
-    desc.gravity         = 0.0f;
-    desc.lift            = 2.0f;
-    desc.additiveBlend   = true;
-    desc.warmStart       = true;
-    return desc;
-}
-
-toy::kit::ProjectileDesc MakeHealDesc()
+toy::kit::ProjectileDesc MakeHealDesc(toy::Application* app)
 {
     toy::kit::ProjectileDesc desc;
-    desc.particleTexture = "Studio/Textures/Magic/parts.jpg";
-    desc.particle        = MakeHealParticleDesc();
+    const auto p = toy::LoadParticle(*app, "Heal");
+    desc.particleTexture = p.texture;
+    if (!p.id.empty()) desc.particle = p.desc;
     desc.lightColor      = Vector3(0.3f, 0.8f, 0.4f);
     desc.lifeTime        = kDurationSec;
     return desc;
@@ -45,7 +28,7 @@ toy::kit::ProjectileDesc MakeHealDesc()
 
 //-----------------------------------------------------------------------------
 HealEffect::HealEffect(toy::Application* app, const Vector3& center)
-    : mBody(app, MakeHealDesc())
+    : mBody(app, MakeHealDesc(app))
 {
     Place(center);
     mBody.SetVisible(true);

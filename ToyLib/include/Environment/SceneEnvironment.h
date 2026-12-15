@@ -1,4 +1,5 @@
 #pragma once
+#include "Graphics/Effect/ParticleDefinition.h"
 
 #include "Environment/WeatherTypes.h"
 #include "Render/LightingManager.h"
@@ -48,6 +49,7 @@ struct EnvironmentBGM
 struct EnvironmentDesc
 {
     EnvironmentBGM bgm;
+    std::vector<ParticleRef> particles;
     int hour = 12;
     int minute = 0;
     float timeScale = 60;
@@ -81,6 +83,7 @@ public:
     void Reset();
     void Apply(bool setClock);
     void ApplyBGM();
+    void RestartParticles();
     void Update(float deltaTime);
     // 演出用の一時設定。nullopt で通常の再生に戻す。保存対象には含めない。
     void SetPostEffectOverride(std::optional<PostEffectDesc> effect);
@@ -109,7 +112,7 @@ private:
     EnvironmentDesc mSettings;
     EnvironmentDesc mSaved;
     EnvironmentDesc mPrevious;
-    std::vector<std::unique_ptr<Actor>> mLights;
+    std::vector<std::unique_ptr<Actor>> mLights, mParticles;
 };
 
 } // namespace toy

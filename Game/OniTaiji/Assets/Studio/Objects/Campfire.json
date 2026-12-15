@@ -36,18 +36,15 @@
     "volume": 1,
     "loop": true
   },
-  "smoke": {
-    "texture": "Studio/Textures/Field/fire.png",
-    "offset": [
-      0,
-      -1,
-      0
-    ],
-    "size": 5.5,
-    "rate": 30,
-    "lift": 2,
-    "maxParticles": 10,
-    "life": 0.6,
-    "ramp": 0.6
-  }
+  "particles": [
+    {
+      "type": "Fire",
+      "offset": [
+        0,
+        -1,
+        0
+      ],
+      "scale": 1
+    }
+  ]
 }

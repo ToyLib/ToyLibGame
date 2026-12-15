@@ -180,6 +180,7 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
         }
         location = "player";
         if (root.contains("player")) scene.player = ReadPlacement(root.at("player"), false);
+        scene.particles = ReadPlacements(root, "particles", location);
         scene.staticObjects = ReadPlacements(root, "staticObjects", location);
         scene.npcs = ReadPlacements(root, "npcs", location);
         if (root.contains("spawners")) scene.spawners = ReadSpawners(root, location);

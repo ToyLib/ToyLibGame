@@ -65,6 +65,8 @@ struct ParticlePayload
     Vector3 cameraRight { 1.0f, 0.0f, 0.0f };
     Vector3 cameraUp    { 0.0f, 1.0f, 0.0f };
 
+    Vector3 tint = Vector3::One;
+    float opacity = 1;
     float particleLifeMax { 1.0f };
     float particleSize    { 1.0f };
 };

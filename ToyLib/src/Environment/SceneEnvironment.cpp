@@ -1,3 +1,5 @@
+#include "Graphics/Effect/ParticleJson.h"
+#include "Graphics/Effect/ParticleComponent.h"
 #include "Asset/StudioPaths.h"
 #include "Environment/SceneEnvironment.h"
 #include "Environment/WeatherManager.h"
@@ -80,6 +82,7 @@ Json WriteStage(const EnvironmentStage& s)
 EnvironmentDesc Decode(const Json& root)
 {
     EnvironmentDesc d;
+    if (root.contains("particles")) root.at("particles").get_to(d.particles);
     if (root.contains("bgm"))
     {
         const auto& b = root.at("bgm");
@@ -184,6 +187,7 @@ Json Encode(const EnvironmentDesc& d)
     }
     const auto& s = d.sun;
     return {
+        {"particles",d.particles},
         {"bgm", {{"mode", BGMModeNames[static_cast<int>(d.bgm.mode)]}, {"file", d.bgm.file},
                  {"volume", d.bgm.volume}, {"fadeInSec", d.bgm.fadeInSec}}},
         {"time", {{"hour", d.hour}, {"minute", d.minute}, {"running", d.running}, {"timeScale", d.timeScale}}},
@@ -291,8 +295,29 @@ void SceneEnvironment::RestartStage(size_t index, bool play)
     Update(0);
 }
 
+void SceneEnvironment::RestartParticles()
+{
+    if (!mParticles.empty()) mApp.GetRenderer()->WaitIdle();
+    mParticles.resize(mSettings.particles.size());
+    for (size_t i = 0; i < mParticles.size(); ++i)
+    {
+        const auto& ref = mSettings.particles[i];
+        auto& actor = mParticles[i];
+        if (!actor) actor = std::make_unique<Actor>(&mApp);
+        actor->SetPosition(ref.followCamera ? mApp.GetRenderer()->GetInvViewMatrix().GetTranslation() : Vector3::Zero);
+        auto* reuse = actor->GetComponent<ParticleComponent>();
+        if (!LoadParticle(mApp, ref.type).Attach(*actor, ref, reuse) && reuse) actor->RemoveComponent(reuse);
+    }
+}
+
 void SceneEnvironment::Update(float deltaTime)
 {
+    for (size_t i = 0; i < mParticles.size() && i < mSettings.particles.size(); ++i)
+    {
+        if (mSettings.particles[i].followCamera)
+            mParticles[i]->SetPosition(mApp.GetRenderer()->GetInvViewMatrix().GetTranslation());
+        if (deltaTime > 0) mParticles[i]->Update(deltaTime);
+    }
     auto sample = [&](size_t index) {
         const auto& stage = mSettings.stages[index];
         auto result = stage.effect;
@@ -347,6 +372,7 @@ void SceneEnvironment::Reset()
     mPostOverride.reset();
     mLights.clear();
     mSettings = mSaved;
+    RestartParticles();
     mSettings.pointLights.clear();
     for (const auto& l : mSaved.pointLights) AddLight(l);
     Apply(true);

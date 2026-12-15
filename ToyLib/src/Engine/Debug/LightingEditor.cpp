@@ -298,6 +298,7 @@ void LightingEditor::DrawContents(bool showFileControls)
     ImGui::TextWrapped("%s", unsaved ? "Current scene (unsaved)" : env->Path().c_str());
     EditEnvironment(*env, *mApp.GetTimeOfDaySystem());
     DrawBGM();
+    if (EditParticles(mApp, mEnvironment->Settings().particles, true)) mEnvironment->RestartParticles();
     EditPostEffect(*env, mApp.GetRenderer()->GetPostEffect());
     if (ImGui::CollapsingHeader("Name board"))
     {

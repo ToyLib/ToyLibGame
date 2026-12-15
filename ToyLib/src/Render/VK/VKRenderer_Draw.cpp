@@ -1184,13 +1184,15 @@ void VKRenderer::DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, Vk
     pc.cameraRight[0] = pp.cameraRight.x;
     pc.cameraRight[1] = pp.cameraRight.y;
     pc.cameraRight[2] = pp.cameraRight.z;
-    pc.cameraRight[3] = 0.0f;
+    pc.cameraRight[3] = pp.tint.x;
     pc.cameraUp[0] = pp.cameraUp.x;
     pc.cameraUp[1] = pp.cameraUp.y;
     pc.cameraUp[2] = pp.cameraUp.z;
-    pc.cameraUp[3] = 0.0f;
+    pc.cameraUp[3] = pp.tint.y;
     pc.params[0] = pp.particleSize;
     pc.params[1] = pp.particleLifeMax;
+    pc.params[2] = pp.tint.z;
+    pc.params[3] = pp.opacity;
 
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(VKParticlePC), &pc);
 

@@ -1,3 +1,4 @@
+#include "Graphics/Effect/ParticleJson.h"
 #include "KitPrefab/StudioObject.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Asset/AssetManager.h"
@@ -77,6 +78,8 @@ StudioObject Decode(const Json& j)
     o.loop = sound.at("loop").get<bool>();
     o.volume = number(sound.at("volume"));
     Check(o.volume >= 0 && o.volume <= 1, "Invalid volume");
+    if (j.contains("particles")) j.at("particles").get_to(o.particles);
+    if (!j.contains("smoke")) return o;
     const auto& smoke = j.at("smoke");
     o.smokeTexture = smoke.at("texture").get<std::string>();
     if (!o.smokeTexture.empty()) asset(o.smokeTexture, StudioPaths::Textures);
@@ -101,7 +104,7 @@ StudioObject Decode(const Json& j)
 std::string ObjectJson(const StudioObject& o)
 {
     auto xyz = [](Vector3 v) { return Json::array({v.x, v.y, v.z}); };
-    return Json{
+    Json result{
         {"format","ToyKit.Object.1"}, {"id",o.id}, {"model",o.model}, {"scale",o.scale},
         {"offset",xyz(o.offset)}, {"rotation",xyz(o.rotation)}, {"toon",o.toon}, {"shadow",o.shadow},
         {"outline", {{"factor",o.outline.factor}, {"start",xyz(o.outline.start)},
@@ -109,10 +112,13 @@ std::string ObjectJson(const StudioObject& o)
         {"collider", {{"wall",o.wall}, {"ground",o.ground}, {"ceiling",o.ceiling}, {"gravity",o.gravity},
                       {"offset",xyz(o.boxOffset)}, {"scale",xyz(o.boxScale)}}},
         {"sound", {{"file",o.sound}, {"loop",o.loop}, {"volume",o.volume}}},
-        {"smoke", {{"texture",o.smokeTexture}, {"offset",xyz(o.emitter)},
+        {"particles",o.particles}
+    };
+    if (!o.smokeTexture.empty())
+        result["smoke"] = {{"texture",o.smokeTexture}, {"offset",xyz(o.emitter)},
                    {"size",o.size}, {"rate",o.rate}, {"lift",o.lift},
-                   {"maxParticles",o.maxParticles}, {"life",o.life}, {"ramp",o.ramp}}}
-    }.dump(2);
+                   {"maxParticles",o.maxParticles}, {"life",o.life}, {"ramp",o.ramp}};
+    return result.dump(2);
 }
 
 StudioObject ReadObject(const std::filesystem::path& file)
@@ -237,6 +243,7 @@ void StudioObject::Place(Actor& actor, const ScenePlacement& item) const
         audio->SetVolume(volume);
         audio->Play();
     }
+    for (const auto& ref : particles) LoadParticle(*actor.GetApp(),ref.type).Attach(actor,ref);
     if (!smokeTexture.empty()) ApplySmoke(*actor.CreateComponent<ParticleComponent>());
 }
 } // namespace toy::kit

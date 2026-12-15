@@ -46,6 +46,10 @@ struct ParticleDesc
 
     // Actor の回転・倍率に影響されないワールド単位の発生位置補正。
     bool worldSpaceOffset { false };
+    bool useActorScale { false };
+    Vector3 tint = Vector3::One;
+    float opacity = 1;
+    bool studio { false }; // Studio definitions supply explicit values instead of mode presets.
 
 };
 

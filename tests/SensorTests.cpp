@@ -42,7 +42,7 @@ void StudioAssetPaths()
     const StudioPaths paths(assets);
     std::error_code ec;
     CHECK(paths.Enabled() && paths.EnsureDirectories(ec));
-    for (const auto* folder : {"Characters","Scenes","Terrain","Objects","Textures","Models","SE","BGM"})
+    for (const auto* folder : {"Characters","Scenes","Terrain","Objects","Particles","Textures","Models","SE","BGM"})
         CHECK(fs::is_directory(assets / "Studio" / folder));
     CHECK(SceneDirectory("Town", assets.string()) == "Studio/Scenes/Town/");
     CHECK(SceneDirectory("../bad", assets.string()).empty());
@@ -71,6 +71,46 @@ void StudioAssetPaths()
     CHECK(town.GetSceneDesc() && town.GetSceneDesc()->newLayout);
     CHECK(SaveSceneLayout(*town.GetSceneDesc(), "{}"));
     CHECK(fs::is_regular_file(assets / "Studio/Scenes/Town/Layout.json"));
+    toy::ParticleDefinition fx;
+    fx.id = "Fire";
+    fx.texture = "Studio/Textures/Fire.png";
+    fx.desc.mode = toy::ParticleMode::Smoke;
+    fx.desc.tint = Vector3(1,.5f,.25f);
+    fx.desc.opacity = .7f;
+    const auto file = paths.Directory(StudioPaths::Particles) / "Fire.json";
+    SaveParticle(file,fx,{});
+    const auto initial = ParticleJson(fx);
+    CHECK(ParticleJson(toy::LoadParticle(app,"Fire")) == initial);
+    fx.desc.size = 3;
+    SaveParticle(file,fx,initial);
+    CHECK(fs::exists(file.string()+".bak01"));
+    auto invalid = [&](const std::string& before) {
+        try { SaveParticle(file,fx,before); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    CHECK(invalid(initial));
+    auto savedFx = ParticleJson(fx);
+    fx.desc.maxParticles = 0;
+    CHECK(invalid(savedFx));
+    fx.desc.maxParticles = 20;
+    fx.texture = "Studio/Textures/../../escape.png";
+    CHECK(invalid(savedFx));
+    town.RefreshStudioObjects();
+    CHECK(town.Particles().contains("Fire"));
+    LayoutDraft placement(*town.GetSceneDesc());
+    placement.Add(LayoutDraft::Particle,"Fire");
+    placement.Current().Move(Vector3(1,2,3));
+    placement.Duplicate();
+    CHECK(placement.Serialize().at("particles").size() == 2);
+    placement.Delete();
+    CHECK(placement.Serialize().at("particles")[0].at("type") == "Fire");
+    const auto layoutFile = assets / "Studio/Scenes/Town/Layout.json";
+    const auto layout = LoadSceneDesc(layoutFile.string());
+    CHECK(layout && SaveSceneLayout(*layout, placement.Serialize().dump()));
+    const auto roundTrip = LoadSceneDesc(layoutFile.string());
+    CHECK(roundTrip && roundTrip->particles.size() == 1 && roundTrip->particles[0].position == Vector3(1,2,3));
+    CHECK(LayoutDraft(*roundTrip).Serialize() == placement.Serialize());
     const auto rock = assets / "Studio/Objects/Rock.glb";
     std::ofstream(rock) << "mesh";
     town.RefreshStudioObjects();
@@ -87,6 +127,7 @@ void StudioAssetPaths()
     prop.life = .75f;
     prop.boxScale = Vector3(2, 1, 1);
     prop.sound = "Studio/SE/Rock.wav";
+    prop.particles.push_back({"Fire",Vector3(0,-1,0),2});
     prop.smokeTexture = "Studio/Textures/Smoke.png";
     SaveObject(definition, prop, {});
     CHECK(ObjectJson(ReadObject(definition)) == ObjectJson(prop));

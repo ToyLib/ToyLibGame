@@ -420,6 +420,8 @@ static bool DispatchParticle(IRenderer& r,
         camUp    = pp.cameraUp;
         lifeMax  = pp.particleLifeMax;
         size     = pp.particleSize;
+        sh->SetVectorUniform("uTint", pp.tint);
+        sh->SetFloatUniform("uOpacity", pp.opacity);
     }
 
     // NOTE: Particle固有uniformは contract(v1) 外の想定なので従来名維持

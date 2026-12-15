@@ -17,8 +17,54 @@
 
 namespace toy::kit {
 
+namespace {
+void PlaceParticle(Actor& actor, ParticleDefinition definition, Vector3 position, float scale)
+{
+    actor.SetActorID(definition.id);
+    actor.SetPosition(position);
+    actor.SetScale(scale);
+    definition.desc.useActorScale = true;
+    definition.Attach(actor);
+}
+}
+
+toy::Actor* IScene::PlayParticle(const std::string& type, const Vector3& position, float scale)
+{
+    auto definition = LoadParticle(*mApp, type);
+    if (definition.id.empty()) return nullptr;
+    const float life = definition.desc.componentLife;
+    Actor* actor;
+    if (life > 0)
+    {
+        mTimedParticles.push_back({std::make_unique<Actor>(mApp), life});
+        actor = mTimedParticles.back().actor.get();
+    }
+    else actor = CreateActor<Actor>();
+    PlaceParticle(*actor, std::move(definition), position, scale);
+    return actor;
+}
+
+void IScene::UpdateParticles(float deltaTime)
+{
+    std::erase_if(mTimedParticles, [deltaTime](TimedParticle& p) {
+        p.actor->Update(deltaTime);
+        p.remaining -= deltaTime;
+        return p.remaining <= 0;
+    });
+}
+
 void IScene::RefreshStudioObjects()
 {
+    mParticleFactories.clear();
+    for (const auto& id : ParticleIds(*mApp))
+        mParticleFactories.emplace(id, [this](const ScenePlacement& item) {
+            auto definition = LoadParticle(*mApp, item.type);
+            if (definition.id.empty()) return;
+            // Layout targets must remain valid even after a one-shot has finished.
+            auto* actor = CreateActor<Actor>();
+            PlaceParticle(*actor, std::move(definition), item.position, item.scale.value_or(1));
+            BindPreview(item.position, actor);
+        });
     for (const auto& path : mStudioObjects) mStaticFactories.erase(path);
     mStudioObjects.clear();
     const StudioPaths paths(mApp->GetAssetManager()->GetAssetsPath());
@@ -179,7 +225,8 @@ bool IScene::ReadLayout(const std::string& file)
     mLayout = LoadSceneDesc(path.string());
     if (!mLayout) return false;
     if (!mLayout->grounds.empty()) SetPlayArea(PlaceGrounds(mLayout->grounds));
-    if (!mLayout->staticObjects.empty()) RefreshStudioObjects();
+    if (!mLayout->staticObjects.empty() || !mLayout->particles.empty()) RefreshStudioObjects();
+    PlaceRegistered(mLayout->particles, mParticleFactories);
     PlaceRegistered(mLayout->staticObjects, mStaticFactories);
     return true;
 }
@@ -404,6 +451,7 @@ void IScene::DestroyAllActors()
             actor->DestroyActor();
         }
     }
+    mTimedParticles.clear();
     mActors.clear();
 }
 

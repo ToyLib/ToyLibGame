@@ -1,4 +1,5 @@
 #pragma once
+#include "Graphics/Effect/ParticleDefinition.h"
 
 #include "Asset/Geometry/Polygon.h"
 #include "KitCore/SceneDesc.h"
@@ -29,6 +30,8 @@ struct StudioObject
     std::string sound;
     bool loop = true;
     float volume = 1;
+    std::vector<ParticleRef> particles;
+    // Legacy inline smoke from Object.1 files.
     std::string smokeTexture;
     Vector3 emitter = Vector3::Zero;
     int maxParticles = 64;

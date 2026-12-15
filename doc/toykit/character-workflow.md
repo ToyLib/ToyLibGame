@@ -15,13 +15,14 @@
 
 ## 1. Studio を用意する
 
-[環境構築](../setup/README.md) を済ませ、`Game/Meadow/Assets/Studio/` を作ります。ランチャーで **ツール → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の Studio でも選択でき、初回に以下の 8 フォルダが作成されます。
+[環境構築](../setup/README.md) を済ませ、`Game/Meadow/Assets/Studio/` を作ります。ランチャーで **ツール → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の Studio でも選択でき、初回に以下の 9 フォルダが作成されます。
 
 | Assets/Studio 以下 | 置くもの | 使う場所 |
 |---|---|---|
 | `Characters/` | キャラクター定義 JSON | Designer の「編集中」、Layout の NPC と敵 |
 | `Models/` | アニメーション付きモデルと関連ファイル | Designer → New |
-| `Textures/` | PNG、JPEG、BMP | Designer のマーカー画像 |
+| `Textures/` | PNG、JPEG、BMP | マーカー画像、パーティクル画像 |
+| `Particles/` | [Particle Designer](../../tools/ParticleDesigner/README.md) の定義 JSON | Object Designer、Layout、Environment |
 | `SE/` | WAV | Designer → Footstep WAV |
 | `Terrain/` | 地形メッシュ | F10 → Stage → Ground |
 | `Objects/` | 背景や小物のメッシュ、[Object Designer](../../tools/ObjectDesigner/README.md) の定義 JSON | F10 → Layout → + Static |

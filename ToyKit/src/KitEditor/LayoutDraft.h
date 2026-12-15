@@ -11,7 +11,7 @@ class LayoutDraft
 {
 public:
     using Json = nlohmann::json;
-    enum Kind { Player, NPC, Static, Enemy };
+    enum Kind { Player, NPC, Static, Particle, Enemy };
     struct Row
     {
         Json data;
@@ -76,6 +76,7 @@ public:
             }
         };
         placements(NPC, "npcs", "NPCs", scene.npcs);
+        placements(Particle, "particles", "Particles", scene.particles);
         placements(Static, "staticObjects", "Static objects", scene.staticObjects);
         for (size_t i = 0; i < scene.spawners.size(); ++i)
         {
@@ -143,7 +144,7 @@ public:
             }
             else
             {
-                const char* key = g.kind == NPC ? "npcs" : "staticObjects";
+                const char* key = g.kind == NPC ? "npcs" : g.kind == Particle ? "particles" : "staticObjects";
                 if (!items.empty() || out.contains(key)) out[key] = std::move(items);
             }
         }

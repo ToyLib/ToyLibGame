@@ -41,7 +41,7 @@ Layout の `staticObjects` に保存される例です。
 | Outline | Factor が 1 なら輪郭なし。Cycle (sec) が 0 なら開始色を固定し、正なら開始色から終了色まで繰り返し変化します。[OniTaiji のロゴ](../../Game/OniTaiji/Assets/Studio/Objects/Logo.json) は緑から赤まで 1 秒で変化します |
 | Spatial sound | Studio/SE の WAV を試聴し、音量とループを指定。ゲームでは配置地点から再生します |
 | Gravity | ゲーム内で重力を適用し、箱の底を地面に合わせます。Designer では原点でプレビューします |
-| Smoke particles | Studio/Textures の画像を選び、最大粒子数、寿命、発生が定常状態になるまでの秒数、サイズ、発生頻度、上昇速度を調整します。Emitter はモデル倍率に依存しないワールド単位です。None で解除します |
+| Particles | [Particle Designer](../ParticleDesigner/README.md) の定義を + Particle で追加します。Offset はモデル倍率に依存しないワールド単位です。Scale で粒の大きさを調整し、Remove で解除します |
 
 [Object/Campfire](../../Game/OniTaiji/Assets/Studio/Objects/Campfire.json) は薪のモデルに炎の画像とループ再生する燃焼音を組み合わせています。周囲を照らす固定光源は Field の Environment で管理しています。焚き火を動かしたときは光源の位置も調整してください。
 
