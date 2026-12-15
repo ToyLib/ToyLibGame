@@ -65,7 +65,7 @@ GetAssetManager()->SetAssetsPath("Game/OniTaiji/Assets/");
 [IScene::InitScene](../../ToyKit/src/KitCore/IScene.cpp) は次の順で処理する。
 
 1. `DefineEnvironment()` で環境を設定する。
-2. `DefineWorld()` で種類名と生成関数を登録し、`LoadLayout` で配置データを読み込む。この段階で地形上の静的オブジェクトを配置する。
+2. `DefineWorld()` で種類名と生成関数を登録し、その直後に ToyKit が配置データを自動で読み込む。この段階で地形上の静的オブジェクトを配置する。
 3. `SpawnCharacters()` でプレイヤーを生成し、シーンの初期位置と向きを適用する。
 4. 読み込んだ配置の `npcs`、`spawners` の順に、種類名に対応する登録関数を呼ぶ。
 5. `DefineUI()` でシーンの UI を作る。
@@ -76,8 +76,6 @@ GetAssetManager()->SetAssetsPath("Game/OniTaiji/Assets/");
 
 ```cpp
 RegisterCharactersFromAssets();
-
-LoadLayout<FieldScene>();
 ```
 
 [FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は `Assets/Characters` 直下の JSON を調べて、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/Assets/Scenes/Snow/Layout.json) に分けて保存する。
@@ -207,7 +205,6 @@ auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
 ```cpp
 RegisterEnemy("Cactoro", MakeCactoro);
 RegisterCharactersFromAssets();
-LoadLayout<FieldScene>();
 ```
 
 この場合は Cactoro だけが手動登録した関数を使う。**Refresh Characters** でもその登録を維持する。NPC の場合は `RegisterNPC` を使う。独自の AI を追加する場合にこの方法を使い、標準動作だけなら JSON の保存と配置で完結する。

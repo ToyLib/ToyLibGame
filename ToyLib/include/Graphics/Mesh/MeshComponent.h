@@ -66,6 +66,8 @@ public:
 
     // ローカル補正
     void SetLocalScale(float scale) { mLocalScale = scale; }
+    void SetAxisScale(const Vector3& scale) { mAxisScale = scale; }
+    Matrix4 LocalScaleMatrix() const { return Matrix4::CreateScale(mAxisScale * mLocalScale); }
     float GetLocalScale() const { return mLocalScale; }
 
     void SetLocalPositon(const Vector3& pos) { mLocalPos = pos; }
@@ -92,6 +94,7 @@ protected:
     // local transform tweak
     Vector3    mLocalPos   { Vector3::Zero };
     Quaternion mLocalRot   { Quaternion(Vector3::UnitY, 0.0f) };
+    Vector3    mAxisScale{1, 1, 1};
     float      mLocalScale { 1.0f };
 
 private:

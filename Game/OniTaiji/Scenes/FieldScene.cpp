@@ -5,14 +5,16 @@
 
 namespace onitaiji {
 
+void FieldScene::OnLayoutLoaded()
+{
+    CreatePlayAreaBoundary(Vector3(1.0f, 0.2f, 0.2f));
+}
+
 //-----------------------------------------------------------------------------
-// DefineWorld — 地形と配置データを読み込み、静的オブジェクトを生成する
+// DefineWorld — 静的オブジェクトとキャラクターの生成処理を登録する
 //-----------------------------------------------------------------------------
 void FieldScene::DefineWorld()
 {
-    SetPlayArea(PlaceGround({.model = "Field/ground.glb"}));
-    CreatePlayAreaBoundary(Vector3(1.0f, 0.2f, 0.2f));
-
     RegisterStaticObject("Brick", &FieldScene::PlaceBrick);
     RegisterStaticObject("Campfire", &FieldScene::PlaceCampfire);
     RegisterStaticObject("Tree", &FieldScene::PlaceTree);
@@ -20,8 +22,6 @@ void FieldScene::DefineWorld()
     RegisterStaticObject("Water", &FieldScene::PlaceWater);
     RegisterStaticObject("WaterEffect", &FieldScene::PlaceWaterEffect);
     RegisterCharactersFromAssets();
-
-    LoadLayout<FieldScene>();
 }
 
 //-----------------------------------------------------------------------------

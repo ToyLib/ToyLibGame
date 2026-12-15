@@ -1,8 +1,10 @@
 #include "KitCore/SceneDesc.h"
 #include "Utils/JsonHelper.h"
 
+#include <algorithm>
 #include <iostream>
 #include <fstream>
+#include <filesystem>
 #include <stdexcept>
 
 namespace toy::kit {
@@ -27,6 +29,28 @@ Vector3 ReadVector(const Json& obj, const char* key)
         if (!v.is_number() || !std::isfinite(v.get<float>()))
             throw std::invalid_argument(std::string(key) + " must contain finite numbers");
     return Vector3(values[0].get<float>(), values[1].get<float>(), values[2].get<float>());
+}
+
+GroundDesc ReadGround(const Json& obj)
+{
+    GroundDesc ground;
+    ground.model = obj.at("model").get<std::string>();
+    const std::filesystem::path path(ground.model);
+    if (path.empty() || path.has_root_path() || !path.has_filename() ||
+        ground.model.find_first_of("\\:") != std::string::npos ||
+        ground.model.find('\0') != std::string::npos ||
+        std::find(path.begin(), path.end(), "..") != path.end())
+        throw std::invalid_argument("expected a relative mesh path inside Assets");
+    if (obj.contains("position")) ground.position = ReadVector(obj, "position");
+    if (obj.contains("rotation")) ground.rotation = Quaternion::FromEulerDegrees(ReadVector(obj, "rotation"));
+    if (obj.contains("scale")) ground.axisScale = ReadVector(obj, "scale");
+    if (ground.axisScale.x <= 0 || ground.axisScale.y <= 0 || ground.axisScale.z <= 0)
+        throw std::invalid_argument("scale must be positive");
+    ground.collision = obj.value("collision", true);
+    const auto area = obj.value("playArea", "Auto");
+    if (area != "Auto" && area != "None") throw std::invalid_argument("expected Auto or None");
+    ground.autoPlayArea = area == "Auto";
+    return ground;
 }
 
 SpawnPointDesc ReadPoint(const Json& obj)
@@ -139,6 +163,20 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
     {
         if (!root.is_object()) throw std::invalid_argument("expected object");
         SceneDesc scene;
+        if (root.contains("ground"))
+        {
+            location = "ground";
+            const auto& ground = root.at("ground");
+            if (ground.is_array())
+            {
+                for (const auto& entry : ground)
+                {
+                    location = "ground[" + std::to_string(scene.grounds.size()) + "]";
+                    scene.grounds.push_back(ReadGround(entry));
+                }
+            }
+            else scene.grounds.push_back(ReadGround(ground));
+        }
         location = "player";
         if (root.contains("player")) scene.player = ReadPlacement(root.at("player"), false);
         scene.staticObjects = ReadPlacements(root, "staticObjects", location);

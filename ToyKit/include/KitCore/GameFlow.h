@@ -28,9 +28,19 @@ public:
     void Shutdown();
 
     // 起動時に最初のシーンを設定する。以降の変更は RequestChange() を使う。
+    template<class Scene>
+    void SetInitialScene(std::unique_ptr<Scene> scene)
+    {
+        SetInitialScene(IScene::PrepareScene(std::move(scene)));
+    }
     void SetInitialScene(std::unique_ptr<class IScene> scene);
 
     // 行き先だけを予約する。複数の要求があれば最後の行き先を使う。
+    template<class Scene>
+    void RequestChange(std::unique_ptr<Scene> scene)
+    {
+        RequestChange(IScene::PrepareScene(std::move(scene)));
+    }
     void RequestChange(std::unique_ptr<class IScene> next);
 
     void ProcessInput(const struct InputState& input);

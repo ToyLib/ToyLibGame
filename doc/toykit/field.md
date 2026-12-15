@@ -18,7 +18,7 @@
 
 ## 1. 空と地面を置く
 
-このガイドでは、原点から出発して 30 秒以内にゴールへ向かうステージを作ります。以下はシーンに追加するコードの抜粋です。`Field/ground.glb` などは仮の素材名です。自分のゲームのアセットパスを設定し、地面、障害物、パーティクルの各ファイル名を手元の素材に合わせてください。
+このガイドでは、原点から出発して 30 秒以内にゴールへ向かうステージを作ります。以下はシーンに追加するコードの抜粋です。`Terrain/ground.glb` などは仮の素材名です。自分のゲームのアセットパスを設定し、地面、障害物、パーティクルの各ファイル名を手元の素材に合わせてください。
 
 ```cpp
 #include "ToyKit.h"
@@ -37,9 +37,8 @@ protected:
         SetSkyWeather(toy::WeatherType::CLEAR);
     }
 
-    void DefineWorld() override
+    void OnLayoutLoaded() override
     {
-        SetPlayArea(PlaceGround({.model = "Field/ground.glb"}));
         CreatePlayAreaBoundary(Vector3(1.0f, 0.84f, 0.46f));
     }
 };
@@ -47,14 +46,39 @@ protected:
 
 `SetSkyWeather()` は空と天候演出を生成し、以後の更新と終了時の破棄も管理します。雪なら `toy::WeatherType::SNOW` を指定します。プレイ中に同じ関数を呼ぶと、既存の空の天候が切り替わります。時刻と時間の進み方は `TimeOfDaySystem` で個別に設定します。
 
-`PlaceGround()` は地面メッシュを表示し、そのポリゴンを物理ワールドの地形として登録します。`GroundDesc` の `position`、`rotation`、`scale` も指定できます。変換後のポリゴンのXZ外接矩形が戻り値です。メッシュを読み込めない場合やポリゴンが空の場合は `std::nullopt` を返します。登録した地形はシーン終了時に解除されます。
+<a id="ground"></a>
+### Stage で地形を登録する
+
+1. 移動できる地面を `Assets/Terrain/` に置きます。**F10 → Stage → Ground → Mesh** を開くと、Terrain を先頭に Assets 以下の GLB、glTF、OBJ、FBX、DAE が並びます。外部テクスチャなどはモデルからの相対位置を保ちます。
+2. **Position** はワールド座標、**Rotation (deg)** は XYZ 軸の回転角、**Scale** は各軸の正の倍率です。**Collision** をオンにしたメッシュのポリゴンをまとめて地形として登録します。
+3. **Play Area** を **Auto** にしたメッシュ全体の XZ 外接矩形が移動範囲になります。離れた地面の間も矩形に含まれます。見えるだけの遠景は Collision をオフ、Play Area を **None** にします。
+4. **+ Ground** で追加し、**Remove ground** で取り除きます。**Save JSON + restart** で地形を作り直します。編集中の描画、当たり判定、Ground Snap は再起動前の地形を使います。
+
+`Assets/Scenes/Meadow/Layout.json` の例です。1 件なら `ground` にオブジェクトを直接指定できます。省略した位置と回転はゼロ、倍率は 1、Collision はオン、Play Area は Auto です。
+
+```json
+{
+  "ground": [
+    { "model": "Terrain/ground.glb" },
+    { "model": "Terrain/hills.glb", "position": [0, 0, 80],
+      "rotation": [0, 45, 0], "scale": [2, 1, 2],
+      "collision": false, "playArea": "None" }
+  ]
+}
+```
+
+OniTaiji の [Field](../../Game/OniTaiji/Assets/Scenes/Field/Layout.json) と [Snow](../../Game/OniTaiji/Assets/Scenes/Snow/Layout.json) はシーンごとに別の地形を指定しています。境界線を描く場合は、地形の読み込み後に呼ばれる `OnLayoutLoaded()` で `CreatePlayAreaBoundary` を呼びます。
+
+### コードから地形を作る場合
+
+同じ地面を二重に生成しないよう、コードで地形を置くシーンでは Layout の `ground` を省きます。`PlaceGround()` は地面メッシュを表示し、そのポリゴンを物理ワールドの地形として登録します。`GroundDesc` の `position`、`rotation`、`scale` も指定できます。変換後のポリゴンのXZ外接矩形が戻り値です。メッシュを読み込めない場合やポリゴンが空の場合は `std::nullopt` を返します。登録した地形はシーン終了時に解除されます。
 
 ## 2. 移動範囲と境界表示を設定する
 
-地面と同じ範囲でよければ、上の例のように `PlaceGround()` の戻り値を `SetPlayArea()` に渡します。地面を遠景まで描きたい場合は、地面を配置してから遊べる範囲を手動で指定します。
+Stage で Auto を選ぶと移動範囲が設定されます。コードで地面を置く場合は `PlaceGround()` の戻り値を `SetPlayArea()` に渡します。地面を遠景まで描きたい場合は、地面を配置してから遊べる範囲を手動で指定します。
 
 ```cpp
-PlaceGround({.model = "Field/ground.glb"});
+PlaceGround({.model = "Terrain/ground.glb"});
 SetPlayArea(toy::kit::PlayArea{
     .min = Vector3(-80.0f, 0.0f, -60.0f),
     .max = Vector3( 80.0f, 0.0f,  60.0f),
@@ -183,11 +207,19 @@ void ProcessInput(const toy::InputState& input) override
 }
 ```
 
-**Environment** は全シーンで利用できます。`LoadLayout<Scene>()` に成功すると **Layout** も有効になり、通常は一時停止して Layout が開きます。配置データがない場合やメニューが入力を占有している場合は Environment が開きます。
+F10 でゲームが一時停止し、最初に **Layout** が開きます。タイトル画面を含む全シーンで 3 タブを切り替えられます。
+
+| タブ | 編集するもの |
+|---|---|
+| **Stage** | 地形メッシュ、当たり判定、移動範囲 |
+| **Layout** | プレイヤーの開始位置、静的オブジェクト、NPC、敵の出現地点 |
+| **Environment** | 時刻、天候、照明、霧、ネームボード、BGM、ポストエフェクト |
+
+**Stage と Layout は同じ下書きを使います。** どちらからも **Save JSON + restart** でまとめて保存し、シーンを再起動できます。**Reset All** も両方に作用します。Environment は別ファイルなので、変更があれば先に **Save** します。
 
 ### シーン ID と保存先
 
-`GetSceneID()` に英字で始まる ID（半角英数字とアンダースコア）を指定します。配置を編集するシーンでは、生成関数を登録した後に `LoadLayout<MeadowScene>();` を呼びます。
+`GetSceneID()` に英字で始まる ID（半角英数字とアンダースコア）を指定します。地形だけのシーンなら ID の指定だけで保存と自動読み込みができます。配置する種類がある場合は `DefineWorld()` で生成関数を登録します。
 
 ```cpp
 const char* GetSceneID() const override { return "Meadow"; }
@@ -196,16 +228,16 @@ const char* GetSceneID() const override { return "Meadow"; }
 | 設定 | ゲームの Assets からの相対パス | 読み込み |
 |---|---|---|
 | Environment | `Scenes/Meadow/Environment.json` | `DefineEnvironment()` の前に自動読み込み |
-| Layout | `Scenes/Meadow/Layout.json` | `DefineWorld()` 内で `LoadLayout<MeadowScene>()` を呼ぶ |
+| Stage・Layout | `Scenes/Meadow/Layout.json` | `DefineWorld()` の直後、`SpawnCharacters()` の前に自動読み込み |
 
 - **Save** はシーン ID から保存先を決めます。JSON がない場合、Environment は最初にエディタを開いた時点の設定、Layout は空の配置から始めます。保存すると次回から読み込まれます。既存ファイルの上書き前にはバックアップを作成します。
-- **Save As...** は現在のタブの設定を別の ID に新規保存します。たとえば `MeadowNight` なら `Scenes/MeadowNight/` に保存します。既存ファイルは上書きしません。元のシーン ID は変わりません。
+- **Save As...** は対象の JSON（Stage と Layout は共通）を別の ID に新規保存します。たとえば `MeadowNight` なら `Scenes/MeadowNight/` に保存します。既存ファイルは上書きしません。元のシーン ID は変わりません。
 - ID を指定しないシーンは従来どおりコードで設定できます。Environment を別名保存しても次回はコードの設定で開始します。従来の明示パス付き `LoadEnvironment(file)` と `LoadLayout<Scene>(file)` も使えます。
 - 起動時に実行用の Assets コピーを参照している場合、再ビルド前に編集した JSON をソース側にも反映してください。
 
 OniTaiji では `UsesEnvironmentShortcut()` が false を返すようにし、開閉キーを F10 に統一しています。[Scene Editor のタブ操作](../reference/toylib/12-engine-debug.md)も参照してください。
 
-この例では `Application_Settings.json` の `debug.enabled` を有効にします。地形を設定した後、`DefineWorld()` で配置する種類を登録します。以下は静的オブジェクトだけを扱う例です。第 3 節の `mStaticObjects` を使い、シーン名とファイル名を自作のものに合わせます。
+この例では `Application_Settings.json` の `debug.enabled` を有効にします。`DefineWorld()` で配置する種類を登録します。以下は静的オブジェクトだけを扱う例です。第 3 節の `mStaticObjects` を使い、シーン名とファイル名を自作のものに合わせます。
 
 ```cpp
 RegisterStaticObject("Brick", [this](const toy::kit::ScenePlacement& item) {
@@ -215,12 +247,12 @@ RegisterStaticObject("Brick", [this](const toy::kit::ScenePlacement& item) {
         .rotation = item.rotation,
     }));
 });
-LoadLayout<MeadowScene>();
 ```
 
 - `RegisterNPC` は `const ScenePlacement&`、`RegisterEnemy` は `const SpawnerDesc&` を受け取る生成関数を登録します。名前は配置 JSON の `type` と一致させます。未登録の種類はログを出して生成をスキップします。
 - 静的オブジェクトは読み込み時に生成します。`SpawnCharacters()` で Player を作った後に NPC、敵の順で生成します。既存の個体をその場でプレビューするには、生成時に `BindPreview(item.position, object)` を呼びます。参照先はシーン終了まで保持します。
-- `LoadLayout<Scene>` の型は保存後に再生成するシーンです。引数なしで構築できる具体的な型を指定します。パスを省略するとシーン ID から決定します。
+- `SetInitialScene(std::make_unique<MeadowScene>())` や `RequestChange(std::make_unique<MeadowScene>())` のように具体型で渡すと、引数なしで構築できるシーンの再起動方法が自動登録されます。引数が必要なシーンや、渡す前に `unique_ptr<IScene>` に変換する場合は `SetEditorReloadFactory([id] { return std::make_unique<StageScene>(id); });` のように再生成方法を指定します。再起動方法や保存先がない場合も **Save As...** が使えます。
+- 既存の `DefineWorld()` で明示的に `LoadLayout<Scene>(file)` を呼ぶ場合は、その読み込みを優先し、標準パスからの二重読み込みを防ぎます。
 
 ### JSON 読み込み後の演出
 

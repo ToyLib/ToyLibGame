@@ -82,7 +82,7 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
     const Matrix4 worldMatrix =
         Matrix4::CreateFromQuaternion(mLocalRot) *
         Matrix4::CreateTranslation(mLocalPos) *
-        Matrix4::CreateScale(mLocalScale) *
+        LocalScaleMatrix() *
         owner->GetRenderWorldTransform();
 
     // 共有：ビュー・プロジェクション
@@ -221,7 +221,7 @@ void MeshComponent::GatherShadowItems(RenderQueue& queue)
     const Matrix4 world =
         Matrix4::CreateFromQuaternion(mLocalRot) *
         Matrix4::CreateTranslation(mLocalPos) *
-        Matrix4::CreateScale(mLocalScale) *
+        LocalScaleMatrix() *
         owner->GetRenderWorldTransform();
 
     const auto queueShadow = [&](VertexArray& geometry)

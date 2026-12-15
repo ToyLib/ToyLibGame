@@ -13,6 +13,7 @@ public:
 
 protected:
     void DefineWorld() override;
+    void OnLayoutLoaded() override;
     void DefineUI() override;
 
 private:

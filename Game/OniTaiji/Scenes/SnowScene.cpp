@@ -4,17 +4,18 @@
 
 namespace onitaiji {
 
+void SnowScene::OnLayoutLoaded()
+{
+    CreatePlayAreaBoundary(Vector3(0.16f, 0.42f, 0.95f));
+}
+
 //-----------------------------------------------------------------------------
-// DefineWorld — 地形・配置データ・降雪
+// DefineWorld — 配置の登録・降雪
 //-----------------------------------------------------------------------------
 void SnowScene::DefineWorld()
 {
-    SetPlayArea(PlaceGround({.model = "Field_snow/snow_ground.glb"}));
-    CreatePlayAreaBoundary(Vector3(0.16f, 0.42f, 0.95f));
     RegisterStaticObject("WaterEffect", &SnowScene::PlaceWaterEffect);
     RegisterCharactersFromAssets();
-
-    LoadLayout<SnowScene>();
 
 /*
     // 鏡を出す

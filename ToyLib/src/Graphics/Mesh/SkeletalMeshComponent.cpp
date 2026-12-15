@@ -31,7 +31,7 @@ Matrix4 SkeletalMeshComponent::ComputeMeshWorld() const
 {
     return Matrix4::CreateFromQuaternion(mLocalRot) *
            Matrix4::CreateTranslation(mLocalPos) *
-           Matrix4::CreateScale(mLocalScale) *
+           LocalScaleMatrix() *
            GetOwner()->GetRenderWorldTransform();
 }
 

@@ -114,6 +114,7 @@ void PlaceRegistered(const auto& items, const auto& factories)
 
 bool IScene::ReadLayout(const std::string& file)
 {
+    mLayoutRequested = true;
     if (mLayout) return false; // プレビューが参照している配置配列を差し替えない。
     const std::filesystem::path assets(mApp->GetAssetManager()->GetAssetsPath());
     auto path = assets / file;
@@ -135,6 +136,7 @@ bool IScene::ReadLayout(const std::string& file)
     }
     mLayout = LoadSceneDesc(path.string());
     if (!mLayout) return false;
+    if (!mLayout->grounds.empty()) SetPlayArea(PlaceGrounds(mLayout->grounds));
     PlaceRegistered(mLayout->staticObjects, mStaticFactories);
     return true;
 }
@@ -155,6 +157,8 @@ void IScene::InitScene()
     }
     DefineEnvironment();
     DefineWorld();
+    if (!mLayoutRequested && !dir.empty()) ReadLayout({});
+    if (mLayout) OnLayoutLoaded();
     SpawnCharacters();
     // Player が生成されてから、Player を参照する NPC と敵を生成する。
     if (mLayout)
@@ -167,50 +171,52 @@ void IScene::InitScene()
 
 std::optional<PlayArea> IScene::PlaceGround(const GroundDesc& desc)
 {
-    auto mesh = mApp->GetAssetManager()->GetMesh(desc.model);
-    if (!mesh)
-    {
-        return std::nullopt;
-    }
+    return PlaceGrounds({&desc, 1});
+}
 
-    auto* actor = CreateActor<toy::Actor>();
-    actor->SetPosition(desc.position);
-    actor->SetRotation(desc.rotation);
-    actor->SetScale(desc.scale);
-
-    auto* meshComponent = actor->CreateComponent<toy::MeshComponent>();
-    meshComponent->SetMesh(mesh);
-    meshComponent->SetToonRender(false);
-    meshComponent->SetEnableShadow(false);
-
-    actor->ComputeWorldTransform();
+std::optional<PlayArea> IScene::PlaceGrounds(std::span<const GroundDesc> grounds)
+{
+    std::optional<PlayArea> bounds;
     std::vector<Polygon> polygons;
-    for (const auto& vertexArray : mesh->GetVertexArray())
+    for (const auto& desc : grounds)
     {
-        const auto part = vertexArray->GetWorldPolygons(actor->GetWorldTransform());
-        polygons.insert(polygons.end(), part.begin(), part.end());
-    }
-    mApp->GetPhysWorld()->SetGroundPolygons(polygons);
-    mHasGround = true;
+        auto mesh = mApp->GetAssetManager()->GetMesh(desc.model);
+        if (!mesh) continue;
+        auto* actor = CreateActor<toy::Actor>();
+        actor->SetPosition(desc.position);
+        actor->SetRotation(desc.rotation);
+        actor->SetScale(desc.scale);
 
-    if (polygons.empty())
-    {
-        return std::nullopt;
-    }
+        auto* component = actor->CreateComponent<toy::MeshComponent>();
+        component->SetMesh(mesh);
+        component->SetAxisScale(desc.axisScale);
+        component->SetToonRender(false);
+        component->SetEnableShadow(false);
 
-    const auto& first = polygons.front().a;
-    const Vector3 origin{first.x, 0.0f, first.z};
-    PlayArea bounds{origin, origin};
-    for (const auto& polygon : polygons)
-    {
-        for (const auto& point : {polygon.a, polygon.b, polygon.c})
+        if (!desc.collision && !desc.autoPlayArea) continue;
+        const auto world = component->LocalScaleMatrix() * actor->GetWorldTransform();
+        for (const auto& vertices : mesh->GetVertexArray())
         {
-            bounds.min.x = std::min(bounds.min.x, point.x);
-            bounds.min.z = std::min(bounds.min.z, point.z);
-            bounds.max.x = std::max(bounds.max.x, point.x);
-            bounds.max.z = std::max(bounds.max.z, point.z);
+            const auto part = vertices->GetWorldPolygons(world);
+            if (desc.collision) polygons.insert(polygons.end(), part.begin(), part.end());
+            if (!desc.autoPlayArea) continue;
+            for (const auto& polygon : part)
+            {
+                for (const auto& point : {polygon.a, polygon.b, polygon.c})
+                {
+                    const Vector3 p{point.x, 0, point.z};
+                    if (!bounds) bounds = PlayArea{p, p};
+                    bounds->min.x = std::min(bounds->min.x, p.x);
+                    bounds->min.z = std::min(bounds->min.z, p.z);
+                    bounds->max.x = std::max(bounds->max.x, p.x);
+                    bounds->max.z = std::max(bounds->max.z, p.z);
+                }
+            }
         }
     }
+    // 物理ワールドの地形は一括登録。後のメッシュで先の地形を消さない。
+    if (mHasGround || !polygons.empty()) mApp->GetPhysWorld()->SetGroundPolygons(polygons);
+    mHasGround = !polygons.empty();
     return bounds;
 }
 
@@ -232,14 +238,12 @@ void IScene::CreatePlayAreaBoundary(const Vector3& color)
     const auto& [min, max] = *mPlayArea;
     const float width = max.x - min.x;
     const float depth = max.z - min.z;
-    if (width <= 0.0f || depth <= 0.0f)
+    if (!std::isfinite(width) || !std::isfinite(depth) || width <= 0.0f || depth <= 0.0f)
     {
         return;
     }
 
     constexpr int dashesPerSection = 4;
-    constexpr float dashSpacing = 2.0f;
-    constexpr float dashLength = 1.25f;
     constexpr float edgeInset = 0.04f;
     constexpr float stripWidth = 0.28f;
     constexpr float heightOffset = 0.08f;
@@ -249,7 +253,10 @@ void IScene::CreatePlayAreaBoundary(const Vector3& color)
     const auto addEdge = [&](const Vector3& start, const Vector3& along,
                              const Vector3& inward, float length)
     {
-        constexpr float sectionLength = dashesPerSection * dashSpacing;
+        // 大きく拡縮した地形でも辺ごとの描画区間数を抑える。
+        const float dashSpacing = std::max(2.0f, length / 2048.0f);
+        const float dashLength = dashSpacing * 0.625f;
+        const float sectionLength = dashesPerSection * dashSpacing;
         for (float offset = 0.0f; offset < length; offset += sectionLength)
         {
             const float end = std::min(offset + sectionLength, length);

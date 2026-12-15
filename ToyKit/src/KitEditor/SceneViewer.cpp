@@ -12,6 +12,8 @@
 #include <imgui_stdlib.h>
 #include <filesystem>
 #include <algorithm>
+#include <array>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <limits>
@@ -23,6 +25,7 @@ namespace toy::kit {
 struct SceneViewer::Session
 {
     IScene* owner = nullptr;
+    const SceneDesc& scene;
     LayoutDraft draft;
     std::unordered_map<const Vector3*, IScene::PreviewTransform> originals;
     Matrix4 view = Matrix4::Identity;
@@ -35,10 +38,17 @@ struct SceneViewer::Session
     bool saveFailed = false;
     std::string environmentStatus, layoutStatus;
 
-    explicit Session(IScene& scene) : owner(&scene), environment(scene.EnsureEditorEnvironment())
+    // ID のないシーンや読込失敗時も空の下書きから別名保存できる。
+    static const SceneDesc& LayoutSource(IScene& owner)
     {
-        if (const auto* layout = scene.GetSceneDesc()) draft = LayoutDraft(*layout);
+        static const SceneDesc empty{.sourceJson = "{}"};
+        if (const auto* layout = owner.GetSceneDesc()) return *layout;
+        return empty;
     }
+
+    explicit Session(IScene& owner)
+        : owner(&owner), scene(LayoutSource(owner)), draft(scene),
+          environment(owner.EnsureEditorEnvironment()) {}
 
     // 別名保存では元のシーン ID と編集中の配置を変更しない。
     void SaveAs(const char* filename, std::string& status, const auto& save)
@@ -133,6 +143,9 @@ struct SceneViewer::Session
     {
         ImGui::BeginDisabled(registry.empty());
         if (ImGui::Button(title)) ImGui::OpenPopup(title);
+        if (registry.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("No %s registered for this scene.",
+                kind == LayoutDraft::Static ? "static objects" : kind == LayoutDraft::NPC ? "NPCs" : "enemy types");
         if (ImGui::BeginPopup(title))
         {
             for (const auto& [type, factory] : registry)
@@ -170,7 +183,8 @@ struct SceneViewer::Session
                     const auto& r = g.rows[j];
                     const auto pos = r.Position();
                     const auto type = r.data.value("type", g.name);
-                    const bool missing = (g.kind == LayoutDraft::NPC && !owner->NPCs().contains(type)) ||
+                    const bool missing = (g.kind == LayoutDraft::Static && !owner->StaticObjects().contains(type)) ||
+                                         (g.kind == LayoutDraft::NPC && !owner->NPCs().contains(type)) ||
                                          (g.kind == LayoutDraft::Enemy && !owner->Enemies().contains(g.name));
                     char text[192];
                     std::snprintf(text, sizeof(text), "%c %02zu  %-16s %8.2f %8.2f %8.2f###row",
@@ -294,22 +308,134 @@ struct SceneViewer::Session
         ImGui::PopID();
     }
 
-    bool Layout(const SceneDesc& scene, Application& app, float scale)
+    std::vector<std::string> meshes;
+    bool MeshPicker(const std::filesystem::path& assets, const char* label, std::string& model)
     {
-        bool resume = false;
-        ImGui::BeginChild("LayoutTab", {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8 * scale});
+        namespace fs = std::filesystem;
+        if (!ImGui::BeginCombo(label, model.empty() ? "Select mesh..." : model.c_str())) return false;
+        if (ImGui::IsWindowAppearing())
+        {
+            meshes.clear();
+            std::error_code ec;
+            for (fs::recursive_directory_iterator it(assets, fs::directory_options::skip_permission_denied, ec), end;
+                 !ec && it != end; it.increment(ec))
+            {
+                if (!it->is_regular_file(ec)) continue;
+                auto ext = it->path().extension().string();
+                for (auto& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+                if (ext == ".glb" || ext == ".gltf" || ext == ".obj" || ext == ".fbx" || ext == ".dae")
+                    meshes.push_back(it->path().lexically_relative(assets).generic_string());
+            }
+            std::sort(meshes.begin(), meshes.end(), [](const auto& a, const auto& b) {
+                const bool first = a.starts_with("Terrain/"), second = b.starts_with("Terrain/");
+                return first != second ? first : a < b;
+            });
+        }
+        bool changed = false;
+        if (meshes.empty()) ImGui::TextDisabled("No mesh files in Assets");
+        for (const auto& file : meshes)
+        {
+            if (ImGui::Selectable(file.c_str(), model == file))
+            {
+                changed = model != file;
+                model = file;
+            }
+            if (model == file) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+        return changed;
+    }
+
+    void GroundEditor(const std::filesystem::path& assets)
+    {
+        ImGui::SeparatorText("Ground");
+        ImGui::TextWrapped("Save JSON + restart to apply. Ground Snap uses the current terrain.");
+        for (size_t i = 0; i < draft.grounds.size(); ++i)
+        {
+            ImGui::PushID(static_cast<int>(i));
+            auto& entry = draft.grounds[i];
+            auto model = entry.at("model").get<std::string>();
+            if (MeshPicker(assets, "Mesh", model))
+            {
+                entry["model"] = model;
+                dirty = true;
+            }
+            std::error_code ec;
+            if (!std::filesystem::is_regular_file(assets / model, ec))
+                ImGui::TextColored({1, .5f, .4f, 1}, "Missing mesh: %s", model.c_str());
+            auto vector = [&](const char* label, const char* key, float speed, bool scale = false) {
+                const float initial = scale ? 1.f : 0.f;
+                std::array<float, 3> v{initial, initial, initial};
+                if (entry.contains(key)) entry.at(key).get_to(v);
+                if (ImGui::DragFloat3(label, v.data(), speed, scale ? .001f : 0.f,
+                                      scale ? std::numeric_limits<float>::max() : 0.f, "%.3f",
+                                      scale ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None))
+                {
+                    entry[key] = v;
+                    dirty = true;
+                }
+            };
+            vector("Position", "position", .1f);
+            vector("Rotation (deg)", "rotation", 1);
+            vector("Scale", "scale", .01f, true);
+            bool collision = entry.value("collision", true);
+            if (ImGui::Checkbox("Collision", &collision))
+            {
+                entry["collision"] = collision;
+                dirty = true;
+            }
+            int area = entry.value("playArea", "Auto") == "Auto" ? 0 : 1;
+            if (ImGui::Combo("Play Area", &area, "Auto\0None\0"))
+            {
+                entry["playArea"] = area == 0 ? "Auto" : "None";
+                dirty = true;
+            }
+            const bool remove = ImGui::Button("Remove ground");
+            ImGui::PopID();
+            ImGui::Separator();
+            if (remove)
+            {
+                draft.grounds.erase(draft.grounds.begin() + i);
+                dirty = true;
+                break;
+            }
+        }
+        std::string model;
+        if (MeshPicker(assets, draft.grounds.empty() ? "Mesh" : "+ Ground", model))
+        {
+            draft.grounds.push_back({{"model", model}, {"position", {0,0,0}}, {"rotation", {0,0,0}},
+                                     {"scale", {1,1,1}}, {"collision", true}, {"playArea", "Auto"}});
+            dirty = true;
+        }
+        ImGui::Separator();
+    }
+
+    void Placements(Application& app, float scale)
+    {
         AddMenu("+ Static", LayoutDraft::Static, owner->StaticObjects());
         ImGui::SameLine();
         AddMenu("+ NPC", LayoutDraft::NPC, owner->NPCs());
         ImGui::SameLine();
         AddMenu("+ Spawn", LayoutDraft::Enemy, owner->Enemies());
-        ImGui::SameLine();
         if (owner->CanRefreshCharacters())
         {
+            ImGui::SameLine();
             if (ImGui::Button("Refresh Characters")) owner->RefreshCharacters();
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("Reload placement choices. Existing actors stay unchanged.");
         }
-        else ImGui::TextDisabled("Base layout");
+        if (owner->StaticObjects().empty() && owner->NPCs().empty() && owner->Enemies().empty() &&
+            std::ranges::none_of(draft.groups, [](const auto& group) { return !group.rows.empty(); }))
+        {
+            ImGui::Spacing();
+            ImGui::TextWrapped("No placement types or player start configured for this scene.");
+            ImGui::TextDisabled("Use Stage for terrain or Environment for lighting and BGM.");
+            return;
+        }
+        if (!scene.player)
+        {
+            ImGui::TextDisabled("Player (not configured)");
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("This layout has no player start position.");
+        }
         ImGui::TextDisabled("     Source layout          X        Y        Z");
         ImGui::BeginChild("Layout", {0, std::max(80.0f, ImGui::GetContentRegionAvail().y - 224 * scale)});
         Rows();
@@ -317,9 +443,20 @@ struct SceneViewer::Session
         ImGui::Separator();
         if (draft.selected) Inspector(*app.GetPhysWorld(), scale);
         else ImGui::TextDisabled("Select a row to focus or add at the origin.");
+    }
+
+    bool Layout(SceneEditorTab tab, Application& app, float scale)
+    {
+        const bool stage = tab == SceneEditorTab::Stage;
+        bool resume = false;
+        ImGui::BeginChild(stage ? "StageTab" : "LayoutTab",
+            {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8 * scale});
+        if (stage) GroundEditor(app.GetAssetManager()->GetAssetsPath());
+        else Placements(app, scale);
         ImGui::EndChild();
         ImGui::Separator();
-        ImGui::BeginDisabled((!dirty && !scene.newLayout) || scene.sourcePath.empty());
+        const bool canRestart = !scene.sourcePath.empty() && owner->CanEditorReload();
+        ImGui::BeginDisabled(!canRestart || (!dirty && !scene.newLayout));
         if (ImGui::Button("Save JSON + restart"))
         {
             auto next = owner->CreateEditorReload();
@@ -331,7 +468,8 @@ struct SceneViewer::Session
             else failed = true;
         }
         ImGui::EndDisabled();
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s\nSave Environment edits before restarting.", scene.sourcePath.c_str());
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("Save Stage and Layout together. Save Environment first.\n%s", scene.sourcePath.c_str());
         ImGui::SameLine();
         SaveAs("Layout.json", layoutStatus, [&](const std::string& path) {
             SceneDesc copy;
@@ -347,16 +485,21 @@ struct SceneViewer::Session
             Restore();
             draft = LayoutDraft(scene);
             dirty = failed = reveal = false;
+            layoutStatus.clear();
         }
         ImGui::SameLine();
+        ImGui::BeginDisabled(!canRestart || scene.newLayout);
         if (ImGui::Button("Reload"))
         {
             if (LoadSceneDesc(scene.sourcePath) && (reload = owner->CreateEditorReload())) resume = true;
             else failed = true;
         }
-        if (!failed && !layoutStatus.empty()) ImGui::TextWrapped("%s", layoutStatus.c_str());
-        else if (!failed && dirty) ImGui::TextDisabled("Add/delete on restart. Closing discards layout changes.");
+        ImGui::EndDisabled();
         if (failed) ImGui::TextColored({1,0.5f,0.4f,1}, "File error. Check changes or permissions.");
+        else if (!layoutStatus.empty()) ImGui::TextWrapped("%s", layoutStatus.c_str());
+        else if (!canRestart) ImGui::TextDisabled("Use Save As. %s",
+            scene.sourcePath.empty() ? "No scene ID or layout failed to load." : "No scene restart factory.");
+        else ImGui::TextDisabled("Stage and Layout share Layout.json. Save Environment first.");
         return resume;
     }
 };
@@ -372,23 +515,17 @@ SceneViewer::~SceneViewer() = default;
 void SceneViewer::Open(IScene& owner)
 {
     if (IsOpen()) return;
-    mScene = owner.GetSceneDesc();
     mSession = std::make_unique<Session>(owner);
     mPanel = GetApp()->GetImGuiSystem()->RegisterEditorPanel("Scene Editor",
         [this] { DrawPanel(); }, [this] { Close(); });
     mTab = SceneEditorTab::Environment;
-    if (mScene) SelectTab(SceneEditorTab::Layout);
+    SelectTab(SceneEditorTab::Layout);
 }
 
 void SceneViewer::SelectTab(SceneEditorTab tab)
 {
     if (!mSession) return;
-    if (tab == SceneEditorTab::Layout)
-    {
-        if (!mScene) return;
-        SetPaused(true);
-        if (!IsOnUIStack()) return;
-    }
+    if (tab != SceneEditorTab::Environment) SetPaused(true);
     if (tab != mTab) GetApp()->GetSoundMixer()->StopBGMPreview();
     mTab = tab;
 }
@@ -398,8 +535,6 @@ void SceneViewer::SetPaused(bool paused)
     if (paused == IsOnUIStack()) return;
     if (paused)
     {
-        auto* ui = GetApp()->GetUIStack();
-        if (ui->IsGamePaused() || ui->IsInputCaptured()) return;
         mSession->view = GetApp()->GetRenderer()->GetViewMatrix();
         PushToUIStack();
         for (const auto& group : mSession->draft.groups)
@@ -423,7 +558,6 @@ void SceneViewer::Close()
     mPanel.reset();
     SetPaused(false);
     mSession.reset();
-    mScene = nullptr;
 }
 
 void SceneViewer::DrawPanel()
@@ -432,8 +566,6 @@ void SceneViewer::DrawPanel()
     auto& session = *mSession;
     const bool separate = GetApp()->GetImGuiSystem()->HasEditorWindow();
     auto* lighting = GetApp()->GetLightingEditor();
-    auto* ui = GetApp()->GetUIStack();
-    const bool canPause = IsOnUIStack() || (!ui->IsGamePaused() && !ui->IsInputCaptured());
     // 共通フレームのウィンドウ座標を使う。縮小時も中央の注視点を隠さず、
     // 左側の F3 パネルにはフォントや余白の変更を持ち越さない。
     const auto size = ImGui::GetIO().DisplaySize;
@@ -465,34 +597,30 @@ void SceneViewer::DrawPanel()
     if (mTab == SceneEditorTab::Environment)
     {
         ImGui::SameLine(235 * scale);
-        ImGui::BeginDisabled(!canPause);
         if (ImGui::Button(IsOnUIStack() ? "Play" : "Pause")) SetPaused(!IsOnUIStack());
-        ImGui::EndDisabled();
     }
     ImGui::SameLine(330 * scale);
     bool close = ImGui::Button(session.dirty ? "Discard & close" : "Close");
     ImGui::Separator();
 
-    const float tabWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * .5f;
+    const float tabWidth = (ImGui::GetContentRegionAvail().x - 2 * ImGui::GetStyle().ItemSpacing.x) / 3;
     ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, {.5f, .5f});
     ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(.09f, .42f, .44f, 1));
-    ImGui::BeginDisabled(!mScene || !canPause);
-    if (ImGui::Selectable(session.dirty ? "Layout *" : "Layout",
-                          mTab == SceneEditorTab::Layout, 0, {tabWidth, ImGui::GetFrameHeight()}))
-        SelectTab(SceneEditorTab::Layout);
-    ImGui::EndDisabled();
+    auto tab = [&](const char* label, SceneEditorTab id) {
+        if (ImGui::Selectable(label, mTab == id, 0, {tabWidth, ImGui::GetFrameHeight()})) SelectTab(id);
+    };
+    tab(session.dirty ? "Stage *" : "Stage", SceneEditorTab::Stage);
     ImGui::SameLine();
-    ImGui::BeginDisabled(!lighting || !GetApp()->GetSceneEnvironment());
-    if (ImGui::Selectable("Environment", mTab == SceneEditorTab::Environment, 0, {tabWidth, ImGui::GetFrameHeight()}))
-        SelectTab(SceneEditorTab::Environment);
-    ImGui::EndDisabled();
+    tab(session.dirty ? "Layout *" : "Layout", SceneEditorTab::Layout);
+    ImGui::SameLine();
+    tab("Environment", SceneEditorTab::Environment);
     ImGui::PopStyleColor();
     ImGui::PopStyleVar();
     ImGui::Separator();
 
-    if (mTab == SceneEditorTab::Layout && mScene)
+    if (mTab != SceneEditorTab::Environment)
     {
-        if (session.Layout(*mScene, *GetApp(), scale)) close = true;
+        if (session.Layout(mTab, *GetApp(), scale)) close = true;
     }
     else if (lighting)
     {
@@ -512,7 +640,7 @@ void SceneViewer::DrawPanel()
     }
 
     if (!IsOnUIStack()) return;
-    if (!session.draft.selected)
+    if (mTab == SceneEditorTab::Stage || !session.draft.selected)
     {
         if (mMarker) GetApp()->GetRenderer()->SetViewMatrix(session.view);
         mMarker.reset();
@@ -523,7 +651,7 @@ void SceneViewer::DrawPanel()
 
 void SceneViewer::DrawMarker()
 {
-    if (!mSession || !HasFocus() || !mSession->draft.selected) return;
+    if (!mSession || mTab == SceneEditorTab::Stage || !HasFocus() || !mSession->draft.selected) return;
     auto& session = *mSession;
     const auto target = session.draft.Current().Position();
     const float a = Math::ToRadians(session.angle);

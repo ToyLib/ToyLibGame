@@ -11,6 +11,7 @@
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 
+#include <filesystem>
 #include <vector>
 #include <memory>
 #include <iostream>
@@ -683,7 +684,7 @@ bool Mesh::Load(const std::string& fileName,
         ASSIMP_LOAD_FLAGS |= aiProcess_MakeLeftHanded;
     }
 
-    const std::string fullName = assetMamager->GetAssetsPath() + fileName;
+    const std::string fullName = (std::filesystem::path(assetMamager->GetAssetsPath()) / fileName).string();
     mScene = mImporter.ReadFile(fullName, ASSIMP_LOAD_FLAGS);
     if (!mScene)
     {

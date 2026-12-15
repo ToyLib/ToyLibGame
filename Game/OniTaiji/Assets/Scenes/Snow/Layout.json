@@ -1,4 +1,12 @@
 {
+  "ground": {
+    "model": "Terrain/Snow.glb",
+    "position": [0, 0, 0],
+    "rotation": [0, 0, 0],
+    "scale": [1, 1, 1],
+    "collision": true,
+    "playArea": "Auto"
+  },
   "npcs": [
     {
       "position": [

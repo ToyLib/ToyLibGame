@@ -40,14 +40,19 @@ public:
         std::vector<Row> rows;
         Json spawner;
     };
+    std::vector<Json> grounds;
     std::vector<Group> groups;
     size_t group = 0, index = 0;
     bool selected = false;
 
-    // 配置データのないシーンではグループを作らず、環境設定のみを扱う。
-    LayoutDraft() = default;
     explicit LayoutDraft(const SceneDesc& scene) : root(Json::parse(scene.sourceJson))
     {
+        if (root.contains("ground"))
+        {
+            const auto& ground = root.at("ground");
+            if (ground.is_array()) ground.get_to(grounds);
+            else grounds.push_back(ground);
+        }
         groups.push_back({Player, "Player", {}, {}});
         if (scene.player)
             groups.back().rows.push_back({root.at("player"), root.at("player"), &scene.player->position});
@@ -117,6 +122,9 @@ public:
     Json Serialize() const
     {
         auto out = root;
+        if (grounds.empty()) out.erase("ground");
+        else if (grounds.size() == 1) out["ground"] = grounds.front();
+        else out["ground"] = grounds;
         Json spawners = Json::array();
         for (const auto& g : groups)
         {

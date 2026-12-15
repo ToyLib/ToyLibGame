@@ -139,12 +139,10 @@ auto enemy = CreateEnemy(*c, app, pos, target,
 
 ### ④ 生成関数を登録し、シーンに配置する
 
-[FieldScene.cpp](../../../Game/OniTaiji/Scenes/FieldScene.cpp) の `DefineWorld()` で、`LoadLayout` より前に種類名と生成関数を対応付ける。
+[FieldScene.cpp](../../../Game/OniTaiji/Scenes/FieldScene.cpp) の `DefineWorld()` で、配置が自動で読み込まれる前に種類名と生成関数を対応付ける。
 
 ```cpp
 RegisterCharactersFromAssets();
-
-LoadLayout<FieldScene>();
 ```
 
 [Field/Layout.json](../../../Game/OniTaiji/Assets/Scenes/Field/Layout.json) の `spawners` にある Cactoro には `MakeEnemyFactory`、`npcs` の Noriko には `MakeNPCFactory` が返す生成関数を使う。配置は **F10** の Scene Editor（Layout） で編集する。

@@ -9,12 +9,14 @@
 
 #include "KitCore/SceneDesc.h"
 #include <map>
+#include <span>
 #include <optional>
 #include <unordered_map>
 #include <string>
 #include <vector>
 #include <utility>
 #include <functional>
+#include <type_traits>
 
 namespace toy { class UnlitMeshComponent; }
 
@@ -37,14 +39,6 @@ struct PlayArea
 {
     Vector3 min;
     Vector3 max;
-};
-
-struct GroundDesc
-{
-    std::string model;
-    Vector3 position = Vector3::Zero;
-    Quaternion rotation = Quaternion::Identity;
-    float scale = 1.0f;
 };
 
 //============================================================
@@ -88,7 +82,7 @@ public:
 
     // JSON がない場合は、初めてエディタを開く時点の環境を使う。
     SceneEnvironment& EnsureEditorEnvironment();
-    // 配置を公開するシーンだけ Layout を有効にする。
+    // 標準パスの配置は DefineWorld の直後に読み込む。
     const SceneDesc* GetSceneDesc() const { return mLayout ? &*mLayout : nullptr; }
     using PlacementFactory = std::function<void(const ScenePlacement&)>;
     using EnemyFactory = std::function<void(const SpawnerDesc&)>;
@@ -105,7 +99,15 @@ public:
     
     
     // 保存後は通常のシーン遷移で物理・スポーン枠も再構築する。
-    std::unique_ptr<IScene> CreateEditorReload() const { return mReload ? mReload() : nullptr; }
+    using ReloadFactory = std::function<std::unique_ptr<IScene>()>;
+    void SetEditorReloadFactory(ReloadFactory factory) { mReload = std::move(factory); }
+    bool CanEditorReload() const { return bool(mReload); }
+    std::unique_ptr<IScene> CreateEditorReload() const
+    {
+        auto next = mReload ? mReload() : nullptr;
+        if (next && !next->mReload) next->mReload = mReload;
+        return next;
+    }
     void ReloadFromEditor(std::unique_ptr<IScene> next) { RequestChange(std::move(next)); }
 
     struct PreviewTransform
@@ -163,7 +165,7 @@ protected:
     bool LoadLayout(const std::string& file = {})
     {
         if (!ReadLayout(file)) return false;
-        mReload = [] { return std::make_unique<Scene>(); };
+        if (!mReload) mReload = [] { return std::make_unique<Scene>(); };
         return true;
     }
 
@@ -197,6 +199,12 @@ protected:
     void CreatePlayAreaBoundary(const Vector3& color);
     void UpdatePlayAreaBoundary(const Vector3& observerPosition);
 
+    template<class Scene>
+    void RequestChange(std::unique_ptr<Scene> next)
+    {
+        RequestChange(PrepareScene(std::move(next)));
+    }
+
     void RequestChange(std::unique_ptr<IScene> next)
     {
         if (mRequestChange) mRequestChange(std::move(next));
@@ -212,6 +220,8 @@ protected:
     // C++コードとして書く（汎用的なスポーン条件フレームワークは今のところ用意しない）。
     virtual void DefineEnvironment() {}
     virtual void DefineWorld() {}
+    // 地形と静的オブジェクトの構築後、キャラクター生成前に境界線などを設定する。
+    virtual void OnLayoutLoaded() {}
     virtual void SpawnCharacters() {}
     virtual void DefineUI() {}
 
@@ -223,13 +233,28 @@ protected:
     toy::Application* GetApp() { return mApp; }
 
 private:
+    friend class GameFlow;
+    // unique_ptr<IScene> へ変換する前に、初期シーンと遷移先の具体型を記録する。
+    template<class Scene>
+    static std::unique_ptr<IScene> PrepareScene(std::unique_ptr<Scene> next)
+    {
+        if constexpr (!std::is_same_v<Scene, IScene> && std::is_default_constructible_v<Scene>)
+        {
+            if (next && !next->mReload)
+                next->mReload = [] { return std::make_unique<Scene>(); };
+        }
+        return next;
+    }
+
+    std::optional<PlayArea> PlaceGrounds(std::span<const GroundDesc> grounds);
     bool ReadLayout(const std::string& file);
     std::optional<SceneDesc> mLayout;
     std::map<std::string, PlacementFactory> mStaticFactories, mNPCFactories;
     std::map<std::string, EnemyFactory> mEnemyFactories;
     CharacterRegistrar mRegisterCharacter;
     std::map<std::string, std::string> mCharacterNames; // 自動登録した ID のみ
-    std::function<std::unique_ptr<IScene>()> mReload;
+    ReloadFactory mReload;
+    bool mLayoutRequested = false;
     WeatherManager mWeather;
     std::unique_ptr<SceneEnvironment> mEnvironment;
     class SkyWeatherActor;

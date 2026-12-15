@@ -166,7 +166,7 @@ OnitaijiPlayer はどこかに置いておくだけでは動かない。Scene �
 `ProcessInput()` / `Update()` を呼ぶ必要がある。
 
 草原と雪原では [FieldSceneBase.h](../../Game/OniTaiji/Scenes/FieldSceneBase.h) が Player を所有する。
-各シーンの `DefineWorld()` が地形を登録し、`LoadLayout()` で配置を一度だけ読み込む。
+各シーンの `DefineWorld()` の後、ToyKit が地形と配置を自動で読み込む。
 
 - 草原は [Field/Layout.json](../../Game/OniTaiji/Assets/Scenes/Field/Layout.json)
 - 雪原は [Snow/Layout.json](../../Game/OniTaiji/Assets/Scenes/Snow/Layout.json)

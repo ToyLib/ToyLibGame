@@ -1,5 +1,6 @@
 #include "ToyLib.h"
 #include "KitCore/IScene.h"
+#include "../ToyKit/src/KitEditor/LayoutDraft.h"
 #include <filesystem>
 #include "KitBehavior/Actions/ChaseAction.h"
 #include "KitCharacter/CharacterFile.h"
@@ -19,6 +20,20 @@ using namespace toy::kit;
 
 #define CHECK(expr) do { if (!(expr)) throw std::runtime_error(#expr); } while (false)
 
+void DistantTerrain()
+{
+    toy::PhysWorld world;
+    const auto patch = [](float origin, float y) {
+        return toy::Polygon{Vector3(origin, y, origin), Vector3(origin, y, origin + 10),
+                            Vector3(origin + 10, y, origin)};
+    };
+    world.SetGroundPolygons({patch(0, 1), patch(1000000, 2)});
+    toy::GroundHit hit;
+    CHECK(world.GetGroundHitAt(Vector3(1, 10, 1), hit) && hit.y == 1);
+    CHECK(!world.GetGroundHitAt(Vector3(500000, 10, 500000), hit));
+    CHECK(world.GetGroundHitAt(Vector3(1000001, 10, 1000001), hit) && hit.y == 2);
+}
+
 void SceneSettingsPaths()
 {
     namespace fs = std::filesystem;
@@ -30,7 +45,20 @@ void SceneSettingsPaths()
     struct Stage final : IScene
     {
         const char* GetSceneID() const override { return "Stage"; }
-        void DefineWorld() override { CHECK(LoadLayout<Stage>()); }
+        int phase = 0;
+        void DefineWorld() override
+        {
+            CHECK(!GetSceneDesc());
+            RegisterStaticObject("Tree", [this](const ScenePlacement&) { CHECK(phase++ == 0); });
+        }
+        void OnLayoutLoaded() override
+        {
+            CHECK(GetSceneDesc());
+            CHECK(phase == (GetSceneDesc()->newLayout ? 0 : 1));
+            phase = 2;
+        }
+        void SpawnCharacters() override { CHECK(phase++ == 2); }
+        void Restart() { RequestChange(std::make_unique<Stage>()); }
     };
     const auto root = fs::temp_directory_path() / ("ToyKitSceneTest_" + std::to_string(SDL_GetTicksNS()));
     CHECK(fs::create_directory(root));
@@ -41,16 +69,59 @@ void SceneSettingsPaths()
     first.Init({&app});
     const auto* draft = first.GetSceneDesc();
     CHECK(draft && draft->newLayout && !fs::exists(path));
-    CHECK(SaveSceneLayout(*draft, R"({"player":{"position":[1,2,3]}})"));
+    CHECK(first.phase == 3);
+    CHECK(SaveSceneLayout(*draft, R"({"player":{"position":[1,2,3]},
+        "staticObjects":[{"type":"Tree","position":[0,0,0]}]})"));
     CHECK(!SaveSceneLayout(*draft, "{}"));
+    std::unique_ptr<IScene> next;
+    first.SetRequestChange([&](std::unique_ptr<IScene> scene) { next = std::move(scene); });
+    first.Restart();
+    CHECK(next && next->CanEditorReload());
+    auto again = next->CreateEditorReload();
+    CHECK(again && again->CanEditorReload());
+    CHECK(dynamic_cast<Stage*>(again->CreateEditorReload().get()));
     first.Unload();
 
     Stage second;
     second.Init({&app});
     const auto* loaded = second.GetSceneDesc();
     CHECK(loaded && !loaded->newLayout && loaded->player);
+    CHECK(second.phase == 3);
+    struct Explicit : IScene
+    {
+        const char* GetSceneID() const override { return "Stage"; }
+        void DefineWorld() override { CHECK(LoadLayout<Explicit>("Scenes/Stage/Layout.json")); }
+    };
+    Explicit legacy;
+    legacy.Init({&app});
+    CHECK(legacy.GetSceneDesc() && legacy.CanEditorReload());
+    legacy.Unload();
     CHECK(loaded->player->position == Vector3(1, 2, 3));
-    CHECK(SaveSceneLayout(*loaded, "{}"));
+    CHECK(loaded->grounds.empty());
+    CHECK(!SaveSceneLayout(*loaded, R"({"ground":{"model":"../bad.glb"}})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"ground":{"model":"x.glb","scale":[1,0,1]}})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"ground":{"model":"x.glb","playArea":"Unknown"}})"));
+    CHECK(SaveSceneLayout(*loaded, R"({"ground":{"model":"Terrain/A.glb","tag":"keep"}})"));
+    const auto single = LoadSceneDesc(path.string());
+    CHECK(single && single->grounds.size() == 1);
+    const auto& ground = single->grounds.front();
+    CHECK(ground.collision && ground.autoPlayArea && ground.axisScale == Vector3(1, 1, 1));
+    LayoutDraft edit(*single);
+    edit.grounds.push_back({{"model", "Terrain/B.glb"}, {"position", {1, 2, 3}},
+                            {"rotation", {0, 90, 0}}, {"scale", {2, 3, 4}},
+                            {"collision", false}, {"playArea", "None"}});
+    CHECK(SaveSceneLayout(*single, edit.Serialize().dump()));
+    const auto multiple = LoadSceneDesc(path.string());
+    CHECK(multiple && multiple->grounds.size() == 2);
+    const auto& extra = multiple->grounds.back();
+    CHECK(!extra.collision && !extra.autoPlayArea);
+    CHECK(extra.position == Vector3(1, 2, 3) && extra.axisScale == Vector3(2, 3, 4));
+    CHECK(std::abs(extra.rotation.y - 0.707107f) < 0.0001f);
+    LayoutDraft restored(*multiple);
+    restored.grounds.pop_back();
+    CHECK(restored.Serialize().at("ground").at("tag") == "keep");
+    restored.grounds.clear();
+    CHECK(!restored.Serialize().contains("ground"));
     CHECK(fs::exists(path.string() + ".bak01"));
     second.Unload();
     fs::remove_all(root);
@@ -660,6 +731,7 @@ int main()
 {
     try
     {
+        DistantTerrain();
         SceneSettingsPaths();
         MeleeApproach();
         CharacterFootsteps();

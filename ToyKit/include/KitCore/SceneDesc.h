@@ -16,8 +16,20 @@ struct ScenePlacement
 // ID を持たないシーンや不正な ID では空文字列を返す。
 std::string SceneDirectory(const std::string& id);
 
+struct GroundDesc
+{
+    std::string model;
+    Vector3 position = Vector3::Zero;
+    Quaternion rotation = Quaternion::Identity;
+    float scale = 1.0f;
+    Vector3 axisScale{1, 1, 1};
+    bool collision = true;
+    bool autoPlayArea = true;
+};
+
 struct SceneDesc
 {
+    std::vector<GroundDesc> grounds;
     std::optional<ScenePlacement> player;
     std::vector<ScenePlacement> staticObjects;
     std::vector<ScenePlacement> npcs;

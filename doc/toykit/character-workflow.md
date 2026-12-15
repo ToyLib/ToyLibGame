@@ -9,7 +9,7 @@
 | ゲームを立ち上げるとき | `Entry.h` | プレイヤーの選択、入力、NPC と敵の生成・更新 |
 | 種類を増やすとき | Character Designer で `Characters/<ID>.json` | モデル、モーション、能力、Role、標準行動 |
 | 景色と音を決めるとき | Environment で `Scenes/Meadow/Environment.json` | 時刻、天候、照明、霧、ネームボード、BGM |
-| ステージを作るとき | Layout で `Scenes/Meadow/Layout.json` | 出現位置、向き、数、再出現の間隔 |
+| ステージを作るとき | Stage と Layout で `Scenes/Meadow/Layout.json` | 地形、出現位置、向き、数、再出現の間隔 |
 
 **標準の NPC と Enemy は、初期実装の後は JSON の保存と配置だけで追加できます。** すでに対応済みのゲームで作業する場合は [環境の調整](#environment) または [配置の手順](#place) へ進んでください。
 
@@ -24,7 +24,7 @@ Game/Meadow/
     ├── Characters/       ← 空でも Designer で選択できる
     ├── BGM/Meadow.ogg    ← 音楽を付ける場合のみ。Ogg Vorbis 形式
     ├── Models/           ← キャラクターのモデルと関連素材
-    ├── Field/
+    ├── Terrain/
     │   └── ground.glb
     └── Scenes/Meadow/
         └── Layout.json
@@ -36,6 +36,7 @@ Game/Meadow/
 
 ```json
 {
+  "ground": { "model": "Terrain/ground.glb" },
   "player": { "position": [0, 2, 0], "yaw": 0 },
   "npcs": [],
   "spawners": []
@@ -58,7 +59,7 @@ ID はファイル名の拡張子を除いた部分と一致させます。表�
 
 ## 3. ゲームに生成と更新を組み込む
 
-以下の **2 つのコードを順番に同じ `Game/Meadow/Entry.h` に書きます**。まず、シーン開始時に地面を置き、`RegisterCharactersFromAssets` に種類ごとの登録処理を渡します。続いて `LoadLayout` でステージを読み込みます。
+以下の **2 つのコードを順番に同じ `Game/Meadow/Entry.h` に書きます**。まず、`RegisterCharactersFromAssets` に種類ごとの登録処理を渡します。`DefineWorld()` が終わると ToyKit が自動で地形、当たり判定、配置をまとめて読み込みます。
 
 ```cpp
 #pragma once
@@ -81,7 +82,6 @@ class MeadowScene final : public toy::kit::IScene
 
     void DefineWorld() override
     {
-        SetPlayArea(PlaceGround({.model = "Field/ground.glb"}));
         RegisterCharactersFromAssets([this](const std::string& id,
                                              const ch::CharacterEntry& entry) {
             if (entry.role == ch::CharacterRole::NPC)
@@ -114,7 +114,6 @@ class MeadowScene final : public toy::kit::IScene
                 });
             }
         });
-        LoadLayout<MeadowScene>();
     }
 
     void SpawnCharacters() override
@@ -128,6 +127,7 @@ class MeadowScene final : public toy::kit::IScene
         }
         const auto& start = *scene->player;
         hero = ch::CreatePlayer(*c, GetApp(), start.position);
+        ConstrainToPlayArea(hero->GetBody());
         hero->GetBody().SetRotation(start.rotation);
         if (start.scale) hero->GetBody().SetScale(*start.scale);
         BindPreview(start.position, &hero->GetBody());
@@ -198,7 +198,13 @@ inline constexpr char DisplayName[] = "Meadow";
 
 - `GameFlow::ProcessInput()` に編集中も入力を渡します。上の App は `UsesEnvironmentShortcut()` で単独エディタの F9 を無効にし、入口を F10 に揃えています。
 - `GetSceneID()` には英字で始まる半角英数字とアンダースコアの ID を返します。起動時に `Environment.json` があれば `DefineEnvironment()` の前に読み込まれます。コードで初期値を用意する場合は、[地面と空の例](field.md) のように `if (GetEnvironment()) return;` を入れると保存値を優先できます。
-- タイトル画面でも Environment は使えます。配置も編集するシーンでは、`DefineWorld()` で生成処理を登録してから `LoadLayout<MeadowScene>()` を呼びます。読み込みが成功すると Layout が有効になります。
+- タイトルを含む全シーンで F10 を押すと Layout が開きます。地形は Stage、配置は Layout、天候や音楽は Environment で編集します。配置する種類が未登録の場合は対応する追加ボタンが無効になります。ボタンにカーソルを合わせると理由が分かります。
+
+### F10 で地形を選ぶ
+
+**F10 → Stage → Ground** を開き、**Mesh** に `Terrain/ground.glb` が表示されることを確認します。別の地形を試すには、ファイルを Assets に置き、Mesh の一覧を開き直して選択します。最初の JSON に `ground` がない場合もこの操作で追加できます。
+
+まず **Collision** をオン、**Play Area** を **Auto** にします。変更したら **Save JSON + restart** で反映し、Hero が地面に立つことを確認します。変更前の地形で **Ground Snap** しないよう、NPC の配置は再起動後に行います。[複数の地形と移動範囲の設定](field.md#ground) も参照してください。
 
 <a id="environment"></a>
 ## 5. 朝の草原を作って保存する
@@ -211,7 +217,7 @@ inline constexpr char DisplayName[] = "Meadow";
 4. 音源を用意した場合は **BGM → Play** で `BGM/Meadow.ogg` を選び、**Fade In (sec)** を 1 にします。**Preview** で聴きながら **Volume** を調整します。実際の音量は F12 の BGM 音量との掛け算です。試聴の **Stop** は元の曲に戻す操作です。
 5. **Environment → Save** を押し、`Game/Meadow/Assets/Scenes/Meadow/Environment.json` ができたことを確認します。選んだ BGM もここで適用されます。
 
-**両方のタブを編集したら、先に Environment を保存します。** 次の Layout の保存ではシーンが再起動し、未保存の環境調整が失われます。
+**Environment の変更は先に保存します。** Stage と Layout は下書きを共有し、どちらから保存してもシーンが再起動し、未保存の環境調整が失われます。
 
 <a id="place"></a>
 ## 6. NPC と敵を配置する
@@ -226,6 +232,7 @@ inline constexpr char DisplayName[] = "Meadow";
 
 ```json
 {
+  "ground": { "model": "Terrain/ground.glb" },
   "player": { "position": [0, 2, 0], "yaw": 0 },
   "npcs": [{ "type": "Guide", "position": [3, 0, 0] }],
   "spawners": [
@@ -243,7 +250,8 @@ inline constexpr char DisplayName[] = "Meadow";
 | 症状 | 確認する場所 |
 |---|---|
 | F10 が開かない | `debug.enabled` と App から GameFlow への入力。シーン遷移の終了を待ってから試す |
-| Layout が灰色 | シーン ID、`LoadLayout` の呼び出し、起動ログの JSON 読み込みエラー |
+| 配置を追加できない | 対応する生成関数の登録、Designer の Role、Refresh Characters の実行を確認する |
+| Stage と Layout の保存・再起動ができない | シーン ID、起動ログの JSON 読み込みエラー、[再起動方法の登録](field.md#シーン-id-と保存先)を確認する |
 | 曲が一覧にない | ゲームの `Assets/BGM/` 以下に Ogg Vorbis の `.ogg` を置き、曲一覧を開き直す |
 | 再ビルド後に設定が戻る | 実行先のコピーだけに保存していないか確認し、変更した JSON と素材をソース側にも反映する |
 
@@ -263,7 +271,7 @@ Environment の **Reset** は最後に保存・読み込みした値（初回保
 
 ## 8. 同じ地形で夜のシーンを作る
 
-1. Environment の **Save As...** に `MeadowNight` を入力します。Layout でも同じ ID に **Save As...** します。各タブがそれぞれの JSON を新規作成します。既存のファイルは上書きできません。
+1. Environment の **Save As...** に `MeadowNight` を入力します。Stage または Layout のどちらか一方でも同じ ID に **Save As...** します。これで環境と地形・配置の 2 ファイルができます。既存のファイルは上書きできません。
 2. ゲーム側で `GetSceneID()` が `MeadowNight` を返すシーンを用意し、GameFlow から起動します。複製直後はまだ Meadow を編集中です。夜の設定を保存する前に、保存先が `Scenes/MeadowNight/` になっていることを確認します。
 3. Start を夜に変更し、**Add point light** で Guide の近くに明かりを置いて保存します。固定光源は Layout の移動に追従しないので、Guide を移したら位置を調整します。
 
