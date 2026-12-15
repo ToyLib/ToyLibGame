@@ -12,6 +12,8 @@ namespace toy::kit {
 class ChaseAction : public IAction
 {
 public:
+    // idleClip を省略すると停止中も走行クリップを維持する。
+    // dynamicRange を渡すと、対象がいる更新ごとに停止距離を計算し直す。
     ChaseAction(int runClip, std::optional<int> idleClip, float blendSec, float speed, float stopRange,
                 std::function<float(const ActionContext&)> dynamicRange = {})
         : mRunClip(runClip), mIdleClip(idleClip), mBlendSec(blendSec),

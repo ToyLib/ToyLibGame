@@ -44,6 +44,7 @@ struct BehaviorData
     CombatStyle style { CombatStyle::Custom };
 
     // C++ からプリセットの数値を直接調整した場合も、保存時に上書きしない。
+    // 選択中のプリセットと実際の設定が異なる場合、表示用のスタイルは Custom になる。
     CombatStyle GetCombatStyle() const
     {
         return personality == MakeCombatPersonality(style, personality) ? style : CombatStyle::Custom;

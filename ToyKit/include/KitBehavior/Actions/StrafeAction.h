@@ -11,6 +11,7 @@ namespace toy::kit {
 class StrafeAction : public IAction
 {
 public:
+    // speed は円周に沿って 1 秒間に進む距離。対象との水平距離が 0.1 未満のときは移動を休む。
     StrafeAction(int clip, float blendSec, float speed)
         : mClip(clip), mBlendSec(blendSec), mSpeed(speed) {}
 

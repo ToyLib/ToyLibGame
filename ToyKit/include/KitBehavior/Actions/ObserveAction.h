@@ -8,6 +8,7 @@ namespace toy::kit {
 class ObserveAction : public IAction
 {
 public:
+    // range は旋回する範囲で、観察を終える距離は遷移条件で別に指定する。
     ObserveAction(int clip, float blendSec, float range)
         : mClip(clip), mBlendSec(blendSec), mRange(range) {}
 

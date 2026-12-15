@@ -10,6 +10,7 @@ namespace toy::kit {
 class ReturnAction : public IAction
 {
 public:
+    // 帰還中も高さは維持する。到着後に待機させる場合は、基準位置までの XZ 距離で遷移を判定する。
     ReturnAction(int clip, float blendSec, float speed)
         : mClip(clip), mBlendSec(blendSec), mSpeed(speed) {}
 

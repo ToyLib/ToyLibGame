@@ -26,6 +26,8 @@ public:
             const auto& p = data.at("position");
             return Vector3(p[0].get<float>(), p[1].get<float>(), p[2].get<float>());
         }
+
+        // いずれかの成分が非有限なら、部分的な書き換えを避けて現在の座標を維持する。
         void Move(Vector3 p)
         {
             if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z))

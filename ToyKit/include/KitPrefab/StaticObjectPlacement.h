@@ -25,6 +25,7 @@ struct StaticObjectPlacement
 };
 
 // Placement 1件から StaticObject を1体組み立てる
+// 生成した配置物は呼び出し側が所有する。シーンで使う間は戻り値を保持する。
 std::unique_ptr<StaticObject> MakeStaticObject(toy::Application* app, const StaticObjectPlacement& placement);
 
 // Placement のリストから StaticObject をまとめて組み立てる

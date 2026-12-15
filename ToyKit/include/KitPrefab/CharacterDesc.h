@@ -99,6 +99,7 @@ struct CharacterDesc
     Vector3     speechColor    { 1.0f, 1.0f, 1.0f };
 
     // Prefab の視界センサー。Character はロックオン時もこの設定を使う。
+    // 追跡や逃走を視認から始める場合は、対象のコライダーが visionFilter を通るように設定する。
     bool     enableVision     { false };
     float    visionFovDeg     { 90.0f };
     float    visionMaxDist    { 30.0f };

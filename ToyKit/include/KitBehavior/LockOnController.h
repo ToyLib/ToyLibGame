@@ -29,6 +29,8 @@ public:
     LockOnController& operator=(const LockOnController&) = delete;
     Mode GetMode() const { return mMode; }
     const toy::ColliderComponent* LockedCollider() const;
+
+    // すでにロック中なら現在の対象の有効性を返す。攻撃中や再選択中は新しいロックを開始しない。
     bool TryLock(bool attacking);
     void Select(Direction direction, bool attacking);
     void Release(); // ロックを解除し、候補表示は残す

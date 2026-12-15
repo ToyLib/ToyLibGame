@@ -59,6 +59,8 @@ public:
     LifecycleState GetLifecycleState() const { return mLifecycleState; }
     bool IsActive() const { return mLifecycleState == LifecycleState::Active; }
     bool IsDespawned() const { return mLifecycleState == LifecycleState::Despawned; }
+
+    // 所有側が個体を回収できるかを表す。退場通知のコールバック内での自己破棄は避ける。
     bool CanCollect() const { return mCanCollect; }
     Signal<LifecycleEvent>& OnSpawned() { return mOnSpawned; }
     Signal<LifecycleEvent>& OnDespawnStarted() { return mOnDespawnStarted; }

@@ -19,7 +19,7 @@ class IBehavior
 public:
     virtual ~IBehavior() = default;
 
-    // Agent 生成直後に一度だけ呼ばれる
+    // Agent の構築中に一度だけ呼ばれる。初期位置を記録する場合は AgentPlacement 付きで生成する。
     virtual void OnStart(Prefab& body) {}
 
     // Agent の更新時に本体がアクティブなら呼ばれる。
@@ -28,7 +28,7 @@ public:
     // 入力処理が必要な振る舞い（プレイヤー操作等）だけ override する
     virtual void OnInput(Prefab& body, const toy::InputState& state) {}
 
-    // body 側で衝突が検知されたときに呼ばれる
+    // 本体の衝突通知から同期的に呼ばれる。相手のコライダーはこの呼び出し中だけ参照する。
     virtual void OnCollision(Prefab& body, const CollisionEvent& event) {}
 };
 

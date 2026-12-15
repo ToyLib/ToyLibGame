@@ -21,6 +21,7 @@ public:
     explicit SceneFileControls(std::string root) : assetRoot(std::move(root)) {}
 
     // 別名保存では元のシーン ID と編集中の配置を変更しない。
+    // save には決定した保存先を渡す。失敗時は false を返すと、同じダイアログで再入力できる。
     void SaveAs(const char* filename, std::string& status, const auto& save, editor::Action position = editor::Action::Next)
     {
         if (editor::FileButton("Save As...", position))

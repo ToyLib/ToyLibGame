@@ -86,6 +86,7 @@ struct CharacterData
     PlayerControlDesc player;
     CompanionDesc companion;
 
+    // 保存や検証の対象になるクリップを判定する。非戦闘 NPC でも徘徊と追跡の設定は残す。
     bool UsesMotion(const MotionBinding& binding) const
     {
         return binding.AppliesTo(hasCombat) || (role == CharacterRole::NPC &&

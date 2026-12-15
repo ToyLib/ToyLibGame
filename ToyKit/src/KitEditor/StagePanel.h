@@ -18,6 +18,7 @@ namespace toy::kit {
 class StagePanel
 {
 public:
+    // この描画で下書きが変更されたかを返す。ファイルへの保存は呼び出し側が行う。
     bool Draw(LayoutDraft& draft, const StudioPaths& paths, const std::filesystem::path& assets)
     {
         bool dirty = false;

@@ -33,6 +33,7 @@ public:
     float GetVerticalVelocity() const;
     bool  IsMoving() const;
 
+    // 操作の許可を切り替える。許可しても撃破・ヒットストップ・ノックバック中は IsMovable() が false になる。
     void SetMovable(bool movable) { mMovable = movable; }
     bool IsMovable() const { return mMovable && !IsDefeated() && !IsHitStopping() && !mCombat.IsKnockedBack(); }
 

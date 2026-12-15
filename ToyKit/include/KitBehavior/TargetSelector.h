@@ -19,7 +19,8 @@ struct TargetSelector
     float maxDistance      { Math::Infinity };
     TargetPolicy policy    { TargetPolicy::Nearest };
 
-    // 現在の相手が候補に残っていれば維持し、失ったときだけ方針に従って選び直す。
+    // current が候補に残っていれば優先する。毎回選び直す場合は current を省略する。
+    // 条件を満たす相手がいなければ、Resolve() が nullptr になる空のハンドルを返す。
     TargetHandle Select(const Prefab& observer, TargetHandle current = {}) const;
 };
 

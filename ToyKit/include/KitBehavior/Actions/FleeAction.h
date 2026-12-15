@@ -8,6 +8,7 @@ namespace toy::kit {
 class FleeAction : public IAction
 {
 public:
+    // stopRange は逃走を止める内側の距離。近距離でも逃がす場合は 0 を指定する。
     FleeAction(int clip, float blendSec, float speed, float stopRange)
         : mClip(clip), mBlendSec(blendSec), mSpeed(speed), mStopRange(stopRange) {}
 

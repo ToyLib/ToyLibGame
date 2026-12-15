@@ -98,6 +98,7 @@ inline CombatPersonality MakeCombatPersonality(CombatStyle style, CombatPersonal
 }
 
 // 新しい対象の選択方針と、被弾で反撃先を切り替えた後の待ち時間（秒）。
+// 同じ対象を維持できる間は、より近い候補が現れても policy による選び直しは行わない。
 struct TargetingDesc
 {
     TargetPolicy policy     { TargetPolicy::Nearest };

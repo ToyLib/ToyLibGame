@@ -10,6 +10,7 @@ namespace toy::kit {
 class WanderAction : public IAction
 {
 public:
+    // radius は基準位置から目的地までの距離。歩く時間は AddAction の時間範囲で調整する。
     WanderAction(int clip, float blendSec, float radius)
         : mClip(clip), mBlendSec(blendSec), mRadius(radius) {}
 

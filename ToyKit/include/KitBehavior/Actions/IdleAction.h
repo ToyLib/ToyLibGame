@@ -8,6 +8,8 @@ namespace toy::kit {
 class IdleAction : public IAction
 {
 public:
+    // Keep は現在の向きを保つ。TowardTarget は対象とほぼ重なるときだけ旋回を省く。
+    // TowardTargetEvenIfClose はその場合も方向計算の既定値（+Z）を使う。
     enum class Facing { Keep, TowardTarget, TowardTargetEvenIfClose };
 
     IdleAction(int clip, float blendSec, Facing facing = Facing::TowardTarget)

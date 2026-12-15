@@ -8,6 +8,8 @@
 
 namespace toy::kit {
 
+// 通常の遷移は Running → FadeOut → SwitchScene → LoadScene → FadeIn → Running。
+// 列挙値の並びと実行順は異なる。Stopped は Shutdown 後の終端状態。
 enum class FlowState
 {
     Running,
@@ -41,7 +43,11 @@ public:
         return RegisterScene(std::move(id), [] { return std::make_unique<Scene>(); });
     }
     bool RegisterScene(std::string id, IScene::ReloadFactory create);
+
+    // 登録済みの ID を指定する。開始済みの場合やシーンを生成できない場合は false を返す。
     bool SetInitialScene(const std::string& id);
+
+    // true は行き先の予約を受け付けたことを示す。新シーンの初期化は暗転後の Update で行う。
     bool RequestChange(const std::string& id);
     void ToggleSceneSelector();
     bool IsSceneSelectorOpen() const { return bool(mSelectorPanel); }

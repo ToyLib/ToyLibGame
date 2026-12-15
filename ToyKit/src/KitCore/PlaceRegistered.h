@@ -9,6 +9,7 @@ namespace toy::kit::detail {
 template<class Registry>
 void PlaceRegistered(const auto& items, const Registry& factories, const Registry* fallback = nullptr)
 {
+    // 同じ型が両方に登録されていても、配置 1 件につき呼び出す生成関数は一つだけ。
     for (const auto& item : items)
     {
         const auto* registry = fallback && !factories.contains(item.type) ? fallback : &factories;

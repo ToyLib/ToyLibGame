@@ -17,6 +17,8 @@ public:
     LightingEditor& operator=(const LightingEditor&) = delete;
 
     void SetEnvironment(class SceneEnvironment* env);
+
+    // 親パネルに保存操作がある場合は false を渡し、ファイル操作の重複を避ける。
     void DrawContents(bool showFileControls = true); // 呼び出し元のウィンドウまたはタブに描画
     void SetEnabled(bool enabled);
     bool IsEnabled() const { return bool(mPanel); }

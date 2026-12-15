@@ -30,6 +30,8 @@ class IAction
 public:
     virtual ~IAction() = default;
     virtual void OnEnter(const ActionContext& ctx) {}
+
+    // 更新中に本体を動かすと、直後の遷移条件は移動後の TargetDistance() を参照する。
     virtual void OnUpdate(const ActionContext& ctx, float deltaTime) {}
     virtual void OnExit(const ActionContext& ctx) {}
 };

@@ -17,6 +17,7 @@ class ChaseBehavior : public CompositeBehavior<ChaseState>
 public:
     using State = ChaseState;
 
+    // 初期状態は Idle。SetTarget で追跡相手を指定し、本体の視界で発見できるようにしておく。
     explicit ChaseBehavior(const ChaseBehaviorDesc& desc);
 };
 

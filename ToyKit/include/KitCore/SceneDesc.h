@@ -17,6 +17,7 @@ struct ScenePlacement
 // ID を持たないシーンや不正な ID では空文字列を返す。
 std::string SceneDirectory(const std::string& id, const std::string& assets = {});
 
+// 地形 1 件の配置設定。歩行範囲の自動計算から外したい地形は autoPlayArea を false にする。
 struct GroundDesc
 {
     std::string model;

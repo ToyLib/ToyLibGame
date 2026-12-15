@@ -21,6 +21,7 @@ class WeatherManager;
 
 namespace toy::kit {
 
+// シーンに保存する点光源 1 灯分の設定。光源の値を残したまま enabled で点灯を切り替える。
 struct EnvironmentLight
 {
     std::string name    { "Point light" };

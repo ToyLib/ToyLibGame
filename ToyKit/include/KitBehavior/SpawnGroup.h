@@ -18,6 +18,7 @@ class SpawnGroup
 public:
     explicit SpawnGroup(LifecycleDesc desc = {}) : mDesc(desc) {}
 
+    // 生成に成功した個体を渡す。戻り値はグループが個体を回収するまでの借用参照。
     TAgent& Spawn(std::unique_ptr<TAgent> agent)
     {
         auto& result = *agent;

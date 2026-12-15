@@ -39,6 +39,7 @@ public:
     Spawner(float respawnDelaySec, Factory factory)
         : mRespawnDelaySec(respawnDelaySec), mFactory(std::move(factory)) {}
 
+    // ここでは位置と生成枠だけを登録する。初回の生成は次の Update で行う。
     void AddPoint(const SpawnPointDesc& desc)
     {
         // 生成枠ごとに待ち時間を持つ。ほかの個体が倒れてもタイマーはリセットしない。
@@ -57,6 +58,7 @@ public:
         }
     }
 
+    // 待ち時間は OnDespawned から数える。生成関数が nullptr を返した枠は次の更新で再試行する。
     void Update(float deltaTime, SpawnGroup<TAgent>& group)
     {
         for (auto& point : mPoints)

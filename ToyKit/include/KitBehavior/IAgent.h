@@ -20,6 +20,8 @@ public:
 
     virtual Prefab& GetBody() = 0;
     virtual const Prefab& GetBody() const = 0;
+
+    // 行動を持たない個体では nullptr を返す。固有の行動にアクセスする前に確認する。
     virtual IBehavior* GetBehavior() = 0;
     virtual const IBehavior* GetBehavior() const = 0;
 };

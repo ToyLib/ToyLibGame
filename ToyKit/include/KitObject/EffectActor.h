@@ -11,6 +11,7 @@ namespace toy::kit {
 
 class StaticObject;
 
+// 粒子と点光源は個別に指定できる。光だけを配置する場合は particles を空にしておく。
 struct EffectActorDesc
 {
     struct Particles
@@ -39,7 +40,10 @@ struct EffectActorDesc
 class EffectActor final : public toy::Actor
 {
 public:
+    // 単独で配置するときの position はワールド座標。
     EffectActor(Application* app, const EffectActorDesc& desc, const Vector3& position);
+
+    // 親に追従させる場合は親からの相対位置を渡す。省略すると親の原点に配置する。
     EffectActor(Application* app, const EffectActorDesc& desc, StaticObject& parent,
                  const Vector3& localOffset = Vector3::Zero);
     void UpdateActor(float deltaTime) override;

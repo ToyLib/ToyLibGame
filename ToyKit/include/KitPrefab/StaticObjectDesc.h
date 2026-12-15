@@ -16,8 +16,8 @@ struct StaticObjectDesc
     std::string model;
     bool        toonRender { false };
 
-    // Actor 全体のスケール（Wolf/House/Brick方式）。
-    // メッシュコンポーネント側のローカルスケールを使いたい場合は meshScale を使う。
+    // 配置物全体の倍率は actorScale、メッシュ固有の倍率は meshScale で指定する。
+    // メッシュの倍率を判定箱にも反映する場合は colliderFromMeshComponent を有効にする。
     float actorScale  { 1.0f };
     float meshScale   { 1.0f };
 

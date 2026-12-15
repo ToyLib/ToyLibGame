@@ -32,6 +32,7 @@ public:
     CompositeBehavior(const CompositeBehavior&) = delete;
     CompositeBehavior& operator=(const CompositeBehavior&) = delete;
 
+    // 追跡を解除するときは nullptr を渡す。対象の破棄後も行動側では対象なしとして扱う。
     void SetTarget(Prefab* target) { mTarget = target ? target->GetTargetHandle() : TargetHandle{}; }
     void SetTarget(TargetHandle target) { mTarget = std::move(target); }
     TargetHandle GetTarget() const { return mTarget; }
@@ -46,6 +47,7 @@ public:
     }
 
     // maxSec が正なら状態に入るたびに抽選し、それ以外は duration を 0 秒にする。
+    // 同じ状態を再登録すると行動と時間範囲を置き換える。登録は OnStart の前に済ませる。
     void AddAction(State state, std::unique_ptr<IAction> action, float minSec = 0.0f, float maxSec = 0.0f)
     {
         assert(!mBody && action);

@@ -45,6 +45,9 @@ struct ObjectData
 
 std::string ObjectJson(const ObjectData& object);
 ObjectData ReadObject(const std::filesystem::path& file);
+
+// 新規作成時は original を空にする。更新時は読み込み直後の ObjectJson の戻り値を渡し、
+// 編集中にファイルが変更されていないか確認する。ファイル名の拡張子を除いた部分は ID に揃える。
 void SaveObject(const std::filesystem::path& file, const ObjectData& object, const std::string& original);
 
 } // namespace toy::kit

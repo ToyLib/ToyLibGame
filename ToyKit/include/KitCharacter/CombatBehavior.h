@@ -34,6 +34,7 @@ class CombatBehavior : public toy::kit::CompositeBehavior<CombatState>
 {
 public:
     // disengage は戦闘終了時の戻り先。生成側で登録する Idle または Return を渡す。
+    // 攻撃直後に選べる行動は after で指定する。
     CombatBehavior(const CombatBehaviorDesc& desc, CombatState disengage, AfterAttack after = {});
     // 生成時に指定する。視界外から被弾し、対象がいないときの反撃先は player。
     void EnablePlayerTeamTargeting(Prefab* player);

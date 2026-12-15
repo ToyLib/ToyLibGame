@@ -27,6 +27,7 @@ namespace detail {
 class CharacterCombat
 {
 public:
+    // duration は秒単位。停止中に再度呼ぶと、残り時間と今回の指定の長い方を採用する。
     void StartHitStop(float duration);
     bool IsHitStopping() const { return mHitStopRemaining > 0.0f; }
     float ConsumeHitStop(float dt);

@@ -30,6 +30,7 @@ struct ProjectileDesc
 
     // 当たり判定（任意）。colliderHalfSize が 0 なら当たり判定を持たない。
     // colliderFlags には発射側のチームと C_HITBOX を指定する。
+    // 見た目だけの演出では既定値のままにし、衝突を検出する場合は判定箱の半辺の長さを指定する。
     float    colliderHalfSize { 0.0f };
     uint32_t colliderFlags    { 0 };
     toy::Knockback knockback;

@@ -44,6 +44,7 @@ public:
         StartBehavior();
     }
 
+    // 出現・退場の演出中は行動を止める。入力と衝突通知にも同じ IsActive の条件を使う。
     void Update(float deltaTime) override
     {
         if (mBehavior && mBody.IsActive())

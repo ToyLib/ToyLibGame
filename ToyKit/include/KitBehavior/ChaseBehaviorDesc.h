@@ -12,6 +12,8 @@ struct ChaseBehaviorDesc
     float loseDistance        { 30.0f }; // 見失い判定の基準距離（XZ距離）
     float moveSpeed           { 8.0f };  // 追跡速度
     float stopRange           { 4.0f };  // この距離以内で待機に戻り、離れるまで追跡を再開しない
+
+    // 既定値では 30 × 1.5 で、水平距離が 45 を超えると追跡を終了する。
     float loseRangeMultiplier { 1.5f };  // 見失い距離の倍率
 
     int idleAnim  { 0 }; // Idle（索敵中/接近しすぎて待機中）に再生するアニメーションクリップ

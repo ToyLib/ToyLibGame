@@ -20,6 +20,8 @@ struct FleeBehaviorDesc
     // 逃走と振り返りの時間（秒）。fleeDurationMax が0以下なら距離だけで逃走を終了。
     float fleeDurationMin    { 1.0f };
     float fleeDurationMax    { 0.0f };
+
+    // 観察時間は再逃走までの最短の待ち時間。時間が過ぎても相手が遠ければ観察を続ける。
     float observeDurationMin { 0.5f };
     float observeDurationMax { 2.0f };
     float resumeFleeDistance { 10.0f }; // 観察後、この距離以内で再逃走（stopRange を優先）

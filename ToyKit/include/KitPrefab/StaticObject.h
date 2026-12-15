@@ -20,6 +20,7 @@ public:
     //-------------------------------------------------------------------
     // 表示と衝突判定の切り替え
     //-------------------------------------------------------------------
+    // 非表示にして通り抜けられるようにする場合は、SetCollisionEnabled(false) も呼ぶ。
     void SetVisible(bool visible) override;
     void SetCollisionEnabled(bool enabled) override;
 

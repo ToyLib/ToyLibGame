@@ -16,6 +16,8 @@ class TargetHandle
 {
 public:
     TargetHandle() = default;
+
+    // 戻り値を保存せず、使う直前に引き直す。行動可能かどうかは取得後に IsActive() で確認する。
     Prefab* Resolve() const
     {
         auto slot = mSlot.lock();

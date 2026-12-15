@@ -24,7 +24,8 @@ Vector3 DirectionTowardPointXZ(const Prefab& body, const Vector3& targetPos);
 // 指定方向（XZ）を向く。正規化は不要
 void FaceDirectionXZ(Prefab& body, const Vector3& directionXZ);
 
-// 指定方向へ speed * dt だけ前進する（Y は変更しない＝重力に任せる）
+// directionXZ に speed * dt を掛けて加算する。水平方向に一定速度で進めるには、
+// Y が 0 の単位ベクトルを渡す。関数内では正規化しない。
 void MoveInDirectionXZ(Prefab& body, const Vector3& directionXZ, float speed, float dt);
 
 // body と targetPos の XZ 距離

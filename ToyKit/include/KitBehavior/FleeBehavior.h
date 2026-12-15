@@ -17,6 +17,7 @@ class FleeBehavior : public CompositeBehavior<FleeState>
 public:
     using State = FleeState;
 
+    // SetTarget で逃走のきっかけになる相手を指定する。対象を失うと観察中でも Idle に戻る。
     explicit FleeBehavior(const FleeBehaviorDesc& desc);
 };
 

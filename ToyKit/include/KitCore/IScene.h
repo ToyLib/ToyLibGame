@@ -256,6 +256,7 @@ protected:
     virtual void DefineEnvironment() {}
     virtual void DefineWorld() {}
     // 地形と静的オブジェクトの構築後、キャラクター生成前に境界線などを設定する。
+    // 配置データがない場合はこのフックを省略し、SpawnCharacters に進む。
     virtual void OnLayoutLoaded() {}
     virtual void SpawnCharacters() {}
     virtual void DefineUI() {}

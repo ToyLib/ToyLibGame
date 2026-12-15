@@ -17,6 +17,7 @@ public:
     Projectile(toy::Application* app, const ProjectileDesc& desc);
     ~Projectile() override = default;
 
+    // 発射者をダメージの発生元として記録する。発射者の寿命は延長しない。
     void SetShooter(const Prefab& shooter) { mShooter = shooter.GetTargetHandle(); }
     TargetHandle GetDamageSource() const override { return mShooter; }
 
