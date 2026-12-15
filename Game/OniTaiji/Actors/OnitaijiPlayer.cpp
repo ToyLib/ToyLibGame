@@ -14,8 +14,9 @@
 namespace onitaiji {
 
 //-----------------------------------------------------------------------------
-PlayerControlBehavior::PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions)
-    : mApp(app), mMotions(motions) {}
+PlayerControlBehavior::PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions,
+                          toy::kit::HudBindings& hud)
+    : mApp(app), mMotions(motions), mHud(std::make_unique<PlayerHud>(app, hud)) {}
 
 //-----------------------------------------------------------------------------
 PlayerControlBehavior::~PlayerControlBehavior() = default;
@@ -26,7 +27,6 @@ void PlayerControlBehavior::OnStart(toy::kit::Prefab& body)
     mBody = static_cast<toy::kit::Character*>(&body);
     // 最初の入力処理を待つと、モデル先頭の死亡クリップが再生されてしまう。
     mBody->PlayAnimation(mMotions.idle);
-    mHud  = std::make_unique<PlayerHud>(mApp);
 
     mBody->OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& hit)
     {
@@ -274,7 +274,7 @@ void PlayerControlBehavior::UpdateMovementAnimation(const toy::InputState& state
 }
 
 //-----------------------------------------------------------------------------
-std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(toy::Application* app)
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(toy::Application* app, toy::kit::HudBindings& hud)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Toby.json");
     if (!loaded) return nullptr;
@@ -323,9 +323,9 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(toy::Ap
         return nullptr;
     }
     auto player = CreatePlayer(c, app, Vector3(0, 30, 0),
-        [app](const toy::kit::character::PlayerControlDesc& control, toy::kit::CharacterDesc&)
+        [app, &hud](const toy::kit::character::PlayerControlDesc& control, toy::kit::CharacterDesc&)
         {
-            return std::make_unique<PlayerControlBehavior>(app, control.motions);
+            return std::make_unique<PlayerControlBehavior>(app, control.motions, hud);
         });
     player->GetBody().SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(180.0f)));
     return player;

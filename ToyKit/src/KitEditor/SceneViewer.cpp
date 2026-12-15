@@ -1,6 +1,7 @@
 #include "Asset/StudioPaths.h"
 #include "KitEditor/SceneViewer.h"
 #include "LayoutDraft.h"
+#include "HudEditor.h"
 #include "StagePanel.h"
 #include "SceneFileControls.h"
 #include "KitEditor/LightingEditor.h"
@@ -29,6 +30,7 @@ struct SceneViewer::Session
     const StudioPaths paths;
     const SceneDesc& scene;
     LayoutDraft draft;
+    std::unique_ptr<HudEditor> hud;
     std::unordered_map<const Vector3*, IScene::PreviewTransform> originals;
     Matrix4 view   { Matrix4::Identity };
     float angle    { 0 };
@@ -479,7 +481,8 @@ struct SceneViewer::Session
         }
         ImGui::EndChild();
         ImGui::Separator();
-        const bool canRestart = !scene.sourcePath.empty() && owner->CanEditorReload();
+        const bool hudDirty = hud && hud->Dirty();
+        const bool canRestart = !hudDirty && !scene.sourcePath.empty() && owner->CanEditorReload();
         ImGui::BeginDisabled(!canRestart || (!dirty && !scene.newLayout));
         if (editor::FileButton("Save JSON + restart", editor::Action::FirstSave))
         {
@@ -497,7 +500,7 @@ struct SceneViewer::Session
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         {
-            ImGui::SetTooltip("Stage と Layout を一緒に保存して再起動します。\nEnvironment の変更は先に別途保存してください。\n%s", scene.sourcePath.c_str());
+            ImGui::SetTooltip("Stage と Layout を一緒に保存して再起動します。\nEnvironment と HUD の変更は先に別途保存してください。\n%s", scene.sourcePath.c_str());
         }
         files.SaveAs("Layout.json", layoutStatus, [&](const std::string& path) {
             SceneDesc copy;
@@ -525,7 +528,8 @@ struct SceneViewer::Session
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
         {
-            ImGui::SetTooltip("%s", !canRestart || scene.newLayout ? "再読み込み可能な保存済みシーンが必要です。" :
+            ImGui::SetTooltip("%s", hudDirty ? "HUD を保存するか、HUD タブで再読み込みしてください。" :
+                !canRestart || scene.newLayout ? "再読み込み可能な保存済みシーンが必要です。" :
                 "未保存の変更を破棄し、ファイルからシーンを読み直します。");
         }
         if (editor::FileButton("Reset All"))
@@ -543,6 +547,10 @@ struct SceneViewer::Session
         else if (!layoutStatus.empty())
         {
             ImGui::TextWrapped("%s", layoutStatus.c_str());
+        }
+        else if (hudDirty)
+        {
+            ImGui::TextDisabled("Save or reload HUD before restarting the scene.");
         }
         else if (!canRestart)
         {
@@ -593,6 +601,17 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
     if (tab != mTab)
     {
         GetApp()->GetSoundMixer()->StopBGMPreview();
+        if (mTab == SceneEditorTab::HUD)
+        {
+            mSession->hud->CancelDrag();
+            mSession->owner->Hud().SetImagePreview(false);
+        }
+        if (tab == SceneEditorTab::HUD)
+        {
+            if (!mSession->hud)
+                mSession->hud = std::make_unique<HudEditor>(mSession->assetRoot, mSession->owner->GetSceneID());
+            GetApp()->GetRenderer()->SetViewMatrix(mSession->view);
+        }
     }
     mTab = tab;
 }
@@ -636,6 +655,11 @@ void SceneViewer::Close()
         return;
     }
     GetApp()->GetSoundMixer()->StopBGMPreview();
+    if (mSession->hud)
+    {
+        mSession->owner->Hud().SetImagePreview(false);
+        mSession->owner->ReloadHud();
+    }
     mPanel.reset();
     SetPaused(false);
     mSession.reset();
@@ -691,11 +715,12 @@ void SceneViewer::DrawPanel()
         ImGui::SetItemTooltip("環境をプレビューしながらゲームの進行を再開・一時停止します。");
     }
     ImGui::SameLine(330 * scale);
-    bool close = ImGui::Button(session.dirty ? "Discard & close" : "Close");
-    ImGui::SetItemTooltip("エディタを閉じます。Stage と Layout の未保存の変更は破棄されます。");
+    const bool hudDirty = session.hud && session.hud->Dirty();
+    bool close = ImGui::Button((session.dirty || hudDirty) ? "Discard & close" : "Close");
+    ImGui::SetItemTooltip("エディタを閉じます。Stage、Layout、HUD の未保存の変更は破棄されます。");
     ImGui::Separator();
 
-    const float tabWidth = (ImGui::GetContentRegionAvail().x - 2 * ImGui::GetStyle().ItemSpacing.x) / 3;
+    const float tabWidth = (ImGui::GetContentRegionAvail().x - 3 * ImGui::GetStyle().ItemSpacing.x) / 4;
     ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, {.5f, .5f});
     ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(.09f, .42f, .44f, 1));
     auto tab = [&](const char* label, SceneEditorTab id, const char* help) {
@@ -710,11 +735,17 @@ void SceneViewer::DrawPanel()
     tab(session.dirty ? "Layout *" : "Layout", SceneEditorTab::Layout, "キャラクターやオブジェクトの配置を編集します。Stage と一緒に保存します。");
     ImGui::SameLine();
     tab("Environment", SceneEditorTab::Environment, "時刻、天候、照明、BGM などを編集します。環境設定は個別に保存します。");
+    ImGui::SameLine();
+    tab(hudDirty ? "HUD *" : "HUD", SceneEditorTab::HUD, "ゲーム画面上で HUD の表示枠を移動・リサイズします。");
     ImGui::PopStyleColor();
     ImGui::PopStyleVar();
     ImGui::Separator();
 
-    if (mTab != SceneEditorTab::Environment)
+    if (mTab == SceneEditorTab::HUD)
+    {
+        session.hud->DrawPanel(GetUIRootRect(GetApp()->GetRenderer()));
+    }
+    else if (mTab != SceneEditorTab::Environment)
     {
         if (session.Layout(mTab, *GetApp(), scale))
         {
@@ -745,7 +776,7 @@ void SceneViewer::DrawPanel()
     {
         return;
     }
-    if (mTab == SceneEditorTab::Stage || !session.draft.selected)
+    if (mTab != SceneEditorTab::HUD && (mTab == SceneEditorTab::Stage || !session.draft.selected))
     {
         if (mMarker)
         {
@@ -762,7 +793,14 @@ void SceneViewer::DrawPanel()
 
 void SceneViewer::DrawMarker()
 {
-    if (!mSession || mTab == SceneEditorTab::Stage || !HasFocus() || !mSession->draft.selected)
+    if (!mSession || !HasFocus()) return;
+    if (mTab == SceneEditorTab::HUD)
+    {
+        mSession->hud->DrawOverlay(*GetApp());
+        mSession->hud->Preview(mSession->owner->Hud(), GetUIRootRect(GetApp()->GetRenderer()));
+        return;
+    }
+    if (mTab == SceneEditorTab::Stage || !mSession->draft.selected)
     {
         return;
     }

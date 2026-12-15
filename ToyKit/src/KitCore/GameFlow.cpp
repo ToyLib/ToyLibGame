@@ -307,6 +307,7 @@ void GameFlow::Update(float deltaTime)
         case FlowState::Running:
             if (mPendingScene)
             {
+                if (mCurrentScene) mCurrentScene->UpdateHud();
                 ClosePauseMenu();
                 mState = FlowState::FadeOut;
                 break;
@@ -315,6 +316,7 @@ void GameFlow::Update(float deltaTime)
             // PausesGame な UI（確認ダイアログ等）が開いている間はシーンを止める
             if (auto* ui = mApp->GetUIStack(); ui && ui->IsGamePaused())
             {
+                if (mCurrentScene) mCurrentScene->UpdateHud();
                 break;
             }
             if (mCurrentScene)

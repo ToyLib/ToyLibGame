@@ -209,13 +209,14 @@ void ProcessInput(const toy::InputState& input) override
 }
 ```
 
-F10 でゲームが一時停止し、最初に **Layout** が開きます。タイトル画面を含む全シーンで 3 タブを切り替えられます。
+F10 でゲームが一時停止し、最初に **Layout** が開きます。タイトル画面を含む全シーンで 4 タブを切り替えられます。
 
 | タブ | 編集するもの |
 |---|---|
 | **Stage** | 地形メッシュ、当たり判定、移動範囲 |
 | **Layout** | プレイヤーの開始位置、静的オブジェクト、NPC、仲間、敵の出現地点、パーティクル |
 | **Environment** | 時刻、天候、照明、霧、ネームボード、BGM、ポストエフェクト |
+| **[HUD](../reference/toykit/08-kit-hud.md)** | ゲーム画面上の表示枠の移動・リサイズ。Save HUD で個別に保存 |
 
 **Stage と Layout は同じ下書きを使います。** どちらからも **Save JSON + restart** でまとめて保存し、シーンを再起動できます。**Reset All** も両方に作用します。Environment は別ファイルなので、変更があれば先に **Save** します。
 

@@ -1,0 +1,64 @@
+#pragma once
+
+#include "KitHUD/HudLayout.h"
+#include <optional>
+
+namespace toy { class Application; }
+
+namespace toy::kit {
+
+// ドラッグ開始時の矩形を基準に計算する。辺の指定がない場合は移動。
+struct HudDrag
+{
+    UIRect initial, parent;
+    Vector2 mouse;
+    int horizontal = 0; // -1 左、1 右
+    int vertical = 0;   // -1 上、1 下
+
+    UIRect Bounds(Vector2 cursor) const;
+    void Apply(UILayout& layout, Vector2 cursor) const;
+};
+
+class HudEditor
+{
+public:
+    HudEditor(const std::filesystem::path& assets, const std::string& sceneID);
+    void DrawPanel(const UIRect& screen);
+    // parentID が空の場合は画面直下に戻す。子孫を含めて画面上の位置を保つ。
+    bool Reparent(std::string id, std::string parentID, const UIRect& screen);
+    void DrawOverlay(Application& app);
+    void DrawCanvas(Vector2 mouse, bool focused);
+    void Preview(HudBindings& bindings, const UIRect& root);
+    void CancelDrag() { drag.reset(); }
+    bool Dirty() const { return dirty; }
+
+    void Reload();
+    void Assign(const std::string& hudID);
+    std::vector<std::string> AvailableHuds() const;
+    void Save();
+    HudLayout hud;
+
+private:
+    std::filesystem::path assetRoot, file;
+    std::string scene, candidate;
+    HudAssignment assignment;
+    std::string original, selected, status, newId;
+    bool dirty = false, ready = false, failed = false;
+    bool previewPending = false;
+    bool showNames = true;
+    bool showSample = true;
+    int samplePages = -1;
+    std::string sampleText = "師匠「桃太郎、北の雪原に鬼の足跡があったぞ。\n吹雪で消えてしまう前に追うのじゃ」";
+    int newType = 1;
+    std::optional<HudDrag> drag;
+
+    void Changed();
+    void AddSlot();
+    void RefreshTextures();
+    void ImageInspector(HudSlot& slot);
+    std::vector<std::string> textures;
+    std::string measuredTexture;
+    int sourceWidth = 0, sourceHeight = 0;
+    bool showGuides = true;
+};
+} // namespace toy::kit

@@ -1,10 +1,32 @@
 #include "FieldSceneBase.h"
+#include <algorithm>
 
 namespace onitaiji {
 
+toy::TextSpriteComponent* FieldSceneBase::CreateHudText(const std::string& id, const toy::UIRect& fallback, toy::kit::HudBindings::Visible visible)
+{
+    auto* actor = CreateActor<toy::Actor>();
+    auto* text = actor->CreateComponent<toy::TextSpriteComponent>();
+    text->SetFont(GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24));
+    Hud().Bind(id, toy::kit::HudSlotType::Text, fallback,
+        [text, fallback](const toy::UIRect& rect, const std::string&) {
+            text->SetOffset(Vector3(rect.Left(), rect.Top(), 0));
+            const float scale = std::min(rect.size.x / fallback.size.x, rect.size.y / fallback.size.y);
+            text->SetScale(scale, scale);
+        }, std::move(visible), [text](bool show) { text->SetVisible(show); });
+    return text;
+}
+
+toy::TextSpriteComponent* FieldSceneBase::CreateClock()
+{
+    auto* text = CreateHudText("Clock", {Vector2(1100, 10), Vector2(160, 32)});
+    text->SetColor(Vector3(1, 1, 0));
+    return text;
+}
+
 void FieldSceneBase::SpawnCharacters()
 {
-    mPlayer = MakeOnitaijiPlayer(GetApp());
+    mPlayer = MakeOnitaijiPlayer(GetApp(), Hud());
     if (!mPlayer)
     {
         RequestChange("Title");

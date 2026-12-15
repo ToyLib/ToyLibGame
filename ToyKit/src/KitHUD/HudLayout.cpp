@@ -1,0 +1,368 @@
+#include "KitHUD/HudLayout.h"
+#include "Asset/StudioPaths.h"
+#include "json.hpp"
+#include <algorithm>
+#include <array>
+#include <limits>
+#include <cmath>
+#include <fstream>
+#include <set>
+#include <stdexcept>
+
+namespace toy::kit {
+namespace {
+using Json = nlohmann::json;
+constexpr std::array anchors = {
+    "TopLeft", "Top", "TopRight", "Left", "Center", "Right", "BottomLeft", "Bottom", "BottomRight"
+};
+constexpr std::array stretches = {"None", "Horizontal", "Vertical", "Both"};
+constexpr std::array types = {"Panel", "Gauge", "Text", "MessageBox", "Image"};
+
+template<class T, size_t N>
+T Decode(const std::string& name, const std::array<const char*, N>& names)
+{
+    for (size_t i = 0; i < N; ++i)
+        if (name == names[i]) return static_cast<T>(i);
+    throw std::runtime_error("Unknown HUD layout option: " + name);
+}
+
+std::string Id(const Json& value)
+{
+    auto id = value.at("id").get<std::string>();
+    if (id.empty()) throw std::runtime_error("Missing HUD ID");
+    return id;
+}
+
+Vector2 Pair(const Json& value)
+{
+    if (!value.is_array() || value.size() != 2 || !value[0].is_number() || !value[1].is_number())
+        throw std::runtime_error("Expected two HUD coordinates");
+    Vector2 v(value[0].get<float>(), value[1].get<float>());
+    if (!std::isfinite(v.x) || !std::isfinite(v.y)) throw std::runtime_error("Invalid HUD coordinates");
+    return v;
+}
+
+std::vector<HudSlot> ReadSlots(const Json& items, std::set<std::string>& ids)
+{
+    std::vector<HudSlot> slots;
+    for (const auto& item : items.get_ref<const Json::array_t&>())
+    {
+        auto& slot = slots.emplace_back();
+        slot.id = Id(item);
+        if (!ids.insert(slot.id).second) throw std::runtime_error("Duplicate HUD slot: " + slot.id);
+        slot.type = Decode<HudSlotType>(item.at("type").get<std::string>(), types);
+        auto& layout = slot.layout;
+        const auto& source = item.at("layout");
+        layout.anchor = Decode<UIAnchor>(source.value("anchor", "TopLeft"), anchors);
+        if (source.contains("pivot")) layout.pivot = Decode<UIAnchor>(source.at("pivot").get<std::string>(), anchors);
+        if (source.contains("offset")) layout.offset = Pair(source.at("offset"));
+        layout.stretch = Decode<UIStretch>(source.value("stretch", "None"), stretches);
+        if (source.contains("stretchMargin")) layout.stretchMargin = Pair(source.at("stretchMargin"));
+        layout.size = Pair(source.at("size"));
+        if (layout.size.x <= 0 || layout.size.y <= 0)
+            throw std::runtime_error("Invalid HUD size: " + slot.id);
+        if (slot.type == HudSlotType::Image)
+        {
+            slot.texture = item.value("texture", "");
+            if (!slot.texture.empty())
+            {
+                const auto& path = slot.texture;
+                if (!path.starts_with("Studio/Textures/") || path.ends_with('/') ||
+                    path.find_first_of("\\:") != std::string::npos || path.find('\0') != std::string::npos ||
+                    path.find("/../") != std::string::npos || path.ends_with("/.."))
+                    throw std::runtime_error("Invalid HUD texture: " + slot.id);
+            }
+            if (item.contains("nineSlice"))
+            {
+                const auto& data = item.at("nineSlice");
+                auto& slice = slot.nineSlice;
+                slice.enabled = data.value("enabled", true);
+                const auto& edges = data.at("border");
+                if (!edges.is_array() || edges.size() != 4)
+                    throw std::runtime_error("Expected four slice borders: " + slot.id);
+                for (const auto& edge : edges)
+                    if (!edge.is_number_integer() || edge.get<double>() < 0 || edge.get<double>() > 16384)
+                        throw std::runtime_error("Invalid slice border: " + slot.id);
+                slice.left = edges[0].get<int>();
+                slice.top = edges[1].get<int>();
+                slice.right = edges[2].get<int>();
+                slice.bottom = edges[3].get<int>();
+                slice.cornerScale = data.value("cornerScale", 1.f);
+                if (!(slice.cornerScale >= .01f && slice.cornerScale <= 100.f))
+                    throw std::runtime_error("Invalid slice scale: " + slot.id);
+            }
+            if (item.contains("drawOrder"))
+            {
+                const auto& order = item.at("drawOrder");
+                if (!order.is_number_integer() || order.get<double>() < std::numeric_limits<int>::min() ||
+                    order.get<double>() > std::numeric_limits<int>::max())
+                    throw std::runtime_error("Invalid HUD draw order: " + slot.id);
+                slot.drawOrder = order.get<int>();
+            }
+        }
+        if (slot.type == HudSlotType::MessageBox)
+        {
+            auto& style = slot.message;
+            style.showFrame = item.value("showFrame", true);
+            if (item.contains("padding"))
+            {
+                const auto& pad = item.at("padding");
+                style.start = Pair(pad.at("topLeft"));
+                style.end = Pair(pad.at("bottomRight"));
+                if (style.start.x < 0 || style.start.y < 0 || style.end.x < 0 || style.end.y < 0)
+                    throw std::runtime_error("Negative message padding: " + slot.id);
+            }
+            if (item.contains("textOffset")) style.textOffset = Pair(item.at("textOffset"));
+        }
+        if (item.contains("label"))
+        {
+            if (slot.type != HudSlotType::Gauge) throw std::runtime_error("Only gauges have labels: " + slot.id);
+            slot.label = item.at("label").get<std::string>();
+        }
+        if (item.contains("children"))
+        {
+            if (!slot.CanParent()) throw std::runtime_error("Invalid HUD parent: " + slot.id);
+            slot.children = ReadSlots(item.at("children"), ids);
+        }
+    }
+    return slots;
+}
+
+Json WriteSlots(const std::vector<HudSlot>& slots)
+{
+    Json entries = Json::array();
+    for (const auto& slot : slots)
+    {
+        const auto& l = slot.layout;
+        Json layout = {{"anchor", anchors.at(static_cast<size_t>(l.anchor))},
+                       {"offset", {l.offset.x, l.offset.y}}, {"size", {l.size.x, l.size.y}}};
+        if (l.pivot) layout["pivot"] = anchors.at(static_cast<size_t>(*l.pivot));
+        if (l.stretch != UIStretch::None) layout["stretch"] = stretches.at(static_cast<size_t>(l.stretch));
+        if (l.stretchMargin.x != 0 || l.stretchMargin.y != 0)
+            layout["stretchMargin"] = {l.stretchMargin.x, l.stretchMargin.y};
+        Json entry = {{"id", slot.id}, {"type", types.at(static_cast<size_t>(slot.type))}, {"layout", layout}};
+        if (slot.type == HudSlotType::Image)
+        {
+            entry["texture"] = slot.texture;
+            entry["drawOrder"] = slot.drawOrder;
+            const auto& s = slot.nineSlice;
+            if (s != HudNineSlice{})
+                entry["nineSlice"] = {{"enabled", s.enabled}, {"border", {s.left,s.top,s.right,s.bottom}},
+                                      {"cornerScale", s.cornerScale}};
+        }
+        if (slot.type == HudSlotType::MessageBox)
+        {
+            const auto& style = slot.message;
+            entry["showFrame"] = style.showFrame;
+            entry["padding"] = {{"topLeft", {style.start.x, style.start.y}},
+                                {"bottomRight", {style.end.x, style.end.y}}};
+            entry["textOffset"] = {style.textOffset.x, style.textOffset.y};
+        }
+        if (!slot.label.empty()) entry["label"] = slot.label;
+        if (!slot.children.empty()) entry["children"] = WriteSlots(slot.children);
+        entries.push_back(std::move(entry));
+    }
+    return entries;
+}
+
+void Place(const std::vector<HudSlot>& slots, const UIRect& parent, std::map<std::string, UIRect>& result)
+{
+    for (const auto& slot : slots)
+    {
+        const auto rect = slot.layout.Resolve(parent);
+        result.emplace(slot.id, rect);
+        Place(slot.children, rect, result);
+    }
+}
+} // namespace
+
+std::map<std::string, UIRect> HudLayout::Resolve(const UIRect& root) const
+{
+    std::map<std::string, UIRect> result;
+    Place(slots, root, result);
+    return result;
+}
+
+HudLayout ParseHudLayout(const std::string& json)
+{
+    const auto data = Json::parse(json);
+    if (data.at("version") != 1) throw std::runtime_error("Unsupported HUD version");
+    std::set<std::string> ids;
+    return {Id(data), ReadSlots(data.at("slots"), ids)};
+}
+
+HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::string& sceneID)
+{
+    if (!StudioPaths::ValidId(sceneID)) throw std::runtime_error("Invalid HUD scene ID");
+    HudAssignment result{assets / "Studio/Scenes" / sceneID / "HUD.json", sceneID, {}};
+    if (!std::filesystem::exists(result.path)) return result;
+    std::ifstream input(result.path, std::ios::binary);
+    if (!input) throw std::runtime_error("Cannot open scene HUD assignment");
+    result.source.assign(std::istreambuf_iterator<char>(input), {});
+    const auto data = Json::parse(result.source);
+    if (data.at("version") != 1) throw std::runtime_error("Unsupported scene HUD version");
+    result.hudID = data.at("hudID").get<std::string>();
+    if (!StudioPaths::ValidId(result.hudID)) throw std::runtime_error("Invalid scene HUD ID");
+    return result;
+}
+
+HudLayout LoadSceneHud(const std::filesystem::path& assets, const std::string& sceneID)
+{
+    const auto assignment = LoadHudAssignment(assets, sceneID);
+    const auto path = assets / "Studio/HUDs" / (assignment.hudID + ".json");
+    if (assignment.hudID == sceneID && !std::filesystem::exists(path)) return {};
+    return LoadHudLayout(path);
+}
+
+HudLayout LoadHudLayout(const std::filesystem::path& file)
+{
+    std::ifstream input(file, std::ios::binary);
+    if (!input) throw std::runtime_error("Cannot open HUD: " + file.string());
+    return ParseHudLayout(std::string(std::istreambuf_iterator<char>(input), {}));
+}
+
+std::string HudLayoutJson(const HudLayout& hud)
+{
+    Json data = {{"version", 1}, {"id", hud.id}, {"slots", WriteSlots(hud.slots)}};
+    auto json = data.dump(2) + "\n";
+    ParseHudLayout(json);
+    return json;
+}
+
+void HudBindings::Bind(std::string id, HudSlotType type, UIRect fallback, Apply apply, Visible visible, Show show)
+{
+    auto place = [apply = std::move(apply)](const UIRect& rect, const HudSlot* slot) {
+        apply(rect, slot ? slot->label : std::string{});
+    };
+    bindings.insert_or_assign(std::move(id), Binding{type, fallback, std::move(place), std::move(visible), std::move(show)});
+    visibilityDirty = true;
+}
+
+void HudBindings::BindMessageBox(std::string id, UIRect fallback, ApplyMessageBox apply, Visible visible)
+{
+    auto place = [apply = std::move(apply)](const UIRect& rect, const HudSlot* slot) {
+        apply(rect, slot ? slot->message : HudMessageStyle{});
+    };
+    bindings.insert_or_assign(std::move(id), Binding{HudSlotType::MessageBox, fallback, std::move(place), std::move(visible), {}});
+    visibilityDirty = true;
+}
+
+void HudBindings::SetLayout(HudLayout layout, const UIRect& root)
+{
+    current = std::move(layout);
+    Refresh(root);
+}
+
+void HudBindings::Resize(const UIRect& root)
+{
+    if ((root.pos - lastRoot.pos).LengthSq() || (root.size - lastRoot.size).LengthSq())
+        Refresh(root);
+}
+
+void HudBindings::Refresh(const UIRect& root)
+{
+    lastRoot = root;
+    const auto rects = current.Resolve(root);
+    imagesChanged = imagesChanged || !images.empty();
+    images.clear();
+    std::map<std::string, const HudSlot*> slots;
+    auto collect = [&](auto& self, const std::vector<HudSlot>& items) -> void {
+        for (const auto& slot : items)
+        {
+            slots.emplace(slot.id, &slot);
+            if (slot.type == HudSlotType::Image && !slot.texture.empty())
+                images.push_back({slot.texture, slot.drawOrder, rects.at(slot.id), slot.id, true, slot.nineSlice});
+            self(self, slot.children);
+        }
+    };
+    collect(collect, current.slots);
+    std::stable_sort(images.begin(), images.end(), [](const auto& a, const auto& b) {
+        return a.drawOrder < b.drawOrder;
+    });
+    imagesChanged = imagesChanged || !images.empty();
+    for (auto& [id, binding] : bindings)
+    {
+        auto it = slots.find(id);
+        if (it != slots.end() && it->second->type == binding.type)
+            binding.apply(rects.at(id), it->second);
+        else
+            binding.apply(binding.fallback, nullptr);
+    }
+    if (!preview.id.empty())
+    {
+        const auto it = slots.find(preview.id);
+        if (it == slots.end() || it->second->type != HudSlotType::MessageBox)
+            SetMessagePreview({}, {});
+        else
+        {
+            preview.rect = rects.at(preview.id);
+            preview.style = it->second->message;
+            preview.changed = true;
+        }
+    }
+    visibilityDirty = true;
+    UpdateVisibility();
+}
+
+void HudBindings::SetMessagePreview(const std::string& id, const std::string& text)
+{
+    if (id == preview.id && text == preview.text) return;
+    const bool targetChanged = id != preview.id;
+    preview.id = id;
+    preview.text = text;
+    preview.pages = -1;
+    preview.changed = true;
+    if (targetChanged && !id.empty()) Refresh(lastRoot);
+}
+
+void HudBindings::SetImagePreview(bool enabled)
+{
+    if (!enabled) SetMessagePreview({}, {});
+    if (imagePreview == enabled) return;
+    imagePreview = enabled;
+    visibilityDirty = true;
+    UpdateVisibility();
+}
+
+void HudBindings::UpdateVisibility()
+{
+    for (auto& [id, binding] : bindings)
+    {
+        const bool local = !binding.visible || binding.visible();
+        if (local != binding.local) visibilityDirty = true;
+        binding.local = local;
+    }
+    if (!visibilityDirty) return;
+    visibilityDirty = false;
+
+    // 未配置の部品は親の制約を解除し、自身の表示条件に戻す。
+    for (auto& [id, binding] : bindings) binding.effective = binding.local;
+    std::map<std::string, bool> imageVisibility;
+    auto visit = [&](auto& self, const std::vector<HudSlot>& slots, bool parentVisible) -> void {
+        for (const auto& slot : slots)
+        {
+            bool visible = parentVisible;
+            auto it = bindings.find(slot.id);
+            if (it != bindings.end() && it->second.type == slot.type)
+            {
+                visible = visible && it->second.local;
+                it->second.effective = visible;
+            }
+            // 共有先に会話の実体がない場合、背景だけを常時表示しない。
+            else if (slot.type == HudSlotType::MessageBox) visible = false;
+            if (slot.type == HudSlotType::Image) imageVisibility.emplace(slot.id, visible);
+            self(self, slot.children, visible);
+        }
+    };
+    visit(visit, current.slots, true);
+    for (auto& [id, binding] : bindings)
+        if (binding.show) binding.show(binding.effective);
+    for (auto& image : images)
+    {
+        const bool visible = imagePreview || imageVisibility.at(image.id);
+        if (image.visible != visible) imagesChanged = true;
+        image.visible = visible;
+    }
+}
+
+} // namespace toy::kit

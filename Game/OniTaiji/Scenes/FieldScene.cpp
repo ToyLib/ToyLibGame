@@ -39,14 +39,7 @@ void FieldScene::DefineWorld()
 void FieldScene::DefineUI()
 {
     auto fnt = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
-    auto uiActor = CreateActor<toy::Actor>();
-    uiActor->SetPosition(Vector3(1100.0f, 10.0f, 0.0f)); // 2Dスクリーン座標として扱う
-
-    auto text = uiActor->CreateComponent<toy::TextSpriteComponent>();
-    text->SetFont(fnt);
-    text->SetFormat("");
-    text->SetColor(Vector3(1.0f, 1.0f, 0.0f)); // 黄
-    mTextComp = text;
+    mTextComp = CreateClock();
 
     try
     {
@@ -57,12 +50,9 @@ void FieldScene::DefineUI()
         SDL_Log("Scenarios: %s", error.what());
     }
 
-    auto hint = CreateActor<toy::Actor>();
-    hint->SetPosition(Vector3(470.0f, 590.0f, 0.0f));
-    mTalkHint = hint->CreateComponent<toy::TextSpriteComponent>();
-    mTalkHint->SetFont(fnt);
+    mTalkHint = CreateHudText("InteractionHint", {Vector2(470, 590), Vector2(340, 32)}, [this] { return mHintVisible; });
     mTalkHint->SetText("［A ／ Z］師匠に話しかける");
-    mTalkHint->SetVisible(false);
+    mHintVisible = false;
 
     toy::MessageBoxActor::Desc box;
     box.font = fnt;
@@ -72,6 +62,16 @@ void FieldScene::DefineUI()
     box.pauseGame = true;
     box.enableBToClose = false;
     mDialogue = CreateActor<toy::MessageBoxActor>(box);
+
+    Hud().BindMessageBox("DialogueBox", {Vector2(280, 536), Vector2(720, 160)},
+        [this](const toy::UIRect& rect, const toy::kit::HudMessageStyle& style) {
+            mDialogue->SetFrameVisible(style.showFrame);
+            mDialogue->SetTextInsets(style.start, style.end, style.textOffset);
+            toy::UILayout layout;
+            layout.offset = rect.pos - toy::GetUIRootRect(GetApp()->GetRenderer()).pos;
+            layout.size = rect.size;
+            mDialogue->SetLayout(layout);
+        }, [this] { return mDialogue->IsOpen() && mDialogue->IsEnabled(); });
 
     toy::ChoiceListActor::Desc choices;
     choices.font = fnt;
@@ -131,7 +131,7 @@ void FieldScene::ProcessInput(const toy::InputState& input)
 
 void FieldScene::PlayScenario(const std::string& eventID)
 {
-    mTalkHint->SetVisible(false);
+    mHintVisible = false;
     try
     {
         mScenario.Play(*mDialogue, mScenarios.Get(eventID), [this](const std::string& signal)
@@ -149,7 +149,7 @@ void FieldScene::Update(float deltaTime)
 {
     if (!mPlayer) return;
     mPlayer->Update(deltaTime);
-    mTalkHint->SetVisible(CanTalkToMaster());
+    mHintVisible = CanTalkToMaster();
 
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
     auto m = GetApp()->GetTimeOfDaySystem()->GetMinute();

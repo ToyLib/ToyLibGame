@@ -60,16 +60,11 @@ void MessageTextComponent::ResetPage()
 {
     mCurrentPage = 0;
 
-    // 先頭ページの文字境界テーブルを作って、文字送りを開始
-    if (!mPages.empty())
-    {
-        BuildCharEndsForPage();
-        mVisibleCharCount = 0;
-        mCharAcc = 0.0f;
-        mTyping = true;
-
-        SetText(""); // 最初は空（タイプライタ開始）
-    }
+    mVisibleCharCount = 0;
+    mCharAcc = 0.0f;
+    mTyping = !mPages.empty();
+    if (mTyping) BuildCharEndsForPage();
+    SetText(""); // 領域が狭くページが作れない場合も前の本文を消す
 }
 
 //==============================================================

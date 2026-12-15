@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "Snow",
+  "slots": [
+    {
+      "id": "PlayerStatus",
+      "type": "Panel",
+      "layout": { "anchor": "BottomRight", "offset": [-20, -20], "size": [340, 98] },
+      "children": [
+        {
+          "id": "PlayerHP",
+          "type": "Gauge",
+          "layout": { "offset": [12, 9], "size": [316, 26] },
+          "label": "HP"
+        },
+        {
+          "id": "PlayerMP",
+          "type": "Gauge",
+          "layout": { "offset": [12, 37], "size": [316, 26] },
+          "label": "MP"
+        },
+        {
+          "id": "MagicCooldown",
+          "type": "Gauge",
+          "layout": { "offset": [12, 65], "size": [316, 26] },
+          "label": "魔法"
+        }
+      ]
+    },
+    {
+      "id": "Clock",
+      "type": "Text",
+      "layout": { "anchor": "TopRight", "offset": [-20, 10], "size": [160, 32] }
+    }
+  ]
+}

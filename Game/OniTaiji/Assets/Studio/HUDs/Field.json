@@ -1,0 +1,136 @@
+{
+  "id": "Field",
+  "slots": [
+    {
+      "children": [
+        {
+          "id": "PlayerHP",
+          "label": "HP",
+          "layout": {
+            "anchor": "TopLeft",
+            "offset": [
+              12.0,
+              9.0
+            ],
+            "size": [
+              316.0,
+              26.0
+            ]
+          },
+          "type": "Gauge"
+        },
+        {
+          "id": "PlayerMP",
+          "label": "MP",
+          "layout": {
+            "anchor": "TopLeft",
+            "offset": [
+              12.0,
+              37.0
+            ],
+            "size": [
+              316.0,
+              26.0
+            ]
+          },
+          "type": "Gauge"
+        },
+        {
+          "id": "MagicCooldown",
+          "label": "魔法",
+          "layout": {
+            "anchor": "TopLeft",
+            "offset": [
+              12.0,
+              65.0
+            ],
+            "size": [
+              316.0,
+              26.0
+            ]
+          },
+          "type": "Gauge"
+        }
+      ],
+      "id": "PlayerStatus",
+      "layout": {
+        "anchor": "BottomRight",
+        "offset": [
+          -20.0,
+          -20.0
+        ],
+        "size": [
+          340.0,
+          98.0
+        ]
+      },
+      "type": "Panel"
+    },
+    {
+      "id": "Clock",
+      "layout": {
+        "anchor": "TopRight",
+        "offset": [
+          -20.0,
+          10.0
+        ],
+        "size": [
+          160.0,
+          32.0
+        ]
+      },
+      "type": "Text"
+    },
+    {
+      "id": "InteractionHint",
+      "layout": {
+        "anchor": "Bottom",
+        "offset": [
+          0.0,
+          -98.0
+        ],
+        "size": [
+          340.0,
+          32.0
+        ]
+      },
+      "type": "Text"
+    },
+    {
+      "children": [
+        {
+          "drawOrder": 80,
+          "id": "MboxPics",
+          "layout": {
+            "anchor": "Center",
+            "offset": [
+              4.2578125,
+              2.791015625
+            ],
+            "size": [
+              763.5546875,
+              184.19921875
+            ]
+          },
+          "texture": "Studio/Textures/UI/messagebox.png",
+          "type": "Image"
+        }
+      ],
+      "id": "DialogueBox",
+      "showFrame": false,
+      "layout": {
+        "anchor": "Bottom",
+        "offset": [
+          -110.0,
+          -24.0
+        ],
+        "size": [
+          720.0,
+          160.0
+        ]
+      },
+      "type": "MessageBox"
+    }
+  ],
+  "version": 1
+}

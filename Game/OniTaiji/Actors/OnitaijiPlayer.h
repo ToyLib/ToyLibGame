@@ -31,7 +31,8 @@ class PlayerHud;
 class PlayerControlBehavior : public toy::kit::IBehavior
 {
 public:
-    PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions);
+    PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions,
+                          toy::kit::HudBindings& hud);
     ~PlayerControlBehavior() override;
 
     void OnStart(toy::kit::Prefab& body) override;
@@ -90,6 +91,6 @@ private:
     std::unique_ptr<PlayerHud> mHud;
 };
 
-std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(toy::Application* app);
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(toy::Application* app, toy::kit::HudBindings& hud);
 
 } // namespace onitaiji

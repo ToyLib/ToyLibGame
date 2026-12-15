@@ -17,5 +17,6 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 | [5. KitCharacter](05-kit-character.md) | モデル定義、Character Designerとの連携、JSONからの敵・NPC生成 |
 | [6. KitObject](06-kit-object.md) | Object Designer の定義、Actor への配置、エフェクトの追従 |
 | [7. KitScenario](07-kit-scenario.md) | セリフ、ナレーション、選択肢、終了通知 |
+| [8. KitHUD](08-kit-hud.md) | HUD の表示枠、親子配置、アンカーと座標計算 |
 
 現行APIを使う上での課題と追加機能の優先順位は [機能候補](../../development/roadmap/toykit.md) にまとめています。設計方針や Actor の寿命管理については、[ToyKit 設計方針](../../development/design/toykit.md) と [Actor ライフサイクルのルール](../../toykit/actor-lifecycle.md) を参照してください。

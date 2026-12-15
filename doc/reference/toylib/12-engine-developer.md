@@ -91,7 +91,7 @@ private:
 
 ## エディタを別ウィンドウで開く
 
-ランチャーの **設定 → Application → 開発機能** で「エディタを別ウィンドウで開く」を有効にするか、ゲーム起動前に `Game/Settings/System/Application_Settings.json` の `developerMode` を設定します。旧キー `debug` の値は読み込み時に引き継がれ、ランチャーで Application 設定を保存すると新しいキーに移行します。
+別ウィンドウが標準です。ランチャーの **設定 → Application → 開発機能** にある「エディタを別ウィンドウで開く」で切り替えるか、ゲーム起動前に `Game/Settings/System/Application_Settings.json` の `developerMode` を設定します。旧キー `debug` の値は読み込み時に引き継がれ、ランチャーで Application 設定を保存すると新しいキーに移行します。
 
 ```json
 {
@@ -102,8 +102,8 @@ private:
 }
 ```
 
-- `editorWindow` が未指定または false の場合、従来どおりゲーム画面内に表示します。`enabled` が false の場合はどちらの表示方式でもゲーム内の開発機能は無効です。
-- OniTaiji では **F10** で Scene Editor を開閉します。画面内表示では右上に開きます。タイトルバーをドラッグして移動でき、右下の角でサイズを変更できます。タイトル画面を含む全シーンで **Layout** が最初に開き、一時停止します。**Stage** で地形、**Layout** で配置、**Environment** で環境を編集します。JSON がない場合もその場で編集を始められます。
+- `editorWindow` を false にすると従来どおりゲーム画面内に表示します。`enabled` が false の場合はどちらの表示方式でもゲーム内の開発機能は無効です。
+- OniTaiji では **F10** で Scene Editor を開閉します。画面内表示では右上に開きます。タイトルバーをドラッグして移動でき、右下の角でサイズを変更できます。タイトル画面を含む全シーンで **Layout** が最初に開き、一時停止します。**Stage** で地形、**Layout** で配置、**Environment** で環境、**[HUD](../toykit/08-kit-hud.md)** で画面上の表示枠を編集します。JSON がない場合もその場で編集を始められます。
 - Environment に移っても注視位置と配置の下書きを保ちます。**Play** でゲームのカメラと配置に戻り、**Pause** で下書きを再表示します。
 - 閉じると未保存の配置は破棄され、環境のプレビューはゲームに残ります。Stage と Layout は同じ下書きと `Layout.json` を共有します。保存や再読み込みでシーンを再起動する前に、必要な環境変更を Environment の **Save** で保存してください。
 - エディタにフォーカスがある間は F3・F9・F10 以外のキーボード入力をゲームに渡しません。エディタのマウス座標はウィンドウ内の論理座標で扱います。

@@ -146,7 +146,7 @@ return toy::kit::character::CreateNPC(*loaded, app, pos, target);
 
 ## 5. Toby は専用の操作を渡して生成する
 
-[FieldSceneBase::SpawnCharacters](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は `MakeOnitaijiPlayer(GetApp())` を直接呼ぶ。シーンの `player` 欄は初期配置を指定し、使用するファイルは [MakeOnitaijiPlayer](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) が決める。
+[FieldSceneBase::SpawnCharacters](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は `MakeOnitaijiPlayer(GetApp(), Hud())` を直接呼ぶ。シーンの `player` 欄は初期配置を指定し、使用するファイルは [MakeOnitaijiPlayer](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) が決める。
 
 ```cpp
 const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Toby.json");

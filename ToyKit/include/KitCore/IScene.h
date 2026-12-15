@@ -8,6 +8,7 @@
 #include "KitCore/PauseMenu.h"
 
 #include "KitCore/SceneDesc.h"
+#include "KitHUD/HudLayout.h"
 #include "KitCore/SceneCharacters.h"
 #include <map>
 #include <span>
@@ -19,7 +20,7 @@
 #include <functional>
 #include <type_traits>
 
-namespace toy { class UnlitMeshComponent; }
+namespace toy { class UnlitMeshComponent; class NineSliceSpriteComponent; class MessageBoxActor; }
 
 namespace toy::kit {
 
@@ -71,6 +72,8 @@ public:
     virtual void ProcessInput(const InputState&) {}
 
     // 更新処理（必要な Scene のみ override）
+    HudBindings& Hud() { return mHud; }
+    void ReloadHud();
     void Tick(float deltaTime)
     {
         if (mEnvironment)
@@ -80,6 +83,7 @@ public:
         UpdateParticles(deltaTime);
         Update(deltaTime);
         mCharacters.Update(deltaTime);
+        UpdateHud();
     }
     virtual void Update(float deltaTime) {}
 
@@ -300,6 +304,11 @@ private:
     std::unique_ptr<LightingEditor> mLightingEditor;
     class SkyWeatherActor;
     ActorHandle mSkyWeather;
+    void UpdateHud();
+    HudBindings mHud;
+    toy::MessageBoxActor* mHudSample = nullptr;
+    toy::Actor* mHudImageActor = nullptr;
+    std::vector<toy::NineSliceSpriteComponent*> mHudSprites;
     toy::Application* mApp { nullptr };
     bool mHasGround        { false };
     std::optional<PlayArea> mPlayArea;

@@ -1,12 +1,14 @@
 #include "PlaceRegistered.h"
 #include "Asset/StudioPaths.h"
 #include "KitCore/IScene.h"
+#include "UI/MessageBoxActor.h"
 #include "KitEditor/LightingEditor.h"
 
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Graphics/Mesh/MeshComponent.h"
+#include "Graphics/Sprite/NineSliceSpriteComponent.h"
 #include "Graphics/Mesh/UnlitMeshComponent.h"
 #include "KitPrefab/Prefab.h"
 #include "KitObject/ObjectPlacement.h"
@@ -452,6 +454,85 @@ void IScene::InitScene()
         mCharacters.PlaceLayout(*mLayout);
     }
     DefineUI();
+    ReloadHud();
+    UpdateHud();
+}
+
+// 編集パネルでの変更は描画中に届くため、テクスチャのロードと部品の生成は次の更新で行う。
+void IScene::UpdateHud()
+{
+    if (!mHud.Empty()) mHud.Resize(GetUIRootRect(mApp->GetRenderer()));
+    mHud.UpdateVisibility();
+    auto& sample = mHud.preview;
+    if (sample.changed)
+    {
+        sample.changed = false;
+        if (sample.id.empty())
+        {
+            if (mHudSample) mHudSample->SetEnabled(false);
+        }
+        else
+        {
+            if (!mHudSample)
+            {
+                MessageBoxActor::Desc desc;
+                desc.font = mApp->GetAssetManager()->GetFont(desc.defaultFontPath, 24);
+                mHudSample = CreateActor<MessageBoxActor>(desc);
+            }
+            UILayout layout;
+            layout.offset = sample.rect.pos - GetUIRootRect(mApp->GetRenderer()).pos;
+            layout.size = sample.rect.size;
+            mHudSample->SetLayout(layout);
+            const auto& style = sample.style;
+            mHudSample->SetFrameVisible(style.showFrame);
+            mHudSample->SetTextInsets(style.start, style.end, style.textOffset);
+            sample.pages = mHudSample->PreviewMessage(sample.text);
+        }
+    }
+    if (!mHud.ImagesChanged()) return;
+    const auto& images = mHud.Images();
+    if (!images.empty() && !mHudImageActor) mHudImageActor = CreateActor<toy::Actor>();
+    while (mHudSprites.size() < images.size())
+        mHudSprites.push_back(mHudImageActor->CreateComponent<toy::NineSliceSpriteComponent>());
+    for (size_t i = 0; i < mHudSprites.size(); ++i)
+    {
+        auto* sprite = mHudSprites[i];
+        sprite->SetVisible(false);
+        if (i >= images.size() || !images[i].visible)
+        {
+            sprite->SetTexture(nullptr);
+            continue;
+        }
+        const auto& image = images[i];
+        auto texture = mApp->GetAssetManager()->GetTexture(image.texture);
+        if (!texture || texture->GetWidth() <= 0 || texture->GetHeight() <= 0) continue;
+        sprite->SetTexture(texture);
+        sprite->SetDrawOrder(image.drawOrder);
+        sprite->SetOffset(Vector3(image.rect.Left(), image.rect.Top(), 0));
+        sprite->SetSize(image.rect.size);
+        const auto& slice = image.nineSlice;
+        // 分割なしでは中央の 1 枚だけを描く。小さい画像への差し替えでも UV を反転させない。
+        if (slice.enabled && slice.Fits(texture->GetWidth(), texture->GetHeight()))
+            sprite->SetBorder(slice.left, slice.top, slice.right, slice.bottom);
+        else
+            sprite->SetBorder(0);
+        sprite->SetCornerScale(slice.cornerScale);
+        sprite->SetVisible(true);
+    }
+    mHud.MarkImagesApplied();
+}
+
+void IScene::ReloadHud()
+{
+    HudLayout layout;
+    const std::string id = GetSceneID();
+    if (StudioPaths::ValidId(id))
+    {
+        const std::filesystem::path assets(mApp->GetAssetManager()->GetAssetsPath());
+        try { layout = LoadSceneHud(assets, id); }
+        catch (const std::exception& e) { SDL_Log("HUD %s: %s", id.c_str(), e.what()); }
+    }
+    mHud.SetLayout(std::move(layout), GetUIRootRect(mApp->GetRenderer()));
 }
 
 std::optional<PlayArea> IScene::PlaceGround(const GroundDesc& desc)
@@ -629,6 +710,10 @@ void IScene::UpdatePlayAreaBoundary(const Vector3& observerPosition)
 //============================================================
 void IScene::Unload()
 {
+    mHud = {};
+    mHudSample = nullptr;
+    mHudImageActor = nullptr;
+    mHudSprites.clear();
     mCharacters.Clear();
     mPreviewTargets.clear();
     UnloadScene();

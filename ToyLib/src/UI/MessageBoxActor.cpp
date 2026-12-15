@@ -20,6 +20,7 @@ namespace toy {
 MessageBoxActor::MessageBoxActor(Application* app, const Desc& desc)
     : UIScreen(app)
     , mDesc(desc)
+    , mEndPadding(desc.padding)
 {
     SetActorID("MessageBox");
 
@@ -63,6 +64,8 @@ MessageBoxActor::MessageBoxActor(Application* app, const Desc& desc)
 void MessageBoxActor::ApplyDesc(const Desc& desc)
 {
     mDesc = desc;
+    mEndPadding = desc.padding;
+    mTextOffset = Vector2::Zero;
 
     // 描画順とレイヤーはコンポーネント生成時に決まるため、設定の再適用では変更しない。
     mFrame.ApplyStyle(mDesc.frame);
@@ -90,10 +93,32 @@ void MessageBoxActor::ApplyDesc(const Desc& desc)
     SetLayout(mDesc.layout);
 }
 
+void MessageBoxActor::SetTextInsets(Vector2 start, Vector2 end, Vector2 offset)
+{
+    mDesc.padding = start;
+    mEndPadding = end;
+    mTextOffset = offset;
+    ApplyLayout();
+}
+
+int MessageBoxActor::PreviewMessage(const std::string& text)
+{
+    SetEnabled(true);
+    mText->SetMessage(text);
+    mText->FinishTyping();
+    return mText->GetPageCount();
+}
+
+void MessageBoxActor::SetFrameVisible(bool visible)
+{
+    mShowFrame = visible;
+    mFrame.SetVisible(mEnabled && mShowFrame);
+}
+
 void MessageBoxActor::SetEnabled(bool enabled)
 {
     mEnabled = enabled;
-    mFrame.SetVisible(enabled);
+    mFrame.SetVisible(enabled && mShowFrame);
     if (mText)
     {
         mText->SetVisible(enabled);
@@ -332,11 +357,12 @@ void MessageBoxActor::OnLayoutChanged(const UIRect& rect)
     mFrame.SetRect(GetLocalRect());
 
     // 本文の折り返し条件
-    mText->SetTextBoxSize(rect.size);
-    mText->SetPadding(mDesc.padding);
+    mText->SetTextBoxSize(rect.size - mDesc.padding - mEndPadding);
+    mText->SetPadding(Vector2::Zero);
 
     // 本文開始位置（padding分だけ内側）
-    mText->SetOffset(Vector3(mDesc.padding.x, mDesc.padding.y, 0.0f));
+    const auto origin = mDesc.padding + mTextOffset;
+    mText->SetOffset(Vector3(origin.x, origin.y, 0.0f));
 
     // インジケータ：padding の内側、右下
     if (mIndicator)
@@ -346,8 +372,8 @@ void MessageBoxActor::OnLayoutChanged(const UIRect& rect)
         {
             indSize = Vector2(static_cast<float>(tex->GetWidth()), static_cast<float>(tex->GetHeight()));
         }
-        mIndicatorBase = Vector3(rect.size.x - mDesc.padding.x - indSize.x,
-                                 rect.size.y - mDesc.padding.y - indSize.y,
+        mIndicatorBase = Vector3(rect.size.x - mEndPadding.x - indSize.x,
+                                 rect.size.y - mEndPadding.y - indSize.y,
                                  0.0f);
     }
 }

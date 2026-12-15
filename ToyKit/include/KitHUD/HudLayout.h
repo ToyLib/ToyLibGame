@@ -1,0 +1,137 @@
+#pragma once
+
+#include "UI/UILayout.h"
+#include <filesystem>
+#include <functional>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace toy::kit {
+
+enum class HudSlotType { Panel, Gauge, Text, MessageBox, Image };
+
+struct HudMessageStyle
+{
+    bool showFrame = true;
+    Vector2 start{16,16}, end{16,16}; // 左上、右下の余白
+    Vector2 textOffset = Vector2::Zero;
+};
+
+struct HudNineSlice
+{
+    bool enabled = false;
+    int left = 24, top = 24, right = 24, bottom = 24;
+    float cornerScale = 1.f;
+
+    bool operator==(const HudNineSlice&) const = default;
+    bool Fits(int width, int height) const
+    {
+        return left + right < width && top + bottom < height;
+    }
+};
+
+struct HudSlot
+{
+    std::string id;
+    HudSlotType type = HudSlotType::Panel;
+    UILayout layout;
+    std::string label;
+    std::vector<HudSlot> children;
+    std::string texture; // Image のみ。Assets 相対。空の枠には何も描かない。
+    int drawOrder = 100;
+    HudMessageStyle message;
+    HudNineSlice nineSlice;
+
+    bool CanParent() const
+    {
+        return type == HudSlotType::Panel || type == HudSlotType::Image || type == HudSlotType::MessageBox;
+    }
+};
+
+struct HudLayout
+{
+    std::string id;
+    std::vector<HudSlot> slots;
+
+    // 親から順に配置し、HUD 内で一意の ID から矩形を引けるようにする。
+    std::map<std::string, UIRect> Resolve(const UIRect& root) const;
+};
+
+// Studio/Scenes/<scene>/HUD.json がなければシーンと同名の HUD を使う。
+struct HudAssignment
+{
+    std::filesystem::path path;
+    std::string hudID;
+    std::string source;
+};
+HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::string& sceneID);
+HudLayout LoadSceneHud(const std::filesystem::path& assets, const std::string& sceneID);
+
+HudLayout ParseHudLayout(const std::string& json);
+HudLayout LoadHudLayout(const std::filesystem::path& file);
+std::string HudLayoutJson(const HudLayout& hud);
+
+struct HudImage
+{
+    std::string texture;
+    int drawOrder;
+    UIRect rect;
+    std::string id;
+    bool visible = true;
+    HudNineSlice nineSlice;
+};
+
+// シーンの初期化中に登録し、対象の UI はシーン終了まで保持する。
+// ID がない場合や型が異なる場合も既定位置に戻し、直前のプレビューを残さない。
+class HudBindings
+{
+public:
+    using Apply = std::function<void(const UIRect&, const std::string&)>;
+    using Visible = std::function<bool()>;
+    using Show = std::function<void(bool)>;
+    void Bind(std::string id, HudSlotType type, UIRect fallback, Apply apply,
+              Visible visible = {}, Show show = {});
+    using ApplyMessageBox = std::function<void(const UIRect&, const HudMessageStyle&)>;
+    void BindMessageBox(std::string id, UIRect fallback, ApplyMessageBox apply, Visible visible);
+    void UpdateVisibility();
+    void SetImagePreview(bool enabled);
+    void SetMessagePreview(const std::string& id, const std::string& text);
+    struct MessagePreview
+    {
+        std::string id, text;
+        UIRect rect;
+        HudMessageStyle style;
+        bool changed = false;
+        int pages = -1;
+    };
+    MessagePreview preview;
+    bool Empty() const { return bindings.empty() && images.empty(); }
+    const std::vector<HudImage>& Images() const { return images; }
+    bool ImagesChanged() const { return imagesChanged; }
+    void MarkImagesApplied() { imagesChanged = false; }
+    void SetLayout(HudLayout layout, const UIRect& root);
+    void Resize(const UIRect& root);
+
+private:
+    struct Binding
+    {
+        HudSlotType type;
+        UIRect fallback;
+        std::function<void(const UIRect&, const HudSlot*)> apply;
+        Visible visible;
+        Show show;
+        bool local = true;
+        bool effective = true;
+    };
+    std::map<std::string, Binding> bindings;
+    std::vector<HudImage> images;
+    bool imagesChanged = false;
+    bool visibilityDirty = true;
+    bool imagePreview = false;
+    HudLayout current;
+    UIRect lastRoot;
+    void Refresh(const UIRect& root);
+};
+
+} // namespace toy::kit

@@ -50,15 +50,7 @@ void SnowScene::DefineWorld()
 //-----------------------------------------------------------------------------
 void SnowScene::DefineUI()
 {
-    auto fnt = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
-    auto uiActor = CreateActor<toy::Actor>();
-    uiActor->SetPosition(Vector3(1100.0f, 10.0f, 0.0f)); // 2Dスクリーン座標として扱う
-
-    auto text = uiActor->CreateComponent<toy::TextSpriteComponent>();
-    text->SetFont(fnt);
-    text->SetFormat("");
-    text->SetColor(Vector3(1.0f, 1.0f, 0.0f)); // 黄
-    mTextComp = text;
+    mTextComp = CreateClock();
 
     // シーン移動の確認ダイアログ（ポーズメニューの「移動」から開く）
     toy::ConfirmDialogActor::Desc confirmDesc;

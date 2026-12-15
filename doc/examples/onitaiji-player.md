@@ -142,15 +142,15 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
 
 [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
 ```cpp
-std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(toy::Application* app)
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(toy::Application* app, toy::kit::HudBindings& hud)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Toby.json");
     if (!loaded || !loaded->hasCombat) return nullptr;
 
     auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
-        [app](const toy::kit::character::PlayerControlDesc& control, toy::kit::CharacterDesc&)
+        [app, &hud](const toy::kit::character::PlayerControlDesc& control, toy::kit::CharacterDesc&)
         {
-            return std::make_unique<PlayerControlBehavior>(app, control.motions);
+            return std::make_unique<PlayerControlBehavior>(app, control.motions, hud);
         });
     player->GetBody().SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(180.0f)));
     return player;
@@ -179,7 +179,7 @@ OnitaijiPlayer はどこかに置いておくだけでは動かない。Scene �
 ```
 
 [FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) の `SpawnCharacters()` は
-`MakeOnitaijiPlayer(GetApp())` で Player を生成し、配置と移動範囲を適用する。
+`MakeOnitaijiPlayer(GetApp(), Hud())` で Player を生成し、配置と移動範囲を適用する。
 読み込みに失敗した場合や `combat` がない場合は、ログを出して NPC と敵の生成を見送り、タイトルへ戻る。
 生成に成功したら Noriko と敵に `&mPlayer->GetBody()` を渡す。追跡・逃走の対象が先に破棄されないよう、
 Player を NPC と敵より先にメンバー宣言している。

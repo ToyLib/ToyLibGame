@@ -19,6 +19,8 @@ protected:
     {
         IScene::RegisterStaticObject(type, [this, place](const auto& item) { (this->*place)(item); });
     }
+    toy::TextSpriteComponent* CreateHudText(const std::string& id, const toy::UIRect& fallback, toy::kit::HudBindings::Visible visible = {});
+    toy::TextSpriteComponent* CreateClock();
     void SpawnCharacters() override;
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 

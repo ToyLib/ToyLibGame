@@ -27,6 +27,7 @@ private:
 
     toy::kit::TargetHandle mMaster;
     toy::kit::EventTriggerComponent* mTalkTrigger = nullptr;
+    bool mHintVisible = false;
     toy::TextSpriteComponent* mTalkHint = nullptr;
     toy::MessageBoxActor* mDialogue = nullptr;
     toy::TextSpriteComponent* mTextComp = nullptr;

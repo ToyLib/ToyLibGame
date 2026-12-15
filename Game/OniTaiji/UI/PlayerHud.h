@@ -13,7 +13,7 @@ namespace onitaiji {
 class PlayerHud
 {
 public:
-    explicit PlayerHud(toy::Application* app);
+    PlayerHud(toy::Application* app, toy::kit::HudBindings& hud);
     ~PlayerHud();
 
     PlayerHud(const PlayerHud&)            = delete;
@@ -27,16 +27,22 @@ public:
 private:
     struct Gauge
     {
+        toy::TextSpriteComponent* label = nullptr;
+        toy::SpriteComponent* track = nullptr;
+        bool visible = true;
+        float width = 0, height = 0, ratio = 0;
+        void SetRatio(float progress);
+        void Place(const toy::UIRect& rect);
         toy::SpriteComponent*     fill  = nullptr;
         toy::TextSpriteComponent* value = nullptr;
         int shownValue = -1; // 文字テクスチャは値が変わったときだけ作り直す
         int shownMax   = -1;
     };
 
-    toy::SpriteComponent* CreateRect(int drawOrder, float x, float y, float width, float height,
-                                     const Vector3& color, float alpha);
-    toy::TextSpriteComponent* CreateText(float x, float y, const std::string& text);
-    Gauge CreateGauge(float y, const std::string& label, const Vector3& color);
+    toy::SpriteComponent* CreateRect(int order, const Vector3& color, float alpha);
+    toy::TextSpriteComponent* CreateText();
+    void BindGauge(toy::kit::HudBindings& hud, Gauge& gauge, const char* id, float y,
+                   const std::string& label, const Vector3& color);
     static void UpdateGauge(Gauge& gauge, int value, int max);
 
     toy::Application* mApp   = nullptr;
