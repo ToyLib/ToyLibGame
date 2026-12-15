@@ -13,8 +13,8 @@ namespace toy::kit {
 struct SpawnPointDesc
 {
     Vector3 position;
-    size_t maxAlive = 1;
-    float radius = 3.0f; // 複数体の場合は中心からこの距離の円周上に等間隔で配置
+    size_t maxAlive { 1 };
+    float radius    { 3.0f }; // 複数体の場合は中心からこの距離の円周上に等間隔で配置
     std::optional<float> respawnDelaySec; // 未指定なら種類ごとの待ち時間を使う
     std::optional<bool> onTop; // 未指定の既存配置では従来の地形追従を維持
 };
@@ -96,7 +96,7 @@ private:
     struct Slot
     {
         Vector3 position;
-        std::shared_ptr<std::optional<float>> timer = std::make_shared<std::optional<float>>(0.0f);
+        std::shared_ptr<std::optional<float>> timer { std::make_shared<std::optional<float>>(0.0f) };
     };
     struct Point
     {

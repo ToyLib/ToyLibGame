@@ -191,12 +191,12 @@ public:
 
 private:
     ImeOverlay mIme;
-    SDL_Window* mWindow = nullptr;
-    SDL_Renderer* mRenderer = nullptr;
-    bool mSdlInitialized = false;
-    bool mImGuiCreated = false;
-    bool mBackendInitialized = false;
-    int mFramesUntilResizable = 0; // 0 より大きい間はリサイズ不可 (起動直後のみ)
+    SDL_Window* mWindow       { nullptr };
+    SDL_Renderer* mRenderer   { nullptr };
+    bool mSdlInitialized      { false };
+    bool mImGuiCreated        { false };
+    bool mBackendInitialized  { false };
+    int mFramesUntilResizable { 0 }; // 0 より大きい間はリサイズ不可 (起動直後のみ)
 };
 
 constexpr const char* UNSAVED_POPUP = "未保存の設定";
@@ -204,12 +204,12 @@ constexpr const char* UNSAVED_POPUP = "未保存の設定";
 struct LauncherState
 {
     std::optional<SettingsPage> page; // 開いている設定ページ (無ければゲーム一覧)
-    int selected = 0;
-    bool scrollToSelected = true;
+    int selected          { 0 };
+    bool scrollToSelected { true };
 
     // この操作は、未保存の設定があれば確認してから行う
-    int launchRequest = -1;
-    bool exitRequest = false;
+    int launchRequest { -1 };
+    bool exitRequest  { false };
 };
 
 void HandleListKeys(std::span<const char* const> labels, LauncherState& state)

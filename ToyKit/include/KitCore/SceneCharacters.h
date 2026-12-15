@@ -59,7 +59,7 @@ private:
 
     struct Active;
     std::unique_ptr<Active> mActive;
-    Prefab* mPlayer = nullptr; // ゲーム側が所有
+    Prefab* mPlayer { nullptr }; // ゲーム側が所有
 };
 
 } // namespace detail

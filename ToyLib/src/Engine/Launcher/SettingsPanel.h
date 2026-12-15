@@ -49,9 +49,9 @@ private:
     void DrawInputTable();
     bool Save(SettingsPage page);
 
-    SettingsFile mApplication{"Application_Settings.json"};
-    SettingsFile mRenderer{"Renderer_Settings.json"};
-    SettingsFile mInput{"InputConfig.json"};
+    SettingsFile mApplication { "Application_Settings.json" };
+    SettingsFile mRenderer    { "Renderer_Settings.json" };
+    SettingsFile mInput       { "InputConfig.json" };
     std::vector<ButtonRow> mButtonRows;
 };
 

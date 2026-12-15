@@ -120,7 +120,7 @@ public:
 private:
     const std::string assetRoot;
     std::string saveID;
-    bool saveFailed = false;
+    bool saveFailed { false };
     std::string environmentStatus;
 };
 

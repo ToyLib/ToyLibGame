@@ -35,7 +35,7 @@ private:
     int mClip;
     float mBlendSec;
     float mRadius;
-    Vector3 mDestination = Vector3::Zero;
+    Vector3 mDestination { Vector3::Zero };
 };
 
 } // namespace toy::kit

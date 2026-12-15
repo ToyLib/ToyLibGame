@@ -8,13 +8,13 @@ namespace toy::kit::character {
 //=============================================================================
 struct PlayerMotions
 {
-    int idle = 0;
-    int run = 0;
-    int jump = 0;
-    int lockOnMove = 0;
-    int attack = 0;
-    int hitReact = 0;
-    int death = 0;
+    int idle       { 0 };
+    int run        { 0 };
+    int jump       { 0 };
+    int lockOnMove { 0 };
+    int attack     { 0 };
+    int hitReact   { 0 };
+    int death      { 0 };
 };
 
 // 設定キーと表示名を PlayerMotions のメンバに対応付ける。
@@ -23,8 +23,8 @@ struct PlayerMotionBinding
     const char* key;
     const char* label;
     int PlayerMotions::* member;
-    bool once = false;
-    const char* alias = nullptr;
+    bool once         { false };
+    const char* alias { nullptr };
 };
 
 inline constexpr PlayerMotionBinding PlayerMotionBindings[] = {
@@ -44,11 +44,11 @@ inline constexpr PlayerMotionBinding PlayerMotionBindings[] = {
 struct PlayerControlDesc
 {
     PlayerMotions motions;
-    bool lockOn = true;
-    float breakDistance = 35.0f;  // この距離を超えるとロックを即時解除
-    float lostGraceSec = 0.7f;    // 対象を見失ってから解除するまでの猶予（秒）
-    bool orbitWallCollision = true;
-    bool followWallCollision = false;
+    bool lockOn              { true };
+    float breakDistance      { 35.0f };  // この距離を超えるとロックを即時解除
+    float lostGraceSec       { 0.7f };    // 対象を見失ってから解除するまでの猶予（秒）
+    bool orbitWallCollision  { true };
+    bool followWallCollision { false };
 };
 
 } // namespace toy::kit::character

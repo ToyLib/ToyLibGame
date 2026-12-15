@@ -91,17 +91,17 @@ private:
     float mYawSpeed   { 0.0f };
 
     // Distance (zoom)
-    float mDistance       {  0.0f };
-    float mTargetDistance {  0.0f };
-    float mMinDistance    {  5.0f };
+    float mDistance       { 0.0f };
+    float mTargetDistance { 0.0f };
+    float mMinDistance    { 5.0f };
     float mMaxDistance    { 20.0f };
 
     // Height (offset Y)
     float mMinOffsetY     { -2.0f };
-    float mMaxOffsetY     {  8.0f };
+    float mMaxOffsetY     { 8.0f };
 
     // Input accumulation
-    float mHeightInput    {  0.0f };
+    float mHeightInput    { 0.0f };
 
     // Smooth movement
     Vector3 mCurrentPos    { Vector3::Zero };
@@ -115,14 +115,14 @@ private:
     // Air Y control (composed)
     //==================================================================
     CameraAirYController mAirY {};
-    bool mWallCollisionEnabled = true;
+    bool mWallCollisionEnabled { true };
 
     //==================================================================
     // Wall collision tuning (distance control)
     //==================================================================
     float mCollisionShrinkSpeed { 20.0f };   // 壁がある時：縮む速度（速め）
-    float mCollisionExpandSpeed {  6.0f };   // 壁がない時：戻る速度（遅め）
-    float mCollisionMinDistance {  1.0f };   // 最低距離（詰まりすぎ防止）
+    float mCollisionExpandSpeed { 6.0f };   // 壁がない時：戻る速度（遅め）
+    float mCollisionMinDistance { 1.0f };   // 最低距離（詰まりすぎ防止）
 };
 
 } // namespace toy

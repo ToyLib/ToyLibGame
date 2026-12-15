@@ -172,7 +172,7 @@ private:
     //-----------------------------------------------
     // GPU側：バックエンド実装へ委譲
     //-----------------------------------------------
-    unsigned int mStreamPointCapacity = 0;
+    unsigned int mStreamPointCapacity { 0 };
     std::unique_ptr<class IVertexArrayBackend> mBackend;
 
     //=====================================================

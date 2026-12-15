@@ -25,10 +25,10 @@ private:
     void DrawPanel();
     void DrawBGM();
     std::vector<std::string> mTracks;
-    bool mPreviewFailed = false;
+    bool mPreviewFailed { false };
 
-    SceneEnvironment* mEnvironment = nullptr;
-    const char* mStatus = "";
+    SceneEnvironment* mEnvironment { nullptr };
+    const char* mStatus            { "" };
     Application& mApp;
     ImGuiSystem::PanelHandle mPanel;
 };

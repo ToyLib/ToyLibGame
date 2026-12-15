@@ -22,18 +22,18 @@ struct ProjectileDesc
     std::optional<toy::ParticleDesc> particle; // Studio 定義またはコードから設定
 
     // ライト
-    Vector3 lightColor = Vector3::One;
+    Vector3 lightColor { Vector3::One };
 
     // 寿命（秒）。経過したら IsExpired() が true になる。
     // 実際に破棄するかどうか（Scene側で回収するか等）は Game Logic が判断する。
-    float lifeTime = 1.0f;
+    float lifeTime { 1.0f };
 
     // 当たり判定（任意）。colliderHalfSize が 0 なら当たり判定を持たない。
     // colliderFlags には発射側のチームと C_HITBOX を指定する。
-    float    colliderHalfSize = 0.0f;
-    uint32_t colliderFlags    = 0;
+    float    colliderHalfSize { 0.0f };
+    uint32_t colliderFlags    { 0 };
     toy::Knockback knockback;
-    int      damage           = 0;
+    int      damage           { 0 };
 };
 
 } // namespace toy::kit

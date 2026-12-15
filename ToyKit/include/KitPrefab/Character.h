@@ -130,30 +130,30 @@ private:
 
     CharacterDesc mDesc;
 
-    toy::SkeletalMeshComponent* mMesh           = nullptr;
-    toy::ColliderComponent*     mCollider       = nullptr;
-    toy::ColliderComponent*     mAttackCollider = nullptr;
-    toy::GravityComponent*      mGravity        = nullptr;
+    toy::SkeletalMeshComponent* mMesh           { nullptr };
+    toy::ColliderComponent*     mCollider       { nullptr };
+    toy::ColliderComponent*     mAttackCollider { nullptr };
+    toy::GravityComponent*      mGravity        { nullptr };
 
-    toy::DirMoveComponent*   mDirMove    = nullptr;
-    toy::OrbitMoveComponent* mOrbitMove  = nullptr;
-    toy::MoveComponent*      mActiveMove = nullptr;
+    toy::DirMoveComponent*   mDirMove    { nullptr };
+    toy::OrbitMoveComponent* mOrbitMove  { nullptr };
+    toy::MoveComponent*      mActiveMove { nullptr };
 
-    toy::OrbitCameraComponent*  mOrbitCamera  = nullptr;
-    toy::FollowCameraComponent* mFollowCamera = nullptr;
+    toy::OrbitCameraComponent*  mOrbitCamera  { nullptr };
+    toy::FollowCameraComponent* mFollowCamera { nullptr };
 
 
     std::optional<LockOnController> mLockOn;
     detail::CharacterCombat mCombat;
-    bool     mMovable  = true;
+    bool     mMovable  { true };
 
     Signal<PlayModeEvent> mOnPlayModeChanged;
-    bool                  mWasLocked            = false;
-    bool                  mPlayModeEventEmitted = false; // 初回は値に関わらず必ず1回通知する
+    bool                  mWasLocked            { false };
+    bool                  mPlayModeEventEmitted { false }; // 初回は値に関わらず必ず1回通知する
 
-    int mHp = 0;
+    int mHp { 0 };
     ActorHandle mNameActor;
-    toy::SoundComponent* mFootstepSound = nullptr;
+    toy::SoundComponent* mFootstepSound { nullptr };
     std::optional<Vector3> mFootstepPosition;
     Signal<DamageEvent> mOnDamaged;
     Signal<AttackHitEvent> mOnAttackHit;

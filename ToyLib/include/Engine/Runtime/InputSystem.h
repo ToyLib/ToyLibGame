@@ -78,7 +78,7 @@ public:
     ButtonState GetKeyState(SDL_Scancode keyCode) const;
 
 private:
-    const Uint8* mCurrState = nullptr;                     // SDL_GetKeyboardState()
+    const Uint8* mCurrState { nullptr };                     // SDL_GetKeyboardState()
     Uint8        mPrevState[SDL_SCANCODE_COUNT]{};         // 前フレームの状態
 };
 
@@ -96,11 +96,11 @@ public:
 private:
     friend class InputSystem;
 
-    Vector2 mPosition{Vector2::Zero};
-    Vector2 mDelta{Vector2::Zero};
-    Vector2 mWheelDelta{Vector2::Zero};
-    SDL_MouseButtonFlags mButtons = 0;
-    SDL_MouseButtonFlags mPreviousButtons = 0;
+    Vector2 mPosition                     { Vector2::Zero };
+    Vector2 mDelta                        { Vector2::Zero };
+    Vector2 mWheelDelta                   { Vector2::Zero };
+    SDL_MouseButtonFlags mButtons         { 0 };
+    SDL_MouseButtonFlags mPreviousButtons { 0 };
 };
 
 //=============================================================
@@ -160,7 +160,7 @@ struct InputState
     void SetOwner(class InputSystem* inputSystem);
 
 private:
-    const class InputSystem* mOwner = nullptr;
+    const class InputSystem* mOwner { nullptr };
 };
 
 //=============================================================
@@ -214,7 +214,7 @@ private:
     
     bool mTextInputMode { false };      // テキスト入力中かどうか
     SDL_Window* mWindow { nullptr };    // 必要に応じて IME 等に利用
-    SDL_WindowID mWindowId = 0;
+    SDL_WindowID mWindowId { 0 };
 };
 
 } // namespace toy

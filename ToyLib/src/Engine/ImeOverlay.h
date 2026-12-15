@@ -22,12 +22,12 @@ public:
     void Draw() const;
 
 private:
-    SDL_Window* mWindow = nullptr;
+    SDL_Window* mWindow { nullptr };
     std::string mText;
-    int mStart = -1;
-    int mLength = -1;
+    int mStart  { -1 };
+    int mLength { -1 };
     ImGuiPlatformImeData mImeData;
-    decltype(ImGuiPlatformIO::Platform_SetImeDataFn) mSetImeData = nullptr;
+    decltype(ImGuiPlatformIO::Platform_SetImeDataFn) mSetImeData { nullptr };
 };
 
 } // namespace toy

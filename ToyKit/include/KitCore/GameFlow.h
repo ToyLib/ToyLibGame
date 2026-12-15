@@ -99,20 +99,20 @@ private:
     bool HandlePauseToggle(const struct InputState& input);
 
 private:
-    class toy::Application* mApp = nullptr;
+    class toy::Application* mApp { nullptr };
     struct SceneContext mCtx;
 
     std::unique_ptr<class IScene> mCurrentScene;
     std::unique_ptr<class IScene> mPendingScene;
 
-    FlowState mState = FlowState::Running;
+    FlowState mState { FlowState::Running };
 
     // ポーズメニュー（Actor は Application が所有。Scene をまたいで使い回す）
     bool                     mPauseEnabled { false };
     PauseMenuDesc            mPauseDesc;
     toy::ChoiceListActor*    mPauseMenu { nullptr };
 
-    class SceneViewer* mViewer = nullptr; // Application が所有する UIScreen
+    class SceneViewer* mViewer { nullptr }; // Application が所有する UIScreen
 
     float mFadeAlpha;
     float mFadeOutSec;

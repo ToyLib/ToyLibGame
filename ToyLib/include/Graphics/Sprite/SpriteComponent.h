@@ -65,7 +65,7 @@ private:
     Vector3 mColor { 1.0f, 1.0f, 1.0f };
     float   mAlpha { 1.0f };
 
-    Vector3 mOffset = Vector3::Zero;
+    Vector3 mOffset { Vector3::Zero };
 };
 
 } // namespace toy

@@ -94,7 +94,7 @@ protected:
     // local transform tweak
     Vector3    mLocalPos   { Vector3::Zero };
     Quaternion mLocalRot   { Quaternion(Vector3::UnitY, 0.0f) };
-    Vector3    mAxisScale{1, 1, 1};
+    Vector3    mAxisScale  { 1, 1, 1 };
     float      mLocalScale { 1.0f };
 
 private:

@@ -34,7 +34,7 @@ struct GroundHit
     bool hit { false };
     
     float y        { -FLT_MAX };
-    float distance {  FLT_MAX };
+    float distance { FLT_MAX };
     
     Vector3 pos    { Vector3::Zero };
     Vector3 normal { Vector3::UnitY };
@@ -117,8 +117,8 @@ struct ViewQueryHit
 
 private:
     friend class PhysWorld;
-    const ColliderComponent* mCollider = nullptr;
-    uint64_t mRegistration = 0;
+    const ColliderComponent* mCollider { nullptr };
+    uint64_t mRegistration             { 0 };
 };
 
 //=============================================================================
@@ -308,9 +308,9 @@ private:
     //-------------------------------------------------------------------------
     struct MTVResult
     {
-        bool    valid = false;
-        float   depth = Math::Infinity;
-        Vector3 axis  = Vector3::Zero; // normalized
+        bool    valid { false };
+        float   depth { Math::Infinity };
+        Vector3 axis  { Vector3::Zero }; // normalized
     };
     
     bool CompareLengthOBB_MTV(const struct OBB* cA,
@@ -383,7 +383,7 @@ private:
     std::vector<ColliderComponent*> mColliders;
     // 同じアドレスに生成された別の Collider を古い検知結果から参照しない。
     std::unordered_map<const ColliderComponent*, uint64_t> mColliderRegistrations;
-    uint64_t mNextRegistration = 1;
+    uint64_t mNextRegistration { 1 };
 
     std::unordered_map<const Actor*, Vector3> mLastActorPositions;
     std::unordered_map<const Actor*, bool>    mIsMovingThisFrame;

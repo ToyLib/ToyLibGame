@@ -32,7 +32,7 @@ public:
 
 private:
     void FillSkyPayload(SkyDomePayload& sky) const override;
-    bool mWeatherEnabled = true;
+    bool mWeatherEnabled { true };
     //==============================================================
     // 元の内部状態（そのまま）
     //==============================================================

@@ -11,8 +11,8 @@ namespace toy {
 //======================================================================
 struct SpringSettings
 {
-    float Stiffness    = 200.0f; // バネ定数 k
-    float DampingRatio = 1.0f;   // 減衰比 ζ（1.0 = 臨界減衰）
+    float Stiffness    { 200.0f }; // バネ定数 k
+    float DampingRatio { 1.0f };   // 減衰比 ζ（1.0 = 臨界減衰）
 };
 
 //======================================================================
@@ -142,7 +142,7 @@ private:
     // Camera layout
     // ------------------------------------------------------------
     float mHorzDist   { 10.0f };
-    float mVertDist   {  4.0f };
+    float mVertDist   { 4.0f };
     float mTargetDist { 10.0f };
 
     // ------------------------------------------------------------
@@ -158,16 +158,16 @@ private:
     // ------------------------------------------------------------
     // Input accumulation (Orbit style)
     // ------------------------------------------------------------
-    float mHeightInput {  0.0f };
-    float mHeightSpeed {  7.0f };
-    float mMinVertDist {  1.0f };
+    float mHeightInput { 0.0f };
+    float mHeightSpeed { 7.0f };
+    float mMinVertDist { 1.0f };
     float mMaxVertDist { 10.0f };
 
     // ------------------------------------------------------------
     // Air Y controller (composed)
     // ------------------------------------------------------------
     CameraAirYController mAirY {};
-    bool mWallCollisionEnabled = false;
+    bool mWallCollisionEnabled { false };
 };
 
 } // namespace toy

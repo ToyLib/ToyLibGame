@@ -165,10 +165,10 @@ private:
     ActionContext Context() const { return {*mBody, mTarget.Resolve(), mFSM.GetTimer(), mDuration, mHomePosition}; }
 
     State mInitial;
-    Prefab* mBody = nullptr;
+    Prefab* mBody { nullptr };
     TargetHandle mTarget;
-    Vector3 mHomePosition = Vector3::Zero;
-    float mDuration = 0.0f;
+    Vector3 mHomePosition { Vector3::Zero };
+    float mDuration       { 0.0f };
     std::unordered_map<State, ActionEntry> mActions;
     std::vector<Transition> mTransitions;
     KitStateMachine<State> mFSM;

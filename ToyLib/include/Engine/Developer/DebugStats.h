@@ -25,7 +25,7 @@ struct DebugStats
     
     float UpdateGameTimeMs   { 0.0f };
     float ActorUpdateTimeMs  { 0.0f };
-    float ActorFinalizeTimeMs{ 0.0f };
+    float ActorFinalizeTimeMs { 0.0f };
     float SoundTimeMs        { 0.0f };
     float TimeOfDayTimeMs    { 0.0f };
     float DebugStatsTimeMs   { 0.0f };

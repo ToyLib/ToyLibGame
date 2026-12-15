@@ -402,7 +402,7 @@ protected:
     int   mShadowFBOWidth    { 4096 };
     int   mShadowFBOHeight   { 4096 };
 
-    static constexpr int kShadowCascadeCount = kShadowCascadeCountMax;
+    static constexpr int kShadowCascadeCount { kShadowCascadeCountMax };
 
     // mShadowFBO / mShadowMapTexture / mLightSpaceMatrix は GL 固有リソース → GLRenderer.h の private へ移動済み
 

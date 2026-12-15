@@ -12,24 +12,31 @@ namespace toy::kit {
 // 輪郭の太さと色。factor が 1 より大きく cycleSec が正なら、開始色と終了色の間で色を変える。
 struct ObjectOutline
 {
-    float factor = 1;
-    Vector3 start = Vector3::Zero, end = Vector3::Zero;
-    float cycleSec = 0;
+    float factor   { 1 };
+    Vector3 start  { Vector3::Zero };
+    Vector3 end    { Vector3::Zero };
+    float cycleSec { 0 };
 };
 
 // Studio/Objects の保存データ。配置先の Actor やシーンへの参照は持たない。
 struct ObjectData
 {
     std::string id, model;
-    float scale = 1;
-    Vector3 rotation = Vector3::Zero, offset = Vector3::Zero;
-    bool toon = false, shadow = true;
+    float scale      { 1 };
+    Vector3 rotation { Vector3::Zero };
+    Vector3 offset   { Vector3::Zero };
+    bool toon        { false };
+    bool shadow      { true };
     ObjectOutline outline;
-    bool wall = false, ground = false, ceiling = false, gravity = false;
-    Vector3 boxOffset = Vector3::Zero, boxScale = Vector3::One;
+    bool wall         { false };
+    bool ground       { false };
+    bool ceiling      { false };
+    bool gravity      { false };
+    Vector3 boxOffset { Vector3::Zero };
+    Vector3 boxScale  { Vector3::One };
     std::string sound;
-    bool loop = true;
-    float volume = 1;
+    bool loop    { true };
+    float volume { 1 };
     std::vector<ParticleRef> particles;
 
     // メッシュの中心を基準に判定箱の寸法を調整し、表示用と判定用のオフセットを加える。

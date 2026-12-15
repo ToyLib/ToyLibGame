@@ -93,23 +93,23 @@ public:
         // valid：
         //  ・真下に地面情報が取れたかどうか
         //  ・空中でも「真下に床がある」なら true になり得る
-        bool valid    = false;
+        bool valid    { false };
 
         // grounded：
         //  ・スナップ接地が成立しているかどうか
-        bool grounded = false;
+        bool grounded { false };
 
-        float   y      = 0.0f;               // 地面高さ
-        Vector3 normal = Vector3::UnitY;     // ワールド法線
+        float   y      { 0.0f };               // 地面高さ
+        Vector3 normal { Vector3::UnitY };     // ワールド法線
 
         // 地面に沿った姿勢
         //  raw    : 即応（影・UI 向け）
         //  smooth : 補間済み（キャラ見た目用）
-        Quaternion raw    = Quaternion::Identity;
-        Quaternion smooth = Quaternion::Identity;
+        Quaternion raw    { Quaternion::Identity };
+        Quaternion smooth { Quaternion::Identity };
 
         // Collider 床のときのみ有効
-        const class ColliderComponent* collider = nullptr;
+        const class ColliderComponent* collider { nullptr };
     };
 
     const GroundPose& GetGroundPose() const { return mGroundPose; }

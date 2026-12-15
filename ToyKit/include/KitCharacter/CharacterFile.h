@@ -13,8 +13,8 @@ namespace toy::kit::character {
 // offset は元モデルの単位で、キャラクターの scale に追従する。scale の倍率は掛からない。
 struct Collider
 {
-    std::array<float, 3> offset = {0, 0, 0};
-    std::array<float, 3> scale = {1, 1, 1};
+    std::array<float, 3> offset { 0, 0, 0 };
+    std::array<float, 3> scale  { 1, 1, 1 };
 };
 
 // 表示設定。パスはアセットルートからの相対指定だけを受け付ける。
@@ -24,15 +24,15 @@ struct Appearance
     std::string candidateTexture;
     std::string lockedTexture;
     std::string rootBone;
-    float nameHeight = 4;
-    bool useSceneNameBoard = true;
-    float nameMaxDistance = 0.0f; // 0: 常時表示
-    float nameFadeDistance = 0.0f; // 最大距離の手前でフェードする幅
-    bool toon = false;
-    float contour = 1;
-    int fontSize = 40;
-    std::array<float, 3> nameColor = {1, 0, 0};
-    bool showHpOnNameBoard = true;
+    float nameHeight               { 4 };
+    bool useSceneNameBoard         { true };
+    float nameMaxDistance          { 0.0f }; // 0: 常時表示
+    float nameFadeDistance         { 0.0f }; // 最大距離の手前でフェードする幅
+    bool toon                      { false };
+    float contour                  { 1 };
+    int fontSize                   { 40 };
+    std::array<float, 3> nameColor { 1, 0, 0 };
+    bool showHpOnNameBoard         { true };
 };
 
 enum class CharacterRole { None, Player, NPC, Enemy, Companion };
@@ -41,10 +41,10 @@ inline constexpr const char* RoleNames[] = {"None", "Player", "NPC", "Enemy", "C
 // 追従の開始と停止、戦闘を切り上げてから合流するまでの距離をそれぞれ指定する。
 struct CompanionDesc
 {
-    float followDistance = 4.f;
-    float stopDistance = 2.f;
-    float maxLeaderDistance = 20.f;
-    float returnDistance = 4.f;
+    float followDistance    { 4.f };
+    float stopDistance      { 2.f };
+    float maxLeaderDistance { 20.f };
+    float returnDistance    { 4.f };
 
     bool IsValid() const
     {
@@ -61,28 +61,28 @@ struct CharacterData
 {
     std::string model;
     std::string footstepSound;
-    float footstepVolume = 1.0f;
-    bool enableGroundPose = false;
+    float footstepVolume  { 1.0f };
+    bool enableGroundPose { false };
     std::string id;
     std::string name;
     // 戦闘の数値（HP、攻撃力、攻撃判定、戦闘の性格）を持つか。敵か NPC かの扱いは生成するコードが決める。
-    bool hasCombat = true;
-    float scale = 1;
-    float yaw = 180;
+    bool hasCombat { true };
+    float scale    { 1 };
+    float yaw      { 180 };
     Collider body;
-    Collider attack{{0, 0, 0.6f}, {0.6f, 1, 0.6f}};
-    float fov = 60;
-    float sight = 15;
-    float nearDistance = 4;
-    bool requireLOS = false;
-    int hp = 30;
-    bool despawnOnDeath = true;
+    Collider attack     { {0, 0, 0.6f}, {0.6f, 1, 0.6f} };
+    float fov           { 60 };
+    float sight         { 15 };
+    float nearDistance  { 4 };
+    bool requireLOS     { false };
+    int hp              { 30 };
+    bool despawnOnDeath { true };
     toy::Knockback knockback;
-    int damage = 10;
+    int damage { 10 };
     BehaviorData behavior;
     CharacterMotions motions;
     Appearance appearance;
-    CharacterRole role = CharacterRole::None;
+    CharacterRole role { CharacterRole::None };
     PlayerControlDesc player;
     CompanionDesc companion;
 

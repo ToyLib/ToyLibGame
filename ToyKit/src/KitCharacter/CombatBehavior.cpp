@@ -73,7 +73,7 @@ public:
     bool Started() const { return mStarted; }
 
 private:
-    bool mStarted = false;
+    bool mStarted { false };
     int mClip;
     int mIdleClip;
     CombatPersonality mStyle;

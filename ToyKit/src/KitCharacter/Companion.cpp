@@ -38,8 +38,8 @@ private:
     CompanionDesc mDistances;
     int mIdle, mRun;
     float mSpeed;
-    bool mFollowing = false;
-    int mClip = -1;
+    bool mFollowing { false };
+    int mClip       { -1 };
 };
 
 class CompanionBehavior final : public CombatBehavior
@@ -65,7 +65,7 @@ public:
 private:
     TargetHandle mLeader;
     CompanionDesc mDistances;
-    bool mReturning = false;
+    bool mReturning { false };
 };
 } // namespace
 

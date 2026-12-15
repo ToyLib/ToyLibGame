@@ -22,8 +22,8 @@ enum class CaptureMode
 //==============================================================================
 struct SurfaceInfo
 {
-    float scWidth  = 1.0f;  // スクリーン上にスケールされる実サイズ
-    float scHeight = 1.0f;
+    float scWidth  { 1.0f };  // スクリーン上にスケールされる実サイズ
+    float scHeight { 1.0f };
 };
 
 // レンダラーに渡す視点と描画先の指定。
@@ -40,14 +40,14 @@ public:
     //==========================================================================
     struct Desc
     {
-        int   width    = 512;
-        int   height   = 512;
+        int   width    { 512 };
+        int   height   { 512 };
 
-        bool  enabled  = true;
-        bool  drawUI   = false;
+        bool  enabled  { true };
+        bool  drawUI   { false };
 
-        float fov      = 45.0f;
-        float updateHz = 60.0f; // 0なら毎フレーム
+        float fov      { 45.0f };
+        float updateHz { 60.0f }; // 0なら毎フレーム
     };
 
     //--------------------------------------------------------------------------

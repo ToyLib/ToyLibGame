@@ -48,7 +48,7 @@ struct RenderItem
     DispatchFn     dispatch { nullptr };
     RenderItemType type     { RenderItemType::Sprite };
 
-    static constexpr uint32_t kInvalidPayload = 0xFFFFFFFFu;
+    static constexpr uint32_t kInvalidPayload { 0xFFFFFFFFu };
     uint32_t payloadIndex { kInvalidPayload }; // type で解釈する
 
     //========================

@@ -65,8 +65,8 @@ private:
     float   mPrevDepth { 0.0f };
     int     mPrevDiv   { -1 };
     
-    const class ColliderComponent* mPrevGroundCol{nullptr};
-    float mPrevBaseY{0};
+    const class ColliderComponent* mPrevGroundCol { nullptr };
+    float mPrevBaseY { 0 };
 };
 
 } // namespace toy

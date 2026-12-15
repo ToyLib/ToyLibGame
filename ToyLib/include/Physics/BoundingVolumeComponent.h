@@ -57,7 +57,7 @@ struct OBB
 class BoundingVolumeComponent : public Component
 {
 public:
-    static constexpr size_t kNumPolygons = 12;
+    static constexpr size_t kNumPolygons { 12 };
     // コンストラクタ / デストラクタ
     BoundingVolumeComponent(class Actor* a);
     ~BoundingVolumeComponent();

@@ -28,7 +28,7 @@ public:
     ScopedTextureBinding& operator=(const ScopedTextureBinding&) = delete;
 
 private:
-    GLint mPrevious = 0;
+    GLint mPrevious { 0 };
 };
 
 } // namespace

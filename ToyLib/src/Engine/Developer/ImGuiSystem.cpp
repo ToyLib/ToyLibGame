@@ -15,7 +15,7 @@ namespace {
 // ランチャーや独自のコンテキストを持つツールと共存する。
 struct ContextScope
 {
-    ImGuiContext* previous = ImGui::GetCurrentContext();
+    ImGuiContext* previous { ImGui::GetCurrentContext() };
     ~ContextScope() { ImGui::SetCurrentContext(previous); }
 };
 
@@ -69,11 +69,11 @@ struct ImGuiSystem::Backend
 {
     IRenderer& renderer;
     ImeOverlay ime;
-    ImGuiContext* context = nullptr;
-    bool platformReady = false;
-    bool ready = false;
-    bool mouse = false;
-    bool keyboard = false;
+    ImGuiContext* context { nullptr };
+    bool platformReady    { false };
+    bool ready            { false };
+    bool mouse            { false };
+    bool keyboard         { false };
 
     Backend(Application& app, const std::string& font) : renderer(*app.GetRenderer())
     {
@@ -113,16 +113,16 @@ struct ImGuiSystem::Backend
 // コンテキストを切り替えてから、初期化の逆順で破棄する。
 struct ImGuiSystem::EditorWindow
 {
-    SDL_Window* window = nullptr;
-    SDL_Renderer* renderer = nullptr;
+    SDL_Window* window     { nullptr };
+    SDL_Renderer* renderer { nullptr };
     ImeOverlay ime;
-    ImGuiContext* context = nullptr;
-    bool platformReady = false;
-    bool ready = false;
+    ImGuiContext* context { nullptr };
+    bool platformReady    { false };
+    bool ready            { false };
 
     // Windows の表示倍率はウィンドウ座標に掛ける。Retina 等のピクセル密度は
     // ImGui の SDL バックエンドが DisplayFramebufferScale に設定する。
-    float scale = 1.f;
+    float scale { 1.f };
 
     int Scaled(float value) const { return static_cast<int>(std::lround(value * scale)); }
 

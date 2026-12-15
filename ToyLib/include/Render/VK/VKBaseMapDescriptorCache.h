@@ -51,7 +51,7 @@ private:
     struct BaseMapKey
     {
         // テクスチャ破棄時は RemoveTexture() で個別に、それ以外は Clear() で一括解放する。
-        const Texture* tex = nullptr;
+        const Texture* tex { nullptr };
         std::string pipelineName;
 
         bool operator==(const BaseMapKey& o) const
@@ -79,28 +79,28 @@ private:
 
     struct CachedDescriptorSet
     {
-        VkDescriptorPool pool = VK_NULL_HANDLE;
-        VkDescriptorSet set = VK_NULL_HANDLE;
+        VkDescriptorPool pool { VK_NULL_HANDLE };
+        VkDescriptorSet set   { VK_NULL_HANDLE };
     };
 
     struct RetiredSet
     {
         std::string pipelineName;
         CachedDescriptorSet cached;
-        uint32_t framesRemaining = 0;
+        uint32_t framesRemaining { 0 };
     };
 
     VkDescriptorPool CreatePool(uint32_t maxSets, uint32_t samplerCount);
     VkDescriptorPool GetActivePool();
     VkDescriptorPool GrowPoolAndGet();
 
-    VkDevice mDevice{VK_NULL_HANDLE};
-    VkPhysicalDevice mPhysicalDevice{VK_NULL_HANDLE};
+    VkDevice mDevice                 { VK_NULL_HANDLE };
+    VkPhysicalDevice mPhysicalDevice { VK_NULL_HANDLE };
 
     // "専用DescriptorPoolを増設"して枯れを回避する運用。個別freeはせず、
     // 不要になったSetは書き換えて再利用する。
     std::vector<VkDescriptorPool> mPools;
-    uint32_t mPoolCursor = 0;
+    uint32_t mPoolCursor { 0 };
 
     std::unordered_map<BaseMapKey, CachedDescriptorSet, BaseMapKeyHash> mSetCache;
 
@@ -109,10 +109,10 @@ private:
     std::unordered_map<std::string, std::vector<CachedDescriptorSet>> mFreeSetsByPipe;
 
     // Fallback 1x1 white texture
-    VkImage mFallbackWhiteImg{VK_NULL_HANDLE};
-    VkDeviceMemory mFallbackWhiteMem{VK_NULL_HANDLE};
-    VkImageView mFallbackWhiteView{VK_NULL_HANDLE};
-    VkSampler mFallbackWhiteSampler{VK_NULL_HANDLE};
+    VkImage mFallbackWhiteImg        { VK_NULL_HANDLE };
+    VkDeviceMemory mFallbackWhiteMem { VK_NULL_HANDLE };
+    VkImageView mFallbackWhiteView   { VK_NULL_HANDLE };
+    VkSampler mFallbackWhiteSampler  { VK_NULL_HANDLE };
 
     // pipeline毎のfallback DS（pool は mPools 側が保持）
     std::unordered_map<std::string, CachedDescriptorSet> mFallbackSetByPipe;

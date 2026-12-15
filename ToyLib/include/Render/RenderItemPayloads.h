@@ -65,8 +65,8 @@ struct ParticlePayload
     Vector3 cameraRight { 1.0f, 0.0f, 0.0f };
     Vector3 cameraUp    { 0.0f, 1.0f, 0.0f };
 
-    Vector3 tint = Vector3::One;
-    float opacity = 1;
+    Vector3 tint          { Vector3::One };
+    float opacity         { 1 };
     float particleLifeMax { 1.0f };
     float particleSize    { 1.0f };
 };
@@ -79,9 +79,9 @@ struct SkyDomePayload
     float skyTime        { 0.0f };
     float skyTimeOfDay   { 0.0f };
     int   skyWeatherType { 0 };
-    bool space = false;
-    float spaceAngle = 0;
-    Vector3 spaceParams = Vector3::Zero; // density, brightness, nebula
+    bool space           { false };
+    float spaceAngle     { 0 };
+    Vector3 spaceParams  { Vector3::Zero }; // density, brightness, nebula
 
     Vector3 skySunDir        { Vector3::UnitY };
     Vector3 skyMoonDir       { Vector3::NegUnitY };

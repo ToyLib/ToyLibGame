@@ -20,8 +20,8 @@ enum class CombatState
 // 攻撃後の動きとして有効にする部品。
 struct AfterAttack
 {
-    bool retreat = true; // 離脱して様子を見る
-    bool strafe = true;  // 相手を中心に横移動する
+    bool retreat { true }; // 離脱して様子を見る
+    bool strafe  { true };  // 相手を中心に横移動する
 };
 
 //=============================================================================
@@ -47,11 +47,11 @@ protected:
 private:
     TargetingDesc mTargeting;
     enum class TargetTeam { Fixed, Player, Enemy };
-    TargetTeam mTargetTeam = TargetTeam::Fixed;
+    TargetTeam mTargetTeam { TargetTeam::Fixed };
     CombatTrigger mTrigger;
-    bool mRetaliationPending = false;
+    bool mRetaliationPending { false };
     TargetHandle mLastAttacker;
-    float mSwitchCooldown = 0.0f;
+    float mSwitchCooldown { 0.0f };
     float mDisengageDistance;
     TargetHandle mPlayer;
 };

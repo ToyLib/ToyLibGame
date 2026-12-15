@@ -9,15 +9,15 @@ namespace toy::kit {
 struct ChaseBehaviorDesc
 {
     // 追跡中に loseDistance × loseRangeMultiplier を超えると対象を見失う。
-    float loseDistance        = 30.0f; // 見失い判定の基準距離（XZ距離）
-    float moveSpeed           = 8.0f;  // 追跡速度
-    float stopRange           = 4.0f;  // この距離以内で待機に戻り、離れるまで追跡を再開しない
-    float loseRangeMultiplier = 1.5f;  // 見失い距離の倍率
+    float loseDistance        { 30.0f }; // 見失い判定の基準距離（XZ距離）
+    float moveSpeed           { 8.0f };  // 追跡速度
+    float stopRange           { 4.0f };  // この距離以内で待機に戻り、離れるまで追跡を再開しない
+    float loseRangeMultiplier { 1.5f };  // 見失い距離の倍率
 
-    int idleAnim  = 0; // Idle（索敵中/接近しすぎて待機中）に再生するアニメーションクリップ
-    int chaseAnim = 0; // 追跡中に再生するアニメーションクリップ
+    int idleAnim  { 0 }; // Idle（索敵中/接近しすぎて待機中）に再生するアニメーションクリップ
+    int chaseAnim { 0 }; // 追跡中に再生するアニメーションクリップ
 
-    float animBlendSec = 0.5f; // Idle/Chase切換え時のアニメーションブレンド時間
+    float animBlendSec { 0.5f }; // Idle/Chase切換え時のアニメーションブレンド時間
 };
 
 } // namespace toy::kit

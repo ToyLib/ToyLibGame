@@ -64,7 +64,7 @@ private:
     float mSpeed;
     float mStopRange;
     std::function<float(const ActionContext&)> mDynamicRange;
-    int mCurrentClip = -1;
+    int mCurrentClip { -1 };
 };
 
 } // namespace toy::kit

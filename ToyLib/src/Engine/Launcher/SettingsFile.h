@@ -18,8 +18,8 @@ struct SettingsFile
 
     nlohmann::ordered_json data;
     std::string error;    // 読み書きのエラー (無ければ空)
-    bool loaded = false;  // false の間は保存しない (壊れたファイルを上書きしない)
-    bool dirty = false;   // 未保存の変更がある
+    bool loaded { false };  // false の間は保存しない (壊れたファイルを上書きしない)
+    bool dirty  { false };   // 未保存の変更がある
 };
 
 // デフォルト値に Game/Settings/System/ の内容を重ねて読み込む

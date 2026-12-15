@@ -70,9 +70,9 @@ private:
     Vector3     mColor { 1.0f, 1.0f, 1.0f };
     std::shared_ptr<class TextFont> mFont;
 
-    bool mUseSceneNameBoard = false;
-    float mMaxDistance = 0.0f;
-    float mFadeDistance = 0.0f;
+    bool mUseSceneNameBoard { false };
+    float mMaxDistance      { 0.0f };
+    float mFadeDistance     { 0.0f };
     bool mIsDirty { true };
 };
 

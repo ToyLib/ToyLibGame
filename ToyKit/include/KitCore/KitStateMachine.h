@@ -133,10 +133,10 @@ private:
     StateMap   mStates;
     TStateEnum mCurrent      {};   // 現在のステート
     TStateEnum mPending      {};   // 遷移先（予約中）
-    bool       mHasPending   = false;
-    bool       mStarted      = false;
-    float      mTimer        = 0.0f;
-    bool       mIsEnterFrame = false;
+    bool       mHasPending   { false };
+    bool       mStarted      { false };
+    float      mTimer        { 0.0f };
+    bool       mIsEnterFrame { false };
 
     //--- 内部遷移処理 ---------------------------------------------------------
     void ApplyTransition(TStateEnum next);

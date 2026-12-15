@@ -21,14 +21,14 @@ struct EffectActorDesc
 
     struct PointLight
     {
-        Vector3 color = Vector3::One;
-        float intensity = 3.0f;
-        float radius = 28.0f;
+        Vector3 color   { Vector3::One };
+        float intensity { 3.0f };
+        float radius    { 28.0f };
     };
 
     std::optional<Particles> particles;
     std::optional<PointLight> pointLight;
-    float scale = 1.0f;
+    float scale { 1.0f };
 };
 
 //=============================================================================
@@ -49,7 +49,7 @@ private:
     void CreateEffects(const EffectActorDesc& desc);
 
     std::optional<std::weak_ptr<Actor* const>> mParent;
-    Vector3 mLocalOffset = Vector3::Zero;
+    Vector3 mLocalOffset { Vector3::Zero };
 };
 
 } // namespace toy::kit

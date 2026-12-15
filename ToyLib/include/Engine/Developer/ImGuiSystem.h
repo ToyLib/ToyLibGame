@@ -58,9 +58,9 @@ private:
     std::unique_ptr<EditorWindow> mEditor;
     std::vector<EditorPanel> mTools;
     std::weak_ptr<const DrawPanel> mActiveTool;
-    bool mFallback = false;
+    bool mFallback { false };
     void RenderEditor();
-    bool mVolumeOpen = false;
+    bool mVolumeOpen { false };
     void RenderVolume();
 
     struct Backend;

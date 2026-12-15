@@ -23,9 +23,9 @@ namespace toy::kit {
 
 struct EnvironmentLight
 {
-    std::string name = "Point light";
-    bool enabled = true;
-    PointLightData data{Vector3::Zero, Vector3(1, 1, 1), 3, 1, 0.09f, 0.032f, 28};
+    std::string name    { "Point light" };
+    bool enabled        { true };
+    PointLightData data { Vector3::Zero, Vector3(1, 1, 1), 3, 1, 0.09f, 0.032f, 28 };
 };
 
 inline constexpr const char* PostEffectNames[] = {
@@ -35,9 +35,12 @@ inline constexpr const char* PostEffectNames[] = {
 struct EnvironmentStage
 {
     PostEffectStage effect;
-    bool animate = false;
-    float start = 1, end = 0, duration = 1;
-    bool loop = false, pingPong = false;
+    bool animate   { false };
+    float start    { 1 };
+    float end      { 0 };
+    float duration { 1 };
+    bool loop      { false };
+    bool pingPong  { false };
 };
 
 enum class BGMMode { Play, Stop, Continue };
@@ -45,10 +48,10 @@ inline constexpr const char* BGMModeNames[] = {"Play", "Stop", "Continue"};
 
 struct EnvironmentBGM
 {
-    BGMMode mode = BGMMode::Continue;
+    BGMMode mode { BGMMode::Continue };
     std::string file;
-    float volume = 1;
-    float fadeInSec = 0;
+    float volume    { 1 };
+    float fadeInSec { 0 };
 };
 
 enum class SkyType { None, Weather, Space };
@@ -58,18 +61,18 @@ struct EnvironmentDesc
 {
     EnvironmentBGM bgm;
     std::vector<ParticleRef> particles;
-    int hour = 12;
-    int minute = 0;
-    float timeScale = 60;
-    bool running = true;
-    WeatherType weather = WeatherType::CLEAR;
-    SkyType sky = SkyType::Weather;
+    int hour            { 12 };
+    int minute          { 0 };
+    float timeScale     { 60 };
+    bool running        { true };
+    WeatherType weather { WeatherType::CLEAR };
+    SkyType sky         { SkyType::Weather };
     SpaceDomeSettings space;
-    bool overlay = true;
+    bool overlay { true };
     // 自動制御中も手動設定は変更せず、Weather を外したときに復元する。
     DirectionalLight sun;
-    float intensity = 1;
-    Vector3 ambient{0.5f, 0.5f, 0.5f};
+    float intensity { 1 };
+    Vector3 ambient { 0.5f, 0.5f, 0.5f };
     FogInfo fog;
     NameBoardDistance nameBoard;
     std::array<EnvironmentStage, 2> stages{};
@@ -113,7 +116,11 @@ public:
 
 private:
     // 再生位置や停止状態は JSON に保存しない。
-    struct Playback { double elapsed = 0; bool playing = true; };
+    struct Playback
+    {
+        double elapsed { 0 };
+        bool playing   { true };
+    };
     std::array<Playback, 2> mPlayback{};
     std::optional<PostEffectDesc> mPostOverride;
     PostEffectDesc mPreviousPost;

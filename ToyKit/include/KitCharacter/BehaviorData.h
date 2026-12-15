@@ -23,8 +23,8 @@ inline toy::kit::FleeBehaviorDesc MakeDefaultFleeDesc()
 // 平常時の行動と戦闘開始条件。敵の生成時にはこの組だけを上書きできる。
 struct RoutineData
 {
-    Routine routine = Routine::Idle;
-    CombatTrigger trigger = CombatTrigger::None;
+    Routine routine       { Routine::Idle };
+    CombatTrigger trigger { CombatTrigger::None };
 };
 
 //=============================================================================
@@ -34,14 +34,14 @@ struct RoutineData
 //=============================================================================
 struct BehaviorData
 {
-    float wanderRadius = 4;
-    float disengageDistance = 37.5f;
-    toy::kit::FleeBehaviorDesc flee = MakeDefaultFleeDesc();
+    float wanderRadius              { 4 };
+    float disengageDistance         { 37.5f };
+    toy::kit::FleeBehaviorDesc flee { MakeDefaultFleeDesc() };
     ChaseBehaviorDesc chase;
     CombatPersonality personality;
     RoutineData standard;
     TargetingDesc targeting;
-    CombatStyle style = CombatStyle::Custom;
+    CombatStyle style { CombatStyle::Custom };
 
     // C++ からプリセットの数値を直接調整した場合も、保存時に上書きしない。
     CombatStyle GetCombatStyle() const

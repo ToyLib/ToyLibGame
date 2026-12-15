@@ -48,7 +48,7 @@ private:
     int mClip;
     float mBlendSec;
     float mSpeed;
-    float mSide = 1.0f;
+    float mSide { 1.0f };
 };
 
 } // namespace toy::kit

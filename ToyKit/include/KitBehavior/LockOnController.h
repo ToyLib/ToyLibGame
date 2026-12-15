@@ -58,8 +58,8 @@ private:
     std::vector<Candidate> mCandidates;
     std::vector<Candidate> mPrevious;
     TargetHandle mTarget;
-    Mode mMode = Mode::Free;
-    float mLostTime = 0;
+    Mode mMode      { Mode::Free };
+    float mLostTime { 0 };
 };
 
 } // namespace toy::kit

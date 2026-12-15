@@ -24,15 +24,18 @@ namespace toy::kit {
 // キャンセル時には Viewer を開いた時点の位置に戻す。
 struct SceneViewer::Session
 {
-    IScene* owner = nullptr;
+    IScene* owner { nullptr };
     const std::string assetRoot;
     const StudioPaths paths;
     const SceneDesc& scene;
     LayoutDraft draft;
     std::unordered_map<const Vector3*, IScene::PreviewTransform> originals;
-    Matrix4 view = Matrix4::Identity;
-    float angle = 0, distance = 18;
-    bool failed = false, dirty = false, reveal = false;
+    Matrix4 view   { Matrix4::Identity };
+    float angle    { 0 };
+    float distance { 18 };
+    bool failed    { false };
+    bool dirty     { false };
+    bool reveal    { false };
     std::unique_ptr<IScene> reload;
 
     SceneEnvironment& environment;

@@ -9,19 +9,19 @@ namespace toy::kit::character {
 //=============================================================================
 struct CharacterMotions
 {
-    int idle = 3;
-    int wander = 10;
-    int returnHome = 10;
-    int alert = 3;
-    int flee = 9;
-    int observe = 3;
-    int chase = 9;
-    int attack = 8;
-    int retreat = 9;
-    int combatObserve = 3;
-    int strafe = 10;
-    int hitReact = 2;
-    int death = 0;
+    int idle          { 3 };
+    int wander        { 10 };
+    int returnHome    { 10 };
+    int alert         { 3 };
+    int flee          { 9 };
+    int observe       { 3 };
+    int chase         { 9 };
+    int attack        { 8 };
+    int retreat       { 9 };
+    int combatObserve { 3 };
+    int strafe        { 10 };
+    int hitReact      { 2 };
+    int death         { 0 };
 };
 
 // Character Designer、JSON、コード生成で同じ対応表を使う。key は JSON と C++ のメンバー名を兼ねる。
@@ -30,7 +30,7 @@ struct MotionBinding
     const char* key;
     const char* label;
     int CharacterMotions::* member;
-    bool once = false;
+    bool once { false };
 
     bool AppliesTo(bool hasCombat) const
     {

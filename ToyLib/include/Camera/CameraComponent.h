@@ -107,7 +107,7 @@ protected:
         mCameraPosition = pos;
     }
 
-    bool mIsEnabled{ true };
+    bool mIsEnabled { true };
 };
 
 } // namespace toy

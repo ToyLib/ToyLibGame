@@ -48,8 +48,9 @@ public:
     };
     std::vector<Json> grounds;
     std::vector<Group> groups;
-    size_t group = 0, index = 0;
-    bool selected = false;
+    size_t group  { 0 };
+    size_t index  { 0 };
+    bool selected           { false };
 
     explicit LayoutDraft(const SceneDesc& scene) : root(Json::parse(scene.sourceJson))
     {

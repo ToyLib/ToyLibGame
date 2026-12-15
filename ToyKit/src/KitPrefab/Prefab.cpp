@@ -47,7 +47,7 @@ public:
     Prefab* GetPrefab() const { return mOwner; }
 
 private:
-    Prefab* mOwner = nullptr;
+    Prefab* mOwner { nullptr };
 };
 
 // 描画時に F5 の状態を確認するので、ポーズ中も切り替えられる。
@@ -102,7 +102,7 @@ public:
 private:
     toy::SensorComponent::Desc mDesc;
     bool mNearRange;
-    float mScale = 0;
+    float mScale { 0 };
 };
 
 } // namespace detail

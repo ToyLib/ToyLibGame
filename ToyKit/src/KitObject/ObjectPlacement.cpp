@@ -38,7 +38,7 @@ public:
 private:
     MeshComponent* mMesh;
     ObjectOutline mStyle;
-    float mElapsed = 0;
+    float mElapsed { 0 };
 };
 }
 

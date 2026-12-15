@@ -19,16 +19,16 @@ class StudioPaths
 {
     using Path = std::filesystem::path;
 public:
-    static constexpr const char* Root = "Studio";
-    static constexpr const char* Characters = "Characters";
-    static constexpr const char* Models = "Models";
-    static constexpr const char* Terrain = "Terrain";
-    static constexpr const char* Particles = "Particles";
-    static constexpr const char* Objects = "Objects";
-    static constexpr const char* Textures = "Textures";
-    static constexpr const char* BGM = "BGM";
-    static constexpr const char* SE = "SE";
-    static constexpr const char* Scenes = "Scenes";
+    static constexpr const char* Root       { "Studio" };
+    static constexpr const char* Characters { "Characters" };
+    static constexpr const char* Models     { "Models" };
+    static constexpr const char* Terrain    { "Terrain" };
+    static constexpr const char* Particles  { "Particles" };
+    static constexpr const char* Objects    { "Objects" };
+    static constexpr const char* Textures   { "Textures" };
+    static constexpr const char* BGM        { "BGM" };
+    static constexpr const char* SE         { "SE" };
+    static constexpr const char* Scenes     { "Scenes" };
 
     // Studio の定義ファイル名に使える ID。先頭は英字、連続する _ は予約済み。
     static constexpr bool ValidId(std::string_view id)
@@ -112,7 +112,7 @@ public:
 
 private:
     Path mAssets;
-    bool mEnabled = false;
+    bool mEnabled { false };
 };
 
 } // namespace toy

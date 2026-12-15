@@ -14,9 +14,9 @@ inline constexpr const char* ParticleModes[] = {"Spark", "Water", "Smoke", "Snow
 struct ParticleRef
 {
     std::string type;
-    Vector3 offset = Vector3::Zero;
-    float scale = 1;
-    bool followCamera = false;
+    Vector3 offset    { Vector3::Zero };
+    float scale       { 1 };
+    bool followCamera { false };
 };
 
 //=============================================================================

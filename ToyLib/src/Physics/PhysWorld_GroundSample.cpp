@@ -250,7 +250,7 @@ bool PhysWorld::GetFootGroundHit_Sampled(const Actor* a,
     struct Sample
     {
         GroundHit hit;
-        bool isCenter = false;
+        bool isCenter { false };
     };
     std::vector<Sample> samples;
     samples.reserve(points.size());

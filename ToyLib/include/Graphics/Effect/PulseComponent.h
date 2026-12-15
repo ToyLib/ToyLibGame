@@ -51,7 +51,7 @@ private:
         Vector3 position;
         Desc desc;
         Matrix4 transform;
-        float age = 0.0f;
+        float age { 0.0f };
     };
 
     std::size_t mCapacity;

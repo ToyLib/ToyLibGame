@@ -31,8 +31,8 @@ public:
 private:
     friend class EffectActor;
 
-    toy::MeshComponent*     mMesh     = nullptr;
-    toy::ColliderComponent* mCollider = nullptr;
+    toy::MeshComponent*     mMesh     { nullptr };
+    toy::ColliderComponent* mCollider { nullptr };
 };
 
 } // namespace toy::kit

@@ -8,10 +8,10 @@ namespace toy::kit {
 struct ScenePlacement
 {
     std::string type;
-    Vector3 position = Vector3::Zero;
-    Quaternion rotation = Quaternion::Identity;
+    Vector3 position    { Vector3::Zero };
+    Quaternion rotation { Quaternion::Identity };
     std::optional<float> scale;
-    bool onTop = false;
+    bool onTop { false };
 };
 
 // ID を持たないシーンや不正な ID では空文字列を返す。
@@ -20,12 +20,12 @@ std::string SceneDirectory(const std::string& id, const std::string& assets = {}
 struct GroundDesc
 {
     std::string model;
-    Vector3 position = Vector3::Zero;
-    Quaternion rotation = Quaternion::Identity;
-    float scale = 1.0f;
-    Vector3 axisScale{1, 1, 1};
-    bool collision = true;
-    bool autoPlayArea = true;
+    Vector3 position    { Vector3::Zero };
+    Quaternion rotation { Quaternion::Identity };
+    float scale         { 1.0f };
+    Vector3 axisScale   { 1, 1, 1 };
+    bool collision      { true };
+    bool autoPlayArea   { true };
 };
 
 //=============================================================================
@@ -44,7 +44,7 @@ struct SceneDesc
     // 読み込み後の外部変更を保存時に検出する。
     std::string sourcePath;
     std::string sourceJson;
-    bool newLayout = false;
+    bool newLayout { false };
 };
 
 // 読み込み時と同じ検証を行い、外部で変更されていない場合だけ置き換える。

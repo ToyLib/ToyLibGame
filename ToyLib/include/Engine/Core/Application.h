@@ -108,14 +108,14 @@ private:
 
     // 現在のウィンドウの「物理解像度」（描画用）
     int   mScreenWidth  { 1280 };
-    int   mScreenHeight {  720 };
+    int   mScreenHeight { 720 };
 
     SDL_Window* mWindow { nullptr };   // SDLウィンドウ
     SDL_GLContext mGLContext { nullptr }; // GLコンテキスト
 
     // ウィンドウモード時の「論理ウィンドウサイズ」（復帰用）
     int   mWindowedWidth  { 1600 };
-    int   mWindowedHeight {  900 };
+    int   mWindowedHeight { 900 };
 
     // 設定ファイルで指定された「希望フルスクリーン解像度」
     // （mScreenWidth/Height はリサイズの度に上書きされるため別保持）
@@ -137,7 +137,7 @@ private:
     // アスペクト比固定関連
     float mTargetAspect { 16.0f / 9.0f };  // 幅 / 高さ
     bool  mLockAspect { true };            // アスペクトロック有効か
-    bool  mIsAdjustingSize { false} ;      // 自前でサイズ変更中か（イベントループ防止）
+    bool  mIsAdjustingSize      { false };      // 自前でサイズ変更中か（イベントループ防止）
     int   mFramesUntilResizable { 0 };     // 0 より大きい間はリサイズ不可（起動直後のみ）
     
     //-----------------------------------------
@@ -152,7 +152,7 @@ private:
     std::unique_ptr<class CameraManager>   mCameraManager;
     // UIScreen のデストラクタから参照されるため、mActorManager より先に宣言する（後に破棄される）
     std::unique_ptr<class ImGuiSystem>     mImGuiSystem;
-    const NameBoardDistance* mNameBoardDistance = nullptr;
+    const NameBoardDistance* mNameBoardDistance { nullptr };
     std::function<void()> mEditorShortcut;
     std::unique_ptr<class DebugMonitor>    mDebugMonitor;
     std::unique_ptr<class UIStack>         mUIStack;
@@ -169,7 +169,7 @@ private:
     //-----------------------------------------
     DebugStats mDebugStats {};
     bool mEditorWindow { false };
-    bool mEnvironmentShortcutConsumed = false;
+    bool mEnvironmentShortcutConsumed { false };
     bool mDeveloperMode      { false };
     bool mVisibleDebugWire { false };
     

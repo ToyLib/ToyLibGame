@@ -15,13 +15,13 @@ enum class PipelineBackend : uint8_t
 
 struct GeometryHandle
 {
-    class VertexArray* ptr = nullptr;
+    class VertexArray* ptr { nullptr };
     bool IsValid() const { return ptr != nullptr; }
 };
 
 struct TextureHandle
 {
-    class Texture* ptr = nullptr;
+    class Texture* ptr { nullptr };
     bool IsValid() const { return ptr != nullptr; }
 };
 
@@ -42,7 +42,7 @@ struct PipelineHandle
 
 struct MaterialHandle
 {
-    class Material* ptr = nullptr;
+    class Material* ptr { nullptr };
     bool IsValid() const { return ptr != nullptr; }
 };
 

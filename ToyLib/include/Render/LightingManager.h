@@ -56,10 +56,10 @@ struct SceneLightData
 //-------------------------------------------------------------
 struct DirectionalLight
 {
-    Vector3 Target       = Vector3::Zero;     // 光の向く先
-    Vector3 Position     = Vector3::UnitZ;    // 光源の見かけの位置
-    Vector3 DiffuseColor = Vector3(0.5f, 0.5f, 0.5f); // 拡散光
-    Vector3 SpecColor    = Vector3(0.5f, 0.5f, 0.5f); // 反射光（スペキュラー）
+    Vector3 Target       { Vector3::Zero };     // 光の向く先
+    Vector3 Position     { Vector3::UnitZ };    // 光源の見かけの位置
+    Vector3 DiffuseColor { 0.5f, 0.5f, 0.5f }; // 拡散光
+    Vector3 SpecColor    { 0.5f, 0.5f, 0.5f }; // 反射光（スペキュラー）
 
     // 光の方向（正規化済み）
     Vector3 GetDirection() const { return Vector3::Normalize(Target - Position); }
@@ -82,9 +82,9 @@ struct DirectionalLight
 //-------------------------------------------------------------
 struct FogInfo
 {
-    float MaxDist = 100.0f;          // 完全に霧に包まれる距離
-    float MinDist = 0.00001f;        // 霧の開始距離
-    Vector3 Color = Vector3(0.5f, 0.5f, 0.5f); // 霧の色
+    float MaxDist { 100.0f };          // 完全に霧に包まれる距離
+    float MinDist { 0.00001f };        // 霧の開始距離
+    Vector3 Color { 0.5f, 0.5f, 0.5f }; // 霧の色
 };
 
 
@@ -188,7 +188,7 @@ private:
     
     // シーン切り替えで新旧のドームが重なっても、最後の破棄まで自動制御を維持する。
     friend class WeatherDomeComponent;
-    unsigned int mWeatherDomeCount = 0;
+    unsigned int mWeatherDomeCount { 0 };
 
     DirectionalLight mDirLight      { Vector3::Zero };
     FogInfo          mFog           {};

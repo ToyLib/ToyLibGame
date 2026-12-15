@@ -10,7 +10,7 @@ namespace toy::kit {
 struct AgentPlacement
 {
     Vector3 position;
-    Quaternion rotation = Quaternion::Identity;
+    Quaternion rotation { Quaternion::Identity };
 };
 
 //=============================================================================

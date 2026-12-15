@@ -10,23 +10,23 @@ namespace toy
 
 struct VKDescriptorBindingDesc
 {
-    uint32_t            binding = 0;
-    VkDescriptorType    type    = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-    uint32_t            count   = 1;
-    VkShaderStageFlags  stages  = 0;
+    uint32_t            binding { 0 };
+    VkDescriptorType    type    { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER };
+    uint32_t            count   { 1 };
+    VkShaderStageFlags  stages  { 0 };
 };
 
 struct VKDescriptorSetLayoutDesc
 {
-    uint32_t set = 0; // set index
+    uint32_t set { 0 }; // set index
     std::vector<VKDescriptorBindingDesc> bindings {};
 };
 
 struct VKPushConstantDesc
 {
-    VkShaderStageFlags stages = 0;
-    uint32_t offset = 0;
-    uint32_t size   = 0;
+    VkShaderStageFlags stages { 0 };
+    uint32_t offset           { 0 };
+    uint32_t size             { 0 };
 };
 
 struct VKPipelineDesc
@@ -46,39 +46,39 @@ struct VKPipelineDesc
     std::string fsPath;
 
     // fixed states
-    bool depthTest  = true;
-    bool depthWrite = true;
+    bool depthTest  { true };
+    bool depthWrite { true };
 
     // 不透明、アルファ合成、加算合成を切り替える。
-    BlendMode blendMode = BlendMode::Opaque;
+    BlendMode blendMode { BlendMode::Opaque };
 
-    VkCullModeFlags cullMode = VK_CULL_MODE_BACK_BIT;
+    VkCullModeFlags cullMode { VK_CULL_MODE_BACK_BIT };
 
     // 投影やビューポートによる上下反転を考慮し、カリングで残す面の頂点順を指定する。
-    VkFrontFace frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+    VkFrontFace frontFace { VK_FRONT_FACE_COUNTER_CLOCKWISE };
 
     //==========================================================
     // Primitive topology
     //  - 通常メッシュ/Quad : TRIANGLE_LIST
     //  - Debug wire/line   : LINE_LIST
     //==========================================================
-    VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    VkPrimitiveTopology topology { VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST };
 
     //==========================================================
     // Subpass compatibility
     //  - swapchain pass: 1 (color + depth)
     //  - shadow pass   : 0 (depth only)
     //==========================================================
-    uint32_t colorAttachmentCount = 1;
+    uint32_t colorAttachmentCount { 1 };
 
     //==========================================================
     // Depth bias (shadow acne 対策)
     //  - pipeline bake (non-dynamic)
     //==========================================================
-    bool  depthBiasEnable         = false;
-    float depthBiasConstantFactor = 0.0f;
-    float depthBiasClamp          = 0.0f;
-    float depthBiasSlopeFactor    = 0.0f;
+    bool  depthBiasEnable         { false };
+    float depthBiasConstantFactor { 0.0f };
+    float depthBiasClamp          { 0.0f };
+    float depthBiasSlopeFactor    { 0.0f };
 
     enum class VertexLayout
     {
@@ -89,7 +89,7 @@ struct VKPipelineDesc
         Particle_Pos3Uv2_InstPos3Life1
     };
 
-    VertexLayout layout = VertexLayout::Sprite_Pos3Nrm3Uv2;
+    VertexLayout layout { VertexLayout::Sprite_Pos3Nrm3Uv2 };
 
     // pipeline layout (Desc-driven)
     std::vector<VKDescriptorSetLayoutDesc> setLayouts {};

@@ -33,7 +33,7 @@ class LightingEditor;
 //============================================================
 struct SceneContext
 {
-    toy::Application* app   = nullptr;
+    toy::Application* app   { nullptr };
 };
 
 // 地形から求めたワールド座標の XZ 矩形。移動制限と境界表示で共有し、Y は使わない。
@@ -289,9 +289,9 @@ private:
     std::optional<SceneDesc> mLayout;
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;
     std::vector<std::string> mStudioObjects;
-    detail::SceneCharacters mCharacters{*this};
+    detail::SceneCharacters mCharacters { *this };
     ReloadFactory mReload;
-    bool mLayoutRequested = false;
+    bool mLayoutRequested { false };
     WeatherManager mWeather;
     void BindEnvironment();
     void ReleaseEnvironment();
@@ -299,8 +299,8 @@ private:
     std::unique_ptr<LightingEditor> mLightingEditor;
     class SkyWeatherActor;
     ActorHandle mSkyWeather;
-    toy::Application* mApp = nullptr;
-    bool mHasGround = false;
+    toy::Application* mApp { nullptr };
+    bool mHasGround        { false };
     std::optional<PlayArea> mPlayArea;
 
     struct PlayAreaBoundarySection
@@ -325,7 +325,7 @@ private:
     
     std::unordered_map<const Vector3*, PreviewTarget> mPreviewTargets;
     RequestChangeFn mRequestChange;
-    class GameFlow* mFlow = nullptr;
+    class GameFlow* mFlow { nullptr };
     std::string mRegisteredID;
 };
 

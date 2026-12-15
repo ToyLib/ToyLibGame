@@ -41,21 +41,21 @@ private:
     void DrawRendererSettings();
 
     Application& mApp;
-    bool mDebugLines = false;
+    bool mDebugLines { false };
     DebugStats mSnapshot;
-    static constexpr int HistorySize = 180;
+    static constexpr int HistorySize { 180 };
     std::array<float, HistorySize> mFPSHistory{};
-    int mNextSample = 0;
-    int mSampleCount = 0;
+    int mNextSample    { 0 };
+    int mSampleCount   { 0 };
     float mSmoothedFPS { 0.0f };
     Vector3 mTextColor { 0.4f, 0.86f, 0.8f };
 
     float mRefreshAccum { 0.0f };
-    static constexpr float mRefreshInterval = 0.25f;
+    static constexpr float mRefreshInterval { 0.25f };
     std::string mBackendName;
     std::string mDeviceName;
     ImGuiSystem::PanelHandle mPanel;
-    Vector2 mPanelPosition{12.f, 10.f};
+    Vector2 mPanelPosition { 12.f, 10.f };
 };
 
 } // namespace toy
