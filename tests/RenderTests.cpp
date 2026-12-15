@@ -1,10 +1,67 @@
 #include "TestSupport.h"
+#include "../ToyLib/src/Render/VK/Pipeline/VKPipelineResolver.h"
+#include "Render/VK/Pipeline/VKPipelineLibrary.h"
+#include <string_view>
 #include "../ToyLib/src/Render/ShadowCamera.h"
 #include "Render/GL/GLRenderer.h"
 #include "../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../ToyLib/src/Render/BucketTraversal.h"
 
 namespace tests {
+
+static void TestVKPipelineResolver()
+{
+    using namespace toy;
+    RenderItem item;
+    auto expect = [&](std::string_view name, RenderPass pass = RenderPass::World) {
+        const char* selected = VKPipelineResolver::SelectName(item, pass);
+        CHECK(selected && name == selected);
+    };
+
+    item.type = RenderItemType::Sprite;
+    expect("Sprite", RenderPass::UI);
+    CHECK(!VKPipelineResolver::SelectName(item, RenderPass::Shadow));
+    item.type = RenderItemType::Mesh;
+    expect("Mesh");
+    item.frontFace = FrontFace::CW;
+    expect("Mesh_CW");
+    expect("ShadowMesh", RenderPass::Shadow);
+
+    item.type = RenderItemType::SkinnedMesh;
+    item.blend = BlendMode::Alpha;
+    expect("SkinnedMesh_Alpha_CW");
+    item.blend = BlendMode::Additive;
+    expect("SkinnedMesh_CW");
+    item.depthWrite = false;
+    expect("SkinnedMesh_Add");
+    expect("ShadowSkinned", RenderPass::Shadow);
+    const VKPipelineLibrary empty;
+    const auto missing = VKPipelineResolver::Resolve(empty, item, RenderPass::World);
+    CHECK(!missing.name && !missing.pipe);
+
+    item.type = RenderItemType::UnlitMesh;
+    expect("UnlitMesh_CullBack");
+    item.depthWrite = true;
+    expect("UnlitMesh_CullBack_DepthWrite");
+    item.cull = CullMode::None;
+    expect("UnlitMesh_DepthWrite");
+    item.depthWrite = false;
+    expect("UnlitQuad");
+    item.type = RenderItemType::UnlitQuad;
+    expect("UnlitQuad_Add");
+    item.type = RenderItemType::Particle;
+    expect("Particle");
+    item.blend = BlendMode::Alpha;
+    expect("Particle_Alpha");
+    item.type = RenderItemType::Debug;
+    expect("UnlitWire_NoDepthWrite");
+    item.type = RenderItemType::Overlay;
+    expect("WeatherOverlay");
+    item.type = RenderItemType::Surface;
+    expect("RenderSurface");
+    item.type = RenderItemType::SkyDome;
+    expect("SkyDome");
+}
 
 static void TestShadowCamera()
 {
@@ -145,6 +202,7 @@ static void TestFrameQueueBuilder()
 
 void RunRenderTests()
 {
+    TestVKPipelineResolver();
     TestShadowCamera();
     TestSceneCaptureScope();
     TestFrameQueueBuilder();

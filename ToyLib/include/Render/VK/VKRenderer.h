@@ -39,6 +39,7 @@ class Application;
 class Texture;
 class VKParticleBackend;
 class VKComputePipeline;
+struct VKResolvedPipeline;
 
 struct ParticleComputeJob
 {
@@ -97,23 +98,25 @@ public:
     // “描画1単位”
     void DrawItem(const RenderItem& it, RenderPass pass, int cascadeIndex) override;
 
+private:
     // DrawItem タイプ別分割（private helpers）
-    void DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, int cascadeIndex);
-    void DrawItem_Sprite(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet);
-    void DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, const char* pipelineName);
+    void DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, VKResolvedPipeline pipeline);
+    void DrawItem_Sprite(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, VKResolvedPipeline pipeline);
+    void DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, VKResolvedPipeline pipeline);
     void DrawItem_Skinned(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
-                          const char* pipelineName);
+                          VKResolvedPipeline pipeline);
     void DrawItem_UnlitQuad(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
-                            const char* pipelineName);
+                            VKResolvedPipeline pipeline);
     void DrawItem_SkyDome(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
-                          const char* pipelineName);
-    void DrawItem_Overlay(VkCommandBuffer cmd, const RenderItem& it, const char* pipelineName);
-    void DrawItem_Debug(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, const char* pipelineName);
+                          VKResolvedPipeline pipeline);
+    void DrawItem_Overlay(VkCommandBuffer cmd, const RenderItem& it, VKResolvedPipeline pipeline);
+    void DrawItem_Debug(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, VKResolvedPipeline pipeline);
     void DrawItem_Surface(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
-                          const char* pipelineName);
+                          VKResolvedPipeline pipeline);
     void DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
-                           const char* pipelineName);
+                           VKResolvedPipeline pipeline);
 
+public:
     // bucket draw（VKRenderer専用補助）
     void DrawBucket_UI(const std::vector<uint32_t>& bucket);
     void DrawBucket_Sky(const std::vector<uint32_t>& bucket);

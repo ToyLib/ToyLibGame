@@ -17,6 +17,7 @@
 //    -> EndSwapchainRenderPassIfNeeded() を EndFrame() 前に呼ぶ
 //======================================================================
 #include "../BucketTraversal.h"
+#include "Pipeline/VKPipelineResolver.h"
 #include "Render/VK/VKPushConstants.h"
 #include "Render/VK/VKRenderer.h"
 
@@ -365,8 +366,6 @@ void VKRenderer::DrawUIPass()
 //======================================================================
 void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeIndex)
 {
-    (void)cascadeIndex;
-
     if (mDevice == VK_NULL_HANDLE || mFrames.empty())
     {
         return;
@@ -439,118 +438,45 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
         }
     }
 
-    //----------------------------------------------------------
-    // Pipeline name
-    //----------------------------------------------------------
-    const char* pipelineName = nullptr;
-
-    if (isShadow)
-    {
-        switch (it.type)
-        {
-            case RenderItemType::Mesh:
-                pipelineName = "ShadowMesh";
-                break;
-            case RenderItemType::SkinnedMesh:
-                pipelineName = "ShadowSkinned";
-                break;
-            default:
-                return;
-        }
-    }
-    else
-    {
-        switch (it.type)
-        {
-            case RenderItemType::Sprite:
-                pipelineName = "Sprite";
-                break;
-            case RenderItemType::Mesh:
-                pipelineName = (it.frontFace == FrontFace::CCW) ? "Mesh" : "Mesh_CW";
-                break;
-            case RenderItemType::SkinnedMesh:
-                if (it.blend == BlendMode::Additive && !it.depthWrite)
-                {
-                    pipelineName = "SkinnedMesh_Add"; // 残像
-                }
-                else if (it.blend == BlendMode::Alpha)
-                {
-                    pipelineName = it.frontFace == FrontFace::CCW ? "SkinnedMesh_Alpha" : "SkinnedMesh_Alpha_CW";
-                }
-                else
-                {
-                    pipelineName = (it.frontFace == FrontFace::CCW) ? "SkinnedMesh" : "SkinnedMesh_CW";
-                }
-                break;
-            case RenderItemType::UnlitMesh:
-                if (it.cull == CullMode::Back)
-                {
-                    pipelineName = it.depthWrite ? "UnlitMesh_CullBack_DepthWrite" : "UnlitMesh_CullBack";
-                }
-                else
-                {
-                    pipelineName = it.depthWrite ? "UnlitMesh_DepthWrite" : "UnlitQuad";
-                }
-                break;
-            case RenderItemType::UnlitQuad:
-                pipelineName = it.blend == BlendMode::Additive ? "UnlitQuad_Add" : "UnlitQuad";
-                break;
-            case RenderItemType::SkyDome:
-                pipelineName = "SkyDome";
-                break;
-            case RenderItemType::Overlay:
-                pipelineName = (it.blend == BlendMode::Additive) ? "WeatherOverlayAdd" : "WeatherOverlay";
-                break;
-            case RenderItemType::Surface:
-                pipelineName = "RenderSurface";
-                break;
-            case RenderItemType::Debug:
-                pipelineName = it.depthWrite ? "UnlitWire" : "UnlitWire_NoDepthWrite";
-                break;
-            case RenderItemType::Particle:
-                pipelineName = (it.blend == BlendMode::Additive) ? "Particle" : "Particle_Alpha";
-                break;
-            default:
-                return;
-        }
-    }
+    const auto pipeline = VKPipelineResolver::Resolve(mPipelines, it, pass);
+    if (!pipeline.pipe) return;
 
     // タイプ別 private ヘルパーへ委譲
     if (isShadow)
     {
-        DrawItem_Shadow(cmd, it, sceneSet, cascadeIndex);
+        DrawItem_Shadow(cmd, it, sceneSet, pipeline);
         return;
     }
 
     switch (it.type)
     {
         case RenderItemType::Sprite:
-            DrawItem_Sprite(cmd, it, sceneSet);
+            DrawItem_Sprite(cmd, it, sceneSet, pipeline);
             break;
         case RenderItemType::Mesh:
-            DrawItem_Mesh(cmd, it, sceneSet, pipelineName);
+            DrawItem_Mesh(cmd, it, sceneSet, pipeline);
             break;
         case RenderItemType::SkinnedMesh:
-            DrawItem_Skinned(cmd, it, sceneSet, pipelineName);
+            DrawItem_Skinned(cmd, it, sceneSet, pipeline);
             break;
         case RenderItemType::UnlitMesh:
         case RenderItemType::UnlitQuad:
-            DrawItem_UnlitQuad(cmd, it, sceneSet, pipelineName);
+            DrawItem_UnlitQuad(cmd, it, sceneSet, pipeline);
             break;
         case RenderItemType::SkyDome:
-            DrawItem_SkyDome(cmd, it, sceneSet, pipelineName);
+            DrawItem_SkyDome(cmd, it, sceneSet, pipeline);
             break;
         case RenderItemType::Overlay:
-            DrawItem_Overlay(cmd, it, pipelineName);
+            DrawItem_Overlay(cmd, it, pipeline);
             break;
         case RenderItemType::Debug:
-            DrawItem_Debug(cmd, it, sceneSet, pipelineName);
+            DrawItem_Debug(cmd, it, sceneSet, pipeline);
             break;
         case RenderItemType::Surface:
-            DrawItem_Surface(cmd, it, sceneSet, pipelineName);
+            DrawItem_Surface(cmd, it, sceneSet, pipeline);
             break;
         case RenderItemType::Particle:
-            DrawItem_Particle(cmd, it, sceneSet, pipelineName);
+            DrawItem_Particle(cmd, it, sceneSet, pipeline);
             break;
         default:
             break;
@@ -560,27 +486,9 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
 //==============================================================
 // DrawItem_Shadow
 //==============================================================
-void VKRenderer::DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, int cascadeIndex)
+void VKRenderer::DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, VKResolvedPipeline pipeline)
 {
-    const char* pipelineName = nullptr;
-    switch (it.type)
-    {
-        case RenderItemType::Mesh:
-            pipelineName = "ShadowMesh";
-            break;
-        case RenderItemType::SkinnedMesh:
-            pipelineName = "ShadowSkinned";
-            break;
-        default:
-            return;
-    }
-
-    VKPipeline* pipe = mPipelines.Get(pipelineName);
-    if (!pipe || !pipe->IsValid())
-    {
-        return;
-    }
-
+    const auto [pipelineName, pipe] = pipeline;
     pipe->Bind(cmd);
 
     if (it.type == RenderItemType::Mesh)
@@ -628,16 +536,11 @@ void VKRenderer::DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDe
 //==============================================================
 // DrawItem_Sprite
 //==============================================================
-void VKRenderer::DrawItem_Sprite(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet)
+void VKRenderer::DrawItem_Sprite(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, VKResolvedPipeline pipeline)
 {
-    VkDescriptorSet baseMapSet = GetOrCreateBaseMapSet(it.texture.ptr, "Sprite");
+    const auto [pipelineName, pipe] = pipeline;
+    VkDescriptorSet baseMapSet = GetOrCreateBaseMapSet(it.texture.ptr, pipelineName);
     if (baseMapSet == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VKPipeline* pipe = mPipelines.Get("Sprite");
-    if (!pipe || !pipe->IsValid())
     {
         return;
     }
@@ -680,16 +583,11 @@ void VKRenderer::DrawItem_Sprite(VkCommandBuffer cmd, const RenderItem& it, VkDe
 // DrawItem_Mesh
 //==============================================================
 void VKRenderer::DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
-                               const char* pipelineName)
+                               VKResolvedPipeline pipeline)
 {
+    const auto [pipelineName, pipe] = pipeline;
     VkDescriptorSet shadowSet = GetShadowMapSetForCurrentFrame();
     if (shadowSet == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VKPipeline* pipe = mPipelines.Get(pipelineName);
-    if (!pipe || !pipe->IsValid())
     {
         return;
     }
@@ -762,23 +660,13 @@ void VKRenderer::DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDesc
 // DrawItem_Skinned
 //==============================================================
 void VKRenderer::DrawItem_Skinned(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
-                                  const char* pipelineName)
+                                  VKResolvedPipeline pipeline)
 {
+    const auto [pipelineName, pipe] = pipeline;
     VkDescriptorSet shadowSet = GetShadowMapSetForCurrentFrame();
     if (shadowSet == VK_NULL_HANDLE)
     {
         return;
-    }
-
-    VKPipeline* pipe = mPipelines.Get(pipelineName);
-    if (!pipe || !pipe->IsValid())
-    {
-        pipe = mPipelines.Get("SkinnedMesh");
-        if (!pipe || !pipe->IsValid())
-        {
-            return;
-        }
-        pipelineName = "SkinnedMesh";
     }
 
     VkDescriptorSet skinnedSet = AcquireSkinnedSet(it.matrixPalette, (uint32_t)it.paletteCount, pipelineName);
@@ -857,16 +745,11 @@ void VKRenderer::DrawItem_Skinned(VkCommandBuffer cmd, const RenderItem& it, VkD
 // DrawItem_UnlitQuad
 //==============================================================
 void VKRenderer::DrawItem_UnlitQuad(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
-                                    const char* pipelineName)
+                                    VKResolvedPipeline pipeline)
 {
+    const auto [pipelineName, pipe] = pipeline;
     VkDescriptorSet baseMapSet = GetOrCreateBaseMapSet(it.texture.ptr, pipelineName);
     if (baseMapSet == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VKPipeline* pipe = mPipelines.Get(pipelineName);
-    if (!pipe || !pipe->IsValid())
     {
         return;
     }
@@ -895,16 +778,11 @@ void VKRenderer::DrawItem_UnlitQuad(VkCommandBuffer cmd, const RenderItem& it, V
 // DrawItem_SkyDome
 //==============================================================
 void VKRenderer::DrawItem_SkyDome(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
-                                  const char* pipelineName)
+                                  VKResolvedPipeline pipeline)
 {
+    const auto [pipelineName, pipe] = pipeline;
     VkDescriptorSet skySet = mSkyUniform.GetSet(mFrameIndex);
     if (skySet == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VKPipeline* pipe = mPipelines.Get(pipelineName);
-    if (!pipe || !pipe->IsValid())
     {
         return;
     }
@@ -931,16 +809,11 @@ void VKRenderer::DrawItem_SkyDome(VkCommandBuffer cmd, const RenderItem& it, VkD
 //==============================================================
 // DrawItem_Overlay
 //==============================================================
-void VKRenderer::DrawItem_Overlay(VkCommandBuffer cmd, const RenderItem& it, const char* pipelineName)
+void VKRenderer::DrawItem_Overlay(VkCommandBuffer cmd, const RenderItem& it, VKResolvedPipeline pipeline)
 {
+    const auto [pipelineName, pipe] = pipeline;
     VkDescriptorSet overlaySet = mOverlayUniform.GetSet(mFrameIndex);
     if (overlaySet == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VKPipeline* pipe = mPipelines.Get(pipelineName);
-    if (!pipe || !pipe->IsValid())
     {
         return;
     }
@@ -965,14 +838,9 @@ void VKRenderer::DrawItem_Overlay(VkCommandBuffer cmd, const RenderItem& it, con
 // DrawItem_Debug
 //==============================================================
 void VKRenderer::DrawItem_Debug(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
-                                const char* pipelineName)
+                                VKResolvedPipeline pipeline)
 {
-    VKPipeline* pipe = mPipelines.Get(pipelineName);
-    if (!pipe || !pipe->IsValid())
-    {
-        return;
-    }
-
+    const auto [pipelineName, pipe] = pipeline;
     pipe->Bind(cmd);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 1, &sceneSet, 0,
                             nullptr);
@@ -1004,16 +872,11 @@ void VKRenderer::DrawItem_Debug(VkCommandBuffer cmd, const RenderItem& it, VkDes
 // DrawItem_Surface
 //==============================================================
 void VKRenderer::DrawItem_Surface(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
-                                  const char* pipelineName)
+                                  VKResolvedPipeline pipeline)
 {
+    const auto [pipelineName, pipe] = pipeline;
     VkDescriptorSet baseMapSet = GetOrCreateBaseMapSet(it.texture.ptr, pipelineName);
     if (baseMapSet == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VKPipeline* pipe = mPipelines.Get(pipelineName);
-    if (!pipe || !pipe->IsValid())
     {
         return;
     }
@@ -1056,8 +919,9 @@ void VKRenderer::DrawItem_Surface(VkCommandBuffer cmd, const RenderItem& it, VkD
 // DrawItem_Particle
 //==============================================================
 void VKRenderer::DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
-                                   const char* pipelineName)
+                                   VKResolvedPipeline pipeline)
 {
+    const auto [pipelineName, pipe] = pipeline;
     if (sceneSet == VK_NULL_HANDLE)
     {
         return;
@@ -1073,12 +937,6 @@ void VKRenderer::DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, Vk
 
     VkDescriptorSet baseMapSet = GetOrCreateBaseMapSet(it.texture.ptr, pipelineName);
     if (baseMapSet == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VKPipeline* pipe = mPipelines.Get(pipelineName);
-    if (!pipe || !pipe->IsValid())
     {
         return;
     }
