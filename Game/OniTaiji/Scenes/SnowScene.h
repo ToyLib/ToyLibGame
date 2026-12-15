@@ -14,11 +14,8 @@ public:
 protected:
     void DefineWorld() override;
     void OnLayoutLoaded() override;
-    void DefineUI() override;
 
 private:
-    toy::TextSpriteComponent* mTextComp = nullptr;
-    toy::ConfirmDialogActor* mConfirm = nullptr;
     toy::Actor* mPlayerCamera = nullptr;
 };
 

@@ -21,6 +21,12 @@
   },
   "npcs": [
     {
+      "onTop": true,
+      "position": [-1.5, 0, -2.5],
+      "type": "Master",
+      "yaw": 0
+    },
+    {
       "position": [
         -20.0,
         3.0,

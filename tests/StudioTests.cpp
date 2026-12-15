@@ -40,6 +40,13 @@ void Scenarios()
     const auto& later = talk.lines.at(offer.routes.at(1).next);
     CHECK(later.routes.front().next.empty() && later.routes.front().signal.empty());
 
+    const auto& snow = catalog.Get("SnowMasterTalk");
+    const auto& back = snow.lines.at(snow.start);
+    CHECK(back.speaker == "師匠" && back.choices.size() == 2);
+    CHECK(back.routes.at(0).signal == "GoField");
+    const auto& stay = snow.lines.at(back.routes.at(1).next);
+    CHECK(stay.routes.front().signal.empty() && stay.routes.front().next.empty());
+
     const auto& story = catalog.Get("Story");
     const auto& narration = story.lines.at(story.start);
     CHECK(narration.Message() == narration.text);

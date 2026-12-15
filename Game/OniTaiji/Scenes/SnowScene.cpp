@@ -13,6 +13,7 @@ void SnowScene::OnLayoutLoaded()
 //-----------------------------------------------------------------------------
 void SnowScene::DefineWorld()
 {
+    RegisterMaster("SnowMasterTalk");
 /*
     // 鏡を出す
     auto mirrorActor = CreateActor<toy::Actor>();
@@ -43,20 +44,6 @@ void SnowScene::DefineWorld()
     auto tobyCameraSprite = tobyCameraDisplay->CreateComponent<toy::SpriteComponent>();
     tobyCameraSprite->SetTexture(playerCapture->GetColorTexture());
 */
-}
-
-//-----------------------------------------------------------------------------
-// DefineUI — 時刻表示・移動確認ダイアログ
-//-----------------------------------------------------------------------------
-void SnowScene::DefineUI()
-{
-    mTextComp = CreateClock();
-
-    // シーン移動の確認ダイアログ（ポーズメニューの「移動」から開く）
-    toy::ConfirmDialogActor::Desc confirmDesc;
-    confirmDesc.font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 22);
-    confirmDesc.pauseGame = true;   // 確認中はキャラや時間を止める
-    mConfirm = CreateActor<toy::ConfirmDialogActor>(confirmDesc);
 }
 
 // ポーズメニューの「草原へ移動」→ 確認ダイアログ（メニューの上に重ねる）

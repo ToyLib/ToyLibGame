@@ -3,6 +3,7 @@
 #include "../Difficulty.h"
 #include "../Actors/OnitaijiPlayer.h"
 #include "KitCore/SceneDesc.h"
+#include "KitScenario/ScenarioPlayer.h"
 
 namespace onitaiji {
 
@@ -21,6 +22,8 @@ protected:
     }
     toy::TextSpriteComponent* CreateHudText(const std::string& id, const toy::UIRect& fallback, toy::kit::HudBindings::Visible visible = {});
     toy::TextSpriteComponent* CreateClock();
+    void RegisterMaster(const std::string& eventID);
+    void DefineUI() override;
     void SpawnCharacters() override;
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 
@@ -31,7 +34,19 @@ protected:
     void PlaceWater(const toy::kit::ScenePlacement& item);
     void PlaceMirror(const toy::kit::ScenePlacement& item);
 
+    toy::TextSpriteComponent* mTextComp = nullptr;
+    toy::ConfirmDialogActor* mConfirm = nullptr;
+
 private:
+    bool CanTalkToMaster() const;
+    void PlayScenario(const std::string& eventID);
+    toy::kit::ScenarioCatalog mScenarios;
+    toy::kit::ScenarioPlayer mScenario;
+
+    toy::kit::TargetHandle mMaster;
+    toy::kit::EventTriggerComponent* mTalkTrigger = nullptr;
+    toy::TextSpriteComponent* mTalkHint = nullptr;
+    toy::MessageBoxActor* mDialogue = nullptr;
     std::optional<Difficulty> mDifficulty;
 };
 

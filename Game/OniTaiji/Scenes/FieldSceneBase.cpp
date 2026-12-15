@@ -1,4 +1,5 @@
 #include "FieldSceneBase.h"
+#include "KitBehavior/MovementUtil.h"
 #include <algorithm>
 
 namespace onitaiji {
@@ -22,6 +23,102 @@ toy::TextSpriteComponent* FieldSceneBase::CreateClock()
     auto* text = CreateHudText("Clock", {Vector2(1100, 10), Vector2(160, 32)});
     text->SetColor(Vector3(1, 1, 0));
     return text;
+}
+
+void FieldSceneBase::RegisterMaster(const std::string& eventID)
+{
+    auto create = toy::kit::character::MakeNPCFactory("Studio/Characters/Master.json");
+    RegisterNPC("Master", [this, create, eventID](toy::Application* app, const Vector3& pos, toy::kit::Prefab* player)
+    {
+        auto npc = create(app, pos, player);
+        if (npc)
+        {
+            auto& body = npc->GetBody();
+            mMaster = body.GetTargetHandle();
+            mTalkTrigger = body.CreateEventTrigger({.eventID = eventID});
+            mTalkTrigger->OnTriggered().Connect([this](const auto& event) { PlayScenario(event.eventID); });
+        }
+        return npc;
+    });
+}
+
+//-----------------------------------------------------------------------------
+// DefineUI — 時刻表示・師匠との会話・移動確認ダイアログ
+//-----------------------------------------------------------------------------
+void FieldSceneBase::DefineUI()
+{
+    auto fnt = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
+    mTextComp = CreateClock();
+
+    try
+    {
+        mScenarios.Load(GetApp()->GetAssetManager()->GetAssetsPath());
+    }
+    catch (const std::exception& error)
+    {
+        SDL_Log("Scenarios: %s", error.what());
+    }
+
+    mTalkHint = CreateHudText("InteractionHint", {Vector2(470, 590), Vector2(340, 32)}, [this] { return CanTalkToMaster(); });
+    mTalkHint->SetText("［A ／ Z］師匠に話しかける");
+
+    toy::MessageBoxActor::Desc box;
+    box.font = fnt;
+    box.layout.anchor = toy::UIAnchor::Bottom;
+    box.layout.offset = Vector2(0, -24);
+    box.layout.size = Vector2(720, 160);
+    box.pauseGame = true;
+    box.enableBToClose = false;
+    mDialogue = CreateActor<toy::MessageBoxActor>(box);
+
+    Hud().BindMessageBox("DialogueBox", {Vector2(280, 536), Vector2(720, 160)},
+        [this](const toy::UIRect& rect, const toy::kit::HudMessageStyle& style) {
+            mDialogue->SetFrameVisible(style.showFrame);
+            mDialogue->SetTextInsets(style.start, style.end, style.textOffset);
+            toy::UILayout layout;
+            layout.offset = rect.pos - toy::GetUIRootRect(GetApp()->GetRenderer()).pos;
+            layout.size = rect.size;
+            mDialogue->SetLayout(layout);
+        }, [this] { return mDialogue->IsOpen() && mDialogue->IsEnabled(); });
+
+    toy::ChoiceListActor::Desc choices;
+    choices.font = fnt;
+    choices.layout.size = Vector2(250, 0);
+    choices.allowCancel = false;
+    choices.pauseGame = true;
+    mDialogue->AttachChoiceList(CreateActor<toy::ChoiceListActor>(choices));
+
+    // シーン移動の確認ダイアログ（ポーズメニューの「移動」から開く）
+    toy::ConfirmDialogActor::Desc confirmDesc;
+    confirmDesc.font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 22);
+    confirmDesc.pauseGame = true;   // 確認中はキャラや時間を止める
+    mConfirm = CreateActor<toy::ConfirmDialogActor>(confirmDesc);
+}
+
+bool FieldSceneBase::CanTalkToMaster() const
+{
+    auto* master = mMaster.Resolve();
+    if (!master || !master->IsActive() || !mPlayer || !mDialogue || !mTalkTrigger || mDialogue->IsOpen()) return false;
+    const auto& player = mPlayer->GetBody();
+    constexpr float radius = 3.5f;
+    return player.IsMovable() && player.IsGrounded()
+        && (player.GetPosition() - master->GetPosition()).LengthSq() <= radius * radius;
+}
+
+void FieldSceneBase::PlayScenario(const std::string& eventID)
+{
+    try
+    {
+        mScenario.Play(*mDialogue, mScenarios.Get(eventID), [this](const std::string& signal)
+        {
+            if (signal == "GoSnow") RequestChange("Snow");
+            else if (signal == "GoField") RequestChange("Field");
+        });
+    }
+    catch (const std::exception& error)
+    {
+        SDL_Log("Scenario %s: %s", eventID.c_str(), error.what());
+    }
 }
 
 void FieldSceneBase::SpawnCharacters()
@@ -56,6 +153,12 @@ void FieldSceneBase::ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc)
 
 void FieldSceneBase::ProcessInput(const struct toy::InputState &input)
 {
+    // 会話を始めたフレームは、同じ A ボタンでジャンプしない。
+    if (input.IsButtonPressed(toy::GameButton::A) && CanTalkToMaster())
+    {
+        mTalkTrigger->Fire();
+        return;
+    }
     if (mPlayer)
     {
         mPlayer->ProcessInput(input);
