@@ -14,8 +14,6 @@ void SnowScene::OnLayoutLoaded()
 //-----------------------------------------------------------------------------
 void SnowScene::DefineWorld()
 {
-    RegisterCharactersFromAssets();
-
 /*
     // 鏡を出す
     auto mirrorActor = CreateActor<toy::Actor>();
@@ -94,7 +92,7 @@ std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()
 void SnowScene::Update(float deltaTime)
 {
     if (!mPlayer) return;
-    UpdateCharacters(deltaTime);
+    mPlayer->Update(deltaTime);
     
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
     auto m = GetApp()->GetTimeOfDaySystem()->GetMinute();

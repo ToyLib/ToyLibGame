@@ -139,15 +139,9 @@ auto enemy = CreateEnemy(*c, app, pos, target,
 
 ### ④ 生成関数を登録し、シーンに配置する
 
-[FieldScene.cpp](../../../Game/OniTaiji/Scenes/FieldScene.cpp) の `DefineWorld()` で、配置が自動で読み込まれる前に種類名と生成関数を対応付ける。
+[IScene](../../../ToyKit/src/KitCore/SceneCharacters.cpp) が `SpawnCharacters()` の直後に [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) を実行し、Studio/Characters の定義を Role 別に登録する。Player と None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
 
-```cpp
-RegisterCharactersFromAssets();
-```
-
-[Field/Layout.json](../../../Game/OniTaiji/Assets/Studio/Scenes/Field/Layout.json) の `spawners` にある Cactoro には `MakeEnemyFactory`、`npcs` の Noriko には `MakeNPCFactory` が返す生成関数を使う。配置は **F10** の Scene Editor（Layout） で編集する。
-
-[ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) は Assets のルートを受け取り、Studio/Characters 以下の JSON を ID 順に返す。モデルの存在まで確認し、メッシュやクリップは実際の生成時に検証する。`IScene::RegisterCharactersFromAssets` に渡すコールバックは、ID と `CharacterEntry` を受け取ってシーン用の生成関数を登録する。[FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がその実装例。再スキャン時もコールバックが呼ばれるので、引数への参照を保持しない。
+[Field/Layout.json](../../../Game/OniTaiji/Assets/Studio/Scenes/Field/Layout.json) の `spawners` には Cactoro、`npcs` には Noriko、`companions` には Ninja がある。[FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がプレイヤーを生成し、`SetCharacterPlayer` で参照先を渡す。
 
 例えばCactoroをもう1体出すなら、シーン側に出現地点を追加する。すべてのCactoroの索敵距離を調整するなら、Character Designer で `Cactoro.json` を編集する。新しい種類を追加する手順は [OniTaiji の実践ガイド](../../examples/onitaiji-npc.md) を参照。
 

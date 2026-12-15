@@ -1,6 +1,20 @@
 {
+  "companions": [
+    {
+      "onTop": true,
+      "position": [
+        3.0,
+        0.0,
+        0.0
+      ],
+      "type": "Ninja",
+      "yaw": 180
+    }
+  ],
   "ground": {
+    "collision": true,
     "model": "Studio/Terrain/Field.glb",
+    "playArea": "Auto",
     "position": [
       0,
       0,
@@ -15,20 +29,9 @@
       1,
       1,
       1
-    ],
-    "collision": true,
-    "playArea": "Auto"
+    ]
   },
   "npcs": [
-    {
-      "position": [
-        3,
-        30,
-        0
-      ],
-      "yaw": 180,
-      "type": "Ninja"
-    },
     {
       "position": [
         -30,
@@ -46,11 +49,22 @@
       "type": "Noriko"
     }
   ],
+  "particles": [
+    {
+      "position": [
+        8,
+        4,
+        -30
+      ],
+      "type": "WaterSplash"
+    }
+  ],
   "player": {
+    "onTop": true,
     "position": [
-      0,
-      30,
-      0
+      0.0,
+      0.0,
+      0.0
     ],
     "yaw": 180
   },
@@ -608,16 +622,6 @@
         40
       ],
       "type": "Water"
-    }
-  ],
-  "particles": [
-    {
-      "position": [
-        8,
-        4,
-        -30
-      ],
-      "type": "WaterSplash"
     }
   ]
 }

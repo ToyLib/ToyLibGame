@@ -182,7 +182,7 @@ public:
     bool GetNearestGroundY(const Actor* a, float& outY) const;
     bool GetNearestGroundHit(const Actor* a, GroundHit& outHit) const;
     
-    bool GetNearestGroundHitAtXZ(const Vector3& pos, GroundHit& outHit) const;
+    bool GetNearestGroundHitAtXZ(const Vector3& pos, GroundHit& outHit, const Actor* ignore = nullptr) const;
     
     bool GetGroundHitRayDown(const Vector3& origin,
                              float maxDist,

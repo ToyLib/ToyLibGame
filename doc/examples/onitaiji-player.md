@@ -184,7 +184,7 @@ OnitaijiPlayer はどこかに置いておくだけでは動かない。Scene �
 Player を NPC と敵より先にメンバー宣言している。
 
 入力は `FieldSceneBase::ProcessInput()` から Player に渡す。
-各シーンの `Update()` は `UpdateCharacters()` を呼び、Player、NPC、敵の順に更新する。
+各シーンの `Update()` が Player を更新し、その後に ToyKit が NPC、仲間、敵を更新する。
 
 ---
 

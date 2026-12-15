@@ -71,7 +71,7 @@ void BehaviorTest::Update(float dt)
     if (mNPC) mNPC->Update(dt);
     else
     {
-        // EnemyPopulation と同様に、攻撃・被弾・ノックバック中は意思決定を止める。
+        // IScene の自動更新と同様に、攻撃・被弾・ノックバック中は意思決定を止める。
         auto& body = mFighter->GetBody();
         if (body.IsMovable() && !body.IsPlayingAnimationOnce()) mFighter->Update(dt);
     }

@@ -11,7 +11,7 @@ class LayoutDraft
 {
 public:
     using Json = nlohmann::json;
-    enum Kind { Player, NPC, Static, Particle, Enemy };
+    enum Kind { Player, NPC, Companion, Static, Particle, Enemy };
     struct Row
     {
         Json data;
@@ -66,17 +66,25 @@ public:
                 // 旧形式も読み込み、最初の保存で独立した配置に変換する。
                 const bool repeat = entry.contains("repeat");
                 size_t count = repeat ? entry.at("repeat").at("count").get<size_t>() : 1;
+                const auto stepY = repeat ? entry.at("repeat").at("offset")[1].get<float>() : 0.f;
                 entry.erase("repeat");
                 for (size_t i = 0; i < count; ++i)
                 {
                     const auto& p = items.at(rows.size()).position;
                     auto& row = rows.emplace_back(Row{entry, entry, &p});
-                    if (repeat) { row.Move(p); row.initial = row.data; }
+                    if (repeat)
+                    {
+                        auto manual = p;
+                        manual.y = row.Position().y + stepY * static_cast<float>(i);
+                        row.Move(manual);
+                        row.initial = row.data;
+                    }
                 }
             }
         };
         placements(NPC, "npcs", "NPCs", scene.npcs);
         placements(Particle, "particles", "Particles", scene.particles);
+        placements(Companion, "companions", "Companions", scene.companions);
         placements(Static, "staticObjects", "Static objects", scene.staticObjects);
         for (size_t i = 0; i < scene.spawners.size(); ++i)
         {
@@ -103,6 +111,7 @@ public:
             groups.push_back({Enemy, type, {}, {{"type", type}, {"respawnDelaySec", 10.0}}});
         Json data = Json::object();
         if (kind != Enemy) data["type"] = type;
+        else data["onTop"] = false;
         Append(dest, data, pos);
     }
 
@@ -144,7 +153,8 @@ public:
             }
             else
             {
-                const char* key = g.kind == NPC ? "npcs" : g.kind == Particle ? "particles" : "staticObjects";
+                const char* key = g.kind == NPC ? "npcs" : g.kind == Companion ? "companions" :
+                                  g.kind == Particle ? "particles" : "staticObjects";
                 if (!items.empty() || out.contains(key)) out[key] = std::move(items);
             }
         }

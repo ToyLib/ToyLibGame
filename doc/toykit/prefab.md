@@ -403,22 +403,10 @@ IScene::InitScene()  ※非virtual・固定の呼び出し順
 
 ## 7. Scene への組み込み
 
-Scene（`IScene`）は Prefab/Agent を所有する Game Logic オブジェクトの寿命を自分で管理する。
+[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) では `SpawnCharacters()` でプレイヤーを生成し、`SetCharacterPlayer(mPlayer->GetBody())` で参照先を渡します。プレイヤーの所有と操作はゲーム側が担当します。
 
-```cpp
-// FieldSceneBase.h より抜粋。参照される Player を先に宣言し、最後に破棄する。
-std::unique_ptr<OnitaijiPlayer> mPlayer;
-std::vector<std::unique_ptr<toy::kit::character::NPC>> mNPCs;
-EnemyPopulation mEnemies;
-```
+[ToyKit](../../ToyKit/src/KitCore/SceneCharacters.cpp) は Studio から自動登録した NPC・仲間・敵を Layout に従って生成します。`IScene::Tick` でゲーム側の更新後に各 Agent を更新し、`UnloadScene` の前に破棄します。独自の Agent 生成関数を `RegisterNPC`、`RegisterCompanion`、`RegisterEnemy` に渡した場合も同じ管理を利用できます。
 
-```cpp
-// FieldScene::DefineWorld() より抜粋
-RegisterCharactersFromAssets();
-```
-
-`SpawnCharacters()` で Player を生成した後、登録した生成関数が呼ばれる。
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が Player を参照先として渡し、生成した NPC を所有する。
 [非戦闘 NPC の定義例](../examples/onitaiji-npc.md#非戦闘-npc-の-noriko) も参照。
 
 寿命が尽きるオブジェクト（`Projectile` 等）は `IsExpired()` を持たせ、

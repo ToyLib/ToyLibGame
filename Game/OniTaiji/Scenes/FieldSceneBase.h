@@ -1,14 +1,12 @@
 #pragma once
 
-#include "EnemyPopulation.h"
-#include "KitCharacter/NPC.h"
-#include "KitCharacter/Companion.h"
+#include "../Difficulty.h"
 #include "../Actors/OnitaijiPlayer.h"
 #include "KitCore/SceneDesc.h"
 
 namespace onitaiji {
 
-// 地形・天候・UI は各シーンが設定し、配置とキャラクターの管理は共通化する。
+// 各フィールドでプレイヤーの生成・入力と難易度設定を共有する。
 class FieldSceneBase : public toy::kit::IScene
 {
 public:
@@ -21,13 +19,9 @@ protected:
     {
         IScene::RegisterStaticObject(type, [this, place](const auto& item) { (this->*place)(item); });
     }
-    void RegisterCharactersFromAssets();
-    void RegisterNPC(const std::string& type, toy::kit::character::NPCFactory create);
-    void RegisterEnemy(const std::string& type, EnemyPopulation::Factory create);
     void SpawnCharacters() override;
-    void UpdateCharacters(float deltaTime);
+    void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 
-    // NPC と敵が参照するため、Player は最後に破棄する。
     std::unique_ptr<toy::kit::character::Player> mPlayer;
 
     void PlaceTree(const toy::kit::ScenePlacement& item);
@@ -36,10 +30,7 @@ protected:
     void PlaceMirror(const toy::kit::ScenePlacement& item);
 
 private:
-    void PlaceCharacter(toy::kit::Prefab& body, const toy::kit::ScenePlacement& item);
-    std::vector<std::unique_ptr<toy::kit::character::NPC>> mNPCs;
-    std::vector<std::unique_ptr<toy::kit::character::Companion>> mCompanions;
-    EnemyPopulation mEnemies;
+    std::optional<Difficulty> mDifficulty;
 };
 
 } // namespace onitaiji

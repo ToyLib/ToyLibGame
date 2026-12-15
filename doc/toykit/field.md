@@ -10,7 +10,7 @@
 |---|---|
 | `DefineEnvironment()` | 空、初期天候、時刻、BGMなど |
 | `DefineWorld()` | 地面、移動範囲、静的オブジェクト、エフェクト |
-| `SpawnCharacters()` | プレイヤーとNPCの生成、移動範囲の適用 |
+| `SpawnCharacters()` | プレイヤーの生成と `SetCharacterPlayer` による初期配置 |
 | `DefineUI()` | HUD、操作説明、目標などの画面表示 |
 | `ProcessInput()` / `Update()` | 入力、Agentの更新、クリア・敗北の判定 |
 
@@ -152,7 +152,7 @@ CreateActor<toy::kit::EffectObject>(flame, base, Vector3::Zero);
 
 `SpawnCharacters()` でキャラクターを生成し、シーンのメンバーで所有します。`Humanoid` や `Creature` は、モデル・アニメーション・当たり判定などを持つPrefabです。入力やAIの行動を組み合わせる場合は `Agent<TPrefab>` を使います。移動範囲を適用するときは、Prefabそのものか、Agentが持つ `GetBody()` を `ConstrainToPlayArea()` に渡します。
 
-シーンの `ProcessInput()` から操作キャラクターのAgentに入力を渡し、`Update()` から操作キャラクターとNPCのAgentを更新します。`DefineUI()` はステージの目標やHUDを初期化する場所です。表示値をプレイ中に変える場合は、たとえば `Update()` でキャラクターの状態を読み取ります。[KitPrefab](../reference/toykit/02-kit-prefab.md) · [KitBehavior](../reference/toykit/03-kit-behavior.md)
+シーンの `ProcessInput()` から操作キャラクターのAgentに入力を渡し、`Update()` から操作キャラクターを更新します。標準の NPC・仲間・敵は ToyKit が更新します。`DefineUI()` はステージの目標やHUDを初期化する場所です。表示値をプレイ中に変える場合は、たとえば `Update()` でキャラクターの状態を読み取ります。[KitPrefab](../reference/toykit/02-kit-prefab.md) · [KitBehavior](../reference/toykit/03-kit-behavior.md)
 
 ## 5. ゴール到達と時間切れを判定する
 
@@ -214,7 +214,7 @@ F10 でゲームが一時停止し、最初に **Layout** が開きます。タ�
 | タブ | 編集するもの |
 |---|---|
 | **Stage** | 地形メッシュ、当たり判定、移動範囲 |
-| **Layout** | プレイヤーの開始位置、静的オブジェクト、NPC、敵の出現地点 |
+| **Layout** | プレイヤーの開始位置、静的オブジェクト、NPC、仲間、敵の出現地点、パーティクル |
 | **Environment** | 時刻、天候、照明、霧、ネームボード、BGM、ポストエフェクト |
 
 **Stage と Layout は同じ下書きを使います。** どちらからも **Save JSON + restart** でまとめて保存し、シーンを再起動できます。**Reset All** も両方に作用します。Environment は別ファイルなので、変更があれば先に **Save** します。
@@ -256,7 +256,7 @@ RegisterStaticObject("Brick", [this](const toy::kit::ScenePlacement& item) {
 ```
 
 - `RegisterNPC` は `const ScenePlacement&`、`RegisterEnemy` は `const SpawnerDesc&` を受け取る生成関数を登録します。名前は配置 JSON の `type` と一致させます。未登録の種類はログを出して生成をスキップします。
-- 静的オブジェクトは読み込み時に生成します。`SpawnCharacters()` で Player を作った後に NPC、敵の順で生成します。既存の個体をその場でプレビューするには、生成時に `BindPreview(item.position, object)` を呼びます。参照先はシーン終了まで保持します。
+- 静的オブジェクトは読み込み時に生成します。`SpawnCharacters()` で Player を作った後に NPC、仲間、敵の順で生成します。既存の個体をその場でプレビューするには、生成時に `BindPreview(item.position, object)` を呼びます。参照先はシーン終了まで保持します。
 - `SetInitialScene(std::make_unique<MeadowScene>())` や `RequestChange(std::make_unique<MeadowScene>())` のように具体型で渡すと、引数なしで構築できるシーンの再起動方法が自動登録されます。引数が必要なシーンや、渡す前に `unique_ptr<IScene>` に変換する場合は `SetEditorReloadFactory([id] { return std::make_unique<StageScene>(id); });` のように再生成方法を指定します。再起動方法や保存先がない場合も **Save As...** が使えます。
 - 既存の `DefineWorld()` で明示的に `LoadLayout<Scene>(file)` を呼ぶ場合は、その読み込みを優先し、標準パスからの二重読み込みを防ぎます。
 
@@ -290,8 +290,12 @@ if (auto* env = GetEnvironment()) env->SetPostEffectOverride(std::nullopt);
 ### 配置と保存
 
 1. F10 でゲームを止めます。行を選ぶとカメラが配置座標を向きます。Orbit と Distance で見やすい角度にします。
-2. **+ Static**、**+ NPC**、**+ Spawn** で種類を選びます。選択中の座標、未選択なら原点に追加します。**Duplicate** は X を 1 ずらして複製します。Player は追加・複製・削除できません。
+2. **+ Static**、**+ NPC**、**+ Companion**、**+ Spawn**、**+ Particle** で種類を選びます。選択中の座標、未選択なら原点に追加します。**Duplicate** は X を 1 ずらして複製します。Player は追加・複製・削除できません。
 3. XYZ をドラッグするか、左右のボタンで 0.1 ずつ動かします。**Ground Snap** は原点の Y を地形の高さに合わせます。モデルの中心と足元が異なる場合は Y を微調整します。Yaw は度数法です。
+
+   **Place on top** をオンにすると、指定した X・Z で地形と Ground が有効なオブジェクトの最上面を比較します。Y 欄は自動計算した高さを表示し、手入力値はそのまま保存します。床がない場合やオフに戻した場合は手入力値を使います。壁だけの小物や当たり判定のないメッシュは床になりません。
+
+   固定位置の小物を先に配置し、自動配置の小物は Layout の順に積み上げます。箱の当たり判定があれば底面を合わせます。新規追加した床や地形の変更は **Save JSON + restart** で反映します。敵は再出現時にも各地点で高さを取り直します。
 4. 敵は難易度補正前の出現地点を編集します。Radius は複数体の配置半径、Max alive は同時出現数です。**Use group delay** で地点固有の待ち時間を解除します。新しい種類の初期再出現時間は 10 秒です。
 5. **Save JSON + restart** で配置を保存し、ステージを再起動します。追加・削除や出現設定は再起動後に反映します。外部変更があると上書きを中止します。ボタンにカーソルを置くと保存パスが分かります。実行用コピーに保存した場合は再ビルド前にソース側にも反映してください。
 

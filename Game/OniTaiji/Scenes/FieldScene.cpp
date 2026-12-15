@@ -18,8 +18,6 @@ void FieldScene::DefineWorld()
     RegisterStaticObject("Tree", &FieldScene::PlaceTree);
     RegisterStaticObject("Mirror", &FieldScene::PlaceMirror);
     RegisterStaticObject("Water", &FieldScene::PlaceWater);
-
-    RegisterCharactersFromAssets();
 }
 
 //-----------------------------------------------------------------------------
@@ -68,7 +66,7 @@ std::vector<toy::kit::PauseMenuItem> FieldScene::GetPauseMenuItems()
 void FieldScene::Update(float deltaTime)
 {
     if (!mPlayer) return;
-    UpdateCharacters(deltaTime);
+    mPlayer->Update(deltaTime);
 
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
     auto m = GetApp()->GetTimeOfDaySystem()->GetMinute();

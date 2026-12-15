@@ -1,5 +1,4 @@
 #include "Asset/StudioPaths.h"
-#include "KitCharacter/CharacterCatalog.h"
 #include "KitCore/IScene.h"
 
 #include "Asset/AssetManager.h"
@@ -10,6 +9,8 @@
 #include "KitPrefab/Prefab.h"
 #include "KitPrefab/StudioObject.h"
 #include "Physics/PhysWorld.h"
+#include "Physics/ColliderComponent.h"
+#include "Physics/BoundingVolumeComponent.h"
 
 #include <algorithm>
 #include <cmath>
@@ -103,27 +104,6 @@ void IScene::RefreshStudioObjects()
     }
 }
 
-void IScene::RefreshCharacters()
-{
-    if (!mRegisterCharacter) return;
-    const auto catalog = character::ScanCharacters(GetApp()->GetAssetManager()->GetAssetsPath());
-    for (const auto& [id, name] : mCharacterNames)
-    {
-        mNPCFactories.erase(id);
-        mEnemyFactories.erase(id);
-    }
-    mCharacterNames.clear();
-    for (const auto& [id, entry] : catalog)
-    {
-        if (entry.role != character::CharacterRole::NPC && entry.role != character::CharacterRole::Enemy
-            && entry.role != character::CharacterRole::Companion) continue;
-        if (mNPCFactories.contains(id) || mEnemyFactories.contains(id)) continue;
-        mRegisterCharacter(id, entry);
-        if (mNPCFactories.contains(id) || mEnemyFactories.contains(id))
-            mCharacterNames.emplace(id, entry.name);
-    }
-}
-
 class IScene::SkyWeatherActor : public Actor
 {
 public:
@@ -200,6 +180,30 @@ void PlaceRegistered(const auto& items, const auto& factories)
 }
 }
 
+bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
+{
+    auto* target = source ? FindPreviewTarget(*source) : nullptr;
+    auto* actor = target ? target->actor : nullptr;
+    GroundHit hit;
+    if (!mApp->GetPhysWorld()->GetNearestGroundHitAtXZ(position, hit, actor)) return false;
+    position.y = hit.y;
+    // 中心が原点の箱も底面で接地させる。キャラクターの原点は足元。
+    if (actor && mLayout)
+    {
+        for (const auto& item : mLayout->staticObjects)
+        {
+            if (&item.position != source) continue;
+            if (auto* collider = actor->GetComponent<ColliderComponent>())
+            {
+                actor->ComputeWorldTransform();
+                position.y += actor->GetPosition().y - collider->GetBoundingVolume()->GetWorldAABB().min.y;
+            }
+            break;
+        }
+    }
+    return true;
+}
+
 bool IScene::ReadLayout(const std::string& file)
 {
     mLayoutRequested = true;
@@ -226,8 +230,33 @@ bool IScene::ReadLayout(const std::string& file)
     if (!mLayout) return false;
     if (!mLayout->grounds.empty()) SetPlayArea(PlaceGrounds(mLayout->grounds));
     if (!mLayout->staticObjects.empty() || !mLayout->particles.empty()) RefreshStudioObjects();
+    // 固定位置の床を先に構築し、自動配置の小物は配列順に積み上げる。
+    for (bool onTop : {false, true})
+    {
+        for (auto& item : mLayout->staticObjects)
+        {
+            if (item.onTop != onTop) continue;
+            if (onTop) SnapToTop(item.position);
+            PlaceRegistered(std::span(&item, 1), mStaticFactories);
+            auto* target = FindPreviewTarget(item.position);
+            if (!target || !target->actor) continue;
+            target->actor->ComputeWorldTransform();
+            if (onTop && SnapToTop(item.position, &item.position))
+            {
+                auto transform = target->get();
+                transform.position = item.position;
+                target->set(transform);
+            }
+        }
+    }
+    auto resolve = [this](ScenePlacement& item) {
+        if (item.onTop) SnapToTop(item.position);
+    };
+    if (mLayout->player) resolve(*mLayout->player);
+    for (auto& item : mLayout->npcs) resolve(item);
+    for (auto& item : mLayout->companions) resolve(item);
+    for (auto& item : mLayout->particles) resolve(item);
     PlaceRegistered(mLayout->particles, mParticleFactories);
-    PlaceRegistered(mLayout->staticObjects, mStaticFactories);
     return true;
 }
 
@@ -250,10 +279,18 @@ void IScene::InitScene()
     if (!mLayoutRequested && !dir.empty()) ReadLayout({});
     if (mLayout) OnLayoutLoaded();
     SpawnCharacters();
+    RefreshCharacters();
     // Player が生成されてから、Player を参照する NPC と敵を生成する。
     if (mLayout)
     {
-        PlaceRegistered(mLayout->npcs, mNPCFactories);
+        // 旧 Layout では仲間も npcs に入っていた。
+        for (const auto& item : mLayout->npcs)
+        {
+            const auto& registry = mNPCFactories.contains(item.type) ? mNPCFactories : mCompanionFactories;
+            if (auto it = registry.find(item.type); it != registry.end()) it->second(item);
+            else SDL_Log("Unregistered layout type: %s", item.type.c_str());
+        }
+        PlaceRegistered(mLayout->companions, mCompanionFactories);
         PlaceRegistered(mLayout->spawners, mEnemyFactories);
     }
     DefineUI();
@@ -416,6 +453,8 @@ void IScene::UpdatePlayAreaBoundary(const Vector3& observerPosition)
 //============================================================
 void IScene::Unload()
 {
+    ClearCharacters();
+    mPreviewTargets.clear();
     UnloadScene();
     
     if (mHasGround)

@@ -66,9 +66,41 @@ void StudioAssetPaths()
     struct Town : IScene { const char* GetSceneID() const override { return "Town"; } };
     toy::Application app;
     app.GetAssetManager()->SetAssetsPath(assets.string());
+    auto saveRole = [&](const char* id, CharacterRole role) {
+        auto c = hero;
+        c.id = id;
+        c.role = role;
+        c.behavior.standard.routine = Routine::Idle;
+        c.behavior.standard.trigger = CombatTrigger::OnSight;
+        SaveCharacter(paths.Directory(StudioPaths::Characters), c, false);
+    };
+    saveRole("Guide", CharacterRole::NPC);
+    saveRole("Ally", CharacterRole::Companion);
+    saveRole("Scout", CharacterRole::Enemy);
+    saveRole("Player", CharacterRole::Player);
     Town town;
     town.Init({&app});
     CHECK(town.GetSceneDesc() && town.GetSceneDesc()->newLayout);
+    CHECK(town.NPCs().contains("Guide") && town.Enemies().contains("Scout"));
+    CHECK(town.Companions().contains("Ally") && !town.NPCs().contains("Ally"));
+    CHECK(town.CharacterNames().size() == 3);
+    struct CustomTown : IScene {
+        int calls = 0;
+        void DefineWorld() override
+        {
+            RegisterNPC("Guide", [this](const ScenePlacement&) { ++calls; });
+        }
+    } custom;
+    custom.Init({&app});
+    fs::remove(paths.Directory(StudioPaths::Characters) / "Scout.json");
+    custom.RefreshCharacters();
+    CHECK(!custom.Enemies().contains("Scout"));
+    CHECK(!custom.CharacterNames().contains("Guide"));
+    custom.NPCs().at("Guide")(ScenePlacement{});
+    CHECK(custom.calls == 1);
+    custom.Unload();
+    town.RefreshCharacters();
+    CHECK(!town.Enemies().contains("Scout"));
     CHECK(SaveSceneLayout(*town.GetSceneDesc(), "{}"));
     CHECK(fs::is_regular_file(assets / "Studio/Scenes/Town/Layout.json"));
     toy::ParticleDefinition fx;
@@ -99,6 +131,8 @@ void StudioAssetPaths()
     town.RefreshStudioObjects();
     CHECK(town.Particles().contains("Fire"));
     LayoutDraft placement(*town.GetSceneDesc());
+    placement.Add(LayoutDraft::Companion,"Ally");
+    CHECK(placement.Serialize().at("companions")[0].at("type") == "Ally");
     placement.Add(LayoutDraft::Particle,"Fire");
     placement.Current().Move(Vector3(1,2,3));
     placement.Duplicate();
@@ -151,6 +185,62 @@ void StudioAssetPaths()
     CHECK(town.StaticObjects().empty());
     town.Unload();
     fs::remove_all(root);
+}
+
+void LayoutTopSurface()
+{
+    namespace fs = std::filesystem;
+    const auto assets = fs::temp_directory_path() / ("ToyKitTop_" + std::to_string(SDL_GetTicksNS()));
+    const auto dir = assets / "Studio/Scenes/Top";
+    fs::create_directories(dir);
+    std::ofstream(dir / "Layout.json") << R"({
+        "player":{"position":[1,-10,1],"onTop":true},
+        "staticObjects":[
+            {"type":"Box","position":[1,-30,1],"onTop":true},
+            {"type":"Box","position":[1,4,1]},
+            {"type":"Wall","position":[1,20,1]}
+        ],
+        "npcs":[{"type":"Guide","position":[1,12,1]},
+                {"type":"Guide","position":[40,9,40],"onTop":true},
+                {"type":"Guide","position":[4,-3,1],"onTop":true}],
+        "spawners":[{"type":"Scout","respawnDelaySec":1,"points":[{"position":[1,0,1],"onTop":true}]}]
+    })";
+    struct Scene : IScene
+    {
+        const char* GetSceneID() const override { return "Top"; }
+        void DefineWorld() override
+        {
+            auto box = [this](const ScenePlacement& item) {
+                auto* actor = CreateActor<toy::Actor>();
+                actor->SetPosition(item.position);
+                auto* c = actor->CreateComponent<toy::ColliderComponent>();
+                c->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-1,-1,-1), Vector3(1,1,1));
+                c->SetFlags(item.type == "Box" ? toy::C_GROUND : toy::C_WALL);
+                c->SetEnabled(true);
+                BindPreview(item.position, actor);
+            };
+            RegisterStaticObject("Box", box);
+            RegisterStaticObject("Wall", box);
+            RegisterNPC("Guide", [](const ScenePlacement&) {});
+            RegisterEnemy("Scout", [](const SpawnerDesc& d) { CHECK(d.points.front().onTop == true); });
+        }
+    };
+    toy::Application app;
+    app.GetAssetManager()->SetAssetsPath(assets.string());
+    app.GetPhysWorld()->SetGroundPolygons({toy::Polygon{Vector3(0,2,0),Vector3(0,2,10),Vector3(10,2,0)}});
+    Scene scene;
+    scene.Init({&app});
+    auto* layout = scene.GetSceneDesc();
+    CHECK(layout && layout->staticObjects[0].position.y == 6);
+    CHECK(layout->player->position.y == 7);
+    CHECK(layout->npcs[0].position.y == 12 && layout->npcs[1].position.y == 9 && layout->npcs[2].position.y == 2);
+    auto p = layout->staticObjects[0].position;
+    CHECK(scene.SnapToTop(p, &layout->staticObjects[0].position) && p.y == 6);
+    auto saved = LayoutDraft(*layout).Serialize();
+    CHECK(saved["player"]["position"][1] == -10 && saved["player"]["onTop"] == true);
+    CHECK(saved["staticObjects"][0]["position"][1] == -30);
+    scene.Unload();
+    fs::remove_all(assets);
 }
 
 void DistantTerrain()
@@ -866,6 +956,7 @@ int main()
     {
         StudioAssetPaths();
         DistantTerrain();
+        LayoutTopSurface();
         SceneSettingsPaths();
         MeleeApproach();
         CharacterFootsteps();

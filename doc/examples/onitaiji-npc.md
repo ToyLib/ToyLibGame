@@ -29,8 +29,7 @@ Cactoro・Bunny・Dino・Orc はすべて `Skirmisher`（`Agent<Humanoid>`）。
 { "type": "Cactoro", "respawnDelaySec": 15, "points": [{ "position": [8, 0, 18] }] }
 ```
 
-[EnemyPopulation.cpp](../../Game/OniTaiji/Scenes/EnemyPopulation.cpp) が難易度を適用し、
-各地点の地面の高さを求めて 登録済みの生成関数を呼ぶ。
+[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が難易度を適用し、[ToyKit](../../ToyKit/src/KitCore/SceneCharacters.cpp) が各地点の地面の高さを求めて登録済みの生成関数を呼ぶ。
 
 通常フィールドと雪原では `MakeEnemyFactory(path, EnemyTargeting::PlayerTeam)` を使う。待機・徘徊・帰還中は、視界にいる Player と Ninja のうち現在の対象を優先し、対象がいなければ `targeting.policy` に従って選ぶ（既定は最寄り）。戦闘・逃走中は視界から外れても追跡や逃走を続け、撃破・退場・距離超過で通常行動に戻って再索敵する。
 
@@ -148,7 +147,7 @@ flowchart LR
 続いて0.08秒のヒットストップ、0.15秒で1.2mのノックバックを設定する。
 `maxHp = 0` のキャラクターでは HP が減らず、この通知も発生しない。
 
-`EnemyPopulation::Update` では、`SpawnGroup` が Active の個体だけを対象にし、移動可能で単発モーション中でない場合に AI を進める。
+`IScene::UpdateCharacters` では、`SpawnGroup` が Active の個体だけを対象にし、移動可能で単発モーション中でない場合に AI を進める。
 AI の更新を止めている間も Actor 側でモーションとノックバックが進む。
 死亡時は `PlayAnimationOnce(0, -1)` と `BeginDying()` で倒れた姿勢を保持し、フェード完了後に再出現の待ち時間が始まる。
 

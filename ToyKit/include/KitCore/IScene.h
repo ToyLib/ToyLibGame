@@ -8,6 +8,7 @@
 #include "KitCore/PauseMenu.h"
 
 #include "KitCore/SceneDesc.h"
+#include "KitCharacter/CharacterFactory.h"
 #include <map>
 #include <span>
 #include <optional>
@@ -23,7 +24,7 @@ namespace toy { class UnlitMeshComponent; }
 namespace toy::kit {
 
 class Prefab;
-namespace character { struct CharacterEntry; }
+
 
 //============================================================
 // SceneContext
@@ -49,7 +50,8 @@ struct PlayArea
 class IScene
 {
 public:
-    virtual ~IScene() = default;
+    IScene();
+    virtual ~IScene();
 
     // 空なら自動読込を行わず、コード設定や従来の明示パスを使う。
     virtual const char* GetSceneID() const { return ""; }
@@ -72,6 +74,7 @@ public:
         if (mEnvironment) mEnvironment->Update(deltaTime);
         UpdateParticles(deltaTime);
         Update(deltaTime);
+        UpdateCharacters(deltaTime);
     }
     virtual void Update(float deltaTime) {}
 
@@ -93,7 +96,7 @@ public:
     const auto& NPCs() const { return mNPCFactories; }
     const auto& Enemies() const { return mEnemyFactories; }
 
-    bool CanRefreshCharacters() const { return bool(mRegisterCharacter); }
+    const auto& Companions() const { return mCompanionFactories; }
     void RefreshCharacters();
     void RefreshStudioObjects();
     const auto& CharacterNames() const { return mCharacterNames; }
@@ -124,7 +127,10 @@ public:
     {
         std::function<PreviewTransform()> get;
         std::function<void(const PreviewTransform&)> set;
+        Actor* actor = nullptr;
     };
+    // 配置時と Layout プレビューで同じ床を選択する。未検出なら入力値を維持。
+    bool SnapToTop(Vector3& position, const Vector3* source = nullptr) const;
     const PreviewTarget* FindPreviewTarget(const Vector3& position) const
     {
         auto it = mPreviewTargets.find(&position);
@@ -142,28 +148,32 @@ protected:
     template<class T>
     void BindPreview(const Vector3& position, T* object)
     {
+        Actor* actor = nullptr;
+        if constexpr (std::is_base_of_v<Actor, T>) actor = object;
+        else if constexpr (requires { object->GetActor(); }) actor = object->GetActor();
         mPreviewTargets[&position] = {
             [object] { return PreviewTransform{object->GetPosition(), object->GetRotation(), object->GetScale()}; },
-            [object](const PreviewTransform& t) {
+            [object, actor](const PreviewTransform& t) {
                 object->SetPosition(t.position);
                 object->SetRotation(t.rotation);
                 object->SetScale(t.scale);
-            }
+                if (actor) actor->ComputeWorldTransform();
+            }, actor
         };
     }
 
-    // 登録した生成処理を実行時の配置と F10 の追加候補で共有する。
-    // 手動の登録を終えた後で呼ぶ。再スキャン時にも同じ登録処理を使う。
-    using CharacterRegistrar = std::function<void(const std::string&, const character::CharacterEntry&)>;
-    void RegisterCharactersFromAssets(CharacterRegistrar registrar)
-    {
-        mRegisterCharacter = std::move(registrar);
-        RefreshCharacters();
-    }
+    // Player はゲーム側で所有し、SpawnCharacters で生成後に渡す。
+    void SetCharacterPlayer(Prefab& body);
+    virtual void ConfigureEnemySpawner(SpawnerDesc&) {}
 
     void RegisterStaticObject(std::string type, PlacementFactory fn) { mStaticFactories.emplace(std::move(type), std::move(fn)); }
-    void RegisterNPC(std::string type, PlacementFactory fn) { mNPCFactories.emplace(std::move(type), std::move(fn)); }
-    void RegisterEnemy(std::string type, EnemyFactory fn) { mEnemyFactories.emplace(std::move(type), std::move(fn)); }
+    // Agent を返す関数なら標準の配置・更新・再出現を利用できる。
+    void RegisterNPC(std::string type, character::NPCFactory create);
+    void RegisterEnemy(std::string type, character::EnemyFactory create);
+    void RegisterCompanion(std::string type, character::CompanionFactory create);
+    void RegisterNPC(std::string type, PlacementFactory fn);
+    void RegisterCompanion(std::string type, PlacementFactory fn);
+    void RegisterEnemy(std::string type, EnemyFactory fn);
 
     template<class Scene>
     bool LoadLayout(const std::string& file = {})
@@ -256,7 +266,15 @@ private:
     std::map<std::string, PlacementFactory> mStaticFactories, mNPCFactories, mParticleFactories;
     std::vector<std::string> mStudioObjects;
     std::map<std::string, EnemyFactory> mEnemyFactories;
-    CharacterRegistrar mRegisterCharacter;
+    std::map<std::string, PlacementFactory> mCompanionFactories;
+    struct Characters;
+    std::unique_ptr<Characters> mCharacters;
+    Prefab* mCharacterPlayer = nullptr;
+    void UpdateCharacters(float dt);
+    void ClearCharacters();
+    void SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create);
+    void RemoveAutomatic(const std::string& id);
+    void PlaceCharacter(Prefab& body, const ScenePlacement& item);
     std::map<std::string, std::string> mCharacterNames; // 自動登録した ID のみ
     ReloadFactory mReload;
     bool mLayoutRequested = false;

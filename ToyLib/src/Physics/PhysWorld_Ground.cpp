@@ -165,7 +165,7 @@ bool PhysWorld::GetNearestGroundHit(const Actor* a, GroundHit& outHit) const
 // 任意XZに対して「最も高い地面」を取得（Collider + Terrain）
 //  ※ここは旧AABB.max.yの名残を消して、OBB上面サンプルに統一
 //=============================================================================
-bool PhysWorld::GetNearestGroundHitAtXZ(const Vector3& pos, GroundHit& outHit) const
+bool PhysWorld::GetNearestGroundHitAtXZ(const Vector3& pos, GroundHit& outHit, const Actor* ignore) const
 {
     outHit = GroundHit{};
 
@@ -178,6 +178,7 @@ bool PhysWorld::GetNearestGroundHitAtXZ(const Vector3& pos, GroundHit& outHit) c
     // Collider床：上面サンプル
     for (const ColliderComponent* c : mColliders)
     {
+        if (ignore && c && c->GetOwner() == ignore) continue;
         GroundHit h;
         // ここは上下区間の制約が無い用途なので広めに取る
         const float startY = +FLT_MAX;

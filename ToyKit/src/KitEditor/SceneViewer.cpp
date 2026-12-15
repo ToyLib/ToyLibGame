@@ -128,18 +128,28 @@ struct SceneViewer::Session
         originals.clear();
     }
 
+    Vector3 PlacementPosition(const LayoutDraft::Row& row) const
+    {
+        auto p = row.Position();
+        if (row.data.value("onTop", false)) owner->SnapToTop(p, row.source);
+        return p;
+    }
+
     void Preview(const LayoutDraft::Row& row)
     {
         if (!row.source) return;
         auto* target = owner->FindPreviewTarget(*row.source);
         if (!target) return;
         auto t = originals.try_emplace(row.source, target->get()).first->second;
-        if (row.Position() != *row.source) t.position = row.Position();
+        const bool onTop = row.data.value("onTop", false);
+        if (onTop || row.initial.value("onTop", false) || row.Position() != *row.source)
+            t.position = row.Position();
         const float delta = row.data.value("yaw", 0.f) - row.initial.value("yaw", 0.f);
         if (delta != 0)
             t.rotation = Quaternion::Concatenate(t.rotation, Quaternion(Vector3::UnitY, Math::ToRadians(delta)));
         if (row.data.contains("scale")) t.scale = row.data.at("scale").get<float>();
         target->set(t);
+        if (onTop && owner->SnapToTop(t.position, row.source)) target->set(t);
     }
 
     void AddMenu(const char* title, LayoutDraft::Kind kind, const auto& registry)
@@ -152,7 +162,8 @@ struct SceneViewer::Session
         }
         if (registry.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("No %s registered for this scene.",
-                kind == LayoutDraft::Particle ? "particles" : kind == LayoutDraft::Static ? "static objects" : kind == LayoutDraft::NPC ? "NPCs" : "enemy types");
+                kind == LayoutDraft::Particle ? "particles" : kind == LayoutDraft::Static ? "static objects" : kind == LayoutDraft::NPC ? "NPCs" :
+                kind == LayoutDraft::Companion ? "companions" : "enemy types");
         if (ImGui::BeginPopup(title))
         {
             for (const auto& [type, factory] : registry)
@@ -188,11 +199,12 @@ struct SceneViewer::Session
                 for (size_t j = 0; j < g.rows.size(); ++j)
                 {
                     const auto& r = g.rows[j];
-                    const auto pos = r.Position();
+                    const auto pos = PlacementPosition(r);
                     const auto type = r.data.value("type", g.name);
                     const bool missing = (g.kind == LayoutDraft::Particle && !owner->Particles().contains(type)) ||
                                          (g.kind == LayoutDraft::Static && !owner->StaticObjects().contains(type)) ||
-                                         (g.kind == LayoutDraft::NPC && !owner->NPCs().contains(type)) ||
+                                         (g.kind == LayoutDraft::Companion && !owner->Companions().contains(type)) ||
+                                         (g.kind == LayoutDraft::NPC && !owner->NPCs().contains(type) && !owner->Companions().contains(type)) ||
                                          (g.kind == LayoutDraft::Enemy && !owner->Enemies().contains(g.name));
                     char text[192];
                     std::snprintf(text, sizeof(text), "%c %02zu  %-16s %8.2f %8.2f %8.2f###row",
@@ -238,9 +250,30 @@ struct SceneViewer::Session
         ImGui::SameLine();
         GroundHit ground;
         const bool hit = world.GetGroundHitAt(p, ground);
-        ImGui::BeginDisabled(!hit);
-        if (ImGui::Button("Ground Snap")) p.y = ground.y;
+        bool onTop = data.value("onTop", false);
+        ImGui::BeginDisabled(!hit || onTop);
+        if (ImGui::Button("Ground Snap"))
+        {
+            p.y = ground.y;
+            if (group.kind == LayoutDraft::Enemy) data["onTop"] = false;
+        }
         ImGui::EndDisabled();
+        if (ImGui::Checkbox("Place on top", &onTop))
+        {
+            if (onTop || group.kind == LayoutDraft::Enemy) data["onTop"] = onTop;
+            else data.erase("onTop");
+        }
+        ImGui::SetItemTooltip("Use the highest terrain or Ground collider at X/Z. Keeps manual Y as fallback.");
+        const auto manualY = row.Position().y;
+        ImGui::SameLine();
+        if (onTop)
+        {
+            if (owner->SnapToTop(p, row.source)) ImGui::TextDisabled("Manual Y %.2f", manualY);
+            else ImGui::TextDisabled("No floor - using manual Y");
+        }
+        else if (group.kind == LayoutDraft::Enemy && !data.contains("onTop"))
+            ImGui::TextDisabled("Terrain height until Y is edited");
+        else ImGui::TextDisabled("Manual Y");
         auto axis = [&](const char* name, float& value) {
             ImGui::PushID(name);
             ImGui::TextUnformatted(name);
@@ -255,7 +288,11 @@ struct SceneViewer::Session
         };
         axis("X", p.x);
         ImGui::SameLine();
+        ImGui::BeginDisabled(onTop);
         axis("Y", p.y);
+        ImGui::EndDisabled();
+        if (onTop) p.y = manualY;
+        else if (p.y != manualY && group.kind == LayoutDraft::Enemy) data["onTop"] = false;
         ImGui::SameLine();
         axis("Z", p.z);
         if (p != row.Position()) row.Move(p);
@@ -417,8 +454,10 @@ struct SceneViewer::Session
         AddMenu("+ NPC", LayoutDraft::NPC, owner->NPCs());
         ImGui::SameLine();
         AddMenu("+ Spawn", LayoutDraft::Enemy, owner->Enemies());
+        AddMenu("+ Companion", LayoutDraft::Companion, owner->Companions());
+        ImGui::SameLine();
         AddMenu("+ Particle", LayoutDraft::Particle, owner->Particles());
-        if (owner->CanRefreshCharacters() || paths.Enabled())
+        if (paths.Enabled() || !owner->CharacterNames().empty())
         {
             ImGui::SameLine();
             if (ImGui::Button("Refresh Assets"))
@@ -428,7 +467,8 @@ struct SceneViewer::Session
             }
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("Reload placement choices. Existing actors stay unchanged.");
         }
-        if (owner->Particles().empty() && owner->StaticObjects().empty() && owner->NPCs().empty() && owner->Enemies().empty() &&
+        if (owner->Particles().empty() && owner->StaticObjects().empty() && owner->NPCs().empty() &&
+            owner->Companions().empty() && owner->Enemies().empty() &&
             std::ranges::none_of(draft.groups, [](const auto& group) { return !group.rows.empty(); }))
         {
             ImGui::Spacing();
@@ -442,7 +482,7 @@ struct SceneViewer::Session
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("This layout has no player start position.");
         }
         ImGui::TextDisabled("     Source layout          X        Y        Z");
-        ImGui::BeginChild("Layout", {0, std::max(80.0f, ImGui::GetContentRegionAvail().y - 224 * scale)});
+        ImGui::BeginChild("Layout", {0, std::max(80.0f, ImGui::GetContentRegionAvail().y - 254 * scale)});
         Rows();
         ImGui::EndChild();
         ImGui::Separator();
@@ -521,6 +561,7 @@ void SceneViewer::Open(IScene& owner)
 {
     if (IsOpen()) return;
     owner.RefreshStudioObjects();
+    owner.RefreshCharacters();
     mSession = std::make_unique<Session>(owner, *GetApp());
     mPanel = GetApp()->GetImGuiSystem()->RegisterEditorPanel("Scene Editor",
         [this] { DrawPanel(); }, [this] { Close(); });
@@ -659,7 +700,7 @@ void SceneViewer::DrawMarker()
 {
     if (!mSession || mTab == SceneEditorTab::Stage || !HasFocus() || !mSession->draft.selected) return;
     auto& session = *mSession;
-    const auto target = session.draft.Current().Position();
+    const auto target = session.PlacementPosition(session.draft.Current());
     const float a = Math::ToRadians(session.angle);
     const auto eye = target + Vector3(std::sin(a), 0.6f, std::cos(a)) * session.distance;
     GetApp()->GetRenderer()->SetViewMatrix(Matrix4::CreateLookAt(eye, target, Vector3::UnitY));

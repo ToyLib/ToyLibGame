@@ -58,7 +58,7 @@ GetAssetManager()->SetAssetsPath("Game/OniTaiji/Assets/");
 | 定義の `id` | `LoadCharacter` がファイル名と照合する | `Cactoro.json` の ID は `"Cactoro"` |
 | 定義の `role` | Designer がテスト方法を、フィールドが登録先を選ぶ | `"Enemy"` なら標準の敵 AI を試せる |
 
-**自動登録では配置の type、定義の id、ファイル名の拡張子を除いた部分を一致させる。** Role が Enemy なら `spawners`、NPC と Companion なら `npcs` に配置する。Player と None は候補から除外する。Role を変更しても既存の配置は自動変換されない。移行する場合は、元の配置を削除して新しい Role のメニューから追加する。
+**自動登録では配置の type、定義の id、ファイル名の拡張子を除いた部分を一致させる。** Role が Enemy なら `spawners`、NPC なら `npcs`、Companion なら `companions` に配置する。Player と None は候補から除外する。Role を変更しても既存の配置は自動変換されない。移行する場合は、元の配置を削除して新しい Role のメニューから追加する。
 
 ## 2. シーンの初期化順を追う
 
@@ -67,25 +67,19 @@ GetAssetManager()->SetAssetsPath("Game/OniTaiji/Assets/");
 1. `DefineEnvironment()` で環境を設定する。
 2. `DefineWorld()` で種類名と生成関数を登録し、その直後に ToyKit が配置データを自動で読み込む。この段階で地形上の静的オブジェクトを配置する。
 3. `SpawnCharacters()` でプレイヤーを生成し、シーンの初期位置と向きを適用する。
-4. 読み込んだ配置の `npcs`、`spawners` の順に、種類名に対応する登録関数を呼ぶ。
+4. 読み込んだ配置の `npcs`、`companions`、`spawners` の順に、種類名に対応する登録関数を呼ぶ。
 5. `DefineUI()` でシーンの UI を作る。
 
 プレイヤーを先に作る理由は、NPC の追従・逃走先や敵の反撃先の候補として `&mPlayer->GetBody()` を渡すため。[FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がこの受け渡しを担当する。
 
-[FieldScene::DefineWorld](../../Game/OniTaiji/Scenes/FieldScene.cpp) の登録部分は次のとおり。
-
-```cpp
-RegisterCharactersFromAssets();
-```
-
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は `Assets/Studio/Characters` 以下の JSON を調べて、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/Assets/Studio/Scenes/Snow/Layout.json) に分けて保存する。
+[ToyKit の自動登録処理](../../ToyKit/src/KitCore/SceneCharacters.cpp) は Studio/Characters を調べ、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/Assets/Studio/Scenes/Snow/Layout.json) に分けて保存する。
 
 ## 3. Cactoro が1体出現するまで
 
 ```text
 Field/Layout.json の spawners[].type = "Cactoro"
-  → FieldSceneBase::RegisterEnemy で登録した処理
-  → EnemyPopulation::Spawn
+  → IScene::SpawnEnemies
+  → FieldSceneBase::ConfigureEnemySpawner
   → 出現地点の地面の高さを取得
   → MakeEnemyFactory が返した生成関数(app, pos, player)
       → LoadCharacter(*app, "Studio/Characters/Cactoro.json")
@@ -132,7 +126,7 @@ std::unique_ptr<Enemy> MakeCactoro(
 
 ### 出現と再出現を管理する
 
-[EnemyPopulation::Spawn](../../Game/OniTaiji/Scenes/EnemyPopulation.cpp) はスポーナー設定のコピーに難易度設定を適用する。出現地点ごとに地面の高さを調べ、Y 座標を地面の高さ + 0.2 に合わせてから生成関数を呼ぶ。再出現時も同じ関数を通るため、再びキャラクター JSON を読み込む。
+[FieldSceneBase::ConfigureEnemySpawner](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) はスポーナー設定のコピーに難易度設定を適用する。出現地点ごとに地面の高さを調べ、Y 座標を地面の高さ + 0.2 に合わせてから生成関数を呼ぶ。再出現時も同じ関数を通るため、再びキャラクター JSON を読み込む。
 
 地面を取得できない場合は生成を見送り、後の更新で再試行する。生成関数が `nullptr` を返した場合は、そのスポーナーでの生成関数の呼び出しをシーン再読み込みまで止める。定義を修正したらシーンを読み直す。
 
@@ -148,7 +142,7 @@ return toy::kit::character::CreateNPC(*loaded, app, pos, target);
 
 [Noriko.json](../../Game/OniTaiji/Assets/Studio/Characters/Noriko.json) の Routine は Flee。`CreateNPC` は `Creature` に逃走用の `FleeBehavior` を組み合わせ、プレイヤーを対象に設定する。Idle を選ぶと待機する。
 
-通常フィールドには `type: Noriko` の配置が2件あるため、同じ定義から2人生成される。それぞれに `PlaceCharacter` で位置、回転、指定があればスケールを適用し、`mNPCs` に保持する。片方の位置だけを変えたい場合はシーンの該当する配置を編集する。
+通常フィールドには `type: Noriko` の配置が2件あるため、同じ定義から2人生成される。それぞれに `PlaceCharacter` で位置、回転、指定があればスケールを適用し、ToyKit が保持する。片方の位置だけを変えたい場合はシーンの該当する配置を編集する。
 
 ## 5. Toby は専用の操作を渡して生成する
 
@@ -180,10 +174,10 @@ auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
 
 ## 6. 生成した後の入力と更新
 
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が毎フレームの呼び出しをまとめている。
+[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が入力を渡し、ToyKit の `IScene::Tick` がフレームごとの更新を進める。
 
 - `ProcessInput(input)` は `mPlayer->ProcessInput(input)` に入力を渡す。移動やカメラのコンポーネントはエンジンからも入力を受ける。
-- `UpdateCharacters(dt)` はプレイヤー、各 NPC、敵グループの順で更新する。
+- 各シーンの `Update(dt)` でプレイヤーを更新した後、ToyKit が NPC、仲間、敵グループの順で更新する。
 - 敵の更新ではスポーナーも進める。移動できない間や単発モーションの再生中は AI の判断を止め、被弾や攻撃のモーションを維持する。
 
 ## 7. Designer で作ったキャラクターを追加する
@@ -192,7 +186,7 @@ auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
 
 1. **Character Designer** で既存の定義を **Save As** し、新しい ID と Role、標準行動を設定して保存する。**Test Character** で動作を確認する。
 2. 通常フィールドか雪原でデバッグを有効にして **F10** を押す。ゲーム起動中に定義を追加した場合は **Refresh Assets** で候補を更新する。編集中の配置と生成済みの個体はそのまま残る。
-3. **+ Spawn**（Enemy）か **+ NPC** から ID を選ぶ。候補にカーソルを合わせると表示名を確認できる。
+3. **+ Spawn**（Enemy）、**+ Companion**、**+ NPC** から ID を選ぶ。候補にカーソルを合わせると表示名を確認できる。
 4. 位置を調整し、**Save JSON + restart** でシーンを保存する。定義だけを変更した場合は、編集中の配置を保存してから **Reload** でシーンを読み直す。
 5. **F5** で索敵範囲を確認する。
 
@@ -204,7 +198,6 @@ auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
 
 ```cpp
 RegisterEnemy("Cactoro", MakeCactoro);
-RegisterCharactersFromAssets();
 ```
 
 この場合は Cactoro だけが手動登録した関数を使う。**Refresh Assets** でもその登録を維持する。NPC の場合は `RegisterNPC` を使う。独自の AI を追加する場合にこの方法を使い、標準動作だけなら JSON の保存と配置で完結する。
@@ -213,6 +206,6 @@ RegisterCharactersFromAssets();
 
 ## 味方の Ninja
 
-[Ninja.json](../../Game/OniTaiji/Assets/Studio/Characters/Ninja.json) の Role は `Companion`。通常フィールドと雪原では [FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がこの Role を持つキャラクターを `MakeCompanionFactory` で登録し、シーンの `npcs` から生成する。個別の ID 判定は不要。追従・索敵・帰還は [ToyKit の Companion](../../ToyKit/src/KitCharacter/Companion.cpp) を使う。
+[Ninja.json](../../Game/OniTaiji/Assets/Studio/Characters/Ninja.json) の Role は `Companion`。ToyKit が `MakeCompanionFactory` で登録し、Field の `companions` から生成する。個別の ID 判定は不要。追従・索敵・帰還は [ToyKit の Companion](../../ToyKit/src/KitCharacter/Companion.cpp) を使う。
 
 Ninja はリーダーから 4 m を超えると走り出し、2 m で止まる。戦闘中に 20 m を超えて離れたら 4 m 以内に戻るまで索敵を休む。視界、攻撃、戦闘スタイル、距離、反撃先の変更間隔は [Character Designer](../../tools/CharacterDesigner/README.md) で調整できる。

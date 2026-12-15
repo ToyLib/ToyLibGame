@@ -6,7 +6,7 @@
 
 | 作業するタイミング | 作るもの | 担当する内容 |
 |---|---|---|
-| ゲームを立ち上げるとき | `Entry.h` | プレイヤーの選択、入力、NPC と敵の生成・更新 |
+| ゲームを立ち上げるとき | `Entry.h` | プレイヤーの選択、入力、更新 |
 | 種類を増やすとき | Character Designer で `Studio/Characters/<ID>.json` | モデル、モーション、能力、Role、標準行動 |
 | 景色と音を決めるとき | Environment で `Studio/Scenes/Meadow/Environment.json` | 時刻、天候、照明、霧、ネームボード、BGM |
 | ステージを作るとき | Stage と Layout で `Studio/Scenes/Meadow/Layout.json` | 地形、出現位置、向き、数、再出現の間隔 |
@@ -19,7 +19,7 @@
 
 | Assets/Studio 以下 | 置くもの | 使う場所 |
 |---|---|---|
-| `Characters/` | キャラクター定義 JSON | Designer の「編集中」、Layout の NPC と敵 |
+| `Characters/` | キャラクター定義 JSON | Designer の「編集中」、Layout の NPC、仲間、敵 |
 | `Models/` | アニメーション付きモデルと関連ファイル | Designer → New |
 | `Textures/` | PNG、JPEG、BMP | マーカー画像、パーティクル画像 |
 | `Particles/` | [Particle Designer](../../tools/ParticleDesigner/README.md) の定義 JSON | Object Designer、Layout、Environment |
@@ -62,7 +62,7 @@ ID はファイル名の拡張子を除いた部分と一致させます。表�
 
 ## 3. ゲームに生成と更新を組み込む
 
-以下の **2 つのコードを順番に同じ `Game/Meadow/Entry.h` に書きます**。まず、`RegisterCharactersFromAssets` に種類ごとの登録処理を渡します。`DefineWorld()` が終わると ToyKit が自動で地形、当たり判定、配置をまとめて読み込みます。
+以下の **2 つのコードを順番に同じ `Game/Meadow/Entry.h` に書きます**。ToyKit が各シーンでキャラクター定義を探し、Layout に配置された NPC、仲間、敵を生成・更新します。ゲーム側で Hero を作ったら `SetCharacterPlayer` に渡します。
 
 ```cpp
 #pragma once
@@ -77,47 +77,7 @@ class MeadowScene final : public toy::kit::IScene
 {
     const char* GetSceneID() const override { return "Meadow"; }
 
-    // NPC と敵が参照する Hero を最後に破棄する。
     std::unique_ptr<ch::Player> hero;
-    std::vector<std::unique_ptr<ch::NPC>> npcs;
-    toy::kit::SpawnGroup<ch::Enemy> enemies;
-    std::vector<toy::kit::Spawner<ch::Enemy>> spawners;
-
-    void DefineWorld() override
-    {
-        RegisterCharactersFromAssets([this](const std::string& id,
-                                             const ch::CharacterEntry& entry) {
-            if (entry.role == ch::CharacterRole::NPC)
-            {
-                RegisterNPC(id, [this, make = ch::MakeNPCFactory(entry.path)]
-                            (const toy::kit::ScenePlacement& item) {
-                    if (!hero) return;
-                    auto npc = make(GetApp(), item.position, &hero->GetBody());
-                    if (!npc) return;
-                    auto& body = npc->GetBody();
-                    body.SetRotation(item.rotation);
-                    if (item.scale) body.SetScale(*item.scale);
-                    BindPreview(item.position, &body);
-                    npcs.push_back(std::move(npc));
-                });
-            }
-            else if (entry.role == ch::CharacterRole::Enemy)
-            {
-                RegisterEnemy(id, [this, make = ch::MakeEnemyFactory(entry.path)]
-                              (const toy::kit::SpawnerDesc& group) {
-                    if (!hero) return;
-                    auto& spawner = spawners.emplace_back(group.respawnDelaySec,
-                        [this, make](const Vector3& pos) mutable {
-                            if (!make) return std::unique_ptr<ch::Enemy>{};
-                            auto enemy = make(GetApp(), pos, &hero->GetBody());
-                            if (!enemy) make = nullptr; // 読み込み失敗時の毎フレーム再試行を防ぐ
-                            return enemy;
-                        });
-                    for (const auto& point : group.points) spawner.AddPoint(point);
-                });
-            }
-        });
-    }
 
     void SpawnCharacters() override
     {
@@ -130,10 +90,7 @@ class MeadowScene final : public toy::kit::IScene
         }
         const auto& start = *scene->player;
         hero = ch::CreatePlayer(*c, GetApp(), start.position);
-        ConstrainToPlayArea(hero->GetBody());
-        hero->GetBody().SetRotation(start.rotation);
-        if (start.scale) hero->GetBody().SetScale(*start.scale);
-        BindPreview(start.position, &hero->GetBody());
+        if (hero) SetCharacterPlayer(hero->GetBody());
     }
 
     void ProcessInput(const toy::InputState& input) override
@@ -144,19 +101,14 @@ class MeadowScene final : public toy::kit::IScene
     void Update(float dt) override
     {
         if (hero) hero->Update(dt);
-        for (auto& npc : npcs) npc->Update(dt);
-        for (auto& spawner : spawners) spawner.Update(dt, enemies);
-        enemies.Update(dt, [](const toy::kit::Humanoid& body) {
-            return body.IsMovable() && !body.IsPlayingAnimationOnce();
-        });
     }
 };
 } // namespace meadow
 ```
 
-**登録と生成には時間差があります。** `DefineWorld` で候補と生成関数が揃い、`SpawnCharacters` で Hero が生まれます。その後、`IScene` が配置 JSON の `npcs`、`spawners` の順で登録関数を呼びます。敵は `Spawner::Update` で初めて出現し、退場後も同じ生成関数を使います。
+`SetCharacterPlayer` は Layout の初期位置、向き、倍率と移動範囲を適用し、プレイヤーを仲間の追従先や NPC の参照先にします。プレイヤーのいないシーンでも NPC と敵は配置できます。仲間は追従先がない場合に生成をスキップします。
 
-この例は配置した座標をそのまま使います。斜面や高低差のある地形では **Ground Snap** で高さを調整してください。複数体を半径内に広げる場合は、各出現位置の高さをゲーム側で求めると地形に合わせられます。
+**F10 → Layout** で NPC は **+ NPC**、仲間は **+ Companion**、敵は **+ Spawn** を使います。保存先は順に `npcs`、`companions`、`spawners` です。**Place on top** で地形や床判定のある小物の上に配置できます。敵は再出現時にも判定します。旧配置で `onTop` が未指定の敵は、Y を編集するまで従来の地形追従を維持します。
 
 ## 4. GameFlow で起動する
 

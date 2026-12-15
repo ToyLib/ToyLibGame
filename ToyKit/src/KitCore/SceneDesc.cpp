@@ -58,6 +58,7 @@ SpawnPointDesc ReadPoint(const Json& obj)
 {
     SpawnPointDesc point;
     point.position = ReadVector(obj, "position");
+    if (obj.contains("onTop")) point.onTop = obj.at("onTop").get<bool>();
     if (obj.contains("maxAlive"))
     {
         const auto& count = obj.at("maxAlive");
@@ -106,6 +107,7 @@ ScenePlacement ReadPlacement(const Json& obj, bool typed)
         if (item.type.empty()) throw std::invalid_argument("empty type");
     }
     item.position = ReadVector(obj, "position");
+    item.onTop = obj.value("onTop", false);
     if (obj.contains("yaw"))
     {
         const auto& yaw = obj.at("yaw");
@@ -182,6 +184,7 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
         if (root.contains("player")) scene.player = ReadPlacement(root.at("player"), false);
         scene.particles = ReadPlacements(root, "particles", location);
         scene.staticObjects = ReadPlacements(root, "staticObjects", location);
+        scene.companions = ReadPlacements(root, "companions", location);
         scene.npcs = ReadPlacements(root, "npcs", location);
         if (root.contains("spawners")) scene.spawners = ReadSpawners(root, location);
         scene.sourcePath = path;

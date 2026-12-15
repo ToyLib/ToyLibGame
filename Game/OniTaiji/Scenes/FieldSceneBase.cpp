@@ -1,17 +1,7 @@
 #include "FieldSceneBase.h"
 #include "TitleScene.h"
-#include "KitCharacter/CharacterCatalog.h"
-#include "KitCharacter/CharacterFactory.h"
 
 namespace onitaiji {
-
-void FieldSceneBase::PlaceCharacter(toy::kit::Prefab& body, const toy::kit::ScenePlacement& item)
-{
-    body.SetPosition(item.position);
-    body.SetRotation(item.rotation);
-    if (item.scale) body.SetScale(*item.scale);
-    ConstrainToPlayArea(body);
-}
 
 void FieldSceneBase::SpawnCharacters()
 {
@@ -22,54 +12,14 @@ void FieldSceneBase::SpawnCharacters()
         return;
     }
     mPlayer->GetBody().EnableSensorDebugLines();
-    const auto* scene = GetSceneDesc();
-    if (scene && scene->player) PlaceCharacter(mPlayer->GetBody(), *scene->player);
-    else ConstrainToPlayArea(mPlayer->GetBody());
+    SetCharacterPlayer(mPlayer->GetBody());
 }
 
-void FieldSceneBase::RegisterCharactersFromAssets()
+void FieldSceneBase::ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc)
 {
-    using namespace toy::kit::character;
-    IScene::RegisterCharactersFromAssets([this](const std::string& id, const CharacterEntry& entry) {
-        if (entry.role == CharacterRole::Companion)
-        {
-            IScene::RegisterNPC(id, [this, create = MakeCompanionFactory(entry.path)](const toy::kit::ScenePlacement& item) {
-                if (!mPlayer) return;
-                auto companion = create(GetApp(), item.position, mPlayer->GetBody());
-                if (!companion) return;
-                PlaceCharacter(companion->GetBody(), item);
-                companion->GetBody().EnableSensorDebugLines();
-                BindPreview(item.position, &companion->GetBody());
-                mCompanions.push_back(std::move(companion));
-            });
-        }
-        else if (entry.role == CharacterRole::NPC)
-            RegisterNPC(id, MakeNPCFactory(entry.path));
-        else if (entry.role == CharacterRole::Enemy)
-            RegisterEnemy(id, MakeEnemyFactory(entry.path, EnemyTargeting::PlayerTeam));
-    });
-}
-
-void FieldSceneBase::RegisterNPC(const std::string& type, toy::kit::character::NPCFactory create)
-{
-    IScene::RegisterNPC(type, [this, create](const toy::kit::ScenePlacement& item) {
-        if (!mPlayer) return;
-        auto npc = create(GetApp(), item.position, &mPlayer->GetBody());
-        if (!npc) return;
-        PlaceCharacter(npc->GetBody(), item);
-        npc->GetBody().EnableSensorDebugLines();
-        BindPreview(item.position, &npc->GetBody());
-        mNPCs.push_back(std::move(npc));
-    });
-}
-
-void FieldSceneBase::RegisterEnemy(const std::string& type, EnemyPopulation::Factory create)
-{
-    IScene::RegisterEnemy(type, [this, create](const toy::kit::SpawnerDesc& desc) {
-        if (!mPlayer) return;
-        mEnemies.Spawn(GetApp(), desc, create, &mPlayer->GetBody(),
-                       [this](toy::kit::Prefab& body) { ConstrainToPlayArea(body); });
-    });
+    if (!mDifficulty)
+        mDifficulty = LoadDifficulty(GetApp()->GetAssetManager()->GetAssetsPath() + "Settings/Difficulty.json");
+    mDifficulty->Apply(desc);
 }
 
 void FieldSceneBase::ProcessInput(const struct toy::InputState &input)
@@ -78,25 +28,6 @@ void FieldSceneBase::ProcessInput(const struct toy::InputState &input)
     {
         mPlayer->ProcessInput(input);
     }
-}
-
-void FieldSceneBase::UpdateCharacters(float deltaTime)
-{
-    if (mPlayer)
-    {
-        mPlayer->Update(deltaTime);
-    }
-
-    for (auto& npc : mNPCs)
-    {
-        npc->Update(deltaTime);
-    }
-    for (auto& companion : mCompanions)
-    {
-        const auto& body = companion->GetBody();
-        if (body.IsMovable() && !body.IsPlayingAnimationOnce()) companion->Update(deltaTime);
-    }
-    mEnemies.Update(deltaTime);
 }
 
 void FieldSceneBase::PlaceTree(const toy::kit::ScenePlacement& item)
