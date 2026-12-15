@@ -1,5 +1,7 @@
 #include "TestSupport.h"
 #include "ToyLib.h"
+#include "Physics/BoundingVolumeComponent.h"
+#include <cmath>
 #include "Engine/Runtime/Shortcuts.h"
 #include "Engine/Core/ApplicationSettings.h"
 #include "KitCore/GameFlow.h"
@@ -222,6 +224,64 @@ void SceneActorLifetime()
     CHECK(manager->GetCount() == 1 && other.Resolve());
 }
 
+void CameraWallCollision()
+{
+    toy::Application app;
+    toy::Actor player(&app), obstacle(&app);
+    auto* follow = player.CreateComponent<toy::FollowCameraComponent>();
+    auto* wall = obstacle.CreateComponent<toy::ColliderComponent>();
+    wall->SetFlags(toy::C_WALL);
+    wall->SetEnabled(true);
+    const auto box = wall->GetBoundingVolume()->GetOBB();
+    box->radius = Vector3(3, 10, 0.5f);
+    box->axisX = Vector3::UnitX;
+    box->axisY = Vector3::UnitY;
+    box->axisZ = Vector3::UnitZ;
+
+    // 前方の注視点と本体の間にある壁では視点を移動しない。
+    box->pos = Vector3(0, 0, 5);
+    follow->SnapToIdeal();
+    const auto ideal = follow->GetCameraPosition();
+    CHECK(ideal == Vector3(0, 4, -10));
+    const auto target = follow->GetCameraTarget();
+
+    box->pos.z = -4;
+    follow->SnapToIdeal();
+    CHECK(follow->GetCameraPosition().z > -3.5f && follow->GetCameraPosition().z < 0);
+    const auto snapped = follow->GetCameraPosition();
+    follow->OnActivated(ideal, target);
+    for (int i = 0; i < 60; ++i)
+    {
+        follow->UpdateCamera(1.0f / 60);
+        CHECK(follow->GetCameraPosition().z > -3.5f && follow->GetCameraPosition().z < 0);
+        CHECK(follow->GetCameraTarget() == target);
+        CHECK((follow->GetCameraPosition() - snapped).Length() < 0.01f);
+    }
+
+    const auto blocked = follow->GetCameraPosition();
+    wall->SetEnabled(false);
+    follow->UpdateCamera(1.0f / 60);
+    CHECK(follow->GetCameraPosition().z < blocked.z && follow->GetCameraPosition().z > ideal.z);
+    for (int i = 0; i < 120; ++i) follow->UpdateCamera(1.0f / 60);
+    CHECK((follow->GetCameraPosition() - ideal).Length() < 0.001f);
+
+    // 近距離でも壁の向こうに出ない。床だけのコライダーは対象外。
+    wall->SetEnabled(true);
+    box->pos.z = -0.8f;
+    follow->SnapToIdeal();
+    CHECK(follow->GetCameraPosition().z > -0.3f && follow->GetCameraPosition().z < 0);
+    wall->SetFlags(toy::C_GROUND);
+    follow->SnapToIdeal();
+    CHECK(follow->GetCameraPosition() == ideal);
+
+    wall->SetFlags(toy::C_WALL);
+    box->pos.z = -3;
+    auto* orbit = player.CreateComponent<toy::OrbitCameraComponent>();
+    for (int i = 0; i < 60; ++i) orbit->UpdateCamera(1.0f / 60);
+    CHECK(orbit->GetCameraPosition().z > -5 && orbit->GetCameraPosition().z < 0);
+    CHECK(std::isfinite(orbit->GetCameraPosition().y));
+}
+
 void StandaloneEffectActor()
 {
     toy::Application app;
@@ -243,6 +303,7 @@ void RunRuntimeTests()
     ActorHandleLifetime();
     ActorFrameOrder();
     SceneActorLifetime();
+    CameraWallCollision();
     StandaloneEffectActor();
 }
 } // namespace tests

@@ -129,6 +129,7 @@ public:
                                    float hysteresisY);
 
 private:
+    void ResolveWall(Vector3& position, const Vector3& target);
     Vector3 ComputeIdealPos() const;
     Vector3 ComputeTarget() const;
 

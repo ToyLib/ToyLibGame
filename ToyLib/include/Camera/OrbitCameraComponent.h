@@ -70,20 +70,6 @@ private:
     void   EnsureInitialPos(const Vector3& idealPos);
     void   ApplyPositionLerp(const Vector3& idealPos, float dt);
 
-    // 地面（Terrain/Collider床）補正：まず target 方向へ寄せ、それでもダメなら最小Y保険
-    void ResolveGroundCollision(Vector3& ioCameraPos,
-                                const Vector3& target,
-                                float dt) const;
-
-    // 遮蔽補正：target→camera のレイで壁があれば target 側へ寄せる（Y逃げ無し）
-    void ResolveWallOcclusion(Vector3& ioCameraPos,
-                              const Vector3& target,
-                              float dt);
-
-    // 壁衝突：target→desired のレイで「許可距離」を計算（状態は変えない）
-    float ResolveWallCollisionLimit(const Vector3& target,
-                                    const Vector3& desiredPos) const;
-
     // 壁衝突：許可距離に応じて mDistance をスムーズ更新
     void ApplyWallCollisionDistance(float dt,
                                     const Vector3& target,
@@ -130,7 +116,6 @@ private:
     //==================================================================
     // Wall collision tuning (distance control)
     //==================================================================
-    float mCameraRadius         {  0.35f };  // 壁から離す余白（カメラ半径扱い）
     float mCollisionShrinkSpeed { 20.0f };   // 壁がある時：縮む速度（速め）
     float mCollisionExpandSpeed {  6.0f };   // 壁がない時：戻る速度（遅め）
     float mCollisionMinDistance {  1.0f };   // 最低距離（詰まりすぎ防止）

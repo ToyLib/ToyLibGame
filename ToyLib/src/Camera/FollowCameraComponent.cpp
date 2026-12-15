@@ -1,6 +1,8 @@
 #include "Camera/FollowCameraComponent.h"
 
 #include "Engine/Core/Actor.h"
+#include "CameraCollision.h"
+#include <algorithm>
 
 namespace toy {
 
@@ -114,6 +116,7 @@ void FollowCameraComponent::UpdateCamera(float dt)
     // 4) 空中Y制御（camera / target の y を上書き）
     //--------------------------------------------------------------
     mAirY.Apply(GetOwner(), dt, cameraPos, target);
+    ResolveWall(cameraPos, target);
 
     //--------------------------------------------------------------
     // 5) View 行列反映
@@ -142,6 +145,7 @@ void FollowCameraComponent::SnapToIdeal()
     mVelocity  = Vector3::Zero;
 
     Vector3 target = ComputeTarget();
+    ResolveWall(mActualPos, target);
 
     Matrix4 view = Matrix4::CreateLookAt(mActualPos, target, Vector3::UnitY);
     SetViewMatrix(view);
@@ -151,6 +155,31 @@ void FollowCameraComponent::SnapToIdeal()
 
     // AirY の基準も同期
     mAirY.Reset(GetOwner(), mActualPos, target);
+}
+
+void FollowCameraComponent::ResolveWall(Vector3& position, const Vector3& target)
+{
+    // 注視点は本体の前方にある。視線上で本体に最も近い XZ 位置の高さから、
+    // 本体とカメラの間だけを調べる。前方の壁には引き寄せない。
+    Vector3 origin = GetOwner()->GetPosition();
+    Vector3 sight = position - target;
+    sight.y = 0.0f;
+    const float lengthSq = sight.LengthSq();
+    if (lengthSq > Math::NearZeroEpsilon)
+    {
+        const float t = Math::Clamp(Vector3::Dot(origin - target, sight) / lengthSq, 0.0f, 1.0f);
+        origin.y = target.y + (position.y - target.y) * t;
+    }
+    // 余白まで先読みし、スプリングで壁に寄っては押し戻される振動を防ぐ。
+    const auto wall = camera::FindWall(*GetOwner(), origin, position, camera::WallMargin);
+    if (!wall) return;
+
+    // 壁の手前で止め、壁に向かう速度だけ取り除く。復帰は通常のスプリングに任せる。
+    const float margin = std::min(camera::WallMargin, wall->distance * 0.5f);
+    const float limit = wall->distance - margin;
+    if (limit > wall->rayLength) return;
+    position = origin + wall->direction * limit;
+    mVelocity -= wall->direction * std::max(0.0f, Vector3::Dot(mVelocity, wall->direction));
 }
 
 //======================================================================

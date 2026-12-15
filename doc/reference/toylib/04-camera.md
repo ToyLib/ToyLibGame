@@ -23,9 +23,11 @@
 |---|---|
 | `FixedCameraComponent::LookAt(eye, target)` | 視点と注視点をワールド座標で設定します。 |
 | `FollowCameraComponent::SetDistance(horz, vert)` | 所有 Actor を追うカメラの水平距離と高さを設定します。 |
-| `FollowCameraComponent::SnapToIdeal()` | 追従カメラを理想の位置へ即座に移します。 |
+| `FollowCameraComponent::SnapToIdeal()` | 追従カメラを設定位置へ移します。途中に壁があれば手前に止めます。 |
 | `OrbitCameraComponent` | 入力に応じて対象の周りを回るカメラです。 |
 | `SetFreezeYInAir(enable)` | 追従・周回カメラで、所有 Actor が空中にいる間の高さ制御を有効にします。 |
+
+Follow と Orbit は [壁の検出処理](../../../ToyLib/src/Camera/CameraCollision.cpp) を共有します。Follow は本体からカメラ側にある `C_WALL` の手前まで視点を寄せ、遮蔽が解けるとスプリングで元の距離へ戻ります。本体より前方の注視点と本体の間にある壁は対象外です。Orbit は距離と遮蔽を補間し、地面との距離も補正します。
 
 固定の構図には定点カメラを使えます。プレイヤーに付けるカメラでは追従か周回を選び、必要に応じて空中での高さ制御を調整します。
 
