@@ -113,6 +113,7 @@ public:
     {
         auto next = mReload ? mReload() : nullptr;
         if (next && !next->mReload) next->mReload = mReload;
+        if (next) next->mRegisteredID = mRegisteredID;
         return next;
     }
     void ReloadFromEditor(std::unique_ptr<IScene> next) { RequestChange(std::move(next)); }
@@ -219,6 +220,9 @@ protected:
         RequestChange(PrepareScene(std::move(next)));
     }
 
+    bool RequestChange(const std::string& id);
+    void RequestChange(std::nullptr_t) {}
+
     void RequestChange(std::unique_ptr<IScene> next)
     {
         if (mRequestChange) mRequestChange(std::move(next));
@@ -308,6 +312,8 @@ private:
     
     std::unordered_map<const Vector3*, PreviewTarget> mPreviewTargets;
     RequestChangeFn mRequestChange;
+    class GameFlow* mFlow = nullptr;
+    std::string mRegisteredID;
 };
 
 } // namespace toy::kit

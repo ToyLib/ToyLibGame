@@ -2,6 +2,8 @@
 
 #include "KitCore/IScene.h"
 #include "KitCore/PauseMenu.h"
+#include "Engine/Developer/ImGuiSystem.h"
+#include "UI/UIScreen.h"
 #include <memory>
 
 namespace toy::kit {
@@ -27,6 +29,18 @@ public:
     // Application::ShutdownGame() から呼ぶ。終了したフローは再利用しない。
     void Shutdown();
 
+    // 登録順が F9 の表示順。生成は遷移を要求するまで遅延する。
+    template<class Scene>
+    bool RegisterScene(std::string id)
+    {
+        return RegisterScene(std::move(id), [] { return std::make_unique<Scene>(); });
+    }
+    bool RegisterScene(std::string id, IScene::ReloadFactory create);
+    bool SetInitialScene(const std::string& id);
+    bool RequestChange(const std::string& id);
+    void ToggleSceneSelector();
+    bool IsSceneSelectorOpen() const { return bool(mSelectorPanel); }
+
     // 起動時に最初のシーンを設定する。以降の変更は RequestChange() を使う。
     template<class Scene>
     void SetInitialScene(std::unique_ptr<Scene> scene)
@@ -34,6 +48,7 @@ public:
         SetInitialScene(IScene::PrepareScene(std::move(scene)));
     }
     void SetInitialScene(std::unique_ptr<class IScene> scene);
+    void SetInitialScene(std::nullptr_t) {}
 
     // 行き先だけを予約する。複数の要求があれば最後の行き先を使う。
     template<class Scene>
@@ -42,6 +57,7 @@ public:
         RequestChange(IScene::PrepareScene(std::move(scene)));
     }
     void RequestChange(std::unique_ptr<class IScene> next);
+    void RequestChange(std::nullptr_t) {}
 
     void ProcessInput(const struct InputState& input);
     void Update(float deltaTime);
@@ -56,12 +72,21 @@ public:
     bool IsPauseMenuOpen() const;
     void ClosePauseMenu();
 
-    // デバッグ時は ProcessInput で F10 を処理する。
+    // 開発者モードでは F9 でシーン選択、F10 で編集。
     void EnableSceneEditor();
     void ToggleSceneEditor();
     bool IsSceneEditorOpen() const;
 
 private:
+    struct SceneEntry { std::string id; IScene::ReloadFactory create; };
+    std::vector<SceneEntry> mScenes;
+    std::unique_ptr<toy::UIScreen> mSelector;
+    ImGuiSystem::PanelHandle mSelectorPanel;
+    std::optional<std::string> mConfirmScene;
+    std::unique_ptr<IScene> CreateScene(const std::string& id) const;
+    void CloseSceneSelector();
+    void DrawSceneSelector();
+
     void UnloadCurrentScene();
     void AttachSceneHooks(class IScene* scene);
 

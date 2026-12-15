@@ -9,7 +9,6 @@ public:
     GameApp();
 protected:
     const char* GetGameWindowTitle() const override { return "Oni Taiji"; }
-    bool UsesEnvironmentShortcut() const override { return false; }
     void InitGame() override;
     void ProcessInput(const toy::InputState& input) override;
     void UpdateGame(float deltaTime) override;

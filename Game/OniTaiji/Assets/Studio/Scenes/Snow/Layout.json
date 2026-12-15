@@ -1,6 +1,8 @@
 {
   "ground": {
+    "collision": true,
     "model": "Studio/Terrain/Snow.glb",
+    "playArea": "Auto",
     "position": [
       0,
       0,
@@ -15,9 +17,7 @@
       1,
       1,
       1
-    ],
-    "collision": true,
-    "playArea": "Auto"
+    ]
   },
   "npcs": [
     {
@@ -77,11 +77,22 @@
       "type": "Noriko"
     }
   ],
+  "particles": [
+    {
+      "position": [
+        8,
+        4,
+        -30
+      ],
+      "type": "WaterSplash"
+    }
+  ],
   "player": {
+    "onTop": true,
     "position": [
-      0,
-      30,
-      0
+      0.0,
+      0.0,
+      0.0
     ],
     "yaw": 180
   },
@@ -155,15 +166,5 @@
       "type": "Orc"
     }
   ],
-  "staticObjects": [],
-  "particles": [
-    {
-      "position": [
-        8,
-        4,
-        -30
-      ],
-      "type": "WaterSplash"
-    }
-  ]
+  "staticObjects": []
 }

@@ -1,5 +1,4 @@
 #include "SnowScene.h"
-#include "FieldScene.h"
 #include "ToyLib.h"
 
 namespace onitaiji {
@@ -82,7 +81,7 @@ std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()
                        {
                            if (yes)
                            {
-                               RequestChange(std::make_unique<FieldScene>());
+                               RequestChange("Field");
                            }
                        });
     };

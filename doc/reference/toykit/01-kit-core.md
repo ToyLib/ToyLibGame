@@ -4,10 +4,30 @@
 
 `GameFlow` が現在のシーンを所有し、入力・更新・遷移を管理します。`IScene` の派生クラスでシーンごとの構成と振る舞いを定義します。
 
+## F9 でシーンを選択する
+
+開発者モードで **F9** を押すと、ゲームを一時停止して **Scene Selector** を開きます。登録順に並んだシーンをクリックすると、通常のフェードを経て移動します。**Reload Current** は現在のシーンを作り直します。**F9** または **Esc** で閉じます。遷移中は開けません。
+
+[OniTaiji の GameApp](../../../Game/OniTaiji/GameApp.cpp) では起動時に次のように登録します。
+
+```cpp
+mGameFlow->RegisterScene<TitleScene>("Title");
+mGameFlow->RegisterScene<StoryScene>("Story");
+mGameFlow->RegisterScene<FieldScene>("Field");
+mGameFlow->RegisterScene<SnowScene>("Snow");
+mGameFlow->SetInitialScene("Title");
+```
+
+各シーンからは `RequestChange("Snow")` のように移動できます。登録と通常の遷移は開発者モードがオフでも使えます。既存の `unique_ptr` を渡す方法も使えますが、F9 の移動先には明示的に登録した ID だけが並びます。保存先を決める `GetSceneID()` と同じ ID にしておくと、配置ファイルとの対応が分かりやすくなります。
+
+F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄する前に確認が出ます。変更を残す場合は選択を取り消して先に F10 で保存してください。
+
 ## シーンの構築と遷移
 
 | API | 挙動 |
 |---|---|
+| `RegisterScene<Scene>(id)` | シーンを ID で登録します。生成に引数が必要な場合は `RegisterScene(id, factory)` を使います。空の ID、重複、空の生成関数は拒否します。 |
+| `SetInitialScene(id)` / `RequestChange(id)` | 登録した ID で起動・遷移します。未登録の場合は false を返し、現在のシーンと予約を維持します。 |
 | `GameFlow(app)` / `SetInitialScene(scene)` | アプリケーションにフローを結び付け、最初のシーンを初期化してフェードインします。初期シーンの設定は起動時の1回です。 |
 | `GameFlow::ProcessInput(input)` / `Update(deltaTime)` | `Application` の対応するフックから呼びます。通常状態ではシーンに処理を転送し、遷移中はフェードと切り替えを進めます。 |
 | `RequestChange(next)` | 次のシーンへのフェード付き遷移を予約します。複数の要求は最後の行き先を使い、進行中の暗転は維持します。`nullptr` は無視されます。 |
@@ -54,7 +74,8 @@ protected:
 std::unique_ptr<toy::kit::GameFlow> StartGame(toy::Application& app)
 {
     auto flow = std::make_unique<toy::kit::GameFlow>(&app);
-    flow->SetInitialScene(std::make_unique<FieldScene>());
+    flow->RegisterScene<FieldScene>("Field");
+    flow->SetInitialScene("Field");
     return flow;
 }
 ```

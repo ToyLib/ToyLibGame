@@ -6,6 +6,10 @@
 
 ## 入力
 
+ゲームとランチャーは、Developer Mode の設定にかかわらず **Ctrl+Q** で終了します。macOS では **⌘+Q** も使えます。
+
+**Esc** はゲーム側で自由に使えます。キャンセルを許可した選択肢や確認ダイアログでは、B ボタンと同じ操作になります。独自の UI では `state.Keyboard.GetKeyState(SDL_SCANCODE_ESCAPE) == EPressed` で押した瞬間を判定できます。
+
 | API | 挙動 |
 |---|---|
 | `InputSystem::GetState()` | そのフレームの `InputState` を参照で取得します。 |

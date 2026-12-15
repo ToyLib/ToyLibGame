@@ -1,3 +1,4 @@
+#include "Engine/Runtime/Shortcuts.h"
 #include "LauncherWindow.h"
 #include "../ImeOverlay.h"
 #include "SettingsPanel.h"
@@ -455,7 +456,8 @@ int RunLauncherWindow(std::span<const char* const> labels, std::span<const char*
         while (hasEvent)
         {
             window.ProcessEvent(event);
-            if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
+            if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED ||
+                toy::IsQuitShortcut(event))
             {
                 state.exitRequest = true;
                 state.launchRequest = -1;

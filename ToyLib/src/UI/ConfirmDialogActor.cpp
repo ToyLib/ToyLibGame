@@ -155,7 +155,8 @@ void ConfirmDialogActor::ActorInput(const InputState& state)
     {
         Decide(mSelectedYes);
     }
-    else if (mDesc.allowCancel && state.IsButtonPressed(GameButton::B))
+    else if (mDesc.allowCancel &&
+             (state.IsButtonPressed(GameButton::B) || state.Keyboard.GetKeyState(SDL_SCANCODE_ESCAPE) == EPressed))
     {
         Decide(false);
     }

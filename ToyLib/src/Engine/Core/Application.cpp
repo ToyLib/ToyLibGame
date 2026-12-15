@@ -1,3 +1,4 @@
+#include "Engine/Runtime/Shortcuts.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
 #include "Render/IRenderer.h"
@@ -325,6 +326,12 @@ void Application::ProcessInput()
     SDL_Event event;
     while (SDL_PollEvent(&event))
     {
+        if (IsQuitShortcut(event))
+        {
+            mIsActive = false;
+            continue;
+        }
+
         if (mImGuiSystem->ProcessEvent(event)) continue;
         mInputSys->ProcessEvent(event);
         switch (event.type)
@@ -438,11 +445,8 @@ void Application::ProcessInput()
     mInputSys->Update(mImGuiSystem->HasEditorWindow() && SDL_GetKeyboardFocus() != mWindow);
     const InputState& state = mInputSys->GetState();
     
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_ESCAPE) == EReleased)
-    {
-        mIsActive = false;
-    }
-    
+    mEnvironmentShortcutConsumed = false;
+
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_P) == EHeld)
     {
         mIsPause = true;
@@ -457,9 +461,6 @@ void Application::ProcessInput()
     const bool uiCaptured = mUIStack->ProcessInput(state);
     // モーダル画面の表示中もデバッグキーを受け付ける。
     if (mDebugMonitor) mDebugMonitor->ProcessInput(state);
-    if (mLightingEditor && UsesEnvironmentShortcut() && state.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed)
-        mLightingEditor->SetEnabled(!mLightingEditor->IsEnabled());
-
     for (auto& actor : mActors)
     {
         // UIScreen は UIStack 経由でのみ入力を受け取る
@@ -476,6 +477,10 @@ void Application::ProcessInput()
     
     // ゲーム側は GetUIStack()->IsInputCaptured() でゲームプレイ入力を止める
     ProcessInput(state);
+
+    if (!mEnvironmentShortcutConsumed && mLightingEditor && UsesEnvironmentShortcut() &&
+        state.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed)
+        mLightingEditor->SetEnabled(!mLightingEditor->IsEnabled());
 }
 
 

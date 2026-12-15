@@ -1,5 +1,4 @@
 #include "FieldScene.h"
-#include "SnowScene.h"
 #include "ToyLib.h"
 #include "KitBehavior/MovementUtil.h"
 
@@ -56,7 +55,7 @@ std::vector<toy::kit::PauseMenuItem> FieldScene::GetPauseMenuItems()
                        {
                            if (yes)
                            {
-                               RequestChange(std::make_unique<SnowScene>());
+                               RequestChange("Snow");
                            }
                        });
     };

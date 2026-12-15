@@ -1,5 +1,4 @@
 #include "FieldSceneBase.h"
-#include "TitleScene.h"
 
 namespace onitaiji {
 
@@ -8,7 +7,7 @@ void FieldSceneBase::SpawnCharacters()
     mPlayer = MakeOnitaijiPlayer(GetApp());
     if (!mPlayer)
     {
-        RequestChange(std::make_unique<TitleScene>());
+        RequestChange("Title");
         return;
     }
     mPlayer->GetBody().EnableSensorDebugLines();

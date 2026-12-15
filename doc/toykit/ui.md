@@ -139,6 +139,8 @@ mMsg->Open("こんにちは。\nここは ToyLib の村です。",
 
 ## 4. 選択肢付きメッセージ（`OpenWithChoices`）
 
+以下の遷移例では [GameApp](../../Game/OniTaiji/GameApp.cpp) でシーンを ID 登録しておく。
+
 メッセージを読み終えたところで選択肢を出したい場合は、メッセージに選択肢リストを渡しておき、
 `OpenWithChoices()` で開く（[StoryScene.cpp](../../Game/OniTaiji/Scenes/StoryScene.cpp)）。
 
@@ -154,7 +156,7 @@ mMsg->AttachChoiceList(CreateActor<toy::ChoiceListActor>(choiceDesc));
 mMsg->OpenWithChoices(story, { "次へ進む", "もう一度読む" },
                       [this](int index)
                       {
-                          if (index == 0) RequestChange(std::make_unique<FieldScene>());
+                          if (index == 0) RequestChange("Field");
                           else            OpenStory();   // もう一度最初から
                       });
 ```
@@ -185,7 +187,7 @@ mMenu = CreateActor<toy::ChoiceListActor>(menuDesc);
 
 // ProcessInput() など
 mMenu->Open({ "次へ進む", "やめる" },
-            [this](int index) { if (index == 0) RequestChange(std::make_unique<StoryScene>()); },
+            [this](int index) { if (index == 0) RequestChange("Story"); },
             nullptr,   // キャンセル時の処理（省略可）
             0);        // 最初に選んでおく項目（省略可）
 ```
@@ -215,7 +217,7 @@ mConfirm = CreateActor<toy::ConfirmDialogActor>(confirmDesc);
 mConfirm->Open("雪原へ移動しますか？",
                [this](bool yes)
                {
-                   if (yes) RequestChange(std::make_unique<SnowScene>());
+                   if (yes) RequestChange("Snow");
                });
 ```
 
@@ -242,7 +244,7 @@ mConfirm->Open("雪原へ移動しますか？",
 toy::kit::PauseMenuDesc pause;
 pause.list.font = GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 22);
 pause.items = {
-    { "タイトルへ", [this]() { mGameFlow->RequestChange(std::make_unique<TitleScene>()); } },
+    { "タイトルへ", [this]() { mGameFlow->RequestChange("Title"); } },
 };
 mGameFlow->EnablePauseMenu(pause);
 ```

@@ -73,6 +73,8 @@ public:
     //-----------------------------------------
     DebugStats&       GetDebugStats()        { return mDebugStats; }
     const DebugStats& GetDebugStats()  const { return mDebugStats; }
+    // ProcessInput 内で扱ったキーは、このフレームの標準処理に渡さない。
+    void ConsumeEnvironmentShortcut() { mEnvironmentShortcutConsumed = true; }
     bool UsesEditorWindow() const { return mDeveloperMode && mEditorWindow; }
     bool IsDeveloperMode()             const { return mDeveloperMode; }
     void SetDeveloperMode(bool enabled)      { mDeveloperMode = enabled; }
@@ -177,6 +179,7 @@ private:
     //-----------------------------------------
     DebugStats mDebugStats {};
     bool mEditorWindow { false };
+    bool mEnvironmentShortcutConsumed = false;
     bool mDeveloperMode      { false };
     bool mVisibleDebugWire { false };
     

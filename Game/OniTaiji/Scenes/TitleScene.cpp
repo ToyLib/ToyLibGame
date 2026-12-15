@@ -1,6 +1,5 @@
 #include "TitleScene.h"
 #include "ToyLib.h"
-#include "StoryScene.h"
 
 namespace onitaiji {
 
@@ -39,7 +38,7 @@ void TitleScene::ProcessInput(const toy::InputState& input)
                     {
                         if (index == 0)
                         {
-                            RequestChange(std::make_unique<StoryScene>());
+                            RequestChange("Story");
                         }
                     });
     }

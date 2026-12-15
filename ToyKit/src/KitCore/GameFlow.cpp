@@ -37,7 +37,54 @@ GameFlow::GameFlow(toy::Application* app)
 
 void GameFlow::Init()
 {
+}
 
+bool IScene::RequestChange(const std::string& id)
+{
+    return mFlow && mFlow->RequestChange(id);
+}
+
+bool GameFlow::RegisterScene(std::string id, IScene::ReloadFactory create)
+{
+    if (id.empty() || !create || mState == FlowState::Stopped) return false;
+    for (const auto& scene : mScenes)
+        if (scene.id == id) return false;
+    mScenes.push_back({std::move(id), std::move(create)});
+    return true;
+}
+
+std::unique_ptr<IScene> GameFlow::CreateScene(const std::string& id) const
+{
+    for (const auto& entry : mScenes)
+    {
+        if (entry.id != id) continue;
+        auto create = entry.create;
+        auto scene = create();
+        if (!scene) break;
+        scene->mRegisteredID = id;
+        scene->SetEditorReloadFactory(std::move(create));
+        return scene;
+    }
+    SDL_Log("Cannot create scene: %s", id.c_str());
+    return nullptr;
+}
+
+bool GameFlow::SetInitialScene(const std::string& id)
+{
+    if (mCurrentScene || mState != FlowState::Running) return false;
+    auto scene = CreateScene(id);
+    if (!scene) return false;
+    SetInitialScene(std::move(scene));
+    return true;
+}
+
+bool GameFlow::RequestChange(const std::string& id)
+{
+    if (mState == FlowState::Stopped || (!mCurrentScene && mState != FlowState::LoadScene)) return false;
+    auto scene = CreateScene(id);
+    if (!scene) return false;
+    RequestChange(std::move(scene));
+    return true;
 }
 
 void GameFlow::Shutdown()
@@ -49,6 +96,8 @@ void GameFlow::Shutdown()
 
     // 終了フックが呼ばれる前に状態を確定し、新しい遷移要求を止める。
     mState = FlowState::Stopped;
+    CloseSceneSelector();
+    mSelector.reset();
     if (mViewer)
     {
         mViewer->Close();
@@ -86,7 +135,7 @@ void GameFlow::SetInitialScene(std::unique_ptr<IScene> scene)
     // 構築フック内から遷移を要求しても、最初のフェードインが終わるまで予約を保持する。
     mFadeAlpha = 1.0f;
     mState = FlowState::FadeIn;
-    mApp->GetRenderer()->SetFade(mFadeAlpha);
+    if (auto* renderer = mApp->GetRenderer()) renderer->SetFade(mFadeAlpha);
     mCurrentScene->Init(mCtx);
 }
 
@@ -97,6 +146,7 @@ void GameFlow::AttachSceneHooks(IScene* scene)
         return;
     }
     
+    scene->mFlow = this;
     scene->SetRequestChange(
         [this](std::unique_ptr<IScene> next)
         {
@@ -115,6 +165,7 @@ void GameFlow::RequestChange(std::unique_ptr<IScene> next)
 
     // UI の選択コールバックやシーン構築中からも呼ばれる。
     // ここでは予約に徹し、フェードとシーンの差し替えは Update() で進める。
+    CloseSceneSelector();
     if (IsSceneEditorOpen()) mViewer->Close();
     mPendingScene = std::move(next);
 }
@@ -128,6 +179,7 @@ void GameFlow::UnloadCurrentScene()
 
     // 終了するシーンから次の遷移を要求できないよう、先にフックを外す。
     // 描画が旧シーンのリソースを使用し終えてから、Actor の破棄を予約する。
+    mCurrentScene->mFlow = nullptr;
     mCurrentScene->SetRequestChange({});
     WaitRendererIdleSafe(mApp);
     mCurrentScene->Unload();
@@ -147,6 +199,7 @@ bool GameFlow::IsSceneEditorOpen() const
 
 void GameFlow::ToggleSceneEditor()
 {
+    if (IsSceneSelectorOpen()) return;
     if (IsSceneEditorOpen())
     {
         mViewer->Close();
@@ -159,11 +212,25 @@ void GameFlow::ToggleSceneEditor()
 
 void GameFlow::ProcessInput(const InputState& input)
 {
+    const bool developer = mApp->IsDeveloperMode();
+    const bool select = developer && input.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed;
+    if (select) mApp->ConsumeEnvironmentShortcut();
+    if (IsSceneSelectorOpen())
+    {
+        if (!developer || select || input.Keyboard.GetKeyState(SDL_SCANCODE_ESCAPE) == EPressed)
+            CloseSceneSelector();
+        return;
+    }
     if (mState != FlowState::Running || mPendingScene)
     {
         return;
     }
-    if (mApp->IsDeveloperMode() && input.Keyboard.GetKeyState(SDL_SCANCODE_F10) == EPressed)
+    if (select)
+    {
+        ToggleSceneSelector();
+        return;
+    }
+    if (developer && input.Keyboard.GetKeyState(SDL_SCANCODE_F10) == EPressed)
     {
         ToggleSceneEditor();
         return;
@@ -215,7 +282,7 @@ void GameFlow::Update(float deltaTime)
                 mFadeAlpha = 1.0f;
                 mState = FlowState::SwitchScene;
             }
-            mApp->GetRenderer()->SetFade(mFadeAlpha);
+            if (auto* renderer = mApp->GetRenderer()) renderer->SetFade(mFadeAlpha);
             break;
 
         case FlowState::SwitchScene:
@@ -243,7 +310,7 @@ void GameFlow::Update(float deltaTime)
                 mFadeAlpha = 0.0f;
                 mState = FlowState::Running;
             }
-            mApp->GetRenderer()->SetFade(mFadeAlpha);
+            if (auto* renderer = mApp->GetRenderer()) renderer->SetFade(mFadeAlpha);
             break;
 
         case FlowState::Stopped:

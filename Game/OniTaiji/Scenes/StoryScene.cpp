@@ -1,5 +1,4 @@
 #include "StoryScene.h"
-#include "FieldScene.h"
 
 namespace onitaiji {
 
@@ -55,7 +54,7 @@ void StoryScene::OpenStory()
                                {
                                    if (index == 0)
                                    {
-                                       RequestChange(std::make_unique<FieldScene>());
+                                       RequestChange("Field");
                                    }
                                    else
                                    {

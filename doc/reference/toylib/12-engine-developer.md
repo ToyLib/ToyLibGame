@@ -2,7 +2,7 @@
 
 [API リファレンス目次](README.md)
 
-ランチャーの **設定 → Application → 開発機能 → 開発者モード (Developer Mode)** をオンにして保存し、ゲームを起動します。**F3** で Debug Monitor、ToyKit のゲームでは **F10** で Scene Editor を開けます。ビルド構成の Debug / Release とは独立した起動設定です。
+ランチャーの **設定 → Application → 開発機能 → 開発者モード (Developer Mode)** をオンにして保存し、ゲームを起動します。**F3** で Debug Monitor、ToyKit のゲームでは **F9** で [Scene Selector](../toykit/01-kit-core.md)、**F10** で Scene Editor を開けます。ビルド構成の Debug / Release とは独立した起動設定です。
 
 開発機能のヘッダーは `Engine/Developer/` にあります。従来の `Engine/Debug/` を直接インクルードしていた場合はパスを変更してください。
 
