@@ -4,6 +4,7 @@
     "contour": 1.0,
     "font": "Font/rounded-mplus-1c-bold.ttf",
     "lockedTexture": "",
+    "useSceneNameBoard": true,
     "nameHeight": 3.0,
     "rootBone": "Hip",
     "toon": false

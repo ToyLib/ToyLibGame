@@ -10,6 +10,7 @@
       0.0,
       0.0
     ],
+    "useSceneNameBoard": true,
     "nameHeight": 4.0,
     "rootBone": "",
     "showHpOnNameBoard": true,

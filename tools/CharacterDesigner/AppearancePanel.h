@@ -68,6 +68,16 @@ public:
         if (ImGui::SliderInt("Font size", &look.fontSize, 1, 256, "%d", ImGuiSliderFlags_AlwaysClamp))
             dirty = true;
         ImGui::SliderFloat("Height", &look.nameHeight, -5, 30, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::Checkbox("Use Scene Settings", &look.useSceneNameBoard);
+        if (look.useSceneNameBoard)
+            ImGui::TextWrapped("ゲームではシーンの表示距離を使用します。ここでは距離制限なしで表示します。");
+        ImGui::BeginDisabled(look.useSceneNameBoard);
+        ImGui::DragFloat("Max Distance", &look.nameMaxDistance, 0.1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::BeginDisabled(look.nameMaxDistance <= 0);
+        ImGui::DragFloat("Fade Distance", &look.nameFadeDistance, 0.1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::EndDisabled();
+        ImGui::TextWrapped("最大距離が 0 なら常時表示。最大距離の手前から指定した幅でフェードします。");
+        ImGui::EndDisabled();
         if (ImGui::ColorEdit3("Color", look.nameColor.data())) dirty = true;
         if (c.hasCombat) ImGui::Checkbox("Show HP", &look.showHpOnNameBoard);
         ImGui::EndDisabled();
@@ -104,6 +114,7 @@ public:
         std::string text = c.name;
         if (!text.empty() && c.hasCombat && look.showHpOnNameBoard)
             text += "  HP " + std::to_string(c.hp) + "/" + std::to_string(c.hp);
+        board->SetDistanceFade(look.useSceneNameBoard ? 0.f : look.nameMaxDistance, look.nameFadeDistance);
         board->SetText(text);
         board->GetOwner()->SetPosition(Vector3(0, look.nameHeight, 0));
         board->SetVisible(visible && board->GetFont() && !text.empty());

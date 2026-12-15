@@ -236,6 +236,15 @@ void LightingEditor::DrawPanel()
         if (*mStatus) ImGui::TextWrapped("%s", mStatus);
         EditEnvironment(*env, *mApp.GetTimeOfDaySystem());
         EditPostEffect(*env, mApp.GetRenderer()->GetPostEffect());
+        if (ImGui::CollapsingHeader("Name board"))
+        {
+            auto& settings = env->Settings();
+            ImGui::DragFloat("Max Distance", &settings.nameMaxDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::BeginDisabled(settings.nameMaxDistance <= 0);
+            ImGui::DragFloat("Fade Distance", &settings.nameFadeDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::EndDisabled();
+            ImGui::TextWrapped("0 max = always visible. Characters with custom distances are unaffected.");
+        }
         ShowEnvironment(*lighting);
         ImGui::Separator();
         // ライトの生成・破棄に追従するため、フレームをまたいで参照を保持しない。

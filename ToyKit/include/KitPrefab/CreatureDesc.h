@@ -43,6 +43,9 @@ struct CreatureDesc
     std::string fontPath    = "";
     int         fontSize    = 40;
     float       nameYOffset = 4.0f;
+    bool useSceneNameBoard = true;
+    float nameMaxDistance = 0.0f; // 0: 常時表示
+    float nameFadeDistance = 0.0f; // 最大距離の手前でフェードする幅
     Vector3     nameColor   = Vector3(1.0f, 0.0f, 0.0f);
 
     // ターゲット表示スプライト（空文字なら非表示）

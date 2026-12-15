@@ -4,6 +4,7 @@
     "contour": 1.0,
     "font": "Font/rounded-mplus-1c-bold.ttf",
     "lockedTexture": "UI/lockon.png",
+    "useSceneNameBoard": true,
     "nameHeight": 4.199999809265137,
     "rootBone": "",
     "toon": false

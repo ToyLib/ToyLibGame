@@ -42,6 +42,13 @@ public:
     void SetColor(const Vector3& color);
     void SetFont(std::shared_ptr<class TextFont> font);
 
+    void SetDistanceFade(float maxDistance, float fadeDistance, bool useSceneNameBoard = false)
+    {
+        mUseSceneNameBoard = useSceneNameBoard;
+        mMaxDistance = maxDistance;
+        mFadeDistance = fadeDistance;
+    }
+
     void Refresh();
 
     const std::string& GetText()  const { return mText; }
@@ -62,6 +69,9 @@ private:
     Vector3     mColor { 1.0f, 1.0f, 1.0f };
     std::shared_ptr<class TextFont> mFont;
 
+    bool mUseSceneNameBoard = false;
+    float mMaxDistance = 0.0f;
+    float mFadeDistance = 0.0f;
     bool mIsDirty { true };
 };
 

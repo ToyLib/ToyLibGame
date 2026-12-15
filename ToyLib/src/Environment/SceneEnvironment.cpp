@@ -106,6 +106,13 @@ EnvironmentDesc Decode(const Json& root)
     d.sun.DiffuseColor = ReadVector(sun.at("diffuse"), true);
     d.sun.SpecColor = ReadVector(sun.at("specular"), true);
     d.intensity = Number(sun.at("intensity"));
+    if (root.contains("nameBoard"))
+    {
+        const auto& board = root.at("nameBoard");
+        d.nameMaxDistance = Number(board.at("maxDistance"));
+        d.nameFadeDistance = Number(board.at("fadeDistance"));
+    }
+
     const auto& fog = root.at("fog");
     d.fog.Color = ReadVector(fog.at("color"), true);
     d.fog.MinDist = Number(fog.at("near"));
@@ -155,6 +162,7 @@ Json Encode(const EnvironmentDesc& d)
         {"lighting", {{"ambient", vec(d.ambient)}, {"directional", {
             {"position", vec(s.Position)}, {"target", vec(s.Target)}, {"diffuse", vec(s.DiffuseColor)},
             {"specular", vec(s.SpecColor)}, {"intensity", d.intensity}}}}},
+        {"nameBoard", {{"maxDistance", d.nameMaxDistance}, {"fadeDistance", d.nameFadeDistance}}},
         {"fog", {{"color", vec(d.fog.Color)}, {"near", d.fog.MinDist}, {"far", d.fog.MaxDist}}},
         {"postEffect", {{"stage0", WriteStage(d.stages[0])}, {"stage1", WriteStage(d.stages[1])}}},
         {"pointLights", lights}

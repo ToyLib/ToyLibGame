@@ -26,6 +26,9 @@ struct Appearance
     std::string lockedTexture;
     std::string rootBone;
     float nameHeight = 4;
+    bool useSceneNameBoard = true;
+    float nameMaxDistance = 0.0f; // 0: 常時表示
+    float nameFadeDistance = 0.0f; // 最大距離の手前でフェードする幅
     bool toon = false;
     float contour = 1;
     int fontSize = 40;

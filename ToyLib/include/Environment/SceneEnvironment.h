@@ -47,6 +47,8 @@ struct EnvironmentDesc
     float intensity = 1;
     Vector3 ambient{0.5f, 0.5f, 0.5f};
     FogInfo fog;
+    float nameMaxDistance = 0.0f;
+    float nameFadeDistance = 0.0f;
     std::array<EnvironmentStage, 2> stages{};
     std::vector<EnvironmentLight> pointLights;
 };
@@ -66,6 +68,7 @@ public:
     void Update(float deltaTime);
     void RestartStage(size_t index, bool play = true);
     void StopStage(size_t index) { mPlayback.at(index).playing = false; }
+    const EnvironmentDesc& Settings() const { return mSettings; }
     EnvironmentDesc& Settings() { return mSettings; }
     const std::string& Path() const { return mPath; }
     bool AddLight(const EnvironmentLight& light);

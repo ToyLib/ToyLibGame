@@ -64,6 +64,8 @@ Json Encode(const Character& c)
         {"lockedTexture", look.lockedTexture}, {"rootBone", look.rootBone},
         {"fontSize", look.fontSize}, {"nameColor", look.nameColor},
         {"showHpOnNameBoard", look.showHpOnNameBoard},
+        {"useSceneNameBoard", look.useSceneNameBoard},
+        {"nameMaxDistance", look.nameMaxDistance}, {"nameFadeDistance", look.nameFadeDistance},
         {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
     };
     for (const auto& binding : MotionBindings)
@@ -230,6 +232,11 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         if (source.contains("showHpOnNameBoard"))
             source.at("showHpOnNameBoard").get_to(look.showHpOnNameBoard);
         look.nameHeight = Number(source.at("nameHeight"), -5.f, 30.f);
+        look.useSceneNameBoard = source.value("useSceneNameBoard", !source.contains("nameMaxDistance"));
+        if (source.contains("nameMaxDistance"))
+            look.nameMaxDistance = Number(source.at("nameMaxDistance"), 0.f, 1000.f);
+        if (source.contains("nameFadeDistance"))
+            look.nameFadeDistance = Number(source.at("nameFadeDistance"), 0.f, 1000.f);
         look.toon = source.at("toon").get<bool>();
         look.contour = Number(source.at("contour"), .9f, 1.2f);
     }

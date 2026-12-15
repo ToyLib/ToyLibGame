@@ -53,6 +53,7 @@ public:
     class TimeOfDaySystem* GetTimeOfDaySystem() const { return mTimeOfDaySys.get(); }
     class CameraManager*   GetCameraManager()   const { return mCameraManager.get(); }
     void SetSceneEnvironment(class SceneEnvironment* env);
+    const SceneEnvironment* GetSceneEnvironment() const { return mSceneEnvironment; }
     class LightingEditor*  GetLightingEditor() const { return mLightingEditor.get(); }
     class DebugMonitor*    GetDebugMonitor()   const { return mDebugMonitor.get(); }
     class ImGuiSystem*     GetImGuiSystem()    const { return mImGuiSystem.get(); }

@@ -72,6 +72,9 @@ std::string CharacterCpp(const Character& c, bool includeDefaults)
     assign("appearance.font", look.font, base.font);
     assign("appearance.fontSize", look.fontSize, base.fontSize);
     assign("appearance.nameColor", look.nameColor, base.nameColor);
+    assign("appearance.useSceneNameBoard", look.useSceneNameBoard, base.useSceneNameBoard);
+    assign("appearance.nameMaxDistance", look.nameMaxDistance, base.nameMaxDistance);
+    assign("appearance.nameFadeDistance", look.nameFadeDistance, base.nameFadeDistance);
     assign("appearance.nameHeight", look.nameHeight, base.nameHeight);
     assign("appearance.showHpOnNameBoard", look.showHpOnNameBoard, base.showHpOnNameBoard);
     assign("appearance.candidateTexture", look.candidateTexture, base.candidateTexture);

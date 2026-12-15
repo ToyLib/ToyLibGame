@@ -24,6 +24,9 @@ void ApplyBody(const Character& c, auto& body)
     body.nameColor = XYZ(c.appearance.nameColor);
     body.candidateTexture = c.appearance.candidateTexture;
     body.lockedTexture = c.appearance.lockedTexture;
+    body.useSceneNameBoard = c.appearance.useSceneNameBoard;
+    body.nameMaxDistance = c.appearance.nameMaxDistance;
+    body.nameFadeDistance = c.appearance.nameFadeDistance;
     body.nameYOffset = c.appearance.nameHeight;
     body.cancelRootTranslationBone = c.appearance.rootBone;
     body.toonRender = c.appearance.toon;

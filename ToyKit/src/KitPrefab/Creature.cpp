@@ -3,6 +3,7 @@
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
 #include "Asset/AssetManager.h"
+#include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/GravityComponent.h"
@@ -20,7 +21,8 @@ Creature::Creature(toy::Application* app, const CreatureDesc& desc)
 
     if (!desc.displayName.empty())
     {
-        SetupNameBoard(desc.displayName, desc.fontPath, desc.fontSize, desc.nameYOffset, desc.nameColor);
+        auto* board = SetupNameBoard(desc.displayName, desc.fontPath, desc.fontSize, desc.nameYOffset, desc.nameColor);
+        board->SetDistanceFade(desc.nameMaxDistance, desc.nameFadeDistance, desc.useSceneNameBoard);
     }
     SetupTargetSprites(desc.candidateTexture, desc.lockedTexture);
 

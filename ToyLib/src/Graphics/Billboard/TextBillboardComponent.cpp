@@ -1,5 +1,7 @@
 // Graphics/Billboard/TextBillboardComponent.cpp
 #include "Graphics/Billboard/TextBillboardComponent.h"
+#include <algorithm>
+#include "Environment/SceneEnvironment.h"
 
 #include "Asset/Font/TextFont.h"
 #include "Engine/Core/Actor.h"
@@ -84,14 +86,34 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
         return;
     }
 
+    const Matrix4 actorWorld = GetOwner()->GetWorldTransform();
+    const Vector3 pos = actorWorld.GetTranslation();
+
+    const Matrix4 invView = renderer->GetInvViewMatrix();
+    const Vector3 camPos  = invView.GetTranslation();
+
+    Vector3 toCamera = pos - camPos;
+    // 描画ごとに現在の設定を参照し、ポーズ中の編集や Reload も反映する。
+    const auto* env = mUseSceneNameBoard ? app->GetSceneEnvironment() : nullptr;
+    const float maxDistance = env ? env->Settings().nameMaxDistance : (mUseSceneNameBoard ? 0.f : mMaxDistance);
+    const float fadeDistance = env ? env->Settings().nameFadeDistance : mFadeDistance;
+    float alpha = 1.0f;
+    if (maxDistance > 0.0f)
+    {
+        const float distance = toCamera.Length();
+        if (distance >= maxDistance) return;
+        const float width = std::min(fadeDistance, maxDistance);
+        if (width > 0.0f)
+            alpha = std::min(1.0f, (maxDistance - distance) / width);
+    }
+
     //==========================================================
     // Payload（UnlitQuad 用：tint / alpha）
     //  - 文字は基本 “白” でテクスチャ色をそのまま出す
-    //  - 透過はテクスチャの alpha を使う前提（必要なら mAlpha 等に差し替え）
     //==========================================================
     UnlitQuadPayload uqp {};
     uqp.tint = Vector3(1.0f, 1.0f, 1.0f);
-    uqp.alpha = 1.0f;
+    uqp.alpha = alpha;
 
     const uint32_t payloadIndex = out.PushUnlitQuad(uqp);
 
@@ -121,13 +143,6 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
     //----------------------------------------------------------
     // Billboard 向き計算（Y固定・XZ回転）
     //----------------------------------------------------------
-    const Matrix4 actorWorld = GetOwner()->GetWorldTransform();
-    const Vector3 pos = actorWorld.GetTranslation();
-
-    const Matrix4 invView = renderer->GetInvViewMatrix();
-    const Vector3 camPos  = invView.GetTranslation();
-
-    Vector3 toCamera = pos - camPos;
     toCamera.y = 0.0f;
 
     if (toCamera.LengthSq() < 1.0e-6f)

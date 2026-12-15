@@ -72,6 +72,7 @@ Humanoid::Humanoid(toy::Application* app, const HumanoidDesc& desc)
     {
         mNameBoard = SetupNameBoard(GetNameBoardText(), desc.fontPath, desc.fontSize,
                                     desc.nameYOffset, desc.nameColor);
+        mNameBoard->SetDistanceFade(desc.nameMaxDistance, desc.nameFadeDistance, desc.useSceneNameBoard);
     }
     SetupTargetSprites(desc.candidateTexture, desc.lockedTexture);
     SetupAmbientSound(desc.ambientSound, desc.ambientSoundVolume);
