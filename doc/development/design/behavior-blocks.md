@@ -4,7 +4,7 @@
 
 もとは Character Designer で行動を追加・削除できるようにするための下準備として行った。**この段階では挙動も JSON も Character Designer の画面も変えない。** `ToyKit/KitCharacter` の状態機械の組み立て方だけを整理する。
 
-対象は敵（`Skirmisher`）のみ。非戦闘 NPC は別の実装（`FleeBehavior`）を使っているので触らない。
+対象は敵のみ。非戦闘 NPC は別の実装（`FleeBehavior`）を使っているので触らない。
 
 ## 部品
 
@@ -19,14 +19,14 @@
 | 攻撃後の動き | 離脱 | Retreat, CombatObserve | 常に有り |
 | | 横移動 | Strafe | 常に有り |
 
-様子見（CombatObserve）は離脱の後にしか入らないので、離脱の一部にする。被弾と死亡の演出は行動ではないので `CreateSkirmisher` に残す。
+様子見（CombatObserve）は離脱の後にしか入らないので、離脱の一部にする。被弾と死亡の演出は行動ではないので `MakeCombatAgent` に残す。
 
 ## ファイル
 
 | ファイル | 中身 |
 |---|---|
-| `Skirmisher.cpp` | 本体の生成と、部品を並べる `BuildSkirmisherBehavior` |
-| `Routines.cpp`、`Routines.h` | 待機、徘徊、逃走と、設定からの選択 |
+| `CharacterFactory.cpp` | 本体の生成と初期姿勢・被弾・死亡処理の設定 |
+| `Routines.cpp` | 待機・徘徊・逃走の選択と `BuildCombatBehavior` による組み立て |
 | `CombatBehavior.cpp` | 発見と被弾、追跡と攻撃、離脱、横移動 |
 
 第1段階の部品はクラスにせず、状態と遷移を登録する関数にする。
@@ -35,8 +35,8 @@
 // 普段の行動。発見の遷移を先に登録できるよう、状態の一覧と配線を分けて返す。
 struct RoutineBlock
 {
-    std::vector<SkirmisherState> states; // 発見で戦闘に入れる状態
-    SkirmisherState home;                // 戦闘が終わったら戻る状態
+    std::vector<CombatState> states; // 発見で戦闘に入れる状態
+    CombatState home;                // 戦闘が終わったら戻る状態
     std::function<void(CombatBehavior&)> add;
 };
 
@@ -51,8 +51,8 @@ struct AfterAttack
 
 ```cpp
 const auto routine = SelectRoutine(desc);
-auto ai = std::make_unique<CombatBehavior>(desc.combat, routine.home);
-if (desc.combat.trigger == CombatTrigger::OnSight) AddSightTrigger(*ai, routine.states, range);
+auto ai = std::make_unique<CombatBehavior>(desc, routine.home);
+if (desc.trigger == CombatTrigger::OnSight) AddSightTrigger(*ai, routine.states, range);
 routine.add(*ai);
 ```
 
@@ -60,7 +60,7 @@ routine.add(*ai);
 
 1. **遷移の登録順**: 同じ状態からの遷移は、先に登録したものが勝つ。順序は「戦闘終了（`lost`）→ 発見 → 各行動の遷移」を保つ。
 2. **乱数を呼ぶ回数**: 時間の抽選、徘徊先、横移動の左右、二択の抽選の順と回数を変えない。確率が0か1の場合は乱数を呼ばない。
-3. **被弾通知の接続順**: 行動側（`OnStart`）が先、演出側（`CreateSkirmisher`）が後。
+3. **被弾通知の接続順**: 行動側（`OnStart`）が先、演出側（`MakeCombatAgent`）が後。
 4. **固定値**: 即逃走 0.70、負傷時 0.95、安全距離 15、帰還速度 3、各状態の時間は定数のまま移す。調整項目にするのは第2段階以降。
 5. **徘徊半径**: 逃走型で半径が0以下なら 3 を使う。
 

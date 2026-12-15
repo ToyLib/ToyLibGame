@@ -11,7 +11,7 @@ namespace toy::kit::character {
 // Chase 以降は CombatBehavior.cpp で登録する。
 // Observe は逃走後に再逃走・帰還を判断し、CombatObserve は離脱後に再接近の仕方を選ぶ。
 // 同じ ObserveAction を使っても次の行動が異なるため、状態を分けている。
-enum class SkirmisherState
+enum class CombatState
 {
     Idle, Wander, Alert, Flee, Observe, Return,
     Chase, Attack, Retreat, CombatObserve, Strafe
@@ -24,15 +24,15 @@ struct AfterAttack
     bool strafe = true;  // 相手を中心に横移動する
 };
 
-// Character を本体に持つ Skirmisher 用の戦闘 AI。
-// BuildSkirmisherBehavior が普段の行動を追加し、Agent の生成時に OnStart が Idle から開始する。
+// 敵と仲間が共有する Character 用の戦闘 AI。
+// BuildCombatBehavior が普段の行動を追加し、Agent の生成時に OnStart が Idle から開始する。
 // 発見による追跡は通常行動からの遷移、被弾による追跡は OnDamaged の購読で実現する。
 // どちらも Chase に入った後は同じ戦闘ルールを使う。
-class CombatBehavior : public toy::kit::CompositeBehavior<SkirmisherState>
+class CombatBehavior : public toy::kit::CompositeBehavior<CombatState>
 {
 public:
     // disengage は戦闘終了時の戻り先。生成側で登録する Idle または Return を渡す。
-    CombatBehavior(const CombatBehaviorDesc& desc, SkirmisherState disengage, AfterAttack after = {});
+    CombatBehavior(const CombatBehaviorDesc& desc, CombatState disengage, AfterAttack after = {});
     // 生成時に指定する。視界外から被弾し、対象がいないときの反撃先は player。
     void EnablePlayerTeamTargeting(Prefab* player);
     void OnStart(toy::kit::Prefab& body) override;
@@ -56,6 +56,12 @@ private:
 
 // from の各状態から、視界に相手を捉えたら追跡に入る遷移を登録する。
 // 同じ状態の他の遷移より優先するため、普段の行動を登録する前に呼ぶ。
-void AddSightTrigger(CombatBehavior& ai, const std::vector<SkirmisherState>& from, float range);
+void AddSightTrigger(CombatBehavior& ai, const std::vector<CombatState>& from, float range);
+
+// 平常行動と戦闘遷移を組み立てる。対象は生成後に設定する。
+std::unique_ptr<CombatBehavior> BuildCombatBehavior(const CombatBehaviorDesc& desc);
+
+TargetHandle SelectPlayerTeamTarget(const Prefab& observer, TargetHandle current = {},
+                                    TargetPolicy policy = TargetPolicy::Nearest);
 
 } // namespace toy::kit::character

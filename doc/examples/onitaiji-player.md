@@ -125,7 +125,7 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
 |---|---|---|
 | 自分の攻撃で相手の HP が減った | `OnAttackHit()` | `HandleAttackHit` が相手、命中位置、実ダメージ、相手の残り HP を受け取る |
 | 相手の攻撃が自分に触れた | `OnAttackReceived()` | `HandleAttackReceived` が攻撃者、命中位置、HP 適用前の攻撃値を受け取る |
-| 自分の HP が減った | `OnDamaged()` | [Skirmisher.cpp](../../ToyKit/src/KitCharacter/Skirmisher.cpp) の `CreateSkirmisher`が実ダメージと残り HP を受け取り、被弾・死亡モーションを選ぶ |
+| 自分の HP が減った | `OnDamaged()` | [CharacterFactory.cpp](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の `MakeCombatAgent`が実ダメージと残り HP を受け取り、被弾・死亡モーションを選ぶ |
 
 **プレイヤーが Cactoro に攻撃した場合**、[Character::HandleCollision](../../ToyKit/src/KitPrefab/Character.cpp) は Cactoro の `OnAttackReceived()`、HP 減少時に Cactoro の `OnDamaged()`、続いてプレイヤーの `OnAttackHit()` の順で通知する。
 同じ攻撃コライダーが接触し続ける間は初回だけ処理し、離れて再接触すると再び処理する。

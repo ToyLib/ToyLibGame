@@ -93,7 +93,7 @@ const char* BehaviorTest::StateName() const
     }
     const auto& body = mFighter->GetBody();
     if (body.IsDefeated()) return "Defeated";
-    using State = toy::kit::character::SkirmisherState;
+    using State = toy::kit::character::CombatState;
     const auto* ai = dynamic_cast<const toy::kit::character::CombatBehavior*>(mFighter->GetBehavior());
     if (!ai) return "Idle";
     if (body.IsPlayingAnimationOnce() && !AttackActive()) return "Hit reaction";

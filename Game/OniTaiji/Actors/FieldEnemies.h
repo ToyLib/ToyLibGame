@@ -1,6 +1,7 @@
 #pragma once
 
-#include "KitCharacter/Skirmisher.h"
+#include "KitBehavior/Agent.h"
+#include "KitPrefab/Character.h"
 
 namespace onitaiji {
 

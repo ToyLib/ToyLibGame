@@ -17,7 +17,7 @@
 | JSONの検証、旧形式の移行、バックアップ | [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) |
 | 定義の読み込み、敵・NPCの生成 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
 | 行動パラメーターとモーションの対応 | [CharacterBehavior.h](../../../ToyKit/include/KitCharacter/CharacterBehavior.h)、[CharacterMotions.h](../../../ToyKit/include/KitCharacter/CharacterMotions.h) |
-| 本体の生成、部品の組み立て、被弾・死亡 | [Skirmisher.cpp](../../../ToyKit/src/KitCharacter/Skirmisher.cpp) |
+| 敵と仲間の初期姿勢、被弾・死亡 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
 | 普段の行動（待機・徘徊・逃走） | [Routines.cpp](../../../ToyKit/src/KitCharacter/Routines.cpp) |
 | 発見、戦闘中の遷移（追跡と攻撃・離脱・横移動） | [CombatBehavior.cpp](../../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |
 
@@ -117,25 +117,25 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
 
 | 呼び出し | 身体の設定 | 行動の設定 | 生成される個体 |
 |---|---|---|---|
-| `CreateEnemy` | `CharacterDesc` | `SkirmisherBehaviorDesc` に平常時の行動、戦闘開始条件、モーション、性格を反映 | `MakeSkirmisher` → `Agent<Character>` |
+| `CreateEnemy` | `CharacterDesc` | `CombatBehaviorDesc` に平常時の行動、戦闘開始条件、モーション、性格を反映 | `MakeCombatAgent` → `Agent<Character>` |
 | `CreateNPC` | `CharacterDesc` | 逃走する場合は `FleeBehavior` に逃走パラメーターと対象を設定 | `MakeAgent` → `Agent<Character>` |
 
 #### ゲーム固有の AI を渡す
 
-`CreateEnemy(*c, app, pos, target, factory)` の最後に、`const SkirmisherBehaviorDesc&` と `toy::kit::Prefab*` を受け取り `std::unique_ptr<toy::kit::IBehavior>` を返す関数を渡す。設定への参照は呼び出し中だけ有効。ターゲットは関数内で設定する。例として標準 AI の追跡速度だけを変更する場合は次のように書ける。
+`CreateEnemy(*c, app, pos, target, factory)` の最後に、`const CombatBehaviorDesc&` と `toy::kit::Prefab*` を受け取り `std::unique_ptr<toy::kit::IBehavior>` を返す関数を渡す。設定への参照は呼び出し中だけ有効。ターゲットは関数内で設定する。例として標準 AI の追跡速度だけを変更する場合は次のように書ける。
 
 ```cpp
 // KitCharacter/CombatBehavior.h をインクルードする。
 auto enemy = CreateEnemy(*c, app, pos, target,
-    [](SkirmisherBehaviorDesc desc, toy::kit::Prefab* target) {
-        desc.combat.personality.moveSpeed *= 1.2f;
-        auto ai = BuildSkirmisherBehavior(desc);
+    [](CombatBehaviorDesc desc, toy::kit::Prefab* target) {
+        desc.personality.moveSpeed *= 1.2f;
+        auto ai = BuildCombatBehavior(desc);
         ai->SetTarget(target);
         return ai;
     });
 ```
 
-初期姿勢・被弾・死亡の処理は共通の `MakeEnemy` が設定する。Designer は標準 AI を使う。ゲーム固有の差分はゲームで確認する。
+初期姿勢・被弾・死亡の処理は共通の `MakeCombatAgent` が設定する。Designer は標準 AI を使う。ゲーム固有の差分はゲームで確認する。
 
 ### ④ 生成関数を登録し、シーンに配置する
 

@@ -114,7 +114,7 @@ std::unique_ptr<Agent<Character>> MakeCactoro(
 
 ### 標準の行動を組み立てる
 
-`CreateEnemy` は `c.behavior.standard` から通常行動と戦闘開始条件を取り出す。身体に敵チームと被弾判定を設定し、標準では [MakeSkirmisher](../../ToyKit/src/KitCharacter/Skirmisher.cpp) が AI に対象を渡す。
+`CreateEnemy` は `c.behavior.standard` から通常行動と戦闘開始条件を取り出す。身体に敵チームと被弾判定を設定し、標準では [BuildCombatBehavior](../../ToyKit/src/KitCharacter/Routines.cpp) で AI を組み立て、固定対象またはプレイヤー陣営の索敵を設定する。
 
 | 定義 | 通常行動 | 戦闘開始条件 |
 |---|---|---|

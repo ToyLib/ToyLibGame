@@ -4,7 +4,7 @@
 #include <functional>
 #include <optional>
 #include "Companion.h"
-#include "Skirmisher.h"
+#include "CombatBehaviorDesc.h"
 
 namespace toy::kit::character {
 
@@ -47,9 +47,14 @@ toy::kit::CharacterDesc MakePlayerDesc(const CharacterData& c);
 std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, toy::Application* app, const Vector3& pos,
                                      const PlayerBehaviorFactory& factory = {});
 
+// 敵と仲間で初期姿勢・被弾・死亡の処理を共有する。
+std::unique_ptr<Agent<Character>> MakeCombatAgent(toy::Application* app, const Vector3& position,
+                                                 const CharacterDesc& body, const CharacterMotions& motions,
+                                                 std::unique_ptr<IBehavior> behavior);
+
 // 独自AIは生成時にtargetを設定する。descは呼び出し中だけ有効。
 using EnemyBehaviorFactory = std::function<std::unique_ptr<toy::kit::IBehavior>(
-    const SkirmisherBehaviorDesc&, toy::kit::Prefab*)>;
+    const CombatBehaviorDesc&, toy::kit::Prefab*)>;
 
 // Roleに応じた生成関数の選択は呼び出し側で行う。
 std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, toy::Application* app,

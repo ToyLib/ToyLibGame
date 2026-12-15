@@ -9,7 +9,7 @@ namespace toy::kit::character {
 enum class Routine { Idle, Wander, Flee };
 
 // 逃走パターンの距離と時間。クリップは CharacterMotions から各 Action に渡す。
-inline toy::kit::FleeBehaviorDesc MakeSkirmisherFleeDesc()
+inline toy::kit::FleeBehaviorDesc MakeDefaultFleeDesc()
 {
     toy::kit::FleeBehaviorDesc desc;
     desc.loseDistance = 30.0f;
@@ -31,7 +31,7 @@ struct CharacterBehavior
 {
     float wander = 4;
     float disengage = 37.5f;
-    toy::kit::FleeBehaviorDesc flee = MakeSkirmisherFleeDesc();
+    toy::kit::FleeBehaviorDesc flee = MakeDefaultFleeDesc();
     CombatPersonality personality;
     EnemyBehavior standard;
     TargetingDesc targeting;

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <algorithm>
+#include <optional>
+#include "KitBehavior/FleeBehaviorDesc.h"
 #include "CharacterMotions.h"
 #include "KitBehavior/TargetSelector.h"
 
@@ -110,6 +112,10 @@ struct CombatBehaviorDesc
     // 戦闘と通常行動で待機を共有する。攻撃終了後もこの待機へ戻る。
     CharacterMotions motions;
     float animBlendSec = 0.5f;
+
+    // 平常時は逃走設定を優先し、未指定なら半径に応じて徘徊または待機する。
+    float wanderRadius = 0.0f;
+    std::optional<FleeBehaviorDesc> roaming;
 };
 
 } // namespace toy::kit::character

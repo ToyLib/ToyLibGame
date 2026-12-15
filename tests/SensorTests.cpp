@@ -16,6 +16,7 @@
 #include "KitBehavior/TargetSelector.h"
 #include "KitBehavior/LockOnController.h"
 #include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/CombatBehavior.h"
 #include "KitBehavior/FleeBehavior.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include "Physics/SensorComponent.h"
@@ -536,6 +537,39 @@ void MeleeApproach()
     const auto legacy = ParseCharacter(data.dump());
     CHECK(!legacy.behavior.personality.approachOnAttack);
     CHECK(legacy.behavior.personality.maxApproach == 2.5f);
+}
+
+void CombatRoutines()
+{
+    using namespace toy::kit::character;
+    CombatBehaviorDesc desc;
+    auto describe = [&] {
+        return BuildCombatBehavior(desc)->Describe([](CombatState state) -> std::string {
+            switch (state)
+            {
+            case CombatState::Idle: return "Idle";
+            case CombatState::Chase: return "Chase";
+            case CombatState::Wander: return "Wander";
+            case CombatState::Flee: return "Flee";
+            default: return "Other";
+            }
+        });
+    };
+    // 戦闘なし・徘徊なしなら待機のみ。
+    CHECK(describe().size() == 1);
+    desc.wanderRadius = 5.0f;
+    desc.trigger = CombatTrigger::OnSight;
+    auto lines = describe();
+    const auto sight = std::find(lines.begin(), lines.end(), "  Idle -> Chase : sight");
+    const auto wander = std::find(lines.begin(), lines.end(), "  Idle -> Wander : elapsed");
+    CHECK(sight < wander && wander != lines.end());
+
+    // 徘徊半径があっても逃走設定を優先し、被弾開始なら視認だけでは戦闘に入らない。
+    desc.roaming.emplace();
+    desc.trigger = CombatTrigger::OnDamage;
+    lines = describe();
+    CHECK(std::any_of(lines.begin(), lines.end(), [](const auto& line) { return line.starts_with("Flee ("); }));
+    CHECK(std::none_of(lines.begin(), lines.end(), [](const auto& line) { return line.ends_with(" : sight"); }));
 }
 
 void CharacterGroundPose()
@@ -1103,6 +1137,7 @@ int main()
         LayoutTopSurface();
         SceneSettingsPaths();
         MeleeApproach();
+        CombatRoutines();
         CharacterGroundPose();
         CharacterFootsteps();
         AttackKnockback();

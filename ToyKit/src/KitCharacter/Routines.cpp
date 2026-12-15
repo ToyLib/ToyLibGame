@@ -1,4 +1,4 @@
-#include "Routines.h"
+#include "KitCharacter/CombatBehavior.h"
 #include "KitBehavior/Actions/FleeActions.h"
 #include "KitBehavior/Actions/MovementActions.h"
 #include "KitPrefab/Character.h"
@@ -7,10 +7,18 @@ namespace toy::kit::character {
 
 namespace {
 
+// 普段の行動の部品。発見の遷移を先に登録できるよう、状態の一覧と配線を分けて持つ。
+struct RoutineBlock
+{
+    std::vector<CombatState> states; // 発見で戦闘に入れる状態
+    CombatState home;                // 戦闘が終わったら戻る状態
+    std::function<void(CombatBehavior&)> add;
+};
+
 // 徘徊と帰還の共通動作。どこで歩行を中断するかは各パターンで決める。
 void AddWanderActions(CombatBehavior& ai, const CharacterMotions& motions, float blend, float radius)
 {
-    using State = SkirmisherState;
+    using State = CombatState;
     ai.AddAction(State::Idle, std::make_unique<IdleAction>(motions.idle, blend), 1.0f, 2.0f);
     ai.AddAction(State::Wander, std::make_unique<WanderAction>(motions.wander, blend, radius), 2.0f, 3.0f);
     ai.AddAction(State::Return, std::make_unique<ReturnAction>(motions.returnHome, blend, 3.0f));
@@ -19,7 +27,7 @@ void AddWanderActions(CombatBehavior& ai, const CharacterMotions& motions, float
 void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& desc,
                        const CharacterMotions& motions, float radius)
 {
-    using State = SkirmisherState;
+    using State = CombatState;
     constexpr float immediateFleeChance = 0.70f;
     constexpr float injuredFleeChance = 0.95f;
     constexpr float safeDistance = 15.0f;
@@ -105,7 +113,7 @@ void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& des
 //--- 待機 ---------------------------------------------------------------------
 RoutineBlock StandRoutine(const CombatBehaviorDesc& combat)
 {
-    using State = SkirmisherState;
+    using State = CombatState;
     return {{State::Idle}, State::Idle, [motions = combat.motions, blend = combat.animBlendSec](CombatBehavior& ai)
     {
         ai.AddAction(State::Idle, std::make_unique<IdleAction>(motions.idle, blend));
@@ -115,7 +123,7 @@ RoutineBlock StandRoutine(const CombatBehaviorDesc& combat)
 //--- 徘徊 ---------------------------------------------------------------------
 RoutineBlock WanderRoutine(const CombatBehaviorDesc& combat, float radius)
 {
-    using State = SkirmisherState;
+    using State = CombatState;
     return {{State::Idle, State::Wander, State::Return}, State::Return,
             [motions = combat.motions, blend = combat.animBlendSec, radius](CombatBehavior& ai)
     {
@@ -134,7 +142,7 @@ RoutineBlock WanderRoutine(const CombatBehaviorDesc& combat, float radius)
 //--- 逃走 ---------------------------------------------------------------------
 RoutineBlock FleeRoutine(const CombatBehaviorDesc& combat, const toy::kit::FleeBehaviorDesc& flee, float radius)
 {
-    using State = SkirmisherState;
+    using State = CombatState;
     return {{State::Idle, State::Wander, State::Return, State::Alert, State::Flee, State::Observe}, State::Return,
             [motions = combat.motions, flee, radius](CombatBehavior& ai)
     {
@@ -142,14 +150,29 @@ RoutineBlock FleeRoutine(const CombatBehaviorDesc& combat, const toy::kit::FleeB
     }};
 }
 
-} // namespace
-
-RoutineBlock SelectRoutine(const SkirmisherBehaviorDesc& desc)
+RoutineBlock SelectRoutine(const CombatBehaviorDesc& desc)
 {
     // 逃走の指定があれば徘徊より優先する。
-    if (desc.roaming) return FleeRoutine(desc.combat, *desc.roaming, desc.wanderRadius);
-    if (desc.wanderRadius > 0.0f) return WanderRoutine(desc.combat, desc.wanderRadius);
-    return StandRoutine(desc.combat);
+    if (desc.roaming) return FleeRoutine(desc, *desc.roaming, desc.wanderRadius);
+    if (desc.wanderRadius > 0.0f) return WanderRoutine(desc, desc.wanderRadius);
+    return StandRoutine(desc);
+}
+
+} // namespace
+
+std::unique_ptr<CombatBehavior> BuildCombatBehavior(const CombatBehaviorDesc& combat)
+{
+    const auto routine = SelectRoutine(combat);
+    auto behavior = std::make_unique<CombatBehavior>(combat, routine.home);
+
+    // 同じ状態からの遷移は先に登録したものが勝つので、発見は普段の行動より先に登録する。
+    // OnDamage の場合は CombatBehavior::OnStart で被弾通知を購読する。
+    if (combat.trigger == CombatTrigger::OnSight)
+    {
+        AddSightTrigger(*behavior, routine.states, combat.disengageDistance);
+    }
+    routine.add(*behavior);
+    return behavior;
 }
 
 } // namespace toy::kit::character

@@ -42,11 +42,11 @@ class CompanionBehavior final : public CombatBehavior
 {
 public:
     CompanionBehavior(Prefab& leader, const CombatBehaviorDesc& desc, CompanionDesc distances)
-        : CombatBehavior(desc, SkirmisherState::Idle), mLeader(leader.GetTargetHandle()), mDistances(distances)
+        : CombatBehavior(desc, CombatState::Idle), mLeader(leader.GetTargetHandle()), mDistances(distances)
     {
         EnableEnemyTeamTargeting();
-        AddAction(SkirmisherState::Idle, std::make_unique<FollowLeader>(mLeader, desc, distances));
-        AddSightTrigger(*this, {SkirmisherState::Idle}, desc.disengageDistance);
+        AddAction(CombatState::Idle, std::make_unique<FollowLeader>(mLeader, desc, distances));
+        AddSightTrigger(*this, {CombatState::Idle}, desc.disengageDistance);
     }
 
     void OnUpdate(Prefab& body, float dt) override
@@ -80,7 +80,7 @@ std::unique_ptr<Agent<Character>> CreateCompanion(const CharacterData& c, toy::A
     ai.personality = c.behavior.personality;
     ai.targeting = c.behavior.targeting;
     ai.disengageDistance = c.behavior.disengage;
-    return MakeEnemy(app, pos, body, c.motions, std::make_unique<CompanionBehavior>(leader, ai, c.companion));
+    return MakeCombatAgent(app, pos, body, c.motions, std::make_unique<CompanionBehavior>(leader, ai, c.companion));
 }
 
 } // namespace toy::kit::character

@@ -125,7 +125,35 @@ NPCFactory MakeNPCFactory(std::filesystem::path path)
     };
 }
 
-static std::unique_ptr<Agent<Character>> CreateEnemyImpl(const CharacterData& c, const EnemyBehavior& behavior,
+// 生成時の設定は一時オブジェクトの場合があるため、被弾通知にはクリップ番号を値で渡す。
+std::unique_ptr<Agent<Character>> MakeCombatAgent(toy::Application* app, const Vector3& position,
+                                                 const CharacterDesc& bodyDesc, const CharacterMotions& motions,
+                                                 std::unique_ptr<IBehavior> behavior)
+{
+    auto agent = toy::kit::MakeAgent(app, bodyDesc, std::move(behavior), position);
+    auto& body = agent->GetBody();
+    // 初回の待機は既定のクリップ0（死亡）からブレンドせず、指定した姿勢で出現させる。
+    body.PlayAnimation(motions.idle);
+    body.OnDamaged().Connect([&body, deathClip = motions.death, hitReactClip = motions.hitReact,
+                              despawnOnDeath = bodyDesc.despawnOnDeath]
+                             (const toy::kit::DamageEvent& event)
+    {
+        body.SetAttackColliderActive(false);
+        if (event.remainingHp == 0)
+        {
+            body.PlayAnimationOnce(deathClip, -1); // 遷移先なしで最後のポーズを保持する。
+            body.BeginDying(despawnOnDeath);
+        }
+        else
+        {
+            body.PlayAnimationOnce(hitReactClip);
+        }
+        body.StartHitStop(0.08f);
+    });
+    return agent;
+}
+
+static std::unique_ptr<Agent<Character>> CreateEnemyImpl(const CharacterData& c, const EnemyBehavior& settings,
                                               toy::Application* app, const Vector3& pos, toy::kit::Prefab* target,
                                               const EnemyBehaviorFactory& factory, EnemyTargeting targeting)
 {
@@ -134,35 +162,38 @@ static std::unique_ptr<Agent<Character>> CreateEnemyImpl(const CharacterData& c,
     body.colliderFlags |= toy::C_HURTBOX | toy::C_ENEMY_TEAM;
     const auto& b = c.behavior;
     // 戦闘の数値がないキャラクターは、指定されても戦闘に入らない。
-    const auto trigger = c.hasCombat ? behavior.trigger : CombatTrigger::None;
-    if (trigger != behavior.trigger) std::cerr << c.id << " : no combat values, combat is disabled\n";
+    const auto trigger = c.hasCombat ? settings.trigger : CombatTrigger::None;
+    if (trigger != settings.trigger) std::cerr << c.id << " : no combat values, combat is disabled\n";
     body.enableAttackCollider = trigger != CombatTrigger::None;
 
-    SkirmisherBehaviorDesc ai;
-    ai.combat.motions = c.motions;
+    CombatBehaviorDesc ai;
+    ai.motions = c.motions;
     if (!c.hasCombat)
     {
         // 非戦闘用JSONで検証済みのクリップは idle と flee のみ。
-        auto& motions = ai.combat.motions;
+        auto& motions = ai.motions;
         for (const auto& binding : MotionBindings)
             if (!binding.AppliesTo(false)) motions.*binding.member = motions.idle;
         motions.wander = motions.returnHome = motions.flee;
     }
-    if (behavior.routine == Routine::Flee) ai.roaming = b.flee;
-    if (behavior.routine != Routine::Idle) ai.wanderRadius = b.wander;
-    ai.combat.trigger = trigger;
-    ai.combat.targeting = b.targeting;
-    ai.combat.disengageDistance = b.disengage;
-    ai.combat.personality = b.personality;
+    if (settings.routine == Routine::Flee) ai.roaming = b.flee;
+    if (settings.routine != Routine::Idle) ai.wanderRadius = b.wander;
+    ai.trigger = trigger;
+    ai.targeting = b.targeting;
+    ai.disengageDistance = b.disengage;
+    ai.personality = b.personality;
 
-    if (targeting == EnemyTargeting::PlayerTeam)
+    std::unique_ptr<IBehavior> behavior;
+    if (factory)
+        behavior = factory(ai, target);
+    else
     {
-        auto combat = BuildSkirmisherBehavior(ai);
-        combat->EnablePlayerTeamTargeting(target);
-        return MakeEnemy(app, pos, body, ai.combat.motions, std::move(combat));
+        auto combat = BuildCombatBehavior(ai);
+        if (targeting == EnemyTargeting::PlayerTeam) combat->EnablePlayerTeamTargeting(target);
+        else combat->SetTarget(target);
+        behavior = std::move(combat);
     }
-    if (factory) return MakeEnemy(app, pos, body, ai.combat.motions, factory(ai, target));
-    return MakeSkirmisher(app, pos, target, body, ai);
+    return MakeCombatAgent(app, pos, body, ai.motions, std::move(behavior));
 }
 
 EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting)

@@ -55,7 +55,7 @@ Ninja は HP が 0 になると攻撃判定を閉じて死亡モーションに�
 `Agent` が Behavior の `OnStart` を呼ぶ時点で初期位置が決まり、`CompositeBehavior` はそこを
 `homePosition` として記録する。行動は生成前にすべて登録しておく。
 次の例は待機と観察を交互に行う、独立した最小構成。攻撃や被弾の共通処理が必要なら、
-この組み立て方を `Skirmisher.cpp` 内で使い、`CreateSkirmisher` に渡す。
+`CreateEnemy` の第5引数に独自の Behavior を返す関数を渡す。
 
 ```cpp
 #include "ToyKit.h"
@@ -143,7 +143,7 @@ flowchart LR
 
 ## 5. 被弾時の更新と動作確認
 
-`CreateSkirmisher` は `OnDamaged()` を購読し、攻撃判定を閉じて HitReact または Death を再生する。
+`MakeCombatAgent` は `OnDamaged()` を購読し、攻撃判定を閉じて HitReact または Death を再生する。
 続いて0.08秒のヒットストップ、0.15秒で1.2mのノックバックを設定する。
 `maxHp = 0` のキャラクターでは HP が減らず、この通知も発生しない。
 

@@ -1,11 +1,18 @@
 #include "KitBehavior/Actions/ChaseAction.h"
 #include "KitPrefab/Character.h"
 #include "KitCharacter/CombatBehavior.h"
-#include "KitCharacter/Skirmisher.h"
 #include "KitBehavior/Actions/FleeActions.h"
 #include "KitBehavior/Actions/MovementActions.h"
 
 namespace toy::kit::character {
+
+TargetHandle SelectPlayerTeamTarget(const Prefab& observer, TargetHandle current, TargetPolicy policy)
+{
+    // センサーのマスクは OR 判定。候補には同じ Collider 上の両フラグを要求する。
+    const TargetSelector selector{.requiredFlags = toy::C_PLAYER_TEAM | toy::C_BODY, .policy = policy};
+    return selector.Select(observer, current);
+}
+
 namespace {
 
 float AttackRange(const ActionContext& ctx, const CombatPersonality& style)
@@ -62,7 +69,7 @@ private:
     CombatPersonality mStyle;
 };
 
-using State = SkirmisherState;
+using State = CombatState;
 using Condition = CombatBehavior::Condition;
 
 // 攻撃の硬直が解けたか。
@@ -253,8 +260,8 @@ void CombatBehavior::OnStart(Prefab& body)
     });
 }
 
-CombatBehavior::CombatBehavior(const CombatBehaviorDesc& desc, SkirmisherState disengage, AfterAttack after)
-    : CompositeBehavior(SkirmisherState::Idle), mTargeting(desc.targeting), mTrigger(desc.trigger),
+CombatBehavior::CombatBehavior(const CombatBehaviorDesc& desc, CombatState disengage, AfterAttack after)
+    : CompositeBehavior(CombatState::Idle), mTargeting(desc.targeting), mTrigger(desc.trigger),
       mDisengageDistance(desc.disengageDistance)
 {
     // 通常行動だけの個体にも同じクラスを使う。普段の行動はこの後 RoutineBlock が登録する。
@@ -271,7 +278,7 @@ CombatBehavior::CombatBehavior(const CombatBehaviorDesc& desc, SkirmisherState d
     if (after.strafe) AddStrafe(*this, desc, disengage, lost);
 }
 
-void AddSightTrigger(CombatBehavior& ai, const std::vector<SkirmisherState>& from, float range)
+void AddSightTrigger(CombatBehavior& ai, const std::vector<CombatState>& from, float range)
 {
     const auto detected = [range](const ActionContext& ctx)
     {
@@ -279,7 +286,7 @@ void AddSightTrigger(CombatBehavior& ai, const std::vector<SkirmisherState>& fro
         return ctx.target && !ctx.target->IsDefeated() && ctx.TargetDistance() < range
             && ctx.body.CanSee(*ctx.target);
     };
-    for (const auto state : from) ai.AddTransition(state, SkirmisherState::Chase, detected, "sight");
+    for (const auto state : from) ai.AddTransition(state, CombatState::Chase, detected, "sight");
 }
 
 } // namespace toy::kit::character

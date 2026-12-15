@@ -1,7 +1,8 @@
 #pragma once
 
 #include "KitCharacter/CharacterFile.h"
-#include "KitCharacter/Skirmisher.h"
+#include "KitBehavior/Agent.h"
+#include "KitPrefab/Character.h"
 
 namespace toy::kit::character {
 
