@@ -26,7 +26,7 @@ struct ObjectDesigner::Workspace
     Project project;
     fs::path nextGame, opened;
     std::vector<fs::path> games;
-    std::vector<std::string> definitions, models, textures, sounds;
+    std::vector<std::string> definitions, models, sounds;
     StudioObject draft;
     std::string baseline, saveId, status;
     std::function<void()> pending;
@@ -35,7 +35,6 @@ struct ObjectDesigner::Workspace
     MeshComponent* mesh = nullptr;
     SoundComponent* audio = nullptr;
     std::vector<ParticleComponent*> effects;
-    ParticleComponent* smoke = nullptr;
     Cube bounds{};
     Vector3 target = Vector3::Zero;
     float yaw = .55f, pitch = .3f, distance = 5;
@@ -61,7 +60,6 @@ struct ObjectDesigner::Workspace
         models = paths.Meshes(StudioPaths::Objects);
         auto shared = paths.Meshes(StudioPaths::Models);
         models.insert(models.end(), shared.begin(), shared.end());
-        textures = paths.Files(StudioPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
         sounds = paths.Files(StudioPaths::SE, {".wav"});
     }
 
@@ -103,9 +101,6 @@ struct ObjectDesigner::Workspace
             actor->RemoveComponent(effects.back());
             effects.pop_back();
         }
-        smoke->Stop();
-        smoke->SetVisible(!draft.smokeTexture.empty());
-        draft.ApplySmoke(*smoke);
     }
 
     void Load(StudioObject value, const fs::path& file, bool replaceMesh = false)
@@ -155,8 +150,6 @@ struct ObjectDesigner::Workspace
         mesh = actor->CreateComponent<MeshComponent>();
         audio = actor->CreateComponent<SoundComponent>();
         effects.clear();
-        smoke = actor->CreateComponent<ParticleComponent>();
-        smoke->SetVisible(false);
         draft = {};
         opened.clear();
         baseline = ObjectJson(draft);
@@ -180,7 +173,7 @@ struct ObjectDesigner::Workspace
         for (const auto& path : definitions)
             if (fs::path(path).stem() == id && (copy || project.Assets() / path != opened))
                 throw std::runtime_error("ID already exists. Choose a different ID.");
-        for (const auto& path : {draft.model, draft.sound, draft.smokeTexture})
+        for (const auto& path : {draft.model, draft.sound})
             if (!path.empty() && !fs::is_regular_file(project.Assets() / path))
                 throw std::runtime_error("Missing asset: " + path);
         auto value = draft;
@@ -373,19 +366,6 @@ struct ObjectDesigner::Workspace
             ImGui::EndDisabled();
         }
         if (EditParticles(app, draft.particles, false)) RefreshEffects();
-        if (!draft.smokeTexture.empty() && ImGui::CollapsingHeader("Legacy smoke"))
-        {
-            bool changed = Pick("Texture", textures, draft.smokeTexture, true);
-            changed |= xyz("Emitter", draft.emitter, .01f);
-            ImGui::SetItemTooltip("World units, independent of mesh scale.");
-            changed |= ImGui::DragInt("Max particles", &draft.maxParticles, 1, 1, 65536, "%d", ImGuiSliderFlags_AlwaysClamp);
-            changed |= ImGui::DragFloat("Life (sec)", &draft.life, .01f, .01f, 60, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-            changed |= ImGui::DragFloat("Ramp (sec)", &draft.ramp, .01f, 0, 60, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-            changed |= ImGui::DragFloat("Size", &draft.size, .01f, .01f, 100, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-            changed |= ImGui::DragFloat("Rate / sec", &draft.rate, .5f, .1f, 500, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-            changed |= ImGui::DragFloat("Lift", &draft.lift, .05f);
-            if (changed) RefreshEffects();
-        }
     }
 
     float Width() const

@@ -8,7 +8,6 @@
 namespace toy {
 class Actor;
 class MeshComponent;
-class ParticleComponent;
 namespace kit {
 
 struct ObjectOutline
@@ -31,15 +30,9 @@ struct StudioObject
     bool loop = true;
     float volume = 1;
     std::vector<ParticleRef> particles;
-    // Legacy inline smoke from Object.1 files.
-    std::string smokeTexture;
-    Vector3 emitter = Vector3::Zero;
-    int maxParticles = 64;
-    float size = 1, rate = 12, lift = 2, life = .6f, ramp = 0;
 
     Cube Bounds(Cube mesh) const;
     void ApplyMesh(MeshComponent& mesh) const;
-    void ApplySmoke(ParticleComponent& effect) const;
     void Place(Actor& actor, const ScenePlacement& item) const;
 };
 

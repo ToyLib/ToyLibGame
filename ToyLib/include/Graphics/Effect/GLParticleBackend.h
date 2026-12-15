@@ -19,7 +19,6 @@ public:
     ~GLParticleBackend() override;
 
     void Init(const ParticleDesc& desc) override;
-    bool InitFromFile(const std::string& filePath) override;
 
     void Start() override;
     void Stop() override;
@@ -31,7 +30,6 @@ public:
                            const VisualComponent& host) override;
 
 private:
-    static ParticleMode ParseModeString(const std::string& s);
 
     void ApplyModePresetIfNeeded();
 

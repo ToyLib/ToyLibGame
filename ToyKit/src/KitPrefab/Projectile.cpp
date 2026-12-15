@@ -24,10 +24,6 @@ Projectile::Projectile(toy::Application* app, const ProjectileDesc& desc)
     {
         mParticle->Init(*desc.particle);
     }
-    else if (!desc.particleConfigPath.empty())
-    {
-        mParticle->InitFromFile(desc.particleConfigPath);
-    }
     mParticle->Stop();
 
     mLight = GetActor()->CreateComponent<toy::PointLightComponent>();

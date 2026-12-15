@@ -15,9 +15,7 @@
 #include "Render/VK/VKPushConstants.h"
 
 #include "Asset/Material/Texture.h"
-#include "Utils/JsonHelper.h"
 
-#include <fstream>
 #include <iostream>
 #include <algorithm>
 #include <cstring>
@@ -155,55 +153,6 @@ void VKParticleBackend::Init(const ParticleDesc& desc)
     mSkipDrawFrames   = 2;
     
     InitIfNeeded();
-}
-
-bool VKParticleBackend::InitFromFile(const std::string& filePath)
-{
-    std::ifstream file(filePath);
-    if (!file.is_open())
-    {
-        return false;
-    }
-    
-    nlohmann::json data;
-    file >> data;
-    
-    ParticleDesc desc {};
-    
-    if (data.contains("mode"))
-    {
-        std::string modeStr;
-        JsonHelper::GetString(data, "mode", modeStr);
-        
-        if (modeStr == "Water" || modeStr == "water")
-        {
-            desc.mode = ParticleMode::Water;
-        }
-        else if (modeStr == "Smoke" || modeStr == "smoke")
-        {
-            desc.mode = ParticleMode::Smoke;
-        }
-        else
-        {
-            desc.mode = ParticleMode::Spark;
-        }
-    }
-    
-    JsonHelper::GetInt  (data, "maxParticles",    reinterpret_cast<int&>(desc.maxParticles));
-    JsonHelper::GetFloat(data, "componentLife",   desc.componentLife);
-    JsonHelper::GetFloat(data, "particleLife",    desc.particleLife);
-    JsonHelper::GetFloat(data, "size",            desc.size);
-    JsonHelper::GetFloat(data, "spawnRatePerSec", desc.spawnRatePerSec);
-    JsonHelper::GetFloat(data, "spawnRampSec",    desc.spawnRampSec);
-    JsonHelper::GetFloat(data, "spread",          desc.spread);
-    JsonHelper::GetFloat(data, "gravity",         desc.gravity);
-    JsonHelper::GetFloat(data, "lift",            desc.lift);
-    
-    JsonHelper::GetBool(data, "additiveBlend", desc.additiveBlend);
-    JsonHelper::GetBool(data, "warmStart",     desc.warmStart);
-    
-    Init(desc);
-    return true;
 }
 
 void VKParticleBackend::Start()

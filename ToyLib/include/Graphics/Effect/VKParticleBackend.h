@@ -20,7 +20,6 @@ public:
     ~VKParticleBackend() override;
 
     void Init(const ParticleDesc& desc) override;
-    bool InitFromFile(const std::string& filePath) override;
 
     void Start() override;
     void Stop() override;

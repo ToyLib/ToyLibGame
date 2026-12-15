@@ -21,8 +21,7 @@ struct ProjectileDesc
 {
     // パーティクル
     std::string particleTexture;
-    std::string particleConfigPath; // ParticleComponent::InitFromFile に渡すJSON
-    std::optional<toy::ParticleDesc> particle; // コードで直接指定する場合。指定時は JSON より優先
+    std::optional<toy::ParticleDesc> particle; // Studio 定義またはコードから設定
 
     // ライト
     Vector3 lightColor = Vector3::One;

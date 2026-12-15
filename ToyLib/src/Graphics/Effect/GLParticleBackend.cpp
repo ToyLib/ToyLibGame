@@ -14,7 +14,6 @@
 #include "Render/GL/UniformNamesGL.h"
 
 #include "Asset/Material/Texture.h"
-#include "Utils/JsonHelper.h"
 
 #include "glad/glad.h"
 
@@ -22,7 +21,6 @@
 #include <cstddef>
 #include <random>
 #include <algorithm>
-#include <fstream>
 #include <iostream>
 
 namespace toy
@@ -118,43 +116,6 @@ void GLParticleBackend::Init(const ParticleDesc& desc)
     }
 
     InitParticleBuffers(mDesc.warmStart);
-}
-
-bool GLParticleBackend::InitFromFile(const std::string& filePath)
-{
-    std::ifstream file(filePath);
-    if (!file.is_open())
-    {
-        return false;
-    }
-
-    nlohmann::json data;
-    file >> data;
-
-    ParticleDesc desc {};
-
-    if (data.contains("mode"))
-    {
-        std::string modeStr;
-        JsonHelper::GetString(data, "mode", modeStr);
-        desc.mode = ParseModeString(modeStr);
-    }
-
-    JsonHelper::GetInt  (data, "maxParticles",    reinterpret_cast<int&>(desc.maxParticles));
-    JsonHelper::GetFloat(data, "componentLife",   desc.componentLife);
-    JsonHelper::GetFloat(data, "particleLife",    desc.particleLife);
-    JsonHelper::GetFloat(data, "size",            desc.size);
-    JsonHelper::GetFloat(data, "spawnRatePerSec", desc.spawnRatePerSec);
-    JsonHelper::GetFloat(data, "spawnRampSec",    desc.spawnRampSec);
-    JsonHelper::GetFloat(data, "spread",          desc.spread);
-    JsonHelper::GetFloat(data, "gravity",         desc.gravity);
-    JsonHelper::GetFloat(data, "lift",            desc.lift);
-
-    JsonHelper::GetBool(data, "additiveBlend", desc.additiveBlend);
-    JsonHelper::GetBool(data, "warmStart",     desc.warmStart);
-
-    Init(desc);
-    return true;
 }
 
 void GLParticleBackend::Start()
@@ -535,23 +496,6 @@ void GLParticleBackend::ApplyModePresetIfNeeded()
         mDesc.followCamera = true;
         mDesc.respawnTop   = true;
     }
-}
-
-ParticleMode GLParticleBackend::ParseModeString(const std::string& s)
-{
-    if (s == "Water" || s == "water")
-    {
-        return ParticleMode::Water;
-    }
-    if (s == "Smoke" || s == "smoke")
-    {
-        return ParticleMode::Smoke;
-    }
-    if (s == "SnowField" || s == "snowfield" || s == "snow")
-    {
-        return ParticleMode::SnowField;
-    }
-    return ParticleMode::Spark;
 }
 
 void GLParticleBackend::InitParticleBuffers(bool warmStart)

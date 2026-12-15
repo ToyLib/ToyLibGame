@@ -2,7 +2,6 @@
 
 #include "Graphics/Effect/ParticleDesc.h"
 
-#include <string>
 
 namespace toy
 {
@@ -22,7 +21,6 @@ public:
     virtual ~IParticleBackend() = default;
 
     virtual void Init(const ParticleDesc& desc) = 0;
-    virtual bool InitFromFile(const std::string& filePath) = 0;
 
     virtual void Start() = 0;
     virtual void Stop() = 0;

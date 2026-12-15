@@ -38,7 +38,9 @@ HUD の文字には `TextSpriteComponent`、Actor の頭上などに置く文字
 
 | API | 挙動 |
 |---|---|
-| `ParticleComponent::Init(desc)` / `InitFromFile(path)` | パーティクルを設定データまたはファイルから初期化します。 |
+| `LoadParticle(app, id)` | Studio/Particles から ID に対応する定義を読み込みます。 |
+| `ParticleDefinition::Attach(actor)` | テクスチャと設定を適用し、再生を開始します。 |
+| `ParticleComponent::Init(desc)` | C++ で指定した ParticleDesc を適用します。 |
 | `ParticleComponent::Start()` / `Stop()` / `Reset()` | 放出の開始、停止、状態のリセットを行います。 |
 | `SceneCaptureComponent::Capture()` / `RenderSurfaceComponent` | シーンを描画先へキャプチャし、サーフェスで結果を表示できます。 |
 | `PointLightComponent::SetColor(color)` / `SetIntensity(intensity)` / `SetRadius(radius)` | 点光源の色、強度、半径を設定します。 |
@@ -49,21 +51,13 @@ HUD の文字には `TextSpriteComponent`、Actor の頭上などに置く文字
 
 ## 使用例
 
-設定ファイルを読み込み、初期化に成功したパーティクルを開始します。
+[Particle Designer](../../../tools/ParticleDesigner/README.md) で保存した定義を ID で指定します。例えば `Explosion` は `Assets/Studio/Particles/Explosion.json` に対応します。
 
 ```cpp
 #include "ToyLib.h"
 
-bool StartParticles(toy::Actor& actor, const std::string& path)
+bool StartParticles(toy::Actor& actor, const std::string& id)
 {
-    auto* particles = actor.CreateComponent<toy::ParticleComponent>();
-    if (!particles->InitFromFile(path))
-    {
-        actor.RemoveComponent(particles);
-        return false;
-    }
-
-    particles->Start();
-    return true;
+    return toy::LoadParticle(*actor.GetApp(), id).Attach(actor) != nullptr;
 }
 ```

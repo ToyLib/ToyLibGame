@@ -651,14 +651,11 @@ void AddDisk(toy::Actor& actor)
 
 `#include "Graphics/Effect/ParticleComponent.h"`
 
-パーティクルエフェクトを再生するコンポーネント。パラメータはコードまたは JSON ファイルで定義する。
+パーティクルエフェクトを再生するコンポーネント。パラメータはコードまたは Studio の定義から取得する。
 
 ```cpp
 // コードで初期化
 void Init(const Desc& desc);
-
-// JSON ファイルから初期化（推奨）
-bool InitFromFile(const std::string& filePath);
 
 // 再生制御
 void Start();
@@ -669,9 +666,10 @@ void Reset();
 **使用例**
 
 ```cpp
-auto* fx = CreateComponent<toy::ParticleComponent>();
-fx->InitFromFile("Assets/Particles/explosion.json");
-fx->Start();
+#include "Graphics/Effect/ParticleDefinition.h"
+
+// Actor のメンバー関数内で呼び出す
+toy::LoadParticle(*GetApp(), "Explosion").Attach(*this);
 ```
 
 ---

@@ -7,7 +7,6 @@
 #include "Audio/SoundComponent.h"
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
-#include "Graphics/Effect/ParticleComponent.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/BoundingVolumeComponent.h"
@@ -79,24 +78,8 @@ StudioObject Decode(const Json& j)
     o.volume = number(sound.at("volume"));
     Check(o.volume >= 0 && o.volume <= 1, "Invalid volume");
     if (j.contains("particles")) j.at("particles").get_to(o.particles);
-    if (!j.contains("smoke")) return o;
-    const auto& smoke = j.at("smoke");
-    o.smokeTexture = smoke.at("texture").get<std::string>();
-    if (!o.smokeTexture.empty()) asset(o.smokeTexture, StudioPaths::Textures);
-    o.emitter = xyz(smoke.at("offset"));
-    o.size = number(smoke.at("size"));
-    o.rate = number(smoke.at("rate"));
-    o.lift = number(smoke.at("lift"));
-    if (smoke.contains("maxParticles"))
-    {
-        const auto& count = smoke.at("maxParticles");
-        Check(count.is_number_integer() && count >= 1 && count <= 65536, "Invalid particle count");
-        o.maxParticles = count.get<int>();
-    }
-    if (smoke.contains("life")) o.life = number(smoke.at("life"));
-    if (smoke.contains("ramp")) o.ramp = number(smoke.at("ramp"));
-    Check(o.life > 0 && o.ramp >= 0, "Invalid particle timing");
-    Check(o.size > 0 && o.rate > 0, "Invalid particle size or rate");
+    Check(!j.contains("smoke") || j.at("smoke").value("texture", std::string{}).empty(),
+          "Move inline smoke to Studio/Particles and reference it in particles.");
     return o;
 }
 } // namespace
@@ -114,10 +97,6 @@ std::string ObjectJson(const StudioObject& o)
         {"sound", {{"file",o.sound}, {"loop",o.loop}, {"volume",o.volume}}},
         {"particles",o.particles}
     };
-    if (!o.smokeTexture.empty())
-        result["smoke"] = {{"texture",o.smokeTexture}, {"offset",xyz(o.emitter)},
-                   {"size",o.size}, {"rate",o.rate}, {"lift",o.lift},
-                   {"maxParticles",o.maxParticles}, {"life",o.life}, {"ramp",o.ramp}};
     return result.dump(2);
 }
 
@@ -193,26 +172,6 @@ void StudioObject::ApplyMesh(MeshComponent& mesh) const
     else mesh.SetContourColor(outline.start);
 }
 
-void StudioObject::ApplySmoke(ParticleComponent& effect) const
-{
-    if (smokeTexture.empty()) return;
-    auto texture = effect.GetOwner()->GetApp()->GetAssetManager()->GetTexture(smokeTexture);
-    if (!texture) return;
-    effect.SetTexture(texture);
-    ParticleDesc desc;
-    desc.mode = ParticleMode::Smoke;
-    desc.maxParticles = maxParticles;
-    desc.particleLife = life;
-    desc.spawnRampSec = ramp;
-    desc.worldSpaceOffset = true;
-    desc.size = size;
-    desc.spawnRatePerSec = rate;
-    desc.lift = lift;
-    desc.emitterOffset = emitter;
-    effect.Init(desc);
-    effect.Start();
-}
-
 void StudioObject::Place(Actor& actor, const ScenePlacement& item) const
 {
     auto asset = actor.GetApp()->GetAssetManager()->GetMesh(model);
@@ -244,6 +203,5 @@ void StudioObject::Place(Actor& actor, const ScenePlacement& item) const
         audio->Play();
     }
     for (const auto& ref : particles) LoadParticle(*actor.GetApp(),ref.type).Attach(actor,ref);
-    if (!smokeTexture.empty()) ApplySmoke(*actor.CreateComponent<ParticleComponent>());
 }
 } // namespace toy::kit

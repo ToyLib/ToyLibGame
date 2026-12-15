@@ -122,14 +122,11 @@ void StudioAssetPaths()
     prop.scale = 2;
     prop.wall = true;
     prop.gravity = true;
-    prop.maxParticles = 10;
-    prop.ramp = .6f;
-    prop.life = .75f;
     prop.boxScale = Vector3(2, 1, 1);
     prop.sound = "Studio/SE/Rock.wav";
     prop.particles.push_back({"Fire",Vector3(0,-1,0),2});
-    prop.smokeTexture = "Studio/Textures/Smoke.png";
     SaveObject(definition, prop, {});
+    CHECK(!nlohmann::json::parse(ObjectJson(prop)).contains("smoke"));
     CHECK(ObjectJson(ReadObject(definition)) == ObjectJson(prop));
     CHECK(prop.Bounds({Vector3(1, 0, 0), Vector3(3, 2, 2)}).min == Vector3(0, 0, 0));
     town.RefreshStudioObjects();

@@ -4,7 +4,6 @@
 #include "Graphics/Effect/ParticleDesc.h"
 
 #include <memory>
-#include <string>
 
 namespace toy
 {
@@ -22,7 +21,6 @@ public:
     ~ParticleComponent() override;
 
     void Init(const Desc& desc);
-    bool InitFromFile(const std::string& filePath);
 
     void Start();
     void Stop();

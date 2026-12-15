@@ -39,15 +39,6 @@ void ParticleComponent::Init(const Desc& desc)
     }
 }
 
-bool ParticleComponent::InitFromFile(const std::string& filePath)
-{
-    if (!mBackend)
-    {
-        return false;
-    }
-    return mBackend->InitFromFile(filePath);
-}
-
 void ParticleComponent::Start()
 {
     if (mBackend)
