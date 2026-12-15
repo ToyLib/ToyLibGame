@@ -31,10 +31,12 @@ Vector3 ReadVector(const Json& obj, const char* key)
         throw std::invalid_argument(std::string(key) + " must be [x, y, z]");
     }
     for (const auto& v : values)
+    {
         if (!v.is_number() || !std::isfinite(v.get<float>()))
         {
             throw std::invalid_argument(std::string(key) + " must contain finite numbers");
         }
+    }
     return Vector3(values[0].get<float>(), values[1].get<float>(), values[2].get<float>());
 }
 

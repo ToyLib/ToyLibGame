@@ -225,16 +225,24 @@ void SceneCharacters::Update(float dt)
     {
         return;
     }
-    for (auto& npc : mActive->npcs) npc->Update(dt);
+    for (auto& npc : mActive->npcs)
+    {
+        npc->Update(dt);
+    }
     auto canAct = [](const Character& body) {
         return body.IsMovable() && !body.IsPlayingAnimationOnce();
     };
     for (auto& companion : mActive->companions)
+    {
         if (canAct(companion->GetBody()))
         {
             companion->Update(dt);
         }
-    for (auto& spawner : mActive->spawners) spawner.Update(dt, mActive->enemies);
+    }
+    for (auto& spawner : mActive->spawners)
+    {
+        spawner.Update(dt, mActive->enemies);
+    }
     mActive->enemies.Update(dt, canAct);
 }
 } // namespace toy::kit::detail

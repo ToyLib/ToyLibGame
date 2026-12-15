@@ -257,15 +257,19 @@ VkPresentModeKHR ChoosePresentMode(const std::vector<VkPresentModeKHR>& modes, b
     if (!vsync)
     {
         for (auto m : modes)
+        {
             if (m == VK_PRESENT_MODE_MAILBOX_KHR)
             {
                 return m;
             }
+        }
         for (auto m : modes)
+        {
             if (m == VK_PRESENT_MODE_IMMEDIATE_KHR)
             {
                 return m;
             }
+        }
     }
     return VK_PRESENT_MODE_FIFO_KHR;
 }

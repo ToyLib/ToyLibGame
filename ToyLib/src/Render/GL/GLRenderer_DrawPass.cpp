@@ -311,7 +311,9 @@ void GLRenderer::UpdateShadowLightMatrices()
     const auto matrices = camera.Build(mInvView.GetTranslation(), mInvView.GetZAxis(),
                                        mLightingManager->GetLightDirection());
     for (int i = 0; i < kShadowCascadeCount; ++i)
+    {
         mLightSpaceMatrix[i] = matrices[i];
+    }
 }
 
 //==============================================================================

@@ -46,7 +46,9 @@ GLTextureGPU::~GLTextureGPU()
 
 void GLTextureGPU::DrainGLErrors()
 {
-    while (glGetError() != GL_NO_ERROR) {}
+    while (glGetError() != GL_NO_ERROR)
+    {
+    }
 }
 
 bool GLTextureGPU::LogGLError(const char* tag)

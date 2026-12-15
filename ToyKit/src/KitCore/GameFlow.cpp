@@ -51,10 +51,12 @@ bool GameFlow::RegisterScene(std::string id, IScene::ReloadFactory create)
         return false;
     }
     for (const auto& scene : mScenes)
+    {
         if (scene.id == id)
         {
             return false;
         }
+    }
     mScenes.push_back({std::move(id), std::move(create)});
     return true;
 }

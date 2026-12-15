@@ -331,7 +331,10 @@ void AddSightTrigger(CombatBehavior& ai, const std::vector<CombatState>& from, f
         return ctx.target && !ctx.target->IsDefeated() && ctx.TargetDistance() < range
             && ctx.body.CanSee(*ctx.target);
     };
-    for (const auto state : from) ai.AddTransition(state, CombatState::Chase, detected, "sight");
+    for (const auto state : from)
+    {
+        ai.AddTransition(state, CombatState::Chase, detected, "sight");
+    }
 }
 
 } // namespace toy::kit::character

@@ -22,11 +22,13 @@ bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool enviro
             ImGui::TextDisabled("No definitions in Studio/Particles");
         }
         for (const auto& id : ids)
+        {
             if (ImGui::Selectable(id.c_str(), type == id))
             {
                 type = id;
                 changed = true;
             }
+        }
     };
     for (int i = 0; i < int(refs.size()); ++i)
     {

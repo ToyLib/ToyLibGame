@@ -16,7 +16,9 @@ void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const M
     const Frustum camera = BuildFrustumFromMatrix(viewProjection);
     std::array<Frustum, kShadowCascadeCountMax> cascades;
     for (size_t c = 0; c < cascades.size(); ++c)
+    {
         cascades[c] = BuildFrustumFromMatrix(lightMatrices[c]);
+    }
 
     for (auto* visual : visuals)
     {
@@ -40,7 +42,9 @@ void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const M
                     continue;
                 }
                 for (uint32_t i = first; i < queue.Items().size(); ++i)
+                {
                     frame.buckets.shadowCaster[c].push_back(i);
+                }
             }
         }
 
@@ -59,7 +63,9 @@ void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const M
         // 1 つのコンポーネントが複数の項目を追加できるため、追加前の末尾から順に分類する。
         visual->GatherRenderItems(queue);
         for (uint32_t i = first; i < queue.Items().size(); ++i)
+        {
             Classify(i);
+        }
     }
     Sort();
 }
@@ -70,7 +76,10 @@ void FrameQueueBuilder::Classify(uint32_t index)
     const auto& item = frame.queue.Items()[index];
     if (item.pass == RenderPass::Shadow)
     {
-        for (auto& cascade : buckets.shadowCaster) cascade.push_back(index);
+        for (auto& cascade : buckets.shadowCaster)
+        {
+            cascade.push_back(index);
+        }
         return;
     }
     if (render::IsUI(item))

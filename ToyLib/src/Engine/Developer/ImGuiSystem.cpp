@@ -285,7 +285,10 @@ void ImGuiSystem::PrepareInput()
             SDL_Log("ToyKit Editor: %s. Using game overlay.", SDL_GetError());
             mEditor.reset();
             mFallback = true;
-            for (const auto& tool : mTools) mPanels.push_back(tool.draw);
+            for (const auto& tool : mTools)
+            {
+                mPanels.push_back(tool.draw);
+            }
             mTools.clear();
         }
     }
@@ -309,10 +312,12 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
             // F10 の破棄時にカメラと一時配置を戻し、モーダル停止を解除する。
             const auto tools = mTools;
             for (const auto& tool : tools)
+            {
                 if (!tool.draw.expired() && tool.close)
                 {
                     tool.close();
                 }
+            }
             SDL_RaiseWindow(mApp.GetSDLWindow());
         }
         else
@@ -542,10 +547,12 @@ void ImGuiSystem::Render()
     // コールバック中に追加されたパネルは次フレームから。解除済みのものは呼ばない。
     const auto panels = mPanels;
     for (const auto& panel : panels)
+    {
         if (auto draw = panel.lock())
         {
             (*draw)();
         }
+    }
 
     if (mVolumeOpen)
     {

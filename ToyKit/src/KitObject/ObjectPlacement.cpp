@@ -102,6 +102,9 @@ void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& ite
         audio->SetVolume(data.volume);
         audio->Play();
     }
-    for (const auto& ref : data.particles) LoadParticle(*actor.GetApp(), ref.type).Attach(actor, ref);
+    for (const auto& ref : data.particles)
+    {
+        LoadParticle(*actor.GetApp(), ref.type).Attach(actor, ref);
+    }
 }
 } // namespace toy::kit

@@ -140,7 +140,10 @@ std::shared_ptr<Texture> IRenderer::CreateTextTexture(
     {
         std::cerr << "[Renderer] SDL_CreateSurface (combined) failed: "
                   << SDL_GetError() << std::endl;
-        for (auto* s : lineSurfaces) SDL_DestroySurface(s);
+        for (auto* s : lineSurfaces)
+        {
+            SDL_DestroySurface(s);
+        }
         return nullptr;
     }
 

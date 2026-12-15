@@ -302,7 +302,10 @@ bool PhysWorld::GetFootGroundHit_Sampled(const Actor* a,
     // center がない場合：中央値
     std::vector<float> ys;
     ys.reserve(samples.size());
-    for (const auto& s : samples) ys.push_back(s.hit.y);
+    for (const auto& s : samples)
+    {
+        ys.push_back(s.hit.y);
+    }
 
     std::sort(ys.begin(), ys.end());
     const float medianY = ys[ys.size() / 2];

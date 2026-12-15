@@ -86,7 +86,10 @@ public:
             byState[rule.from].push_back(line + " : " + rule.name);
         }
         std::vector<std::string> lines;
-        for (const auto& [state, entries] : byState) lines.insert(lines.end(), entries.begin(), entries.end());
+        for (const auto& [state, entries] : byState)
+        {
+            lines.insert(lines.end(), entries.begin(), entries.end());
+        }
         return lines;
     }
 

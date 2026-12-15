@@ -66,6 +66,7 @@ void IScene::RefreshStudioObjects()
 {
     mParticleFactories.clear();
     for (const auto& id : ParticleIds(*mApp))
+    {
         mParticleFactories.emplace(id, [this](const ScenePlacement& item) {
             auto definition = LoadParticle(*mApp, item.type);
             if (definition.id.empty())
@@ -77,7 +78,11 @@ void IScene::RefreshStudioObjects()
             PlaceParticle(*actor, std::move(definition), item.position, item.scale.value_or(1));
             BindPreview(item.position, actor);
         });
-    for (const auto& path : mStudioObjects) mStaticFactories.erase(path);
+    }
+    for (const auto& path : mStudioObjects)
+    {
+        mStaticFactories.erase(path);
+    }
     mStudioObjects.clear();
     const StudioPaths paths(mApp->GetAssetManager()->GetAssetsPath());
     if (!paths.Enabled())
@@ -393,9 +398,18 @@ bool IScene::ReadLayout(const std::string& file)
     {
         resolve(*mLayout->player);
     }
-    for (auto& item : mLayout->npcs) resolve(item);
-    for (auto& item : mLayout->companions) resolve(item);
-    for (auto& item : mLayout->particles) resolve(item);
+    for (auto& item : mLayout->npcs)
+    {
+        resolve(item);
+    }
+    for (auto& item : mLayout->companions)
+    {
+        resolve(item);
+    }
+    for (auto& item : mLayout->particles)
+    {
+        resolve(item);
+    }
     detail::PlaceRegistered(mLayout->particles, mParticleFactories);
     return true;
 }
@@ -642,10 +656,12 @@ void IScene::Unload()
 void IScene::DestroyAllActors()
 {
     for (const auto& handle : mActors)
+    {
         if (auto* actor = handle.Resolve())
         {
             actor->DestroyActor();
         }
+    }
     mTimedParticles.clear();
     mActors.clear();
 }

@@ -592,16 +592,20 @@ template<class Predicate>
 bool MatchesBinding(const InputState& state, const ButtonBinding& binding, GameButton button, Predicate matches)
 {
     for (auto key : binding.Keyboard)
+    {
         if (matches(state.Keyboard.GetKeyState(key)))
         {
             return true;
         }
+    }
 
     for (auto pad : binding.Gamepad)
+    {
         if (matches(state.Controller.GetButtonState(pad)))
         {
             return true;
         }
+    }
 
     if (button == GameButton::L2 || button == GameButton::R2)
     {

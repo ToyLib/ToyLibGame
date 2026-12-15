@@ -31,7 +31,9 @@ void DrawSensorGuide(float fovRad, float sight, float nearDistance, bool top, Li
         if (radius < sight)
         {
             for (float edge : {-half, half})
+            {
                 line(point(edge, radius, vertical), point(edge, sight, vertical), false);
+            }
         }
         for (int i = 0; i < 64; ++i)
         {

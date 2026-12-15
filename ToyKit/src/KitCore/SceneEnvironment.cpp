@@ -467,7 +467,10 @@ void SceneEnvironment::Reset()
     mSettings = mSaved;
     RestartParticles();
     mSettings.pointLights.clear();
-    for (const auto& l : mSaved.pointLights) AddLight(l);
+    for (const auto& l : mSaved.pointLights)
+    {
+        AddLight(l);
+    }
     Apply(true);
     ApplyBGM();
     mPlayback = {};

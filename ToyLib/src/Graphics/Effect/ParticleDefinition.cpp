@@ -32,7 +32,10 @@ Json XYZ(Vector3 v) { return {v.x,v.y,v.z}; }
 Vector3 Vector(const Json& j)
 {
     Check(j.is_array() && j.size() == 3, "Expected XYZ");
-    for (auto& v : j) Check(v.is_number() && std::isfinite(v.get<float>()), "Invalid vector");
+    for (auto& v : j)
+    {
+        Check(v.is_number() && std::isfinite(v.get<float>()), "Invalid vector");
+    }
     return Vector3(j[0].get<float>(), j[1].get<float>(), j[2].get<float>());
 }
 
@@ -174,11 +177,13 @@ ParticleDefinition LoadParticle(Application& app, const std::string& id)
         if (!fs::exists(file))
         {
             for (const auto& rel : paths.Files(StudioPaths::Particles,{".json"}))
+            {
                 if (fs::path(rel).stem() == id)
                 {
                     file = assets / rel;
                     break;
                 }
+            }
         }
         return ReadParticle(file);
     }

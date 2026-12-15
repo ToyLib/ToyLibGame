@@ -90,7 +90,10 @@ public:
                 continue;
             }
             auto ext = it->path().extension().string();
-            for (auto& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            for (auto& c : ext)
+            {
+                c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            }
             if (std::find(extensions.begin(), extensions.end(), ext) == extensions.end())
             {
                 continue;

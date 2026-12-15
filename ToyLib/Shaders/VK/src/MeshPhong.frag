@@ -198,10 +198,12 @@ float ShadowPCF_3x3(sampler2DShadow smp, mat4 lightVP, vec3 worldPos, float shad
 
     float sum = 0.0;
     for (int y=-1; y<=1; ++y)
-    for (int x=-1; x<=1; ++x)
     {
-        vec2 offset = vec2(x,y) * texelSize;
-        sum += texture(smp, vec3(uv + offset, refZ));
+        for (int x=-1; x<=1; ++x)
+        {
+            vec2 offset = vec2(x,y) * texelSize;
+            sum += texture(smp, vec3(uv + offset, refZ));
+        }
     }
 
     float lit = sum / 9.0;

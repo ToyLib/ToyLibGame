@@ -68,10 +68,12 @@ void ActorManager::ApplyScreenLayouts()
     {
         const auto count = list->size();
         for (std::size_t i = 0; i < count; ++i)
+        {
             if (auto* screen = dynamic_cast<UIScreen*>((*list)[i].get()))
             {
                 screen->ApplyLayout();
             }
+        }
     }
 }
 

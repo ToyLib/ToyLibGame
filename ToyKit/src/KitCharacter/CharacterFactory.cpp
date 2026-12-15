@@ -171,10 +171,12 @@ CombatBehaviorDesc MakeCombatBehaviorDesc(const CharacterData& c, RoutineData se
         // 非戦闘用JSONで検証済みのクリップは idle と flee のみ。
         auto& motions = ai.motions;
         for (const auto& binding : MotionBindings)
+        {
             if (!binding.AppliesTo(false))
             {
                 motions.*binding.member = motions.idle;
             }
+        }
         motions.wander = motions.returnHome = motions.flee;
     }
     if (settings.routine == Routine::Flee)

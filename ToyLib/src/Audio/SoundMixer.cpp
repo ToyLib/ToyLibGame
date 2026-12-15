@@ -74,10 +74,12 @@ struct SoundMixer::Stream
         detail::SetSource2D(source);
         music->Rewind();
         for (auto buffer : buffers)
+        {
             if (!Queue(buffer))
             {
                 return false;
             }
+        }
         ALint queued = 0;
         alGetSourcei(source, AL_BUFFERS_QUEUED, &queued);
         return queued > 0;

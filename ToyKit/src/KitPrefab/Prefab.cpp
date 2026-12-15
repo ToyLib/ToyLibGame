@@ -492,10 +492,12 @@ bool Prefab::HasSensorHit() const
 {
     const auto* world = mApp->GetPhysWorld();
     for (const auto& hit : GetSensorHits())
+    {
         if (world->ResolveViewHit(hit))
         {
             return true;
         }
+    }
     return false;
 }
 

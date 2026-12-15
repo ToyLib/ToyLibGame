@@ -525,11 +525,13 @@ void LightingEditor::DrawContents(bool showFileControls)
         if (remove)
         {
             for (size_t j = 0; j < env->Settings().pointLights.size(); ++j)
+            {
                 if (env->Light(j) == light)
                 {
                     env->RemoveLight(j);
                     break;
                 }
+            }
             break; // 登録リストが変わるので次フレームで再列挙する。
         }
     }

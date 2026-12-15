@@ -59,10 +59,12 @@ struct SceneViewer::Session
     void Restore()
     {
         for (const auto& [key, transform] : originals)
+        {
             if (auto* target = owner->FindPreviewTarget(*key))
             {
                 target->set(transform);
             }
+        }
         originals.clear();
     }
 
@@ -604,11 +606,15 @@ void SceneViewer::SetPaused(bool paused)
         mSession->view = GetApp()->GetRenderer()->GetViewMatrix();
         PushToUIStack();
         for (const auto& group : mSession->draft.groups)
+        {
             for (const auto& row : group.rows)
+            {
                 if (row.data != row.initial)
                 {
                     mSession->Preview(row);
                 }
+            }
+        }
     }
     else
     {

@@ -459,7 +459,9 @@ void VKRenderer::UpdateShadowLightMatrices()
     };
     const auto matrices = camera.Build(camPos, camForward, lightDir);
     for (int i = 0; i < kShadowCascadeCount; ++i)
+    {
         mShadowCascades[i].lightVP = matrices[i];
+    }
 }
 
 Matrix4 VKRenderer::GetLightSpaceMatrix(int cascadeIndex) const

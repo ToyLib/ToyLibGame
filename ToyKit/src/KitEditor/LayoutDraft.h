@@ -123,10 +123,12 @@ public:
         const Vector3 pos = selected ? Current().Position() : Vector3::Zero;
         size_t dest = 0;
         for (; dest < groups.size(); ++dest)
+        {
             if (groups[dest].kind == kind && (kind != Enemy || groups[dest].name == type))
             {
                 break;
             }
+        }
         if (dest == groups.size())
         {
             groups.push_back({Enemy, type, {}, {{"type", type}, {"respawnDelaySec", 10.0}}});
@@ -184,7 +186,10 @@ public:
                 continue;
             }
             Json items = Json::array();
-            for (const auto& r : g.rows) items.push_back(r.data);
+            for (const auto& r : g.rows)
+            {
+                items.push_back(r.data);
+            }
             if (g.kind == Enemy)
             {
                 auto spawner = g.spawner;

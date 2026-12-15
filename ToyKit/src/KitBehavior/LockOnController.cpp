@@ -46,10 +46,12 @@ LockOnController::~LockOnController()
 void LockOnController::Reset()
 {
     for (const auto& candidate : mCandidates)
+    {
         if (auto* target = candidate.target.Resolve())
         {
             target->SetTargetMarker(mObserver, Marker::None);
         }
+    }
     mCandidates.clear();
     mPrevious.clear();
     mTarget = {};
@@ -107,10 +109,12 @@ void LockOnController::Refresh(bool limitRange)
     mPrevious.clear();
     const auto* locked = mTarget.Resolve();
     for (const auto& candidate : mCandidates)
+    {
         if (auto* target = candidate.target.Resolve())
         {
             target->SetTargetMarker(mObserver, target == locked ? Marker::Locked : Marker::Candidate);
         }
+    }
 
     // 左右の切り替えは画面上の並びに従う。同じ X 座標なら検出順を保つ。
     std::stable_sort(mCandidates.begin(), mCandidates.end(),

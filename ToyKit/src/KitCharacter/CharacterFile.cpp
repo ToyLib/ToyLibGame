@@ -25,10 +25,12 @@ bool ValidMotions(const CharacterData& c, std::size_t clipCount)
     if (c.role == CharacterRole::Player)
     {
         for (const auto& binding : PlayerMotionBindings)
+        {
             if (static_cast<std::size_t>(c.player.motions.*binding.member) >= clipCount)
             {
                 return false;
             }
+        }
     }
     return true;
 }
@@ -52,10 +54,12 @@ Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N]
 {
     const auto& value = object.at(key);
     for (std::size_t i = 0; i < N; ++i)
+    {
         if (value == names[i])
         {
             return static_cast<Enum>(i);
         }
+    }
     throw std::runtime_error(std::string("Invalid character field: ") + key);
 }
 
@@ -81,17 +85,21 @@ Json Encode(const CharacterData& c)
         {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
     };
     for (const auto& binding : MotionBindings)
+    {
         if (c.UsesMotion(binding))
         {
             data["motions"][binding.key] = c.motions.*binding.member;
         }
+    }
     if (c.role == CharacterRole::Player)
     {
         auto& player = data["player"];
         player["orbitWallCollision"] = c.player.orbitWallCollision;
         player["followWallCollision"] = c.player.followWallCollision;
         for (const auto& binding : PlayerMotionBindings)
+        {
             player["motions"][binding.key] = c.player.motions.*binding.member;
+        }
         player["lockOn"] = {{"enabled", c.player.lockOn}, {"breakDistance", c.player.breakDistance},
                             {"lostGraceSec", c.player.lostGraceSec}};
     }
@@ -114,9 +122,15 @@ Json Encode(const CharacterData& c)
     data["wanderRadius"] = b.wanderRadius;
     if (c.role == CharacterRole::NPC)
     {
-        for (const auto& p : ChaseParameters) data["chase"][p.key] = b.chase.*p.member;
+        for (const auto& p : ChaseParameters)
+        {
+            data["chase"][p.key] = b.chase.*p.member;
+        }
     }
-    for (const auto& p : FleeParameters) data["flee"][p.key] = b.flee.*p.member;
+    for (const auto& p : FleeParameters)
+    {
+        data["flee"][p.key] = b.flee.*p.member;
+    }
     if (c.hasCombat)
     {
         auto& combat = data["combat"];
@@ -127,7 +141,10 @@ Json Encode(const CharacterData& c)
         combat["approachOnAttack"] = b.personality.approachOnAttack;
         combat["maxApproach"] = b.personality.maxApproach;
         combat["style"] = CombatStyleNames[static_cast<int>(b.GetCombatStyle())];
-        for (const auto& p : CombatParameters) combat["personality"][p.key] = b.personality.*p.member;
+        for (const auto& p : CombatParameters)
+        {
+            combat["personality"][p.key] = b.personality.*p.member;
+        }
     }
     return data;
 }
@@ -172,7 +189,10 @@ std::string AssetPath(const Json& value, bool allowEmpty)
     const auto text = value.get<std::string>();
     const std::filesystem::path path(text);
     bool outside = path.has_root_path() || (text.empty() && !allowEmpty);
-    for (const auto& part : path) outside = outside || part == "..";
+    for (const auto& part : path)
+    {
+        outside = outside || part == "..";
+    }
     if (outside)
     {
         throw std::runtime_error("Invalid asset path: " + text);
@@ -253,7 +273,10 @@ CharacterData Decode(const Json& data)
     {
         throw std::runtime_error("Expected RGB nameColor.");
     }
-    for (size_t i = 0; i < 3; ++i) look.nameColor[i] = Number(rgb.at(i), 0.f, 1.f);
+    for (size_t i = 0; i < 3; ++i)
+    {
+        look.nameColor[i] = Number(rgb.at(i), 0.f, 1.f);
+    }
     source.at("showHpOnNameBoard").get_to(look.showHpOnNameBoard);
     look.nameHeight = Number(source.at("nameHeight"), -5.f, 30.f);
     source.at("useSceneNameBoard").get_to(look.useSceneNameBoard);
@@ -266,11 +289,15 @@ CharacterData Decode(const Json& data)
     if (c.role == CharacterRole::NPC)
     {
         for (const auto& p : ChaseParameters)
+        {
             b.chase.*p.member = Number(data.at("chase").at(p.key), p.min, p.max);
+        }
     }
     const auto& flee = data.at("flee");
     for (const auto& p : FleeParameters)
+    {
         b.flee.*p.member = Number(flee.at(p.key), p.min, p.max);
+    }
     if (b.flee.fleeDurationMin > b.flee.fleeDurationMax ||
         b.flee.observeDurationMin > b.flee.observeDurationMax)
     {
@@ -314,10 +341,12 @@ CharacterData Decode(const Json& data)
 
     const auto& motions = data.at("motions");
     for (const auto& binding : MotionBindings)
+    {
         if (c.UsesMotion(binding))
         {
             c.motions.*binding.member = Number(motions.at(binding.key), 0, std::numeric_limits<int>::max());
         }
+    }
     if (c.role == CharacterRole::Player)
     {
         const auto& player = data.at("player");
@@ -325,7 +354,9 @@ CharacterData Decode(const Json& data)
         c.player.followWallCollision = player.value("followWallCollision", c.player.followWallCollision);
         const auto& playerMotions = player.at("motions");
         for (const auto& binding : PlayerMotionBindings)
+        {
             c.player.motions.*binding.member = Number(playerMotions.at(binding.key), 0, std::numeric_limits<int>::max());
+        }
         const auto& lock = player.at("lockOn");
         lock.at("enabled").get_to(c.player.lockOn);
         c.player.breakDistance = Number(lock.at("breakDistance"), 1.f, 100.f);
