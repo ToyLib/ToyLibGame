@@ -2,6 +2,12 @@
 
 [ドキュメント総合目次](../README.md)
 
+## ToyLib と ToyKit の実装を追う
+
+1. [全体構成と変更箇所の探し方](architecture/toylib-toykit.md)
+2. [1 フレームの処理順とポーズ時の挙動](architecture/frame.md)
+3. [シーン遷移・Actor 更新・影描画の設計判断](design/runtime.md)
+
 ## 構成と設計判断
 
 - ToyLib の [Renderer リファクタリング記録（R1〜R7）](design/renderer-refactor.md)

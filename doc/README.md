@@ -25,6 +25,10 @@
 
 [AI への依頼と最小コード](toygen/README.md) で球体を表示し、カメラ操作を確認します。次に [衛星の動き、入力判定、再挑戦](toygen/README.md#デモにルールを加えてゲームにする) を順番に追加します。
 
+## ToyLib と ToyKit の内部構造を調べる
+
+[全体構成](development/architecture/toylib-toykit.md) · [1 フレームの処理順](development/architecture/frame.md) · [設計判断と変更後の確認方法](development/design/runtime.md)
+
 ## 参考情報
 
 - [API リファレンス](reference/README.md) でクラスや関数の引数、戻り値を調べる
