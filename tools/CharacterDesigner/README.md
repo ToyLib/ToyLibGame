@@ -78,7 +78,9 @@
 
 ## Parameters で数値を調整する
 
-**Character → Role** で役割を選ぶ。**Parameters → Standard Behavior** で決めた行動は Role とともに JSON v8 に保存する。Companion は **Combat stats** が必須で、選択時にオンになる。
+**Character → Role** で役割を選び、隣の **Parameters** タブを開く。上部に現在の Role と役割ごとの設定が表示される。NPC と Enemy の行動は **Standard Behavior** で選び、Role とともに JSON v8 に保存する。行動を切り替えても非表示になった項目の値は維持される。
+
+- **Companion** は追従と帰還の距離を設定する。**Combat stats** が必須で、選択時にオンになる。
 
 - **Enemy** は Idle、Wander、Flee から選ぶ。戦闘能力があれば **Start combat** で None、OnSight、OnDamage を指定できる。戦闘能力をオフにすると戦闘開始条件は無効になる。
 - **NPC** は Idle、Wander、Flee、Chase から選ぶ。どの行動でも戦闘には入らない。Chase のまま NPC 以外に変更すると Idle に戻る。
@@ -86,17 +88,23 @@
   - **Wander** は出現位置を中心に、1〜2秒の待機と2〜3秒の歩行を繰り返す。**Wander radius** で目的地までの半径を指定する。
   - **Flee** は視界に入った対象から逃げる。**Flee and observe** で振り返るまでの時間を調整できる。
   - **Chase** は視界に入った対象を **Chase speed** で追い、**Stop range** 以内で待機する。**Lose distance × Lose multiplier** を超えると追跡をやめる。開始距離は **Sensor** で決める。
-- **Player** は **Lock on** で対象選択を有効にする。**Break distance** は解除距離、**Lost grace (s)** は見失ってから解除するまでの秒数。オフでも移動とカメラ操作は可能。
+- **Player** は **Lock on** で対象選択を有効にする。**Break distance** は解除距離、**Lost grace (s)** は見失ってから解除するまでの秒数。オフにすると距離と猶予の欄は隠れる。移動とカメラ操作は引き続き使える。
 - **None** は外見とアニメーションの確認用。
 
+### 行動別の設定
 
-- **Wander radius** で出現位置の周囲を歩く半径を設定する。戦闘能力の有無にかかわらず保存され、徘徊する場合に使われる。
-- 戦闘能力がある場合は **HP** と **Damage** も設定できる。
+- **Wander radius** で出現位置の周囲を歩く半径を設定する。Wander のほか、警戒前に徘徊する Enemy の Flee でも表示される。
 - **Flee and observe** で逃走速度、見失う距離、停止距離、再逃走距離、逃走・観察時間の幅を設定する。再逃走させる場合は Stop range、Resume distance、Lose distance の順に大きくする。
+### 戦闘設定
+
+**Character → Combat stats** がオンのとき、次の見出しをクリックして開閉できる。標準の NPC は戦闘に入らないため、戦闘関連の設定は初期状態で閉じている。
+
+- **Combat stats** で HP、Damage、Knockback を設定する。
+- **Targeting** は Enemy と Companion の対象選択と切り替え間隔を設定する。
 - 敵と味方の **Despawn on death** は、死亡モーション後に退場するかを指定する。初期値はオン。オフでは倒れた姿のまま残り、衝突判定と行動を停止する。明示的に退場するまで同じ生成枠での再出現はない。
-- **Parameters** の **Damage** の下で **Knockback** をオンにすると、このキャラクターの攻撃が命中したときに相手を押し出す。**Knockback distance** で距離、**Knockback duration (s)** で移動時間を指定する。壁に当たると途中で止まる。オフにしても距離と時間は保存される。
+- **Combat stats** の **Damage** の下で **Knockback** をオンにすると、このキャラクターの攻撃が命中したときに相手を押し出す。**Knockback distance** で距離、**Knockback duration (s)** で移動時間を指定する。壁に当たると途中で止まる。オフにしても距離と時間は保存される。
 - **Combat** で追跡速度、攻撃開始距離、クールダウン、戦闘終了距離、離脱や横移動の速度・時間・確率を調整する。確率と低HPの境界は0〜1で、0.25は25%を表す。**Attack range** は攻撃開始距離の上限。味方と敵は自分の攻撃判定が相手の本体に届くまで追跡する。**Approach on attack** をオンにすると、**Max approach** の範囲で足りない距離だけ攻撃中に踏み込み、攻撃後に戻る。
-- **Reset AI parameters** で行動の数値を読み込み時またはモデル選択時の値に戻す。HP、ダメージ、モーションは維持する。
+- **Reset AI parameters** で行動の数値を読み込み時またはモデル選択時の値に戻す。Routine、Start combat、HP、ダメージ、モーションは維持する。
 
 ### Companion を作成する
 

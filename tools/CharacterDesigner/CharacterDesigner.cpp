@@ -3,6 +3,7 @@
 #include "BehaviorTest.h"
 #include "PlayerTest.h"
 #include "AppearancePanel.h"
+#include "ParametersPanel.h"
 #include "Physics/PhysWorld.h"
 #include "Guides.h"
 #include "ToyLib.h"
@@ -459,151 +460,7 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("オンにすると、近距離でも壁や地面に遮られた相手を検知しません。\nガイドは遮蔽物を考慮しません。");
     }
 
-    void Parameters()
-    {
-        using namespace toy::kit::character;
-        auto& c = character;
-        auto& b = c.behavior;
-        constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
-        if (c.hasCombat)
-        {
-            ImGui::SliderInt("HP", &c.hp, 1, 500, "%d", clamp);
-            ImGui::SetItemTooltip("最大 HP です。");
-            if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
-            {
-                ImGui::Checkbox("Despawn on death", &c.despawnOnDeath);
-                ImGui::SetItemTooltip("OFF では死亡モーションの最後の姿勢で残ります。退場するまで同じ枠の敵は再出現しません。");
-            }
-            ImGui::SliderInt("Damage", &c.damage, 1, 100, "%d", clamp);
-            ImGui::SetItemTooltip("攻撃が当たったときに与えるダメージです。");
-            ImGui::Checkbox("Knockback", &c.knockback.enabled);
-            ImGui::SetItemTooltip("攻撃が命中したときに相手を押し出します。");
-            ImGui::BeginDisabled(!c.knockback.enabled);
-            ImGui::SliderFloat("Knockback distance", &c.knockback.distance, 0, 20, "%.2f", clamp);
-            ImGui::SliderFloat("Knockback duration (s)", &c.knockback.duration, 0.01f, 5, "%.2f", clamp);
-            ImGui::EndDisabled();
-        }
-        if (IsPlayer())
-        {
-            ImGui::SeparatorText("Player");
-            ImGui::Checkbox("Lock on", &c.player.lockOn);
-            ImGui::BeginDisabled(!c.player.lockOn);
-            ImGui::SliderFloat("Break distance", &c.player.breakDistance, 1, 100, "%.1f", clamp);
-            ImGui::SliderFloat("Lost grace (s)", &c.player.lostGraceSec, 0, 5, "%.2f", clamp);
-            ImGui::EndDisabled();
-            if (!c.hasCombat) ImGui::TextWrapped("Combat stats がオフのため、通常攻撃は無効です。");
-            return;
-        }
-        const bool companion = c.role == CharacterRole::Companion;
-        if (!companion && c.role != CharacterRole::Enemy && c.role != CharacterRole::NPC) return;
-        BehaviorControls();
-        if (ImGui::Button("Reset AI parameters"))
-        {
-            const auto standard = b.standard;
-            b = defaults.behavior;
-            c.companion = defaults.companion;
-            b.standard = standard;
-        }
-        ImGui::SetItemTooltip("AI の数値を、キャラクターを開いた時点（モデルを選び直した場合はその直後）に戻します。\nHP と Damage は戻りません。");
-        if (c.role == CharacterRole::Enemy || b.standard.routine == Routine::Wander)
-        {
-            ImGui::SliderFloat("Wander radius", &b.wanderRadius, .01f, 25, "%.2f", clamp);
-            ImGui::SetItemTooltip("出現地点を中心に歩き回る半径です。");
-        }
-        auto slider = [](auto& desc, const auto& p)
-        {
-            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .52f);
-            const bool changed = ImGui::SliderFloat(p.label, &(desc.*p.member), p.min, p.max, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SetItemTooltip("%s", p.help);
-            return changed;
-        };
-        if (companion)
-        {
-            ImGui::SeparatorText("Companion");
-            auto& f = c.companion;
-            ImGui::SliderFloat("Follow distance", &f.followDistance, 0, 100, "%.1f", clamp);
-            ImGui::SliderFloat("Stop distance", &f.stopDistance, 0, 100, "%.1f", clamp);
-            ImGui::SliderFloat("Max leader distance", &f.maxLeaderDistance, 0, 100, "%.1f", clamp);
-            ImGui::SliderFloat("Return distance", &f.returnDistance, 0, 100, "%.1f", clamp);
-            ImGui::TextWrapped("Follow で追従し Stop で停止。Max を超えると戦闘を中断し Return まで合流します。");
-            if (!f.IsValid()) ImGui::TextWrapped("Stop < Follow <= Return < Max にしてください。");
-        }
-        else if (c.role == CharacterRole::NPC && b.standard.routine == Routine::Chase)
-        {
-            ImGui::SeparatorText("Chase");
-            for (const auto& p : ChaseParameters) slider(b.chase, p);
-            const float limit = b.chase.loseDistance * b.chase.loseRangeMultiplier;
-            ImGui::Text("Lose target at %.2f m", limit);
-            if (b.chase.stopRange >= limit || b.chase.stopRange >= c.sight)
-                ImGui::TextWrapped("Stop range は視界距離と追跡終了距離より小さくしてください。");
-        }
-        else if (c.role == CharacterRole::Enemy || b.standard.routine == Routine::Flee)
-        {
-            ImGui::SeparatorText("Flee and observe");
-            auto& f = b.flee;
-            for (const auto& p : FleeParameters)
-            {
-                if (!slider(f, p)) continue;
-                // 最小値・最大値が逆転したら、操作中の端を優先して反対側を合わせる。
-                auto pair = [&](float& low, float& high)
-                {
-                    if (low <= high) return;
-                    if (&(f.*p.member) == &low) high = low;
-                    else low = high;
-                };
-                pair(f.fleeDurationMin, f.fleeDurationMax);
-                pair(f.observeDurationMin, f.observeDurationMax);
-            }
-            if (f.stopRange >= f.resumeFleeDistance || f.resumeFleeDistance >= f.loseDistance)
-                ImGui::TextWrapped("逃走を繰り返すには、Stop range < Resume distance < Lose distance になるように設定してください。");
-        }
-        if (!c.hasCombat) return;
-        if (companion || c.role == CharacterRole::Enemy)
-        {
-            ImGui::SeparatorText("Targeting");
-            auto& t = b.targeting;
-            using namespace toy::kit;
-            if (ImGui::BeginCombo("Target policy", TargetPolicyNames[static_cast<int>(t.policy)]))
-            {
-                for (auto value : {TargetPolicy::Nearest, TargetPolicy::LowestHp})
-                    if (ImGui::Selectable(TargetPolicyNames[static_cast<int>(value)], t.policy == value))
-                        t.policy = value;
-                ImGui::EndCombo();
-            }
-            ImGui::SliderFloat("Switch cooldown (s)", &t.switchCooldownSec, 0, 10, "%.2f", clamp);
-            ImGui::SetItemTooltip("反撃先を変更後、別の相手に切り替えない時間です。");
-        }
-        ImGui::SeparatorText("Combat");
-        if (ImGui::BeginCombo("Combat Style", CombatStyleNames[static_cast<int>(b.style)]))
-        {
-            for (auto style : {CombatStyle::Aggressive, CombatStyle::Balanced, CombatStyle::Defensive, CombatStyle::Custom})
-            {
-                if (ImGui::Selectable(CombatStyleNames[static_cast<int>(style)], style == b.style))
-                    b.SetCombatStyle(style);
-            }
-            ImGui::EndCombo();
-        }
-        ImGui::SetItemTooltip("攻撃重視 / バランス / 生存重視 / 個別設定。攻撃範囲と移動速度は維持します。");
-        if (c.role == CharacterRole::NPC)
-            ImGui::TextWrapped("戦闘 AI を使う NPC 用です。通常の NPC プレビューでは戦闘しません。");
-        ImGui::SliderFloat("Disengage", &b.disengageDistance, 1, 100, "%.1f", clamp);
-        ImGui::SetItemTooltip("相手がこの距離以上離れると、戦闘をやめます。");
-        if (b.disengageDistance <= b.personality.attackRange)
-            ImGui::TextWrapped("戦闘をやめる距離（Disengage）が攻撃開始距離以下です。");
-        ImGui::PushID("combat");
-        ImGui::Checkbox("Approach on attack", &b.personality.approachOnAttack);
-        ImGui::SetItemTooltip("攻撃時に相手へ踏み込みます。OFF では攻撃が届くまで歩いて近づきます。");
-        ImGui::BeginDisabled(!b.personality.approachOnAttack);
-        ImGui::SliderFloat("Max approach", &b.personality.maxApproach, 0, 20, "%.2f", clamp);
-        ImGui::SetItemTooltip("攻撃時に踏み込める最大距離です。すでに届く場合は踏み込みません。");
-        ImGui::EndDisabled();
-        for (const auto& p : CombatParameters)
-        {
-            if (!slider(b.personality, p)) continue;
-            b.style = b.GetCombatStyle();
-        }
-        ImGui::PopID();
-    }
+    void Parameters() { parameters::Draw(character, defaults); }
 
     void Json() { Source(false); }
     void Cpp() { Source(true); }
@@ -806,50 +663,6 @@ struct CharacterDesigner::Workspace
         skin->SetVisible(true);
     }
 
-    bool BehaviorControls()
-    {
-        using namespace toy::kit::character;
-        auto& standard = character.behavior.standard;
-        auto& routine = standard.routine;
-        if (character.role == CharacterRole::Companion) return false;
-        const bool npc = character.role == CharacterRole::NPC;
-        bool changed = false;
-        ImGui::SeparatorText("Standard Behavior");
-        ImGui::TextWrapped("標準の行動を JSON に保存します。");
-        if (ImGui::BeginCombo("Routine", RoutineNames[static_cast<int>(routine)]))
-        {
-            for (auto value : {Routine::Idle, Routine::Wander, Routine::Flee, Routine::Chase})
-            {
-                if (!npc && value == Routine::Chase) continue;
-                if (ImGui::Selectable(RoutineNames[static_cast<int>(value)], routine == value))
-                {
-                    changed = routine != value;
-                    routine = value;
-                }
-            }
-            ImGui::EndCombo();
-        }
-        if (npc) return changed;
-        if (!character.hasCombat)
-        {
-            ImGui::TextWrapped("Combat stats がオフのため、戦闘開始条件は無効です。");
-            return changed;
-        }
-        if (ImGui::BeginCombo("Start combat", TriggerNames[static_cast<int>(standard.trigger)]))
-        {
-            for (auto value : {CombatTrigger::None, CombatTrigger::OnSight, CombatTrigger::OnDamage})
-                if (ImGui::Selectable(TriggerNames[static_cast<int>(value)], standard.trigger == value))
-                {
-                    changed = changed || standard.trigger != value;
-                    standard.trigger = value;
-                }
-            ImGui::EndCombo();
-        }
-        if (standard.routine == Routine::Flee && standard.trigger == CombatTrigger::OnSight)
-            ImGui::TextWrapped("OnSight では逃走より戦闘を優先します。ダメージを受けるまで逃げる場合は OnDamage を選びます。");
-        return changed;
-    }
-
     void TestControls()
     {
         if (ImGui::Button("Stop test")) { StopTest(); return; }
@@ -865,7 +678,7 @@ struct CharacterDesigner::Workspace
         ImGui::SameLine();
         ImGui::Checkbox("Top view", &testTop);
         // 選び直した動き方は、最初の状態から確認できるように生成し直す。
-        if (BehaviorControls()) StartTest();
+        if (parameters::BehaviorControls(character)) StartTest();
         if (!test) return;
         ImGui::SeparatorText(character.role == toy::kit::character::CharacterRole::Companion ? "Leader" : "Target");
         ImGui::TextWrapped("Top view ではクリックまたはドラッグでプレイヤーを移動できます。ホイールでズームします。");
@@ -1077,11 +890,11 @@ struct CharacterDesigner::Workspace
                     ImGui::EndTabItem();
                 };
                 tab("Character", &Workspace::Inspector);
+                tab("Parameters", &Workspace::Parameters);
                 tab("Appearance", &Workspace::Appearance);
                 tab("Animation", &Workspace::Animations);
                 tab("Collider", &Workspace::Colliders);
                 tab("Sensor", &Workspace::Sensor);
-                tab("Parameters", &Workspace::Parameters);
                 tab("JSON", &Workspace::Json);
                 tab("C++", &Workspace::Cpp);
                 ImGui::EndTabBar();
