@@ -638,8 +638,13 @@ void Application::UpdateFrame()
 
     stats.ActorCount       = static_cast<int>(mActorManager->GetCount());
     stats.ColliderCount    = mPhysWorld ? static_cast<int>(mPhysWorld->GetColliderCount()) : 0;
-    stats.DrawCallCount    = mRenderer  ? mRenderer->GetDrawCallCount() : 0;
-    stats.OffDrawCallCount = mRenderer  ? mRenderer->GetRTTDrawCallCount() : 0;
+    const auto render = mRenderer ? mRenderer->GetRenderStats() : RenderStats{};
+    stats.DrawCallCount       = render.main.drawCallCount;
+    stats.DrawObjectCount     = render.main.queuedItemCount;
+    stats.OffDrawCallCount    = render.capture.drawCallCount;
+    stats.OffDrawObjectCount  = render.capture.queuedItemCount;
+    stats.ShadowDrawCallCount = render.shadowDrawCallCount;
+    stats.CaptureCount        = render.captureCount;
     stats.ScreenW          = mScreenWidth;
     stats.ScreenH          = mScreenHeight;
 

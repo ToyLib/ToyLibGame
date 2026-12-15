@@ -561,6 +561,7 @@ void GLRenderer::DrawFadePass()
     }
     mFullScreenQuad->SetActive();
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
+    AddDrawCall();
 
     glDisable(GL_BLEND);
 }
@@ -657,6 +658,7 @@ void GLRenderer::DrawPostEffectPass()
 
         mFullScreenQuad->SetActive();
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
+        AddDrawCall();
 
         if (!isLast)
         {
@@ -677,8 +679,6 @@ void GLRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
     {
         return;
     }
-
-    ChangeDebugRTT();
 
     //==========================================================================
     // Save current camera state
@@ -803,8 +803,6 @@ void GLRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
     //==========================================================================
     glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(prevFBO));
     glViewport(prevVP[0], prevVP[1], prevVP[2], prevVP[3]);
-
-    ChangeDebugOnScreen();
 }
 
 } // namespace toy

@@ -142,6 +142,10 @@ void DebugMonitor::DrawPanel()
             count("Actors", stats.ActorCount);
             count("Colliders", stats.ColliderCount);
             count("Draw calls", stats.DrawCallCount);
+            count("  Shadow calls", stats.ShadowDrawCallCount);
+            count("Queue items", stats.DrawObjectCount);
+            count("Captures", stats.CaptureCount);
+            count("RTT queue items", stats.OffDrawObjectCount);
             count("RTT calls", stats.OffDrawCallCount);
         }
         if (ImGui::CollapsingHeader("Update breakdown", ImGuiTreeNodeFlags_DefaultOpen))

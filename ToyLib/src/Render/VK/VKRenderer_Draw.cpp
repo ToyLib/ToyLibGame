@@ -34,6 +34,23 @@
 namespace toy
 {
 
+static void DrawGeometry(VKRenderer& renderer, VkCommandBuffer cmd, const RenderItem& it)
+{
+    if (it.indexCount > 0)
+    {
+        vkCmdDrawIndexed(cmd, it.indexCount, 1, 0, 0, 0);
+    }
+    else if (it.vertexCount > 0)
+    {
+        vkCmdDraw(cmd, it.vertexCount, 1, 0, 0);
+    }
+    else
+    {
+        return;
+    }
+    renderer.AddDrawCall();
+}
+
 static void StoreMat4(float out16[16], const Matrix4& m)
 {
     std::memcpy(out16, &m, sizeof(float) * 16);
@@ -576,16 +593,7 @@ void VKRenderer::DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDe
 
         vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(VKShadowPC), &pc);
 
-        if (it.indexCount > 0)
-        {
-            vkCmdDrawIndexed(cmd, it.indexCount, 1, 0, 0, 0);
-        }
-        else if (it.vertexCount > 0)
-        {
-            vkCmdDraw(cmd, it.vertexCount, 1, 0, 0);
-        }
-
-        AddDrawCall();
+        DrawGeometry(*this, cmd, it);
         return;
     }
 
@@ -613,16 +621,7 @@ void VKRenderer::DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDe
 
         vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(VKShadowPC), &pc);
 
-        if (it.indexCount > 0)
-        {
-            vkCmdDrawIndexed(cmd, it.indexCount, 1, 0, 0, 0);
-        }
-        else if (it.vertexCount > 0)
-        {
-            vkCmdDraw(cmd, it.vertexCount, 1, 0, 0);
-        }
-
-        AddDrawCall();
+        DrawGeometry(*this, cmd, it);
     }
 }
 
@@ -674,15 +673,7 @@ void VKRenderer::DrawItem_Sprite(VkCommandBuffer cmd, const RenderItem& it, VkDe
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(VKSpritePC), &pc);
 
-    if (it.indexCount > 0)
-    {
-        vkCmdDrawIndexed(cmd, it.indexCount, 1, 0, 0, 0);
-    }
-    else if (it.vertexCount > 0)
-    {
-        vkCmdDraw(cmd, it.vertexCount, 1, 0, 0);
-    }
-    AddDrawCall();
+    DrawGeometry(*this, cmd, it);
 }
 
 //==============================================================
@@ -764,15 +755,7 @@ void VKRenderer::DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDesc
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(VKMeshPC), &pc);
 
-    if (it.indexCount > 0)
-    {
-        vkCmdDrawIndexed(cmd, it.indexCount, 1, 0, 0, 0);
-    }
-    else if (it.vertexCount > 0)
-    {
-        vkCmdDraw(cmd, it.vertexCount, 1, 0, 0);
-    }
-    AddDrawCall();
+    DrawGeometry(*this, cmd, it);
 }
 
 //==============================================================
@@ -867,15 +850,7 @@ void VKRenderer::DrawItem_Skinned(VkCommandBuffer cmd, const RenderItem& it, VkD
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(VKMeshPC), &pc);
 
-    if (it.indexCount > 0)
-    {
-        vkCmdDrawIndexed(cmd, it.indexCount, 1, 0, 0, 0);
-    }
-    else if (it.vertexCount > 0)
-    {
-        vkCmdDraw(cmd, it.vertexCount, 1, 0, 0);
-    }
-    AddDrawCall();
+    DrawGeometry(*this, cmd, it);
 }
 
 //==============================================================
@@ -913,15 +888,7 @@ void VKRenderer::DrawItem_UnlitQuad(VkCommandBuffer cmd, const RenderItem& it, V
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(VKUnlitQuadPC), &pc);
 
-    if (it.indexCount > 0)
-    {
-        vkCmdDrawIndexed(cmd, it.indexCount, 1, 0, 0, 0);
-    }
-    else if (it.vertexCount > 0)
-    {
-        vkCmdDraw(cmd, it.vertexCount, 1, 0, 0);
-    }
-    AddDrawCall();
+    DrawGeometry(*this, cmd, it);
 }
 
 //==============================================================
@@ -958,15 +925,7 @@ void VKRenderer::DrawItem_SkyDome(VkCommandBuffer cmd, const RenderItem& it, VkD
     StoreMat4(pc.world, it.world);
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(VKSkyPC), &pc);
 
-    if (it.indexCount > 0)
-    {
-        vkCmdDrawIndexed(cmd, it.indexCount, 1, 0, 0, 0);
-    }
-    else if (it.vertexCount > 0)
-    {
-        vkCmdDraw(cmd, it.vertexCount, 1, 0, 0);
-    }
-    AddDrawCall();
+    DrawGeometry(*this, cmd, it);
 }
 
 //==============================================================
@@ -999,15 +958,7 @@ void VKRenderer::DrawItem_Overlay(VkCommandBuffer cmd, const RenderItem& it, con
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 1, 1, &overlaySet, 0,
                             nullptr);
 
-    if (it.indexCount > 0)
-    {
-        vkCmdDrawIndexed(cmd, it.indexCount, 1, 0, 0, 0);
-    }
-    else if (it.vertexCount > 0)
-    {
-        vkCmdDraw(cmd, it.vertexCount, 1, 0, 0);
-    }
-    AddDrawCall();
+    DrawGeometry(*this, cmd, it);
 }
 
 //==============================================================
@@ -1046,15 +997,7 @@ void VKRenderer::DrawItem_Debug(VkCommandBuffer cmd, const RenderItem& it, VkDes
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(VKDebugPC), &pc);
 
-    if (it.indexCount > 0)
-    {
-        vkCmdDrawIndexed(cmd, it.indexCount, 1, 0, 0, 0);
-    }
-    else if (it.vertexCount > 0)
-    {
-        vkCmdDraw(cmd, it.vertexCount, 1, 0, 0);
-    }
-    AddDrawCall();
+    DrawGeometry(*this, cmd, it);
 }
 
 //==============================================================
@@ -1106,15 +1049,7 @@ void VKRenderer::DrawItem_Surface(VkCommandBuffer cmd, const RenderItem& it, VkD
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(VKSurfacePC), &pc);
 
-    if (it.indexCount > 0)
-    {
-        vkCmdDrawIndexed(cmd, it.indexCount, 1, 0, 0, 0);
-    }
-    else if (it.vertexCount > 0)
-    {
-        vkCmdDraw(cmd, it.vertexCount, 1, 0, 0);
-    }
-    AddDrawCall();
+    DrawGeometry(*this, cmd, it);
 }
 
 //==============================================================

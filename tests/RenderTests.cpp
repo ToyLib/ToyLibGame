@@ -6,6 +6,20 @@ namespace tests {
 void RunRenderTests()
 {
     using namespace toy;
+    RenderStats stats;
+    stats.RecordQueue(true, 3);
+    stats.AddDrawCall(true);
+    stats.RecordQueue(true, 5);
+    stats.AddDrawCall(true);
+    stats.RecordQueue(false, 7);
+    stats.AddDrawCall(false);
+    CHECK(stats.captureCount == 2);
+    CHECK(stats.capture.queuedItemCount == 8 && stats.capture.drawCallCount == 2);
+    CHECK(stats.main.queuedItemCount == 7 && stats.main.drawCallCount == 1);
+    stats = {};
+    CHECK(stats.captureCount == 0 && stats.capture.queuedItemCount == 0);
+    CHECK(stats.main.drawCallCount == 0 && stats.capture.drawCallCount == 0);
+
     RenderQueue queue;
     FrameBuckets buckets;
     auto add = [&](RenderItemType type, int id, RenderPass pass = RenderPass::World,

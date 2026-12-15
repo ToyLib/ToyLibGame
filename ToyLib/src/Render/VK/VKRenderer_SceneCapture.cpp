@@ -240,8 +240,6 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
         return;
     }
 
-    ChangeDebugRTT();
-
     auto* vkrt = dynamic_cast<VKSceneRenderTarget*>(req.rt.get());
     if (!vkrt)
     {
@@ -359,7 +357,5 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
     mBuckets = std::move(savedBuckets);
 
     UpdateSceneUBO_World();
-
-    ChangeDebugOnScreen();
 }
 } // namespace toy

@@ -13,6 +13,7 @@
 // Render
 #include "Render/PostEffect.h"
 #include "Render/RenderQueue.h"
+#include "Render/RenderStats.h"
 #include "Render/UIScaleInfo.h"
 #include "Render/VisualLayer.h"
 
@@ -103,14 +104,6 @@ struct FrameBuckets
 };
 
 //==============================================================================
-// DebugInfo
-//==============================================================================
-struct DebugInfo
-{
-    unsigned int drawCallCount {};
-};
-
-//==============================================================================
 // Renderer
 //==============================================================================
 class IRenderer
@@ -158,9 +151,10 @@ public:
     // F4で表示するコライダーのうち、攻撃判定（C_HITBOX）の色。
     const Vector3& GetAttackColliderColor() const { return mAttackColliderColor; }
 
-    void AddDrawCall() { ++mDebugActiveScreen->drawCallCount; }
-    unsigned int GetDrawCallCount() const { return mDebugOnScreen.drawCallCount; }
-    unsigned int GetRTTDrawCallCount() const { return mDebugRTT.drawCallCount; }
+    void AddDrawCall() { mRenderStats.AddDrawCall(mIsDrawingCapture); }
+    const RenderStats& GetRenderStats() const { return mRenderStats; }
+    unsigned int GetDrawCallCount() const { return mRenderStats.main.drawCallCount; }
+    unsigned int GetRTTDrawCallCount() const { return mRenderStats.capture.drawCallCount; }
 
     // BeginFrame()内でGPU/Vsync待ちに費やした時間(ms)。
     // Application側でRenderTimeMsからこの時間を差し引くことで、
@@ -414,15 +408,8 @@ protected:
     // 既定値は ToyKit Character Designer の Attack ガイドと同じ色。
     Vector3 mAttackColliderColor { Vector3(1.0f, 112.0f / 255.0f, 86.0f / 255.0f) };
 
-    DebugInfo  mDebugOnScreen {};
-    DebugInfo  mDebugRTT {};
-    DebugInfo* mDebugActiveScreen = &mDebugOnScreen;
-
+    RenderStats mRenderStats {};
     float mFrameWaitTimeMs { 0.0f };
-
-    void ChangeDebugOnScreen() { mDebugActiveScreen = &mDebugOnScreen; }
-    void ChangeDebugRTT()      { mDebugActiveScreen = &mDebugRTT; }
-    void ResetDebugCounter()   { mDebugOnScreen = mDebugRTT = {}; }
 
     //--------------------------------------------------------------------------
     // Scene capture queue

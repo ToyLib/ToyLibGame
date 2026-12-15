@@ -129,7 +129,7 @@ void IRenderer::DrawBucket_Shadow(const std::vector<uint32_t>& bucket, int casca
 //==============================================================================
 void IRenderer::Draw(ImGuiSystem* gui)
 {
-    ResetDebugCounter();
+    mRenderStats = {};
 
     if (!BeginFrame())
     {
@@ -152,7 +152,9 @@ void IRenderer::Draw(ImGuiSystem* gui)
 
     if (mEnableShadow)
     {
+        const auto before = GetDrawCallCount();
         DrawShadowPass();
+        mRenderStats.shadowDrawCallCount = GetDrawCallCount() - before;
     }
     RestoreAfterShadowPass();
 
@@ -356,6 +358,8 @@ void IRenderer::BuildFrameQueues()
             }
         }
     }
+
+    mRenderStats.RecordQueue(mIsDrawingCapture, static_cast<unsigned int>(mRenderQueue.Items().size()));
 
     // Sort
     SortBucket(mBuckets.sky);

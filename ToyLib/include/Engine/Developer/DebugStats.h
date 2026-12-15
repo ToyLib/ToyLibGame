@@ -13,7 +13,9 @@ struct DebugStats
     int   DrawObjectCount    { 0 };
     int   OffDrawCallCount   { 0 };
     int   OffDrawObjectCount { 0 };
-    
+    int   ShadowDrawCallCount { 0 };
+    int   CaptureCount        { 0 };
+
     float PhysicsTimeMs      { 0.0f };
     float RenderTimeMs       { 0.0f };
     
