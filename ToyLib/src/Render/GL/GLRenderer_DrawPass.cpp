@@ -377,7 +377,7 @@ void GLRenderer::DrawShadowPass()
         // ShadowSceneUBO（binding=2）にこのカスケードの lightVP を供給する
         UploadShadowUBO(mLightSpaceMatrix[i]);
 
-        DrawBucket_Shadow(mBuckets.shadowCaster[i], i);
+        DrawBucket_Shadow(mFrameQueue.buckets.shadowCaster[i], i);
     }
 
     //---------------------------------------------------------
@@ -424,7 +424,7 @@ void GLRenderer::RestoreAfterShadowPass()
 
 void GLRenderer::DrawSkyPass()
 {
-    if (mBuckets.sky.empty()) return;
+    if (mFrameQueue.buckets.sky.empty()) return;
 
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
@@ -433,7 +433,7 @@ void GLRenderer::DrawSkyPass()
     glDisable(GL_CULL_FACE);
     glDisable(GL_BLEND);
 
-    DrawBucket_World(mBuckets.sky);
+    DrawBucket_World(mFrameQueue.buckets.sky);
 
     glDepthMask(GL_TRUE);
 
@@ -459,7 +459,7 @@ void GLRenderer::DrawWorldPass()
 
         glDisable(GL_BLEND);
 
-        DrawBucket_World(mBuckets.worldOpaque);
+        DrawBucket_World(mFrameQueue.buckets.worldOpaque);
 
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -475,7 +475,7 @@ void GLRenderer::DrawWorldPass()
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-        DrawBucket_World(mBuckets.effectPre);
+        DrawBucket_World(mFrameQueue.buckets.effectPre);
 
         glDepthMask(GL_TRUE);
         glEnable(GL_CULL_FACE);
@@ -491,7 +491,7 @@ void GLRenderer::DrawWorldPass()
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-        DrawBucket_World(mBuckets.worldTransparent);
+        DrawBucket_World(mFrameQueue.buckets.worldTransparent);
 
         glDepthMask(GL_TRUE);
         glEnable(GL_CULL_FACE);
@@ -509,7 +509,7 @@ void GLRenderer::DrawWorldPass()
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-        DrawBucket_World(mBuckets.effectOverlay);
+        DrawBucket_World(mFrameQueue.buckets.effectOverlay);
 
         glDepthMask(GL_TRUE);
         glEnable(GL_CULL_FACE);
@@ -519,7 +519,7 @@ void GLRenderer::DrawWorldPass()
 }
 void GLRenderer::DrawOverlayScreenPass()
 {
-    if (mBuckets.overlayScreen.empty()) return;
+    if (mFrameQueue.buckets.overlayScreen.empty()) return;
 
     glDisable(GL_DEPTH_TEST);
     glDepthMask(GL_FALSE);
@@ -528,7 +528,7 @@ void GLRenderer::DrawOverlayScreenPass()
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    DrawBucket_World(mBuckets.overlayScreen);
+    DrawBucket_World(mFrameQueue.buckets.overlayScreen);
 
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_TRUE);
@@ -567,7 +567,7 @@ void GLRenderer::DrawFadePass()
 }
 void GLRenderer::DrawUIPass()
 {
-    if (mBuckets.ui.empty()) return;
+    if (mFrameQueue.buckets.ui.empty()) return;
 
     glDisable(GL_DEPTH_TEST);
     glDepthMask(GL_FALSE);
@@ -576,7 +576,7 @@ void GLRenderer::DrawUIPass()
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    DrawBucket_World(mBuckets.ui);
+    DrawBucket_World(mFrameQueue.buckets.ui);
 
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_TRUE);
@@ -762,12 +762,11 @@ void GLRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
     // Build render queues（VK 同様、呼び出し元の queue/buckets を退避してから
     // キャプチャ用に作り直す）
     //==========================================================================
-    auto savedQueue   = mRenderQueue;
-    auto savedBuckets = mBuckets;
+    auto savedFrame = std::move(mFrameQueue);
 
     BuildFrameQueues();
 
-    render::ForEachCaptureItem(mRenderQueue, mBuckets, req, [this](const RenderItem& item) {
+    render::ForEachCaptureItem(mFrameQueue, req, [this](const RenderItem& item) {
         DrawItem(item, RenderPass::World, -1);
     });
 
@@ -795,8 +794,7 @@ void GLRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
     //==========================================================================
     // Restore render queues
     //==========================================================================
-    mRenderQueue = std::move(savedQueue);
-    mBuckets     = std::move(savedBuckets);
+    mFrameQueue = std::move(savedFrame);
 
     //==========================================================================
     // Restore framebuffer

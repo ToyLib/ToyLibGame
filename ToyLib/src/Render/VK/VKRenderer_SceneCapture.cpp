@@ -270,8 +270,7 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
     const Matrix4 prevProj = mProjectionMatrix;
     const Matrix4 prevInvV = mInvView;
 
-    auto savedQueue = mRenderQueue;
-    auto savedBuckets = mBuckets;
+    auto savedFrame = std::move(mFrameQueue);
 
     mViewMatrix = req.view;
     mProjectionMatrix = req.proj;
@@ -320,7 +319,7 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
     sc.extent = rp.renderArea.extent;
     vkCmdSetScissor(cmd, 0, 1, &sc);
 
-    render::ForEachCaptureItem(mRenderQueue, mBuckets, req, [this](const RenderItem& item) {
+    render::ForEachCaptureItem(mFrameQueue, req, [this](const RenderItem& item) {
         DrawItem(item, RenderPass::World, -1);
     });
 
@@ -353,8 +352,7 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
     mProjectionMatrix = prevProj;
     mInvView = prevInvV;
 
-    mRenderQueue = std::move(savedQueue);
-    mBuckets = std::move(savedBuckets);
+    mFrameQueue = std::move(savedFrame);
 
     UpdateSceneUBO_World();
 }

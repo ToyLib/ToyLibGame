@@ -9,18 +9,11 @@ inline bool IsUI(const RenderItem& item)
     return item.pass == RenderPass::UI || item.layer == VisualLayer::UI;
 }
 
-// ソート済みの順序を保ち、キュー外のインデックスは読み飛ばす。
-inline void ForEachInBucket(const RenderQueue& queue, const std::vector<uint32_t>& bucket, auto&& visit)
-{
-    const auto& items = queue.Items();
-    for (auto index : bucket)
-        if (index < items.size()) visit(items[index]);
-}
-
 // GL/Vulkan で同じ対象を同じ順番に描く。RT の設定と復元は各バックエンドが担当。
-inline void ForEachCaptureItem(const RenderQueue& queue, const FrameBuckets& buckets,
+inline void ForEachCaptureItem(const FrameQueue& frame,
                                const SceneCaptureRequest& request, auto&& draw)
 {
+    const auto& buckets = frame.buckets;
     auto capture = [&](const RenderItem& item) {
         if (IsUI(item)) return;
         switch (item.type)
@@ -38,12 +31,12 @@ inline void ForEachCaptureItem(const RenderQueue& queue, const FrameBuckets& buc
             break;
         }
     };
-    if (request.drawSky) ForEachInBucket(queue, buckets.sky, capture);
+    if (request.drawSky) frame.ForEachInBucket(buckets.sky, capture);
     if (!request.drawWorld) return;
-    ForEachInBucket(queue, buckets.worldOpaque, capture);
-    ForEachInBucket(queue, buckets.effectPre, capture);
-    ForEachInBucket(queue, buckets.worldTransparent, capture);
-    ForEachInBucket(queue, buckets.effectOverlay, capture);
+    frame.ForEachInBucket(buckets.worldOpaque, capture);
+    frame.ForEachInBucket(buckets.effectPre, capture);
+    frame.ForEachInBucket(buckets.worldTransparent, capture);
+    frame.ForEachInBucket(buckets.effectOverlay, capture);
 }
 
 } // namespace toy::render

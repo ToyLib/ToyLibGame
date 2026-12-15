@@ -227,7 +227,7 @@ void VKRenderer::DrawSkyPass()
         return;
     }
 
-    if (mBuckets.sky.empty())
+    if (mFrameQueue.buckets.sky.empty())
     {
         return;
     }
@@ -238,7 +238,7 @@ void VKRenderer::DrawSkyPass()
         return;
     }
 
-    DrawBucket_Sky(mBuckets.sky);
+    DrawBucket_Sky(mFrameQueue.buckets.sky);
 }
 
 void VKRenderer::DrawWorldPass()
@@ -255,10 +255,10 @@ void VKRenderer::DrawWorldPass()
         return;
     }
 
-    DrawBucket_World(mBuckets.worldOpaque);
-    DrawBucket_World(mBuckets.effectPre);
-    DrawBucket_World(mBuckets.worldTransparent);
-    DrawBucket_World(mBuckets.effectOverlay);
+    DrawBucket_World(mFrameQueue.buckets.worldOpaque);
+    DrawBucket_World(mFrameQueue.buckets.effectPre);
+    DrawBucket_World(mFrameQueue.buckets.worldTransparent);
+    DrawBucket_World(mFrameQueue.buckets.effectOverlay);
 }
 
 void VKRenderer::DrawOverlayScreenPass()
@@ -268,7 +268,7 @@ void VKRenderer::DrawOverlayScreenPass()
         return;
     }
 
-    if (mBuckets.overlayScreen.empty())
+    if (mFrameQueue.buckets.overlayScreen.empty())
     {
         return;
     }
@@ -279,7 +279,7 @@ void VKRenderer::DrawOverlayScreenPass()
         return;
     }
 
-    DrawBucket_OverlayScreen(mBuckets.overlayScreen);
+    DrawBucket_OverlayScreen(mFrameQueue.buckets.overlayScreen);
 }
 
 void VKRenderer::DrawFadePass()
@@ -354,7 +354,7 @@ void VKRenderer::DrawUIPass()
         return;
     }
 
-    DrawBucket_UI(mBuckets.ui);
+    DrawBucket_UI(mFrameQueue.buckets.ui);
 
     // 念のため World 用 UBO に戻す
     UpdateSceneUBO_World();
@@ -1160,7 +1160,7 @@ uint64_t VKRenderer::GetPipelineSortKey(const PipelineHandle& h) const
 //------------------------------------------------------------------------------
 void VKRenderer::DrawBucket_UI(const std::vector<uint32_t>& bucket)
 {
-    render::ForEachInBucket(mRenderQueue, bucket, [&](const RenderItem& it) {
+    mFrameQueue.ForEachInBucket(bucket, [&](const RenderItem& it) {
         if (!render::IsUI(it)) return;
         SDL_assert(it.dispatch && "RenderItem.dispatch must be set");
         DrawItem(it, RenderPass::UI, -1);
@@ -1172,7 +1172,7 @@ void VKRenderer::DrawBucket_UI(const std::vector<uint32_t>& bucket)
 //------------------------------------------------------------------------------
 void VKRenderer::DrawBucket_Sky(const std::vector<uint32_t>& bucket)
 {
-    render::ForEachInBucket(mRenderQueue, bucket, [&](const RenderItem& it) {
+    mFrameQueue.ForEachInBucket(bucket, [&](const RenderItem& it) {
         if (it.type != RenderItemType::SkyDome) return;
         DrawItem(it, RenderPass::World, -1);
     });
@@ -1183,7 +1183,7 @@ void VKRenderer::DrawBucket_Sky(const std::vector<uint32_t>& bucket)
 //------------------------------------------------------------------------------
 void VKRenderer::DrawBucket_OverlayScreen(const std::vector<uint32_t>& bucket)
 {
-    render::ForEachInBucket(mRenderQueue, bucket, [&](const RenderItem& it) {
+    mFrameQueue.ForEachInBucket(bucket, [&](const RenderItem& it) {
         if (it.type != RenderItemType::Overlay) return;
         DrawItem(it, RenderPass::World, -1);
     });

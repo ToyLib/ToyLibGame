@@ -12,7 +12,7 @@
 
 // Render
 #include "Render/PostEffect.h"
-#include "Render/RenderQueue.h"
+#include "Render/FrameQueue.h"
 #include "Render/RenderStats.h"
 #include "Render/UIScaleInfo.h"
 #include "Render/VisualLayer.h"
@@ -61,46 +61,6 @@ struct SceneCaptureRequest
     bool drawSky     { true };
     bool drawWorld   { true };
     bool drawOverlay { false }; // まず false 推奨
-};
-
-// シャドウカスケード数（GL/VK 共通）。IRenderer::kShadowCascadeCount と同じ値を保つこと。
-constexpr int kShadowCascadeCountMax = 2;
-
-//==============================================================================
-// FrameBuckets
-//  - mFrame.items の index を用途別に分類したもの
-//==============================================================================
-struct FrameBuckets
-{
-    // World
-    std::vector<uint32_t> worldOpaque;
-    std::vector<uint32_t> worldTransparent;
-    std::vector<uint32_t> effectPre;
-    std::vector<uint32_t> effectOverlay;
-
-    // Other passes
-    std::vector<uint32_t> sky;
-    std::vector<uint32_t> overlayScreen;
-    std::vector<uint32_t> ui;
-
-    // Shadow caster (RenderPass::Shadow) — カスケードごとに分離
-    //  （各カスケードのライト視錐台と交差する item だけをそのカスケードへ積む）
-    std::vector<uint32_t> shadowCaster[kShadowCascadeCountMax];
-
-    void Clear()
-    {
-        worldOpaque.clear();
-        worldTransparent.clear();
-        effectPre.clear();
-        effectOverlay.clear();
-        sky.clear();
-        overlayScreen.clear();
-        ui.clear();
-        for (auto& b : shadowCaster)
-        {
-            b.clear();
-        }
-    }
 };
 
 //==============================================================================
@@ -333,39 +293,39 @@ public:
     
     const SpritePayload& GetSpritePayload(uint32_t idx) const
     {
-        return mRenderQueue.GetSpritePayload(idx);
+        return mFrameQueue.queue.GetSpritePayload(idx);
     }
     const UnlitQuadPayload& GetUnlitQuadPayload(uint32_t idx) const
     {
-        return mRenderQueue.GetUnlitQuadPayload(idx);
+        return mFrameQueue.queue.GetUnlitQuadPayload(idx);
     }
     const DebugPayload& GetDebugPayload(uint32_t idx) const
     {
-        return mRenderQueue.GetDebugPayload(idx);
+        return mFrameQueue.queue.GetDebugPayload(idx);
     }
     const SurfacePayload& GetSurfacePayload(uint32_t idx) const
     {
-        return mRenderQueue.GetSurfacePayload(idx);
+        return mFrameQueue.queue.GetSurfacePayload(idx);
     }
     const ParticlePayload& GetParticlePayload(uint32_t idx) const
     {
-        return mRenderQueue.GetParticlePayload(idx);
+        return mFrameQueue.queue.GetParticlePayload(idx);
     }
     const OverlayPayload& GetOverlayPayload(uint32_t idx) const
     {
-        return mRenderQueue.GetOverlayPayload(idx);
+        return mFrameQueue.queue.GetOverlayPayload(idx);
     }
     const SkyDomePayload& GetSkyDomePayload(uint32_t idx) const
     {
-        return mRenderQueue.GetSkyDomePayload(idx);
+        return mFrameQueue.queue.GetSkyDomePayload(idx);
     }
     const SkinnedMeshPayload& GetSkinnedMeshPayload(uint32_t idx) const
     {
-        return mRenderQueue.GetSkinnedMeshPayload(idx);
+        return mFrameQueue.queue.GetSkinnedMeshPayload(idx);
     }
     const MeshPayload& GetMeshPayload(uint32_t idx) const
     {
-        return mRenderQueue.GetMeshPayload(idx);
+        return mFrameQueue.queue.GetMeshPayload(idx);
     }
 
     
@@ -541,8 +501,7 @@ protected:
     // DrawPass
     //--------------------------------------------------------------------------
 
-    RenderQueue     mRenderQueue;
-    FrameBuckets    mBuckets;
+    FrameQueue mFrameQueue;
 
     void BuildFrameQueues();
     void SortBucket(std::vector<uint32_t>& bucket);

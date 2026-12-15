@@ -136,7 +136,8 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `toy::glsl` | [`Render/GL/UniformNamesGL.h`](../../../ToyLib/include/Render/GL/UniformNamesGL.h) | — |
 | `IRenderTarget` | [`Render/IRenderTarget.h`](../../../ToyLib/include/Render/IRenderTarget.h) | — |
 | `DebugInfo`, `RenderStats` | [`Render/RenderStats.h`](../../../ToyLib/include/Render/RenderStats.h) | 直接 |
-| `ScreenProjectResult`, `SceneCaptureRequest`, `FrameBuckets`, `IRenderer` | [`Render/IRenderer.h`](../../../ToyLib/include/Render/IRenderer.h) | 直接 |
+| `FrameQueue`, `FrameBuckets` | [`Render/FrameQueue.h`](../../../ToyLib/include/Render/FrameQueue.h) | 直接 |
+| `ScreenProjectResult`, `SceneCaptureRequest`, `IRenderer` | [`Render/IRenderer.h`](../../../ToyLib/include/Render/IRenderer.h) | 直接 |
 | `PointLightData`, `SceneLightData`, `DirectionalLight`, `FogInfo`, `LightingManager` | [`Render/LightingManager.h`](../../../ToyLib/include/Render/LightingManager.h) | 直接 |
 | `PostEffectType`, `PostEffectStage`, `PostEffectDesc` | [`Render/PostEffect.h`](../../../ToyLib/include/Render/PostEffect.h) | — |
 | `RenderBackendType`, `RenderBackendState` | [`Render/RenderBackendState.h`](../../../ToyLib/include/Render/RenderBackendState.h) | — |

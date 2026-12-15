@@ -20,8 +20,9 @@ void RunRenderTests()
     CHECK(stats.captureCount == 0 && stats.capture.queuedItemCount == 0);
     CHECK(stats.main.drawCallCount == 0 && stats.capture.drawCallCount == 0);
 
-    RenderQueue queue;
-    FrameBuckets buckets;
+    FrameQueue frame;
+    auto& queue = frame.queue;
+    auto& buckets = frame.buckets;
     auto add = [&](RenderItemType type, int id, RenderPass pass = RenderPass::World,
                    VisualLayer layer = VisualLayer::Object3D) {
         RenderItem item;
@@ -45,7 +46,7 @@ void RunRenderTests()
     SceneCaptureRequest request;
     auto capture = [&] {
         std::vector<int> order;
-        render::ForEachCaptureItem(queue, buckets, request,
+        render::ForEachCaptureItem(frame, request,
             [&](const RenderItem& item) { order.push_back(item.drawOrder); });
         return order;
     };
@@ -56,6 +57,30 @@ void RunRenderTests()
     CHECK(capture().empty());
     request.drawSky = true;
     CHECK(capture() == std::vector<int>{1});
+
+    buckets.ui = {0};
+    buckets.overlayScreen = {0};
+    for (auto& cascade : buckets.shadowCaster) cascade.push_back(0);
+    SpritePayload sprite;
+    sprite.alpha = 0.5f;
+    const auto payload = queue.PushSpritePayload(sprite);
+
+    auto savedFrame = std::move(frame);
+    frame.Clear();
+    buckets.sky = {add(RenderItemType::SkyDome, 10)};
+    CHECK(capture() == std::vector<int>{10});
+    frame = std::move(savedFrame);
+    CHECK(capture() == std::vector<int>{1});
+    CHECK(queue.GetSpritePayload(payload).alpha == 0.5f);
+
+    frame.Clear();
+    CHECK(queue.Items().empty());
+    CHECK(buckets.sky.empty() && buckets.ui.empty() && buckets.overlayScreen.empty());
+    CHECK(buckets.worldOpaque.empty() && buckets.worldTransparent.empty());
+    CHECK(buckets.effectPre.empty() && buckets.effectOverlay.empty());
+    for (const auto& cascade : buckets.shadowCaster) CHECK(cascade.empty());
+    CHECK(queue.PushSpritePayload(sprite) == 0);
+    CHECK(add(RenderItemType::Mesh, 11) == 0);
 }
 
 } // namespace tests

@@ -1,0 +1,69 @@
+#pragma once
+
+#include "Render/RenderQueue.h"
+#include <cstdint>
+#include <vector>
+
+namespace toy {
+
+constexpr int kShadowCascadeCountMax = 2;
+
+//==============================================================================
+// FrameBuckets
+//  - FrameQueue::queue.Items() の index を用途別に分類したもの
+//==============================================================================
+struct FrameBuckets
+{
+    // World
+    std::vector<uint32_t> worldOpaque;
+    std::vector<uint32_t> worldTransparent;
+    std::vector<uint32_t> effectPre;
+    std::vector<uint32_t> effectOverlay;
+
+    // Other passes
+    std::vector<uint32_t> sky;
+    std::vector<uint32_t> overlayScreen;
+    std::vector<uint32_t> ui;
+
+    // Shadow caster (RenderPass::Shadow) — カスケードごとに分離
+    //  （各カスケードのライト視錐台と交差する item だけをそのカスケードへ積む）
+    std::vector<uint32_t> shadowCaster[kShadowCascadeCountMax];
+
+    void Clear()
+    {
+        worldOpaque.clear();
+        worldTransparent.clear();
+        effectPre.clear();
+        effectOverlay.clear();
+        sky.clear();
+        overlayScreen.clear();
+        ui.clear();
+        for (auto& b : shadowCaster)
+        {
+            b.clear();
+        }
+    }
+};
+
+// 1 視点分の描画データ。各バケットのインデックスは同じ queue に対してのみ有効。
+struct FrameQueue
+{
+    RenderQueue queue;
+    FrameBuckets buckets;
+
+    void Clear()
+    {
+        queue.Clear();
+        buckets.Clear();
+    }
+
+    // ソート済みの順序を保ち、キュー外のインデックスは読み飛ばす。
+    void ForEachInBucket(const std::vector<uint32_t>& bucket, auto&& visit) const
+    {
+        const auto& items = queue.Items();
+        for (auto index : bucket)
+            if (index < items.size()) visit(items[index]);
+    }
+};
+
+} // namespace toy

@@ -102,13 +102,13 @@ VertexArray* IRenderer::UploadPolyline(std::span<const Vector3> points, bool clo
 
 //==============================================================================
 // Bucket draw helpers
-//  - bucket は「mRenderQueue.Items() の index 配列」
+//  - bucket は「mFrameQueue.queue.Items() の index 配列」
 //  - 各 Pass は bucket を走査して対応する RenderItem を描画する
 //==============================================================================
 
 void IRenderer::DrawBucket_World(const std::vector<uint32_t>& bucket)
 {
-    render::ForEachInBucket(mRenderQueue, bucket, [&](const RenderItem& it) {
+    mFrameQueue.ForEachInBucket(bucket, [&](const RenderItem& it) {
         SDL_assert(it.dispatch && "RenderItem.dispatch must be set");
         DrawItem(it, RenderPass::World, -1);
     });
@@ -116,7 +116,7 @@ void IRenderer::DrawBucket_World(const std::vector<uint32_t>& bucket)
 
 void IRenderer::DrawBucket_Shadow(const std::vector<uint32_t>& bucket, int cascadeIndex)
 {
-    render::ForEachInBucket(mRenderQueue, bucket, [&](const RenderItem& it) {
+    mFrameQueue.ForEachInBucket(bucket, [&](const RenderItem& it) {
         if (render::IsUI(it)) return;
         SDL_assert(it.dispatch && "RenderItem.dispatch must be set");
         DrawItem(it, RenderPass::Shadow, cascadeIndex);
@@ -175,14 +175,15 @@ void IRenderer::Draw(ImGuiSystem* gui)
 
 //==============================================================================
 // BuildFrameQueues
-//  - VisualComponent から RenderItem を回収し、mRenderQueue に集約
+//  - VisualComponent から RenderItem を回収し、mFrameQueue.queue に集約
 //  - 同時に bucket に分類し、DrawPass では bucket を走査して描画する
 //==============================================================================
 
 void IRenderer::BuildFrameQueues()
 {
-    mRenderQueue.Clear();
-    mBuckets.Clear();
+    mFrameQueue.Clear();
+    auto& queue = mFrameQueue.queue;
+    auto& buckets = mFrameQueue.buckets;
 
     // メインカメラ用 frustum（通常描画用）
     const Matrix4 vp = GetViewMatrix() * GetProjectionMatrix();
@@ -218,15 +219,15 @@ void IRenderer::BuildFrameQueues()
         //  - カスケードごとのライト視錐台とAABBを比較し、
         //    交差するカスケードのbucketにだけ積む（cull）
         //  - AABBが取れないオブジェクトは安全側に倒して全カスケードへ積む
-        //  - payload も mRenderQueue に直接積まれるので消えない
+        //  - payload も queue に直接積まれるので消えない
         //====================================================
         if (vc->GetEnableShadow())
         {
-            const uint32_t before = static_cast<uint32_t>(mRenderQueue.Items().size());
+            const uint32_t before = static_cast<uint32_t>(queue.Items().size());
 
-            vc->GatherShadowItems(mRenderQueue);
+            vc->GatherShadowItems(queue);
 
-            const uint32_t after = static_cast<uint32_t>(mRenderQueue.Items().size());
+            const uint32_t after = static_cast<uint32_t>(queue.Items().size());
 
             const BoundingVolumeComponent* shadowBV = nullptr;
             if (Actor* owner = vc->GetOwner())
@@ -247,7 +248,7 @@ void IRenderer::BuildFrameQueues()
 
                     for (uint32_t i = before; i < after; ++i)
                     {
-                        mBuckets.shadowCaster[c].push_back(i);
+                        buckets.shadowCaster[c].push_back(i);
                     }
                 }
             }
@@ -257,7 +258,7 @@ void IRenderer::BuildFrameQueues()
                 {
                     for (uint32_t i = before; i < after; ++i)
                     {
-                        mBuckets.shadowCaster[c].push_back(i);
+                        buckets.shadowCaster[c].push_back(i);
                     }
                 }
             }
@@ -290,14 +291,14 @@ void IRenderer::BuildFrameQueues()
 
         //====================================================
         // (C) 通常 items（World/UI/Overlay...）
-        //  - payload も mRenderQueue に直接積まれるので消えない
+        //  - payload も queue に直接積まれるので消えない
         //====================================================
-        const uint32_t before = static_cast<uint32_t>(mRenderQueue.Items().size());
+        const uint32_t before = static_cast<uint32_t>(queue.Items().size());
 
-        vc->GatherRenderItems(mRenderQueue);
+        vc->GatherRenderItems(queue);
 
-        const uint32_t after = static_cast<uint32_t>(mRenderQueue.Items().size());
-        const auto& items = mRenderQueue.Items();
+        const uint32_t after = static_cast<uint32_t>(queue.Items().size());
+        const auto& items = queue.Items();
 
         for (uint32_t i = before; i < after; ++i)
         {
@@ -309,7 +310,7 @@ void IRenderer::BuildFrameQueues()
             {
                 for (int c = 0; c < kShadowCascadeCount; ++c)
                 {
-                    mBuckets.shadowCaster[c].push_back(i);
+                    buckets.shadowCaster[c].push_back(i);
                 }
                 continue;
             }
@@ -317,25 +318,25 @@ void IRenderer::BuildFrameQueues()
             // UI
             if (render::IsUI(it))
             {
-                mBuckets.ui.push_back(i);
+                buckets.ui.push_back(i);
                 continue;
             }
 
             switch (it.layer)
             {
                 case VisualLayer::Sky:
-                    mBuckets.sky.push_back(i);
+                    buckets.sky.push_back(i);
                     break;
 
                 case VisualLayer::OverlayScreen:
-                    mBuckets.overlayScreen.push_back(i);
+                    buckets.overlayScreen.push_back(i);
                     break;
 
                 case VisualLayer::Object3D:
                     if (it.blend == BlendMode::Opaque)
-                        mBuckets.worldOpaque.push_back(i);
+                        buckets.worldOpaque.push_back(i);
                     else
-                        mBuckets.worldTransparent.push_back(i);
+                        buckets.worldTransparent.push_back(i);
                     break;
 
                 case VisualLayer::Effect3D:
@@ -344,35 +345,35 @@ void IRenderer::BuildFrameQueues()
                         (it.type == RenderItemType::Sprite) ||
                         (it.type == RenderItemType::Debug);
 
-                    if (isPre) mBuckets.effectPre.push_back(i);
-                    else       mBuckets.effectOverlay.push_back(i);
+                    if (isPre) buckets.effectPre.push_back(i);
+                    else       buckets.effectOverlay.push_back(i);
                     break;
                 }
 
                 default:
                     if (it.blend == BlendMode::Opaque)
-                        mBuckets.worldOpaque.push_back(i);
+                        buckets.worldOpaque.push_back(i);
                     else
-                        mBuckets.worldTransparent.push_back(i);
+                        buckets.worldTransparent.push_back(i);
                     break;
             }
         }
     }
 
-    mRenderStats.RecordQueue(mIsDrawingCapture, static_cast<unsigned int>(mRenderQueue.Items().size()));
+    mRenderStats.RecordQueue(mIsDrawingCapture, static_cast<unsigned int>(queue.Items().size()));
 
     // Sort
-    SortBucket(mBuckets.sky);
-    SortBucket(mBuckets.worldOpaque);
-    SortBucket(mBuckets.effectPre);
-    SortBucket(mBuckets.worldTransparent);
-    SortBucket(mBuckets.effectOverlay);
-    SortBucket(mBuckets.overlayScreen);
-    SortBucket(mBuckets.ui);
+    SortBucket(buckets.sky);
+    SortBucket(buckets.worldOpaque);
+    SortBucket(buckets.effectPre);
+    SortBucket(buckets.worldTransparent);
+    SortBucket(buckets.effectOverlay);
+    SortBucket(buckets.overlayScreen);
+    SortBucket(buckets.ui);
 
     for (int c = 0; c < kShadowCascadeCount; ++c)
     {
-        SortBucket_Shadow(mBuckets.shadowCaster[c]);
+        SortBucket_Shadow(buckets.shadowCaster[c]);
     }
 }
 
@@ -387,7 +388,7 @@ void IRenderer::SortBucket(std::vector<uint32_t>& bucket)
         return;
     }
 
-    auto& items = mRenderQueue.Items();
+    auto& items = mFrameQueue.queue.Items();
 
     std::stable_sort(
         bucket.begin(),
@@ -425,7 +426,7 @@ void IRenderer::SortBucket(std::vector<uint32_t>& bucket)
 
 void IRenderer::SortBucket_Shadow(std::vector<uint32_t>& bucket)
 {
-    auto& items = mRenderQueue.Items();
+    auto& items = mFrameQueue.queue.Items();
 
     std::stable_sort(
         bucket.begin(),

@@ -604,7 +604,7 @@ void VKRenderer::DrawShadowPass()
         //------------------------------------------------------
         // ※ DrawBucket_Shadow は IRenderer 側で it を回し、
         //    VKRenderer::DrawItem(it, Shadow, cascadeIndex) を呼ぶ想定
-        DrawBucket_Shadow(mBuckets.shadowCaster[ci], ci);
+        DrawBucket_Shadow(mFrameQueue.buckets.shadowCaster[ci], ci);
 
         vkCmdEndRenderPass(cmd);
 
