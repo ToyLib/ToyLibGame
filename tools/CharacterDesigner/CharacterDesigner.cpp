@@ -10,6 +10,7 @@
 #include "ToyLib.h"
 #include "Render/LightingManager.h"
 #include "Engine/Developer/ImGuiSystem.h"
+#include "Engine/Developer/EditorUI.h"
 #include "Engine/Runtime/AnimationPlayer.h"
 #include "Asset/Animation/AnimationClip.h"
 #include <SDL3/SDL.h>
@@ -287,7 +288,7 @@ struct CharacterDesigner::Workspace
                 }
             ImGui::EndCombo();
         }
-        if (ImGui::Button("New")) ImGui::OpenPopup("New model");
+        if (toy::editor::FileButton("New", toy::editor::Action::First)) ImGui::OpenPopup("New model");
         if (ImGui::BeginPopup("New model"))
         {
             if (ImGui::IsWindowAppearing())
@@ -304,8 +305,13 @@ struct CharacterDesigner::Workspace
                 if (ImGui::Selectable(model.c_str())) choose(project.Assets() / std::u8string(model.begin(), model.end()));
             ImGui::EndPopup();
         }
-        ImGui::SameLine();
-        if (ImGui::Button("Refresh")) { error.clear(); Refresh(); }
+        ImGui::BeginDisabled(!skin->GetMesh());
+        ImGui::BeginDisabled(!ValidId(character.id));
+        if (toy::editor::FileButton("Save", toy::editor::Action::NextSave)) { saveAs = false; saveId = character.id; ImGui::OpenPopup("Save character"); }
+        ImGui::EndDisabled();
+        if (toy::editor::FileButton("Save As...")) { saveAs = true; saveId.clear(); ImGui::OpenPopup("Save character"); }
+        ImGui::EndDisabled();
+        if (toy::editor::FileButton("Refresh")) { error.clear(); Refresh(); }
         if (change)
         {
             if (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character))
@@ -321,14 +327,6 @@ struct CharacterDesigner::Workspace
             ImGui::EndPopup();
         }
 
-        ImGui::SameLine();
-        ImGui::BeginDisabled(!skin->GetMesh());
-        ImGui::BeginDisabled(!ValidId(character.id));
-        if (ImGui::Button("Save")) { saveAs = false; saveId = character.id; ImGui::OpenPopup("Save character"); }
-        ImGui::EndDisabled();
-        ImGui::SameLine();
-        if (ImGui::Button("Save As")) { saveAs = true; saveId.clear(); ImGui::OpenPopup("Save character"); }
-        ImGui::EndDisabled();
         if (ImGui::BeginPopupModal("Save character", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             if (ImGui::IsWindowAppearing()) Refresh();
@@ -1007,8 +1005,6 @@ void CharacterDesigner::ShowGameList()
 void CharacterDesigner::InitGame()
 {
     // ゲーム側にフォント設定がなくてもランチャーと同じ日本語フォントを使う。
-    const auto font = fs::path(GetSysAssetManager()->GetAssetsPath()) / "rounded-mplus-1c-bold.ttf";
-    if (fs::is_regular_file(font)) GetImGuiSystem()->SetPanelFallbackFont(Utf8(font));
     GetRenderer()->SetClearColor(Vector3(0.085f, 0.105f, 0.14f));
     auto lights = GetRenderer()->GetLightingManager();
     lights->SetAmbientColor(Vector3(0.55f, 0.56f, 0.6f));

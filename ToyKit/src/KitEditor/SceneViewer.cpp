@@ -178,6 +178,7 @@ struct SceneViewer::Session
         ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "%s #%zu", data.value("type", group.name).c_str(), draft.index + 1);
         ImGui::SameLine();
         if (ImGui::Button("Reset")) data = row.initial;
+        ImGui::SetItemTooltip("選択した配置だけを編集開始時または追加時の値に戻します。");
         auto p = row.Position();
         ImGui::SameLine();
         GroundHit ground;
@@ -190,12 +191,15 @@ struct SceneViewer::Session
             if (group.kind == LayoutDraft::Enemy) data["onTop"] = false;
         }
         ImGui::EndDisabled();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("%s", onTop ? "Place on top をオフにすると手動で接地できます。" :
+                hit ? "現在の X/Z で地面の高さを Y に一度だけ反映します。" : "この位置には接地できる地面がありません。");
         if (ImGui::Checkbox("Place on top", &onTop))
         {
             if (onTop || group.kind == LayoutDraft::Enemy) data["onTop"] = onTop;
             else data.erase("onTop");
         }
-        ImGui::SetItemTooltip("Use the highest terrain or Ground collider at X/Z. Keeps manual Y as fallback.");
+        ImGui::SetItemTooltip("X/Z にある最も高い地形か Ground の上に配置します。\n床が見つからない場合は手動の Y を使います。");
         const auto manualY = row.Position().y;
         ImGui::SameLine();
         if (onTop)
@@ -245,6 +249,7 @@ struct SceneViewer::Session
             number("respawnDelaySec", "Respawn (sec)", group.spawner.at("respawnDelaySec").get<float>(), 0.1f, 0);
             ImGui::SameLine();
             if (ImGui::Button("Use group delay")) data.erase("respawnDelaySec");
+            ImGui::SetItemTooltip("個別の復活時間を解除し、グループの設定を使います。");
         }
         else
         {
@@ -264,14 +269,19 @@ struct SceneViewer::Session
         }
         ImGui::SetNextItemWidth(150 * scale);
         ImGui::SliderFloat("Orbit", &angle, -180, 180, "%.0f");
+        ImGui::SetItemTooltip("選択した配置を中心にプレビューカメラを回します。");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(150 * scale);
         ImGui::SliderFloat("Distance", &distance, 3, 100, "%.1f");
+        ImGui::SetItemTooltip("プレビューカメラと選択した配置の距離を調整します。");
         if (group.kind != LayoutDraft::Player)
         {
             const bool copy = ImGui::Button("Duplicate");
+            ImGui::SetItemTooltip("選択した配置の設定をコピーして追加します。");
             ImGui::SameLine();
-            if (ImGui::Button("Delete"))
+            const bool remove = ImGui::Button("Delete");
+            ImGui::SetItemTooltip("選択した配置を削除します。元のアセットは残ります。");
+            if (remove)
             {
                 if (row.source && originals.contains(row.source))
                 {
@@ -308,7 +318,7 @@ struct SceneViewer::Session
                 owner->RefreshStudioObjects();
                 owner->RefreshCharacters();
             }
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Reload placement choices. Existing actors stay unchanged.");
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("配置候補を読み直します。配置済みのアクターは変わりません。");
         }
         if (owner->Particles().empty() && owner->StaticObjects().empty() && owner->NPCs().empty() &&
             owner->Companions().empty() && owner->Enemies().empty() &&
@@ -348,7 +358,7 @@ struct SceneViewer::Session
         ImGui::Separator();
         const bool canRestart = !scene.sourcePath.empty() && owner->CanEditorReload();
         ImGui::BeginDisabled(!canRestart || (!dirty && !scene.newLayout));
-        if (ImGui::Button("Save JSON + restart"))
+        if (editor::FileButton("Save JSON + restart", editor::Action::FirstSave))
         {
             auto next = owner->CreateEditorReload();
             if (next && SaveSceneLayout(scene, draft.Serialize().dump()))
@@ -360,8 +370,7 @@ struct SceneViewer::Session
         }
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-            ImGui::SetTooltip("Save Stage and Layout together. Save Environment first.\n%s", scene.sourcePath.c_str());
-        ImGui::SameLine();
+            ImGui::SetTooltip("Stage と Layout を一緒に保存して再起動します。\nEnvironment の変更は先に別途保存してください。\n%s", scene.sourcePath.c_str());
         files.SaveAs("Layout.json", layoutStatus, [&](const std::string& path) {
             SceneDesc copy;
             const std::filesystem::path assets(app.GetAssetManager()->GetAssetsPath());
@@ -370,22 +379,24 @@ struct SceneViewer::Session
             copy.newLayout = true;
             return SaveSceneLayout(copy, draft.Serialize().dump());
         });
-        ImGui::SameLine();
-        if (ImGui::Button("Reset All"))
+        ImGui::BeginDisabled(!canRestart || scene.newLayout);
+        if (editor::FileButton("Reload"))
+        {
+            if (LoadSceneDesc(scene.sourcePath) && (reload = owner->CreateEditorReload())) resume = true;
+            else failed = true;
+        }
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("%s", !canRestart || scene.newLayout ? "再読み込み可能な保存済みシーンが必要です。" :
+                "未保存の変更を破棄し、ファイルからシーンを読み直します。");
+        if (editor::FileButton("Reset All"))
         {
             Restore();
             draft = LayoutDraft(scene);
             dirty = failed = reveal = false;
             layoutStatus.clear();
         }
-        ImGui::SameLine();
-        ImGui::BeginDisabled(!canRestart || scene.newLayout);
-        if (ImGui::Button("Reload"))
-        {
-            if (LoadSceneDesc(scene.sourcePath) && (reload = owner->CreateEditorReload())) resume = true;
-            else failed = true;
-        }
-        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("Stage と Layout の変更をすべて編集開始時の状態に戻します。");
         if (failed) ImGui::TextColored({1,0.5f,0.4f,1}, "File error. Check changes or permissions.");
         else if (!layoutStatus.empty()) ImGui::TextWrapped("%s", layoutStatus.c_str());
         else if (!canRestart) ImGui::TextDisabled("Use Save As. %s",
@@ -463,10 +474,11 @@ void SceneViewer::DrawPanel()
     // 左側の F3 パネルにはフォントや余白の変更を持ち越さない。
     const auto size = ImGui::GetIO().DisplaySize;
     const float scale = separate ? 1.f : std::clamp((size.x * 0.5f - 36) / 510, 0.65f, 1.0f);
-    ImGui::PushFont(nullptr, 16 * scale);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {14 * scale, 12 * scale});
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {8 * scale, 5 * scale});
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {6 * scale, 6 * scale});
+    const auto& style = ImGui::GetStyle();
+    ImGui::PushFont(nullptr, style.FontSizeBase * scale);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {style.WindowPadding.x * scale, style.WindowPadding.y * scale});
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {style.FramePadding.x * scale, style.FramePadding.y * scale});
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {style.ItemSpacing.x * scale, style.ItemSpacing.y * scale});
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse;
     if (separate)
         flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove;
@@ -491,22 +503,25 @@ void SceneViewer::DrawPanel()
     {
         ImGui::SameLine(235 * scale);
         if (ImGui::Button(IsOnUIStack() ? "Play" : "Pause")) SetPaused(!IsOnUIStack());
+        ImGui::SetItemTooltip("環境をプレビューしながらゲームの進行を再開・一時停止します。");
     }
     ImGui::SameLine(330 * scale);
     bool close = ImGui::Button(session.dirty ? "Discard & close" : "Close");
+    ImGui::SetItemTooltip("エディタを閉じます。Stage と Layout の未保存の変更は破棄されます。");
     ImGui::Separator();
 
     const float tabWidth = (ImGui::GetContentRegionAvail().x - 2 * ImGui::GetStyle().ItemSpacing.x) / 3;
     ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, {.5f, .5f});
     ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(.09f, .42f, .44f, 1));
-    auto tab = [&](const char* label, SceneEditorTab id) {
+    auto tab = [&](const char* label, SceneEditorTab id, const char* help) {
         if (ImGui::Selectable(label, mTab == id, 0, {tabWidth, ImGui::GetFrameHeight()})) SelectTab(id);
+        ImGui::SetItemTooltip("%s", help);
     };
-    tab(session.dirty ? "Stage *" : "Stage", SceneEditorTab::Stage);
+    tab(session.dirty ? "Stage *" : "Stage", SceneEditorTab::Stage, "地形のモデルや当たり判定を編集します。Layout と一緒に保存します。");
     ImGui::SameLine();
-    tab(session.dirty ? "Layout *" : "Layout", SceneEditorTab::Layout);
+    tab(session.dirty ? "Layout *" : "Layout", SceneEditorTab::Layout, "キャラクターやオブジェクトの配置を編集します。Stage と一緒に保存します。");
     ImGui::SameLine();
-    tab("Environment", SceneEditorTab::Environment);
+    tab("Environment", SceneEditorTab::Environment, "時刻、天候、照明、BGM などを編集します。環境設定は個別に保存します。");
     ImGui::PopStyleColor();
     ImGui::PopStyleVar();
     ImGui::Separator();

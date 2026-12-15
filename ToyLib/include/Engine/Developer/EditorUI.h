@@ -1,0 +1,34 @@
+#pragma once
+
+#include <imgui.h>
+#include <algorithm>
+
+namespace toy::editor {
+
+// ファイル操作は New → Save → Save As → Reload/Refresh → Reset の順に並べる。
+enum class Action { First, Next, FirstSave, NextSave };
+
+inline bool FileButton(const char* label, Action action = Action::Next)
+{
+    const auto& style = ImGui::GetStyle();
+    const float width = std::max(4.f * ImGui::GetFontSize(),
+        ImGui::CalcTextSize(label).x + 2 * style.FramePadding.x);
+    if (action == Action::Next || action == Action::NextSave)
+    {
+        const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+        if (ImGui::GetItemRectMax().x + style.ItemSpacing.x + width <= right)
+            ImGui::SameLine();
+    }
+    const bool primary = action == Action::FirstSave || action == Action::NextSave;
+    if (primary)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(.07f, .38f, .40f, 1));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(.09f, .47f, .49f, 1));
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(.05f, .31f, .33f, 1));
+    }
+    const bool clicked = ImGui::Button(label, {width, 0});
+    if (primary) ImGui::PopStyleColor(3);
+    return clicked;
+}
+
+} // namespace toy::editor

@@ -5,6 +5,7 @@
 #include "Graphics/Effect/ParticleDefinition.h"
 #include "ToyLib.h"
 #include "Engine/Developer/ImGuiSystem.h"
+#include "Engine/Developer/EditorUI.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Render/LightingManager.h"
 #include <imgui.h>
@@ -192,22 +193,19 @@ struct ParticleDesigner::Workspace
             }
             ImGui::EndCombo();
         }
-        if (ImGui::Button("New")) Change([this] { New(); });
-        ImGui::SameLine();
+        if (toy::editor::FileButton("New", toy::editor::Action::First)) Change([this] { New(); });
         ImGui::BeginDisabled(draft.texture.empty());
-        if (ImGui::Button("Save")) Try([&] { Save(draft.id, false); });
-        ImGui::SetItemTooltip("Studio/Particles/<ID>.json (backup before overwrite)");
-        ImGui::SameLine();
-        if (ImGui::Button("Save As..."))
+        if (toy::editor::FileButton("Save", toy::editor::Action::NextSave)) Try([&] { Save(draft.id, false); });
+        ImGui::SetItemTooltip("新規作成時は Studio/Particles/<ID>.json に保存します。\n上書きする前にバックアップを作成します。");
+        if (toy::editor::FileButton("Save As..."))
         {
             saveId.clear();
             Message();
             ImGui::OpenPopup("Save As");
         }
         ImGui::EndDisabled();
-        ImGui::SameLine();
         ImGui::BeginDisabled(opened.empty());
-        if (ImGui::Button("Reload")) Change([this] { Load(ReadParticle(opened), opened); });
+        if (toy::editor::FileButton("Reload")) Change([this] { Load(ReadParticle(opened), opened); });
         ImGui::EndDisabled();
         if (ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {

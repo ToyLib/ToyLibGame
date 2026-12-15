@@ -45,20 +45,25 @@ public:
             };
             vector("Position", "position", .1f);
             vector("Rotation (deg)", "rotation", 1);
+            ImGui::SetItemTooltip("X、Y、Z 軸まわりの回転角を度単位で指定します。");
             vector("Scale", "scale", .01f, true);
+            ImGui::SetItemTooltip("各軸の倍率を指定します。1 が元のサイズです。");
             bool collision = entry.value("collision", true);
             if (ImGui::Checkbox("Collision", &collision))
             {
                 entry["collision"] = collision;
                 dirty = true;
             }
+            ImGui::SetItemTooltip("この地形の当たり判定を有効にします。");
             int area = entry.value("playArea", "Auto") == "Auto" ? 0 : 1;
             if (ImGui::Combo("Play Area", &area, "Auto\0None\0"))
             {
                 entry["playArea"] = area == 0 ? "Auto" : "None";
                 dirty = true;
             }
+            ImGui::SetItemTooltip("Auto はプレイ範囲の自動計算にこの地形を含め、None は除外します。");
             const bool remove = ImGui::Button("Remove ground");
+            ImGui::SetItemTooltip("この地形をステージから外します。モデルファイルは残ります。");
             ImGui::PopID();
             ImGui::Separator();
             if (remove)

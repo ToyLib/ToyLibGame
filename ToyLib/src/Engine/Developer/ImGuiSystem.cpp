@@ -52,6 +52,11 @@ void ImGuiSystem::ConfigureContext(const std::string& font)
     }
     auto& style = ImGui::GetStyle();
     style.FontSizeBase = 16;
+    style.FrameRounding = 4;
+    style.GrabRounding = 4;
+    style.Colors[ImGuiCol_Button] = {0.16f, 0.23f, 0.30f, 1};
+    style.Colors[ImGuiCol_ButtonHovered] = {0.23f, 0.35f, 0.45f, 1};
+    style.Colors[ImGuiCol_ButtonActive] = {0.11f, 0.28f, 0.37f, 1};
     style.WindowPadding = {14, 12};
     style.FramePadding = {8, 5};
     style.ItemSpacing = {6, 6};

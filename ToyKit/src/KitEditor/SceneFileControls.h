@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Engine/Developer/EditorUI.h"
 #include "KitCore/SceneDesc.h"
 #include "KitCore/SceneEnvironment.h"
 #include <imgui.h>
@@ -16,17 +17,19 @@ public:
     explicit SceneFileControls(std::string root) : assetRoot(std::move(root)) {}
 
     // 別名保存では元のシーン ID と編集中の配置を変更しない。
-    void SaveAs(const char* filename, std::string& status, const auto& save)
+    void SaveAs(const char* filename, std::string& status, const auto& save, editor::Action position = editor::Action::Next)
     {
-        if (ImGui::Button("Save As..."))
+        if (editor::FileButton("Save As...", position))
         {
             saveID.clear();
             saveFailed = false;
             ImGui::OpenPopup("Save As");
         }
+        ImGui::SetItemTooltip("指定した Scene ID のフォルダに %s を新規作成します。", filename);
         if (!ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
         ImGui::SetNextItemWidth(260);
         if (ImGui::InputText("Scene ID", &saveID)) saveFailed = false;
+        ImGui::SetItemTooltip("先頭は英字、続きには英数字とアンダースコアが使えます。");
         const auto directory = SceneDirectory(saveID, assetRoot);
         const auto file = directory + filename;
         if (directory.empty()) ImGui::TextDisabled("Start with A-Z or a-z. Use letters, digits and _.");
@@ -55,30 +58,29 @@ public:
         const auto file = dir + "Environment.json";
         if (saved || !dir.empty())
         {
-            if (ImGui::Button("Save"))
+            if (editor::FileButton("Save", editor::Action::FirstSave))
             {
                 const bool ok = saved ? environment.Save() : environment.SaveAs(file);
                 environmentStatus = ok ? "Saved" : "Save failed. Check file and values.";
             }
             if (ImGui::IsItemHovered())
-                ImGui::SetTooltip("%s", saved ? environment.Path().c_str() : file.c_str());
-            ImGui::SameLine();
+                ImGui::SetTooltip("環境設定だけを保存します。\n%s", saved ? environment.Path().c_str() : file.c_str());
         }
         SaveAs("Environment.json", environmentStatus, [&](const std::string& path) {
             return environment.SaveAs(path, !saved && (dir.empty() || file == path));
-        });
+        }, saved || !dir.empty() ? editor::Action::Next : editor::Action::First);
         if (saved)
         {
-            ImGui::SameLine();
-            if (ImGui::Button("Reload"))
+            if (editor::FileButton("Reload"))
                 environmentStatus = environment.Reload() ? "Reloaded" : "Reload failed.";
+                ImGui::SetItemTooltip("未保存の環境設定を破棄し、保存ファイルから読み直します。");
         }
-        ImGui::SameLine();
-        if (ImGui::Button("Reset"))
+        if (editor::FileButton("Reset"))
         {
             environment.Reset();
             environmentStatus = saved ? "Restored last saved settings" : "Restored initial settings";
         }
+        ImGui::SetItemTooltip("環境設定を最後に保存した状態に戻します。未保存の場合は初期値に戻します。");
         if (!environmentStatus.empty()) ImGui::TextWrapped("%s", environmentStatus.c_str());
         else if (!saved && !dir.empty()) ImGui::TextDisabled("Assets/%s", file.c_str());
     }

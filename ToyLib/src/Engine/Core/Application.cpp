@@ -208,6 +208,10 @@ bool Application::Initialize()
 
     // システム用アセットマネージャ
     mSystemAssetManager->SetAssetsPath(mSystemAssetPath);
+    const auto panelFont = mSystemAssetPath + "rounded-mplus-1c-bold.ttf";
+    SDL_PathInfo info{};
+    if (SDL_GetPathInfo(panelFont.c_str(), &info) && info.type == SDL_PATHTYPE_FILE)
+        mImGuiSystem->SetPanelFallbackFont(panelFont);
     
     // OpenAL 初期化（デバイス + コンテキスト）
     // ※ InitGame() 内でシーンの InitScene() が同期的に走り、

@@ -61,9 +61,11 @@ void GameFlow::DrawSceneSelector()
         }
         ImGui::BeginDisabled(!mCurrentScene->CanEditorReload());
         if (ImGui::Button("Reload Current")) selected = current;
+        ImGui::SetItemTooltip("現在のシーンを最初から読み直します。");
         ImGui::EndDisabled();
         ImGui::SameLine();
         if (ImGui::Button("Close (Esc)")) open = false;
+        ImGui::SetItemTooltip("シーンを切り替えずに一覧を閉じます。");
         if (selected && IsSceneEditorOpen())
         {
             mConfirmScene = selected;
@@ -75,8 +77,10 @@ void GameFlow::DrawSceneSelector()
             ImGui::TextWrapped("Discard unsaved F10 edits and open %s?",
                                mConfirmScene->empty() ? "this scene" : mConfirmScene->c_str());
             if (ImGui::Button("Discard and continue")) selected = mConfirmScene;
+            ImGui::SetItemTooltip("エディタの未保存の変更を破棄してシーンを開きます。");
             ImGui::SameLine();
             if (ImGui::Button("Cancel")) mConfirmScene.reset();
+            ImGui::SetItemTooltip("切り替えを取り消し、編集中の内容を保持します。");
         }
     }
     ImGui::End();

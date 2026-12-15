@@ -24,7 +24,11 @@ bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool enviro
         }
         changed |= ImGui::DragFloat3("Offset",&r.offset.x,.05f);
         changed |= ImGui::DragFloat("Scale",&r.scale,.01f,.01f,100,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-        if (environment) changed |= ImGui::Checkbox("Follow camera",&r.followCamera);
+        if (environment)
+        {
+            changed |= ImGui::Checkbox("Follow camera",&r.followCamera);
+            ImGui::SetItemTooltip("カメラの移動に合わせてエフェクトの発生位置を動かします。");
+        }
         if (ImGui::SmallButton("Remove"))
         {
             refs.erase(refs.begin()+i);
@@ -32,10 +36,12 @@ bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool enviro
             ImGui::PopID();
             break;
         }
+        ImGui::SetItemTooltip("この配置を外します。パーティクル定義は残ります。");
         ImGui::Separator();
         ImGui::PopID();
     }
     if (ImGui::Button("+ Particle")) ImGui::OpenPopup("Add");
+    ImGui::SetItemTooltip("登録済みのパーティクルを選んで追加します。");
     if (ImGui::BeginPopup("Add"))
     {
         std::string type;
@@ -45,6 +51,7 @@ bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool enviro
     }
     ImGui::SameLine();
     changed |= ImGui::Button("Replay");
+    ImGui::SetItemTooltip("現在の設定でパーティクルを再生し直します。");
     ImGui::PopID();
     return changed;
 }

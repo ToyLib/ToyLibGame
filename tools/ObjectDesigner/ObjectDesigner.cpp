@@ -5,6 +5,7 @@
 #include "KitObject/ObjectPlacement.h"
 #include "ToyLib.h"
 #include "Engine/Developer/ImGuiSystem.h"
+#include "Engine/Developer/EditorUI.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include "Render/LightingManager.h"
@@ -225,7 +226,7 @@ struct ObjectDesigner::Workspace
             }
             ImGui::EndCombo();
         }
-        if (ImGui::Button("New")) ImGui::OpenPopup("Choose mesh");
+        if (toy::editor::FileButton("New", toy::editor::Action::First)) ImGui::OpenPopup("Choose mesh");
         if (ImGui::BeginPopup("Choose mesh"))
         {
             if (ImGui::IsWindowAppearing()) Refresh();
@@ -234,21 +235,18 @@ struct ObjectDesigner::Workspace
                 if (ImGui::Selectable(path.c_str())) Change([this, path] { New(path); });
             ImGui::EndPopup();
         }
-        ImGui::SameLine();
         ImGui::BeginDisabled(!mesh->GetMesh());
-        if (ImGui::Button("Save")) Try([&] { Save(draft.id, false); });
-        ImGui::SetItemTooltip("Studio/Objects/<ID>.json (backup before overwrite)");
-        ImGui::SameLine();
-        if (ImGui::Button("Save As..."))
+        if (toy::editor::FileButton("Save", toy::editor::Action::NextSave)) Try([&] { Save(draft.id, false); });
+        ImGui::SetItemTooltip("新規作成時は Studio/Objects/<ID>.json に保存します。\n上書きする前にバックアップを作成します。");
+        if (toy::editor::FileButton("Save As..."))
         {
             saveId.clear();
             Message();
             ImGui::OpenPopup("Save As");
         }
         ImGui::EndDisabled();
-        ImGui::SameLine();
         ImGui::BeginDisabled(opened.empty());
-        if (ImGui::Button("Reload")) Change([this] { Load(ReadObject(opened), opened); });
+        if (toy::editor::FileButton("Reload")) Change([this] { Load(ReadObject(opened), opened); });
         ImGui::EndDisabled();
         if (ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
@@ -318,14 +316,14 @@ struct ObjectDesigner::Workspace
         {
             auto& line = draft.outline;
             ImGui::DragFloat("Factor", &line.factor, .001f, 1, 2, "%.3f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SetItemTooltip("1 disables the outline.");
+            ImGui::SetItemTooltip("1 にすると輪郭線を非表示にします。");
             auto color = [](const char* label, Vector3& v) {
                 float rgb[]{v.x, v.y, v.z};
                 if (ImGui::ColorEdit3(label, rgb)) v = Vector3(rgb[0], rgb[1], rgb[2]);
             };
             color("Start color", line.start);
             ImGui::DragFloat("Cycle (sec)", &line.cycleSec, .01f, 0, 60, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SetItemTooltip("0 keeps the start color.");
+            ImGui::SetItemTooltip("0 にすると輪郭線の色を Start color に固定します。");
             if (line.cycleSec > 0) color("End color", line.end);
         }
         Transform();
@@ -335,7 +333,7 @@ struct ObjectDesigner::Workspace
             ImGui::Checkbox("Ground", &draft.ground); ImGui::SameLine();
             ImGui::Checkbox("Ceiling", &draft.ceiling);
             ImGui::Checkbox("Gravity", &draft.gravity);
-            ImGui::SetItemTooltip("Settle on the ground in game. Preview stays at the origin.");
+            ImGui::SetItemTooltip("ゲーム中は重力で地面に着地します。プレビューでは原点に留まります。");
             if (!(draft.wall || draft.ground || draft.ceiling || draft.gravity)) ImGui::TextDisabled("Display only");
             xyz("Box offset", draft.boxOffset, .01f);
             xyz("Box scale", draft.boxScale, .01f, true);
