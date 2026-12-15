@@ -1,7 +1,7 @@
 {
   "appearance": {
     "candidateTexture": "Studio/Textures/UI/candidate.png",
-    "contour": 1.0010000467300415,
+    "contour": 1.0,
     "font": "Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
     "lockedTexture": "Studio/Textures/UI/lockon.png",
@@ -15,7 +15,7 @@
     "nameMaxDistance": 0.0,
     "rootBone": "",
     "showHpOnNameBoard": true,
-    "toon": true,
+    "toon": false,
     "useSceneNameBoard": true
   },
   "behavior": {
