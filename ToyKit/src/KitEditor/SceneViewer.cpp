@@ -1,6 +1,8 @@
 #include "Asset/StudioPaths.h"
 #include "KitEditor/SceneViewer.h"
 #include "LayoutDraft.h"
+#include "StagePanel.h"
+#include "SceneFileControls.h"
 #include "Engine/Developer/LightingEditor.h"
 #include "UI/UIStack.h"
 #include "Physics/PhysWorld.h"
@@ -10,10 +12,8 @@
 #include "Asset/AssetManager.h"
 #include "Audio/SoundMixer.h"
 #include <imgui.h>
-#include <imgui_stdlib.h>
 #include <filesystem>
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdio>
 #include <limits>
@@ -36,9 +36,9 @@ struct SceneViewer::Session
     std::unique_ptr<IScene> reload;
 
     SceneEnvironment& environment;
-    std::string saveID;
-    bool saveFailed = false;
-    std::string environmentStatus, layoutStatus;
+    SceneFileControls files;
+    StagePanel stagePanel;
+    std::string layoutStatus;
 
     // ID のないシーンや読込失敗時も空の下書きから別名保存できる。
     static const SceneDesc& LayoutSource(IScene& owner)
@@ -51,75 +51,7 @@ struct SceneViewer::Session
     Session(IScene& owner, Application& app)
         : owner(&owner), assetRoot(app.GetAssetManager()->GetAssetsPath()), paths(assetRoot),
           scene(LayoutSource(owner)), draft(scene),
-          environment(owner.EnsureEditorEnvironment()) {}
-
-    // 別名保存では元のシーン ID と編集中の配置を変更しない。
-    void SaveAs(const char* filename, std::string& status, const auto& save)
-    {
-        if (ImGui::Button("Save As..."))
-        {
-            saveID.clear();
-            saveFailed = false;
-            ImGui::OpenPopup("Save As");
-        }
-        if (!ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
-        ImGui::SetNextItemWidth(260);
-        if (ImGui::InputText("Scene ID", &saveID)) saveFailed = false;
-        const auto directory = SceneDirectory(saveID, assetRoot);
-        const auto file = directory + filename;
-        if (directory.empty()) ImGui::TextDisabled("Start with A-Z or a-z. Use letters, digits and _.");
-        else ImGui::Text("Assets/%s", file.c_str());
-        ImGui::BeginDisabled(directory.empty());
-        if (ImGui::Button("Create"))
-        {
-            saveFailed = !save(file);
-            if (!saveFailed)
-            {
-                status = "Created " + file;
-                ImGui::CloseCurrentPopup();
-            }
-        }
-        ImGui::EndDisabled();
-        ImGui::SameLine();
-        if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
-        if (saveFailed) ImGui::TextUnformatted("Cannot create file. Check ID, values and permissions.");
-        ImGui::EndPopup();
-    }
-
-    void EnvironmentFiles()
-    {
-        const auto dir = SceneDirectory(owner->GetSceneID(), assetRoot);
-        const bool saved = !environment.Path().empty();
-        const auto file = dir + "Environment.json";
-        if (saved || !dir.empty())
-        {
-            if (ImGui::Button("Save"))
-            {
-                const bool ok = saved ? environment.Save() : environment.SaveAs(file);
-                environmentStatus = ok ? "Saved" : "Save failed. Check file and values.";
-            }
-            if (ImGui::IsItemHovered())
-                ImGui::SetTooltip("%s", saved ? environment.Path().c_str() : file.c_str());
-            ImGui::SameLine();
-        }
-        SaveAs("Environment.json", environmentStatus, [&](const std::string& path) {
-            return environment.SaveAs(path, !saved && (dir.empty() || file == path));
-        });
-        if (saved)
-        {
-            ImGui::SameLine();
-            if (ImGui::Button("Reload"))
-                environmentStatus = environment.Reload() ? "Reloaded" : "Reload failed.";
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Reset"))
-        {
-            environment.Reset();
-            environmentStatus = saved ? "Restored last saved settings" : "Restored initial settings";
-        }
-        if (!environmentStatus.empty()) ImGui::TextWrapped("%s", environmentStatus.c_str());
-        else if (!saved && !dir.empty()) ImGui::TextDisabled("Assets/%s", file.c_str());
-    }
+          environment(owner.EnsureEditorEnvironment()), files(assetRoot) {}
 
     void Restore()
     {
@@ -358,97 +290,6 @@ struct SceneViewer::Session
         ImGui::PopID();
     }
 
-    std::vector<std::string> meshes;
-    bool MeshPicker(const char* label, std::string& model)
-    {
-        if (!ImGui::BeginCombo(label, model.empty() ? "Select mesh..." : model.c_str())) return false;
-        if (ImGui::IsWindowAppearing())
-        {
-            meshes = paths.Meshes(paths.Enabled() ? StudioPaths::Terrain : nullptr);
-            if (!paths.Enabled())
-                std::stable_partition(meshes.begin(), meshes.end(), [](const auto& path) {
-                    return path.starts_with("Terrain/");
-                });
-        }
-        bool changed = false;
-        if (meshes.empty()) ImGui::TextDisabled("No terrain meshes found");
-        for (const auto& file : meshes)
-        {
-            if (ImGui::Selectable(file.c_str(), model == file))
-            {
-                changed = model != file;
-                model = file;
-            }
-            if (model == file) ImGui::SetItemDefaultFocus();
-        }
-        ImGui::EndCombo();
-        return changed;
-    }
-
-    void GroundEditor(const std::filesystem::path& assets)
-    {
-        ImGui::SeparatorText("Ground");
-        ImGui::TextWrapped("Save JSON + restart to apply. Ground Snap uses the current terrain.");
-        for (size_t i = 0; i < draft.grounds.size(); ++i)
-        {
-            ImGui::PushID(static_cast<int>(i));
-            auto& entry = draft.grounds[i];
-            auto model = entry.at("model").get<std::string>();
-            if (MeshPicker("Mesh", model))
-            {
-                entry["model"] = model;
-                dirty = true;
-            }
-            std::error_code ec;
-            if (!std::filesystem::is_regular_file(assets / model, ec))
-                ImGui::TextColored({1, .5f, .4f, 1}, "Missing mesh: %s", model.c_str());
-            auto vector = [&](const char* label, const char* key, float speed, bool scale = false) {
-                const float initial = scale ? 1.f : 0.f;
-                std::array<float, 3> v{initial, initial, initial};
-                if (entry.contains(key)) entry.at(key).get_to(v);
-                if (ImGui::DragFloat3(label, v.data(), speed, scale ? .001f : 0.f,
-                                      scale ? std::numeric_limits<float>::max() : 0.f, "%.3f",
-                                      scale ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None))
-                {
-                    entry[key] = v;
-                    dirty = true;
-                }
-            };
-            vector("Position", "position", .1f);
-            vector("Rotation (deg)", "rotation", 1);
-            vector("Scale", "scale", .01f, true);
-            bool collision = entry.value("collision", true);
-            if (ImGui::Checkbox("Collision", &collision))
-            {
-                entry["collision"] = collision;
-                dirty = true;
-            }
-            int area = entry.value("playArea", "Auto") == "Auto" ? 0 : 1;
-            if (ImGui::Combo("Play Area", &area, "Auto\0None\0"))
-            {
-                entry["playArea"] = area == 0 ? "Auto" : "None";
-                dirty = true;
-            }
-            const bool remove = ImGui::Button("Remove ground");
-            ImGui::PopID();
-            ImGui::Separator();
-            if (remove)
-            {
-                draft.grounds.erase(draft.grounds.begin() + i);
-                dirty = true;
-                break;
-            }
-        }
-        std::string model;
-        if (MeshPicker(draft.grounds.empty() ? "Mesh" : "+ Ground", model))
-        {
-            draft.grounds.push_back({{"model", model}, {"position", {0,0,0}}, {"rotation", {0,0,0}},
-                                     {"scale", {1,1,1}}, {"collision", true}, {"playArea", "Auto"}});
-            dirty = true;
-        }
-        ImGui::Separator();
-    }
-
     void Placements(Application& app, float scale)
     {
         AddMenu("+ Static", LayoutDraft::Static, owner->StaticObjects());
@@ -498,7 +339,10 @@ struct SceneViewer::Session
         bool resume = false;
         ImGui::BeginChild(stage ? "StageTab" : "LayoutTab",
             {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8 * scale});
-        if (stage) GroundEditor(app.GetAssetManager()->GetAssetsPath());
+        if (stage)
+        {
+            if (stagePanel.Draw(draft, paths, assetRoot)) dirty = true;
+        }
         else Placements(app, scale);
         ImGui::EndChild();
         ImGui::Separator();
@@ -518,7 +362,7 @@ struct SceneViewer::Session
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("Save Stage and Layout together. Save Environment first.\n%s", scene.sourcePath.c_str());
         ImGui::SameLine();
-        SaveAs("Layout.json", layoutStatus, [&](const std::string& path) {
+        files.SaveAs("Layout.json", layoutStatus, [&](const std::string& path) {
             SceneDesc copy;
             const std::filesystem::path assets(app.GetAssetManager()->GetAssetsPath());
             if (assets.empty()) return false;
@@ -674,7 +518,7 @@ void SceneViewer::DrawPanel()
     else if (lighting)
     {
         lighting->DrawContents(false);
-        session.EnvironmentFiles();
+        session.files.DrawEnvironment(session.owner->GetSceneID(), session.environment);
     }
     ImGui::End();
     ImGui::PopStyleVar(3);
