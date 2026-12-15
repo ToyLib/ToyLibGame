@@ -1,119 +1,50 @@
 #include "KitBehavior/FleeBehavior.h"
-#include "KitPrefab/Prefab.h"
-#include "KitBehavior/MovementUtil.h"
-
-#include "KitBehavior/ActionDuration.h"
+#include "KitBehavior/Actions/FleeAction.h"
+#include "KitBehavior/Actions/IdleAction.h"
+#include "KitBehavior/Actions/ObserveAction.h"
 
 namespace toy::kit {
 
-//-----------------------------------------------------------------------------
-void FleeBehavior::OnStart(Prefab& body)
+FleeBehavior::FleeBehavior(const FleeBehaviorDesc& desc)
+    : CompositeBehavior(State::Idle)
 {
-    mBody = &body;
+    AddAction(State::Idle, std::make_unique<IdleAction>(
+        desc.idleAnim, desc.animBlendSec, IdleAction::Facing::TowardTargetEvenIfClose));
+    AddAction(State::Flee, std::make_unique<FleeAction>(
+        desc.fleeAnim, desc.animBlendSec, desc.moveSpeed, desc.stopRange),
+        desc.fleeDurationMin, desc.fleeDurationMax);
 
-    // Idle : body の視界センサー（CanSee）に捉えたら Flee へ。
-    //        入った瞬間、ターゲットの方を向く（見失って落ち着く動作）。
-    // Flee : ターゲットと反対方向を向いて、その方向へ前進する（振り返って走って
-    //        逃げる）。loseDistance より離れたら Idle へ戻る（Flee 中は背を向けて
-    //        いるため、前方視野の Sensor では見失い判定ができない——距離のみで
-    //        判定する。クラスコメント参照）。
-    // stopRange 内では Idle に戻り、ターゲットが離れるまで逃走を再開しない。
-    mFSM.Register(State::Idle,
-        /* onUpdate */ [this](float)
-        {
-            if (HasTarget() && mBody->CanSee(*mTarget) && !IsTargetTooClose())
-            {
-                mFSM.To(State::Flee);
-            }
-        },
-        /* onEnter */ [this]
-        {
-            mBody->PlayAnimationBlend(mDesc.idleAnim, mDesc.animBlendSec);
+    const auto tooClose = [stop = desc.stopRange](const ActionContext& ctx)
+    {
+        return stop > 0.0f && ctx.TargetDistance() <= stop;
+    };
+    // 逃走中は対象に背を向けるので、見失いは視界ではなく距離で判断する。
+    const auto lost = [range = desc.loseDistance](const ActionContext& ctx)
+    {
+        return !ctx.target || ctx.TargetDistance() > range;
+    };
+    AddTransition(State::Idle, State::Flee, [tooClose](const ActionContext& ctx)
+    {
+        return ctx.target && ctx.body.CanSee(*ctx.target) && !tooClose(ctx);
+    }, "sight");
+    AddTransition(State::Flee, State::Idle, [lost, tooClose](const ActionContext& ctx)
+    {
+        return lost(ctx) || tooClose(ctx);
+    }, "stopped or lost");
 
-            if (HasTarget())
-            {
-                const Vector3 dir = DirectionTowardPointXZ(*mBody, mTarget->GetPosition());
-                FaceDirectionXZ(*mBody, dir);
-            }
-        }
-    );
+    if (desc.fleeDurationMax <= 0.0f) return;
 
-    mFSM.Register(State::Flee,
-        /* onUpdate */ [this](float dt)
-        {
-            if (!HasTarget() || IsTargetTooClose())
-            {
-                mFSM.To(State::Idle);
-                return;
-            }
-
-            const Vector3 dir = DirectionAwayFromPointXZ(*mBody, mTarget->GetPosition());
-            FaceDirectionXZ(*mBody, dir);
-            MoveInDirectionXZ(*mBody, dir, mDesc.moveSpeed, dt);
-
-            if (GetDistanceXZ(*mBody, mTarget->GetPosition()) > mDesc.loseDistance)
-            {
-                mFSM.To(State::Idle);
-            }
-            else if (mDesc.fleeDurationMax > 0.0f && mFSM.GetTimer() >= mStateDuration)
-            {
-                mFSM.To(State::Observe);
-            }
-        },
-        /* onEnter */ [this]
-        {
-            mBody->PlayAnimationBlend(mDesc.fleeAnim, mDesc.animBlendSec);
-            if (mDesc.fleeDurationMax > 0.0f)
-            {
-                mStateDuration = RandomDuration(mDesc.fleeDurationMin, mDesc.fleeDurationMax);
-            }
-        }
-    );
-
-    // Idle にすぐ戻すと視界内の相手を再検知するため、再接近まで Observe を維持する。
-    mFSM.Register(State::Observe,
-        /* onUpdate */ [this](float)
-        {
-            if (!HasTarget())
-            {
-                mFSM.To(State::Idle);
-                return;
-            }
-
-            const float distance = GetDistanceXZ(*mBody, mTarget->GetPosition());
-            if (distance > mDesc.loseDistance)
-            {
-                mFSM.To(State::Idle);
-                return;
-            }
-
-            FaceTowardPointXZ(*mBody, mTarget->GetPosition());
-            if (mFSM.GetTimer() >= mStateDuration && distance <= mDesc.resumeFleeDistance
-                && !IsTargetTooClose())
-            {
-                mFSM.To(State::Flee);
-            }
-        },
-        /* onEnter */ [this]
-        {
-            mBody->PlayAnimationBlend(mDesc.idleAnim, mDesc.animBlendSec);
-            mStateDuration = RandomDuration(mDesc.observeDurationMin, mDesc.observeDurationMax);
-        }
-    );
-
-    mFSM.Start(State::Idle);
-}
-
-bool FleeBehavior::IsTargetTooClose() const
-{
-    return mDesc.stopRange > 0.0f
-        && GetDistanceXZ(*mBody, mTarget->GetPosition()) <= mDesc.stopRange;
-}
-
-//-----------------------------------------------------------------------------
-void FleeBehavior::OnUpdate(Prefab& /*body*/, float deltaTime)
-{
-    mFSM.Update(deltaTime);
+    AddAction(State::Observe, std::make_unique<ObserveAction>(desc.idleAnim, desc.animBlendSec, desc.loseDistance),
+              desc.observeDurationMin, desc.observeDurationMax);
+    AddTransition(State::Flee, State::Observe, [](const ActionContext& ctx)
+    {
+        return ctx.elapsedTime >= ctx.duration;
+    }, "elapsed");
+    AddTransition(State::Observe, State::Idle, lost, "lost");
+    AddTransition(State::Observe, State::Flee, [tooClose, resume = desc.resumeFleeDistance](const ActionContext& ctx)
+    {
+        return ctx.elapsedTime >= ctx.duration && ctx.TargetDistance() <= resume && !tooClose(ctx);
+    }, "approached");
 }
 
 } // namespace toy::kit

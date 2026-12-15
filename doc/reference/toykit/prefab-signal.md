@@ -210,29 +210,21 @@ Behavior側の符号をいじって帳尻を合わせるのではなく、まず
 
 ### 汎用 Behavior
 
-#### `ChaseBehavior`（ChaseBehavior.h/.cpp） + `ChaseBehaviorDesc`
+#### 追跡と逃走の Behavior
 
-- 索敵→追跡の汎用AI。`IBehavior` 実装。内部の移動計算は `MovementUtil` に委譲している。
-- `SetTarget(Prefab*)` でターゲットを設定（位置だけを `Prefab` Interface 越しに参照、型を問わない）。
-- `KitStateMachine<State>`（`Idle`/`Chase`）で状態管理。
-  - Idle→Chase: body の `CanSee(*target)`（視界。body 側で `enableVision` が必要）が true、かつ
-    `stopRange` より離れている場合。`stopRange` のガードが無いと、Chase→Idle
-    （下記）で近づきすぎて Idle に戻った直後、まだ視界に入ったままなので即座に
-    Chase に戻ってしまい、Idle⇔Chase を毎フレーム往復する。
-  - Chase→Idle: `stopRange` 以内に近づいた（＝とりあえず待機。Attack相当は未実装）か、
-    `loseDistance * loseRangeMultiplier` より離れて見失った場合（こちらは既存のまま距離判定。
-    Chase中はターゲットの方を向き続けるので視界で見失うことはほぼ無いが、あえて
-    センサー化はしていない＝要求されていない変更はしない、という方針）。検知（Idle→Chase）は
-    body側の視界センサーが担当するため、`loseDistance` は検知距離ではなく見失い判定専用
-    （検知距離を変えたいときは `CharacterDesc` の `visionMaxDist` を変える）。
-- 状態遷移の入口でのみ `PlayAnimationBlend(idleAnim/chaseAnim, animBlendSec)` を呼ぶ。
-- `Wolf`/`Shiro`/`Ninja`（Chase選択時）はこの1つの `ChaseBehavior` を Desc の値違いだけで
-  共有している（挙動を変えるときは全員に影響する）。
+`ChaseBehavior` と `FleeBehavior` は `CompositeBehavior` に Action と遷移条件を登録する。
+どちらも `SetTarget(Prefab*)` で対象を指定し、`TargetHandle` 経由で参照する。
+待機中の検知には身体の視界センサーを使う。移動後に遷移条件を登録順で判定し、次の更新の先頭で状態を切り替える。
 
-`toy::kit::FleeBehavior`（元は Noriko 専用のローカル実装だったが、Ninja が2人目の利用者に
-なった時点で ToyKit 側へ昇格。`CanSee(*target)` で検知・距離で見失う。ChaseBehaviorの「逆」）や
-`FollowBehavior`（Stan、ToTarget のみ・索敵/見失いなし）も同じ `MovementUtil` を使っている
-（[prefab.md](../../toykit/prefab.md) 参照）。
+| Behavior | Action | 遷移条件 |
+|---|---|---|
+| [ChaseBehavior](../../../ToyKit/src/KitBehavior/ChaseBehavior.cpp) | Idle、Chase | 視界内で停止距離より遠い対象を追う。停止距離以内に達するか、距離が `loseDistance * loseRangeMultiplier` を超えると待機に戻る。 |
+| [FleeBehavior](../../../ToyKit/src/KitBehavior/FleeBehavior.cpp) | Idle、Flee、Observe | 視界内の対象から逃げる。停止距離以内に入るか、距離が `loseDistance` を超えると待機に戻る。停止距離が 0 以下なら近距離での停止は無効。 |
+
+単独の追跡では待機への遷移時に `IdleAction` がクリップを切り替える。戦闘 AI では追跡状態のまま間合いを保つため、`ChaseAction` に待機クリップも渡す。
+
+逃走中は対象に背を向けるため、見失いを距離で判定する。`fleeDurationMax` が正なら、一定時間後に振り返って観察する。
+観察時間が過ぎて対象が `resumeFleeDistance` 以内に入り、停止距離の外にいれば逃走を再開する。
 
 Onitaiji の Cactoro と Bunny は `CompositeBehavior` で複数の `IAction` を組み合わせる。
 `AddTransition`、`AddChoice`、`RequestState` の使い方と、ゲーム固有の `AttackAction` を組み込む例は

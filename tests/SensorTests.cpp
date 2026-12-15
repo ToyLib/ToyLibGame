@@ -18,6 +18,7 @@
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CombatBehavior.h"
 #include "KitBehavior/FleeBehavior.h"
+#include "KitBehavior/ChaseBehavior.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include "Physics/SensorComponent.h"
 #include <iostream>
@@ -474,7 +475,8 @@ struct Body final : Prefab
     void SetVisible(bool value) override { visible = value; }
     void SetCollisionEnabled(bool value) override { collisionEnabled = value; }
     void PlayAnimation(int, toy::AnimFlags) override {}
-    void PlayAnimationBlend(int, float, toy::AnimFlags) override {}
+    std::vector<int> blends;
+    void PlayAnimationBlend(int clip, float, toy::AnimFlags) override { blends.push_back(clip); }
     bool IsDefeated() const override { return defeated; }
     bool defeated = false;
 
@@ -885,6 +887,76 @@ void PlayerTeamSelection()
     CHECK(!SelectPlayerTeamTarget(guard).Resolve());
 }
 
+void ChaseStopsAtRange()
+{
+    toy::Application app;
+    Body npc(app), target(app);
+    npc.SetupSensor(90, 10, character::EnemyVisionFilter(character::EnemyTargeting::Fixed), false, 2);
+    target.SetPosition(Vector3(0, 0, 5));
+    target.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 5);
+    ChaseBehaviorDesc desc;
+    desc.chaseAnim = 1;
+    desc.moveSpeed = 4;
+    desc.stopRange = 4;
+    ChaseBehavior chase(desc);
+    chase.SetTarget(&target);
+    chase.OnStart(npc);
+    auto step = [&] { npc.Scan(); chase.OnUpdate(npc, 0.25f); };
+    step();
+    step();
+    CHECK(npc.GetPosition().z == 1 && npc.blends == std::vector<int>({0, 1}));
+    step();
+    step();
+    step();
+    CHECK(npc.GetPosition().z == 1 && npc.blends == std::vector<int>({0, 1, 0}));
+    target.SetPosition(Vector3(0, 0, 8));
+    step();
+    step();
+    CHECK(npc.GetPosition().z == 2);
+    // 移動後に見失い距離と同じなら追跡を継続し、超えたら次の更新で待機に戻る。
+    const float lost = desc.loseDistance * desc.loseRangeMultiplier;
+    target.SetPosition(Vector3(0, 0, 3 + lost));
+    step();
+    target.SetPosition(Vector3(0, 0, 5 + lost));
+    step();
+    CHECK(npc.GetPosition().z == 4 && chase.GetState() == ChaseBehavior::State::Chase);
+    step();
+    CHECK(chase.GetState() == ChaseBehavior::State::Idle && npc.blends.back() == 0);
+}
+
+void TimedFlee()
+{
+    toy::Application app;
+    Body npc(app), target(app);
+    npc.SetupSensor(90, 10, character::EnemyVisionFilter(character::EnemyTargeting::Fixed), false, 2);
+    target.SetPosition(Vector3(0, 0, 5));
+    target.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 5);
+    FleeBehaviorDesc desc;
+    desc.fleeDurationMin = desc.fleeDurationMax = 0.25f;
+    desc.observeDurationMin = desc.observeDurationMax = 0.5f;
+    desc.resumeFleeDistance = 5;
+    desc.stopRange = 1;
+    FleeBehavior flee(desc);
+    flee.SetTarget(&target);
+    flee.OnStart(npc);
+    using State = FleeBehavior::State;
+    auto step = [&] { npc.Scan(); flee.OnUpdate(npc, 0.25f); return flee.GetState(); };
+    CHECK(step() == State::Idle);
+    CHECK(step() == State::Flee && npc.GetPosition().z == -1);
+    CHECK(step() == State::Observe);
+    CHECK(step() == State::Observe);
+    target.SetPosition(Vector3(0, 0, 4));
+    CHECK(step() == State::Observe);
+    CHECK(step() == State::Flee && npc.GetPosition().z == -2);
+    target.SetPosition(Vector3(0, 0, -1));
+    CHECK(step() == State::Observe);
+    CHECK(step() == State::Observe);
+    CHECK(step() == State::Observe);
+    target.SetPosition(Vector3(0, 0, 30));
+    CHECK(step() == State::Observe);
+    CHECK(step() == State::Idle);
+}
+
 void FixedTargetFlee()
 {
     toy::Application app;
@@ -909,6 +981,14 @@ void FixedTargetFlee()
     step();
     step();
     CHECK(flee.GetState() == FleeBehavior::State::Flee);
+    // 時間指定なしの逃走は途中で観察に入らない。
+    flee.OnUpdate(npc, 1.0f);
+    step();
+    CHECK(flee.GetState() == FleeBehavior::State::Flee);
+    flee.SetTarget(nullptr);
+    step();
+    step();
+    CHECK(flee.GetState() == FleeBehavior::State::Idle);
 }
 
 using Direction = LockOnController::Direction;
@@ -1176,6 +1256,8 @@ int main()
         Visibility();
         EnemySelection();
         PlayerTeamSelection();
+        ChaseStopsAtRange();
+        TimedFlee();
         FixedTargetFlee();
         LockSelection();
         LockGraceAndDistance();

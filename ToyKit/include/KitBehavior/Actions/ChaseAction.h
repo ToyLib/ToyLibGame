@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <optional>
 #include <utility>
 
 #include "KitBehavior/IAction.h"
@@ -11,12 +12,17 @@ namespace toy::kit {
 class ChaseAction : public IAction
 {
 public:
-    ChaseAction(int runClip, int idleClip, float blendSec, float speed, float stopRange,
+    ChaseAction(int runClip, std::optional<int> idleClip, float blendSec, float speed, float stopRange,
                 std::function<float(const ActionContext&)> dynamicRange = {})
         : mRunClip(runClip), mIdleClip(idleClip), mBlendSec(blendSec),
           mSpeed(speed), mStopRange(stopRange), mDynamicRange(std::move(dynamicRange)) {}
 
-    void OnEnter(const ActionContext&) override { mCurrentClip = -1; }
+    void OnEnter(const ActionContext& ctx) override
+    {
+        mCurrentClip = -1;
+        // 待機を別の状態に任せる場合、追跡中は走行クリップだけを再生する。
+        if (!mIdleClip) ctx.body.PlayAnimationBlend(mRunClip, mBlendSec);
+    }
 
     void OnUpdate(const ActionContext& ctx, float dt) override
     {
@@ -28,7 +34,8 @@ public:
         if (!inRange) MoveTowardPointXZ(ctx.body, position, mSpeed, dt, range);
         FaceTowardPointXZ(ctx.body, position);
 
-        const int clip = ctx.TargetDistance() <= range ? mIdleClip : mRunClip;
+        if (!mIdleClip) return;
+        const int clip = ctx.TargetDistance() <= range ? *mIdleClip : mRunClip;
         if (clip != mCurrentClip)
         {
             ctx.body.PlayAnimationBlend(clip, mBlendSec);
@@ -38,7 +45,7 @@ public:
 
 private:
     int mRunClip;
-    int mIdleClip;
+    std::optional<int> mIdleClip;
     float mBlendSec;
     float mSpeed;
     float mStopRange;
