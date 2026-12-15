@@ -23,6 +23,7 @@ StaticObject::StaticObject(toy::Application* app, const StaticObjectDesc& desc)
     GetActor()->SetScale(desc.actorScale);
 
     mCollider = GetActor()->CreateComponent<toy::ColliderComponent>();
+    // 表示用の meshScale を判定箱にも反映する場合は、設定済みの MeshComponent から寸法を求める。
     if (desc.colliderFromMeshComponent)
     {
         mCollider->GetBoundingVolume()->ComputeFromMeshComponent(mMesh);
@@ -51,7 +52,7 @@ StaticObject::StaticObject(toy::Application* app, const StaticObjectDesc& desc)
 }
 
 //=============================================================================
-// Interface
+// 表示と衝突判定の切り替え
 //=============================================================================
 void StaticObject::SetVisible(bool visible)
 {

@@ -4,7 +4,7 @@
 
 namespace toy::kit {
 
-// 対象から離れる方向へ移動する。停止距離が正の場合はその内側で止まる。
+// 対象に背を向けて移動する。stopRange が正なら、その距離以内では向きも位置も変えない。
 class FleeAction : public IAction
 {
 public:

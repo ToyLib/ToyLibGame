@@ -36,6 +36,7 @@ struct Particle
     float life;
 };
 
+// Transform Feedback の出力と次の更新で読む頂点の間隔を一致させる。
 static_assert(sizeof(Particle) == sizeof(float) * 7, "Particle layout");
 
 // quad geometry (pos3 + normal3 + uv2)

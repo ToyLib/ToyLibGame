@@ -94,6 +94,7 @@ uniform bool uUseLight;
 void main()
 {
     vec3 col;
+    // 光の影響を有効にした場合も、線の色に掛けるのは環境光だけ。
     if (uUseLight)
     {
         // 環境光のみの簡易ライティング

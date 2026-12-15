@@ -173,6 +173,10 @@ RoutineBlock SelectRoutine(const CombatBehaviorDesc& desc)
 
 } // namespace
 
+//=============================================================================
+// 平常時と戦闘時の行動を組み合わせる
+//  選んだ行動パターンに応じて、戦闘を終えたときの戻り先と索敵を行う状態を決める。
+//=============================================================================
 std::unique_ptr<CombatBehavior> BuildCombatBehavior(const CombatBehaviorDesc& combat)
 {
     const auto routine = SelectRoutine(combat);
@@ -188,6 +192,7 @@ std::unique_ptr<CombatBehavior> BuildCombatBehavior(const CombatBehaviorDesc& co
     return behavior;
 }
 
+// 非戦闘 NPC の Idle は本体だけで待機できるため、行動を生成しない。
 std::unique_ptr<IBehavior> BuildNPCBehavior(const CharacterData& c, Routine routine, Prefab* target)
 {
     switch (routine)

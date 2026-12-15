@@ -466,6 +466,7 @@ bool SceneEnvironment::Save()
         if (!in) return false;
         auto root = Json::parse(in);
         in.close();
+        // 読み込み後に外部で変更された設定を上書きしない。空白や改行の違いは比較から除く。
         if (root.dump() != mSource) return false;
         // 固定とアニメーションを切り替えたときに古いキーを残さない。
         root.erase("postEffect");

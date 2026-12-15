@@ -180,7 +180,7 @@ void GLTextureGPU::SetActive(int unit)
 {
     if (unit < 0 || unit >= 32) return;
 
-    // ★ mTextureID==0 のときも「0をbindしてクリア」しておくのが安全
+    // ID が 0 の場合もバインドを解除し、直前のテクスチャを残さない。
     if (sCurrentTextureIDPerUnit[unit] == mTextureID)
     {
         return;
@@ -198,7 +198,7 @@ void GLTextureGPU::Unload()
     {
         glDeleteTextures(1, &mTextureID);
 
-        // ★消したIDがキャッシュに残ってたら全部クリア
+        // 削除した ID を参照するキャッシュをすべて無効にする。
         for (int i = 0; i < 32; ++i)
         {
             if (sCurrentTextureIDPerUnit[i] == mTextureID)

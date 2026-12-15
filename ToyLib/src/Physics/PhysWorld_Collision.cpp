@@ -159,8 +159,8 @@ void PhysWorld::GetCollidersByAllFlags(uint32_t mask,
 
 //=============================================================================
 // Collider ペア走査 + コールバック + 押し戻し
-//  ★ ignoreCollider を追加：この相手との pushback を抑制できる
-//  ★ allowY=false の壁ずり用途向けに「接地床の横pushだけ無視」が可能
+//  ignoreCollider で指定した相手からの押し戻しを抑制する。
+//  壁沿いの移動（allowY=false）では、接地中の床による水平方向の押し戻しだけを除外できる。
 //=============================================================================
 void PhysWorld::CollideAndCallback(uint32_t flagA,
                                    uint32_t flagB,

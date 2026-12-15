@@ -105,13 +105,13 @@ void OrbitMoveComponent::Update(float deltaTime)
     float radius = radial.Length();
     if (radius < Math::NearZeroEpsilon)
     {
-        // ほぼ同位置にいるときは適当な初期向き＆最小半径
+        // 中心と重なると方向が定まらないため、+Z を基準に前回の半径か最小半径を使う。
         radial = Vector3::UnitZ;
         radius = (mOrbitRadius > 0.0f) ? mOrbitRadius : mMinRadius;
     }
     else
     {
-        radial.Normalize();   // ★ /= ではなく Normalize()
+        radial.Normalize();   // 半径によって移動方向ベクトルの長さが変わらないようにする。
     }
 
     // いまの半径を基準に

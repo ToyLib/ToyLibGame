@@ -255,7 +255,7 @@ bool VKRenderer::CreateShadowResources()
     }
 
     //----------------------------------------------------------
-    // Shadow scene UBO + set=0  （★cascade別に作る）
+    // Shadow scene UBO + set=0  （cascade別に作る）
     //----------------------------------------------------------
     if (!CreateShadowSceneUBOAndSet())
     {
@@ -289,7 +289,7 @@ bool VKRenderer::CreateShadowResources()
     }
 
     //----------------------------------------------------------
-    // Shadow sampled descriptor (set=3)  （★Mesh pipeline の set=3 layout を使用）
+    // Shadow sampled descriptor (set=3)  （Mesh pipeline の set=3 layout を使用）
     //----------------------------------------------------------
     if (!CreateShadowSampleSet())
     {
@@ -373,7 +373,7 @@ void VKRenderer::DestroyShadowResources()
 }
 
 //--------------------------------------------------------------
-// Shadow scene UBO + set=0  （★cascade別）
+// Shadow scene UBO + set=0  （cascade別）
 //--------------------------------------------------------------
 bool VKRenderer::CreateShadowSceneUBOAndSet()
 {
@@ -482,7 +482,7 @@ void VKRenderer::UpdateShadowSceneUBO(int cascadeIndex)
         return;
     }
 
-    // ★cascade別 [frame] に書く
+    // cascade別 [frame] に書く
     if (!mShadowUniform[cascadeIndex].IsCreated())
     {
         return;

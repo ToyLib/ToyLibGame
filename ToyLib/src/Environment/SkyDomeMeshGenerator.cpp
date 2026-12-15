@@ -41,6 +41,7 @@ std::unique_ptr<VertexArray> CreateSkyDomeVAO(int slices, int stacks, float radi
         float v   = static_cast<float>(y) / stacks;
         float phi = v * Math::Pi;  // 0〜π のフルスフィア
 
+        // 経度の両端は位置が同じでも UV が異なるため、末端の頂点も生成する。
         for (int x = 0; x <= slices; ++x)
         {
             float u     = static_cast<float>(x) / slices;

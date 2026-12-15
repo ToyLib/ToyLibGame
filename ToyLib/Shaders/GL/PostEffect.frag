@@ -176,7 +176,7 @@ void main()
     vec2 uv = vTex;
     if (uFlipY != 0) uv.y = 1.0 - uv.y;
 
-    // early out (none)
+    // 効果が無効でも上下反転は反映してから入力画像を返す。
     if (uPostType == 0)
     {
         outColor = texture(uSceneTex, uv);

@@ -65,6 +65,7 @@ void FollowMoveComponent::Update(float deltaTime)
             Vector3::Dot(forward, targetDir)
         );
 
+        // 対象の方向をほぼ向いているときは、微小な角度差による旋回の繰り返しを防ぐ。
         if (Math::Abs(signedAngle) > Math::ToRadians(1.0f))
         {
             const float maxRot =

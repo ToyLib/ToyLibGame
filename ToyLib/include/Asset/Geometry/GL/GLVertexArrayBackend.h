@@ -8,8 +8,8 @@ namespace toy {
 
 //-------------------------------------------
 // GLVertexArrayBackend
-// ・旧 VertexArray.cpp にあった GL(VAO/VBO/EBO) 処理を移植
-// ・コンストラクタのシグネチャを VertexArray と揃えて「丸投げ」できる形
+// VertexArray が使う OpenGL の頂点配列と頂点・インデックスバッファを管理する。
+// 頂点形式に応じたコンストラクタで属性の配置を決める。
 //-------------------------------------------
 class GLVertexArrayBackend final : public IVertexArrayBackend
 {

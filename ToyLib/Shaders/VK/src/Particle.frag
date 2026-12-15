@@ -12,6 +12,7 @@ layout(location = 0) out vec4 outColor;
 layout(set = 1, binding = 0) uniform sampler2D uParticleTex;
 
 layout(location = 2) in vec4 vTint;
+// 粒子のテクスチャに、頂点側で計算した寿命に応じた透明度を反映する。
 void main()
 {
     if (vAlpha <= 0.0)

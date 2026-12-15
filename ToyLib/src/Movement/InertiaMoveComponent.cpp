@@ -24,7 +24,7 @@ void InertiaMoveComponent::Update(float deltaTime)
     float newRight   = Math::Lerp(GetRightSpeed(),    mTargetRightSpeed,    mAcceleration * deltaTime);
     float newVert    = Math::Lerp(GetVerticalSpeed(), mTargetVerticalSpeed, mAcceleration * deltaTime);
     
-    // 角速度の追従
+    // 旋回には移動と別の補間係数を使い、向きの変わりやすさを独立して調整する。
     float newAngular = Math::Lerp(GetAngularSpeed(), mTargetAngularSpeed,
                                   mAngularAcceleration * deltaTime);
     

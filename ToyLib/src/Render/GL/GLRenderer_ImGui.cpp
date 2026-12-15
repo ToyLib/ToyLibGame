@@ -4,6 +4,7 @@
 
 namespace toy {
 
+// ImGui の OpenGL バックエンドが生成するシェーダーには GLSL 4.10 を指定する。
 bool GLRenderer::InitImGui()
 {
     return ImGui_ImplOpenGL3_Init("#version 410 core");

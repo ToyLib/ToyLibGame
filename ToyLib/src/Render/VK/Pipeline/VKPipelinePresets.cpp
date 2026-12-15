@@ -87,7 +87,7 @@ static void AddSet2_Empty(VKPipelineDesc& d)
 
 static void AddSet2_SkinnedUBO(VKPipelineDesc& d)
 {
-    // ★SSBO（STORAGE_BUFFER）: UBOは maxUniformBufferRange の仕様保証最小値が16KBしかなく、
+    // SSBO（STORAGE_BUFFER）: UBOは maxUniformBufferRange の仕様保証最小値が16KBしかなく、
     //   320ボーン分(20KB)だとGPU/ドライバ依存で範囲外バインドになり得る（AMDでdevice lost実績あり）。
     //   SSBOは maxStorageBufferRange の保証最小値が128MBなので安全。
     VKDescriptorSetLayoutDesc set2{};

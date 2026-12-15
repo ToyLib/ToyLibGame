@@ -25,6 +25,7 @@ DebugDrawComponent::DebugDrawComponent(Actor* owner,
 
 void DebugDrawComponent::PreDraw()
 {
+    // 線分がないフレームは前回の頂点配列を破棄し、古い図形の再描画を防ぐ。
     DebugDrawSystem* sys = DebugDraw::GetSystem();
     if (!sys)
     {

@@ -22,6 +22,7 @@ layout(push_constant) uniform SurfacePC
     vec4 params2;
 } pc;
 
+// 配置面をカメラから見た位置へ投影する。貼り付ける画像の UV はそのまま渡す。
 void main()
 {
     vUV = aUV;

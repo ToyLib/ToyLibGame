@@ -58,7 +58,7 @@ std::optional<double> SweepSpheres(const Vector3& aStart, const Vector3& aEnd, f
         return std::nullopt;
     }
 
-    // The cross product avoids subtracting two large along-path distances.
+    // 進行方向の大きな値同士を引くと桁落ちするため、外積から軌道に垂直な成分を求める。
     const double crossX = y * dz - z * dy;
     const double crossY = z * dx - x * dz;
     const double crossZ = x * dy - y * dx;

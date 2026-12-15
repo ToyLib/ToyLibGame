@@ -7,7 +7,7 @@
 
 namespace toy::kit {
 
-// 入場時に左右を決め、移動中は相手との距離を維持する。
+// 行動開始時に左右を決め、相手を中心に円周上を移動する。
 class StrafeAction : public IAction
 {
 public:
@@ -28,6 +28,7 @@ public:
 
         const Vector3& center = ctx.target->GetPosition();
         const Vector3 offset = ctx.body.GetPosition() - center;
+        // 半径によらず移動速度が一定になるよう、弧の長さから回転角を求める。
         const float angle = mSide * mSpeed * dt / radius;
         const float c = std::cos(angle);
         const float s = std::sin(angle);

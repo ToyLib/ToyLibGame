@@ -6,6 +6,7 @@
 
 namespace toy::geometry {
 
+// 半径が正の有限値で、円周を三角形以上に分割できる場合に円盤を生成する。
 DiskGeometry MakeDisk(float radius, unsigned segments)
 {
     DiskGeometry disk;

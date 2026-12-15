@@ -24,7 +24,7 @@ class UIScreen;
 //   IsGamePaused() の間は TimeOfDay・物理・通常 Actor・Scene の更新を止める
 //   （UIScreen と Actor::SetUpdateWhilePaused(true) の Actor は更新する）
 //
-// ・UIScreen の寿命は Application（Actor 管理）が持つ。ここは参照のみ
+// ・画面の所有権は登録元に残る。UIStack は入力とフォーカスの管理に必要な参照だけを保持する。
 //==============================================================
 class UIStack
 {

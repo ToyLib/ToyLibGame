@@ -61,7 +61,7 @@ static bool EnsureGPU(std::unique_ptr<ITextureGPU>& gpu)
 //============================================================
 Texture::Texture()
 {
-    // ★ここでは作らない（Backend 未確定の可能性がある）
+    // ここでは作らない（Backend 未確定の可能性がある）
 }
 
 Texture::~Texture()
@@ -233,9 +233,7 @@ void Texture::CreateShadowMap(int width, int height)
 }
 
 //============================================================
-// NOTE: OpenGL backend only.
-// RenderTarget(GL) など GL直結コードから使うための暫定アクセサ。
-// Vulkan backend では 0 を返す or 別APIになる想定。
+// OpenGL の描画先にテクスチャを取り付けるための ID を取得する。
 //============================================================
 unsigned int Texture::GetTextureID() const
 {
@@ -442,7 +440,7 @@ void Texture::Unload()
     if (mGPU)
     {
         mGPU->Unload();
-        // ★Texture は “再利用” される可能性があるので GPU オブジェクト自体は保持してOK
+        // Texture の再利用に備えて GPU オブジェクト自体は保持する。
         // ただし backend 切替の可能性を完全に排除したいなら reset() でも良い
         // mGPU.reset();
     }

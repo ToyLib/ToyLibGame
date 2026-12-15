@@ -16,7 +16,7 @@ class Material
 public:
     Material();
 
-    // 指定シェーダへマテリアル情報をバインドする
+    // OpenGL のシェーダーに材質を設定する。textureUnit はベースマップの割り当て先。
     //   textureUnit … DiffuseMap を貼るスロット番号（通常 0）
     void BindToShader(std::shared_ptr<class GLShader> shader,
                       int textureUnit = 0) const;

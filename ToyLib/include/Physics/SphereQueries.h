@@ -6,11 +6,11 @@
 
 namespace toy::physics {
 
-// Tangency counts as contact. A zero radius represents a point.
+// 球の表面が接する場合も重なりに含める。半径 0 は点として扱う。
 bool SpheresOverlap(const Vector3& a, float radiusA, const Vector3& b, float radiusB);
 
-// First contact for linearly moving spheres, as a fraction in [0, 1].
-// Initial contact returns 0. A miss or invalid input returns std::nullopt.
+// 直線移動する 2 球が最初に接触する時点を、移動区間に対する割合（0～1）で返す。
+// 開始時に接触していれば 0、接触しない場合や入力が無効な場合は std::nullopt を返す。
 std::optional<double> SweepSpheres(const Vector3& aStart, const Vector3& aEnd, float radiusA,
                                    const Vector3& bStart, const Vector3& bEnd, float radiusB);
 

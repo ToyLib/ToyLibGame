@@ -7,6 +7,10 @@
 
 namespace toy {
 
+//=============================================================================
+// VKVertexArrayBackend
+//  頂点形式ごとに Vulkan のバッファを準備する。動的な頂点列の転送には UploadStream() を使う。
+//=============================================================================
 class VKVertexArrayBackend : public IVertexArrayBackend
 {
 public:

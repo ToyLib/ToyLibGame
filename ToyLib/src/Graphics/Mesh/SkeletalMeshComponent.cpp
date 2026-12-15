@@ -37,7 +37,7 @@ Matrix4 SkeletalMeshComponent::ComputeMeshWorld() const
 
 void SkeletalMeshComponent::UpdateTrail(float deltaTime)
 {
-    // 一時停止（ヒットストップなど）の間は、残像もそのまま止める
+    // アニメーションの停止中は残像の時間も止め、同じ姿勢を繰り返し記録しない。
     if (mAnimPlayer->IsPaused())
     {
         return;

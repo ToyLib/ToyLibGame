@@ -1,15 +1,7 @@
 //======================================================================
-// Render/VK/VKRenderer_Core.cpp
-//  - SDL3 + Vulkan (MoltenVK)
-//  - Init / Shutdown / Swapchain / Depth / RenderPass / Cmd / Sync
-//  - DescriptorPool / SceneUBO / SceneSet
-//
-// 方針（確定）:
-//  - SceneUBO は World/UI 分離（mSceneUBO / mSceneUBO_UI）
-//  - BeginFrame() で World UBO を更新（UpdateSceneUBO_World）
-//  - DrawUIPass() 側で UI UBO を更新（UpdateSceneUBO_UI）
-//  - Swapchain recreate 時は Pipeline → SceneSet の順で作り直す
-//  - ★Skinned palette は slot pool を持ち、recreate時は DestroySkinnedSlots() で破棄
+// Render/VK/VKRenderer_Swapchain.cpp
+//  Vulkan のインスタンス、サーフェス、デバイス、キューを準備する。
+//  表示用の画像に合わせて深度バッファ、レンダーパス、フレームバッファを作成する。
 //======================================================================
 #include "Render/VK/VKRenderer.h"
 
@@ -58,7 +50,7 @@ bool VKRenderer::CreateInstance()
 #if !defined(NDEBUG)
     mEnableValidation = mEnableValidation && toy::vkutil::HasLayer(kValidationLayers[0], availLayers);
 
-    // ★診断用: GPU-Assisted Validationが使えれば、シェーダ内のSSBO/バッファ
+    // 診断用: GPU-Assisted Validationが使えれば、シェーダ内のSSBO/バッファ
     //   範囲外アクセスをクラッシュ前に検知できる（AMD device lost原因の切り分け用）。
     //   robustBufferAccessだけでは検知できないケースがあるため追加する。
     if (mEnableValidation)
@@ -68,7 +60,7 @@ bool VKRenderer::CreateInstance()
             exts.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
         }
 
-        // ★VK_EXT_validation_featuresはローダー本体ではなく
+        // VK_EXT_validation_featuresはローダー本体ではなく
         //   VK_LAYER_KHRONOS_validationレイヤーが提供する拡張なので、
         //   vkEnumerateInstanceExtensionProperties(nullptr, ...)（=availExts）には
         //   出てこない。レイヤー名を指定して問い合わせる必要がある。
@@ -80,7 +72,7 @@ bool VKRenderer::CreateInstance()
             vkEnumerateInstanceExtensionProperties(kValidationLayers[0], &layerExtCount, layerExts.data());
         }
 
-        // ★mEnableGpuAssistedValidationはRenderer_Settings.jsonの
+        // mEnableGpuAssistedValidationはRenderer_Settings.jsonの
         //   "validation.gpu_assisted"で指定されたユーザーの希望値（既定false）。
         //   実際に対応していない環境なら&&でfalseに落とす。
         mEnableGpuAssistedValidation = mEnableGpuAssistedValidation &&
@@ -300,7 +292,7 @@ bool VKRenderer::CreateDeviceAndQueues()
     dci.ppEnabledExtensionNames = devExts.data();
     dci.pEnabledFeatures = &features;
 
-    // ★VkDeviceCreateInfo::enabledLayerCountはVulkan 1.0時代の名残で、
+    // VkDeviceCreateInfo::enabledLayerCountはVulkan 1.0時代の名残で、
     //   現在は必ず0でなければならない（インスタンスレイヤーが自動的に
     //   デバイスにも適用されるため）。以前ここでkValidationLayersを
     //   デバイス側にも設定していたが、Validation Layer自体から
@@ -442,7 +434,7 @@ bool VKRenderer::CreateSwapchainAndViews()
 
     mImagesInFlight.assign(scImgCount, VK_NULL_HANDLE);
 
-    // ★renderFinishedはswapchain image単位(EndFrame()参照)。
+    // renderFinishedはswapchain image単位(EndFrame()参照)。
     mRenderFinishedByImage.assign(scImgCount, VK_NULL_HANDLE);
     for (uint32_t i = 0; i < scImgCount; ++i)
     {
@@ -642,7 +634,7 @@ bool VKRenderer::CreateRenderPass()
     subpass.pColorAttachments = &colorRef;
     subpass.pDepthStencilAttachment = &depthRef;
 
-    // ★このrenderpassに対して作られる"Mesh"/"SkinnedMesh"パイプラインは
+    // このrenderpassに対して作られる"Mesh"/"SkinnedMesh"パイプラインは
     //   VKSceneRenderTarget(鏡/水面キャプチャ用)のrender pass内でも
     //   使い回される。Validation Layerはrender pass互換性をdependencyの
     //   個数だけでなく内容(stage/accessマスク)まで厳密にチェックするため、

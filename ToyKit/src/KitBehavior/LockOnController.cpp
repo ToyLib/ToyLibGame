@@ -88,6 +88,7 @@ void LockOnController::Refresh(bool limitRange)
         if (auto* target = candidate.target.Resolve())
             target->SetTargetMarker(mObserver, target == locked ? Marker::Locked : Marker::Candidate);
 
+    // 左右の切り替えは画面上の並びに従う。同じ X 座標なら検出順を保つ。
     std::stable_sort(mCandidates.begin(), mCandidates.end(),
         [](const Candidate& a, const Candidate& b) { return a.screenX < b.screenX; });
 }
@@ -158,6 +159,7 @@ void LockOnController::ValidateTarget()
     }
     if (mMode != Mode::Locked || LockedCollider()) return;
     const auto* target = mTarget.Resolve();
+    // 自動で選び直すのは撃破を確認できたときだけ。参照が失効した場合は解除する。
     const bool retry = mAutoRetarget && target && target->IsDefeated();
     Release();
     if (retry) mMode = Mode::Retargeting;
@@ -166,6 +168,7 @@ void LockOnController::ValidateTarget()
 void LockOnController::Update(float dt, bool attacking, bool movable)
 {
     ValidateTarget();
+    // 攻撃の途中で別の相手に向き直らないよう、攻撃終了まで再選択を待つ。
     if (mMode == Mode::Retargeting)
     {
         if (attacking) return;
@@ -176,6 +179,7 @@ void LockOnController::Update(float dt, bool attacking, bool movable)
     Refresh(false);
     auto* target = mTarget.Resolve();
     if (!target) return;
+    // 距離超過は即時解除。候補から外れた場合の猶予は、移動可能かつ攻撃中でない間だけ進む。
     if ((target->GetPosition() - mObserver.GetPosition()).LengthSq() > mBreakSq)
     {
         Release();

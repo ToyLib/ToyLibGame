@@ -18,6 +18,7 @@ struct WallHit
     float distance;
 };
 
+// 注視側の始点からカメラまでを調べる。カメラの奥も padding 分だけ壁の検出範囲に含める。
 std::optional<WallHit> FindWall(const Actor& owner, const Vector3& origin, const Vector3& cameraPos,
                                 float padding = 0.0f);
 void ResolveGround(const Actor& owner, Vector3& cameraPos, const Vector3& target, float alpha);

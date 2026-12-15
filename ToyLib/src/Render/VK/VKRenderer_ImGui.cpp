@@ -33,6 +33,7 @@ void VKRenderer::BeginImGuiFrame()
 
 void VKRenderer::DrawImGui()
 {
+    // ImGui は画面への描画パスで合成する。シーン用の中間画像には含めない。
     if (!mIsInRenderPass || mRenderToSceneRTThisFrame || mDeviceLost) return;
     if (mImGuiPipelineDirty)
     {

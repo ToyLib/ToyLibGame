@@ -28,11 +28,12 @@ layout(location=2) out vec3 vWorldPos;
 
 void main()
 {
-    vec4 worldPos = vec4(inPosition, 1.0) * pc.world;      // ★順序は維持
+    // 位置は行ベクトルとして扱い、ワールド変換、ビュー射影変換の順に掛ける。
+    vec4 worldPos = vec4(inPosition, 1.0) * pc.world;
     vWorldPos = worldPos.xyz;
 
-    gl_Position = worldPos * uScene.viewProj;              // ★順序は維持
+    gl_Position = worldPos * uScene.viewProj;
 
-    vNormalWS = normalize(inNormal * mat3(pc.world));      // ★順序は維持
+    vNormalWS = normalize(inNormal * mat3(pc.world));
     vUV = inTexCoord;
 }

@@ -2,6 +2,10 @@
 
 namespace toy::kit::character {
 
+//=============================================================================
+// PlayerMotions
+//  プレイヤーの動作ごとに、再生するアニメーションのクリップ ID を保持する。
+//=============================================================================
 struct PlayerMotions
 {
     int idle = 0;
@@ -13,6 +17,7 @@ struct PlayerMotions
     int death = 0;
 };
 
+// 設定キーと表示名を PlayerMotions のメンバに対応付ける。
 struct PlayerMotionBinding
 {
     const char* key;
@@ -32,12 +37,16 @@ inline constexpr PlayerMotionBinding PlayerMotionBindings[] = {
     {"death", "Death", &PlayerMotions::death, true, "Dead"},
 };
 
+//=============================================================================
+// PlayerControlDesc
+//  プレイヤー専用の設定。MakePlayerDesc でロックオンとカメラの設定を本体に渡す。
+//=============================================================================
 struct PlayerControlDesc
 {
     PlayerMotions motions;
     bool lockOn = true;
-    float breakDistance = 35.0f;
-    float lostGraceSec = 0.7f;
+    float breakDistance = 35.0f;  // この距離を超えるとロックを即時解除
+    float lostGraceSec = 0.7f;    // 対象を見失ってから解除するまでの猶予（秒）
     bool orbitWallCollision = true;
     bool followWallCollision = false;
 };

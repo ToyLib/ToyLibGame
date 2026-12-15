@@ -99,7 +99,7 @@ bool VKSceneRenderTarget::Create(int w, int h)
         return false;
     }
 
-    // ★colorをfinalLayout(SHADER_READ_ONLY_OPTIMAL)へ先に遷移しておく。
+    // colorをfinalLayout(SHADER_READ_ONLY_OPTIMAL)へ先に遷移しておく。
     //   これをしないと、まだ一度もこのRTへ描画していない最初のフレームで
     //   PostEffectパスが先にサンプルしてしまった場合、UNDEFINEDレイアウトの
     //   まま読むことになりVUID違反(内容もゴミ)になる
@@ -388,7 +388,7 @@ bool VKSceneRenderTarget::CreateRenderPass()
     color.stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     color.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
     color.initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED;
-    // ★ポスト/Surfaceでサンプルするので
+    // ポスト/Surfaceでサンプルするので
     color.finalLayout    = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 
     // Depth attachment
@@ -416,7 +416,7 @@ bool VKSceneRenderTarget::CreateRenderPass()
     subpass.pColorAttachments       = &colorRef;
     subpass.pDepthStencilAttachment = &depthRef;
 
-    // ★このrenderpass用に作られる訳ではなく、スワップチェーンの本passと
+    // このrenderpass用に作られる訳ではなく、スワップチェーンの本passと
     //   共通の"Mesh"/"SkinnedMesh"パイプラインをここでも使い回す設計のため、
     //   dependencyの内容(stage/accessマスク含む)を完全に一致させる必要がある
     //   (Validation Layerがrender pass互換性をdependency内容まで厳密に

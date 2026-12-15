@@ -11,6 +11,7 @@ static inline void FillZero(std::array<unsigned int, 5>& a)
 }
 
 
+// VAO、頂点バッファ、インデックスバッファの識別子を未割り当ての状態に戻す。
 void GLVertexArrayBackend::ResetIds()
 {
     mVAO = 0;

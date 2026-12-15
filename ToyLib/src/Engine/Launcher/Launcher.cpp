@@ -12,6 +12,7 @@ namespace toy
 namespace
 {
 
+// ランチャーでもゲームと同じ上書き設定を反映して描画 API を選ぶ。
 RenderBackendType ReadPreferredBackend()
 {
     nlohmann::json settings;

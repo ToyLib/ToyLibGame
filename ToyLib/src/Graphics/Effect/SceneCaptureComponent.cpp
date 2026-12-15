@@ -37,7 +37,7 @@ void SceneCaptureComponent::Init(const Desc& desc)
 {
     mDesc = desc;
 
-    // 解像度の最低保証
+    // 描画先の生成に 0 以下の寸法を渡さないよう、幅と高さをそれぞれ最低 1 ピクセルにする。
     mDesc.width  = (mDesc.width  > 0) ? mDesc.width  : 1;
     mDesc.height = (mDesc.height > 0) ? mDesc.height : 1;
 

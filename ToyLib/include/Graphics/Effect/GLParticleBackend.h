@@ -12,6 +12,7 @@ class GLShader;
 class VisualComponent;
 class RenderQueue;
 
+// OpenGL の Transform Feedback で粒子の状態を更新し、描画に使う頂点データを GPU 上に保持する。
 class GLParticleBackend : public IParticleBackend
 {
 public:

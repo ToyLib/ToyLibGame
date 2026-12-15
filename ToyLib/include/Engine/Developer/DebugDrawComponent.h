@@ -6,6 +6,7 @@
 namespace toy
 {
 
+// DebugDrawSystem が集めた線分をワイヤーフレームの描画項目に変換する。
 class DebugDrawComponent : public WireframeComponent
 {
 public:

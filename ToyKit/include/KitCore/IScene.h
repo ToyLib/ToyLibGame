@@ -36,7 +36,7 @@ struct SceneContext
     toy::Application* app   = nullptr;
 };
 
-// ワールド座標の XZ 矩形。Y は使用しない。
+// 地形から求めたワールド座標の XZ 矩形。移動制限と境界表示で共有し、Y は使わない。
 struct PlayArea
 {
     Vector3 min;

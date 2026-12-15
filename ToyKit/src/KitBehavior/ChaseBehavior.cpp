@@ -18,6 +18,7 @@ ChaseBehavior::ChaseBehavior(const ChaseBehaviorDesc& desc)
         return ctx.target && ctx.body.CanSee(*ctx.target) && ctx.TargetDistance() > stop;
     }, "sight");
 
+    // 追跡中は対象を見失う距離に倍率を掛け、視界の境界で待機に戻るのを防ぐ。
     AddTransition(State::Chase, State::Idle,
         [stop = desc.stopRange, lost = desc.loseDistance * desc.loseRangeMultiplier](const ActionContext& ctx)
     {

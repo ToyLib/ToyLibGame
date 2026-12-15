@@ -47,7 +47,7 @@ Projectile::Projectile(toy::Application* app, const ProjectileDesc& desc)
 }
 
 //=============================================================================
-// Interface
+// 表示と衝突判定の切り替え
 //=============================================================================
 void Projectile::SetVisible(bool visible)
 {
@@ -67,11 +67,12 @@ void Projectile::SetVisible(bool visible)
 
 void Projectile::SetCollisionEnabled(bool enabled)
 {
+    // 無効化は即時に反映し、有効化は次の OnUpdate まで保留する。
     mCollisionRequested = enabled;
     if (mHitbox && !enabled) mHitbox->SetEnabled(false);
 }
 
-//-----------------------------------------------------------------------------
+// 相手チームの被弾判定、またはチームに属さない壁への最初の命中だけを記録する。
 void Projectile::HandleCollision(const CollisionEvent& event)
 {
     toy::ColliderComponent* other = event.other;

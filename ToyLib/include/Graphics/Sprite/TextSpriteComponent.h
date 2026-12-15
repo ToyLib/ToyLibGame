@@ -16,7 +16,7 @@ namespace toy {
 class TextSpriteComponent : public SpriteComponent
 {
 public:
-    // drawOrder は UI の中の重なり順
+    // drawOrder は同じレイヤー内での文字の描画順を指定する。
     // layer は基本 UI 固定だが、必要なら 2D Overlay として別レイヤーにも置ける
     TextSpriteComponent(class Actor* owner,
                         int drawOrder = 100,

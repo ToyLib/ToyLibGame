@@ -33,7 +33,7 @@ std::string ToString(const T& v)
     }
     else
     {
-        // それ以外はとりあえず std::to_string に任せる
+        // 数値は std::to_string で変換する。
         return std::to_string(v);
     }
 }
@@ -143,7 +143,7 @@ std::string Format(const std::string& fmt, Args&&... args)
 
                 if (sIndex.empty())
                 {
-                    // ★ 番号なし → 自動順番
+                    // 番号なし → 自動順番
                     index = static_cast<int>(autoIndex++);
                 }
                 else if (std::all_of(sIndex.begin(), sIndex.end(), ::isdigit))

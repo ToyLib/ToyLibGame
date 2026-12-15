@@ -153,7 +153,7 @@ bool PhysWorld::IntersectRayOBB_WithNormal(const Ray& ray,
 
         if (fabsf(f) > eps)
         {
-            // ★ここを IntersectRayOBB と同じ式にする
+            // IntersectRayOBB と同じ式で交差を判定する。
             float t1 = (e + r) / f;
             Vector3 n1 = axis;          // 進入面の法線候補
 
@@ -197,7 +197,7 @@ bool PhysWorld::IntersectRayOBB_WithNormal(const Ray& ray,
     if (!TestAxis(obb->axisZ, obb->radius.z)) return false;
 
     //==========================================================
-    // ★重要：レイ開始点が OBB 内なら遮蔽として無視
+    // レイ開始点が OBB 内なら遮蔽として無視
     //  - target が壁OBBの中にいる等で「即ヒット」扱いになりやすく、
     //    カメラ補正が暴れて “飛ぶ” 原因になる
     //==========================================================

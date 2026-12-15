@@ -10,6 +10,7 @@ namespace toy {
 
 namespace {
 
+// 端点を 2 個ずつ組にして独立した線分を描く。組にならない入力は受け付けない。
 std::shared_ptr<VertexArray> UploadLines(std::span<const Vector3> endpoints)
 {
     if (endpoints.empty() || endpoints.size() % 2 != 0)

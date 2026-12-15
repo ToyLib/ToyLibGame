@@ -1,4 +1,4 @@
-// Asset/Geometry/VertexArrayBackend.h
+// Asset/Geometry/IVertexArrayBackend.h
 #pragma once
 
 #include <cstdint>

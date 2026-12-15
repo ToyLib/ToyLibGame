@@ -41,8 +41,8 @@ SingleInstance::SingleInstance()
         return;
     }
 
-    // すでに同名の Mutex が存在していた場合は多重起動とみなす
     DWORD err = GetLastError();
+    // 名前付き Mutex は既存の場合もハンドルが返るため、作成結果から多重起動を判定する。
     if (err == ERROR_ALREADY_EXISTS)
     {
         std::cerr << "プログラムはすでに起動しています。GetLastError: "

@@ -47,7 +47,7 @@ void VKTextureGPU::Unload()
 
     if (mOwnsImage)
     {
-        // ★即destroyすると、このテクスチャを参照するDescriptorSetが
+        // 即destroyすると、このテクスチャを参照するDescriptorSetが
         //   別フレーム(frames-in-flight)のコマンドバッファでまだ使用中の
         //   可能性がある（テキストテクスチャの毎フレーム再生成などで
         //   実際にAMD実機のdevice lostを引き起こしていた）。
@@ -168,14 +168,12 @@ bool VKTextureGPU::CreateFromPixels(const void* pixels, int width, int height, b
 
 void VKTextureGPU::CreateShadowMap(int /*width*/, int /*height*/)
 {
-    // ここは後で：depth image + view + sampler(比較) など
-    // 今は sprite 目的なので未実装でOK
+    // 影生成用の深度画像はレンダラー側で管理する。
 }
 
 void VKTextureGPU::CreateRenderColorRGBA8(int /*w*/, int /*h*/)
 {
-    // ここは後で：RenderTarget 用 image を作る
-    // swapchainとは別の offscreen
+    // オフスクリーン描画用の画像はレンダーターゲット側で確保する。
 }
 
 //--------------------------------------------------------------

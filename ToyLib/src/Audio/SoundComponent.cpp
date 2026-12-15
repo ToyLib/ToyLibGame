@@ -47,6 +47,7 @@ void SoundComponent::Enable3DSound(bool use3DSound)
 {
     if (mUse3DSound == use3DSound) return;
     mUse3DSound = use3DSound;
+    // 再生中に 2D と 3D を切り替えた場合も、既存の音源に新しい定位設定を反映する。
     if (mSource) ApplySpatialMode();
 }
 

@@ -70,7 +70,7 @@ void ChoiceListActor::Open(const std::vector<std::string>& items,
     mOnCancel = std::move(onCancel);
     mOpen     = true;
 
-    // 項目テキストを必要数そろえる
+    // 選択肢の数に合わせて表示用のテキストを用意する。メニューを開き直すときは既存のものを再利用する。
     while (mItemTexts.size() < mItems.size())
     {
         auto* text = CreateComponent<TextSpriteComponent>(kTextDrawOrder, VisualLayer::UI);

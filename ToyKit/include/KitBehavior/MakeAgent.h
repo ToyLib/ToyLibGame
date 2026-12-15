@@ -8,7 +8,11 @@
 
 namespace toy::kit {
 
-// 初期位置と向きを本体に適用してから Behavior の OnStart を呼ぶ。
+//=============================================================================
+// MakeAgent
+//  Character と行動を組み合わせ、初期位置と向きを設定してから OnStart を呼ぶ。
+//  CompositeBehavior はこの時点の位置を徘徊や帰還の基準にする。
+//=============================================================================
 inline std::unique_ptr<Agent<Character>> MakeAgent(
     toy::Application* app, const CharacterDesc& bodyDesc,
     std::unique_ptr<IBehavior> behavior, const Vector3& position,

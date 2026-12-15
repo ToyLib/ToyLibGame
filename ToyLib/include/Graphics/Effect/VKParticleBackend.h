@@ -13,6 +13,7 @@ namespace toy
 class VisualComponent;
 class RenderQueue;
 
+// Vulkan のコンピュートシェーダーで粒子の状態を更新し、描画用のバッファを管理する。
 class VKParticleBackend : public IParticleBackend
 {
 public:

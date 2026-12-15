@@ -5,6 +5,7 @@
 namespace
 {
 
+// SDL が管理するウィンドウの所有権を移さず、タイトルバーの設定に必要な参照だけを取得する。
 NSWindow* GetNSWindow(SDL_Window* window)
 {
     return (__bridge NSWindow*)SDL_GetPointerProperty(

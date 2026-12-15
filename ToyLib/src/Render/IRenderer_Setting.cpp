@@ -17,6 +17,7 @@ bool IRenderer::LoadSettings(const std::string& defaultPath, const std::string& 
     // userPath が無ければデフォルト値で新規生成する。
     //---------------------------------------------------------
     nlohmann::json data;
+    // 既定値にユーザー設定を反映してから、画面や照明など各項目を読み取る。
     if (!JsonHelper::LoadWithUserOverride(defaultPath, userPath, data))
     {
         std::cerr << "Failed to open Renderer settings file: "

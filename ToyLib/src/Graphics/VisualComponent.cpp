@@ -12,10 +12,7 @@ VisualComponent::VisualComponent(Actor* owner, int drawOrder, VisualLayer layer)
     , mDrawOrder(drawOrder)  // レイヤー内の描画順
 {
     // ------------------------------------------------------------
-    // Renderer に登録
-    //   VisualComponent を持つインスタンスはすべて Renderer で管理され、
-    //   レイヤー＆描画順でソートされて自動的に描画される。
-    // ------------------------------------------------------------
+    // 描画項目の収集対象として登録する。破棄時にはレンダラーから同じ参照を外す。
     auto renderer = GetOwner()->GetApp()->GetRenderer();
     renderer->AddVisualComp(this);
 

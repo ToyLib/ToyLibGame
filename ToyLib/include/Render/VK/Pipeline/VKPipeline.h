@@ -49,12 +49,12 @@ struct VKPipelineDesc
     bool depthTest  = true;
     bool depthWrite = true;
 
-    // ★旧 alphaBlend の代わり
+    // 不透明、アルファ合成、加算合成を切り替える。
     BlendMode blendMode = BlendMode::Opaque;
 
     VkCullModeFlags cullMode = VK_CULL_MODE_BACK_BIT;
 
-    // ★重要：ここが “見えない原因” の本丸になりやすい
+    // 投影やビューポートによる上下反転を考慮し、カリングで残す面の頂点順を指定する。
     VkFrontFace frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
 
     //==========================================================

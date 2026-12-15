@@ -185,7 +185,7 @@ void VKParticleBackend::Update(float deltaTime)
         {
             InitParticleBuffers(mDesc.studio && mDesc.warmStart);
 
-            // ★ バッファを作り直したので descriptor set も張り直す
+            // バッファを作り直したので descriptor set も張り直す
             if (mUseComputeUpdate)
             {
                 if (!CreateUpdateDescriptorSets())
@@ -287,7 +287,7 @@ void VKParticleBackend::GatherRenderItems(RenderQueue& outQueue,
         it.blend      = BlendMode::Additive;
     else
         it.blend      = BlendMode::Alpha;
-    it.cull       = CullMode::None;        // ★billboard は cull しない
+    it.cull       = CullMode::None;        // billboard は cull しない
     it.frontFace  = FrontFace::CCW;
     
     it.pipeline    = renderer->GetPipelineHandle(mRenderPipelineName);
@@ -363,7 +363,7 @@ void VKParticleBackend::ReleaseVK()
         return;
     }
 
-    // ★pipeline/bufferはまだin-flightな別フレームのコマンドバッファから
+    // pipeline/bufferはまだin-flightな別フレームのコマンドバッファから
     //   参照されている可能性があるため、即destroyせずrendererの遅延破棄
     //   キューに委ねる(GPU使用完了後にまとめて破棄される。device lost対策)。
     renderer->RetireParticleGpuResources(std::move(mUpdatePipeline),
@@ -411,7 +411,7 @@ void VKParticleBackend::InitParticleBuffers(bool warmStart)
 
     //----------------------------------------------------------
     // 既存バッファ破棄
-    //  ★in-flightな別フレームのコマンドバッファがまだ参照している
+    //  in-flightな別フレームのコマンドバッファがまだ参照している
     //    可能性があるため、即destroyせずrendererの遅延破棄キューに
     //    委ねる(device lost対策。ReleaseVK()と同じ理由)。
     //----------------------------------------------------------

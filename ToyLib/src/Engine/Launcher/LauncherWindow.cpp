@@ -37,6 +37,7 @@ public:
 
     ~GuiWindow()
     {
+        // 起動に失敗した場合も、初期化できたリソースだけを依存関係の逆順に解放する。
         if (mBackendInitialized)
         {
             ImGui_ImplSDLRenderer3_Shutdown();

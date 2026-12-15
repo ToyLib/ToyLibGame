@@ -54,6 +54,7 @@ uniform sampler2DShadow uShadowMap1;
 
 uniform ObjectData   uObject;
 uniform MaterialData uMaterial;
+// メッシュ全体のフェードに使う不透明度。
 uniform float uMeshOpacity = 1.0;
 
 

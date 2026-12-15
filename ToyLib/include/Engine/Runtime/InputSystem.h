@@ -120,7 +120,7 @@ public:
     float GetLeftTrigger()  const { return mLeftTrigger;  }
     float GetRightTrigger() const { return mRightTrigger; }
 
-    // ★ 追加: トリガーをボタン風に扱うための状態取得
+    // アナログトリガーの入力をボタンと同じ形式で取得する。
     ButtonState GetTriggerState(bool isLeft) const;
 
     bool GetIsConnected() const { return mIsConnected; }

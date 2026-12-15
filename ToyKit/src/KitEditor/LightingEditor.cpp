@@ -218,6 +218,7 @@ void EditLight(PointLightComponent& light, bool fixed)
 
 } // namespace
 
+// シーンを切り替えたときに、前の環境の試聴エラーや保存結果を表示し続けないようにする。
 void LightingEditor::SetEnvironment(SceneEnvironment* env)
 {
     mEnvironment = env;

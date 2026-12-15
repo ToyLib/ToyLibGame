@@ -1,15 +1,7 @@
 //======================================================================
-// Render/VK/VKRenderer_Core.cpp
-//  - SDL3 + Vulkan (MoltenVK)
-//  - Init / Shutdown / Swapchain / Depth / RenderPass / Cmd / Sync
-//  - DescriptorPool / SceneUBO / SceneSet
-//
-// 方針（確定）:
-//  - SceneUBO は World/UI 分離（mSceneUBO / mSceneUBO_UI）
-//  - BeginFrame() で World UBO を更新（UpdateSceneUBO_World）
-//  - DrawUIPass() 側で UI UBO を更新（UpdateSceneUBO_UI）
-//  - Swapchain recreate 時は Pipeline → SceneSet の順で作り直す
-//  - ★Skinned palette は slot pool を持ち、recreate時は DestroySkinnedSlots() で破棄
+// Render/VK/VKRenderer_Frame.cpp
+//  GPU の完了待ち、画像の取得、コマンドの送信、画面への提示を管理する。
+//  スワップチェーンの再作成時には、深度画像や描画パイプラインなどの依存リソースも更新する。
 //======================================================================
 #include "Render/VK/VKRenderer.h"
 
@@ -36,14 +28,14 @@ namespace toy
 //--------------------------------------------------------------
 bool VKRenderer::BeginFrame()
 {
-    // ★mSwapchainが空でもここでは抜けない。再作成に失敗した直後は空になるので、
+    // mSwapchainが空でもここでは抜けない。再作成に失敗した直後は空になるので、
     //   抜けてしまうと二度と作り直せなくなる。
     if (mDevice == VK_NULL_HANDLE || mFrames.empty())
     {
         return false;
     }
 
-    // ★EndFrame()のvkQueueSubmit等が一度失敗すると、そのフレームのfenceは
+    // EndFrame()のvkQueueSubmit等が一度失敗すると、そのフレームのfenceは
     //   リセットされたままGPUからsignalされることが無くなる。以前はここで
     //   毎フレームUINT64_MAXのvkWaitForFencesに入り、エラーも出さずに
     //   アプリごとフリーズしていた。mDeviceLostが立ったら即座に諦める。
@@ -54,7 +46,7 @@ bool VKRenderer::BeginFrame()
 
     //---------------------------------------------------------
     // swapchain recreate
-    //  ★macOSではウィンドウを縮めると、SDLのリサイズイベントを処理する前に
+    //  macOSではウィンドウを縮めると、SDLのリサイズイベントを処理する前に
     //    CAMetalLayerのdrawableが先に小さくなることがある。古いサイズの
     //    renderArea/depthのまま描くとMetalがassertで落ちるので、
     //    イベントに頼らず毎フレームsurfaceの実サイズと突き合わせる。
@@ -95,10 +87,10 @@ bool VKRenderer::BeginFrame()
 
     //---------------------------------------------------------
     // wait previous frame
-    //  ★UINT64_MAX(無限待ち)ではなく有限タイムアウトにし、fenceが
+    //  UINT64_MAX(無限待ち)ではなく有限タイムアウトにし、fenceが
     //    二度とsignalされない状態になっても即座に検知できるようにする。
     //
-    //  ★この区間(fence待ち〜image acquire完了)はVsync待ちを含むため、
+    //  この区間(fence待ち〜image acquire完了)はVsync待ちを含むため、
     //    Application側のRenderTimeMs計測から除外できるよう、
     //    かかった時間をmFrameWaitTimeMsに記録しておく。
     //---------------------------------------------------------
@@ -125,7 +117,7 @@ bool VKRenderer::BeginFrame()
     // acquire swapchain image
     //---------------------------------------------------------
     VkResult ar = vkAcquireNextImageKHR(mDevice, mSwapchain,
-                                        1000000000, // ★1秒 timeout
+                                        1000000000, // 1秒 timeout
                                         frame.imageAvailable, VK_NULL_HANDLE, &mImageIndex);
 
     if (ar == VK_ERROR_OUT_OF_DATE_KHR)
@@ -226,7 +218,7 @@ bool VKRenderer::BeginFrame()
     mb.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
     mb.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT;
 
-    // ★dstAccessMaskにVERTEX_ATTRIBUTE_READ_BITを含めているので、
+    // dstAccessMaskにVERTEX_ATTRIBUTE_READ_BITを含めているので、
     //   dstStageMaskにもVERTEX_INPUT_BITが必要
     //   (VUID-vkCmdPipelineBarrier-dstAccessMask-02816、Validation Layerで検出)。
     vkCmdPipelineBarrier(frame.cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
@@ -299,7 +291,7 @@ void VKRenderer::EndFrame()
 
     //---------------------------------------------------------
     // submit
-    //  ★signal側は「swapchain image単位」のセマフォを使う（frame単位だと
+    //  signal側は「swapchain image単位」のセマフォを使う（frame単位だと
     //    presentがまだそのセマフォを使用中の状態で次のsubmitがsignalし直して
     //    しまう可能性があるため。frame数とimage数が異なる/acquireの順序が
     //    ラウンドロビンでない場合に発生し得る）。
@@ -334,7 +326,7 @@ void VKRenderer::EndFrame()
 
     if (sr != VK_SUCCESS)
     {
-        // ★ここでfenceは既にreset済み(unsignaled)だが、submit失敗により
+        // ここでfenceは既にreset済み(unsignaled)だが、submit失敗により
         //   GPUからsignalされることは無くなった。以前はここでmDeviceLostを
         //   立てていなかったため、次フレームのBeginFrame()がこのfenceを
         //   UINT64_MAXで待ち続け、エラーも出さずにアプリごとフリーズしていた。
@@ -357,7 +349,7 @@ void VKRenderer::EndFrame()
     pi.pSwapchains = &mSwapchain;
     pi.pImageIndices = &mImageIndex;
 
-    // ★MoltenVK(Vulkan on Metal)では画像取得(vkAcquireNextImageKHR)は
+    // MoltenVK(Vulkan on Metal)では画像取得(vkAcquireNextImageKHR)は
     //   ほぼ形式的で、実際のディスプレイ同期(Vsync待ち)はこの
     //   vkQueuePresentKHR呼び出し自体で発生する。BeginFrame()側の待ちと
     //   合算してmFrameWaitTimeMsに記録し、Application側でRenderTimeMsから
@@ -470,7 +462,7 @@ bool VKRenderer::RecreateSwapchain()
         return false;
     }
 
-    // ★重要：depth は swapchain に依存するので必ず作り直す
+    // depth は swapchain に依存するので必ず作り直す
     if (!CreateDepthForSwapchain())
     {
         return false;
@@ -495,7 +487,7 @@ bool VKRenderer::RecreateSwapchain()
         return false;
     }
 
-    // ★ PostEffect の descriptor は pipeline layout に依存するので作り直す
+    // PostEffect の descriptor は pipeline layout に依存するので作り直す
     if (!CreatePostEffectDescriptorSets())
     {
         std::cerr << "[VKRenderer] RecreateSwapchain: CreatePostEffectDescriptorSets failed\n";
@@ -509,7 +501,7 @@ bool VKRenderer::RecreateSwapchain()
         return false;
     }
 
-    // ★ShadowMesh/ShadowSkinned は上の BuildDefaultPipelines() 時点の
+    // ShadowMesh/ShadowSkinned は上の BuildDefaultPipelines() 時点の
     //   (これから破棄される) 古い mShadowRenderPass で作られてしまっているため、
     //   新しい render pass に対して作り直す。
     if (!BuildShadowPipelinesOnly())

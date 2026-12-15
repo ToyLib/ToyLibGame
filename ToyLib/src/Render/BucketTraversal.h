@@ -5,7 +5,11 @@
 
 namespace toy::render {
 
-// GL/Vulkan で同じ対象を同じ順番に描く。RT の設定と復元は各バックエンドが担当。
+//=============================================================================
+// ForEachCaptureItem
+//  OpenGL と Vulkan でキャプチャ対象と描画順を揃える。
+//  画面用 UI やキャプチャ画像を参照する面は除外し、描画先の切り替えと復元は各実装で行う。
+//=============================================================================
 inline void ForEachCaptureItem(const FrameQueue& frame,
                                const SceneCaptureRequest& request, auto&& draw)
 {

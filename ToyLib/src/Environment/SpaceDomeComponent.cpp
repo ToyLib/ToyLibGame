@@ -9,6 +9,7 @@ SpaceDomeComponent::SpaceDomeComponent(Actor* owner, int drawOrder)
 
 void SpaceDomeComponent::Update(float deltaTime)
 {
+    // 背景の回転だけを進める。長時間の再生で角度が増え続けないよう 1 周ごとに折り返す。
     mAngle = std::fmod(mAngle + deltaTime * mSettings.rotationSpeed, Math::TwoPi);
 }
 

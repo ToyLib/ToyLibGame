@@ -24,6 +24,10 @@ CharacterDesc MakePlayerDesc(const CharacterData& c)
 }
 
 namespace {
+//=============================================================================
+// StandardPlayerBehavior
+//  ゲーム側で操作を指定しない場合に使う。被弾時は攻撃判定を止め、残り HP で演出を切り替える。
+//=============================================================================
 class StandardPlayerBehavior final : public IBehavior
 {
 public:
@@ -50,6 +54,7 @@ public:
     {
         auto& body = static_cast<Character&>(prefab);
         if (body.IsDefeated()) return;
+        // 移動制限中や単発アニメーションの再生中もロック解除は受け付ける。
         if (input.IsButtonPressed(GameButton::B)) body.ReleaseTarget();
         if (!body.IsMovable() || body.IsPlayingAnimationOnce()) return;
 
@@ -83,6 +88,7 @@ std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, Applicati
                             : std::make_unique<StandardPlayerBehavior>(c.player.motions, c.hasCombat);
     auto player = MakeAgent(app, desc, std::move(behavior), pos);
     auto& body = player->GetBody();
+    // 操作を差し替えた場合も、ロック状態に連動してカメラを切り替える。
     body.OnPlayModeChanged().Connect([app, &body](const PlayModeEvent& e)
     {
         auto* cameras = app->GetCameraManager();

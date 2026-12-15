@@ -39,7 +39,7 @@ layout(location = 0) in vec3 inPosition;
 void main()
 {
     // ワールド変換 → ライト空間変換
-    // gl_Position にライト空間座標を設定
+    // 行ベクトルにワールド変換とライトのビュー射影変換を順に適用する。
     gl_Position = vec4(inPosition, 1.0) * uObject.world * uScene.lightVP;
 
     // ※ 注意 ※

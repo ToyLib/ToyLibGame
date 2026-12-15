@@ -439,6 +439,7 @@ void SceneViewer::SetPaused(bool paused)
     if (paused == IsOnUIStack()) return;
     if (paused)
     {
+        // 再開時にカメラを戻せるように視点を保存し、下書きで変更した行だけプレビューに反映する。
         mSession->view = GetApp()->GetRenderer()->GetViewMatrix();
         PushToUIStack();
         for (const auto& group : mSession->draft.groups)

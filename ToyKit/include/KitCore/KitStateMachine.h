@@ -175,7 +175,7 @@ void KitStateMachine<T>::Update(float deltaTime)
 {
     assert(mStarted && "KitStateMachine::Update() の前に Start() を呼んでください");
 
-    // 前フレームの To() で予約された遷移を先頭で適用する
+    // 更新開始までに受けた最後の予約を適用する。同じ状態への予約では再入場せず、タイマーも維持する。
     if (mHasPending)
     {
         mHasPending = false;
@@ -183,7 +183,7 @@ void KitStateMachine<T>::Update(float deltaTime)
             ApplyTransition(mPending);
     }
 
-    // タイマーを進める（遷移直後は 0 からカウント）
+    // onEnter では経過時間が 0、最初の onUpdate では今回の deltaTime になる。
     mTimer += deltaTime;
 
     // 現在ステートの更新処理を実行

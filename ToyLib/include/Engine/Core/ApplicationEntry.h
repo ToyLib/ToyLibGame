@@ -13,7 +13,7 @@ enum class LaunchMode
     Cancelled
 };
 
-// main() がコマンドライン引数から設定する起動の指定
+// 起動時のコマンドライン指定。main() で解析した結果をアプリケーションの生成時に参照する。
 struct LaunchOptions
 {
     std::string game; // --game で指定された名前 (指定が無ければ空)

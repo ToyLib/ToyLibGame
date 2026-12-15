@@ -36,7 +36,7 @@ UIScreen::UIScreen(Application* app)
 
 UIScreen::~UIScreen()
 {
-    // 破棄中なので派生の OnFocusLost は呼べない（呼ばない）
+    // 破棄中の派生クラスにフォーカス変更を通知しないよう、スタックから参照だけを外す。
     if (auto* stack = GetApp()->GetUIStack())
     {
         stack->RemoveWithoutNotify(this);

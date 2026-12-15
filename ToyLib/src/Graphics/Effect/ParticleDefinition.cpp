@@ -147,6 +147,7 @@ std::vector<std::string> ParticleIds(Application& app)
     return ids;
 }
 
+// 標準の保存先に見つからない場合は、サブフォルダーも含めて同じ ID の定義を探す。
 ParticleDefinition LoadParticle(Application& app, const std::string& id)
 {
     try
@@ -163,6 +164,11 @@ ParticleDefinition LoadParticle(Application& app, const std::string& id)
     catch (const std::exception& e) { SDL_Log("Particle %s: %s",id.c_str(),e.what()); return {}; }
 }
 
+//=============================================================================
+// パーティクルの取り付け
+//  同じ Actor のコンポーネントだけを再利用できる。
+//  定義内の位置と大きさに配置倍率を適用してから、配置先のオフセットを加える。
+//=============================================================================
 ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& ref, ParticleComponent* reuse) const
 {
     if (texture.empty() || (reuse && reuse->GetOwner() != &actor)) return nullptr;

@@ -4,6 +4,7 @@
 namespace toy
 {
 
+// 全呼び出し元で線分の蓄積先を共有する。Shutdown() 後は次の Initialize() まで未登録の状態に戻る。
 std::unique_ptr<DebugDrawSystem> DebugDraw::sSystem = nullptr;
 
 void DebugDraw::Initialize()

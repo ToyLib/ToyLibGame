@@ -216,7 +216,7 @@ bool PhysWorld::GetFootGroundHit_Sampled(const Actor* a,
 
         Sample s;
         s.hit      = h;
-        s.isCenter = (i == 0); // ★BuildFootSamplePoints で中心を先頭にしておく
+        s.isCenter = (i == 0); // BuildFootSamplePoints で中心を先頭にしておく
         samples.push_back(s);
     }
 

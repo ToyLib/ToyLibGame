@@ -84,6 +84,7 @@ Vector3 Vector3::TransformWithPerspDiv(const Vector3& vec, const Matrix4& mat, f
         vec.x * mat.mat[0][3] + vec.y * mat.mat[1][3] +
         vec.z * mat.mat[2][3] + w * mat.mat[3][3];
 
+    // 投影後の w がほぼ 0 の場合は、透視除算によって座標が極端に大きくなるのを避ける。
     if (!Math::NearZero(Math::Abs(transformedW)))
     {
         transformedW = 1.0f / transformedW;

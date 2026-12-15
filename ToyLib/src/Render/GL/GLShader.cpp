@@ -85,7 +85,7 @@ bool GLShader::LoadWithTransformFeedback(
         glAttachShader(mShaderProgramID, mFragShaderID);
     }
     
-    // ★ここがTFの肝：link前に varyings 指定
+    // Transform Feedback で取得する出力変数はプログラムのリンク前に指定する。
     if (!varyings.empty())
     {
         glTransformFeedbackVaryings(

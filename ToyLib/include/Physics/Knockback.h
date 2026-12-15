@@ -2,7 +2,7 @@
 
 namespace toy {
 
-// 攻撃判定が相手に与える水平移動。時間は秒。
+// 被弾時の水平方向の押し戻し。distance は移動する総距離、duration は移動にかける秒数。
 struct Knockback
 {
     bool enabled = true;

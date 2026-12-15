@@ -24,6 +24,7 @@ void SensorComponent::Update(float)
         mHits.clear();
         return;
     }
+    // 所有者の現在の姿勢から視界を組み立てる。近距離の遮蔽条件は通常の視野とは別に渡す。
     ViewQueryDesc q;
     q.origin       = GetOwner()->GetPosition();
     q.forward      = GetOwner()->GetForward();

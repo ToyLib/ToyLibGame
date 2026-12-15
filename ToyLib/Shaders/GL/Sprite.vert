@@ -109,6 +109,6 @@ void main()
     // gl_Position は最終クリップ空間座標
     gl_Position = pos * uObject.world * uViewProj;
 
-    // UV を描画範囲へ写す
+    // 矩形の大きさ（zw）で UV を伸縮し、切り出し位置（xy）を加える。
     fragTexCoord = inTexCoord * uUVRect.zw + uUVRect.xy;
 }

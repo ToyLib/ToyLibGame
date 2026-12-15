@@ -8,23 +8,17 @@ class Prefab;
 
 //=============================================================================
 // MovementUtil
-//  Walk/Run（速度の違い）・Random/ToTarget（向かう先の決め方の違い）を、
-//  IBehavior 側で共通に使える小さな関数に落とし込んだもの。
-//  Prefab の Interface（GetPosition/SetPosition/SetRotation）だけを使い、
-//  壁避け等は行わない（ChaseBehavior が元々持っていた簡略化と同じ）。
+//  行動間で共有する XZ 平面上の方向・距離・移動の計算。
+//  本体の座標と向きを直接更新する。高さの調整や障害物の回避は行わない。
 //=============================================================================
 
 // XZ平面でランダムな単位方向ベクトルを1つ選ぶ（Random Walk/Run 用）
 Vector3 PickRandomDirectionXZ();
 
-// targetPos から見て body が離れていく方向（＝body から見て targetPos と反対側）の
-// 単位方向ベクトル（XZ）。距離がほぼ0で方向が定まらない場合は Vector3::UnitZ を返す
-// （Flee=ToTargetの逆、として使う）
+// 対象から離れる水平単位ベクトル。ほぼ同じ位置なら Vector3::UnitZ を返す。
 Vector3 DirectionAwayFromPointXZ(const Prefab& body, const Vector3& targetPos);
 
-// body から targetPos へ向かう方向の単位方向ベクトル（XZ）。距離がほぼ0で方向が
-// 定まらない場合は Vector3::UnitZ を返す。DirectionAwayFromPointXZ のちょうど逆。
-// FaceDirectionXZ/MoveInDirectionXZ と組み合わせる用。
+// 対象へ向かう水平単位ベクトル。ほぼ同じ位置なら Vector3::UnitZ を返す。
 Vector3 DirectionTowardPointXZ(const Prefab& body, const Vector3& targetPos);
 
 // 指定方向（XZ）を向く。正規化は不要
@@ -42,7 +36,7 @@ float GetDistanceXZ(const Prefab& body, const Vector3& targetPos);
 // 各キャラの Desc の yawOffsetDeg で行う前提）。
 void FaceTowardPointXZ(Prefab& body, const Vector3& targetPos);
 
-// targetPos へ向かって進む。stopRange 以内なら何もしない（ToTarget 用）
+// 移動前の距離が stopRange 未満なら停止する。移動量は残りの距離で制限しない。
 void MoveTowardPointXZ(Prefab& body, const Vector3& targetPos, float speed, float dt, float stopRange = 0.0f);
 
 } // namespace toy::kit

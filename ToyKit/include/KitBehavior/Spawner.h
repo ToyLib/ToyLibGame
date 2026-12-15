@@ -9,6 +9,7 @@
 
 namespace toy::kit {
 
+// 出現地点ごとに maxAlive 個の生成枠を確保し、各枠で再出現までの時間を管理する。
 struct SpawnPointDesc
 {
     Vector3 position;

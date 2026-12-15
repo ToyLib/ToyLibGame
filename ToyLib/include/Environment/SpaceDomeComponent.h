@@ -4,6 +4,7 @@
 
 namespace toy {
 
+// 星の密度・明るさと星雲の強さを調整する。rotationSpeed は背景の角速度（ラジアン毎秒）。
 struct SpaceDomeSettings
 {
     float starDensity = 0.8f;

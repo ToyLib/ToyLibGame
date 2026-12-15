@@ -8,6 +8,7 @@ namespace toy::editor {
 // ファイル操作は New → Save → Save As → Reload/Refresh → Reset の順に並べる。
 enum class Action { First, Next, FirstSave, NextSave };
 
+// First は行の先頭、Next は直前のボタンの右に配置する。Save 付きの指定では保存操作を強調する。
 inline bool FileButton(const char* label, Action action = Action::Next)
 {
     const auto& style = ImGui::GetStyle();

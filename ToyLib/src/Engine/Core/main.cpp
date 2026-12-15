@@ -22,8 +22,8 @@ static LONG WINAPI ToyLibUnhandledExceptionFilter(EXCEPTION_POINTERS* info)
 }
 #endif
 
-// --game <名前> または --game=<名前>
-// ほかの引数 (IDE が付けるものなど) は無視する
+// 起動するゲームは --game 名前 または --game=名前 で指定する。
+// IDE などが追加したほかの引数は読み飛ばす。
 static void ReadLaunchOptions(int argc, char** argv)
 {
     constexpr std::string_view option = "--game";

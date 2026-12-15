@@ -46,7 +46,7 @@ public:
     // スペキュラー強度
     float GetSpecPower() const { return mSpecPower; }
 
-    // Assimp のシーンアクセス（必要があれば）
+    // 読み込み元のシーンを参照する。メッシュを解放した後までポインタを保持しない。
     const aiScene* GetScene() const { return mScene; }
 
     // 指定時刻のボーン姿勢（スキンメッシュ用）を計算

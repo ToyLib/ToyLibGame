@@ -33,7 +33,7 @@ bool AnimationPlayer::IsValidAnimID(int animID) const
 }
 
 //-------------------------------------------------------------
-// ticksPerSecond が 0 のケースを必ず救済する
+// クリップの再生レートが未指定の場合も、秒数をアニメーションの Tick に換算できる値を返す。
 //-------------------------------------------------------------
 float AnimationPlayer::GetSafeTicksPerSecond(int animID) const
 {

@@ -13,6 +13,7 @@ static float ExpApproach95(float current,
                            float seconds95)
 {
     const float T = (seconds95 < 0.001f) ? 0.001f : seconds95;
+    // 指定秒数が過ぎた時点で初期の差が 5% 残るように、指数減衰の係数を求める。
     const float k = 2.99573227355f / T; // ln(20)
     const float a = 1.0f - std::exp(-k * dt);
 

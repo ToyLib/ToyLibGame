@@ -91,7 +91,7 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     //==========================================================================
     if (mIsGrounded && mGroundCollider)
     {
-        // ★修正: mGroundCollider が PhysWorld に登録されているかを確認
+        // mGroundCollider が PhysWorld に登録されているかを確認
         if (!phys->HasCollider(mGroundCollider))
         {
             // 床が削除された場合はクリア
@@ -162,7 +162,7 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     }
 
     //==========================================================================
-    // ★接地中は「踏んでる床Collider」を毎回確定させる（動く床追従用）
+    // 移動する床に追従するため、接地中は足元のコライダーを毎回確認する。
     //==========================================================================
     if (hasGround && mIsGrounded)
     {
@@ -312,15 +312,13 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     }
     
     //==========================================================================
-    // 5.5) ★Safety: hasGround なのにスナップ条件に入れなかった場合の救済
+    // 5.5) Safety: hasGround なのにスナップ条件に入れなかった場合の救済
     //   - OBBが天井/壁と絡むと withinUp/withinDown が一瞬外れて「自由落下」に落ちやすい
     //   - 「床っぽい法線」かつ「近い」なら床に寄せて確定させる
     //==========================================================================
     if (hasGround && mVelocityY <= 0.0f)
     {
-        // “床っぽい”判定（とりあえず緩めでOK：後で調整）
-        // 0.5  = 約60度（cos60）
-        // 0.707= 約45度（cos45）
+        // 地面の法線と上方向の内積で傾斜を判定する。0.5 は約 60 度に相当する。
         constexpr float kCosFloorLike = 0.5f;
 
         if (hit.normal.y >= kCosFloorLike)

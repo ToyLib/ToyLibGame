@@ -40,6 +40,7 @@ namespace toy
 //    [720] shadowFlags         ivec4 16B  x=shadowEnable
 //  Total: 736B
 //----------------------------------------------------------------------
+// GLSL の std140 配置に合わせたシーン定数。メンバーを変更するときはシェーダー側のオフセットも揃える。
 struct GLSceneUBO
 {
     float viewProj[16];              // offset   0  (64B)

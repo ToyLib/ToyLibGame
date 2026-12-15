@@ -11,6 +11,11 @@ namespace toy
 class IParticleBackend;
 class RenderQueue;
 
+//=============================================================================
+// ParticleComponent
+//  Actor に取り付ける粒子エフェクト。生成時の描画 API に合わせてバックエンドを選ぶ。
+//  描画レイヤーと合成方法を設定し、粒子の更新と描画データの生成はバックエンドに委ねる。
+//=============================================================================
 class ParticleComponent : public VisualComponent
 {
 public:

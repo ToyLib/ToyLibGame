@@ -15,7 +15,7 @@ namespace toy
 class VKPipelineLibrary
 {
 public:
-    // create or replace
+    // 同名のパイプラインがある場合、新しいパイプラインの作成に成功してから置き換える。
     bool CreatePipeline(const std::string& name,
                         VkDevice device,
                         VkRenderPass renderPass,

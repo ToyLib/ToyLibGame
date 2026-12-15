@@ -8,7 +8,7 @@
 #include "Asset/Material/Texture.h"
 #include "Asset/Geometry/VertexArray.h"
 
-// ★ Ground pose を取るため（ある場合だけ使う）
+// Ground pose を取るため（ある場合だけ使う）
 #include "Physics/GravityComponent.h"
 
 namespace toy {
@@ -196,8 +196,8 @@ void FootSpriteComponent::GatherRenderItems(RenderQueue& queue)
     // render state（足元影/リング用途の“安全寄り”）
     it.blend      = (mIsBlendAdd ? BlendMode::Additive : BlendMode::Alpha);
     it.depthTest  = true;
-    it.depthWrite = false;              // ★足元板は基本 false 推奨
-    it.cull       = CullMode::None;     // ★両面見せるなら None が素直
+    it.depthWrite = false;              // 後続の描画を遮らないよう、深度を書き込まない。
+    it.cull       = CullMode::None;     // 地面に沿う板を両面から描画する。
     it.frontFace  = FrontFace::CCW;
 
     // texture

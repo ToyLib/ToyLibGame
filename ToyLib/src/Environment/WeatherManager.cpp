@@ -36,6 +36,7 @@ void WeatherManager::ChangeWeather(WeatherType weather)
     if (mWeatherDome)
     {
         mWeatherDome->SetWeatherType(mWeather);
+        // 時刻を進めずに天候の変更を反映し、更新後の太陽と月の方向を画面効果に渡す。
         mWeatherDome->Update(0.0f);
     }
 

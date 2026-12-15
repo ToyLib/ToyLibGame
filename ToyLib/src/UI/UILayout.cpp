@@ -40,6 +40,7 @@ UIRect UIRect::Inset(const Vector2& padding) const
 {
     UIRect r;
     r.pos  = Vector2(pos.x + padding.x, pos.y + padding.y);
+    // 余白が元の矩形より大きい場合も、内側の幅と高さは 0 未満にしない。
     r.size = Vector2(Math::Max(0.0f, size.x - padding.x * 2.0f),
                      Math::Max(0.0f, size.y - padding.y * 2.0f));
     return r;

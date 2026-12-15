@@ -2,10 +2,9 @@
 // Render/VK/VKRenderer_PostEffect.cpp
 //
 // PostEffect
-//  - SceneRT の color texture を fullscreen quad に描く
-//  - 最大2段のチェーン: stage0を中間RT(mPostMidRT)に焼き、
-//    stage1がそれをサンプルしてswapchainに描く
-//  - descriptor set は per-frame × per-stage 固定
+//  1 段だけならシーン画像を直接画面に合成する。
+//  2 段の場合は stage0 の結果を中間画像に保存し、stage1 から参照する。
+//  ディスクリプタセットはフレームと処理段階の組ごとに確保する。
 //======================================================================
 
 #include "Render/VK/VKPushConstants.h"

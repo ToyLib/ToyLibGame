@@ -3,6 +3,7 @@
 
 namespace toy::VKPipelineResolver {
 
+// 描画先のパスを優先する。同じメッシュでも影生成時は深度用のパイプラインを選ぶ。
 const char* SelectName(const RenderItem& item, RenderPass pass)
 {
     if (pass == RenderPass::Shadow)

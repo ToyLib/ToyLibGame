@@ -8,7 +8,7 @@ namespace toy {
 //==============================================================
 // MoveComponent
 //
-// アクターの移動・回転を行う基本コンポーネント。
+// Actor の移動と回転を扱う基底クラス。移動時の壁判定は派生クラスでも共有する。
 //
 // ・Actor::Update() の中で Update() が呼ばれ、速度に応じて位置更新。
 // ・派生クラス（FollowMoveComponent, OrbitMoveComponent, FPSMoveComponent など）

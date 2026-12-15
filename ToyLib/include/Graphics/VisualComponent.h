@@ -30,7 +30,7 @@ public:
     // 新方式（段階導入）
     //========================
     virtual void GatherRenderItems(RenderQueue& out) {}
-    virtual void GatherShadowItems(RenderQueue& out) {} // ★追加
+    virtual void GatherShadowItems(RenderQueue& out) {} // 影を落とす描画要素だけが実装する。
 
     //========================
     // 共通状態

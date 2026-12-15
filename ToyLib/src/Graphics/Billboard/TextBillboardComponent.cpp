@@ -102,6 +102,7 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
     {
         const float distance = toCamera.Length();
         if (distance >= maxDistance) return;
+        // フェード幅が最大表示距離を超えても、距離 0 で不透明になるように幅を収める。
         const float width = std::min(fadeDistance, maxDistance);
         if (width > 0.0f)
             alpha = std::min(1.0f, (maxDistance - distance) / width);

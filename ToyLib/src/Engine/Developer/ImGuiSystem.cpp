@@ -41,6 +41,7 @@ void BeginPlatformFrame(SDL_Window* window)
 void ImGuiSystem::ConfigureContext(const std::string& font)
 {
     auto& io = ImGui::GetIO();
+    // パネルの配置やログを作業ディレクトリの既定ファイルに書き出さない。
     io.IniFilename = nullptr;
     io.LogFilename = nullptr;
     io.Fonts->AddFontDefaultVector();

@@ -23,6 +23,7 @@ enum class Ease
 
 inline float ApplyEase(Ease ease, float t)
 {
+    // 指定した区間の外まで補間しないよう、カーブを適用する前に進行度を 0～1 に収める。
     t = Math::Clamp(t, 0.0f, 1.0f);
 
     switch (ease)

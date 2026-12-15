@@ -1,18 +1,10 @@
 //======================================================================
-// Render/VK/VKRenderer.h
-//
-// VKRenderer は現状 “全部入り” で肥大化しやすいので、まずは
-//  - セクション分け（責務ごと）
-//  - 並び順の統一（public → private、初期化→描画→補助）
-//  - コメント（日本語、目的/注意点）
-// を入れて「見通しを良くする」段階の整理を行う。
-//
-// 方針（現状の確定事項）:
-//  - SceneUBO / SceneSet は World と UI で分離（set=0）
-//  - DrawItem は 引数 pass で SceneSet を選ぶ（RenderItemに依存しない）
-//  - Skinned は set=2 を “draw 単位で確保＆更新” して上書き事故を回避
-//  - BaseMap(set=1) は “専用DescriptorPoolを増設” して枯れを回避
-//  - Shadow は depth-only pass + sampled set=3（2 cascades）
+// VKRenderer
+//  Vulkan のフレーム進行と描画リソースを管理する。
+//  ・set 0 はワールドと UI で分け、描画パスに合わせて切り替える。
+//  ・set 1 はベースマップ用。必要に応じて専用のプールを増設する。
+//  ・set 2 は描画ごとにボーン行列を確保し、別の個体による上書きを防ぐ。
+//  ・set 3 はライト視点で生成したシャドウマップの参照に使う。
 //======================================================================
 #pragma once
 
@@ -145,7 +137,7 @@ public:
     bool CreateSceneUBO();
     void DestroySceneUBO();
 
-    // ★更新は必ず「どっちに書くか」を明示する（上書き事故防止）
+    // ワールド用と UI 用の定数を互いに上書きしないよう、更新先を明示する。
     void UpdateSceneUBO_World();                       // mSceneUniformWorld
     void UpdateSceneUBO_UI(const Matrix4& uiViewProj); // mSceneUniformUI
 
@@ -285,7 +277,7 @@ private:
     uint32_t mImageIndex{0};
     bool mNeedRecreateSwapchain{false};
 
-    // ★vkQueueSubmit/vkWaitForFences等が致命的に失敗した場合に立てる。
+    // vkQueueSubmit/vkWaitForFences等が致命的に失敗した場合に立てる。
     //   一度立ったら以降のBeginFrame()は即falseを返し、
     //   signalされないfenceをUINT64_MAXで待ち続けて無限フリーズするのを防ぐ。
     bool mImGuiPipelineDirty{false};
@@ -315,7 +307,7 @@ private:
 
     std::vector<VkFence> mImagesInFlight;
 
-    // ★renderFinishedはpresent(スワップチェーンimage単位)が待つセマフォなので、
+    // renderFinishedはpresent(スワップチェーンimage単位)が待つセマフォなので、
     //   frame-in-flight単位ではなくswapchain image単位で持つ必要がある。
     //   frame単位のまま使うと、frame数とimage数が一致しない/acquire順が
     //   ラウンドロビンにならないケースで「まだ使用中のセマフォを再signal」する

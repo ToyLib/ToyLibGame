@@ -194,13 +194,13 @@ private:
                         const unsigned int* indices,
                         unsigned int numIndices);
 
-    // ★追加：stride 指定版（pos が先頭にある前提）
+    // stride 指定版（pos が先頭にある前提）
     void CreatePolygonsWithStride(const float* verts,
                                   unsigned int strideFloats,
                                   const unsigned int* indices,
                                   unsigned int numIndices);
 
-    // ★追加：CPUコピー保持（必要なコンストラクタでだけ呼ぶ）
+    // CPUコピー保持（必要なコンストラクタでだけ呼ぶ）
     void StoreCpuGeometryIfSmall(const float* verts,
                                  uint32_t vertexCount,
                                  uint32_t strideFloats,

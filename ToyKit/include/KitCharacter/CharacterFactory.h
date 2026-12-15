@@ -16,6 +16,7 @@ using EnemyFactory = std::function<std::unique_ptr<Agent<Character>>(toy::Applic
 using CompanionFactory = std::function<std::unique_ptr<Agent<Character>>(toy::Application*, const Vector3&, Prefab&)>;
 CompanionFactory MakeCompanionFactory(std::filesystem::path path);
 NPCFactory MakeNPCFactory(std::filesystem::path path);
+// 標準 AI の追跡対象。Fixed は指定した個体に固定し、PlayerTeam はプレイヤー陣営から選び直す。
 enum class EnemyTargeting { Fixed, PlayerTeam };
 
 // プレイヤーと味方の索敵では同じ敵本体を候補にする。

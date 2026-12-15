@@ -67,9 +67,7 @@ inline constexpr const char* FlipY        = "uFlipY";
 }
 
 //============================================================
-// (Optional) Legacy names (minimize break while migrating)
-//  - 共通Uniformを消す過程で、古いshaderが残ってても落ちないように。
-//  - 不要になったら削除してOK。
+// 従来のシェーダーが個別に参照する行列の Uniform 名。
 //============================================================
 namespace Legacy
 {

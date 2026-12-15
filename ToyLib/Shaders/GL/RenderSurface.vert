@@ -68,6 +68,7 @@ layout(location = 2) in vec2 aUV;
 
 out vec2 vUV;
 
+// 表示面の位置だけを投影し、UV はメッシュの値を引き継ぐ。
 void main()
 {
     vUV = aUV;

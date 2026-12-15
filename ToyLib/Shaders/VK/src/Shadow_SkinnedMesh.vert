@@ -13,7 +13,7 @@ layout(set=0, binding=0, std140, row_major) uniform ShadowSceneUBO
     mat4 uLightVP;
 } uScene;
 
-// ★runtime-sized array（SSBO最後のメンバのみ許可）: コンパイル時の上限は無い。
+// runtime-sized array（SSBO最後のメンバのみ許可）: コンパイル時の上限は無い。
 //   実際のボーン数ぶんのバッファがC++側(AcquireSkinnedSet)から都度バインドされる。
 layout(set=2, binding=0, std430, row_major) readonly buffer PaletteSSBO
 {

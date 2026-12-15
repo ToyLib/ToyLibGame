@@ -80,7 +80,7 @@ out vec3 vWorldDir;
 void main()
 {
     // aPosition はスカイドームのローカル座標（＝方向）
-    // スカイドームは常にカメラ中心なので transform 不要
+    // 空の色を決める方向にはドームの平行移動を含めない。
     vWorldDir = normalize(aPosition);
 
     // 標準の MVP で位置をクリップ空間へ

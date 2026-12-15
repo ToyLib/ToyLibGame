@@ -345,6 +345,7 @@ void Prefab::SetTargetMarker(const Prefab& observer, TargetMarker marker)
 {
     if (marker == TargetMarker::None)
     {
+        // 別の観測者が表示を引き継いでいたら、以前の観測者からの解除要求は無視する。
         if (mMarkerOwner.Resolve() == &observer) ClearTargetMarker();
         return;
     }

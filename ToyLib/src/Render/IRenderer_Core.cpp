@@ -62,6 +62,7 @@ void IRenderer::PushCameraState()
     CameraState s{};
     s.view     = mViewMatrix;
     s.proj     = mProjectionMatrix;
+    // 別視点での描画に備え、現在のビューと射影から合成行列も保存する。
     s.viewProj = mViewMatrix * mProjectionMatrix;
     s.invView  = mInvView;
     mCameraStack.push_back(s);

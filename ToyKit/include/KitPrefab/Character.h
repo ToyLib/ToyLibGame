@@ -12,15 +12,9 @@ namespace toy::kit {
 
 //=============================================================================
 // Character
-//  人間・動物・モンスターに共通の Prefab（設計方針 4）。
-//  Player/NPC で Prefab を分けない（設計方針 4）ため、同じ Character を
-//  プレイヤーにも NPC にも使う。
-//
-//  enablePlayerControl で移動とカメラを生成する。enableLockOnCombat は
-//  従来どおり移動・カメラに加え、索敵・対象選択・解除も有効化する。
-//
-//  移動そのものの入力（スティック等）は内部の MoveComponent/CameraComponent が
-//  自前で toy::InputState を受け取るため、Character 側で中継する必要はない。
+//  プレイヤーと NPC が共用するキャラクター本体。移動、アニメーション、当たり判定を扱う。
+//  enablePlayerControl で移動とカメラを生成し、enableLockOnCombat では索敵と対象選択も有効にする。
+//  移動とカメラの入力は各コンポーネントが直接受け取る。
 //=============================================================================
 class Character : public Prefab
 {
@@ -29,7 +23,7 @@ public:
     ~Character() override;
 
     //-------------------------------------------------------------------
-    // Interface（設計方針 6）
+    // キャラクターの操作
     //-------------------------------------------------------------------
     void SetVisible(bool visible) override;
     void SetCollisionEnabled(bool enabled) override;
@@ -102,15 +96,10 @@ public:
         return mLockOn ? mLockOn->LockedCollider() : nullptr;
     }
 
-    // Free/Lockedモードが切り替わった事実の通知。これが「カメラ切換え」を
-    // 意味することは Character は知らない——どのカメラを有効化するかの対応付けと
-    // 実行（CameraManager::SetActiveCamera）は Game Logic 側の責務とする
-    // （Player/NPC 共通の Character にカメラの知識を持たせすぎないため）。
+    // 初回の状態確定時とロック状態が変わったときに通知する。カメラの切り替えは購読側で行う。
     Signal<PlayModeEvent>& OnPlayModeChanged() { return mOnPlayModeChanged; }
 
-    // Game Logic がカメラ切換えを判断する際に使う、Character 自身が所有する
-    // カメラ Component へのアクセス（生成できるのは Actor を持つ Prefab 側だけ
-    // のため、Component の所有自体は Character に残す）。
+    // カメラの切り替えに使う参照。各コンポーネントは本体の Actor が所有する。
     toy::OrbitCameraComponent*  GetOrbitCamera()  const { return mOrbitCamera; }
     toy::FollowCameraComponent* GetFollowCamera() const { return mFollowCamera; }
 

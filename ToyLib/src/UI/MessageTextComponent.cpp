@@ -41,7 +41,7 @@ void MessageTextComponent::NextPage()
 
     ++mCurrentPage;
 
-    // 次ページの文字境界テーブルを作り直して、文字送りを開始
+    // ページごとに UTF-8 の文字境界を計算し直し、文字送りの途中でマルチバイト文字が欠けるのを防ぐ。
     if (!mPages.empty())
     {
         BuildCharEndsForPage();

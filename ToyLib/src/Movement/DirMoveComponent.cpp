@@ -42,12 +42,11 @@ void DirMoveComponent::Update(float deltaTime)
 
         moveDir.Normalize();
 
-        // ★ここ注意：mForwardSpeed に mSpeed を掛けてるなら二重掛けになる
-        // その場合は (moveDir * mSpeed) ではなく (moveDir * 1.0f) を渡す
+        // 移動方向に速度を掛けて渡す。フレーム時間の反映は TryMoveWithRayCheck に任せる。
         TryMoveWithRayCheck(moveDir * mSpeed, deltaTime);
     }
 
-    // ★入力で移動したフレームだけ向きを変える
+    // 入力で移動したフレームだけ向きを変える
     if (mDidMoveByInput)
     {
         AdjustDir(moveDir, deltaTime);

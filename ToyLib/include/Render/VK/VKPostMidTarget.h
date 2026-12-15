@@ -1,11 +1,8 @@
 //======================================================================
 // VKPostMidTarget.h
-//  - PostEffect 2段目用の中間オフスクリーンターゲット(color only, depth無し)
-//  - Owns: VkImage/VkImageView(color) + RenderPass + Framebuffer
-//  - finalLayout: SHADER_READ_ONLY_OPTIMAL (次段のPostEffectでサンプルする)
-//  - RenderPassはサイズに依存しないため一度作ったら使い回し、
-//    image/view/framebufferだけをリサイズ時に作り直す
-//    (VKSceneRenderTargetと違い、深度アタッチメントを持たない分軽量)。
+//  2 段のポスト処理で、最初の出力を次の入力として渡すためのカラー専用描画先。
+//  深度画像は持たず、描画後はシェーダーから読み取れるレイアウトにする。
+//  リサイズ時はレンダーパスを再利用し、画像、ビュー、フレームバッファを作り直す。
 //======================================================================
 #pragma once
 

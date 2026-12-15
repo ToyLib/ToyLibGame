@@ -250,7 +250,7 @@ void GroundConformSpriteComponent::RebuildGridIfNeeded()
     mBaseY = baseHit.y;
 
     //========================================================
-    // ★GroundPoseキャッシュ更新（次回の差分判定用）
+    // GroundPoseキャッシュ更新（次回の差分判定用）
     //========================================================
     {
         if (auto* grav = owner->GetComponent<GravityComponent>())

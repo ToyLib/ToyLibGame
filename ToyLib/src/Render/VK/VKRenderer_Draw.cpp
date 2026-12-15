@@ -1,20 +1,8 @@
 //======================================================================
-// Render/VK/VKRenderer_Drawpass.cpp
-//
-// 方針（確定）:
-//  - SceneSet は World/UI で分離して常に使う
-//      mSceneSet      : World 用 set=0
-//      mSceneSet_UI   : UI 用   set=0
-//  - BeginFrame() で World UBO 更新（Core側）
-//  - DrawUIPass() で UI UBO 更新（ここ）
-//  - DrawItem() は 引数 pass で SceneSet を切り替える
-//  - viewProj は UBO 経由（PushConstant にしない）
-//  - Skinned は AcquireSkinnedSet()（set=2）で “draw単位で安全に更新”
-//
-// 重要（Mac 真っ黒対策）:
-//  - Swapchain の renderpass は World + UI を “同一 renderpass” 内で描く
-//    -> DrawWorldPass() で Begin するが End しない
-//    -> EndSwapchainRenderPassIfNeeded() を EndFrame() 前に呼ぶ
+// Render/VK/VKRenderer_Draw.cpp
+//  描画パスに応じてワールド用と UI 用の SceneSet を切り替える。
+//  スワップチェーンへ直接描く場合はワールドと UI で同じレンダーパスを共有する。
+//  後続の描画が終わるまでパスを閉じず、フレーム終了前にまとめて閉じる。
 //======================================================================
 #include "../BucketTraversal.h"
 #include "Pipeline/VKPipelineResolver.h"

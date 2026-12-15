@@ -93,7 +93,7 @@ size_t Music::ReadChunk(unsigned char* out, size_t chunkSize)
         return 0;
     }
 
-    // framesRead は「チャンネル単位ではないサンプルフレーム数」
+    // デコーダーはフレーム数を返す。チャンネル数と 1 サンプルのサイズを掛けてバイト数に直す。
     return static_cast<size_t>(framesRead)
          * static_cast<size_t>(mChannels)
          * sizeof(short);

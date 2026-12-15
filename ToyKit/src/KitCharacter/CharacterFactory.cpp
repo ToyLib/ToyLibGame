@@ -178,6 +178,11 @@ CombatBehaviorDesc MakeCombatBehaviorDesc(const CharacterData& c, RoutineData se
     return ai;
 }
 
+//=============================================================================
+// 敵の生成
+//  本体の所属と視界を設定してから行動を組み合わせる。
+//  独自の生成関数を使う場合は、追跡対象の設定もその関数に任せる。
+//=============================================================================
 static std::unique_ptr<Agent<Character>> CreateEnemyImpl(const CharacterData& c, const RoutineData& settings,
                                               toy::Application* app, const Vector3& pos, toy::kit::Prefab* target,
                                               const EnemyBehaviorFactory& factory, EnemyTargeting targeting)

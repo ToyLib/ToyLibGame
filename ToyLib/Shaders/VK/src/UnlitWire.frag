@@ -32,6 +32,7 @@ layout(push_constant) uniform DebugPC
     vec4 params; // x=useLight
 } pc;
 
+// useLight が有効な場合だけ環境光を掛ける。透明度は指定値を維持する。
 void main()
 {
     vec3 col = pc.color.rgb;

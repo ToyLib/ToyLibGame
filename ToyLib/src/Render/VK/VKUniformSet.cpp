@@ -9,6 +9,7 @@
 namespace toy
 {
 
+// フレームごとに専用の領域を確保し、GPU が参照中の定数を次のフレームで上書きしないようにする。
 bool VKUniformSet::Create(VkDevice device,
                           VkPhysicalDevice phys,
                           VkDescriptorPool pool,

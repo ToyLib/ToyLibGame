@@ -74,8 +74,8 @@ VertexArray::VertexArray(unsigned int numVerts,
 //==============================================================
 // ctor（スプライト）
 //  - 8 float/vertex の interleaved（pos3 + normal3 + uv2）
-//  - ★仕様維持：スプライトからも GetPolygons() を取れるようにする
-//  - ★VK用：CPUコピーを保持する（SpriteQuadで必須）
+//  - スプライトからも GetPolygons() を取れるようにする
+//  - VK用：CPUコピーを保持する（SpriteQuadで必須）
 //==============================================================
 VertexArray::VertexArray(const float* verts,
                          unsigned int numVerts,
@@ -88,7 +88,7 @@ VertexArray::VertexArray(const float* verts,
     // pos は先頭 (x,y,z) なので stride=8 で読める
     CreatePolygonsWithStride(verts, 8, indices, mNumIndices);
 
-    // ★追加：小物のCPUコピーを保持（VKのEnsureSpriteGeometryVKが読む）
+    // 小物のCPUコピーを保持（VKのEnsureSpriteGeometryVKが読む）
     StoreCpuGeometryIfSmall(
         verts,
         (uint32_t)numVerts,
@@ -112,7 +112,7 @@ VertexArray::VertexArray(const float* verts,
 //==============================================================
 // ctor（vec2 only：フルスクリーン等）
 //  - 物理用ポリゴンは不要（従来どおり）
-//  - ★VK用：CPUコピーを保持する（必要なら）
+//  - VK用：CPUコピーを保持する（必要なら）
 //==============================================================
 VertexArray::VertexArray(const float* verts,
                          unsigned int numVerts,
@@ -127,7 +127,7 @@ VertexArray::VertexArray(const float* verts,
 
     // vec2-only はポリゴン生成しない（従来どおり）
 
-    // ★追加：必要ならCPUコピー保持（pos2のみ想定）
+    // 必要ならCPUコピー保持（pos2のみ想定）
     // もし vec2-only が「pos2+uv2」なら stride=4 / Pos2UV2_F32 に変えてOK
     StoreCpuGeometryIfSmall(
         verts,
@@ -224,7 +224,7 @@ void VertexArray::CreatePolygons(const float* verts,
 }
 
 //==============================================================
-// ★追加：stride 指定版（pos が先頭にある前提）
+// stride 指定版（pos が先頭にある前提）
 //==============================================================
 void VertexArray::CreatePolygonsWithStride(const float* verts,
                                            unsigned int strideFloats,
@@ -259,7 +259,7 @@ void VertexArray::CreatePolygonsWithStride(const float* verts,
 }
 
 //==============================================================
-// ★追加：CPUコピー保持（小物だけ）
+// CPUコピー保持（小物だけ）
 //==============================================================
 void VertexArray::StoreCpuGeometryIfSmall(const float* verts,
                                          uint32_t vertexCount,

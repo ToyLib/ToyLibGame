@@ -10,10 +10,7 @@ CameraComponent::CameraComponent(Actor* owner, int updateOrder)
     : Component(owner, updateOrder)
 {
     //------------------------------------------------------------------
-    // CameraManager へ登録
-    //
-    //  ・各 CameraComponent は自動的に Manager に登録される
-    //  ・登録解除はデストラクタで行う
+    // 生成時にカメラを登録し、破棄時に同じ管理対象から外す。
     //------------------------------------------------------------------
     if (auto* app = owner->GetApp())
     {

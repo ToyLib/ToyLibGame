@@ -98,9 +98,8 @@ bool UIStack::ProcessInput(const InputState& state)
 {
     mInputCaptured = false;
 
-    // 配送中に Push / Remove されても安全なようにスナップショットで回す
-    // ・このフレームに新しく積まれた画面には、次フレームから入力が届く
-    // ・Modal な画面が入力で自分を閉じても、このフレームの入力は占有したまま
+    // 入力処理で画面が増減しても走査順が変わらないよう、開始時点の一覧を使う。
+    // 新しく開いた画面への入力は次のフレームから。モーダル画面を閉じた入力も背後には渡さない。
     const auto snapshot = mScreens;
 
     for (auto it = snapshot.rbegin(); it != snapshot.rend(); ++it)

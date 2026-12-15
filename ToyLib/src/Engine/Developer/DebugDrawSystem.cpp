@@ -148,6 +148,7 @@ void DebugDrawSystem::AddArrow(const Vector3& origin,
 
     d.Normalize();
 
+    // 向きと長さを独立して指定できるよう、正規化した方向から矢印の先端を求める。
     const Vector3 tip = origin + d * length;
 
     AddLine(origin, tip);

@@ -105,6 +105,7 @@ void SnowFieldComponent::Update(float deltaTime)
 
         p.position += p.velocity * deltaTime;
 
+        // 降雪範囲から外れた粒子を新しい中心の周囲に戻し、移動後も雪の密度を保つ。
         if (std::fabs(p.position.x - center.x) > mAreaSize.x * 0.6f ||
             std::fabs(p.position.z - center.z) > mAreaSize.z * 0.6f ||
             p.position.y < center.y - halfY - mRespawnBottomMargin)

@@ -26,6 +26,7 @@ struct Polygon
 //==============================
 // AABB（Axis-Aligned Bounding Box）
 //==============================
+// 各軸の最小値と最大値で表す軸平行境界箱。各辺の長さは独立している。
 struct Cube
 {
     Vector3 min { Vector3::Zero };

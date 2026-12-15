@@ -26,6 +26,7 @@ void VKRenderer::EnqueueParticleCompute(VKParticleBackend* backend, float deltaT
 //--------------------------------------------------------------
 // DequeueParticleCompute
 //--------------------------------------------------------------
+// バックエンドの破棄後にキューから参照しないよう、該当する未実行の更新要求をまとめて外す。
 void VKRenderer::DequeueParticleCompute(VKParticleBackend* backend)
 {
     if (!backend)

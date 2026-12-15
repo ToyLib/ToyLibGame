@@ -17,6 +17,7 @@ public:
     void OnUpdate(const ActionContext& ctx, float dt) override
     {
         const auto* leader = mLeader.Resolve();
+        // 境界付近で走行と待機を繰り返さないよう、追従の開始距離と停止距離を分ける。
         mFollowing = leader && leader->IsActive() && !leader->IsDefeated() &&
             GetDistanceXZ(ctx.body, leader->GetPosition()) > (mFollowing ? mDistances.stopDistance : mDistances.followDistance);
         if (mFollowing)

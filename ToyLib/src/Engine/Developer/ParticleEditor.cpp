@@ -2,6 +2,11 @@
 #include <imgui.h>
 
 namespace toy {
+//=============================================================================
+// パーティクルの配置編集
+//  共有定義を参照する配置の一覧を編集する。環境に追加した粒子はカメラ追従を既定とする。
+//  設定を変更したときに加え、再生をやり直す操作でも true を返す。
+//=============================================================================
 bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool environment)
 {
     if (!ImGui::CollapsingHeader("Particles")) return false;

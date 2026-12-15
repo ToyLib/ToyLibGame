@@ -187,6 +187,7 @@ void CombatBehavior::OnUpdate(Prefab& body, float deltaTime)
 
 void CombatBehavior::UpdateCombat(Prefab& body, float deltaTime, bool allowTargeting)
 {
+    // 仲間がリーダーとの合流を優先する間は、直前の反撃予約を持ち越さない。
     if (!allowTargeting)
     {
         SetTarget(nullptr);
@@ -204,6 +205,7 @@ void CombatBehavior::UpdateCombat(Prefab& body, float deltaTime, bool allowTarge
             SetTarget(nullptr);
             target = nullptr;
         }
+        // 現在の相手を失った場合は、切り替えの待ち時間を残さず次の相手を選べるようにする。
         if (!target) mSwitchCooldown = 0.0f;
         else if (mSwitchCooldown > 0.0f) mSwitchCooldown -= deltaTime;
 

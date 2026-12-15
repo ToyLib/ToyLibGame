@@ -13,9 +13,7 @@ class RenderQueue;
 //==================================================
 // SpriteComponent
 //==================================================
-// ・UI/2D向けスプライト
-// ・描画は RenderQueue 経由（GatherRenderItems）
-// ・Draw() は旧経路互換のため残すが空実装
+// UI や 2D 表示用のスプライト。表示矩形とテクスチャの切り出し範囲を描画キューに登録する。
 //==================================================
 class SpriteComponent : public VisualComponent
 {
@@ -25,7 +23,6 @@ public:
 
     ~SpriteComponent() override = default;
 
-    // 新方式：RenderItem を積む
     void GatherRenderItems(RenderQueue& out) override;
 
     // サイズ倍率

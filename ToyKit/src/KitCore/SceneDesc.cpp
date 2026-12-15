@@ -159,6 +159,10 @@ std::vector<ScenePlacement> ReadPlacements(const Json& root, const char* key, st
 
 } // namespace
 
+//=============================================================================
+// シーン定義の読み込み
+//  エラー時にファイル名と該当箇所を報告できるよう、読み込み中の項目を location に記録する。
+//=============================================================================
 static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& root)
 {
     std::string location = "root";

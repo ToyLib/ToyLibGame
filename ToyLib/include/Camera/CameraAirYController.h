@@ -10,7 +10,7 @@ class GravityComponent;
 //======================================================================
 // CameraAirYController
 //
-//  空中中の Y 追従制御を共通化するためのヘルパー。
+//  ジャンプから着地まで、カメラと注視点の高さを個別に制御する。
 //  - 上昇中   : camera.y / target.y を固定（Hold）
 //  - 落下中   : “見失いそうな時だけ” 追従（FallAssist）
 //  - 着地後   : target 早め / camera 遅めで復帰（Recover）

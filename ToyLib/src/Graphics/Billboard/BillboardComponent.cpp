@@ -54,6 +54,7 @@ void BillboardComponent::GatherRenderItems(RenderQueue& out)
     //--------------------------------------------------------------------------
 
     Vector3 toCamera = pos - cameraPos;
+    // 看板が前後に傾かないよう、カメラへの水平成分だけで向きを決める。
     toCamera.y = 0.0f;
 
     if (toCamera.LengthSq() < 1.0e-6f)

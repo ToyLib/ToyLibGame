@@ -38,6 +38,7 @@ void main()
     gl_Position = uScene.viewProj * worldPos;
     vTexCoord = inTexCoord;
     vFog = vec4(0.0);
+    // 霧の有効範囲がある場合だけ距離から合成率を求める。モード 2 では黒へ減衰させる。
     if (pc.fogMode != 0 && uScene.fogParams.y > uScene.fogParams.x)
     {
         float distanceToEye = distance(worldPos.xyz, uScene.cameraPos.xyz);

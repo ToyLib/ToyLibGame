@@ -121,6 +121,7 @@ void CharacterCombat::UpdateAttack(Character& body)
         UpdateAttackMovement(body, progress);
         body.SetAttackColliderActive(mAttackTiming.useHitbox
             && progress >= mAttackTiming.hitStart && progress < mAttackTiming.hitEnd);
+        // 近接判定を使わない攻撃でも、発射などの処理を開始できるように一度だけ通知する。
         if (!mAttackActiveEmitted && progress >= mAttackTiming.hitStart)
         {
             mAttackActiveEmitted = true;

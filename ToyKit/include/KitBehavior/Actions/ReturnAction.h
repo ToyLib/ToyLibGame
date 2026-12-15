@@ -6,7 +6,7 @@
 
 namespace toy::kit {
 
-// 出現位置へ戻る。最終歩は残りの距離に合わせ、目的地を通り過ぎない。
+// 行動開始の基準位置（homePosition）へ水平移動する。最後の一歩は残りの距離に収める。
 class ReturnAction : public IAction
 {
 public:

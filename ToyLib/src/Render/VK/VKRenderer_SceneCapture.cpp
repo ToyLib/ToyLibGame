@@ -309,7 +309,7 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
 
         vkCmdEndRenderPass(cmd);
 
-        // ★render pass終了時にcolorはfinalLayout(SHADER_READ_ONLY_OPTIMAL)へ
+        // render pass終了時にcolorはfinalLayout(SHADER_READ_ONLY_OPTIMAL)へ
         //   自動遷移するが、それを「後段の描画(鏡/水面サーフェスのサンプリング)が
         //   待つ」保証は無い。以前はrender pass自身のsubpass->externalな
         //   dependencyでこれを担っていたが、そのdependencyの内容がスワップチェーン

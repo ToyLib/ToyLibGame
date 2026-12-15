@@ -23,7 +23,7 @@ bool PhysWorld::CompareLengthOBB(const OBB* cA,
     const float kAxisEps = 1e-6f;
     const float lenSq = vSep.LengthSq();
 
-    // 分離軸がほぼゼロ → 判定不要（重なっている扱い）
+    // ほぼ平行な辺から得た短い軸では分離を判定せず、残りの軸で検査を続ける。
     if (lenSq < kAxisEps)
     {
         return true;

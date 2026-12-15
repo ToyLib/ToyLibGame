@@ -16,6 +16,7 @@
 namespace toy {
 namespace {
 
+// リングの光のにじみを表すテクスチャを、画像ファイルを使わずに生成する。
 std::shared_ptr<Texture> MakeHaloTexture()
 {
     constexpr int size = 64;

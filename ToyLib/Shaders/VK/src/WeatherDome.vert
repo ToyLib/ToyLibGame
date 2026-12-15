@@ -48,6 +48,7 @@ layout(push_constant) uniform SkyPC
     mat4 world;
 } pc;
 
+// 空の色を求める方向はドームのローカル座標から取り、描画位置にはワールド変換を適用する。
 void main()
 {
     vWorldDir = normalize(aPosition);

@@ -19,6 +19,7 @@ FollowCameraComponent::FollowCameraComponent(Actor* owner)
 void FollowCameraComponent::OnActivated(const Vector3& prevPos,
                                         const Vector3& prevTarget)
 {
+    // 切り替え直前の視点をばねの初期位置にして、新しい追従位置まで補間する。
     mActualPos = prevPos;
     mVelocity  = Vector3::Zero;
 

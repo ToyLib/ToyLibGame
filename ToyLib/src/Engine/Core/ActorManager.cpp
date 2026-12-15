@@ -39,6 +39,7 @@ void ActorManager::Update(float deltaTime, bool uiPaused)
     mUpdating = false;
 }
 
+// 更新中に生成された Actor は初回の Update 前に描画されるため、ここでワールド変換を確定する。
 void ActorManager::Finalize()
 {
     for (auto& actor : mPendingActors)

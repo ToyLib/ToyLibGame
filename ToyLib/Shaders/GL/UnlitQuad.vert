@@ -83,6 +83,7 @@ void main()
     fragTexCoord = inTexCoord;
     // Additive draws fade their contribution to zero instead of adding fog color.
     fragFog = vec4(0.0);
+    // 霧の終了距離が開始距離以下の場合は霧を重ねない。
     if (uFogMode != 0 && uScene.fogParams.y > uScene.fogParams.x)
     {
         float distanceToEye = distance(worldPos.xyz, uScene.cameraAndSun.xyz);

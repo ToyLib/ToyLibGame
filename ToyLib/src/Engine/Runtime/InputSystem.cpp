@@ -262,7 +262,7 @@ bool InputSystem::Initialize(SDL_Window* window)
     SDL_JoystickID* ids = SDL_GetGamepads(&count);
     if (ids && count > 0)
     {
-        // とりあえず 1 個目を使用
+        // 検出した先頭のゲームパッドを使用する。
         mGamepad = SDL_OpenGamepad(ids[0]);
     }
     if (ids)
@@ -323,7 +323,7 @@ void InputSystem::PrepareForUpdate()
                 mState.Controller.mCurrButtons,
                 sizeof(mState.Controller.mPrevButtons));
 
-    // ★ 追加: トリガーの前フレーム値を保存
+    // 押下と解放を判定するため、更新前のトリガー値を保存する。
     mState.Controller.mPrevLeftTrigger  = mState.Controller.mLeftTrigger;
     mState.Controller.mPrevRightTrigger = mState.Controller.mRightTrigger;
 }

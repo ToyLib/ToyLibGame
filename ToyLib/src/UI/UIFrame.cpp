@@ -52,6 +52,7 @@ void UIFrame::ApplyStyle(const UIFrameStyle& style)
     SetVisible(mVisible);
 }
 
+// 背景と枠線は別のスプライトで描くため、同じローカル矩形を両方に適用する。
 void UIFrame::SetRect(const UIRect& localRect)
 {
     if (!mBg || !mLine) return;

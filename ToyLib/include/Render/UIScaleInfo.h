@@ -7,9 +7,11 @@
 
 namespace toy {
 
-// Window coordinates come from SDL. Pixel coordinates use the renderer's
-// drawable size. UI coordinates use the origin and scale of SpriteComponent.
-// Points outside the drawable area are converted without clipping.
+//=============================================================================
+// UIScaleInfo
+//  SDL のウィンドウ座標を描画領域のピクセル座標に変換する。
+//  ピクセル座標と UI 座標の間は双方向に変換できる。描画領域の外にある点も端に切り詰めない。
+//=============================================================================
 struct UIScaleInfo
 {
     float screenW  { 0.0f };

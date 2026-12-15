@@ -13,7 +13,7 @@ namespace toy {
 // BlendInfo
 //  - fromAnim → 現在のアニメーション（ブレンド元）
 //  - toAnim   → 遷移先のアニメーション（ブレンド先）
-//  - blendDuration の間、0→1 に向かって補間
+//  - blendDuration 秒かけて遷移先の重みを 0 から 1 まで増やす。
 //-------------------------------------------------------------
 struct BlendInfo
 {

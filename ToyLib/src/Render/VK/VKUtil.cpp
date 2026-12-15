@@ -24,6 +24,7 @@ bool ReadFileBinary(const std::string& path, std::vector<uint8_t>& out)
     }
     
     const std::streamsize size = ifs.tellg();
+    // 空ファイルやサイズ取得失敗を、読み込み用の領域を確保する前に除外する。
     if (size <= 0)
     {
         std::cerr << "[VKUtil] File empty: " << path << "\n";

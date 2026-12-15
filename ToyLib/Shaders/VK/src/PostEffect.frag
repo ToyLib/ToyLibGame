@@ -133,6 +133,7 @@ void main()
     // uv   : テクスチャ参照用（必要なら上下反転する）
     vec2 fxUV = vTex;
 
+    // 浮動小数点で渡された効果の種類と反転フラグを整数に戻す。
     int   uPostType    = int(pc.params0.x + 0.5);
     float uIntensity   = pc.params0.y;
     float uTime        = pc.params0.z;

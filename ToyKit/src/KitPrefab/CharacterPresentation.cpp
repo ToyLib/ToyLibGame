@@ -77,7 +77,7 @@ void Character::UpdatePresentation()
 
     if (!mFootstepSound) return;
 
-    // NPC は MoveComponent を使わずに座標を更新する。旋回と上下移動は除く。
+    // 移動手段によらず足音を判定できるよう、前回からの水平移動量を使う。旋回や上下移動だけでは鳴らさない。
     const auto delta = pos - mFootstepPosition.value_or(pos);
     const bool moving = delta.x * delta.x + delta.z * delta.z > 1e-8f;
     mFootstepPosition = pos;

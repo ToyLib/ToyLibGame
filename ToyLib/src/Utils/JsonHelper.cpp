@@ -20,6 +20,7 @@ namespace JsonHelper
         return false;
     }
 
+    // 整数で記述された設定値も浮動小数点として読み取れるよう、JSON の数値型全体を受け付ける。
     bool GetFloat(const nlohmann::json& obj, const char* key, float& out)
     {
         if (obj.contains(key) && obj[key].is_number())

@@ -21,6 +21,7 @@ inline RenderBackendType ParseRenderBackend(std::string_view name)
         ? RenderBackendType::Vulkan : RenderBackendType::OpenGL;
 }
 
+// 選択された描画 API を共有する。描画リソースの生成時に対応する実装を選ぶために参照する。
 class RenderBackendState
 {
 public:

@@ -14,6 +14,7 @@ DebugWireframeComponent::DebugWireframeComponent(
 {
 }
 
+// デバッグワイヤーが非表示の間は、描画キューへの登録を省く。
 void DebugWireframeComponent::GatherRenderItems(RenderQueue& q)
 {
     auto* app = GetOwner()->GetApp();

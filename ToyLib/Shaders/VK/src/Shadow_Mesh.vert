@@ -12,6 +12,7 @@ layout(push_constant, row_major) uniform PC
     mat4 uWorld;
 } pc;
 
+// ワールド座標に変換した頂点をライト視点で投影し、影の比較に使う深度を生成する。
 void main()
 {
     vec4 wpos = vec4(aPos, 1.0) * pc.uWorld;

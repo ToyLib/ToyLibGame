@@ -92,7 +92,7 @@ bool VKPostMidTarget::Create(int w, int h)
         return false;
     }
 
-    // ★colorをfinalLayout(SHADER_READ_ONLY_OPTIMAL)へ先に遷移しておく。
+    // colorをfinalLayout(SHADER_READ_ONLY_OPTIMAL)へ先に遷移しておく。
     //   VKSceneRenderTargetと同じ理由(初回フレームでUNDEFINEDのままサンプルされるのを防ぐ)。
     TransitionColorToShaderReadOnly();
 
@@ -210,7 +210,7 @@ bool VKPostMidTarget::EnsureRenderPass()
     color.stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     color.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
     color.initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED;
-    // ★次段のPostEffectでサンプルするので
+    // 次段のPostEffectでサンプルするので
     color.finalLayout    = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 
     VkAttachmentReference colorRef{};

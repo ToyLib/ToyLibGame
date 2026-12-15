@@ -64,7 +64,7 @@ void MessageBoxActor::ApplyDesc(const Desc& desc)
 {
     mDesc = desc;
 
-    // drawOrder/layer変更は再生成が必要なのでここでは触らない（必要なら作り直し関数を用意）
+    // 描画順とレイヤーはコンポーネント生成時に決まるため、設定の再適用では変更しない。
     mFrame.ApplyStyle(mDesc.frame);
     SetTransition(mDesc.transition);
     SetPausesGame(mDesc.pauseGame);

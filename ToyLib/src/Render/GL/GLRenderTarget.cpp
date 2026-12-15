@@ -34,8 +34,7 @@ void GLRenderTarget::Unload()
 
     if (mColorTex)
     {
-        // Texture が GL resource を持つなら、ここで Unload してもOK
-        // mColorTex->Unload();
+        // カラー画像は共有されるため、ここでは描画先が持つ参照だけを解放する。
         mColorTex.reset();
     }
 

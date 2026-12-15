@@ -5,14 +5,18 @@
 
 namespace toy::kit {
 
-// 各コールバック内でのみ使う。移動後の遷移判定には最新の距離を返す。
+//=============================================================================
+// ActionContext
+//  行動と遷移条件に渡す情報。参照は各コールバック内でのみ使う。
+//  移動後の位置を判定に反映するため、対象との水平距離は呼び出すたびに求める。
+//=============================================================================
 struct ActionContext
 {
     Prefab& body;
-    Prefab* target;
-    float elapsedTime;
-    float duration;
-    Vector3 homePosition;
+    Prefab* target;        // 対象がいない場合は nullptr（距離は無限大）
+    float elapsedTime;     // 現在の状態に入ってからの経過時間（秒）
+    float duration;        // 状態に入るときに決めた行動時間（秒）
+    Vector3 homePosition;  // Behavior 開始時の位置
 
     float TargetDistance() const
     {
@@ -20,6 +24,7 @@ struct ActionContext
     }
 };
 
+// 同じ状態に戻るときもインスタンスを再利用する。行動ごとの初期化は OnEnter で行う。
 class IAction
 {
 public:

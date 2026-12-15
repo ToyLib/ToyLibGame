@@ -29,12 +29,14 @@ public:
         if (!ctx.target) return;
 
         const auto& position = ctx.target->GetPosition();
+        // 停止距離を動的に求める場合は、そのフレームの値を移動とクリップ選択に使う。
         const float range = mDynamicRange ? mDynamicRange(ctx) : mStopRange;
         const bool inRange = ctx.TargetDistance() <= range;
         if (!inRange) MoveTowardPointXZ(ctx.body, position, mSpeed, dt, range);
         FaceTowardPointXZ(ctx.body, position);
 
         if (!mIdleClip) return;
+        // 移動したフレームで待機に切り替えられるよう、移動後の距離を取り直す。
         const int clip = ctx.TargetDistance() <= range ? *mIdleClip : mRunClip;
         if (clip != mCurrentClip)
         {

@@ -103,7 +103,7 @@ void RenderSurfaceComponent::GatherRenderItems(RenderQueue& queue)
 
     // Geometry / Shader
     it.geometry    = renderer->GetSurfaceQuadHandle();
-    it.indexCount  = 6;   // ★ 必須（SurfaceQuad は EBO 6 前提）
+    it.indexCount  = 6;   // 必須（SurfaceQuad は EBO 6 前提）
     it.vertexCount = 0;
 
     // できれば Handle 化したいが、今は最小変更で維持

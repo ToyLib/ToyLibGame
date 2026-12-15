@@ -34,7 +34,7 @@ struct VertexBoneData
     }
 
     // 頂点に影響するボーンIDとウェイトを追加
-    // 実装は VertexBoneData.cpp 側
+    // ウェイトが 0 の枠を先頭から使う。全枠が埋まっている場合は新しい影響を追加しない。
     void AddBoneData(unsigned int boneID, float weight);
 };
 

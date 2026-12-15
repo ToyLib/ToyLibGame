@@ -21,7 +21,7 @@ void FPSMoveComponent::ProcessInput(const struct InputState& state)
         return;
     }
     
-    // 左スティック：前後・旋回
+    // 左スティックの縦成分を前進速度、横成分を旋回速度に変換する。
     mForwardSpeed = mSpeed     * state.Controller.GetLeftStick().y;
     mAngularSpeed = mTurnSpeed * state.Controller.GetLeftStick().x;
     

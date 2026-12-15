@@ -8,7 +8,7 @@ namespace toy {
 //-------------------------------------------------------------
 // Component
 // ・Actor に付与される機能ブロックの基底クラス
-// ・Update / Input / Transform のフックを提供
+// ・毎フレームの更新、入力、座標変換の変更に応じた処理を派生クラスで実装する。
 // ・SpriteComponent / MeshComponent / MoveComponent などが派生
 //-------------------------------------------------------------
 class Component

@@ -8,8 +8,8 @@ namespace toy {
 
 //============================================================
 // VKTextureGPU
-//  - Vulkan 実装（最小：RGBA8 テクスチャを作って貼れる）
-//  - CreateShadowMap / CreateRenderColorRGBA8 は後で拡張
+//  ピクセルデータから Vulkan のテクスチャを生成する。
+//  CreateShadowMap() と CreateRenderColorRGBA8() では画像を確保しない。
 //============================================================
 class VKTextureGPU final : public ITextureGPU
 {

@@ -174,6 +174,7 @@ void main()
     vec3 dir = normalize(vWorldDir);
     if (uSpace != 0)
     {
+        // 宇宙背景は専用の星空を描き、通常の天候による空の色とは分けて処理する。
         FragColor = vec4(spaceSky(dir, uSpaceAngle, uSpaceParams), 1.0);
         return;
     }

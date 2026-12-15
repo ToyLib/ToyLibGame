@@ -16,9 +16,9 @@ class RenderQueue;
 
 //------------------------------------------------------------
 // MeshComponent
-//  - 3Dメッシュ（静的）を描画するコンポーネント
-//  - 新描画パス：Draw()は使わず、GatherRenderItems/GatherShadowItemsでRenderItemを積む
-//  - Toonはフラグだけ渡す（輪郭は新パス完成後に再導入）
+//  - 静的メッシュの描画項目を生成するコンポーネント
+//  - 通常描画と影生成の項目を GatherRenderItems() と GatherShadowItems() で別々に登録する。
+//  - 描画元には読み込んだ Mesh または頂点配列とマテリアルの組を指定できる。
 //------------------------------------------------------------
 class MeshComponent : public VisualComponent
 {
@@ -36,9 +36,9 @@ public:
 
     // Mesh / Texture
     virtual void SetMesh(std::shared_ptr<Mesh> mesh);
-    // Static indexed triangles with position, normal and UV. Configure during
-    // scene setup, or after queued draws and GPU use of the old data have finished.
-    // Invalid inputs leave the current source intact. SetMesh clears this source.
+    // 位置、法線、UV を持つインデックス付き三角形を設定する。
+    // シーン構築時か、既存の描画要求と GPU による参照が完了した後に呼ぶ。
+    // 不正な入力では現在の形状を維持する。SetMesh() を呼ぶとこの設定は解除される。
     bool SetGeometry(std::shared_ptr<VertexArray> geometry, std::shared_ptr<Material> material);
     const std::shared_ptr<class Mesh>& GetMesh() const { return mMesh; }
 

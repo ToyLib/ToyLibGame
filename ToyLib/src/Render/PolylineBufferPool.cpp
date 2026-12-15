@@ -24,6 +24,7 @@ void PolylineBufferPool::Clear()
 
 VertexArray* PolylineBufferPool::Upload(std::span<const Vector3> points, bool closed)
 {
+    // 線分ごとに両端のインデックスを使う。閉じた折れ線でも要素数が int に収まるようにする。
     constexpr auto maxPoints = static_cast<std::size_t>(std::numeric_limits<int>::max() / 2);
     if (points.size() < 2 || points.size() > maxPoints)
     {

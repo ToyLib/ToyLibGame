@@ -16,7 +16,12 @@
 
 namespace toy::kit {
 
-// Agent に渡す前に行動と遷移を登録する。成立した最初の遷移を次フレームに適用する。
+//=============================================================================
+// CompositeBehavior<State>
+//  Agent に渡す前に、状態ごとの行動と遷移条件を登録する。
+//  ・行動の更新後に登録順で条件を調べ、最初に成立した遷移を次の更新で適用する。
+//  ・行動時間は条件判定に使う値。時間切れで遷移させる場合も条件を登録する。
+//=============================================================================
 template<class State>
 class CompositeBehavior : public IBehavior
 {
@@ -40,6 +45,7 @@ public:
         mFSM.To(next);
     }
 
+    // maxSec が正なら状態に入るたびに抽選し、それ以外は duration を 0 秒にする。
     void AddAction(State state, std::unique_ptr<IAction> action, float minSec = 0.0f, float maxSec = 0.0f)
     {
         assert(!mBody && action);
@@ -84,6 +90,7 @@ public:
     void OnStart(Prefab& body) override
     {
         mBody = &body;
+        // 配置済みの座標を、徘徊や帰還の基準として記録する。
         mHomePosition = body.GetPosition();
         assert(mActions.count(mInitial));
         for (const auto& rule : mTransitions)

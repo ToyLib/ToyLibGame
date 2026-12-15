@@ -8,9 +8,8 @@ namespace toy {
 
 //==============================================
 // WeatherDomeComponent
-//  - “空 + 天候 + 昼夜 + ライティング更新”
-//  - Update: 元の挙動を尊重（TimeOfDaySystem → mTime → ApplyTime）
-//  - 描画: 新パスへ移行（GatherRenderItems）
+//  TimeOfDaySystem の時刻と天候に合わせて空と照明を更新する。
+//  描画に必要な値は GatherRenderItems() を通じてレンダラーに渡す。
 //==============================================
 class WeatherDomeComponent : public SkyDomeComponent
 {
@@ -19,14 +18,14 @@ public:
 
     ~WeatherDomeComponent() override;
 
-    // 元挙動：TimeOfDaySystem から時刻を取り ApplyTime()
+    // 天候の反映を切り替える。時刻は Update() で TimeOfDaySystem から取得する。
     void SetWeatherEnabled(bool enabled);
     void Update(float deltaTime) override;
 
 
-    // 元のAPI（WeatherManager が使う）
+    // WeatherManager から次の更新で使う天候を受け取る。
     WeatherType GetWeatherType() const { return mWeatherType; }
-    void SetWeatherType(WeatherType weather) { mWeatherType = weather; } // ← “受け取って保持”だけ（元通り）
+    void SetWeatherType(WeatherType weather) { mWeatherType = weather; }
 
     const Vector3& GetSunDir()  const { return mSunDir; }
     const Vector3& GetMoonDir() const { return mMoonDir; }

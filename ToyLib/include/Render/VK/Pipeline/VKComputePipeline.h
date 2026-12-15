@@ -9,6 +9,7 @@
 namespace toy
 {
 
+// コンピュートシェーダーの SPIR-V と、実行時に使うリソースのレイアウトを指定する。
 struct VKComputePipelineDesc
 {
     // compute shader path (spv)

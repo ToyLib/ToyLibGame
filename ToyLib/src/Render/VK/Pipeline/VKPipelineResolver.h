@@ -16,7 +16,7 @@ struct VKResolvedPipeline
 
 namespace VKPipelineResolver {
 
-// 実際に実行するパスを使う。item.pass と異なる場合がある。
+// 影生成などで item.pass と異なるパスを実行する場合は、実行先のパスを明示する。
 const char* SelectName(const RenderItem& item, RenderPass pass);
 VKResolvedPipeline Resolve(const VKPipelineLibrary& library, const RenderItem& item, RenderPass pass);
 

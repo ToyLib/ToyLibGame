@@ -33,6 +33,7 @@ void UnlitMeshComponent::SetVertexArray(std::shared_ptr<VertexArray> geometry)
     mVertexArray = std::move(geometry);
 }
 
+// 頂点を 3 個ずつ独立した三角形として扱う。空の配列や端数のある入力では現在の形状を解除する。
 void UnlitMeshComponent::SetTriangles(std::span<const Vector3> vertices)
 {
     if (vertices.empty() || vertices.size() % 3 != 0)

@@ -38,6 +38,7 @@ void ResolveGround(const Actor& owner, Vector3& cameraPos, const Vector3& target
     const float minY = hit.y + 0.10f;
     if (cameraPos.y >= minY) return;
 
+    // 注視方向に沿って移動できる分だけカメラを寄せ、足りない高さを最後に補間する。
     Vector3 toward = target - cameraPos;
     const float distance = toward.Length();
     if (distance > Math::NearZeroEpsilon)

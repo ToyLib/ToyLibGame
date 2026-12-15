@@ -424,8 +424,7 @@ void GameFlow::OpenPauseMenu(int initialIndex)
                      {
                          const PauseMenuItem& item = items[index];
 
-                         // メニューは決定時に閉じている。開いたままにする項目は開き直す
-                         // （閉じる途中から開き直すので、見た目は開いたまま）
+                         // 決定時にいったん閉じるため、確認画面を重ねる項目はコールバックの前に選択位置を復元する。
                          if (!item.closeMenu)
                          {
                              OpenPauseMenu(index);

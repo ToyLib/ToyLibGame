@@ -24,10 +24,12 @@ struct AfterAttack
     bool strafe = true;  // 相手を中心に横移動する
 };
 
-// 敵と仲間が共有する Character 用の戦闘 AI。
-// BuildCombatBehavior が普段の行動を追加し、Agent の生成時に OnStart が Idle から開始する。
-// 発見による追跡は通常行動からの遷移、被弾による追跡は OnDamaged の購読で実現する。
-// どちらも Chase に入った後は同じ戦闘ルールを使う。
+//=============================================================================
+// CombatBehavior
+//  敵と仲間が共有する戦闘 AI。平常時の行動と戦闘を同じ状態機械で更新する。
+//  発見時は平常状態からの遷移、被弾時は OnDamaged の通知をきっかけに追跡を始める。
+//  Chase 以降の戦闘ルールは、どちらの経路でも共通。
+//=============================================================================
 class CombatBehavior : public toy::kit::CompositeBehavior<CombatState>
 {
 public:

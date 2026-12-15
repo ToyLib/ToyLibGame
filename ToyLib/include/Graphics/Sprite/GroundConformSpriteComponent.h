@@ -56,7 +56,7 @@ private:
     bool  mHasBase { false };
     float mBaseY   { 0.0f };
 
-    // ★追加：前回の基準法線（坂にいるだけで毎フレームRebuildを防ぐ）
+    // 前回の基準法線。傾斜に変化がない場合の再構築を避ける。
     Vector3 mPrevBaseNormal { Vector3::UnitY };
 
     // 再構築トリガ用キャッシュ

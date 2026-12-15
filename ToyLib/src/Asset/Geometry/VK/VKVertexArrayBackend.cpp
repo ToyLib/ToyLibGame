@@ -412,7 +412,7 @@ VKVertexArrayBackend::~VKVertexArrayBackend()
 
 void VKVertexArrayBackend::Unload()
 {
-    // ★致命的バグ修正：mDevice が無いなら何もしない
+    // mDevice が無いなら何もしない
     if (!mDevice)
     {
         return;

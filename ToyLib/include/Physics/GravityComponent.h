@@ -33,7 +33,7 @@ class GravityComponent : public Component
 public:
     explicit GravityComponent(Actor* owner);
 
-    // 毎フレーム更新
+    // 鉛直速度と接地状態をフレームごとに更新する。
     // 内部で deltaTime を小さなサブステップに分割して処理する
     void Update(float deltaTime) override;
 

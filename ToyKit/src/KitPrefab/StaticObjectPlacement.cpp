@@ -3,7 +3,7 @@
 
 namespace toy::kit {
 
-//-----------------------------------------------------------------------------
+// モデルなどの共通設定で本体を生成し、配置ごとの位置と向きを適用する。
 std::unique_ptr<StaticObject> MakeStaticObject(toy::Application* app, const StaticObjectPlacement& placement)
 {
     auto obj = std::make_unique<StaticObject>(app, placement.desc);
@@ -12,7 +12,7 @@ std::unique_ptr<StaticObject> MakeStaticObject(toy::Application* app, const Stat
     return obj;
 }
 
-//-----------------------------------------------------------------------------
+// 返す配列の添字は配置データの並びに対応する。
 std::vector<std::unique_ptr<StaticObject>> MakeStaticObjects(toy::Application* app,
                                                               const std::vector<StaticObjectPlacement>& placements)
 {

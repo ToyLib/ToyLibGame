@@ -8,8 +8,11 @@ namespace toy::kit {
 
 class IScene;
 
-// 地形・配置編集中は UIStack で停止。環境タブは再生中にも使える。
-// SceneDesc の所有者は Scene。シーン切り替え前に GameFlow が Close する。
+//=============================================================================
+// SceneViewer
+//  地形・配置の編集中は UIStack でゲームを一時停止する。環境タブは再生中も使用できる。
+//  編集中に参照する SceneDesc はシーンが所有するため、切り替え前に GameFlow が Close() を呼ぶ。
+//=============================================================================
 class SceneViewer final : public toy::UIScreen
 {
 public:

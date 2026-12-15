@@ -60,6 +60,7 @@ void SpriteComponent::GatherRenderItems(RenderQueue& out)
         const float px = ui.offsetX + logicalPos.x * scale;
         const float py = ui.offsetY + logicalPos.y * scale;
 
+        // 左上基準の指定を、描画に使う画面中央原点の座標へ変換する。
         if (mIsTopLeft)
         {
             const float cx = px + width  * 0.5f;

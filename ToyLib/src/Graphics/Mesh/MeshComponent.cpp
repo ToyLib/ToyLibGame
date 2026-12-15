@@ -33,6 +33,7 @@ void MeshComponent::SetMesh(std::shared_ptr<Mesh> mesh)
 
 bool MeshComponent::SetGeometry(std::shared_ptr<VertexArray> geometry, std::shared_ptr<Material> material)
 {
+    // 現在のメッシュを解除する前に、静的な三角形として描画できる入力かを確認する。
     if (mIsSkeletal || !geometry || !material || geometry->GetNumVerts() < 3 ||
         geometry->GetNumIndices() < 3 || geometry->GetNumIndices() % 3 != 0)
     {

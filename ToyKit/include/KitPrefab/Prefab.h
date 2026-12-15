@@ -41,13 +41,8 @@ struct LifecycleEvent { Prefab& body; };
 
 //=============================================================================
 // Prefab
-//  ToyKit の全 Prefab（Character / StaticObject / Projectile）の基底。
-//
-//  設計方針:
-//    - ゲーム側は toy::Actor を直接触らない（内部実装として隠蔽する）
-//    - 実行中の変更は Interface（SetPosition 等、派生クラスが追加する）
-//    - 発生した事実は Signal で通知する（OnCollision / OnGrounded）
-//    - ゲーム上の意味（HP 等）は持たない
+//  Character、StaticObject、Projectile に共通する本体の操作と生存状態を管理する。
+//  接触や接地の変化は Signal で通知する。ダメージや撃破の扱いは派生クラスが決める。
 //=============================================================================
 class Prefab
 {
@@ -107,9 +102,7 @@ public:
     virtual void PlayAnimationBlend(int clipIndex, float blendDuration,
                                     toy::AnimFlags flags = toy::AnimFlags::None) = 0;
 
-    // 攻撃等でダメージを受けた「事実」を伝える。実際に何が起きるか（HPを引く等）は
-    // 派生Prefabが自由に実装する（設計方針: Prefab自体はゲーム上の意味を持たない）。
-    // 既定は何もしない（ダメージの概念を持たない Prefab はそのままでよい）。
+    // ダメージを受けたときの処理。HP を持たない本体では既定のまま何もしない。
     virtual void TakeDamage(int /*amount*/) {}
 
     // 撃破済みかどうか。HP等の概念を持たない Prefab は既定で false のまま。
@@ -123,11 +116,8 @@ public:
 
     bool HasSensor() const { return mSensor != nullptr; }
 
-    // SetupSensor() 済みなら、視界（fovDeg/maxDist、requireLOSなら遮蔽も考慮）に
-    // filter 該当のコライダーが入っているかどうか。SetupSensor 未使用なら常に false。
-    // Character のロックオン索敵と同じ toy::SensorComponent を使っている
-    // （どのコライダーを「見る」対象にするかは filter で決める。設計方針8:
-    //  検出した「事実」だけを返し、それをどう使うかは Behavior 側が決める）。
+    // 視界とフィルターの条件に合う検出結果があるかを返す。requireLOS が有効なら遮蔽も考慮する。
+    // センサー未設定時は false。検出した相手の選択は行動側で行う。
     bool HasSensorHit() const;
     // 最新の検知結果に target の有効なコライダーが含まれるか。未設定なら false。
     bool CanSee(const Prefab& target) const;

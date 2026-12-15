@@ -1,10 +1,9 @@
 #pragma once
 
 //==============================================================================
-// IRenderer.h
-//  - Renderer core interface
-//  - Frame collection (BuildFrameQueue) + bucketed passes
-//  - Shadow / World / Overlay / UI / Post / Fade
+// IRenderer
+//  OpenGL と Vulkan で共有する描画処理のインターフェース。
+//  BuildFrameQueue() で視点ごとに描画項目を集め、描画パス別のグループに振り分ける。
 //==============================================================================
 
 // Engine / Utils

@@ -22,7 +22,11 @@ struct PostEffectStage
     float intensity     { 1.0f };   // 0..1 想定（CRT/セピアの強さ等）
 };
 
-// 2段までのポストエフェクトチェーン。stage1.type が None なら1段のみで完結する。
+//=============================================================================
+// PostEffectDesc
+//  画面効果を stage0、stage1 の順に適用する。
+//  stage1.type が None のときは最初の処理だけで出力する。
+//=============================================================================
 struct PostEffectDesc
 {
     PostEffectStage stage0;

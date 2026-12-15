@@ -30,6 +30,7 @@ Actor::~Actor()
 ActorHandle Actor::GetHandle()
 {
     if (mStatus == State::Dead) return {};
+    // 最初の取得時にだけ参照先を用意する。同じ Actor のハンドルはこの参照先を共有する。
     if (!mHandleSlot)
         mHandleSlot = std::make_shared<ActorHandle::Slot>(ActorHandle::Slot{this});
     return ActorHandle(mHandleSlot);

@@ -12,6 +12,7 @@ inline void SetSource2D(ALuint source)
     alSourcef(source, AL_ROLLOFF_FACTOR, 0.0f);
 }
 
+// 3D 音源はワールド座標で配置し、リスナーとの位置関係を定位に反映する。
 inline void SetSource3D(ALuint source, float x, float y, float z)
 {
     alSourcei(source, AL_SOURCE_RELATIVE, AL_FALSE);

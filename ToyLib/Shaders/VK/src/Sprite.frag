@@ -12,6 +12,7 @@ layout(push_constant) uniform PC
     layout(offset = 64) vec4 colorAlpha; // VS の mat4(64) の後ろ
 } pc;
 
+// テクスチャの色と透明度にスプライトごとの色と透明度を掛け合わせる。
 void main()
 {
     vec4 tex = texture(uBaseMap, vUV);

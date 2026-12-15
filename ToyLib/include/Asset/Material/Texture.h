@@ -91,13 +91,11 @@ public:
     //============================================================
     void Unload();
 
-    // optional: デバッグ・確認用（public API に追加したくないなら消してOK）
+    // テクスチャの幅と高さ（ピクセル）。
     int GetWidth()  const { return mWidth;  }
     int GetHeight() const { return mHeight; }
     
-    // NOTE: OpenGL backend only.
-    // RenderTarget(GL) など GL直結コードから使うための暫定アクセサ。
-    // Vulkan backend では 0 を返す or 別APIになる想定。
+    // OpenGL 用のテクスチャ ID。未生成の場合や Vulkan を使用している場合は 0 を返す。
     unsigned int GetTextureID() const;
     
     const ITextureGPU* GetGPU() const { return mGPU.get(); }

@@ -6,8 +6,8 @@
 namespace toy::launcher
 {
 
-// 半透明の背景がタイトルバーまで続くように、本文をタイトルバーの下まで広げる
-// (SDL_CreateRenderer の後に呼ぶ)
+// 半透明の背景をタイトルバーまで広げるため、本文をバーの下まで延ばす。
+// SDL_CreateRenderer() の後に呼ぶ。
 void ApplyMacTitleBarStyle(SDL_Window* window);
 
 // 本文に重なっているタイトルバーの高さ (フルスクリーン中は 0)

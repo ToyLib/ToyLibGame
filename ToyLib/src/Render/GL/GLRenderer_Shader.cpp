@@ -19,6 +19,7 @@ bool GLRenderer::LoadShaders()
     std::string vShaderName;
     std::string fShaderName;
     
+    // 共通のシェーダーディレクトリを起点に、OpenGL 用のソースを読み込む。
     mShaderPath = mShaderPath + "GL/";
 
     // Weather overlay

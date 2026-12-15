@@ -1,16 +1,7 @@
 //======================================================================
-// Render/VK/VKRenderer_Descriptors.cpp
-//  - DescriptorPool / SceneUBO(World+UI) / SceneSet(World+UI)
-//  - BaseMap set cache (set=1) : “専用 pool を増設”
-//  - Fallback(1x1 white) texture & set=1 (pipelineごと)
-//  - Skinned palette slots (set=2) : draw ごとに acquire して上書き事故を回避
-//
-// 方針（確定）:
-//  - SceneUBO は World と UI を分離（mSceneUBO / mSceneUBO_UI）
-//  - SceneSet も World と UI を分離（mSceneSet / mSceneSet_UI）
-//  - Update は UpdateSceneUBO_World / UpdateSceneUBO_UI のみを使う
-//  - Skinned palette は AcquireSkinnedSet() で set=2 を draw ごとに確保/更新
-//  - BaseMap(set=1) は baseMapPools から確保し、枯れたら増設
+// Render/VK/VKRenderer_Skinned.cpp
+//  スキンメッシュのボーン行列を描画単位で管理する（set 2）。
+//  同じフレームで複数の個体を描いても行列が上書きされないよう、描画ごとにスロットを割り当てる。
 //======================================================================
 
 #include "Render/VK/VKRenderer.h"
@@ -49,20 +40,18 @@ static const char* NormalizePipelineNameForSet2(const char* pipelineName)
         return nullptr;
     }
 
-    // ShadowSkinnedMesh は set=2 が SkinnedMesh と同じでOK（運用を安定化）
+    // 影生成には ShadowSkinned 自身の set 2 レイアウトを使う。
     if (std::strcmp(pipelineName, "ShadowSkinned") == 0)
     {
         return "ShadowSkinned";
     }
 
-    // 将来、CW 版を作るならここも追加する
-    // if (std::strcmp(pipelineName, "ShadowSkinnedMesh_CW") == 0) return "SkinnedMesh_CW";
 
     return pipelineName;
 }
 
 //==============================================================
-// DescriptorPool (UBO用: Scene + Skinned)
+// 描画ごとのボーン行列とディスクリプタセットの確保
 //==============================================================
 VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t paletteCount, const char* pipelineName)
 {
@@ -104,7 +93,7 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
     }
 
     const uint32_t idx = mSkinnedSlotCursor[mFrameIndex];
-    // ★ カーソルは確保成功後にインクリメント（失敗時の early return でずれないように）
+    // カーソルは確保成功後にインクリメント（失敗時の early return でずれないように）
 
     const bool isNewSlot = (idx >= mSkinnedSlots[mFrameIndex].size());
     if (isNewSlot)
@@ -117,7 +106,7 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
     const VkDeviceSize requiredBytes = sizeof(float) * 16 * static_cast<VkDeviceSize>(paletteCount);
 
     // 新規スロット、または前回よりボーン数が増えた場合だけバッファを（再）確保する。
-    // ★同一frameIndexのスロットはBeginFrame()のfence waitでGPU使用完了が保証された後に
+    // 同一frameIndexのスロットはBeginFrame()のfence waitでGPU使用完了が保証された後に
     //   触るので、ここでバッファを破棄・差し替えても安全。
     if (isNewSlot || paletteCount > s.capacity)
     {

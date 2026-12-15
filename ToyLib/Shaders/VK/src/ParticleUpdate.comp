@@ -127,6 +127,7 @@ bool spawnGate(int id)
 void main()
 {
     uint id = gl_GlobalInvocationID.x;
+    // 最後のワークグループで粒子数を超えたスレッドは、バッファを読む前に終了する。
     if (id >= uint(pc.misc1.y))
     {
         return;

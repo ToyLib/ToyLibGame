@@ -24,9 +24,7 @@ bool VKPipelineLibrary::CreatePipeline(const std::string& name,
     }
 
     // ------------------------------------------------------------
-    // 安全のため「新規に作って成功したら差し替え」
-    // （失敗時に既存pipelineを壊さない）
-    // ------------------------------------------------------------
+    // 新しいパイプラインを先に作成し、失敗時は同名の既存パイプラインを維持する。
     auto fresh = std::make_shared<VKPipeline>();
     if (!fresh->Create(device, renderPass, extent, desc))
     {

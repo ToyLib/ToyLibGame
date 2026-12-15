@@ -26,7 +26,7 @@ bool SoundEffect::Load(const std::string& fileName, AssetManager* manager)
     ALenum  format = 0;
     ALsizei freq   = 0;
 
-    // 16bit PCM の WAV を読み込む（モノラル／ステレオのみ対応）
+    // モノラルまたはステレオの 16 ビット PCM に対応する。形式を確認してから OpenAL バッファを確保する。
     if (!LoadWav16(fullPath, data, format, freq))
     {
         std::cerr << "[SoundEffect] Failed to load wav: " << fullPath.c_str() << std::endl;

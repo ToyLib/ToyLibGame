@@ -18,7 +18,7 @@ constexpr int kLineDrawOrder   = 901;
 constexpr int kCursorDrawOrder = 950;
 constexpr int kTextDrawOrder   = 1000;
 
-// テキストスプライトの表示サイズ（論理 px）
+// 描画用のテクスチャから文字の実寸を求める。未生成の場合は幅と高さを 0 として扱う。
 Vector2 TextSize(const TextSpriteComponent* text)
 {
     if (auto tex = text->GetTexture())

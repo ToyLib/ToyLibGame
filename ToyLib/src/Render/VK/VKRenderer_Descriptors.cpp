@@ -1,14 +1,7 @@
 //======================================================================
 // Render/VK/VKRenderer_Descriptors.cpp
-//  - DescriptorPool / SceneUBO(World+UI) / SceneSet(World+UI)
-//  - BaseMap set cache (set=1) / Fallback(1x1 white) texture の管理は
-//    VKBaseMapDescriptorCache に委譲（本ファイルからは呼び出すのみ）
-//  - Skinned palette slots (set=2) : draw ごとに acquire して上書き事故を回避
-//
-// 方針（確定）:
-//  - SceneUBO/SceneSet(World/UI) は VKUniformSet で管理する
-//  - Update は UpdateSceneUBO_World / UpdateSceneUBO_UI のみを使う
-//  - Skinned palette は AcquireSkinnedSet() で set=2 を draw ごとに確保/更新
+//  ワールドと UI の定数を別々の VKUniformSet で管理する（set 0）。
+//  ベースマップと代替テクスチャの管理は VKBaseMapDescriptorCache に委ねる（set 1）。
 //======================================================================
 
 #include "Render/VK/VKRenderer.h"

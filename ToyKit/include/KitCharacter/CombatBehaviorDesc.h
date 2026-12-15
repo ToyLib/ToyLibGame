@@ -94,12 +94,17 @@ inline CombatPersonality MakeCombatPersonality(CombatStyle style, CombatPersonal
     return result;
 }
 
+// 新しい対象の選択方針と、被弾で反撃先を切り替えた後の待ち時間（秒）。
 struct TargetingDesc
 {
     TargetPolicy policy = TargetPolicy::Nearest;
     float switchCooldownSec = 1.5f;
 };
 
+//=============================================================================
+// CombatBehaviorDesc
+//  平常時の行動、戦闘の開始・終了条件、戦闘中の動き方をまとめた実行時設定。
+//=============================================================================
 struct CombatBehaviorDesc
 {
     CombatTrigger trigger = CombatTrigger::None;

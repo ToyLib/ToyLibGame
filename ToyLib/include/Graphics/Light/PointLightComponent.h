@@ -10,7 +10,7 @@ class LightingManager;
 //======================================================================
 // PointLightComponent
 //----------------------------------------------------------------------
-// Actor に「点光源（Point Light）」を付与するコンポーネント。
+// Actor のワールド座標に追従する点光源。光源の位置は本体のワールド変換から取得する。
 //
 // ・CreateComponent<PointLightComponent>() で Actor に追加する
 // ・生成時に LightingManager へ自動登録

@@ -3,7 +3,7 @@
 namespace toy {
 namespace {
 
-// UTF-8文字列の先頭から count 文字進めた位置
+// UTF-8 の継続バイトを飛ばし、指定文字数に対応するバイト位置を終端までの範囲で返す。
 const char* AdvanceChars(const char* text, const char* end, int count)
 {
     while (text < end && count > 0)

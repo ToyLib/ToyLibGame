@@ -5,6 +5,7 @@
 namespace toy {
 
 
+// 描画キューのハンドルはリソースを所有しない。パイプラインは backend に対応する参照を使う。
 enum class PipelineBackend : uint8_t
 {
     None = 0,

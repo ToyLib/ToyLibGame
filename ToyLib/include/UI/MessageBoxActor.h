@@ -19,7 +19,7 @@ class TextFont;
 //==============================================================
 // MessageBoxActor
 //  - 背景・枠線(UIFrame) + 本文(MessageTextComponent) + 送りインジケータを束ねた UI Actor
-//  - Desc で初期設定をまとめて渡す（Scene 側の Set〇〇 連打を減らす）
+//  - 本文や背景の初期設定は生成時に Desc でまとめて指定する。
 //  - Open で UIStack に積み、Close で外す（表示中は Modal として入力を占有）
 //
 // 選択肢付きメッセージ

@@ -48,6 +48,7 @@ std::shared_ptr<Texture> AssetManager::GetTexture(const std::string& fileName)
     }
     
     auto tex = std::make_shared<Texture>();
+    // 読み込みに成功したときだけキャッシュに登録し、失敗したファイルは次の要求で再試行できるようにする。
     if (tex->Load(fileName, this))
     {
         mTextures[fileName] = tex;

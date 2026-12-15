@@ -11,7 +11,7 @@ namespace toy {
 // ・常にカメラ方向を向く（Y軸のみ回転）
 // ・木、簡易LOD、エフェクトなど
 //
-// ※新レンダーパス用：Draw() は基本使わず GatherRenderItems に積む
+// 描画時は GatherRenderItems() でカメラに合わせた姿勢をキューに登録する。
 //======================================================================
 class BillboardComponent : public VisualComponent
 {
@@ -20,7 +20,6 @@ public:
                        int drawOrder = 200,
                        VisualLayer layer = VisualLayer::Object3D);
 
-    // 新パス
     void GatherRenderItems(RenderQueue& out) override;
 
     void SetScale(float s) { mScale = s; }

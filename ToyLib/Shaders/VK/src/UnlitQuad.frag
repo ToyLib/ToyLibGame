@@ -31,6 +31,7 @@ void main()
 
     base.rgb *= pc.tintAlpha.rgb;
     base.a   *= pc.tintAlpha.a;
+    // 霧は色だけに合成し、テクスチャと描画指定から求めた透明度を保つ。
     base.rgb = mix(base.rgb, vFog.rgb, vFog.a);
 
     outColor = base;

@@ -192,6 +192,7 @@ void main()
     // TF 専用だが明示しておく
     gl_Position = vec4(0.0, 0.0, 0.0, 1.0);
 
+    // 粒子を 1 頂点ずつ更新し、頂点番号を粒子ごとの乱数に使う。
     int id = gl_VertexID;
 
     vec3  pos  = aPos;

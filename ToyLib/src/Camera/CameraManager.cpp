@@ -66,10 +66,7 @@ void CameraManager::SetActiveCamera(CameraComponent *next)
 
     if (mActiveCamera)
     {
-        // ★重要：
-        //   切替時に「前カメラの位置/注視点」を渡す
-        //   → Follow / Orbit / FPS などが
-        //      OnActivated() 内でスムーズ遷移を実装できる
+        // 切り替え先の OnActivated() で視点を補間できるよう、直前のカメラ位置と注視点を渡す。
         mActiveCamera->OnActivated(prevPos, prevTarget);
 
         // 新カメラは有効化

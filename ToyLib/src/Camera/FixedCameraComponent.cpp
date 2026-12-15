@@ -43,6 +43,7 @@ void FixedCameraComponent::UpdateCamera(float /*deltaTime*/)
 
     Vector3 forward = at - eye;
 
+    // 視点と注視点が重なってもビュー行列を組み立てられるよう、前方に +Z を使う。
     if (forward.IsZero())
     {
         forward = Vector3::UnitZ;

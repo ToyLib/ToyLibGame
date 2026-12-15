@@ -18,7 +18,7 @@ public:
         return static_cast<uint32_t>(mItems.size() - 1);
     }
 
-    // payload pushers
+    // 種類ごとに描画データを追加し、対応する配列内のインデックスを返す。
     uint32_t PushSpritePayload     (const SpritePayload& p)     { mSprite.emplace_back(p);   return (uint32_t)mSprite.size()-1; }
     uint32_t PushMeshPayload       (const MeshPayload& p)       { mMesh.emplace_back(p);     return (uint32_t)mMesh.size()-1; }
     uint32_t PushSkinnedMeshPayload(const SkinnedMeshPayload& p){ mSkinned.emplace_back(p);  return (uint32_t)mSkinned.size()-1; }
@@ -46,7 +46,7 @@ public:
     const std::vector<RenderItem>& Items() const { return mItems; }
     std::vector<RenderItem>&       Items()       { return mItems; }
 
-    // getters (今まで通り)
+    // 描画項目に記録されたインデックスから、種類ごとの描画データを取得する。
     const SpritePayload&      GetSpritePayload(uint32_t idx) const      { SDL_assert(idx < mSprite.size());   return mSprite[idx]; }
     const MeshPayload&        GetMeshPayload(uint32_t idx) const        { SDL_assert(idx < mMesh.size());     return mMesh[idx]; }
     const SkinnedMeshPayload& GetSkinnedMeshPayload(uint32_t idx) const { SDL_assert(idx < mSkinned.size());  return mSkinned[idx]; }

@@ -8,11 +8,12 @@ namespace toy {
 class VertexArray;
 class LightingManager;
 
+// 空を描くドームの形状と描画項目を管理する。天候や宇宙背景の描画でも共用する。
 class SkyDomeComponent : public VisualComponent
 {
 public:
     SkyDomeComponent(class Actor* owner, int drawOrder = 0, VisualLayer layer = VisualLayer::Sky);
-    ~SkyDomeComponent() override;          // ★cppで定義（=defaultでもOKだがcpp側）
+    ~SkyDomeComponent() override;          // VertexArray の型が確定する実装側で定義する。
 
     void Update(float deltaTime) override;
     void GatherRenderItems(class RenderQueue& outQueue) override;

@@ -1,16 +1,20 @@
 #pragma once
 
-// KitCore
+//=============================================================================
+// ToyKit.h
+//  ゲーム側からシーン管理、Prefab、行動、キャラクター生成をまとめて利用するためのヘッダー。
+//=============================================================================
+// KitCore - シーンの進行と状態管理
 #include "KitCore/GameFlow.h"
 #include "KitCore/IScene.h"
 #include "KitCore/SceneDesc.h"
 #include "KitCore/KitStateMachine.h"
 
-// KitSignal
+// KitSignal - イベントの定義と通知
 #include "KitSignal/Signal.h"
 #include "KitSignal/Events.h"
 
-// KitPrefab
+// KitPrefab - 本体と生成設定
 #include "KitPrefab/Prefab.h"
 #include "KitPrefab/CharacterDesc.h"
 #include "KitPrefab/Character.h"
@@ -20,12 +24,12 @@
 #include "KitPrefab/StaticObject.h"
 #include "KitPrefab/StaticObjectPlacement.h"
 
-// KitObject: Studio の配置物とシーン所有のエフェクト
+// KitObject - Studio の配置物とシーン所有のエフェクト
 #include "KitObject/ObjectData.h"
 #include "KitObject/ObjectPlacement.h"
 #include "KitObject/EffectActor.h"
 
-// KitBehavior: 任意の振る舞いを差し込む仕組み
+// KitBehavior - 個体の行動、状態遷移、出現管理
 #include "KitBehavior/IBehavior.h"
 #include "KitBehavior/CompositeBehavior.h"
 #include "KitBehavior/TargetSelector.h"
@@ -46,7 +50,7 @@
 #include "KitBehavior/FleeBehaviorDesc.h"
 #include "KitBehavior/FleeBehavior.h"
 
-// KitCharacter: プロジェクトの定義から敵と非戦闘NPCを生成する
+// KitCharacter - キャラクター定義の検索、生成、戦闘 AI
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CombatBehavior.h"

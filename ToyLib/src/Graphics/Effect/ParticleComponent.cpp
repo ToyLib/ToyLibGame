@@ -12,6 +12,7 @@ namespace toy
 ParticleComponent::ParticleComponent(Actor* owner, int drawOrder)
     : VisualComponent(owner, drawOrder, VisualLayer::Effect3D)
 {
+    // 描画 API の選択は生成時に行う。Init() で設定を変更しても同じバックエンドを使う。
     auto& backend = RenderBackendState::Get();
 
     if (backend.IsGL())

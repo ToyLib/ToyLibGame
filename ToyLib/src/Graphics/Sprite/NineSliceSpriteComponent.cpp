@@ -57,7 +57,7 @@ void NineSliceSpriteComponent::GatherRenderItems(RenderQueue& out)
     float dr = mBorder[2] * mCornerScale;
     float db = mBorder[3] * mCornerScale;
 
-    // 描画サイズが角より小さいときは、角を比率を保って縮める
+    // 枠の合計が表示サイズを超えたら、両端の比率を保って縮め、中央が負の寸法になるのを防ぐ。
     if (dl + dr > mSize.x && dl + dr > 0.0f)
     {
         const float k = mSize.x / (dl + dr);

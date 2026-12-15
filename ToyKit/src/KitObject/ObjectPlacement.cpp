@@ -46,6 +46,7 @@ void ApplyObjectMesh(MeshComponent& mesh, const ObjectData& data)
     mesh.SetEnableShadow(data.shadow);
     mesh.SetContourFactor(data.outline.factor);
     auto* owner = mesh.GetOwner();
+    // プレビューで設定を繰り返し適用しても、輪郭色の更新用コンポーネントは共有する。
     auto* cycle = owner->GetComponent<OutlineCycle>();
     if (!cycle && data.outline.factor > 1 && data.outline.cycleSec > 0)
         cycle = owner->CreateComponent<OutlineCycle>(&mesh);
@@ -59,6 +60,7 @@ void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& ite
     if (!asset) return;
     actor.SetActorID(item.type);
     actor.SetPosition(item.position);
+    // スケールは配置側の指定を優先し、回転はモデルの初期姿勢に配置時の回転を合成する。
     actor.SetScale(item.scale.value_or(data.scale));
     actor.SetRotation(Quaternion::Concatenate(Quaternion::FromEulerDegrees(data.rotation), item.rotation));
     auto* mesh = actor.CreateComponent<MeshComponent>();

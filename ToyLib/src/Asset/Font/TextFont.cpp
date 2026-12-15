@@ -14,7 +14,7 @@ TextFont::~TextFont()
 
 bool TextFont::Load(const std::string& filePath, int pointSize)
 {
-    // 既存フォントを解放（再ロード時の安全措置）
+    // 読み込み前に現在のフォントを閉じる。再読み込みに失敗した場合も以前のフォントは残らない。
     Unload();
 
     // SDL_ttf（SDL3_ttf）ではサイズが float のためキャスト

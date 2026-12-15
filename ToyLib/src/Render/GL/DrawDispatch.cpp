@@ -19,7 +19,7 @@ namespace toy {
 //   binding = 0 固定（GLShader::Load() で glUniformBlockBinding(prog,"BonePalette",0) 済み）
 //   シェーダ宣言: layout(std140) uniform BonePalette { mat4 matrixPalette[256]; };
 //
-//   ★256 = GL_MAX_UNIFORM_BLOCK_SIZE の仕様保証最小値(16384byte)に収まる上限
+//   256 = GL_MAX_UNIFORM_BLOCK_SIZE の仕様保証最小値(16384byte)に収まる上限
 //     (256 * 64byte = 16384byte)。保証を超えるサイズだと環境依存でリンク失敗する
 //     （AMD環境で実際に発生：320本にしたら起動不能になった）。
 //     320本超の大規模リグを使いたい場合はVKバックエンド（SSBO、保証128MB）を使うこと。

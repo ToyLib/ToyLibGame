@@ -56,7 +56,7 @@ uniform ObjectData   uObject;
 uniform MaterialData uMaterial;
 
 // ボーンパレット UBO（binding=0）
-// ★256 = GL_MAX_UNIFORM_BLOCK_SIZE の仕様保証最小値(16384byte)に収まる上限。
+// 256 = GL_MAX_UNIFORM_BLOCK_SIZE の仕様保証最小値(16384byte)に収まる上限。
 //   320本(20480byte)は環境依存でリンク失敗する（AMD環境で起動不能を確認）。
 //   256本を超える大規模リグはVKバックエンド（SSBO）を使うこと。
 const int kMaxPalette = 256;

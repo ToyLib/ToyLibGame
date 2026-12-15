@@ -12,6 +12,7 @@ void DrawSensorGuide(float fovRad, float sight, float nearDistance, bool top, Li
 {
     if (sight <= 0) return;
     const float half = fovRad * .5f;
+    // 近距離の判定範囲が視界の最大距離を超えないよう、ガイドの半径を制限する。
     const float radius = std::clamp(nearDistance, 0.f, sight);
     auto point = [](float angle, float distance, bool vertical)
     {

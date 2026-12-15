@@ -162,7 +162,7 @@ bool PhysWorld::GetGroundHitAt(const Vector3& pos, GroundHit& outHit) const
                 continue;
             }
 
-            // ★ 修正点：型を明示（1次元 cells 前提）
+            // 地形の格子を 1 次元配列の添字に変換する。
             const std::vector<int>& candidates =
                 mTerrainGrid.cells[mTerrainGrid.CellIndex(cx, cz)];
 

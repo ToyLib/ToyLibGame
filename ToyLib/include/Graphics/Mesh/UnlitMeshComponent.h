@@ -26,7 +26,7 @@ public:
     // 位置・法線・UVの頂点レイアウトを使う。三角形のインデックスは省略できる。
     void SetVertexArray(std::shared_ptr<VertexArray> geometry);
 
-    // Actorのローカル座標を3頂点ずつ三角形にする。空または3の倍数以外なら描画を消す。
+    // Actor のローカル座標で指定した頂点を 3 個ずつ三角形として扱う。空の配列や端数がある入力では形状を解除する。
     void SetTriangles(std::span<const Vector3> vertices);
     void SetStyle(const Style& style) { mStyle = style; }
 

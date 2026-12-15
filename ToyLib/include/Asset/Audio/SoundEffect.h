@@ -36,6 +36,7 @@ public:
     // GetBuffer()
     //   - SoundMixer などが OpenAL Source にバインドして使用
     //----------------------------------------------------------------------
+    // 再生用ソースに関連付ける OpenAL バッファ。バッファの解放は SoundEffect が担当する。
     ALuint GetBuffer() const { return mBuffer; }
 
 private:

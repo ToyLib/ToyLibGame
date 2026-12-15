@@ -41,6 +41,7 @@ bool IntersectRayTriangle(
     Vector3 s = ray.start - v0;
     float u = f * Vector3::Dot(s, h);
 
+    // 三角形の辺上も交点に含めるため、重心座標が範囲を外れた場合だけ除外する。
     if (u < 0.0f || u > 1.0f)
     {
         return false;

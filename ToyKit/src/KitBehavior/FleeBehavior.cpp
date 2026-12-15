@@ -32,6 +32,7 @@ FleeBehavior::FleeBehavior(const FleeBehaviorDesc& desc)
         return lost(ctx) || tooClose(ctx);
     }, "stopped or lost");
 
+    // 時間による振り返りを使わない場合、Idle と Flee だけで遷移が完結する。
     if (desc.fleeDurationMax <= 0.0f) return;
 
     AddAction(State::Observe, std::make_unique<ObserveAction>(desc.idleAnim, desc.animBlendSec, desc.loseDistance),

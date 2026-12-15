@@ -7,7 +7,7 @@
 namespace toy::geometry {
 
 // Actor のローカル座標で図形を生成する。描画用バッファは呼び出し側で作る。
-// 生成条件を満たさない場合は空の頂点列を返す。
+// 半径や分割数などの生成条件が不正な場合は、空の頂点列を返す。
 struct DiskGeometry
 {
     std::vector<Vector3> outline;   // SetPolygonOutline 用。始点は末尾に重ねない。

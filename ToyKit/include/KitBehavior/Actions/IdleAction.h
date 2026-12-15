@@ -4,7 +4,7 @@
 
 namespace toy::kit {
 
-// 待機に入った時点の向きを指定する。
+// 待機に入るときだけ向きを決める。待機中も対象を追って旋回する場合は ObserveAction を使う。
 class IdleAction : public IAction
 {
 public:

@@ -7,8 +7,8 @@ namespace toy::kit {
 
 //=============================================================================
 // Signal<TEvent>
-//  Prefab が「事実」を通知し、Game Logic が Connect() で受け取るための
-//  最小限の Signal/Handler 実装（設計方針 9）。
+//  Prefab が発生したイベントを通知し、ゲーム側が Connect() で処理を登録する。
+//  Emit() は登録順に同期実行する。通知中は同じ Signal への追加登録や破棄を避ける。
 //=============================================================================
 template<typename TEvent>
 class Signal
@@ -16,6 +16,7 @@ class Signal
 public:
     using Handler = std::function<void(const TEvent&)>;
 
+    // ハンドラは Signal が保持する。参照で捕捉する変数の寿命に注意。
     void Connect(Handler handler) { mHandlers.push_back(std::move(handler)); }
 
     void Emit(const TEvent& e) const

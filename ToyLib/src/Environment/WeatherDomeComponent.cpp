@@ -30,6 +30,7 @@ WeatherDomeComponent::WeatherDomeComponent(Actor* owner, int drawOrder)
 
 WeatherDomeComponent::~WeatherDomeComponent()
 {
+    // 無効化時にドーム数を減らしているため、破棄時は有効なドームだけを集計から外す。
     if (mWeatherEnabled && mLightingManager) --mLightingManager->mWeatherDomeCount;
 }
 

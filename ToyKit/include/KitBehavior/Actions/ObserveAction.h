@@ -4,7 +4,7 @@
 
 namespace toy::kit {
 
-// 観察中は範囲内の対象に向き続ける。
+// 観察中は水平距離が mRange 以内の対象に向き続ける。範囲外では直前の向きを保つ。
 class ObserveAction : public IAction
 {
 public:

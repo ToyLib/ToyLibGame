@@ -8,7 +8,11 @@ namespace toy::kit {
 enum class TargetPolicy { Nearest, LowestHp };
 inline constexpr const char* TargetPolicyNames[] = {"Nearest", "LowestHp"};
 
-// センサーの検知範囲内で、指定フラグをすべて持つ本体を選ぶ。
+//=============================================================================
+// TargetSelector
+//  センサーの検出結果から、必要なフラグをすべて持つ有効な相手を選ぶ。
+//  maxDistance はセンサーの検出範囲をさらに絞り込む上限。
+//=============================================================================
 struct TargetSelector
 {
     uint32_t requiredFlags = toy::C_ENEMY_TEAM | toy::C_HURTBOX;

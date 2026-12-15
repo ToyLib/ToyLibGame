@@ -223,7 +223,7 @@ bool Application::Initialize()
 
     mIsActive   = true;
     mIsPause    = false;
-    mTicksCount = SDL_GetTicksNS(); // ★ NS で統一
+    mTicksCount = SDL_GetTicksNS(); // フレーム間の時間はナノ秒単位で測定する。
     
     if (mDeveloperMode)
     {
@@ -252,7 +252,7 @@ void Application::RunLoop()
             double renderMs = (renderEnd - renderBegin) * 1000.0
             / static_cast<double>(SDL_GetPerformanceFrequency());
 
-            // ★Draw()の中にはGPU/Vsync待ち(fence待ち/画像取得/Presentやスワップ)
+            // Draw()の中にはGPU/Vsync待ち(fence待ち/画像取得/Presentやスワップ)
             //   が含まれており、これをRenderTimeMsに混ぜると実際の描画コストが
             //   見えなくなるため、レンダラー側で計測した待ち時間を差し引く。
             float waitMs = mRenderer ? mRenderer->GetFrameWaitTimeMs() : 0.0f;

@@ -10,10 +10,15 @@ namespace toy { class ColliderComponent; }
 namespace toy::kit {
 struct CharacterDesc;
 
-// 観測者と同じ寿命で使う。候補の投影だけを描画側に委ねる。
+//=============================================================================
+// LockOnController
+//  観測者のセンサーから候補を集め、ロック対象と候補マーカーを更新する。
+//  観測者と同じ寿命で使い、画面上の X 座標への投影は描画側に委ねる。
+//=============================================================================
 class LockOnController
 {
 public:
+    // 投影結果が nullopt の個体は候補から除く。
     using ProjectX = std::function<std::optional<float>(const toy::ColliderComponent&)>;
     enum class Mode { Free, Locked, Retargeting };
     enum class Direction { Left, Right };

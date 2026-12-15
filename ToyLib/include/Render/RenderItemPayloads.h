@@ -1,4 +1,4 @@
-// Render/RenderItemPayloads.h
+// 描画の種類ごとに RenderQueue が保持するデータ。RenderItem の種類に対応する配列を参照する。
 #pragma once
 
 #include "Utils/MathUtil.h"

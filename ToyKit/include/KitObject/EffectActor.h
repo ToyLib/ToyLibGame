@@ -31,7 +31,11 @@ struct EffectActorDesc
     float scale = 1.0f;
 };
 
-// IScene::CreateActor で単独配置するか、StaticObject のローカル座標に取り付ける。
+//=============================================================================
+// EffectActor
+//  パーティクルと点光源を単独で配置するか、StaticObject に取り付ける。
+//  取り付けた場合は親のローカル座標で位置を指定し、親の消滅に合わせて破棄する。
+//=============================================================================
 class EffectActor final : public toy::Actor
 {
 public:

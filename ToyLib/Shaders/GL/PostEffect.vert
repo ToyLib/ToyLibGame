@@ -64,6 +64,6 @@ void main()
 {
     gl_Position = vec4(aPos, 0.0, 1.0);
 
-    // clip [-1..1] -> uv [0..1]
+    // クリップ座標を入力画像の UV（0～1）に変換する。
     vTex = aPos * 0.5 + 0.5;
 }

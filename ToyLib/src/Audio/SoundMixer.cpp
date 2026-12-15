@@ -35,6 +35,7 @@ struct SoundMixer::Stream
             music->Rewind();
             bytes = music->ReadChunk(pcm, sizeof(pcm));
         }
+        // 先頭に戻してもデータがなければ、空のバッファをキューに積まずに終了する。
         if (!bytes) return false;
         const ALenum format = music->GetChannels() == 2 ? AL_FORMAT_STEREO16 : AL_FORMAT_MONO16;
         alBufferData(buffer, format, pcm, static_cast<ALsizei>(bytes), static_cast<ALsizei>(music->GetRate()));

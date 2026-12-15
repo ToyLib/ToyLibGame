@@ -52,6 +52,7 @@ void VKComputePipeline::Destroy()
 //======================================================================
 void VKComputePipeline::Bind(VkCommandBuffer cmd) const
 {
+    // コマンドバッファとパイプラインの両方が有効な場合にだけバインドする。
     if (cmd == VK_NULL_HANDLE || mPipeline == VK_NULL_HANDLE)
     {
         return;

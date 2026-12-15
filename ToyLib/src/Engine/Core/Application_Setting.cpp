@@ -18,6 +18,7 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
     // userPath が無ければデフォルト値で新規生成する。
     //---------------------------------------------------------
     nlohmann::json data;
+    // 既定設定とユーザー設定の両方で旧キーを移行し、形式の違いが上書き順に影響しないようにする。
     if (!JsonHelper::LoadWithUserOverride(defaultPath, userPath, data, true, NormalizeApplicationSettings))
     {
         std::cerr << "Failed to open Application settings file: "

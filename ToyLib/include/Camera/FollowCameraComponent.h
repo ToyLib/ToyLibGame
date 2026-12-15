@@ -32,6 +32,7 @@ inline void UpdateSpring(
 
     while (deltaTime > 0.0f)
     {
+        // フレームが長引いたときも、ばねの積分は 1 回あたり maxStep 以下に分割して進める。
         const float dt = Math::Min(deltaTime, maxStep);
 
         const float k = settings.Stiffness;

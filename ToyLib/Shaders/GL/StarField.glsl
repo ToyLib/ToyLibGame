@@ -1,4 +1,4 @@
-// Sample a thin spherical shell in a 3D grid, without poles or mirrored hemispheres.
+// 3D 格子を薄い球殻で切り出し、極への集中や上下半球の鏡像を避けて星を配置する。
 vec3 starLayer(vec3 dir, float scale, float density)
 {
     vec3 p = dir * scale;

@@ -5,6 +5,7 @@
 
 namespace toy::kit {
 
+// 行動時間（秒）を抽選する。上限は 0 秒以上とし、下限が上限を超えたら上限に揃える。
 inline float RandomDuration(float minimum, float maximum)
 {
     const float upper = std::max(0.0f, maximum);

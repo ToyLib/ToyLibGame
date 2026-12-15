@@ -10,7 +10,7 @@
 namespace toy
 {
 
-// 起動画面に並べるゲーム
+// 起動画面の登録項目。isTool で表示先を選び、選択された項目の create でアプリを生成する。
 struct GameRegistration
 {
     std::string_view id;    // --game で指定する名前

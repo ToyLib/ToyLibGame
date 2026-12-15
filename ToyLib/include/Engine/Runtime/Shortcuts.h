@@ -4,6 +4,7 @@
 
 namespace toy {
 
+// Q の初回押下だけを判定する。macOS では Command と Control のどちらか一方を受け付ける。
 inline bool IsQuitShortcut(const SDL_Event& event)
 {
     if (event.type != SDL_EVENT_KEY_DOWN || event.key.repeat || event.key.key != SDLK_Q)

@@ -9,6 +9,7 @@ namespace toy {
 
 class VertexArray;
 
+// 雨、雪、霧、光の効果を画面に重ねる。天候ごとの強度の決定は WeatherManager に任せる。
 class WeatherOverlayComponent : public VisualComponent
 {
 public:

@@ -1,15 +1,7 @@
 //======================================================================
-// Render/VK/VKRenderer_Core.cpp
-//  - SDL3 + Vulkan (MoltenVK)
-//  - Init / Shutdown / Swapchain / Depth / RenderPass / Cmd / Sync
-//  - DescriptorPool / SceneUBO / SceneSet
-//
-// 方針（確定）:
-//  - SceneUBO は World/UI 分離（mSceneUBO / mSceneUBO_UI）
-//  - BeginFrame() で World UBO を更新（UpdateSceneUBO_World）
-//  - DrawUIPass() 側で UI UBO を更新（UpdateSceneUBO_UI）
-//  - Swapchain recreate 時は Pipeline → SceneSet の順で作り直す
-//  - ★Skinned palette は slot pool を持ち、recreate時は DestroySkinnedSlots() で破棄
+// Render/VK/VKRenderer_Lifecycle.cpp
+//  レンダラーの初期化と終了、画面サイズや垂直同期の変更を扱う。
+//  使用中のテクスチャや粒子用リソースは、GPU の参照が終わるまで解放を遅らせる。
 //======================================================================
 #include "Render/VK/VKRenderer.h"
 
@@ -195,7 +187,7 @@ bool VKRenderer::Initialize(const Application* app)
     }
 
     // Shadow
-    // ★BuildDefaultPipelines() はこれより前に呼ばれており、その時点では
+    // BuildDefaultPipelines() はこれより前に呼ばれており、その時点では
     //   mShadowRenderPass がまだ無いため ShadowMesh/ShadowSkinned は作られない。
     //   CreateShadowResources() で render pass を作った後、ここで改めて
     //   シャドウ用パイプラインだけを作る（さもないと初回起動時は影が一切出ない）。
@@ -235,7 +227,7 @@ bool VKRenderer::Initialize(const Application* app)
 //--------------------------------------------------------------
 void VKRenderer::Shutdown()
 {
-    // ★mSceneCaptureQueue(IRenderer基底クラスのメンバ)はshared_ptr<IRenderTarget>を
+    // mSceneCaptureQueue(IRenderer基底クラスのメンバ)はshared_ptr<IRenderTarget>を
     //   保持し得る。ここで先に空にしておかないと、VkDevice破棄後に
     //   ~IRenderer()側でRenderTargetが破棄されてvkDestroyFramebuffer等が
     //   解放済みdeviceに対して呼ばれクラッシュする（派生→基底の破棄順の問題）。
@@ -390,7 +382,7 @@ void VKRenderer::OnWindowResized(int width, int height)
     mScreenWidth = static_cast<float>(width);
     mScreenHeight = static_cast<float>(height);
 
-    // ★起動直後、SDL3がDPI補正等で同じサイズのRESIZEイベントを連続で
+    // 起動直後、SDL3がDPI補正等で同じサイズのRESIZEイベントを連続で
     //   発火することがある（実際どのログでも起動直後に2回連続で発生）。
     //   サイズが変わっていないのに毎回スワップチェーンを作り直すと、
     //   一瞬だけ画面が乱れる/暗転するちらつきの原因になり得るため、

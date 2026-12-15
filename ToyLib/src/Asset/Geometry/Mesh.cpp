@@ -52,6 +52,7 @@ namespace
         float weight;
     };
 
+    // しきい値未満の影響を除き、残ったウェイトの合計が正なら 1 になるように揃える。
     static void NormalizeBoneWeights(toy::VertexBoneData& boneData, float minWeightThreshold)
     {
         std::array<Influence, toy::NUM_BONES_PER_VERTEX> influences {};

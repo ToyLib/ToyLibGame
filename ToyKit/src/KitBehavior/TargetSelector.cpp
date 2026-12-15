@@ -24,6 +24,7 @@ TargetHandle TargetSelector::Select(const Prefab& observer, TargetHandle current
         auto* candidate = Prefab::FromActor(col->GetOwner());
         if (!candidate || candidate == &observer || !candidate->IsActive() || candidate->IsDefeated())
             continue;
+        // 現在の対象を優先する。先に見つかった候補のほうが近くても切り替えない。
         if (candidate == previous) return current;
         // HP 未設定の相手は最後に選ぶ。同じ HP なら近い方を優先する。
         int hp = std::numeric_limits<int>::max();

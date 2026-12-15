@@ -31,7 +31,7 @@ public:
     //   fragName: フラグメントシェーダのファイル名
     bool Load(const std::string& vertName, const std::string& fragName);
     
-    // ★追加：Transform Feedback 用（fragなしも許可）
+    // Transform Feedback 用（fragなしも許可）
     bool LoadWithTransformFeedback(
         const std::string& vertName,
         const std::string& fragName, // 空文字なら frag無し

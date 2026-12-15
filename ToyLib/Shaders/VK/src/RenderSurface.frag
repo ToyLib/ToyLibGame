@@ -62,6 +62,7 @@ vec4 SampleSurface(vec2 uv)
 
 void main()
 {
+    // 表示モードの分岐前に入力画像の向きを揃える。
     vec2 uv = ApplyFlip(vUV);
 
     vec3  uTint             = pc.tintOpacity.rgb;

@@ -1,5 +1,5 @@
 //==============================================================================
-// Renderer_TextProject.cpp
+// IRenderer_TextProject.cpp
 //  - CreateTextTexture (multi-line)
 //  - WorldToScreen
 //==============================================================================

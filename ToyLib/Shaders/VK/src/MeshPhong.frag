@@ -169,10 +169,10 @@ float ShadowPCF_3x3(sampler2DShadow smp, mat4 lightVP, vec3 worldPos, float shad
     vec4 lp = lightVP * vec4(worldPos, 1.0);
     vec3 ndc = lp.xyz / max(lp.w, 1.0e-6);
 
-    // ★xy だけ UV 化する
+    // xy だけ UV 化する
     vec2 uv = ndc.xy * 0.5 + 0.5;
 
-    // ★z はそのまま（Vulkan の想定）
+    // z はそのまま（Vulkan の想定）
     float refZ = ndc.z - shadowBias;
 
     if (uv.x < 0.0 || uv.x > 1.0 ||

@@ -38,6 +38,7 @@ void TimeOfDaySystem::Update(float deltaTime)
     mTime.second += scaled;
 
     // --- 秒 → 分 ---
+    // 時間倍率が高い場合は 1 フレームで数分進むため、端数を残して必要な回数だけ繰り上げる。
     while (mTime.second >= 60.0f)
     {
         mTime.second -= 60.0f;

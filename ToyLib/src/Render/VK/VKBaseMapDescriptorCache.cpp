@@ -67,7 +67,7 @@ VkDescriptorPool VKBaseMapDescriptorCache::CreatePool(uint32_t maxSets, uint32_t
 
     VkDescriptorPoolCreateInfo ci{};
     ci.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-    ci.flags = 0; // ★個別freeしない運用（poolごと破棄）
+    ci.flags = 0; // ディスクリプタセットはプール単位でまとめて解放する。
     ci.maxSets = maxSets;
     ci.poolSizeCount = 1;
     ci.pPoolSizes = sizes;

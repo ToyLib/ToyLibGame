@@ -81,13 +81,9 @@ void PointLightComponent::Update(float /*deltaTime*/)
 Vector3 PointLightComponent::GetPosition() const
 {
     //------------------------------------------------------------------
-    // ライト位置は Actor のワールド座標に追従させる。
-    // WorldTransform の平行移動成分を返す実装。
-    //
-    // ※ WorldTransform が無い/未実装の場合は GetPosition() で暫定可。
+    // Actor のワールド変換から平行移動成分を取り出し、点光源の位置に使う。
     //------------------------------------------------------------------
     return GetOwner()->GetWorldTransform().GetTranslation();
-    // return GetOwner()->GetPosition(); // fallback
 }
 
 } // namespace toy

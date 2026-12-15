@@ -32,9 +32,7 @@ void Component::Update(float deltaTime)
     (void)deltaTime;
 }
 
-// この Component の位置を返す
-// ・デフォルトでは Owner Actor の位置をそのまま返す
-// ・ローカルオフセットを持ちたい場合は派生クラスで override する
+// 既定では所有する Actor の位置を使う。固有のオフセットを持つ場合は派生クラスで上書きする。
 Vector3 Component::GetPosition() const
 {
     return mOwnerActor->GetPosition();

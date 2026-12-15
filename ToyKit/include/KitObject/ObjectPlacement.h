@@ -13,7 +13,7 @@ namespace toy::kit {
 // Object Designer のプレビューとシーン配置で同じ見た目を使う。
 void ApplyObjectMesh(MeshComponent& mesh, const ObjectData& data);
 
-// 呼び出し側が所有する Actor に、配置ごとの姿勢と定義のコンポーネントを設定する。
+// Actor の所有権は呼び出し側に残す。配置のスケールは定義値を上書きし、回転は定義値と合成する。
 void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& item);
 
 } // namespace toy::kit

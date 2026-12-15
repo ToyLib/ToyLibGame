@@ -27,7 +27,11 @@ struct RoutineData
     CombatTrigger trigger = CombatTrigger::None;
 };
 
-// 標準の行動で使う数値。キャラクターJSONに保存し、Character Designer で調整する。
+//=============================================================================
+// BehaviorData
+//  Character Designer とゲームで共有する行動設定。
+//  standard で平常時の行動と戦闘開始条件を選び、各行動の速度や距離は個別に設定する。
+//=============================================================================
 struct BehaviorData
 {
     float wanderRadius = 4;

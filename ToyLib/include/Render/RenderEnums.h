@@ -24,7 +24,7 @@ enum class BlendMode
     Additive,
 };
 
-// ★追加：カリング
+// 描画から除外する面。両面を描く場合は None を指定する。
 enum class CullMode
 {
     None,
@@ -32,7 +32,7 @@ enum class CullMode
     Front,
 };
 
-// ★追加：FrontFace
+// 頂点の並びから表面を判定する向き。CCW は反時計回り、CW は時計回り。
 enum class FrontFace
 {
     CCW,

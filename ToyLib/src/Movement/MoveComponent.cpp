@@ -108,7 +108,7 @@ bool MoveComponent::TryMoveWithRayCheck(const Vector3& moveVec, float deltaTime)
     }
 
     //========================================================
-    // ★壁チェックRayを複数高さで撃つ（低い壁/床際の壁対策）
+    // 低い壁や床際の障害物も検出できるよう、複数の高さからレイを飛ばす。
     //========================================================
     // キャラの当たりの高さ感に合わせて調整（まずはこの2本でOK）
     const float kRayLow  = 0.15f;  // 足元より少し上（床の側面を拾いすぎない程度）
@@ -149,7 +149,7 @@ bool MoveComponent::TryMoveWithRayCheck(const Vector3& moveVec, float deltaTime)
     owner->SetPosition(hitAny ? bestStop : goal);
 
     //========================================================
-    // ★MTV押し戻しは“最後の保険”として弱めに一回だけ
+    // 移動後に残るめり込みを、最小並進ベクトル（MTV）で一度だけ補正する。
     //   （床がWALL兼用だと詰まりやすいので、押し戻し量が大きい時だけにする）
     //========================================================
     //const Vector3 before = owner->GetPosition();

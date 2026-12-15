@@ -258,7 +258,7 @@ bool VKPipeline::CreateDescriptorSetLayouts(const VKPipelineDesc& desc)
         mSetLayouts[s.set] = out;
     }
 
-    // ★穴埋め：未指定 set は “空レイアウト” を作る
+    // 穴埋め：未指定 set は “空レイアウト” を作る
     for (uint32_t si = 0; si < static_cast<uint32_t>(mSetLayouts.size()); ++si)
     {
         if (mSetLayouts[si] != VK_NULL_HANDLE)

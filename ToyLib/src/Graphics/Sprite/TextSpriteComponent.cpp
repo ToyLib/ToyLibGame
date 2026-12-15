@@ -27,7 +27,7 @@ TextSpriteComponent::~TextSpriteComponent()
 // テキスト内容を変更すると、テクスチャを再生成
 void TextSpriteComponent::SetText(const std::string& text)
 {
-    // 変更なしなら早期リターン（余計な再生成を避ける）
+    // 同じ文面の再設定では文字テクスチャを作り直さない。
     if (mText == text)
     {
         return;

@@ -69,7 +69,7 @@ Character::Character(toy::Application* app, const CharacterDesc& desc)
 }
 
 //=============================================================================
-// Interface
+// キャラクターの操作
 //=============================================================================
 void Character::SetVisible(bool visible)
 {
@@ -393,6 +393,7 @@ void Character::OnUpdate(float deltaTime)
     UpdatePresentation();
     if (IsHitStopping())
     {
+        // 停止がフレーム途中で終わる場合は、残り時間だけノックバックとロックオンの更新に使う。
         deltaTime = mCombat.ConsumeHitStop(deltaTime);
         if (IsHitStopping())
         {
@@ -415,11 +416,8 @@ void Character::OnUpdate(float deltaTime)
 
 //-----------------------------------------------------------------------------
 // UpdateMode
-//  Locked中かつターゲットありのときだけロックオン移動。それ以外は Free へ
-//  戻す（元仕様のまま）。攻撃中ロック(mMovable)は、アクティブな
-//  MoveComponent 側にだけ反映する。
-//  Free/Locked が実際に「何を意味するか」（カメラ切換え等）は関知せず、
-//  モードが変わった事実だけを OnPlayModeChanged() で通知する。
+//  ロック中は対象を中心とした移動、解除中は方向入力による移動を有効にする。
+//  初回とロック状態の変更時に OnPlayModeChanged() で通知する。
 //-----------------------------------------------------------------------------
 void Character::UpdateMode()
 {

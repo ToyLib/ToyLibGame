@@ -47,6 +47,7 @@ void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const M
         }
 
         const auto first = static_cast<uint32_t>(queue.Items().size());
+        // 1 つのコンポーネントが複数の項目を追加できるため、追加前の末尾から順に分類する。
         visual->GatherRenderItems(queue);
         for (uint32_t i = first; i < queue.Items().size(); ++i)
             Classify(i);

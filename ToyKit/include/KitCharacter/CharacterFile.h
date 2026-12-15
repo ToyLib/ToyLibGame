@@ -38,6 +38,7 @@ struct Appearance
 enum class CharacterRole { None, Player, NPC, Enemy, Companion };
 inline constexpr const char* RoleNames[] = {"None", "Player", "NPC", "Enemy", "Companion"};
 
+// 追従の開始と停止、戦闘を切り上げてから合流するまでの距離をそれぞれ指定する。
 struct CompanionDesc
 {
     float followDistance = 4.f;
@@ -52,6 +53,10 @@ struct CompanionDesc
     }
 };
 
+//=============================================================================
+// CharacterData
+//  キャラクター定義ファイルの内容。外見や当たり判定に加え、役割ごとの操作や行動設定を保持する。
+//=============================================================================
 struct CharacterData
 {
     std::string model;

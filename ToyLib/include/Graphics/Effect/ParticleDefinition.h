@@ -10,6 +10,7 @@ class ParticleComponent;
 
 inline constexpr const char* ParticleModes[] = {"Spark", "Water", "Smoke", "SnowField"};
 
+// 配置ごとの指定。type で共有する定義を選び、位置や倍率は取り付け先に合わせて調整する。
 struct ParticleRef
 {
     std::string type;
@@ -18,6 +19,11 @@ struct ParticleRef
     bool followCamera = false;
 };
 
+//=============================================================================
+// ParticleDefinition
+//  テクスチャと粒子の挙動をまとめた保存用の定義。
+//  Attach() で配置ごとの指定を反映し、Actor 上のコンポーネントに適用する。
+//=============================================================================
 struct ParticleDefinition
 {
     std::string id, texture;

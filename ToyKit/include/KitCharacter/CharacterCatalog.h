@@ -5,7 +5,7 @@
 
 namespace toy::kit::character {
 
-// パス、ID、モデルの存在を検証する。ReadCharacter と同様に失敗時は例外を返す。
+// Assets 相対の JSON パス、ファイル名と ID の一致、モデルの存在を検証し、失敗時は例外を投げる。
 CharacterData ReadCharacterAsset(const std::filesystem::path& assets, const std::filesystem::path& relativePath);
 
 struct CharacterEntry

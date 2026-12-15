@@ -82,7 +82,7 @@ constexpr Field RENDERER_FIELDS[] = {
     {nullptr, "/validation/gpu_assisted", "GPU-Assisted", Kind::Bool},
 };
 
-// 無い項目や型が違う項目は fallback を返す
+// 設定項目が存在しない場合や型が一致しない場合は、画面表示用の代替値を返す。
 template <typename T>
 T ReadValue(const ordered_json& data, const ordered_json::json_pointer& path, T fallback)
 {

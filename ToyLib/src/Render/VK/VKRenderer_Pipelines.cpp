@@ -1,15 +1,7 @@
 //======================================================================
-// Render/VK/VKRenderer_Core.cpp
-//  - SDL3 + Vulkan (MoltenVK)
-//  - Init / Shutdown / Swapchain / Depth / RenderPass / Cmd / Sync
-//  - DescriptorPool / SceneUBO / SceneSet
-//
-// 方針（確定）:
-//  - SceneUBO は World/UI 分離（mSceneUBO / mSceneUBO_UI）
-//  - BeginFrame() で World UBO 更新（UpdateSceneUBO_World）
-//  - DrawUIPass() 側で UI UBO を更新（UpdateSceneUBO_UI）
-//  - Swapchain recreate 時は Pipeline → SceneSet の順で作り直す
-//  - ★Skinned palette は slot pool を持ち、recreate時は DestroySkinnedSlots() で破棄
+// Render/VK/VKRenderer_Pipelines.cpp
+//  通常描画と影生成のパイプラインを構築する。
+//  影用のレンダーパスに合わせ、影生成に必要なパイプラインだけを再構築できる。
 //======================================================================
 #include "Render/VK/VKRenderer.h"
 
@@ -134,7 +126,7 @@ bool VKRenderer::BuildDefaultPipelines()
         }
     }
 
-    // ★ WeatherOverlay
+    // WeatherOverlay
     {
         VKPipelineDesc ov = toy::VKPipelinePresets::MakeWeatherOverlay(base);
         if (!mPipelines.CreatePipeline("WeatherOverlay", mDevice, mRenderPass, mSwapchainExtent, ov))
@@ -143,7 +135,7 @@ bool VKRenderer::BuildDefaultPipelines()
         }
     }
 
-    // ★ WeatherOverlayAdd
+    // WeatherOverlayAdd
     {
         VKPipelineDesc ovAdd = toy::VKPipelinePresets::MakeWeatherOverlayAdd(base);
         if (!mPipelines.CreatePipeline("WeatherOverlayAdd", mDevice, mRenderPass, mSwapchainExtent, ovAdd))
@@ -598,7 +590,7 @@ bool VKRenderer::BuildShadowPipelinesOnly()
         return true; // 影がまだ無い/無効ならスキップ
     }
 
-    const std::string base = mShaderPath + "VK/spv/"; // ★他と揃える
+    const std::string base = mShaderPath + "VK/spv/"; // Vulkan 用のコンパイル済みシェーダー
 
     // PipelineLibrary の API はあなたの実装に合わせる：
     // ここは Core.cpp 上の CreatePipeline 呼びに揃える

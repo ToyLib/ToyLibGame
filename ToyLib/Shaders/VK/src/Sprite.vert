@@ -21,7 +21,7 @@ layout(location=1) out vec4 vColorAlpha;
 
 void main()
 {
-    // ★順番は変えない（row-vector）
+    // 行ベクトルにワールド変換、ビュー射影変換の順で行列を掛ける。
     gl_Position = vec4(inPosition, 1.0) * pc.world * uScene.viewProj;
 
     vUV         = inTexCoord * pc.uvRect.zw + pc.uvRect.xy;

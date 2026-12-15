@@ -2,7 +2,7 @@
 // PhysWorld_Utility.cpp
 //  ・PhysWorld のユーティリティ系実装
 //  ・Actor / Collider 検索、天井解決、視界クエリ
-//  ・元 PhysWorld.cpp からそのまま分割
+//  ・水平面だけを調べる場合は AABBOverlapXZ で高さの違いを除外する。
 //=============================================================================
 #include "Physics/PhysWorld.h"
 

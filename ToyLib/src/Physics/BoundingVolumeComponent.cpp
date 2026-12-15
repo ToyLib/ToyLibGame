@@ -73,7 +73,7 @@ void BoundingVolumeComponent::OnUpdateWorldTransform()
     mObb->pos = posW + centerRot;
 
     //==========================================================
-    // ★軸は「基底を回す」方式に統一（ここが重要）
+    // 各基底ベクトルを回転させて判定箱の軸を求める。
     //==========================================================
     mObb->axisX = Vector3::Transform(Vector3::UnitX, R);
     mObb->axisY = Vector3::Transform(Vector3::UnitY, R);
@@ -98,14 +98,13 @@ void BoundingVolumeComponent::OnUpdateWorldTransform()
     mRadius = mObb->radius.Length();
 }
 //------------------------------------------------------------------------------
-// ComputeBoundingVolume（VA から生成）
-// ・複数 VertexArray のポリゴン群からローカル AABB を計算。
-// ・その後、デバッグ用の VAO とポリゴン配列を生成する。
+// MeshBounds
+//  複数の頂点配列を囲むローカル座標の軸平行境界箱（AABB）を求める。
 //------------------------------------------------------------------------------
 Cube BoundingVolumeComponent::MeshBounds(const std::vector<std::shared_ptr<VertexArray>>& va)
 {
     Cube box;
-    // ★ここは「一回だけ」初期化する
+    // 全頂点配列を通して最小値と最大値を求めるため、ループの外で境界を初期化する。
     box.min = Vector3(+Math::Infinity, +Math::Infinity, +Math::Infinity);
     box.max = Vector3(-Math::Infinity, -Math::Infinity, -Math::Infinity);
 

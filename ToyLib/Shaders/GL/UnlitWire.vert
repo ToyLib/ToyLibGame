@@ -102,6 +102,7 @@ void main()
     fragNormal = normalize(mat3(uObject.world) * inNormal);
 
     // --------- クリップ空間への変換（描画用） ---------------------------
+    // 描画位置を投影し、フラグメント側にはワールド座標を渡す。
     gl_Position = worldPos * uScene.viewProj;
 
     // --------- UV ------------------------------------------------------

@@ -9,6 +9,7 @@
 
 namespace toy::kit {
 
+// 輪郭の太さと色。factor が 1 より大きく cycleSec が正なら、開始色と終了色の間で色を変える。
 struct ObjectOutline
 {
     float factor = 1;
@@ -31,6 +32,7 @@ struct ObjectData
     float volume = 1;
     std::vector<ParticleRef> particles;
 
+    // メッシュの中心を基準に判定箱の寸法を調整し、表示用と判定用のオフセットを加える。
     Cube Bounds(Cube mesh) const;
 };
 

@@ -14,6 +14,11 @@ enum class ParticleMode
     SnowField = 3
 };
 
+//=============================================================================
+// ParticleDesc
+//  エフェクト全体の再生時間（componentLife）と各粒子の寿命（particleLife）は秒単位で指定する。
+//  componentLife が 0 の場合は全体の再生時間を制限しない。
+//=============================================================================
 struct ParticleDesc
 {
     ParticleMode mode { ParticleMode::Spark };

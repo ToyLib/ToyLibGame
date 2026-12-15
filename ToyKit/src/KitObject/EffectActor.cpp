@@ -44,6 +44,7 @@ EffectActor::EffectActor(Application* app, const EffectActorDesc& desc, StaticOb
 
 void EffectActor::UpdateActor(float)
 {
+    // 単独配置なら位置を維持する。親に取り付けた場合は親の消滅に合わせて破棄する。
     if (!mParent)
     {
         return;

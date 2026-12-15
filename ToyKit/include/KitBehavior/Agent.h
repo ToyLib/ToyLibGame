@@ -6,6 +6,7 @@
 
 namespace toy::kit {
 
+// OnStart で初期位置を参照する行動には、生成時にこの配置を渡す。
 struct AgentPlacement
 {
     Vector3 position;
@@ -56,8 +57,7 @@ public:
     TPrefab&       GetBody() override       { return mBody; }
     const TPrefab& GetBody() const override { return mBody; }
 
-    // 具体的な Behavior 型に触りたい場合（Signal を外から購読する等）用。
-    // 普段は不要——Behavior 固有の設定は Agent に渡す前に済ませておく。
+    // 行動を所有するのは Agent。行動を指定せずに生成した場合は nullptr を返す。
     IBehavior*       GetBehavior() override       { return mBehavior.get(); }
     const IBehavior* GetBehavior() const override { return mBehavior.get(); }
 

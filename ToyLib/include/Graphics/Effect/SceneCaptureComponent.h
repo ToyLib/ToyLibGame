@@ -26,7 +26,7 @@ struct SurfaceInfo
     float scHeight = 1.0f;
 };
 
-// Renderer 側にある想定（前方宣言）
+// レンダラーに渡す視点と描画先の指定。
 struct SceneCaptureRequest;
 
 //==============================================================================

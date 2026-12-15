@@ -7,7 +7,7 @@
 //  ・Update() では：
 //        - CameraManager から「自分がアクティブか」を確認
 //        - アクティブなら UpdateCamera() を呼び出す
-//        - Renderer へ View 行列を送るのは UpdateCamera() 側の責任
+//        - 派生クラスの UpdateCamera() でビュー行列を更新し、レンダラーに渡す。
 //
 //  ・CameraManager との関係：
 //        - SetActiveCamera() 時に OnActivated() が呼ばれる

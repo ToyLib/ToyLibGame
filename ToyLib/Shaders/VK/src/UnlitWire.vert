@@ -34,6 +34,7 @@ layout(push_constant) uniform DebugPC
     vec4 params;  // x=useLight
 } pc;
 
+// 位置と法線はワールド座標でフラグメント側へ渡し、描画位置だけをビュー射影変換する。
 void main()
 {
     vec4 localPos = vec4(inPosition, 1.0);

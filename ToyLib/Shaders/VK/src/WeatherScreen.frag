@@ -251,6 +251,7 @@ vec3 computeLensFlare(vec2 fragPxTopLeft)
 //==================================================
 void main()
 {
+    // 太陽の投影位置と座標系を揃えるため、画面の高さを基準に Y を反転する。
     vec2 fragPxTopLeft = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y);
     vec2 uv            = fragPxTopLeft / uResolution;
 

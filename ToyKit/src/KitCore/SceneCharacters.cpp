@@ -102,6 +102,10 @@ void SceneCharacters::RegisterEnemy(std::string type, character::EnemyFactory cr
     });
 }
 
+//=============================================================================
+// キャラクターの自動登録
+//  前回の自動登録分だけを入れ替える。同じ ID をゲーム側が登録済みなら、そちらを優先する。
+//=============================================================================
 void SceneCharacters::Refresh()
 {
     auto* app = mScene.GetApp();

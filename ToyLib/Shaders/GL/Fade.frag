@@ -59,6 +59,7 @@ out vec4 outColor;
 uniform vec3 uColor;
 uniform float uAlpha;
 
+// 画面全体に同じ色を重ね、uAlpha でフェードの進行を表す。
 void main()
 {
     outColor = vec4(uColor, uAlpha);

@@ -19,7 +19,7 @@ class TextFont;
 // ConfirmDialogActor
 //  - はい / いいえ の確認ダイアログ（既定：画面中央）
 //  - 背景・枠線(UIFrame) + 質問文(折り返しあり) + 横並びの はい / いいえ
-//  - Open で UIStack に積み、決定 / キャンセルで閉じてから onResult を呼ぶ
+//  - Open() で UIStack に登録する。決定・キャンセル時はダイアログを閉じてから onResult に結果を渡す。
 //
 // 操作
 //  - 選択：左右（上下・A / D キーも可）

@@ -55,6 +55,7 @@ void WeatherOverlayComponent::GatherRenderItems(RenderQueue& outQueue)
 
     const float screenW = renderer->GetScreenWidth();
     const float screenH = renderer->GetScreenHeight();
+    // 画面サイズが確定するまでは、ピクセル座標から UV への変換を行わない。
     if (screenW <= 0.0f || screenH <= 0.0f)
     {
         return;

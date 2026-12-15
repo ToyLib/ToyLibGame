@@ -42,6 +42,7 @@ bool ReadJson(const fs::path& path, ordered_json& out, std::string& error)
         return false;
     }
 
+    // 設定を重ねる前に旧形式のキーを変換し、新旧のキーが別項目として残るのを防ぐ。
     if (path.filename() == "Application_Settings.json") NormalizeApplicationSettings(out);
     return true;
 }

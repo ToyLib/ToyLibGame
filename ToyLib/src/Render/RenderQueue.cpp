@@ -13,8 +13,7 @@ namespace toy {
 
 void RenderQueue::Sort()
 {
-    // 旧描画パスに寄せるため、安定ソートを使用
-    // （同値の場合は Push された順序を維持）
+    // 描画条件が同じ項目の重なり順を保つため、登録順を維持する安定ソートを使う。
     std::stable_sort(
         mItems.begin(),
         mItems.end(),

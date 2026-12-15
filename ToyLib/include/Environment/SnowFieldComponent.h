@@ -10,6 +10,7 @@ namespace toy {
 class Texture;
 class RenderQueue;
 
+// 雪片ごとの状態。SnowFieldComponent が複数の雪片をまとめて更新する。
 struct SnowParticle
 {
     Vector3 position { Vector3::Zero };

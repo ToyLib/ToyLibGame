@@ -28,7 +28,7 @@ enum ColliderFlags : uint32_t
 {
     C_NONE = 0,
 
-    // Team / Faction
+    // 所属チーム。判定部位や地形のフラグと組み合わせて使う。
     C_PLAYER_TEAM = 1u << 0,
     C_ENEMY_TEAM  = 1u << 1,
 

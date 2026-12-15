@@ -16,7 +16,7 @@ namespace toy {
 // サウンド制御クラス
 //  - OpenAL を使った BGM/SE ミキサー
 //  - AssetManager から Music/SoundEffect を取得して再生
-//  - BGM はストリーミング再生、SE はワンショット再生を想定
+//  - BGM はストリーミングで再生し、単発の効果音には SE 用の再生ソースを使う。
 //--------------------------------------
 class SoundMixer
 {

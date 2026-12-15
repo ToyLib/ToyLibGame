@@ -3,7 +3,8 @@
 
 namespace toy {
 
-// 既定値を重ねる前に旧キーを移行する。同じファイル内では新しい指定を優先する。
+// 既定値と統合する前に debug を developerMode に移す。
+// 両方が指定されていれば、重複する項目には developerMode の値を使う。
 template<class Json>
 void NormalizeApplicationSettings(Json& settings)
 {

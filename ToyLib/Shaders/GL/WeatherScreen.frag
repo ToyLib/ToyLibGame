@@ -318,6 +318,7 @@ vec3 computeLensFlare()
 //==================================================
 void main()
 {
+    // 雨・雪・霧を同じ画面座標で合成するため、ピクセル位置を解像度で正規化する。
     vec2 uv = gl_FragCoord.xy / uResolution;
 
     float alpha = 0.0;

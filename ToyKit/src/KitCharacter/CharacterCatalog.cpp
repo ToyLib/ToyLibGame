@@ -21,6 +21,7 @@ CharacterCatalog ScanCharacters(const std::filesystem::path& assets)
 {
     CharacterCatalog result;
     const StudioPaths paths(assets);
+    // 不正な定義はファイル単位で報告して走査を続ける。ID が重複した場合は先に登録した定義を残す。
     for (const auto& file : paths.Files(StudioPaths::Characters, {".json"}))
     {
         try

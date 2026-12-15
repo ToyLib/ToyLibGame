@@ -19,6 +19,7 @@ DebugMonitor::DebugMonitor(Application& app)
 
 void DebugMonitor::SetEnabled(bool enabled)
 {
+    // 表示状態に変化がなければ、パネルの登録状態を維持する。
     if (enabled == IsEnabled()) return;
     if (!enabled)
     {

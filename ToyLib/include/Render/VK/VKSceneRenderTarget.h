@@ -1,8 +1,7 @@
 //======================================================================
 // VKSceneRenderTarget.h
-//  - Vulkan RTT target (color + depth)
-//  - Owns: VkImage/VkImageView (color/depth) + RenderPass + Framebuffer
-//  - finalLayout of color: SHADER_READ_ONLY_OPTIMAL (for post sampling)
+//  カラー画像と深度画像を備えたオフスクリーン描画先。
+//  描画後のカラー画像は後続のシェーダーから読み取れるレイアウトにする。
 //======================================================================
 #pragma once
 
