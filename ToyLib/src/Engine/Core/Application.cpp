@@ -457,7 +457,8 @@ void Application::ProcessInput()
     const bool uiCaptured = mUIStack->ProcessInput(state);
     // モーダル画面の表示中もデバッグキーを受け付ける。
     if (mDebugMonitor) mDebugMonitor->ProcessInput(state);
-    if (mLightingEditor) mLightingEditor->ProcessInput(state);
+    if (mLightingEditor && UsesEnvironmentShortcut() && state.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed)
+        mLightingEditor->SetEnabled(!mLightingEditor->IsEnabled());
 
     for (auto& actor : mActors)
     {

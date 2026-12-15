@@ -4,7 +4,7 @@
 
 namespace toy {
 
-// F9 で開閉する非モーダルの開発用パネル。光源の所有権はシーンに残す。
+// 環境設定を編集する非モーダルの開発用パネル。光源の所有権はシーンに残す。
 class LightingEditor
 {
 public:
@@ -13,7 +13,7 @@ public:
     LightingEditor& operator=(const LightingEditor&) = delete;
 
     void SetEnvironment(class SceneEnvironment* env);
-    void ProcessInput(const struct InputState& state);
+    void DrawContents(); // 呼び出し元のウィンドウまたはタブに描画
     void SetEnabled(bool enabled);
     bool IsEnabled() const { return bool(mPanel); }
 

@@ -1,5 +1,7 @@
 #include "KitEditor/SceneViewer.h"
 #include "LayoutDraft.h"
+#include "Engine/Debug/LightingEditor.h"
+#include "UI/UIStack.h"
 #include "Physics/PhysWorld.h"
 #include "KitCore/IScene.h"
 #include "Engine/Core/Application.h"
@@ -212,29 +214,10 @@ struct SceneViewer::Session
         ImGui::PopID();
     }
 
-    bool Layout(const SceneDesc& scene, PhysWorld& world, bool separate)
+    bool Layout(const SceneDesc& scene, PhysWorld& world, float scale)
     {
-        // 共通フレームのウィンドウ座標を使う。縮小時も中央の注視点を隠さず、
-        // 右側の F3 パネルにはフォントや余白の変更を持ち越さない。
-        const auto size = ImGui::GetIO().DisplaySize;
-        const float scale = separate ? 1.f : std::clamp((size.x * 0.5f - 36) / 510, 0.65f, 1.0f);
-        ImGui::PushFont(nullptr, 16 * scale);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {14 * scale, 12 * scale});
-        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {8 * scale, 5 * scale});
-        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {6 * scale, 6 * scale});
-        if (!separate)
-        {
-            ImGui::SetNextWindowPos({12, 12});
-            ImGui::SetNextWindowSize({510 * scale, std::clamp(size.y - 24, 1.0f, 660 * scale)});
-        }
-        ImGui::Begin("Scene Viewer", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
-                     ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
-        ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "SCENE VIEWER");
-        ImGui::SameLine(160 * scale);
-        ImGui::TextDisabled(dirty ? "PAUSED / modified" : "PAUSED");
-        ImGui::SameLine(365 * scale);
-        bool resume = ImGui::Button(dirty ? "F10  Discard" : "F10  Resume");
-        ImGui::Separator();
+        bool resume = false;
+        ImGui::BeginChild("LayoutTab", {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8 * scale});
         AddMenu("+ Static", LayoutDraft::Static, owner->StaticObjects());
         ImGui::SameLine();
         AddMenu("+ NPC", LayoutDraft::NPC, owner->NPCs());
@@ -248,12 +231,13 @@ struct SceneViewer::Session
         }
         else ImGui::TextDisabled("Base layout");
         ImGui::TextDisabled("     Source layout          X        Y        Z");
-        ImGui::BeginChild("Layout", {0, std::max(80.0f, ImGui::GetContentRegionAvail().y - 282 * scale)});
+        ImGui::BeginChild("Layout", {0, std::max(80.0f, ImGui::GetContentRegionAvail().y - 224 * scale)});
         Rows();
         ImGui::EndChild();
         ImGui::Separator();
         if (draft.selected) Inspector(world, scale);
         else ImGui::TextDisabled("Select a row to focus or add at the origin.");
+        ImGui::EndChild();
         ImGui::Separator();
         ImGui::BeginDisabled(!dirty || scene.sourcePath.empty());
         if (ImGui::Button("Save JSON + restart"))
@@ -267,7 +251,7 @@ struct SceneViewer::Session
             else failed = true;
         }
         ImGui::EndDisabled();
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", scene.sourcePath.c_str());
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s\nSave Environment edits before restarting.", scene.sourcePath.c_str());
         ImGui::SameLine();
         if (ImGui::Button("Reset All"))
         {
@@ -281,11 +265,8 @@ struct SceneViewer::Session
             if (LoadSceneDesc(scene.sourcePath) && (reload = owner->CreateEditorReload())) resume = true;
             else failed = true;
         }
-        if (!failed && dirty) ImGui::TextDisabled("Add/delete on restart. F10 discards changes.");
+        if (!failed && dirty) ImGui::TextDisabled("Add/delete on restart. Closing discards layout changes.");
         if (failed) ImGui::TextColored({1,0.5f,0.4f,1}, "File error. Check changes or permissions.");
-        ImGui::End();
-        ImGui::PopStyleVar(3);
-        ImGui::PopFont();
         return resume;
     }
 };
@@ -306,32 +287,119 @@ void SceneViewer::Open(IScene& owner)
 
     mSession = std::make_unique<Session>(*mScene);
     mSession->owner = &owner;
-    mSession->view = GetApp()->GetRenderer()->GetViewMatrix();
-    mPanel = GetApp()->GetImGuiSystem()->RegisterEditorPanel("F10  Scene",
+    mPanel = GetApp()->GetImGuiSystem()->RegisterEditorPanel("Scene Editor",
         [this] { DrawPanel(); }, [this] { Close(); });
-    PushToUIStack();
+    SelectTab(SceneEditorTab::Layout);
+}
+
+void SceneViewer::SelectTab(SceneEditorTab tab)
+{
+    if (!mSession) return;
+    if (tab == SceneEditorTab::Layout)
+    {
+        SetPaused(true);
+        if (!IsOnUIStack()) return;
+    }
+    mTab = tab;
+}
+
+void SceneViewer::SetPaused(bool paused)
+{
+    if (paused == IsOnUIStack()) return;
+    if (paused)
+    {
+        auto* ui = GetApp()->GetUIStack();
+        if (ui->IsGamePaused() || ui->IsInputCaptured()) return;
+        mSession->view = GetApp()->GetRenderer()->GetViewMatrix();
+        PushToUIStack();
+        for (const auto& group : mSession->draft.groups)
+            for (const auto& row : group.rows)
+                if (row.data != row.initial) mSession->Preview(row);
+    }
+    else
+    {
+        // 再生中は配置プレビューを実体から外し、下書きだけを保持する。
+        mMarker.reset();
+        mSession->Restore();
+        GetApp()->GetRenderer()->SetViewMatrix(mSession->view);
+        RemoveFromUIStack();
+    }
 }
 
 void SceneViewer::Close()
 {
     if (!mScene) return;
     mPanel.reset();
-    mMarker.reset();
-    mSession->Restore();
-    GetApp()->GetRenderer()->SetViewMatrix(mSession->view);
+    SetPaused(false);
     mSession.reset();
     mScene = nullptr;
-    RemoveFromUIStack();
 }
 
 void SceneViewer::DrawPanel()
 {
-    if (!mScene || !HasFocus()) return;
+    if (!mScene || (IsOnUIStack() && !HasFocus())) return;
     auto& session = *mSession;
-    auto* ui = GetApp()->GetImGuiSystem();
-    if (session.Layout(*mScene, *GetApp()->GetPhysWorld(), ui->HasEditorWindow()))
+    const bool separate = GetApp()->GetImGuiSystem()->HasEditorWindow();
+    // 共通フレームのウィンドウ座標を使う。縮小時も中央の注視点を隠さず、
+    // 右側の F3 パネルにはフォントや余白の変更を持ち越さない。
+    const auto size = ImGui::GetIO().DisplaySize;
+    const float scale = separate ? 1.f : std::clamp((size.x * 0.5f - 36) / 510, 0.65f, 1.0f);
+    ImGui::PushFont(nullptr, 16 * scale);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {14 * scale, 12 * scale});
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {8 * scale, 5 * scale});
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {6 * scale, 6 * scale});
+    if (!separate)
     {
-        // Close でセッションを破棄する前に遷移先を取り出す。
+        ImGui::SetNextWindowPos({12, 12});
+        ImGui::SetNextWindowSize({510 * scale, std::clamp(size.y - 24, 1.0f, 660 * scale)});
+    }
+    ImGui::Begin("Scene Editor", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+                 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+    ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "SCENE EDITOR");
+    ImGui::SameLine(150 * scale);
+    ImGui::TextDisabled(IsOnUIStack() ? "PAUSED" : "LIVE");
+    if (mTab == SceneEditorTab::Environment)
+    {
+        ImGui::SameLine(235 * scale);
+        if (ImGui::Button(IsOnUIStack() ? "Play" : "Pause")) SetPaused(!IsOnUIStack());
+    }
+    ImGui::SameLine(330 * scale);
+    bool close = ImGui::Button(session.dirty ? "Discard & close" : "Close");
+    ImGui::Separator();
+
+    auto* lighting = GetApp()->GetLightingEditor();
+    const bool canPause = IsOnUIStack() || (!GetApp()->GetUIStack()->IsGamePaused() &&
+                                           !GetApp()->GetUIStack()->IsInputCaptured());
+    const float tabWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * .5f;
+    ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, {.5f, .5f});
+    ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(.09f, .42f, .44f, 1));
+    ImGui::BeginDisabled(!canPause);
+    if (ImGui::Selectable(session.dirty ? "Layout *" : "Layout",
+                          mTab == SceneEditorTab::Layout, 0, {tabWidth, ImGui::GetFrameHeight()}))
+        SelectTab(SceneEditorTab::Layout);
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!lighting || !GetApp()->GetSceneEnvironment());
+    if (ImGui::Selectable("Environment", mTab == SceneEditorTab::Environment, 0, {tabWidth, ImGui::GetFrameHeight()}))
+        SelectTab(SceneEditorTab::Environment);
+    ImGui::EndDisabled();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar();
+    ImGui::Separator();
+
+    if (mTab == SceneEditorTab::Layout)
+    {
+        if (session.Layout(*mScene, *GetApp()->GetPhysWorld(), scale)) close = true;
+    }
+    else if (lighting)
+    {
+        lighting->DrawContents();
+    }
+    ImGui::End();
+    ImGui::PopStyleVar(3);
+    ImGui::PopFont();
+    if (close)
+    {
         auto* owner = session.owner;
         auto reload = std::move(session.reload);
         Close();
@@ -339,13 +407,14 @@ void SceneViewer::DrawPanel()
         return;
     }
 
+    if (!IsOnUIStack()) return;
     if (!session.draft.selected)
     {
         if (mMarker) GetApp()->GetRenderer()->SetViewMatrix(session.view);
         mMarker.reset();
         return;
     }
-    if (!mMarker) mMarker = ui->RegisterPanel([this] { DrawMarker(); });
+    if (!mMarker) mMarker = GetApp()->GetImGuiSystem()->RegisterPanel([this] { DrawMarker(); });
 }
 
 void SceneViewer::DrawMarker()

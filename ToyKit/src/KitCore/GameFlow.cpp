@@ -1,5 +1,6 @@
 #include "KitCore/GameFlow.h"
 #include "KitEditor/SceneViewer.h"
+#include "Engine/Debug/LightingEditor.h"
 #include "KitCore/IScene.h"
 #include "Engine/Runtime/InputSystem.h"
 #include "Render/IRenderer.h"
@@ -142,7 +143,7 @@ void GameFlow::EnableSceneEditor()
 
 bool GameFlow::IsSceneEditorOpen() const
 {
-    return mViewer && mViewer->IsOnUIStack();
+    return mViewer && mViewer->IsOpen();
 }
 
 void GameFlow::ToggleSceneEditor()
@@ -153,9 +154,15 @@ void GameFlow::ToggleSceneEditor()
         return;
     }
     if (!mCurrentScene || mState != FlowState::Running || mPendingScene) return;
+    if (!mCurrentScene->GetSceneDesc())
+    {
+        // タイトルなど、配置データがないシーンでは環境だけを編集する。
+        if (auto* editor = mApp->GetLightingEditor())
+            editor->SetEnabled(!editor->IsEnabled());
+        return;
+    }
     auto* ui = mApp->GetUIStack();
     if (ui->IsInputCaptured() || ui->IsGamePaused()) return;
-    if (!mCurrentScene->GetSceneDesc()) return;
     EnableSceneEditor();
     mViewer->Open(*mCurrentScene);
 }
@@ -166,7 +173,7 @@ void GameFlow::ProcessInput(const InputState& input)
     {
         return;
     }
-    if (IsSceneEditorOpen()) return;
+    if (mViewer && mViewer->IsOnUIStack()) return;
     // ポーズメニューの開閉（Scene には流さない）
     if (HandlePauseToggle(input))
     {

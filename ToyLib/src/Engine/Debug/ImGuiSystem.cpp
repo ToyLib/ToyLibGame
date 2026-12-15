@@ -325,25 +325,30 @@ void ImGuiSystem::RenderEditor()
     const auto tools = mTools;
     auto active = mActiveTool.lock();
     const auto size = ImGui::GetIO().DisplaySize;
-    const float bar = ImGui::GetFrameHeight() + 16;
-    ImGui::SetNextWindowPos({0, 0});
-    ImGui::SetNextWindowSize({size.x, bar});
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {10, 8});
-    ImGui::Begin("Editor tools", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-                 ImGuiWindowFlags_NoSavedSettings);
-    for (const auto& tool : tools)
+    const bool singleTool = tools.size() == 1;
+    const float bar = singleTool ? 0.f : ImGui::GetFrameHeight() + 16;
+    if (singleTool) active = tools.front().draw.lock();
+    else
     {
-        auto draw = tool.draw.lock();
-        if (!draw) continue;
-        if (!active) active = draw;
-        if (active == draw) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.09f, 0.42f, 0.44f, 1));
-        const bool clicked = ImGui::Button(tool.title.c_str());
-        if (active == draw) ImGui::PopStyleColor();
-        if (clicked) active = draw;
-        ImGui::SameLine();
+        ImGui::SetNextWindowPos({0, 0});
+        ImGui::SetNextWindowSize({size.x, bar});
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {10, 8});
+        ImGui::Begin("Editor tools", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                     ImGuiWindowFlags_NoSavedSettings);
+        for (const auto& tool : tools)
+        {
+            auto draw = tool.draw.lock();
+            if (!draw) continue;
+            if (!active) active = draw;
+            if (active == draw) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.09f, 0.42f, 0.44f, 1));
+            const bool clicked = ImGui::Button(tool.title.c_str());
+            if (active == draw) ImGui::PopStyleColor();
+            if (clicked) active = draw;
+            ImGui::SameLine();
+        }
+        ImGui::End();
+        ImGui::PopStyleVar();
     }
-    ImGui::End();
-    ImGui::PopStyleVar();
     if (active)
     {
         mActiveTool = active;

@@ -1,7 +1,6 @@
 #include "Engine/Debug/LightingEditor.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
-#include "Engine/Runtime/InputSystem.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
@@ -192,29 +191,18 @@ void LightingEditor::SetEnvironment(SceneEnvironment* env)
     if (!env) SetEnabled(false);
 }
 
-void LightingEditor::ProcessInput(const InputState& state)
-{
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed)
-        SetEnabled(!IsEnabled());
-}
-
 void LightingEditor::SetEnabled(bool enabled)
 {
     if (enabled && !mEnvironment) return;
     if (enabled == IsEnabled()) return;
     if (enabled)
-        mPanel = mApp.GetImGuiSystem()->RegisterEditorPanel("F9  Environment",
+        mPanel = mApp.GetImGuiSystem()->RegisterEditorPanel("Environment",
             [this] { DrawPanel(); }, [this] { SetEnabled(false); });
     else mPanel.reset();
 }
 
 void LightingEditor::DrawPanel()
 {
-    auto* env = mEnvironment;
-    if (!env) return;
-    auto lighting = mApp.GetRenderer()->GetLightingManager();
-    if (!lighting) return;
-
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoSavedSettings;
     if (mApp.GetImGuiSystem()->HasEditorWindow())
         flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse;
@@ -225,75 +213,86 @@ void LightingEditor::DrawPanel()
         ImGui::SetNextWindowSize({430, std::min(640.f, size.y - 48)}, ImGuiCond_FirstUseEver);
     }
     bool open = true;
-    if (ImGui::Begin("F9  Environment Editor", &open, flags))
-    {
-        ImGui::TextWrapped("%s", env->Path().c_str());
-        if (ImGui::Button("Save")) mStatus = env->Save() ? "Saved" : "Save failed - check file and values";
-        ImGui::SameLine();
-        if (ImGui::Button("Reload")) mStatus = env->Reload() ? "Reloaded" : "Reload failed - preview unchanged";
-        ImGui::SameLine();
-        if (ImGui::Button("Reset")) { env->Reset(); mStatus = "Restored last saved settings"; }
-        if (*mStatus) ImGui::TextWrapped("%s", mStatus);
-        EditEnvironment(*env, *mApp.GetTimeOfDaySystem());
-        EditPostEffect(*env, mApp.GetRenderer()->GetPostEffect());
-        if (ImGui::CollapsingHeader("Name board"))
-        {
-            auto& settings = env->Settings();
-            ImGui::DragFloat("Max Distance", &settings.nameMaxDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::BeginDisabled(settings.nameMaxDistance <= 0);
-            ImGui::DragFloat("Fade Distance", &settings.nameFadeDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::EndDisabled();
-            ImGui::TextWrapped("0 max = always visible. Characters with custom distances are unaffected.");
-        }
-        ShowEnvironment(*lighting);
-        ImGui::Separator();
-        // ライトの生成・破棄に追従するため、フレームをまたいで参照を保持しない。
-        const auto& lights = lighting->GetPointLights();
-        const auto fixed = [&](auto* l) { return env->Owns(l); };
-        int used = 0, dynamic = 0;
-        for (auto* l : lights)
-        {
-            if (!l || !l->IsEnabled()) continue;
-            ++used;
-            if (!fixed(l)) ++dynamic;
-        }
-        const auto count = env->Settings().pointLights.size();
-        ImGui::Text("Fixed %d   Dynamic %d   Free %d / %d", used - dynamic, dynamic,
-                    std::max(0, kMaxScenePointLights - used), kMaxScenePointLights);
-        ImGui::BeginDisabled(count >= kMaxScenePointLights || used >= kMaxScenePointLights);
-        if (ImGui::Button("Add point light")) env->AddLight({});
-        ImGui::EndDisabled();
-        if (lights.empty()) ImGui::TextDisabled("No point lights in this scene.");
-        int active = 0;
-        for (size_t i = 0; i < lights.size(); ++i)
-        {
-            auto* light = lights[i];
-            if (!light) continue;
-            ImGui::PushID(light);
-            const auto name = light->GetOwner()->GetActorID();
-            const bool expanded = ImGui::TreeNodeEx("light", i == 0 ? ImGuiTreeNodeFlags_DefaultOpen : 0,
-                                                    "%02zu  %s", i + 1, name.c_str());
-            bool remove = false;
-            if (expanded)
-            {
-                if (!fixed(light)) ImGui::TextDisabled("Dynamic / not saved");
-                EditLight(*light, fixed(light));
-                if (fixed(light)) remove = ImGui::Button("Remove light");
-            }
-            if (light->IsEnabled() && ++active > kMaxScenePointLights)
-                ImGui::TextDisabled("Outside renderer limit (%d)", kMaxScenePointLights);
-            if (expanded) ImGui::TreePop();
-            ImGui::PopID();
-            if (remove)
-            {
-                for (size_t j = 0; j < env->Settings().pointLights.size(); ++j)
-                    if (env->Light(j) == light) { env->RemoveLight(j); break; }
-                break; // 登録リストが変わるので次フレームで再列挙する。
-            }
-        }
-    }
+    if (ImGui::Begin("Environment Editor", &open, flags))
+        DrawContents();
     ImGui::End();
     if (!open) SetEnabled(false);
+}
+
+void LightingEditor::DrawContents()
+{
+    auto* env = mEnvironment;
+    if (!env) return;
+    auto lighting = mApp.GetRenderer()->GetLightingManager();
+    if (!lighting) return;
+
+    ImGui::BeginChild("EnvironmentTab", {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8});
+    ImGui::TextWrapped("%s", env->Path().c_str());
+    EditEnvironment(*env, *mApp.GetTimeOfDaySystem());
+    EditPostEffect(*env, mApp.GetRenderer()->GetPostEffect());
+    if (ImGui::CollapsingHeader("Name board"))
+    {
+        auto& settings = env->Settings();
+        ImGui::DragFloat("Max Distance", &settings.nameMaxDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::BeginDisabled(settings.nameMaxDistance <= 0);
+        ImGui::DragFloat("Fade Distance", &settings.nameFadeDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::EndDisabled();
+        ImGui::TextWrapped("0 max = always visible. Characters with custom distances are unaffected.");
+    }
+    ShowEnvironment(*lighting);
+    ImGui::Separator();
+    // ライトの生成・破棄に追従するため、フレームをまたいで参照を保持しない。
+    const auto& lights = lighting->GetPointLights();
+    const auto fixed = [&](auto* l) { return env->Owns(l); };
+    int used = 0, dynamic = 0;
+    for (auto* l : lights)
+    {
+        if (!l || !l->IsEnabled()) continue;
+        ++used;
+        if (!fixed(l)) ++dynamic;
+    }
+    const auto count = env->Settings().pointLights.size();
+    ImGui::Text("Fixed %d   Dynamic %d   Free %d / %d", used - dynamic, dynamic,
+                std::max(0, kMaxScenePointLights - used), kMaxScenePointLights);
+    ImGui::BeginDisabled(count >= kMaxScenePointLights || used >= kMaxScenePointLights);
+    if (ImGui::Button("Add point light")) env->AddLight({});
+    ImGui::EndDisabled();
+    if (lights.empty()) ImGui::TextDisabled("No point lights in this scene.");
+    int active = 0;
+    for (size_t i = 0; i < lights.size(); ++i)
+    {
+        auto* light = lights[i];
+        if (!light) continue;
+        ImGui::PushID(light);
+        const auto name = light->GetOwner()->GetActorID();
+        const bool expanded = ImGui::TreeNodeEx("light", i == 0 ? ImGuiTreeNodeFlags_DefaultOpen : 0,
+                                                "%02zu  %s", i + 1, name.c_str());
+        bool remove = false;
+        if (expanded)
+        {
+            if (!fixed(light)) ImGui::TextDisabled("Dynamic / not saved");
+            EditLight(*light, fixed(light));
+            if (fixed(light)) remove = ImGui::Button("Remove light");
+        }
+        if (light->IsEnabled() && ++active > kMaxScenePointLights)
+            ImGui::TextDisabled("Outside renderer limit (%d)", kMaxScenePointLights);
+        if (expanded) ImGui::TreePop();
+        ImGui::PopID();
+        if (remove)
+        {
+            for (size_t j = 0; j < env->Settings().pointLights.size(); ++j)
+                if (env->Light(j) == light) { env->RemoveLight(j); break; }
+            break; // 登録リストが変わるので次フレームで再列挙する。
+        }
+    }
+    ImGui::EndChild();
+    ImGui::Separator();
+    if (ImGui::Button("Save")) mStatus = env->Save() ? "Saved" : "Save failed - check file and values";
+    ImGui::SameLine();
+    if (ImGui::Button("Reload")) mStatus = env->Reload() ? "Reloaded" : "Reload failed - preview unchanged";
+    ImGui::SameLine();
+    if (ImGui::Button("Reset")) { env->Reset(); mStatus = "Restored last saved settings"; }
+    if (*mStatus) ImGui::TextWrapped("%s", mStatus);
 }
 
 } // namespace toy

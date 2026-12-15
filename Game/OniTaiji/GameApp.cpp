@@ -40,7 +40,6 @@ void GameApp::ProcessInput(const toy::InputState& input)
             mGameFlow->ToggleSceneEditor();
             return;
         }
-        if (mGameFlow->IsSceneEditorOpen()) return;
         mGameFlow->ProcessInput(input);
     }
 }

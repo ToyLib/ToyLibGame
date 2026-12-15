@@ -88,7 +88,7 @@ private:
 
 ## エディタを別ウィンドウで開く
 
-ランチャーのデバッグ設定で「F9・F10を別ウィンドウで開く」を有効にするか、ゲーム起動前に `Game/Settings/System/Application_Settings.json` の `debug` を設定します。
+ランチャーのデバッグ設定で「エディタを別ウィンドウで開く」を有効にするか、ゲーム起動前に `Game/Settings/System/Application_Settings.json` の `debug` を設定します。
 
 ```json
 "debug": {
@@ -98,15 +98,16 @@ private:
 ```
 
 - `editorWindow` が未指定または false の場合、従来どおりゲーム画面内に表示します。`enabled` が false の場合はどちらの表示方式でもデバッグ機能は無効です。
-- F9 と F10 は「ToyKit Editor」を共有します。両方を開いた場合は上部のボタンで切り替えます。F3 と F10 の注視点マーカーはゲーム画面に残ります。
-- F10 を開いている間は F9 に切り替えてもゲームが停止します。F10 をもう一度押すと配置の未保存の変更を破棄して再開します。ウィンドウの閉じるボタンは両方のパネルを閉じます。F9 のプレビューはゲームに残り、自動保存は行いません。
+- OniTaiji では **F10** で Scene Editor を開閉します。フィールドでは **Layout** が最初に開き、ゲームが一時停止します。タブをクリックして **Environment** と切り替えます。タイトル画面では環境設定だけが開きます。
+- Environment に移っても注視位置と配置の下書きを保ちます。**Play** でゲームのカメラと配置に戻り、**Pause** で下書きを再表示します。
+- 閉じると未保存の配置は破棄され、環境のプレビューはゲームに残ります。保存先はタブごとに異なります。Layout の保存や再読み込みでシーンを再起動する前に、必要な環境変更を Environment の **Save** で保存してください。
 - エディタにフォーカスがある間は F3・F9・F10 以外のキーボード入力をゲームに渡しません。エディタのマウス座標はウィンドウ内の論理座標で扱います。
 - 別ウィンドウはゲーム本体を表示しているディスプレイの DPI 設定に合わせて開きます。異なる表示倍率のディスプレイへ移動すると、移動先の倍率に合わせて UI とマウス座標を調整します。
 - `RegisterEditorPanel(title, draw, close)` で登録したツールは、別ウィンドウ時に専用の ImGui コンテキストと SDL Renderer を使用します。ゲーム側の OpenGL / Vulkan に依存しません。初期化できない場合はゲーム画面内表示に戻ります。
 
-## Environment Editor（F9）
+## Environment Editor
 
-デバッグが有効で、`LoadEnvironment()` に成功したシーンでのみ F9 で [LightingEditor](../../../ToyLib/include/Engine/Debug/LightingEditor.h) を開閉します。シーン終了時にパネルは自動で閉じます。ゲーム進行は止まりません。ゲーム画面内に表示する場合は、タイトルバーをドラッグすると F3 や F10 と並べて使えます。`Application::GetLightingEditor()` はデバッグ無効時に `nullptr` を返します。
+デバッグが有効で、`LoadEnvironment()` に成功したシーンで [LightingEditor](../../../ToyLib/include/Engine/Debug/LightingEditor.h) が使えます。OniTaiji では **F10 → Environment** で開きます。単独の環境エディタを使うアプリの標準キーは F9 です。シーン終了時にパネルは自動で閉じます。`Application::GetLightingEditor()` はデバッグ無効時に `nullptr` を返します。
 
 シーンの `DefineEnvironment()` で `LoadEnvironment("Field/Environment.json")` を呼びます。パスはゲームの Assets からの相対指定です。[Field](../../../Game/OniTaiji/Assets/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Assets/Field_snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
 
@@ -118,7 +119,7 @@ private:
 
 ### Post Effect
 
-F9 の **Post Effect** で Stage 0 → Stage 1 の順に画面効果を設定します。`None` の段はスキップします。**Swap Stages** は順序を入れ替えて両段を先頭から再生し、**Clear** は両段を無効にします。
+Environment の **Post Effect** で Stage 0 → Stage 1 の順に画面効果を設定します。`None` の段はスキップします。**Swap Stages** は順序を入れ替えて両段を先頭から再生し、**Clear** は両段を無効にします。
 
 - **Animate** がオフなら Intensity で強度を固定します。オンにすると Start から End まで Duration 秒かけて直線的に変化します。強度は 0〜1 です。
 - **Loop** がオフなら End で停止します。オンなら先頭に戻って繰り返します。さらに **Ping Pong** をオンにすると往復します。Duration は片道の秒数です。
@@ -144,7 +145,7 @@ F9 の **Post Effect** で Stage 0 → Stage 1 の順に画面効果を設定し
 
 既存の JSON に `postEffect` がなければ両段とも無効です。指定する場合は両段を記述し、各段に固定値の `intensity` または正の秒数を持つ `animation` を設定します。
 
-### F9・F10 の保存前バックアップ
+### エディタの保存前バックアップ
 
 JSON を上書きするとき、保存先と同じフォルダに変更前のファイルをそのままコピーします。例えば `Environment.json.bak01`、`Environment.json.bak02` の順に、01 から最初の空き番号を使います。自動削除はありません。バックアップを作れない場合、元の JSON は上書きしません。
 

@@ -89,6 +89,7 @@ protected:
     virtual void UpdateGame(float deltaTime) { }
     // nullptr の場合は "ToyLib Game" を使用する。
     virtual const char* GetGameWindowTitle() const { return nullptr; }
+    virtual bool UsesEnvironmentShortcut() const { return true; }
     virtual void InitGame() {}
     virtual void ShutdownGame() {}
     virtual void ProcessInput(const struct InputState& input) {}

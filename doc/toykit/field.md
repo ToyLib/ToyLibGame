@@ -178,8 +178,10 @@ if (GetEnableDebug() && input.Keyboard.GetKeyState(SDL_SCANCODE_F10) == toy::EPr
     mFlow->ToggleSceneEditor();
     return;
 }
-if (!mFlow->IsSceneEditorOpen()) mFlow->ProcessInput(input);
+mFlow->ProcessInput(input);
 ```
+
+OniTaiji では `UsesEnvironmentShortcut()` が false を返すようにし、開閉キーを F10 に統一しています。[Scene Editor のタブ操作](../reference/toylib/12-engine-debug.md)も参照してください。
 
 この例では `Application_Settings.json` の `debug.enabled` を有効にします。地形を設定した後、`DefineWorld()` で配置する種類を登録します。以下は静的オブジェクトだけを扱う例です。第 3 節の `mStaticObjects` を使い、シーン名とファイル名を自作のものに合わせます。
 

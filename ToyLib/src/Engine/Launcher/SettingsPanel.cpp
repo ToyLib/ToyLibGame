@@ -48,7 +48,7 @@ constexpr Field APPLICATION_FIELDS[] = {
     {"サウンド", "/sound/master_volume", "マスターボリューム", Kind::Volume},
     {nullptr, "/sound/bgm_volume", "BGMボリューム", Kind::Volume},
     {"デバッグ", "/debug/enabled", "デバッグ機能", Kind::Bool},
-    {nullptr, "/debug/editorWindow", "F9・F10を別ウィンドウで開く", Kind::Bool},
+    {nullptr, "/debug/editorWindow", "エディタを別ウィンドウで開く", Kind::Bool},
 };
 
 constexpr Field RENDERER_FIELDS[] = {
