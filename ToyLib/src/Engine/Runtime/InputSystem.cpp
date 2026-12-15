@@ -142,31 +142,24 @@ bool KeyboardState::GetKeyValue(SDL_Scancode keyCode) const
     return mCurrState[keyCode] == 1;
 }
 
+namespace {
+
+constexpr ButtonState ButtonTransition(bool previous, bool current)
+{
+    if (current) return previous ? EHeld : EPressed;
+    return previous ? EReleased : ENone;
+}
+
+static_assert(ButtonTransition(false, false) == ENone);
+static_assert(ButtonTransition(false, true) == EPressed);
+static_assert(ButtonTransition(true, true) == EHeld);
+static_assert(ButtonTransition(true, false) == EReleased);
+
+} // namespace
+
 ButtonState KeyboardState::GetKeyState(SDL_Scancode keyCode) const
 {
-    // 前フレーム / 今フレームからボタン状態を ENone/EPressed/EReleased/EHeld にマッピング
-    if (mPrevState[keyCode] == 0)
-    {
-        if (mCurrState[keyCode] == 0)
-        {
-            return ENone;
-        }
-        else
-        {
-            return EPressed;
-        }
-    }
-    else
-    {
-        if (mCurrState[keyCode] == 0)
-        {
-            return EReleased;
-        }
-        else
-        {
-            return EHeld;
-        }
-    }
+    return ButtonTransition(mPrevState[keyCode], mCurrState[keyCode]);
 }
 
 namespace {
@@ -186,11 +179,7 @@ bool MouseState::GetButtonValue(Uint8 button) const
 ButtonState MouseState::GetButtonState(Uint8 button) const
 {
     const bool wasDown = (mPreviousButtons & MouseButtonMask(button)) != 0;
-    if (GetButtonValue(button))
-    {
-        return wasDown ? EHeld : EPressed;
-    }
-    return wasDown ? EReleased : ENone;
+    return ButtonTransition(wasDown, GetButtonValue(button));
 }
 
 //=============================================================
@@ -204,31 +193,9 @@ bool ControllerState::GetButtonValue(SDL_GamepadButton button) const
 
 ButtonState ControllerState::GetButtonState(SDL_GamepadButton button) const
 {
-    if (mPrevButtons[button] == 0)
-    {
-        if (mCurrButtons[button] == 0)
-        {
-            return ENone;
-        }
-        else
-        {
-            return EPressed;
-        }
-    }
-    else
-    {
-        if (mCurrButtons[button] == 0)
-        {
-            return EReleased;
-        }
-        else
-        {
-            return EHeld;
-        }
-    }
+    return ButtonTransition(mPrevButtons[button], mCurrButtons[button]);
 }
 
-// ★ 追加: トリガーをボタン風に扱う
 ButtonState ControllerState::GetTriggerState(bool isLeft) const
 {
     constexpr float threshold = 0.5f; // 押した扱いにするしきい値（0〜1）
@@ -236,22 +203,7 @@ ButtonState ControllerState::GetTriggerState(bool isLeft) const
     const float prev = isLeft ? mPrevLeftTrigger  : mPrevRightTrigger;
     const float curr = isLeft ? mLeftTrigger      : mRightTrigger;
 
-    const bool prevOn = (prev >= threshold);
-    const bool currOn = (curr >= threshold);
-
-    if (!prevOn && !currOn)
-    {
-        return ENone;
-    }
-    if (!prevOn && currOn)
-    {
-        return EPressed;
-    }
-    if (prevOn && !currOn)
-    {
-        return EReleased;
-    }
-    return EHeld;
+    return ButtonTransition(prev >= threshold, curr >= threshold);
 }
 
 //=============================================================
@@ -626,168 +578,55 @@ bool InputSystem::LoadButtonConfig(const std::string& defaultPath, const std::st
 //   - キーボード + Gamepad のバインドをまとめて判定
 //   - IsButtonDown は「押しっぱ + 押した瞬間」両方を true にする
 //=============================================================
+namespace {
+
+// 複数の割り当てがある場合、各入力の変化を個別に判定する。
+template<class Predicate>
+bool MatchesBinding(const InputState& state, const ButtonBinding& binding, GameButton button, Predicate matches)
+{
+    for (auto key : binding.Keyboard)
+        if (matches(state.Keyboard.GetKeyState(key))) return true;
+
+    for (auto pad : binding.Gamepad)
+        if (matches(state.Controller.GetButtonState(pad))) return true;
+
+    if (button == GameButton::L2 || button == GameButton::R2)
+        return matches(state.Controller.GetTriggerState(button == GameButton::L2));
+
+    return false;
+}
+
+} // namespace
+
 bool InputSystem::IsButtonDown(GameButton button) const
 {
-    auto idx = static_cast<size_t>(button);
-    const ButtonBinding& binding = mButtonBindings[idx];
-
-    // キーボード
-    for (auto sc : binding.Keyboard)
-    {
-        ButtonState s = mState.Keyboard.GetKeyState(sc);
-        if (s == EPressed || s == EHeld)
-        {
-            return true;
-        }
-    }
-
-    // パッドボタン
-    for (auto pb : binding.Gamepad)
-    {
-        ButtonState s = mState.Controller.GetButtonState(pb);
-        if (s == EPressed || s == EHeld)
-        {
-            return true;
-        }
-    }
-
-    // ★ 追加: L2/R2 はアナログトリガーもボタンとして扱う
-    if (button == GameButton::L2)
-    {
-        ButtonState s = mState.Controller.GetTriggerState(true);
-        if (s == EPressed || s == EHeld)
-        {
-            return true;
-        }
-    }
-    else if (button == GameButton::R2)
-    {
-        ButtonState s = mState.Controller.GetTriggerState(false);
-        if (s == EPressed || s == EHeld)
-        {
-            return true;
-        }
-    }
+    const auto& binding = mButtonBindings[static_cast<size_t>(button)];
+    if (MatchesBinding(mState, binding, button, [](ButtonState s) { return s == EPressed || s == EHeld; }))
+        return true;
 
     // --- 右スティックを WASD としても扱う ---
     const Vector2& rs = mState.Controller.GetRightStick();
-    const float threshold = 0.3f;
-
+    constexpr float threshold = 0.3f;
     switch (button)
     {
-    case GameButton::KeyW:
-        if (rs.y > threshold)
-        {
-            return true;
-        }
-        break;
-    case GameButton::KeyS:
-        if (rs.y < -threshold)
-        {
-            return true;
-        }
-        break;
-    case GameButton::KeyD:
-        if (rs.x > threshold)
-        {
-            return true;
-        }
-        break;
-    case GameButton::KeyA:
-        if (rs.x < -threshold)
-        {
-            return true;
-        }
-        break;
-    default:
-        break;
+    case GameButton::KeyW: return rs.y > threshold;
+    case GameButton::KeyS: return rs.y < -threshold;
+    case GameButton::KeyD: return rs.x > threshold;
+    case GameButton::KeyA: return rs.x < -threshold;
+    default: return false;
     }
-
-    return false;
 }
 
 bool InputSystem::IsButtonPressed(GameButton button) const
 {
-    auto idx = static_cast<size_t>(button);
-    const ButtonBinding& binding = mButtonBindings[idx];
-
-    // キーボード
-    for (auto sc : binding.Keyboard)
-    {
-        if (mState.Keyboard.GetKeyState(sc) == EPressed)
-        {
-            return true;
-        }
-    }
-
-    // パッドボタン
-    for (auto pb : binding.Gamepad)
-    {
-        if (mState.Controller.GetButtonState(pb) == EPressed)
-        {
-            return true;
-        }
-    }
-
-    // ★ 追加: L2/R2 はトリガーの「押された瞬間」も見る
-    if (button == GameButton::L2)
-    {
-        if (mState.Controller.GetTriggerState(true) == EPressed)
-        {
-            return true;
-        }
-    }
-    else if (button == GameButton::R2)
-    {
-        if (mState.Controller.GetTriggerState(false) == EPressed)
-        {
-            return true;
-        }
-    }
-
-    return false;
+    const auto& binding = mButtonBindings[static_cast<size_t>(button)];
+    return MatchesBinding(mState, binding, button, [](ButtonState s) { return s == EPressed; });
 }
 
 bool InputSystem::IsButtonReleased(GameButton button) const
 {
-    auto idx = static_cast<size_t>(button);
-    const ButtonBinding& binding = mButtonBindings[idx];
-
-    // キーボード
-    for (auto sc : binding.Keyboard)
-    {
-        if (mState.Keyboard.GetKeyState(sc) == EReleased)
-        {
-            return true;
-        }
-    }
-
-    // パッドボタン
-    for (auto pb : binding.Gamepad)
-    {
-        if (mState.Controller.GetButtonState(pb) == EReleased)
-        {
-            return true;
-        }
-    }
-
-    // ★ 追加: L2/R2 はトリガーの「離された瞬間」も見る
-    if (button == GameButton::L2)
-    {
-        if (mState.Controller.GetTriggerState(true) == EReleased)
-        {
-            return true;
-        }
-    }
-    else if (button == GameButton::R2)
-    {
-        if (mState.Controller.GetTriggerState(false) == EReleased)
-        {
-            return true;
-        }
-    }
-
-    return false;
+    const auto& binding = mButtonBindings[static_cast<size_t>(button)];
+    return MatchesBinding(mState, binding, button, [](ButtonState s) { return s == EReleased; });
 }
 
 //=============================================================
