@@ -539,6 +539,33 @@ void MeleeApproach()
     CHECK(legacy.behavior.personality.maxApproach == 2.5f);
 }
 
+void BehaviorDataRoundTrip()
+{
+    using namespace toy::kit::character;
+    CharacterData c;
+    c.id = "Scout";
+    c.model = "Scout.gltf";
+    c.role = CharacterRole::Enemy;
+    c.behavior.standard = {Routine::Flee, CombatTrigger::OnDamage};
+    c.behavior.wanderRadius = 7;
+    c.behavior.disengageDistance = 42;
+    const auto json = nlohmann::json::parse(CharacterJson(c));
+    CHECK(json.at("wanderRadius") == 7 && json.at("combat").at("disengage") == 42);
+    const auto loaded = ParseCharacter(json.dump());
+    const auto ai = MakeCombatBehaviorDesc(loaded, loaded.behavior.standard);
+    CHECK(ai.roaming && ai.wanderRadius == 7 && ai.disengageDistance == 42);
+    CHECK(ai.trigger == CombatTrigger::OnDamage);
+    const auto idle = MakeCombatBehaviorDesc(loaded, {Routine::Idle, CombatTrigger::OnSight});
+    CHECK(!idle.roaming && idle.wanderRadius == 0 && idle.trigger == CombatTrigger::OnSight);
+    CHECK(loaded.behavior.standard.routine == Routine::Flee);
+    const auto code = character_designer::CharacterCpp(loaded);
+    CHECK(code.find("c.behavior.wanderRadius = ") != std::string::npos);
+    CHECK(code.find("c.behavior.disengageDistance = ") != std::string::npos);
+
+    c.hasCombat = false;
+    CHECK(MakeCombatBehaviorDesc(c, c.behavior.standard).trigger == CombatTrigger::None);
+}
+
 void CombatRoutines()
 {
     using namespace toy::kit::character;
@@ -1137,6 +1164,7 @@ int main()
         LayoutTopSurface();
         SceneSettingsPaths();
         MeleeApproach();
+        BehaviorDataRoundTrip();
         CombatRoutines();
         CharacterGroundPose();
         CharacterFootsteps();

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Physics/Knockback.h"
-#include "CharacterBehavior.h"
+#include "BehaviorData.h"
 #include "PlayerControlDesc.h"
 
 #include <array>
@@ -75,7 +75,7 @@ struct CharacterData
     bool despawnOnDeath = true;
     toy::Knockback knockback;
     int damage = 10;
-    CharacterBehavior behavior;
+    BehaviorData behavior;
     CharacterMotions motions;
     Appearance appearance;
     CharacterRole role = CharacterRole::None;

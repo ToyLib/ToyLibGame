@@ -16,7 +16,7 @@
 | `CharacterData` と JSON 入出力 | [CharacterFile.h](../../../ToyKit/include/KitCharacter/CharacterFile.h) |
 | JSONの検証、旧形式の移行、バックアップ | [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) |
 | 定義の読み込み、敵・NPCの生成 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
-| 行動パラメーターとモーションの対応 | [CharacterBehavior.h](../../../ToyKit/include/KitCharacter/CharacterBehavior.h)、[CharacterMotions.h](../../../ToyKit/include/KitCharacter/CharacterMotions.h) |
+| 行動パラメーターとモーションの対応 | [BehaviorData.h](../../../ToyKit/include/KitCharacter/BehaviorData.h)、[CharacterMotions.h](../../../ToyKit/include/KitCharacter/CharacterMotions.h) |
 | 敵と仲間の初期姿勢、被弾・死亡 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
 | 普段の行動（待機・徘徊・逃走） | [Routines.cpp](../../../ToyKit/src/KitCharacter/Routines.cpp) |
 | 発見、戦闘中の遷移（追跡と攻撃・離脱・横移動） | [CombatBehavior.cpp](../../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |
@@ -65,7 +65,11 @@ if (!c) return nullptr;
 
 JSON の `role` は None / Player / NPC / Enemy / Companion のいずれか。ゲームは `c->role` を参照して生成方法を選べる。OniTaiji のフィールドは Role に応じて NPC、Enemy、Companion を自動登録する。既存の配置は Role を変更しても移動しない。戦闘能力は引き続き `combat` の有無で決まる。
 
-`behavior.routine` と `behavior.trigger` は `c->behavior.standard` に読み込まれる。v5 は Role が None、v1〜4 は旧 type に対応する Role になる。v1〜5 の標準行動は Idle / None。従来の明示指定付き生成関数も使用できる。
+`CharacterData::behavior` は保存用の `BehaviorData`。その中の `standard`（`RoutineData`）に JSON の `behavior.routine` と `behavior.trigger` が入る。敵の生成時にはこの2項目だけを上書きできる。
+
+`MakeCombatBehaviorDesc` は敵と仲間の生成時に、定義と今回の行動指定から `CombatBehaviorDesc` を作る。徘徊半径は `wanderRadius`、戦闘終了距離は `disengageDistance`。JSON のキーは従来どおり `wanderRadius` と `combat.disengage`。
+
+v5 は Role が None、v1〜4 は旧 type に対応する Role になる。v1〜5 の標準行動は Idle / None。従来の明示指定付き生成関数も使用できる。
 
 `Routine` は普段の行動を指定する。敵には `Idle`（待機）、`Wander`（徘徊）、`Flee`（逃走）を、標準の NPC には `Idle` と `Flee` を使える。敵にはさらに `CombatTrigger` で戦闘開始条件を指定する。
 

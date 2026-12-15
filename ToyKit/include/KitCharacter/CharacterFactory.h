@@ -47,6 +47,9 @@ toy::kit::CharacterDesc MakePlayerDesc(const CharacterData& c);
 std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, toy::Application* app, const Vector3& pos,
                                      const PlayerBehaviorFactory& factory = {});
 
+// 保存したパラメーターと今回の行動指定から、実行時の AI 設定を作る。
+CombatBehaviorDesc MakeCombatBehaviorDesc(const CharacterData& c, RoutineData settings);
+
 // 敵と仲間で初期姿勢・被弾・死亡の処理を共有する。
 std::unique_ptr<Agent<Character>> MakeCombatAgent(toy::Application* app, const Vector3& position,
                                                  const CharacterDesc& body, const CharacterMotions& motions,
@@ -64,7 +67,7 @@ std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, toy::Application* app,
                                const Vector3& pos, toy::kit::Prefab* target);
 
 // ファイルの数値と、コードで選んだ動き方を組み合わせて生成する。
-std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, const EnemyBehavior& behavior, toy::Application* app,
+std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, const RoutineData& settings, toy::Application* app,
                                         const Vector3& pos, toy::kit::Prefab* target);
 // routine が Flee なら逃走し、それ以外は待機する。
 std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, Routine routine, toy::Application* app,

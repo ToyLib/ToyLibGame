@@ -507,7 +507,7 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("AI の数値を、キャラクターを開いた時点（モデルを選び直した場合はその直後）に戻します。\nHP と Damage は戻りません。");
         if (c.role == CharacterRole::Enemy)
         {
-            ImGui::SliderFloat("Wander radius", &b.wander, .01f, 25, "%.2f", clamp);
+            ImGui::SliderFloat("Wander radius", &b.wanderRadius, .01f, 25, "%.2f", clamp);
             ImGui::SetItemTooltip("出現地点を中心に歩き回る半径です。");
         }
         auto slider = [](auto& desc, const auto& p)
@@ -577,9 +577,9 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("攻撃重視 / バランス / 生存重視 / 個別設定。攻撃範囲と移動速度は維持します。");
         if (c.role == CharacterRole::NPC)
             ImGui::TextWrapped("戦闘 AI を使う NPC 用です。通常の NPC プレビューでは戦闘しません。");
-        ImGui::SliderFloat("Disengage", &b.disengage, 1, 100, "%.1f", clamp);
+        ImGui::SliderFloat("Disengage", &b.disengageDistance, 1, 100, "%.1f", clamp);
         ImGui::SetItemTooltip("相手がこの距離以上離れると、戦闘をやめます。");
-        if (b.disengage <= b.personality.attackRange)
+        if (b.disengageDistance <= b.personality.attackRange)
             ImGui::TextWrapped("戦闘をやめる距離（Disengage）が攻撃開始距離以下です。");
         ImGui::PushID("combat");
         ImGui::Checkbox("Approach on attack", &b.personality.approachOnAttack);

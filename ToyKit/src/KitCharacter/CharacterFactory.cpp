@@ -153,18 +153,12 @@ std::unique_ptr<Agent<Character>> MakeCombatAgent(toy::Application* app, const V
     return agent;
 }
 
-static std::unique_ptr<Agent<Character>> CreateEnemyImpl(const CharacterData& c, const EnemyBehavior& settings,
-                                              toy::Application* app, const Vector3& pos, toy::kit::Prefab* target,
-                                              const EnemyBehaviorFactory& factory, EnemyTargeting targeting)
+CombatBehaviorDesc MakeCombatBehaviorDesc(const CharacterData& c, RoutineData settings)
 {
-    auto body = MakeCharacterDesc(c);
-    ConfigureAIBody(body, EnemyVisionFilter(targeting));
-    body.colliderFlags |= toy::C_HURTBOX | toy::C_ENEMY_TEAM;
     const auto& b = c.behavior;
     // 戦闘の数値がないキャラクターは、指定されても戦闘に入らない。
     const auto trigger = c.hasCombat ? settings.trigger : CombatTrigger::None;
     if (trigger != settings.trigger) std::cerr << c.id << " : no combat values, combat is disabled\n";
-    body.enableAttackCollider = trigger != CombatTrigger::None;
 
     CombatBehaviorDesc ai;
     ai.motions = c.motions;
@@ -177,11 +171,23 @@ static std::unique_ptr<Agent<Character>> CreateEnemyImpl(const CharacterData& c,
         motions.wander = motions.returnHome = motions.flee;
     }
     if (settings.routine == Routine::Flee) ai.roaming = b.flee;
-    if (settings.routine != Routine::Idle) ai.wanderRadius = b.wander;
+    if (settings.routine != Routine::Idle) ai.wanderRadius = b.wanderRadius;
     ai.trigger = trigger;
     ai.targeting = b.targeting;
-    ai.disengageDistance = b.disengage;
+    ai.disengageDistance = b.disengageDistance;
     ai.personality = b.personality;
+    return ai;
+}
+
+static std::unique_ptr<Agent<Character>> CreateEnemyImpl(const CharacterData& c, const RoutineData& settings,
+                                              toy::Application* app, const Vector3& pos, toy::kit::Prefab* target,
+                                              const EnemyBehaviorFactory& factory, EnemyTargeting targeting)
+{
+    auto body = MakeCharacterDesc(c);
+    ConfigureAIBody(body, EnemyVisionFilter(targeting));
+    body.colliderFlags |= toy::C_HURTBOX | toy::C_ENEMY_TEAM;
+    const auto ai = MakeCombatBehaviorDesc(c, settings);
+    body.enableAttackCollider = ai.trigger != CombatTrigger::None;
 
     std::unique_ptr<IBehavior> behavior;
     if (factory)
@@ -211,10 +217,10 @@ std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, toy::Appli
     return CreateEnemyImpl(c, c.behavior.standard, app, pos, target, factory, EnemyTargeting::Fixed);
 }
 
-std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, const EnemyBehavior& behavior, toy::Application* app,
+std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, const RoutineData& settings, toy::Application* app,
                                         const Vector3& pos, toy::kit::Prefab* target)
 {
-    return CreateEnemyImpl(c, behavior, app, pos, target, {}, EnemyTargeting::Fixed);
+    return CreateEnemyImpl(c, settings, app, pos, target, {}, EnemyTargeting::Fixed);
 }
 
 std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, toy::Application* app,

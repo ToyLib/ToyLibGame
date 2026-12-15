@@ -100,7 +100,7 @@ std::string CharacterCpp(const CharacterData& c, bool includeDefaults)
         assign("knockback.duration", c.knockback.duration, defaults.knockback.duration);
         assign("attack.offset", c.attack.offset, defaults.attack.offset);
         assign("attack.scale", c.attack.scale, defaults.attack.scale);
-        assign("behavior.disengage", c.behavior.disengage, defaults.behavior.disengage);
+        assign("behavior.disengageDistance", c.behavior.disengageDistance, defaults.behavior.disengageDistance);
         const auto style = c.behavior.GetCombatStyle();
         if (includeDefaults || style != CombatStyle::Custom)
             code += std::string("c.behavior.SetCombatStyle(toy::kit::character::CombatStyle::") +
@@ -138,7 +138,7 @@ std::string CharacterCpp(const CharacterData& c, bool includeDefaults)
             code += std::string("c.behavior.standard.trigger = toy::kit::character::CombatTrigger::") +
                     TriggerNames[static_cast<int>(ai.trigger)] + ";\n";
     }
-    assign("behavior.wander", c.behavior.wander, defaults.behavior.wander);
+    assign("behavior.wanderRadius", c.behavior.wanderRadius, defaults.behavior.wanderRadius);
     for (const auto& p : FleeParameters)
         assign(std::string("behavior.flee.") + p.key, c.behavior.flee.*p.member, defaults.behavior.flee.*p.member);
     for (const auto& p : MotionBindings)

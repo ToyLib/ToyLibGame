@@ -93,12 +93,12 @@ Json Encode(const CharacterData& c)
     if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
         data["targeting"] = {{"policy", TargetPolicyNames[static_cast<int>(b.targeting.policy)]},
                              {"switchCooldownSec", b.targeting.switchCooldownSec}};
-    data["wanderRadius"] = b.wander;
+    data["wanderRadius"] = b.wanderRadius;
     for (const auto& p : FleeParameters) data["flee"][p.key] = b.flee.*p.member;
     if (c.hasCombat)
     {
         auto& combat = data["combat"];
-        combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)}, {"disengage", b.disengage}};
+        combat = {{"hp", c.hp}, {"damage", c.damage}, {"attack", Box(c.attack)}, {"disengage", b.disengageDistance}};
         combat["despawnOnDeath"] = c.despawnOnDeath;
         combat["knockback"] = {{"enabled", c.knockback.enabled}, {"distance", c.knockback.distance},
                                {"duration", c.knockback.duration}};
@@ -247,7 +247,7 @@ CharacterData Decode(const Json& data, const CharacterPresets& presets)
     {
         // 従来の非戦闘キャラクターには徘徊半径がないため、未指定なら初期値を維持する。
         if (data.contains("wanderRadius"))
-            b.wander = Number(data.at("wanderRadius"), .01f, 25.f);
+            b.wanderRadius = Number(data.at("wanderRadius"), .01f, 25.f);
         const auto& flee = data.at("flee");
         for (const auto& p : FleeParameters)
             b.flee.*p.member = Number(flee.at(p.key), p.min, p.max);
@@ -284,7 +284,7 @@ CharacterData Decode(const Json& data, const CharacterPresets& presets)
         b.personality.approachOnAttack = combat.value("approachOnAttack", false);
         b.personality.maxApproach = combat.contains("maxApproach")
             ? Number(combat.at("maxApproach"), 0.f, 20.f) : 2.5f;
-        b.disengage = Number(combat.at("disengage"), 1.f, 100.f);
+        b.disengageDistance = Number(combat.at("disengage"), 1.f, 100.f);
         if (version >= 3)
         {
             const auto style = combat.contains("style")
@@ -307,7 +307,7 @@ CharacterData Decode(const Json& data, const CharacterPresets& presets)
             // 旧形式は反撃型だけが半径3で徘徊していた。
             const bool retaliate = combat.at("retaliate").get<bool>();
             const float radius = Number(combat.at("wander"), 0.f, 25.f);
-            b.wander = retaliate ? 3.f : radius > 0 ? radius : 4.f;
+            b.wanderRadius = retaliate ? 3.f : radius > 0 ? radius : 4.f;
         }
     }
     if (version >= 2)

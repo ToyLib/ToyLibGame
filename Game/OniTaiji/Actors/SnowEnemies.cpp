@@ -24,7 +24,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeDino(
     c.body.scale = {0.38f, 1.0f, 0.87f};
     c.fov = 90.0f;
     c.sight = 20.0f;
-    c.behavior.disengage = 40.0f;
+    c.behavior.disengageDistance = 40.0f;
     c.behavior.personality.moveSpeed = 9.0f;
     c.behavior.personality.retreatSec = 1.0f;
     c.behavior.personality.retreatChance = 0.75f;
@@ -56,7 +56,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOrc(
     c.fov = 90.0f;
     c.hp = 50;
     c.damage = 15;
-    c.behavior.disengage = 30.0f;
+    c.behavior.disengageDistance = 30.0f;
     c.behavior.personality.moveSpeed = 5.0f;
     c.behavior.personality.attackCooldownSec = 1.6f;
     c.behavior.personality.strafeSpeed = 2.0f;

@@ -19,21 +19,21 @@ inline toy::kit::FleeBehaviorDesc MakeDefaultFleeDesc()
     return desc;
 }
 
-// 敵の動き方。生成時に標準設定を上書きする場合にも使う。
-struct EnemyBehavior
+// 平常時の行動と戦闘開始条件。敵の生成時にはこの組だけを上書きできる。
+struct RoutineData
 {
     Routine routine = Routine::Idle;
     CombatTrigger trigger = CombatTrigger::None;
 };
 
-// 標準の行動で使う数値。キャラクターJSONに保存し、CharacterData Designer で調整する。
-struct CharacterBehavior
+// 標準の行動で使う数値。キャラクターJSONに保存し、Character Designer で調整する。
+struct BehaviorData
 {
-    float wander = 4;
-    float disengage = 37.5f;
+    float wanderRadius = 4;
+    float disengageDistance = 37.5f;
     toy::kit::FleeBehaviorDesc flee = MakeDefaultFleeDesc();
     CombatPersonality personality;
-    EnemyBehavior standard;
+    RoutineData standard;
     TargetingDesc targeting;
     CombatStyle style = CombatStyle::Custom;
 
@@ -63,7 +63,7 @@ struct BehaviorParameter
     float T::* member;
     float min;
     float max;
-    const char* help; // CharacterData Designer のツールチップに表示する説明
+    const char* help; // Character Designer のツールチップに表示する説明
 };
 
 inline constexpr BehaviorParameter<toy::kit::FleeBehaviorDesc> FleeParameters[] = {

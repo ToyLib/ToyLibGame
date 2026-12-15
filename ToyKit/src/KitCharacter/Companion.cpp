@@ -74,12 +74,7 @@ std::unique_ptr<Agent<Character>> CreateCompanion(const CharacterData& c, toy::A
     body.enableVision = true;
     body.visionFilter = EnemyBodyFilter();
 
-    CombatBehaviorDesc ai;
-    ai.trigger = CombatTrigger::OnSight;
-    ai.motions = c.motions;
-    ai.personality = c.behavior.personality;
-    ai.targeting = c.behavior.targeting;
-    ai.disengageDistance = c.behavior.disengage;
+    const auto ai = MakeCombatBehaviorDesc(c, {Routine::Idle, CombatTrigger::OnSight});
     return MakeCombatAgent(app, pos, body, c.motions, std::make_unique<CompanionBehavior>(leader, ai, c.companion));
 }
 

@@ -130,7 +130,7 @@ flowchart LR
 | HPが減って生存 | その個体だけが `RequestState(Chase)` を予約。被弾から復帰した後、視界判定を待たず戦闘に入る |
 | 戦闘中に30m以上離れる | `Return` を経由して元の場所へ戻る。次に発見したときは再び逃走型として判断する |
 
-逃走速度や停止距離は [CharacterBehavior.h](../../ToyKit/include/KitCharacter/CharacterBehavior.h)、
+逃走速度や停止距離は [BehaviorData.h](../../ToyKit/include/KitCharacter/BehaviorData.h)、
 警戒確率や帰還の距離は `AddRoamingPattern`、反撃開始時の戦闘の数値は Character Designer の Parameters タブで調整する。
 
 ### 非戦闘 NPC の Noriko

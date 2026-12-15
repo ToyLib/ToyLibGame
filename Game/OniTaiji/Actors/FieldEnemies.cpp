@@ -50,10 +50,10 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeBunny(
     c.appearance.toon = true;
     c.appearance.contour = 1.001f;
     c.body.scale = {0.34f, 0.82f, 0.89f};
-    c.behavior.disengage = 30.0f;
+    c.behavior.disengageDistance = 30.0f;
     c.behavior.standard.routine = toy::kit::character::Routine::Flee;
     c.behavior.standard.trigger = toy::kit::character::CombatTrigger::OnDamage;
-    c.behavior.wander = 3.0f;
+    c.behavior.wanderRadius = 3.0f;
     */
 
     return CreateEnemy(c, app, pos, target);
