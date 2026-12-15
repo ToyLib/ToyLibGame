@@ -12,13 +12,13 @@
 #include "Camera/CameraManager.h"
 #include "UI/UIStack.h"
 #include "UI/UIScreen.h"
-#include "Engine/Debug/DebugMonitor.h"
-#include "Engine/Debug/LightingEditor.h"
-#include "Engine/Debug/ImGuiSystem.h"
+#include "Engine/Developer/DebugMonitor.h"
+#include "Engine/Developer/LightingEditor.h"
+#include "Engine/Developer/ImGuiSystem.h"
 #include "../ImeOverlay.h"
 #include "Utils/MathUtil.h"
-#include "Engine/Debug/DebugDrawActor.h"
-#include "Engine/Debug/DebugDraw.h"
+#include "Engine/Developer/DebugDrawActor.h"
+#include "Engine/Developer/DebugDraw.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
@@ -34,7 +34,7 @@ namespace toy {
 
 Application::Application()
     : mIsFullScreen(false)
-    , mEnableDebug(false)
+    , mDeveloperMode(false)
 {
     mInputSys      = std::make_unique<InputSystem>();
     mPhysWorld     = std::make_unique<PhysWorld>();
@@ -220,7 +220,7 @@ bool Application::Initialize()
     mIsPause    = false;
     mTicksCount = SDL_GetTicksNS(); // ★ NS で統一
     
-    if (mEnableDebug)
+    if (mDeveloperMode)
     {
         mLightingEditor = std::make_unique<LightingEditor>(*this);
         mLightingEditor->SetEnvironment(mSceneEnvironment);

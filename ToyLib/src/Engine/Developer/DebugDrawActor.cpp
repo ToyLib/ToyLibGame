@@ -1,5 +1,5 @@
-#include "Engine/Debug/DebugDrawActor.h"
-#include "Engine/Debug/DebugDrawComponent.h"
+#include "Engine/Developer/DebugDrawActor.h"
+#include "Engine/Developer/DebugDrawComponent.h"
 
 namespace toy
 {

@@ -66,7 +66,8 @@ namespace JsonHelper
     bool LoadWithUserOverride(const std::string& defaultPath,
                               const std::string& userPath,
                               nlohmann::json& out,
-                              bool createUserFile = true);
+                              bool createUserFile = true,
+                              void (*normalize)(nlohmann::json&) = nullptr);
 
     //--------------------------------------------------------------------------
     // オブジェクト型のサブ要素取得

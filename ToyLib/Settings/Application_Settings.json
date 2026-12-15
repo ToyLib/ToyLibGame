@@ -12,7 +12,7 @@
     "master_volume": 0.5,
     "bgm_volume": 0.5
   },
-  "debug": {
+  "developerMode": {
     "enabled": true,
     "editorWindow": false
   }

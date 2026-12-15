@@ -4,7 +4,7 @@
 #include "Studio/PreviewGuides.h"
 #include "KitPrefab/StudioObject.h"
 #include "ToyLib.h"
-#include "Engine/Debug/ImGuiSystem.h"
+#include "Engine/Developer/ImGuiSystem.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include "Render/LightingManager.h"

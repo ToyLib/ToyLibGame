@@ -200,7 +200,7 @@ void Update(float dt) override
 
 NPC と敵を Designer から追加できるようにする手順は、[新しいゲームで最初のシーンを作る](character-workflow.md) にまとめています。
 
-Scene Editor は ToyKit の標準機能です。デバッグが有効なとき、`GameFlow::ProcessInput()` が **F10** で開閉します。ゲーム側でキーを判定する必要はありません。編集中も毎フレーム入力を渡してください。
+Scene Editor は ToyKit の標準機能です。開発者モードが有効なとき、`GameFlow::ProcessInput()` が **F10** で開閉します。ゲーム側でキーを判定する必要はありません。編集中も毎フレーム入力を渡してください。
 
 ```cpp
 void ProcessInput(const toy::InputState& input) override
@@ -237,13 +237,13 @@ const char* GetSceneID() const override { return "Meadow"; }
 - ID を指定しないシーンは従来どおりコードで設定できます。Environment を別名保存しても次回はコードの設定で開始します。従来の明示パス付き `LoadEnvironment(file)` と `LoadLayout<Scene>(file)` も使えます。
 - 起動時に実行用の Assets コピーを参照している場合、再ビルド前に編集した JSON をソース側にも反映してください。
 
-OniTaiji では `UsesEnvironmentShortcut()` が false を返すようにし、開閉キーを F10 に統一しています。[Scene Editor のタブ操作](../reference/toylib/12-engine-debug.md)も参照してください。
+OniTaiji では `UsesEnvironmentShortcut()` が false を返すようにし、開閉キーを F10 に統一しています。[Scene Editor のタブ操作](../reference/toylib/12-engine-developer.md)も参照してください。
 
 当たり判定を付ける場合は、ランチャーの [Object Designer](../../tools/ObjectDesigner/README.md) でモデルと箱の大きさを調整して保存します。**F10 → Layout → Refresh Assets → + Static** で `Object/<ID>` を選びます。モデルだけを選んだ場合は定義の当たり判定や音を使いません。
 
 表示だけの小物は `Assets/Studio/Objects/` にモデルを置き、**Layout → + Static** から選択します。ファイルの Assets 相対パスが配置の `type` になります。起動中に追加したら **Refresh Assets** で更新します。自動登録したメッシュには当たり判定や演出は付きません。OniTaiji では [Object/Campfire](../../Game/OniTaiji/Assets/Studio/Objects/Campfire.json) で炎と燃焼音を含む焚き火、[Object/Brick](../../Game/OniTaiji/Assets/Studio/Objects/Brick.json) で上に乗れる煉瓦を配置できます。
 
-この例では `Application_Settings.json` の `debug.enabled` を有効にします。`DefineWorld()` で配置する種類を登録します。以下は静的オブジェクトだけを扱う例です。第 3 節の `mStaticObjects` を使い、シーン名とファイル名を自作のものに合わせます。
+この例では `Application_Settings.json` の `developerMode.enabled` を有効にします。`DefineWorld()` で配置する種類を登録します。以下は静的オブジェクトだけを扱う例です。第 3 節の `mStaticObjects` を使い、シーン名とファイル名を自作のものに合わせます。
 
 ```cpp
 RegisterStaticObject("Brick", [this](const toy::kit::ScenePlacement& item) {
@@ -262,7 +262,7 @@ RegisterStaticObject("Brick", [this](const toy::kit::ScenePlacement& item) {
 
 ### JSON 読み込み後の演出
 
-シーン曲は [Environment → BGM](../reference/toylib/12-engine-debug.md#bgm) で設定します。OniTaiji の Field と Snow はそれぞれ同じ曲を指定しているため、どちらから始めても再生でき、移動時には曲の続きを再生します。タイトルでは停止し、Story は直前の状態を維持します。[演出中の一時的な曲変更](../reference/toylib/10-audio.md#bgm-と全体設定)もできます。
+シーン曲は [Environment → BGM](../reference/toylib/12-engine-developer.md#bgm) で設定します。OniTaiji の Field と Snow はそれぞれ同じ曲を指定しているため、どちらから始めても再生でき、移動時には曲の続きを再生します。タイトルでは停止し、Story は直前の状態を維持します。[演出中の一時的な曲変更](../reference/toylib/10-audio.md#bgm-と全体設定)もできます。
 
 OniTaiji の [Story](../../Game/OniTaiji/Assets/Studio/Scenes/Story/Environment.json) は、21 時の嵐と Sepia → OldFilm の初期値を JSON にまとめています。初期化時に上書きするなら `DefineEnvironment()`、途中で変更するならシーン内のイベントで次のように指定します。
 

@@ -1,7 +1,7 @@
 #include "Asset/StudioPaths.h"
 #include "KitEditor/SceneViewer.h"
 #include "LayoutDraft.h"
-#include "Engine/Debug/LightingEditor.h"
+#include "Engine/Developer/LightingEditor.h"
 #include "UI/UIStack.h"
 #include "Physics/PhysWorld.h"
 #include "KitCore/IScene.h"

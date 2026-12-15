@@ -1,5 +1,5 @@
 #include "Asset/StudioPaths.h"
-#include "Engine/Debug/LightingEditor.h"
+#include "Engine/Developer/LightingEditor.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
 #include "Graphics/Light/PointLightComponent.h"

@@ -1,4 +1,5 @@
 #include "ToyLib.h"
+#include "Engine/Core/ApplicationSettings.h"
 #include "Asset/StudioPaths.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "../tools/CharacterDesigner/Project.h"
@@ -24,6 +25,33 @@ namespace {
 using namespace toy::kit;
 
 #define CHECK(expr) do { if (!(expr)) throw std::runtime_error(#expr); } while (false)
+
+void DeveloperModeSettings()
+{
+    namespace fs = std::filesystem;
+    const auto dir = fs::temp_directory_path() / ("DeveloperMode_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(dir);
+    const auto defaults = (dir / "defaults.json").string();
+    const auto user = (dir / "user.json").string();
+    std::ofstream(defaults) << R"({"developerMode":{"enabled":true,"editorWindow":false}})";
+    std::ofstream(user) << R"({"debug":{"enabled":false,"editorWindow":true}})";
+    nlohmann::json data;
+    CHECK(JsonHelper::LoadWithUserOverride(defaults, user, data, true, toy::NormalizeApplicationSettings));
+    CHECK(!data.contains("debug"));
+    CHECK(data["developerMode"]["enabled"] == false);
+    CHECK(data["developerMode"]["editorWindow"] == true);
+    nlohmann::ordered_json mixed = {{"debug", {{"enabled",true},{"editorWindow",true}}},
+                                    {"developerMode", {{"enabled",false}}}};
+    toy::NormalizeApplicationSettings(mixed);
+    CHECK(!mixed.contains("debug") && mixed["developerMode"]["enabled"] == false);
+    CHECK(mixed["developerMode"]["editorWindow"] == true);
+    toy::Application app;
+    app.SetDeveloperMode(true);
+    CHECK(app.IsDeveloperMode());
+    app.SetDeveloperMode(false);
+    CHECK(!app.IsDeveloperMode() && !app.UsesEditorWindow());
+    fs::remove_all(dir);
+}
 
 void StudioAssetPaths()
 {
@@ -954,6 +982,7 @@ int main()
 {
     try
     {
+        DeveloperModeSettings();
         StudioAssetPaths();
         DistantTerrain();
         LayoutTopSurface();

@@ -1,4 +1,5 @@
 #include "SettingsFile.h"
+#include "Engine/Core/ApplicationSettings.h"
 
 #include <filesystem>
 #include <fstream>
@@ -41,6 +42,7 @@ bool ReadJson(const fs::path& path, ordered_json& out, std::string& error)
         return false;
     }
 
+    if (path.filename() == "Application_Settings.json") NormalizeApplicationSettings(out);
     return true;
 }
 

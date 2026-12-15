@@ -157,8 +157,8 @@
 
 
 // Debug
-#include "Engine/Debug/ImGuiSystem.h"
-#include "Engine/Debug/DebugDraw.h"
-#include "Engine/Debug/DebugDrawSystem.h"
-#include "Engine/Debug/DebugDrawActor.h"
-#include "Engine/Debug/DebugDrawComponent.h"
+#include "Engine/Developer/ImGuiSystem.h"
+#include "Engine/Developer/DebugDraw.h"
+#include "Engine/Developer/DebugDrawSystem.h"
+#include "Engine/Developer/DebugDrawActor.h"
+#include "Engine/Developer/DebugDrawComponent.h"

@@ -1,4 +1,5 @@
 #include "Engine/Core/Application.h"
+#include "Engine/Core/ApplicationSettings.h"
 #include "Utils/JsonHelper.h"
 #include "Render/RenderBackendState.h"
 #include "Audio/SoundMixer.h"
@@ -17,7 +18,7 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
     // userPath が無ければデフォルト値で新規生成する。
     //---------------------------------------------------------
     nlohmann::json data;
-    if (!JsonHelper::LoadWithUserOverride(defaultPath, userPath, data))
+    if (!JsonHelper::LoadWithUserOverride(defaultPath, userPath, data, true, NormalizeApplicationSettings))
     {
         std::cerr << "Failed to open Application settings file: "
                   << defaultPath.c_str() << std::endl;
@@ -86,11 +87,11 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
     }
 
     //---------------------------------------------------------
-    // デバッグ
-    //   debug.editorWindow は未指定なら従来のゲーム画面内表示。
+    // Developer Mode
+    //   developerMode.editorWindow は未指定なら従来のゲーム画面内表示。
     //---------------------------------------------------------
-    JsonHelper::GetBool(data["debug"], "enabled", mEnableDebug);
-    JsonHelper::GetBool(data["debug"], "editorWindow", mEditorWindow);
+    JsonHelper::GetBool(data["developerMode"], "enabled", mDeveloperMode);
+    JsonHelper::GetBool(data["developerMode"], "editorWindow", mEditorWindow);
 
     
     std::cerr << "Loaded Application settings from "

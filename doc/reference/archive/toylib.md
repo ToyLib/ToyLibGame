@@ -106,7 +106,7 @@ bool IsFullScreen() const;
 #### デバッグ
 
 ```cpp
-void SetEnableDebug(bool b);       // デバッグオーバーレイ表示
+void SetDeveloperMode(bool b);     // 開発者モード
 void SetVisibleDebuWire(bool b);   // ワイヤーフレーム表示
 float GetTimeSconds() const;       // 起動からの経過時間（秒）
 ```

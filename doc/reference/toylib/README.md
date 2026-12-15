@@ -23,7 +23,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | [9. Physics](09-physics.md) | 衝突判定、重力、センサー、物理ワールド | [Physics](../../../ToyLib/include/Physics) |
 | [10. Audio](10-audio.md) | 効果音と BGM の再生、サウンドミキサー | [Audio](../../../ToyLib/include/Audio) |
 | [11. UI](11-ui.md) | 画面管理、レイアウト、メッセージ、選択肢、確認ダイアログ | [UI](../../../ToyLib/include/UI) |
-| [12. Engine Debug](12-engine-debug.md) | デバッグ描画、統計、オーバーレイ | [Engine/Debug](../../../ToyLib/include/Engine/Debug) |
+| [12. Developer Mode](12-engine-developer.md) | シーン編集、デバッグ描画、統計 | [Engine/Developer](../../../ToyLib/include/Engine/Developer) |
 | [13. Utils](13-utils.md) | 数学、イージング、視錐台、JSON、文字列操作 | [Utils](../../../ToyLib/include/Utils) |
 
 ## 公開 API 一覧
@@ -226,21 +226,21 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `UITransition`, `UIScreen` | [`UI/UIScreen.h`](../../../ToyLib/include/UI/UIScreen.h) | 直接 |
 | `UIStack` | [`UI/UIStack.h`](../../../ToyLib/include/UI/UIStack.h) | 直接 |
 
-### デバッグ
+### Developer Mode
 
-[API の解説と使用例](12-engine-debug.md)
+[API の解説と使用例](12-engine-developer.md)
 
 | 主な宣言 | ヘッダー | `ToyLib.h` |
 |---|---|---|
-| `DebugDraw` | [`Engine/Debug/DebugDraw.h`](../../../ToyLib/include/Engine/Debug/DebugDraw.h) | 直接 |
-| `DebugDrawActor` | [`Engine/Debug/DebugDrawActor.h`](../../../ToyLib/include/Engine/Debug/DebugDrawActor.h) | 直接 |
-| `DebugDrawComponent` | [`Engine/Debug/DebugDrawComponent.h`](../../../ToyLib/include/Engine/Debug/DebugDrawComponent.h) | 直接 |
-| `DebugLine`, `DebugDrawSystem` | [`Engine/Debug/DebugDrawSystem.h`](../../../ToyLib/include/Engine/Debug/DebugDrawSystem.h) | 直接 |
-| `DebugMonitor` | [`Engine/Debug/DebugMonitor.h`](../../../ToyLib/include/Engine/Debug/DebugMonitor.h) | — |
-| `DebugStats` | [`Engine/Debug/DebugStats.h`](../../../ToyLib/include/Engine/Debug/DebugStats.h) | — |
-| `DebugWireframeComponent` | [`Engine/Debug/DebugWireframeComponent.h`](../../../ToyLib/include/Engine/Debug/DebugWireframeComponent.h) | — |
-| `ImGuiSystem` | [`Engine/Debug/ImGuiSystem.h`](../../../ToyLib/include/Engine/Debug/ImGuiSystem.h) | 直接 |
-| `LightingEditor` | [`Engine/Debug/LightingEditor.h`](../../../ToyLib/include/Engine/Debug/LightingEditor.h) | — |
+| `DebugDraw` | [`Engine/Developer/DebugDraw.h`](../../../ToyLib/include/Engine/Developer/DebugDraw.h) | 直接 |
+| `DebugDrawActor` | [`Engine/Developer/DebugDrawActor.h`](../../../ToyLib/include/Engine/Developer/DebugDrawActor.h) | 直接 |
+| `DebugDrawComponent` | [`Engine/Developer/DebugDrawComponent.h`](../../../ToyLib/include/Engine/Developer/DebugDrawComponent.h) | 直接 |
+| `DebugLine`, `DebugDrawSystem` | [`Engine/Developer/DebugDrawSystem.h`](../../../ToyLib/include/Engine/Developer/DebugDrawSystem.h) | 直接 |
+| `DebugMonitor` | [`Engine/Developer/DebugMonitor.h`](../../../ToyLib/include/Engine/Developer/DebugMonitor.h) | — |
+| `DebugStats` | [`Engine/Developer/DebugStats.h`](../../../ToyLib/include/Engine/Developer/DebugStats.h) | — |
+| `DebugWireframeComponent` | [`Engine/Developer/DebugWireframeComponent.h`](../../../ToyLib/include/Engine/Developer/DebugWireframeComponent.h) | — |
+| `ImGuiSystem` | [`Engine/Developer/ImGuiSystem.h`](../../../ToyLib/include/Engine/Developer/ImGuiSystem.h) | 直接 |
+| `LightingEditor` | [`Engine/Developer/LightingEditor.h`](../../../ToyLib/include/Engine/Developer/LightingEditor.h) | — |
 
 ### ユーティリティ
 

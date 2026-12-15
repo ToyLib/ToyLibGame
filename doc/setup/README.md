@@ -113,6 +113,8 @@ cmake --build build --target PrepareRun
 
 ## 起動後の設定
 
+ゲーム内の開発機能はランチャーの **設定 → Application → 開発機能 → 開発者モード (Developer Mode)** で切り替えます。詳しくは [Developer Mode](../reference/toylib/12-engine-developer.md) を参照してください。
+
 既定値は [ToyLib/Settings](../../ToyLib/Settings) にあります。環境ごとの設定は起動画面の「設定」またはリポジトリの `Game/Settings/System/Application_Settings.json` で変更できます。`renderer_backend` に `GL`（OpenGL）または `VK`（Vulkan）を指定します。
 
 ## 次に進む

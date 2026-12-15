@@ -8,7 +8,7 @@
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
 #include "Asset/Material/Texture.h"
-#include "Engine/Debug/DebugWireframeComponent.h"
+#include "Engine/Developer/DebugWireframeComponent.h"
 
 #include <vector>
 #include <algorithm>
@@ -19,7 +19,7 @@ namespace toy {
 //------------------------------------------------------------------------------
 // コンストラクタ
 // ・AABB / OBB / Polygon を初期化
-// ・デバッグモード時はワイヤーフレーム用コンポーネントを生成
+// ・開発者モード時はワイヤーフレーム用コンポーネントを生成
 //------------------------------------------------------------------------------
 BoundingVolumeComponent::BoundingVolumeComponent(Actor* a)
     : Component(a)
@@ -27,7 +27,7 @@ BoundingVolumeComponent::BoundingVolumeComponent(Actor* a)
     mBoundingBox = std::make_shared<Cube>();
     mObb         = std::make_shared<OBB>();    
     // デバッグ時のみワイヤーフレームを生成して可視化
-    if (GetOwner()->GetApp()->GetEnableDebug())
+    if (GetOwner()->GetApp()->IsDeveloperMode())
     {
         mWireframe = std::make_unique<DebugWireframeComponent>(GetOwner(), 1000);
         Vector3 color = GetOwner()->GetApp()->GetRenderer()->GetOBBColor();

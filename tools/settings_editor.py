@@ -234,7 +234,10 @@ class FormTab(ttk.Frame):
 
     def _read_json_file(self, path):
         with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+            data = json.load(f)
+        if os.path.basename(path) == "Application_Settings.json" and "debug" in data:
+            data["developerMode"] = {**data.pop("debug"), **data.get("developerMode", {})}
+        return data
 
     def load(self):
         try:
@@ -385,8 +388,9 @@ APPLICATION_FIELDS = [
         (("sound", "master_volume"), "マスターボリューム", "float", {}),
         (("sound", "bgm_volume"), "BGMボリューム", "float", {}),
     ]),
-    ("デバッグ", [
-        (("debug", "enabled"), "デバッグ機能を有効化", "bool", {}),
+    ("開発機能", [
+        (("developerMode", "enabled"), "開発者モード (Developer Mode)", "bool", {}),
+        (("developerMode", "editorWindow"), "エディタを別ウィンドウで開く", "bool", {}),
     ]),
 ]
 

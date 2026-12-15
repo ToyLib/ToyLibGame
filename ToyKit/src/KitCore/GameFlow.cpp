@@ -163,7 +163,7 @@ void GameFlow::ProcessInput(const InputState& input)
     {
         return;
     }
-    if (mApp->GetEnableDebug() && input.Keyboard.GetKeyState(SDL_SCANCODE_F10) == EPressed)
+    if (mApp->IsDeveloperMode() && input.Keyboard.GetKeyState(SDL_SCANCODE_F10) == EPressed)
     {
         ToggleSceneEditor();
         return;

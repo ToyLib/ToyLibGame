@@ -8,7 +8,7 @@
 
 ## BGM と全体設定
 
-ToyKit のシーン曲は [Environment の BGM](12-engine-debug.md#bgm) で設定します。戦闘などのイベントで一時的に曲を変える場合、次のようにミキサーを使えます。
+ToyKit のシーン曲は [Environment の BGM](12-engine-developer.md#bgm) で設定します。戦闘などのイベントで一時的に曲を変える場合、次のようにミキサーを使えます。
 
 ```cpp
 auto* mixer = GetApp()->GetSoundMixer();

@@ -1,21 +1,24 @@
-# 第12章 Engine Debug
+# 第12章 Developer Mode
 
 [API リファレンス目次](README.md)
 
-デバッグ線、当たり判定のワイヤ表示、フレーム統計のオーバーレイを使って、実行中の状態を調べられます。
+ランチャーの **設定 → Application → 開発機能 → 開発者モード (Developer Mode)** をオンにして保存し、ゲームを起動します。**F3** で Debug Monitor、ToyKit のゲームでは **F10** で Scene Editor を開けます。ビルド構成の Debug / Release とは独立した起動設定です。
+
+開発機能のヘッダーは `Engine/Developer/` にあります。従来の `Engine/Debug/` を直接インクルードしていた場合はパスを変更してください。
 
 ## デバッグ描画
 
 | API | 挙動 |
 |---|---|
-| `Application::SetEnableDebug(enabled)` | 初期化時にデバッグ用 Actor と描画システムを作成するかを設定します。 |
+| `Application::IsDeveloperMode()` | 開発者モードの設定を取得します。 |
+| `Application::SetDeveloperMode(enabled)` | 開発者モードのフラグを設定します。起動後に変更してもモニターやエディタは再構築されません。 |
 | `DebugDraw::Line(a, b)` / `Ray(origin, dir, length)` | ワールド座標で線分やレイを登録します。 |
 | `DebugDraw::Box(min, max)` / `Sphere(center, radius, segments)` | 軸に沿った箱や球の輪郭を登録します。 |
 | `DebugDraw::Arrow(origin, dir, length)` / `Clear()` | 向きを示す矢印を登録するか、蓄積した線を消去します。 |
 
-デバッグを有効にして起動した後に描画を登録します。デバッグ線の表示は F5 で切り替えられます。毎フレーム登録し直す場合は、先に `Clear()` を呼びます。
+開発者モードを有効にして起動した後に描画を登録します。デバッグ線の表示は F5 で切り替えられます。毎フレーム登録し直す場合は、先に `Clear()` を呼びます。
 
-[DebugDraw.h](../../../ToyLib/include/Engine/Debug/DebugDraw.h) · [DebugDrawSystem.h](../../../ToyLib/include/Engine/Debug/DebugDrawSystem.h) · [DebugDrawActor.h](../../../ToyLib/include/Engine/Debug/DebugDrawActor.h) · [DebugDrawComponent.h](../../../ToyLib/include/Engine/Debug/DebugDrawComponent.h)
+[DebugDraw.h](../../../ToyLib/include/Engine/Developer/DebugDraw.h) · [DebugDrawSystem.h](../../../ToyLib/include/Engine/Developer/DebugDrawSystem.h) · [DebugDrawActor.h](../../../ToyLib/include/Engine/Developer/DebugDrawActor.h) · [DebugDrawComponent.h](../../../ToyLib/include/Engine/Developer/DebugDrawComponent.h)
 
 ## 統計とワイヤ表示
 
@@ -26,7 +29,7 @@
 | `DebugMonitor::SetWireVisible(visible)` | デバッグ用ワイヤ表示の状態を設定します。 |
 | `DebugWireframeComponent` | デバッグ表示に使うワイヤフレーム Component です。 |
 
-`Application` はデバッグ有効時に `DebugMonitor` を生成します。`GetDebugMonitor()` はデバッグ無効時には `nullptr` を返します。モニターは Actor 数に含まれず、UI のポーズ中も統計を更新します。
+`Application` は開発者モード有効時に `DebugMonitor` を生成します。`GetDebugMonitor()` は開発者モード無効時には `nullptr` を返します。モニターは Actor 数に含まれず、UI のポーズ中も統計を更新します。
 
 F3 でゲーム画面左上のパネルを開閉します。タイトルバーをドラッグして移動できます。ゲーム起動中は F3 で閉じて開き直しても位置を保持します。ゲームを止めずに統計を確認でき、各見出しはクリックで折りたためます。
 
@@ -36,11 +39,11 @@ F3 でゲーム画面左上のパネルを開閉します。タイトルバー�
 
 `DebugStats::DeltaTimeMs` と `FPS` は実際のフレーム間隔から算出します。ゲーム更新には従来どおり最大 25 ms の時間刻みを使用します。
 
-[Application.h](../../../ToyLib/include/Engine/Core/Application.h) · [DebugStats.h](../../../ToyLib/include/Engine/Debug/DebugStats.h) · [DebugMonitor.h](../../../ToyLib/include/Engine/Debug/DebugMonitor.h) · [DebugWireframeComponent.h](../../../ToyLib/include/Engine/Debug/DebugWireframeComponent.h)
+[Application.h](../../../ToyLib/include/Engine/Core/Application.h) · [DebugStats.h](../../../ToyLib/include/Engine/Developer/DebugStats.h) · [DebugMonitor.h](../../../ToyLib/include/Engine/Developer/DebugMonitor.h) · [DebugWireframeComponent.h](../../../ToyLib/include/Engine/Developer/DebugWireframeComponent.h)
 
 ## 使用例
 
-デバッグを有効にして起動したゲームで、Actor の前方を矢印で表示します。毎フレーム描く場合は、呼び出し側でフレームの先頭に一度だけ線を消去します。
+開発者モードを有効にして起動したゲームで、Actor の前方を矢印で表示します。毎フレーム描く場合は、呼び出し側でフレームの先頭に一度だけ線を消去します。
 
 ```cpp
 #include "ToyLib.h"
@@ -53,7 +56,7 @@ void DrawForward(const toy::Actor& actor)
 
 ## ImGui の開発用パネル
 
-[ImGuiSystem.h](../../../ToyLib/include/Engine/Debug/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
+[ImGuiSystem.h](../../../ToyLib/include/Engine/Developer/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
 
 ```cpp
 #include "ToyLib.h"
@@ -88,16 +91,18 @@ private:
 
 ## エディタを別ウィンドウで開く
 
-ランチャーのデバッグ設定で「エディタを別ウィンドウで開く」を有効にするか、ゲーム起動前に `Game/Settings/System/Application_Settings.json` の `debug` を設定します。
+ランチャーの **設定 → Application → 開発機能** で「エディタを別ウィンドウで開く」を有効にするか、ゲーム起動前に `Game/Settings/System/Application_Settings.json` の `developerMode` を設定します。旧キー `debug` の値は読み込み時に引き継がれ、ランチャーで Application 設定を保存すると新しいキーに移行します。
 
 ```json
-"debug": {
-  "enabled": true,
-  "editorWindow": true
+{
+  "developerMode": {
+    "enabled": true,
+    "editorWindow": true
+  }
 }
 ```
 
-- `editorWindow` が未指定または false の場合、従来どおりゲーム画面内に表示します。`enabled` が false の場合はどちらの表示方式でもデバッグ機能は無効です。
+- `editorWindow` が未指定または false の場合、従来どおりゲーム画面内に表示します。`enabled` が false の場合はどちらの表示方式でもゲーム内の開発機能は無効です。
 - OniTaiji では **F10** で Scene Editor を開閉します。画面内表示では右上に開きます。タイトルバーをドラッグして移動でき、右下の角でサイズを変更できます。タイトル画面を含む全シーンで **Layout** が最初に開き、一時停止します。**Stage** で地形、**Layout** で配置、**Environment** で環境を編集します。JSON がない場合もその場で編集を始められます。
 - Environment に移っても注視位置と配置の下書きを保ちます。**Play** でゲームのカメラと配置に戻り、**Pause** で下書きを再表示します。
 - 閉じると未保存の配置は破棄され、環境のプレビューはゲームに残ります。Stage と Layout は同じ下書きと `Layout.json` を共有します。保存や再読み込みでシーンを再起動する前に、必要な環境変更を Environment の **Save** で保存してください。
@@ -107,7 +112,7 @@ private:
 
 ## Environment Editor
 
-デバッグが有効な ToyKit の全シーンで [LightingEditor](../../../ToyLib/include/Engine/Debug/LightingEditor.h) が使えます。OniTaiji では **F10 → Environment** で開きます。単独の環境エディタを使うアプリの標準キーは F9 です。シーン終了時にパネルは自動で閉じます。`Application::GetLightingEditor()` はデバッグ無効時に `nullptr` を返します。
+開発者モードが有効な ToyKit の全シーンで [LightingEditor](../../../ToyLib/include/Engine/Developer/LightingEditor.h) が使えます。OniTaiji では **F10 → Environment** で開きます。単独の環境エディタを使うアプリの標準キーは F9 です。シーン終了時にパネルは自動で閉じます。`Application::GetLightingEditor()` は開発者モード無効時に `nullptr` を返します。
 
 ToyKit では `GetSceneID()` でシーン ID を返すと、`Assets/Studio/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Assets/Studio/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Assets/Studio/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
 

@@ -47,8 +47,8 @@ constexpr Field APPLICATION_FIELDS[] = {
     {nullptr, "/screen/fullscreen_use_setting_resolution", "全画面でもこの解像度", Kind::Bool},
     {"サウンド", "/sound/master_volume", "マスターボリューム", Kind::Volume},
     {nullptr, "/sound/bgm_volume", "BGMボリューム", Kind::Volume},
-    {"デバッグ", "/debug/enabled", "デバッグ機能", Kind::Bool},
-    {nullptr, "/debug/editorWindow", "エディタを別ウィンドウで開く", Kind::Bool},
+    {"開発機能", "/developerMode/enabled", "開発者モード (Developer Mode)", Kind::Bool},
+    {nullptr, "/developerMode/editorWindow", "エディタを別ウィンドウで開く", Kind::Bool},
 };
 
 constexpr Field RENDERER_FIELDS[] = {

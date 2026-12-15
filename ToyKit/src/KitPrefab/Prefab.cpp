@@ -1,8 +1,8 @@
 #include "KitPrefab/Prefab.h"
 
 #include "Engine/Core/Actor.h"
-#include "Engine/Debug/DebugMonitor.h"
-#include "Engine/Debug/SensorGuide.h"
+#include "Engine/Developer/DebugMonitor.h"
+#include "Engine/Developer/SensorGuide.h"
 #include "Graphics/Mesh/WireframeComponent.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Runtime/AnimationPlayer.h"
@@ -97,7 +97,7 @@ private:
 
 void Prefab::EnableSensorDebugLines()
 {
-    if (!mSensor || !mApp->GetEnableDebug() || mActor->GetComponent<detail::SensorLines>()) return;
+    if (!mSensor || !mApp->IsDeveloperMode() || mActor->GetComponent<detail::SensorLines>()) return;
     const auto& desc = mSensor->GetDesc();
     mActor->CreateComponent<detail::SensorLines>(desc, false);
     if (desc.nearOverrideDist > 0)

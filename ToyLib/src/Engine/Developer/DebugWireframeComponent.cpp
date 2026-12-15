@@ -1,4 +1,4 @@
-#include "Engine/Debug/DebugWireframeComponent.h"
+#include "Engine/Developer/DebugWireframeComponent.h"
 
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"

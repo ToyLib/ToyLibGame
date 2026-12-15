@@ -183,19 +183,22 @@ namespace JsonHelper
     bool LoadWithUserOverride(const std::string& defaultPath,
                               const std::string& userPath,
                               nlohmann::json& out,
-                              bool createUserFile)
+                              bool createUserFile,
+                              void (*normalize)(nlohmann::json&))
     {
         if (!LoadFromFile(defaultPath, out))
         {
             return false;
         }
 
+        if (normalize) normalize(out);
         if (std::filesystem::exists(userPath))
         {
             nlohmann::json userData;
             if (LoadFromFile(userPath, userData))
             {
                 // 同じキーはユーザー側の値で上書き、無いキーはデフォルトのまま
+                if (normalize) normalize(userData);
                 out.merge_patch(userData);
             }
         }

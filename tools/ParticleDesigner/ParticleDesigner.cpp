@@ -4,7 +4,7 @@
 #include "Studio/PreviewGuides.h"
 #include "Graphics/Effect/ParticleDefinition.h"
 #include "ToyLib.h"
-#include "Engine/Debug/ImGuiSystem.h"
+#include "Engine/Developer/ImGuiSystem.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Render/LightingManager.h"
 #include <imgui.h>

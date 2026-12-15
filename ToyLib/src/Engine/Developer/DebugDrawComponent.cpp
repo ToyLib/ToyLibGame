@@ -1,8 +1,8 @@
-#include "Engine/Debug/DebugDrawComponent.h"
-#include "Engine/Debug/DebugMonitor.h"
+#include "Engine/Developer/DebugDrawComponent.h"
+#include "Engine/Developer/DebugMonitor.h"
 
-#include "Engine/Debug/DebugDraw.h"
-#include "Engine/Debug/DebugDrawSystem.h"
+#include "Engine/Developer/DebugDraw.h"
+#include "Engine/Developer/DebugDrawSystem.h"
 
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"

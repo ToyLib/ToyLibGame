@@ -7,7 +7,7 @@
 //==============================================================================
 
 #include "Render/IRenderer.h"
-#include "Engine/Debug/ImGuiSystem.h"
+#include "Engine/Developer/ImGuiSystem.h"
 
 // Engine / Render
 #include "Render/LightingManager.h"

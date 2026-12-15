@@ -2,7 +2,7 @@
 
 #include "Project.h"
 #include "Studio/PreviewGuides.h"
-#include "Engine/Debug/SensorGuide.h"
+#include "Engine/Developer/SensorGuide.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include <imgui.h>
 #include <algorithm>

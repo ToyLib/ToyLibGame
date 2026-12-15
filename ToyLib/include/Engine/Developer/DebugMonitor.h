@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Engine/Debug/DebugStats.h"
-#include "Engine/Debug/ImGuiSystem.h"
+#include "Engine/Developer/DebugStats.h"
+#include "Engine/Developer/ImGuiSystem.h"
 #include "Utils/MathUtil.h"
 #include <array>
 #include <string>
@@ -10,7 +10,7 @@ namespace toy {
 
 class Application;
 
-// Application がデバッグ有効時だけ所有し、ゲームの Actor 数や更新順に影響しない。
+// Application が開発者モード有効時だけ所有し、ゲームの Actor 数や更新順に影響しない。
 class DebugMonitor
 {
 public:

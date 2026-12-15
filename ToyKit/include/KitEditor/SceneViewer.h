@@ -1,7 +1,7 @@
 #pragma once
 
 #include "UI/UIScreen.h"
-#include "Engine/Debug/ImGuiSystem.h"
+#include "Engine/Developer/ImGuiSystem.h"
 #include <memory>
 
 namespace toy::kit {

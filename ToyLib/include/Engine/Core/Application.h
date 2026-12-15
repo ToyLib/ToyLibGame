@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Engine/Debug/DebugStats.h"
+#include "Engine/Developer/DebugStats.h"
 
 #include <SDL3/SDL.h>
 #include <vector>
@@ -73,9 +73,9 @@ public:
     //-----------------------------------------
     DebugStats&       GetDebugStats()        { return mDebugStats; }
     const DebugStats& GetDebugStats()  const { return mDebugStats; }
-    bool UsesEditorWindow() const { return mEnableDebug && mEditorWindow; }
-    bool GetEnableDebug()              const { return mEnableDebug; }
-    void SetEnableDebug(const bool b)        { mEnableDebug = b; }
+    bool UsesEditorWindow() const { return mDeveloperMode && mEditorWindow; }
+    bool IsDeveloperMode()             const { return mDeveloperMode; }
+    void SetDeveloperMode(bool enabled)      { mDeveloperMode = enabled; }
     bool GetVisibleDebugWire()         const { return mVisibleDebugWire; }
     void SetVisibleDebuWire(const bool b)    { mVisibleDebugWire = b; }
     
@@ -177,7 +177,7 @@ private:
     //-----------------------------------------
     DebugStats mDebugStats {};
     bool mEditorWindow { false };
-    bool mEnableDebug      { false };
+    bool mDeveloperMode      { false };
     bool mVisibleDebugWire { false };
     
     //-----------------------------------------

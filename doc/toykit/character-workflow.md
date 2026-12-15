@@ -147,7 +147,7 @@ inline constexpr char DisplayName[] = "Meadow";
 }
 ```
 
-`Game/Settings/System/Application_Settings.json` の `debug.enabled` を有効にし、[ビルド手順](../setup/README.md) に沿って `PrepareRun` をビルドします。ランチャーで **Meadow** を選ぶか、実行ファイルに `--game Meadow` を渡します。最初は Hero だけが登場します。フェードが終わったら、移動できることと F10 で Scene Editor が開くことを確認します。
+`Game/Settings/System/Application_Settings.json` の `developerMode.enabled` を有効にし、[ビルド手順](../setup/README.md) に沿って `PrepareRun` をビルドします。ランチャーで **Meadow** を選ぶか、実行ファイルに `--game Meadow` を渡します。最初は Hero だけが登場します。フェードが終わったら、移動できることと F10 で Scene Editor が開くことを確認します。
 
 ### 他のゲームに組み込むときの確認点
 
@@ -204,7 +204,7 @@ inline constexpr char DisplayName[] = "Meadow";
 
 | 症状 | 確認する場所 |
 |---|---|
-| F10 が開かない | `debug.enabled` と App から GameFlow への入力。シーン遷移の終了を待ってから試す |
+| F10 が開かない | `developerMode.enabled` と App から GameFlow への入力。シーン遷移の終了を待ってから試す |
 | 配置を追加できない | 対応する生成関数の登録、Designer の Role、Refresh Assets の実行を確認する |
 | Stage と Layout の保存・再起動ができない | シーン ID、起動ログの JSON 読み込みエラー、[再起動方法の登録](field.md#シーン-id-と保存先)を確認する |
 | 曲が一覧にない | ゲームの `Assets/Studio/BGM/` 以下に Ogg Vorbis の `.ogg` を置き、曲一覧を開き直す |
