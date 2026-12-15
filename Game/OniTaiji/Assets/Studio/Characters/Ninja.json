@@ -10,11 +10,13 @@
       0.8999999761581421,
       1.0
     ],
-    "useSceneNameBoard": true,
+    "nameFadeDistance": 0.0,
     "nameHeight": 4.0,
+    "nameMaxDistance": 0.0,
     "rootBone": "",
     "showHpOnNameBoard": true,
-    "toon": false
+    "toon": false,
+    "useSceneNameBoard": true
   },
   "behavior": {
     "routine": "Idle",
@@ -78,6 +80,7 @@
     "returnDistance": 4.0,
     "stopDistance": 2.0
   },
+  "enableGroundPose": false,
   "flee": {
     "fleeDurationMax": 2.5,
     "fleeDurationMin": 1.0,

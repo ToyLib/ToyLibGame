@@ -5,7 +5,6 @@
 #include "PlayerControlDesc.h"
 
 #include <array>
-#include <map>
 #include <string>
 #include <filesystem>
 
@@ -89,13 +88,9 @@ struct CharacterData
     }
 };
 
-// モデルの相対パスごとの初期値。version 3 以前のJSONに無い設定を補うために使う。
-using CharacterPresets = std::map<std::string, CharacterData>;
-
-// キャラクターJSONの読み書き。version 4 以降は1ファイルで完結するので presets は不要。
-// 失敗した場合は例外を投げる。
-CharacterData ParseCharacter(const std::string& json, const CharacterPresets& presets = {});
-CharacterData ReadCharacter(const std::filesystem::path& file, const CharacterPresets& presets = {});
+// ゲームと Designer は同じ現行形式を読み込む。不正なデータは例外で通知する。
+CharacterData ParseCharacter(const std::string& json);
+CharacterData ReadCharacter(const std::filesystem::path& file);
 void SaveCharacter(const std::filesystem::path& directory, const CharacterData& character, bool overwrite);
 
 bool ValidMotions(const CharacterData& character, std::size_t clipCount);

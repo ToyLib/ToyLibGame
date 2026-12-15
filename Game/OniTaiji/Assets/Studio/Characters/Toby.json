@@ -1,7 +1,7 @@
 {
   "appearance": {
     "candidateTexture": "",
-    "contour": 1.01,
+    "contour": 1.0099999904632568,
     "font": "Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
     "lockedTexture": "",
@@ -10,11 +10,13 @@
       0.0,
       0.0
     ],
-    "useSceneNameBoard": true,
+    "nameFadeDistance": 0.0,
     "nameHeight": 3.5,
+    "nameMaxDistance": 0.0,
     "rootBone": "",
     "showHpOnNameBoard": false,
-    "toon": true
+    "toon": true,
+    "useSceneNameBoard": true
   },
   "behavior": {
     "routine": "Idle",
@@ -29,45 +31,50 @@
     "scale": [
       0.5,
       1.0,
-      0.4
+      0.4000000059604645
     ]
   },
   "combat": {
-    "knockback": {
-      "enabled": true,
-      "distance": 1.2,
-      "duration": 0.15
-    },
+    "approachOnAttack": false,
     "attack": {
       "offset": [
         0.0,
         0.0,
-        10.8
+        10.800000190734863
       ],
       "scale": [
-        0.6,
+        0.6000000238418579,
         1.0,
-        0.9
+        0.8999999761581421
       ]
     },
     "damage": 10,
+    "despawnOnDeath": true,
     "disengage": 37.5,
     "hp": 100,
+    "knockback": {
+      "distance": 1.2000000476837158,
+      "duration": 0.15000000596046448,
+      "enabled": true
+    },
+    "maxApproach": 2.5,
     "personality": {
       "attackCooldownSec": 1.0,
       "attackRange": 4.0,
-      "lowHpRatio": 0.4,
-      "lowHpRetreatChance": 0.9,
+      "lowHpRatio": 0.4000000059604645,
+      "lowHpRetreatChance": 0.8999999761581421,
       "moveSpeed": 8.0,
       "observeSec": 1.0,
-      "retreatChance": 0.55,
+      "retreatChance": 0.550000011920929,
       "retreatSec": 1.5,
       "retreatSpeed": 6.0,
-      "strafeAfterObserveChance": 0.6,
-      "strafeSec": 0.8,
+      "strafeAfterObserveChance": 0.6000000238418579,
+      "strafeSec": 0.800000011920929,
       "strafeSpeed": 3.0
-    }
+    },
+    "style": "Custom"
   },
+  "enableGroundPose": false,
   "flee": {
     "fleeDurationMax": 2.5,
     "fleeDurationMin": 1.0,
@@ -78,8 +85,9 @@
     "resumeFleeDistance": 10.0,
     "stopRange": 4.0
   },
-  "id": "Toby",
   "footstepSound": "Studio/SE/Walk.wav",
+  "footstepVolume": 1.0,
+  "id": "Toby",
   "model": "Studio/Models/Hero/hero_f.gltf",
   "motions": {
     "alert": 17,
@@ -101,7 +109,7 @@
     "lockOn": {
       "breakDistance": 35.0,
       "enabled": true,
-      "lostGraceSec": 0.7
+      "lostGraceSec": 0.699999988079071
     },
     "motions": {
       "attack": 13,
@@ -114,8 +122,8 @@
     }
   },
   "role": "Player",
-  "scale": 0.1,
-  "version": 7,
+  "scale": 0.10000000149011612,
+  "version": 8,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,

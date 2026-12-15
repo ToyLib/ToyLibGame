@@ -3,11 +3,20 @@
     "candidateTexture": "",
     "contour": 1.0,
     "font": "Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
     "lockedTexture": "",
-    "useSceneNameBoard": true,
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
     "nameHeight": 3.0,
+    "nameMaxDistance": 0.0,
     "rootBone": "Hip",
-    "toon": false
+    "showHpOnNameBoard": true,
+    "toon": false,
+    "useSceneNameBoard": true
   },
   "behavior": {
     "routine": "Flee",
@@ -25,6 +34,13 @@
       0.699999988079071
     ]
   },
+  "chase": {
+    "loseDistance": 30.0,
+    "loseRangeMultiplier": 1.5,
+    "moveSpeed": 8.0,
+    "stopRange": 4.0
+  },
+  "enableGroundPose": true,
   "flee": {
     "fleeDurationMax": 2.5,
     "fleeDurationMin": 1.0,
@@ -35,19 +51,26 @@
     "resumeFleeDistance": 10.0,
     "stopRange": 0.0
   },
+  "footstepSound": "",
+  "footstepVolume": 1.0,
   "id": "Noriko",
   "model": "Studio/Models/Field/noriko.glb",
   "motions": {
+    "chase": 1,
     "flee": 1,
-    "idle": 0
+    "idle": 0,
+    "wander": 1
   },
   "name": "海苔子",
   "role": "NPC",
   "scale": 3.0,
-  "version": 6,
+  "version": 8,
   "vision": {
     "distance": 10.0,
-    "fov": 60.0
+    "fov": 60.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
   },
+  "wanderRadius": 4.0,
   "yaw": 180.0
 }

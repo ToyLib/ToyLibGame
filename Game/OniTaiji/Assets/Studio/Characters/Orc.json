@@ -3,11 +3,20 @@
     "candidateTexture": "Studio/Textures/UI/candidate.png",
     "contour": 1.0,
     "font": "Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
     "lockedTexture": "Studio/Textures/UI/lockon.png",
-    "useSceneNameBoard": true,
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
     "nameHeight": 4.199999809265137,
+    "nameMaxDistance": 0.0,
     "rootBone": "",
-    "toon": false
+    "showHpOnNameBoard": true,
+    "toon": false,
+    "useSceneNameBoard": true
   },
   "behavior": {
     "routine": "Idle",
@@ -26,18 +35,12 @@
     ]
   },
   "combat": {
-    "knockback": {
-      "enabled": true,
-      "distance": 3.0,
-      "duration": 0.3
-    },
     "approachOnAttack": true,
-    "maxApproach": 1.5,
     "attack": {
       "offset": [
         0.0,
         0.0,
-        0.6
+        0.6000000238418579
       ],
       "scale": [
         0.6000000238418579,
@@ -46,8 +49,15 @@
       ]
     },
     "damage": 15,
+    "despawnOnDeath": true,
     "disengage": 30.0,
     "hp": 50,
+    "knockback": {
+      "distance": 3.0,
+      "duration": 0.30000001192092896,
+      "enabled": true
+    },
+    "maxApproach": 1.5,
     "personality": {
       "attackCooldownSec": 1.600000023841858,
       "attackRange": 4.0,
@@ -61,8 +71,10 @@
       "strafeAfterObserveChance": 0.6000000238418579,
       "strafeSec": 0.800000011920929,
       "strafeSpeed": 2.0
-    }
+    },
+    "style": "Custom"
   },
+  "enableGroundPose": false,
   "flee": {
     "fleeDurationMax": 2.5,
     "fleeDurationMin": 1.0,
@@ -73,6 +85,8 @@
     "resumeFleeDistance": 10.0,
     "stopRange": 4.0
   },
+  "footstepSound": "",
+  "footstepVolume": 1.0,
   "id": "Orc",
   "model": "Studio/Models/Monsters/Big/Orc.gltf",
   "motions": {
@@ -93,10 +107,16 @@
   "name": "オーク",
   "role": "Enemy",
   "scale": 1.0,
-  "version": 6,
+  "targeting": {
+    "policy": "Nearest",
+    "switchCooldownSec": 1.5
+  },
+  "version": 8,
   "vision": {
     "distance": 15.0,
-    "fov": 90.0
+    "fov": 90.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
   },
   "wanderRadius": 4.0,
   "yaw": 180.0

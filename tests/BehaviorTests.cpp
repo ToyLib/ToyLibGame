@@ -133,12 +133,6 @@ void NPCRoutines()
     CHECK(code.find("c.motions.wander") != std::string::npos);
     CHECK(code.find("c.motions.chase") != std::string::npos);
 
-    json.erase("chase");
-    json["motions"].erase("wander");
-    json["motions"].erase("chase");
-    json["behavior"]["routine"] = "Flee";
-    const auto legacy = ParseCharacter(json.dump());
-    CHECK(ValidMotions(legacy, 2) && legacy.motions.wander == 1 && legacy.motions.chase == 1);
     json["role"] = "Enemy";
     json["behavior"]["routine"] = "Chase";
     bool rejected = false;

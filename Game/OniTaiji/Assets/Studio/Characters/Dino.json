@@ -10,11 +10,13 @@
       0.0,
       0.0
     ],
-    "useSceneNameBoard": true,
+    "nameFadeDistance": 0.0,
     "nameHeight": 4.199999809265137,
+    "nameMaxDistance": 0.0,
     "rootBone": "",
     "showHpOnNameBoard": true,
-    "toon": false
+    "toon": false,
+    "useSceneNameBoard": true
   },
   "behavior": {
     "routine": "Idle",
@@ -33,18 +35,12 @@
     ]
   },
   "combat": {
-    "knockback": {
-      "enabled": true,
-      "distance": 1.5,
-      "duration": 0.2
-    },
     "approachOnAttack": true,
-    "maxApproach": 2.0,
     "attack": {
       "offset": [
         0.0,
         0.0,
-        0.6
+        0.6000000238418579
       ],
       "scale": [
         0.6000000238418579,
@@ -53,17 +49,24 @@
       ]
     },
     "damage": 10,
+    "despawnOnDeath": true,
     "disengage": 40.0,
     "hp": 30,
+    "knockback": {
+      "distance": 1.5,
+      "duration": 0.20000000298023224,
+      "enabled": true
+    },
+    "maxApproach": 2.0,
     "personality": {
       "attackCooldownSec": 0.5,
       "attackRange": 4.0,
-      "lowHpRatio": 0.2,
-      "lowHpRetreatChance": 0.45,
+      "lowHpRatio": 0.20000000298023224,
+      "lowHpRetreatChance": 0.44999998807907104,
       "moveSpeed": 9.0,
-      "observeSec": 0.3,
-      "retreatChance": 0.15,
-      "retreatSec": 0.6,
+      "observeSec": 0.30000001192092896,
+      "retreatChance": 0.15000000596046448,
+      "retreatSec": 0.6000000238418579,
       "retreatSpeed": 6.0,
       "strafeAfterObserveChance": 0.25,
       "strafeSec": 0.800000011920929,
@@ -71,6 +74,7 @@
     },
     "style": "Aggressive"
   },
+  "enableGroundPose": false,
   "flee": {
     "fleeDurationMax": 2.5,
     "fleeDurationMin": 1.0,
@@ -81,6 +85,8 @@
     "resumeFleeDistance": 10.0,
     "stopRange": 4.0
   },
+  "footstepSound": "",
+  "footstepVolume": 1.0,
   "id": "Dino",
   "model": "Studio/Models/Monsters/Big/Dino.gltf",
   "motions": {
@@ -101,7 +107,11 @@
   "name": "ディノ",
   "role": "Enemy",
   "scale": 1.0,
-  "version": 6,
+  "targeting": {
+    "policy": "Nearest",
+    "switchCooldownSec": 1.5
+  },
+  "version": 8,
   "vision": {
     "distance": 20.0,
     "fov": 90.0,

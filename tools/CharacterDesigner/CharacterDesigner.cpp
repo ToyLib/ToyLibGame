@@ -11,14 +11,12 @@
 #include "Engine/Developer/ImGuiSystem.h"
 #include "Engine/Runtime/AnimationPlayer.h"
 #include "Asset/Animation/AnimationClip.h"
-#include "Utils/JsonHelper.h"
 #include <SDL3/SDL.h>
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
-#include <fstream>
 #include <future>
 #include <vector>
 
@@ -182,19 +180,7 @@ struct CharacterDesigner::Workspace
 
     CharacterData Read(const fs::path& file)
     {
-        std::ifstream input(file);
-        const auto data = nlohmann::json::parse(input);
-        toy::kit::character::CharacterPresets legacy;
-        if (data.at("version").get<int>() < 4)
-        {
-            // 旧形式には表示設定がない。ゲーム固有の値を仮定せず、標準値で補う。
-            const auto model = data.at("model").get<std::string>();
-            auto& base = legacy[model];
-            base.hasCombat = data.at("type") == "enemy";
-            for (const auto& binding : toy::kit::character::MotionBindings)
-                base.motions.*binding.member = 0;
-        }
-        auto c = toy::kit::character::ParseCharacter(data.dump(), legacy);
+        auto c = toy::kit::character::ReadCharacter(file);
         if (c.id != Utf8(file.stem())) throw std::runtime_error("ファイル名と ID が一致しません。");
         return c;
     }

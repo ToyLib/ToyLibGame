@@ -11,7 +11,7 @@
 3. **Save** で保存先を確認し、**Save** または **Overwrite** を押す。保存先は選択中のゲームの `Assets/Studio/Characters/<ID>.json`。サブフォルダの定義を開いて **Save** すると同じ場所に保存する。ID はフォルダをまたいで重複させない。上書き前のファイルは `.json.bak01`、`.json.bak02` の順に残る。
 4. 複製したい場合は **Save As** で未使用の ID を入力する。保存後は新しい ID の編集に切り替わる。元の JSON は残る。
 
-**Character → Align to ground** をオンにすると斜面に合わせて体が傾く。オフでは直立を保つ。新規作成時はオフ。旧 JSON に `enableGroundPose` がない場合は NPC だけオンで読み込む。Role を変更しても設定は維持される。
+**Character → Align to ground** をオンにすると斜面に合わせて体が傾く。オフでは直立を保つ。新規作成時はオフ。Role を変更しても設定は維持される。
 
 ## キャラクター定義を C++ で使う
 
@@ -72,7 +72,7 @@
 | Retreat / Combat watch / Strafe | 戦闘中の離脱・様子見・横移動 |
 | Hit reaction / Death | 被弾・死亡 |
 
-- Combat stats がオフの NPC には **Idle / Wander / Flee / Chase** の4行が表示される。旧 JSON に Wander や Chase がない場合は Flee のクリップを引き継ぐ。敵は行動パターンで使用するアクションだけをゲーム内で再生する。
+- Combat stats がオフの NPC には **Idle / Wander / Flee / Chase** の4行が表示される。敵は行動パターンで使用するアクションだけをゲーム内で再生する。
 - **Once** は攻撃・被弾・死亡を1回再生し、プレビューでは最終姿勢を保持する。**Loop** はそれ以外の動きを繰り返す。プレビューの再生速度は保存されない。
 - **Reset assignments** でモーションだけを読み込み時またはモデル選択時の値に戻せる。**Save** で保存する。
 
@@ -170,4 +170,4 @@ OniTaiji の通常フィールドと雪原では、保存後に **F10 → Layout
 
 ## 既存の設定を引き継ぐ
 
-同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。version 6 以前の Player は従来のモーションから初期値を補う。Jump は Idle で補うため保存前に確認する。version 5 は Role が None になるため、用途に応じて選び直す。version 4 以前は type から Role を復元する。旧形式の標準行動は Idle / None で始まる。version 3 以前の JSON には表示設定が含まれないため、移行時は **Appearance** と **Animation** を確認してから保存する。
+同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。ゲームと Designer が読み込むのは、現行の保存項目を含む JSON v8 のみ。旧形式の自動変換は行わない。

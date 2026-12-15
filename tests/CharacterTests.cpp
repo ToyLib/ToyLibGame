@@ -11,6 +11,48 @@ namespace tests {
 namespace {
 using namespace toy::kit;
 
+void CharacterFileFormat()
+{
+    using namespace toy::kit::character;
+    CharacterData c;
+    c.id = "Guide";
+    c.model = "Guide.gltf";
+    c.role = CharacterRole::NPC;
+    c.hasCombat = false;
+    const auto saved = nlohmann::json::parse(CharacterJson(c));
+    CHECK(saved.at("version") == 8);
+    CHECK(CharacterJson(ParseCharacter(saved.dump())) == CharacterJson(c));
+
+    auto rejected = [](const nlohmann::json& data) {
+        try { ParseCharacter(data.dump()); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    for (int version : {1, 2, 3, 4, 5, 6, 7, 9})
+    {
+        auto data = saved;
+        data["version"] = version;
+        CHECK(rejected(data));
+    }
+    for (const auto* key : {"version", "enableGroundPose", "chase", "footstepVolume", "footstepSound"})
+    {
+        auto data = saved;
+        data.erase(key);
+        CHECK(rejected(data));
+    }
+    auto data = saved;
+    data["motions"].erase("wander");
+    CHECK(rejected(data));
+
+    c.hasCombat = true;
+    for (const auto* key : {"knockback", "approachOnAttack", "maxApproach", "despawnOnDeath"})
+    {
+        auto combat = nlohmann::json::parse(CharacterJson(c));
+        combat["combat"].erase(key);
+        CHECK(rejected(combat));
+    }
+}
+
 void MeleeApproach()
 {
     using namespace toy::kit::character;
@@ -41,11 +83,6 @@ void MeleeApproach()
     c.behavior.SetCombatStyle(CombatStyle::Aggressive);
     auto data = nlohmann::json::parse(CharacterJson(c));
     CHECK(ParseCharacter(data.dump()).behavior.personality.ApproachDistance() == 0.5f);
-    data["combat"].erase("approachOnAttack");
-    data["combat"].erase("maxApproach");
-    const auto legacy = ParseCharacter(data.dump());
-    CHECK(!legacy.behavior.personality.approachOnAttack);
-    CHECK(legacy.behavior.personality.maxApproach == 2.5f);
 }
 
 void CharacterGroundPose()
@@ -65,8 +102,6 @@ void CharacterGroundPose()
             const auto loaded = ParseCharacter(json.dump());
             const auto body = role == CharacterRole::NPC ? MakeNPCDesc(loaded) : MakePlayerDesc(loaded);
             CHECK(body.enableGroundPose == enabled);
-            json.erase("enableGroundPose");
-            CHECK(ParseCharacter(json.dump()).enableGroundPose == (role == CharacterRole::NPC));
         }
     }
 }
@@ -102,10 +137,6 @@ void CharacterFootsteps()
             CHECK(!body.enablePlayerControl && !body.enableLockOnCombat);
             CHECK(!body.enableAttackCollider && body.maxHp == 0);
         }
-        data.erase("footstepVolume");
-        CHECK(ParseCharacter(data.dump()).footstepVolume == 1.0f);
-        data.erase("footstepSound");
-        CHECK(ParseCharacter(data.dump()).footstepSound.empty());
     }
 }
 
@@ -172,11 +203,6 @@ void AttackKnockback()
     try { ParseCharacter(data.dump()); }
     catch (const std::runtime_error&) { rejected = true; }
     CHECK(rejected);
-    data["combat"].erase("knockback");
-    const auto legacy = ParseCharacter(data.dump());
-    CHECK(legacy.knockback.enabled);
-    CHECK(legacy.knockback.distance == 1.2f);
-    CHECK(legacy.knockback.duration == 0.15f);
 }
 
 void DespawnOnDeath()
@@ -205,17 +231,18 @@ void DespawnOnDeath()
     retained.GetActor()->Update(1.0f);
     CHECK(retained.CanCollect() && !retained.visible && despawns == 1);
 
-    data["combat"].erase("despawnOnDeath");
-    Body legacy(app);
-    legacy.BeginDying(ParseCharacter(data.dump()).despawnOnDeath);
-    legacy.GetActor()->Update(1.0f);
-    legacy.GetActor()->Update(1.0f);
-    CHECK(legacy.IsDespawned() && legacy.CanCollect());
+    data["combat"]["despawnOnDeath"] = true;
+    Body removed(app);
+    removed.BeginDying(ParseCharacter(data.dump()).despawnOnDeath);
+    removed.GetActor()->Update(1.0f);
+    removed.GetActor()->Update(1.0f);
+    CHECK(removed.IsDespawned() && removed.CanCollect());
 }
 } // namespace
 
 void RunCharacterTests()
 {
+    CharacterFileFormat();
     MeleeApproach();
     CharacterGroundPose();
     CharacterFootsteps();

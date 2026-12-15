@@ -31,6 +31,7 @@ bool ValidId(const std::string& id)
 
 namespace {
 using Json = nlohmann::json;
+constexpr int CharacterVersion = 8;
 
 Json Box(const Collider& collider)
 {
@@ -49,7 +50,7 @@ Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N]
 Json Encode(const CharacterData& c)
 {
     Json data = {
-        {"version", 8}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"version", CharacterVersion}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
         {"enableGroundPose", c.enableGroundPose},
         {"footstepSound", c.footstepSound}, {"footstepVolume", c.footstepVolume},
         {"scale", c.scale}, {"yaw", c.yaw},
@@ -149,47 +150,30 @@ std::string AssetPath(const Json& value, bool allowEmpty)
     return text;
 }
 
-CharacterData Decode(const Json& data, const CharacterPresets& presets)
+CharacterData Decode(const Json& data)
 {
-    const int version = Number(data.at("version"), 1, 8);
-    const auto model = AssetPath(data.at("model"), false);
-    const auto preset = presets.find(model);
-    // version 3 以前は表示設定などをファイルに持たないため、モデルの初期値が必要。
-    if (version < 4 && preset == presets.end())
-        throw std::runtime_error("Old character file. Open and save it in ToyKit Character Designer: " + model);
-    CharacterData c = preset != presets.end() ? preset->second : CharacterData{};
-    c.model = model;
-    if (data.contains("footstepVolume")) c.footstepVolume = Number(data.at("footstepVolume"), 0.f, 1.f);
-    if (data.contains("footstepSound")) c.footstepSound = AssetPath(data.at("footstepSound"), true);
-    c.role = CharacterRole::None;
-    c.behavior.standard = {};
-    c.behavior.style = CombatStyle::Custom;
-    if (version >= 6)
-    {
-        c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
-        const auto& behavior = data.at("behavior");
-        auto& standard = c.behavior.standard;
-        standard.routine = ReadEnum<Routine>(behavior, "routine", RoutineNames);
-        standard.trigger = ReadEnum<CombatTrigger>(behavior, "trigger", TriggerNames);
-        if (c.role != CharacterRole::NPC && standard.routine == Routine::Chase)
-            throw std::runtime_error("Chase routine requires NPC role.");
-    }
-    if (version >= 5) c.hasCombat = data.contains("combat");
-    else
-    {
-        const auto type = data.at("type").get<std::string>();
-        if ((type != "npc" && type != "enemy") || (version < 4 && (type == "enemy") != c.hasCombat))
-            throw std::runtime_error("Character type does not match model.");
-        c.hasCombat = type == "enemy";
-        c.role = c.hasCombat ? CharacterRole::Enemy : CharacterRole::NPC;
-    }
-    // 設定がない旧ファイルでは NPC だけが斜面に沿って傾いていた。
-    c.enableGroundPose = data.value("enableGroundPose", c.role == CharacterRole::NPC);
+    const auto& version = data.at("version");
+    if (!version.is_number_integer() || version != CharacterVersion)
+        throw std::runtime_error("Unsupported character version. Expected " + std::to_string(CharacterVersion) + ".");
+
+    CharacterData c;
+    c.model = AssetPath(data.at("model"), false);
+    c.footstepVolume = Number(data.at("footstepVolume"), 0.f, 1.f);
+    c.footstepSound = AssetPath(data.at("footstepSound"), true);
+    c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
+    c.hasCombat = data.contains("combat");
+    data.at("enableGroundPose").get_to(c.enableGroundPose);
+
     auto& b = c.behavior;
+    const auto& behavior = data.at("behavior");
+    b.standard.routine = ReadEnum<Routine>(behavior, "routine", RoutineNames);
+    b.standard.trigger = ReadEnum<CombatTrigger>(behavior, "trigger", TriggerNames);
+    if (c.role != CharacterRole::NPC && b.standard.routine == Routine::Chase)
+        throw std::runtime_error("Chase routine requires NPC role.");
     if (c.role == CharacterRole::Companion)
     {
-        if (version < 8 || !c.hasCombat || b.standard.routine != Routine::Idle || b.standard.trigger != CombatTrigger::OnSight)
-            throw std::runtime_error("Companion requires version 8, combat, Idle and OnSight.");
+        if (!c.hasCombat || b.standard.routine != Routine::Idle || b.standard.trigger != CombatTrigger::OnSight)
+            throw std::runtime_error("Companion requires combat, Idle and OnSight.");
         const auto& f = data.at("companion");
         c.companion.followDistance = Number(f.at("followDistance"), 0.f, 100.f);
         c.companion.stopDistance = Number(f.at("stopDistance"), 0.f, 100.f);
@@ -197,7 +181,7 @@ CharacterData Decode(const Json& data, const CharacterPresets& presets)
         c.companion.returnDistance = Number(f.at("returnDistance"), 0.f, 100.f);
         if (!c.companion.IsValid()) throw std::runtime_error("Invalid companion distances.");
     }
-    if (data.contains("targeting"))
+    if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
     {
         const auto& t = data.at("targeting");
         b.targeting.policy = ReadEnum<TargetPolicy>(t, "policy", TargetPolicyNames);
@@ -213,126 +197,77 @@ CharacterData Decode(const Json& data, const CharacterPresets& presets)
     const auto& vision = data.at("vision");
     c.fov = Number(vision.at("fov"), 1.f, 180.f);
     c.sight = Number(vision.at("distance"), 1.f, 50.f);
-    // 旧ファイルは従来の全方向半径 4、遮蔽判定なしを維持する。
-    c.nearDistance = vision.contains("nearDistance") ? Number(vision.at("nearDistance"), 0.f, 50.f) : 4.f;
-    c.requireLOS = vision.value("requireLOS", false);
-    if (version >= 4)
-    {
-        const auto& source = data.at("appearance");
-        auto& look = c.appearance;
-        look.font = AssetPath(source.at("font"), true);
-        look.candidateTexture = AssetPath(source.at("candidateTexture"), true);
-        look.lockedTexture = AssetPath(source.at("lockedTexture"), true);
-        source.at("rootBone").get_to(look.rootBone);
-        // 既存ファイルでは Character と同じ表示の初期値を使う。
-        if (source.contains("fontSize")) look.fontSize = Number(source.at("fontSize"), 1, 256);
-        if (source.contains("nameColor"))
-        {
-            const auto& rgb = source.at("nameColor");
-            if (!rgb.is_array() || rgb.size() != 3) throw std::runtime_error("Expected RGB nameColor.");
-            for (size_t i = 0; i < 3; ++i) look.nameColor[i] = Number(rgb.at(i), 0.f, 1.f);
-        }
-        if (source.contains("showHpOnNameBoard"))
-            source.at("showHpOnNameBoard").get_to(look.showHpOnNameBoard);
-        look.nameHeight = Number(source.at("nameHeight"), -5.f, 30.f);
-        look.useSceneNameBoard = source.value("useSceneNameBoard", !source.contains("nameMaxDistance"));
-        if (source.contains("nameMaxDistance"))
-            look.nameMaxDistance = Number(source.at("nameMaxDistance"), 0.f, 1000.f);
-        if (source.contains("nameFadeDistance"))
-            look.nameFadeDistance = Number(source.at("nameFadeDistance"), 0.f, 1000.f);
-        look.toon = source.at("toon").get<bool>();
-        look.contour = Number(source.at("contour"), .9f, 1.2f);
-    }
-    if (version >= 3)
-    {
-        // 従来の非戦闘キャラクターには徘徊半径がないため、未指定なら初期値を維持する。
-        if (data.contains("wanderRadius"))
-            b.wanderRadius = Number(data.at("wanderRadius"), .01f, 25.f);
-        if (c.role == CharacterRole::NPC && data.contains("chase"))
-            for (const auto& p : ChaseParameters)
-                b.chase.*p.member = Number(data.at("chase").at(p.key), p.min, p.max);
-        const auto& flee = data.at("flee");
-        for (const auto& p : FleeParameters)
-            b.flee.*p.member = Number(flee.at(p.key), p.min, p.max);
-        if (b.flee.fleeDurationMin > b.flee.fleeDurationMax ||
-            b.flee.observeDurationMin > b.flee.observeDurationMax)
-            throw std::runtime_error("Invalid duration range.");
-    }
-    if (!c.hasCombat && version < 3)
-    {
-        const auto& flee = data.at("flee");
-        b.flee.moveSpeed = Number(flee.at("speed"), .1f, 12.f);
-        b.flee.loseDistance = c.sight * 2.2f;
-        // v1 は NPC のみ逃走設定にクリップ番号を保存していた。敵は標準値を引き継ぐ。
-        if (version == 1)
-        {
-            c.motions.idle = Number(flee.at("idleClip"), 0, std::numeric_limits<int>::max());
-            c.motions.flee = Number(flee.at("fleeClip"), 0, std::numeric_limits<int>::max());
-        }
-    }
+    c.nearDistance = Number(vision.at("nearDistance"), 0.f, 50.f);
+    vision.at("requireLOS").get_to(c.requireLOS);
+
+    const auto& source = data.at("appearance");
+    auto& look = c.appearance;
+    look.font = AssetPath(source.at("font"), true);
+    look.candidateTexture = AssetPath(source.at("candidateTexture"), true);
+    look.lockedTexture = AssetPath(source.at("lockedTexture"), true);
+    source.at("rootBone").get_to(look.rootBone);
+    look.fontSize = Number(source.at("fontSize"), 1, 256);
+    const auto& rgb = source.at("nameColor");
+    if (!rgb.is_array() || rgb.size() != 3) throw std::runtime_error("Expected RGB nameColor.");
+    for (size_t i = 0; i < 3; ++i) look.nameColor[i] = Number(rgb.at(i), 0.f, 1.f);
+    source.at("showHpOnNameBoard").get_to(look.showHpOnNameBoard);
+    look.nameHeight = Number(source.at("nameHeight"), -5.f, 30.f);
+    source.at("useSceneNameBoard").get_to(look.useSceneNameBoard);
+    look.nameMaxDistance = Number(source.at("nameMaxDistance"), 0.f, 1000.f);
+    look.nameFadeDistance = Number(source.at("nameFadeDistance"), 0.f, 1000.f);
+    source.at("toon").get_to(look.toon);
+    look.contour = Number(source.at("contour"), .9f, 1.2f);
+
+    b.wanderRadius = Number(data.at("wanderRadius"), .01f, 25.f);
+    if (c.role == CharacterRole::NPC)
+        for (const auto& p : ChaseParameters)
+            b.chase.*p.member = Number(data.at("chase").at(p.key), p.min, p.max);
+    const auto& flee = data.at("flee");
+    for (const auto& p : FleeParameters)
+        b.flee.*p.member = Number(flee.at(p.key), p.min, p.max);
+    if (b.flee.fleeDurationMin > b.flee.fleeDurationMax ||
+        b.flee.observeDurationMin > b.flee.observeDurationMax)
+        throw std::runtime_error("Invalid duration range.");
+
     if (c.hasCombat)
     {
         const auto& combat = data.at("combat");
         c.hp = Number(combat.at("hp"), 1, 500);
         c.damage = Number(combat.at("damage"), 1, 100);
         c.attack = ReadBox(combat.at("attack"));
-        c.despawnOnDeath = combat.value("despawnOnDeath", true);
-        if (combat.contains("knockback"))
-        {
-            const auto& kb = combat.at("knockback");
-            c.knockback.enabled = kb.at("enabled").get<bool>();
-            c.knockback.distance = Number(kb.at("distance"), 0.f, 20.f);
-            c.knockback.duration = Number(kb.at("duration"), 0.01f, 5.f);
-        }
-        b.personality.approachOnAttack = combat.value("approachOnAttack", false);
-        b.personality.maxApproach = combat.contains("maxApproach")
-            ? Number(combat.at("maxApproach"), 0.f, 20.f) : 2.5f;
+        combat.at("despawnOnDeath").get_to(c.despawnOnDeath);
+        const auto& kb = combat.at("knockback");
+        kb.at("enabled").get_to(c.knockback.enabled);
+        c.knockback.distance = Number(kb.at("distance"), 0.f, 20.f);
+        c.knockback.duration = Number(kb.at("duration"), 0.01f, 5.f);
+        combat.at("approachOnAttack").get_to(b.personality.approachOnAttack);
+        b.personality.maxApproach = Number(combat.at("maxApproach"), 0.f, 20.f);
         b.disengageDistance = Number(combat.at("disengage"), 1.f, 100.f);
-        if (version >= 3)
+        const auto style = ReadEnum<CombatStyle>(combat, "style", CombatStyleNames);
+        // プリセットでは個体固有の値だけ指定してもよい。
+        if (style == CombatStyle::Custom || combat.contains("personality"))
         {
-            const auto style = combat.contains("style")
-                ? ReadEnum<CombatStyle>(combat, "style", CombatStyleNames) : CombatStyle::Custom;
-            // 旧形式と Custom は全項目必須。プリセットでは個体固有の値だけ指定してもよい。
-            if (style == CombatStyle::Custom || combat.contains("personality"))
+            const auto& values = combat.at("personality");
+            if (!values.is_object()) throw std::runtime_error("Invalid combat.personality");
+            for (const auto& p : CombatParameters)
             {
-                const auto& values = combat.at("personality");
-                if (!values.is_object()) throw std::runtime_error("Invalid combat.personality");
-                for (const auto& p : CombatParameters)
-                {
-                    if (style != CombatStyle::Custom && !values.contains(p.key)) continue;
-                    b.personality.*p.member = Number(values.at(p.key), p.min, p.max);
-                }
+                if (style != CombatStyle::Custom && !values.contains(p.key)) continue;
+                b.personality.*p.member = Number(values.at(p.key), p.min, p.max);
             }
-            b.SetCombatStyle(style);
         }
-        else
-        {
-            // 旧形式は反撃型だけが半径3で徘徊していた。
-            const bool retaliate = combat.at("retaliate").get<bool>();
-            const float radius = Number(combat.at("wander"), 0.f, 25.f);
-            b.wanderRadius = retaliate ? 3.f : radius > 0 ? radius : 4.f;
-        }
+        b.SetCombatStyle(style);
     }
-    if (version >= 2)
-    {
-        const auto& motions = data.at("motions");
-        for (const auto& binding : MotionBindings)
-        {
-            if (!c.UsesMotion(binding)) continue;
-            // 旧 NPC の移動クリップは flee のみ。徘徊・追跡の指定がなければ引き継ぐ。
-            const bool fallback = !binding.AppliesTo(c.hasCombat) && !motions.contains(binding.key);
-            const auto& clip = motions.at(fallback ? "flee" : binding.key);
-            c.motions.*binding.member = Number(clip, 0, std::numeric_limits<int>::max());
-        }
-    }
-    else if (c.role == CharacterRole::NPC)
-        c.motions.wander = c.motions.chase = c.motions.flee;
-    if (version >= 7 && c.role == CharacterRole::Player)
+
+    const auto& motions = data.at("motions");
+    for (const auto& binding : MotionBindings)
+        if (c.UsesMotion(binding))
+            c.motions.*binding.member = Number(motions.at(binding.key), 0, std::numeric_limits<int>::max());
+    if (c.role == CharacterRole::Player)
     {
         const auto& player = data.at("player");
-        const auto& motions = player.at("motions");
+        const auto& playerMotions = player.at("motions");
         for (const auto& binding : PlayerMotionBindings)
-            c.player.motions.*binding.member = Number(motions.at(binding.key), 0, std::numeric_limits<int>::max());
+            c.player.motions.*binding.member = Number(playerMotions.at(binding.key), 0, std::numeric_limits<int>::max());
         const auto& lock = player.at("lockOn");
         lock.at("enabled").get_to(c.player.lockOn);
         c.player.breakDistance = Number(lock.at("breakDistance"), 1.f, 100.f);
@@ -340,7 +275,7 @@ CharacterData Decode(const Json& data, const CharacterPresets& presets)
     }
     else
     {
-        // 旧形式や Role 切り替え時は、読み込み済みの有効なクリップで補う。
+        // Designer で Player に Role を切り替える場合に備え、読み込み済みの有効なクリップで補う。
         const auto& m = c.motions;
         c.player.motions = {m.idle, m.flee, m.idle, m.flee, m.idle, m.idle, m.idle};
         if (c.hasCombat)
@@ -355,22 +290,22 @@ std::string CharacterJson(const CharacterData& character)
     return Encode(character).dump(2) + "\n";
 }
 
-CharacterData ParseCharacter(const std::string& json, const CharacterPresets& presets)
+CharacterData ParseCharacter(const std::string& json)
 {
-    return Decode(Json::parse(json), presets);
+    return Decode(Json::parse(json));
 }
 
-CharacterData ReadCharacter(const std::filesystem::path& file, const CharacterPresets& presets)
+CharacterData ReadCharacter(const std::filesystem::path& file)
 {
     std::ifstream input(file);
     if (!input) throw std::runtime_error("Cannot open character file.");
-    return Decode(Json::parse(input), presets);
+    return Decode(Json::parse(input));
 }
 
 void SaveCharacter(const std::filesystem::path& directory, const CharacterData& c, bool overwrite)
 {
     const auto data = Encode(c);
-    Decode(data, {});
+    Decode(data);
     std::filesystem::create_directories(directory);
     const auto file = directory / (c.id + ".json");
     if (std::filesystem::exists(file))

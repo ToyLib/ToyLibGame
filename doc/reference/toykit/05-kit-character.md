@@ -14,7 +14,7 @@
 | 役割 | 参照先 |
 |---|---|
 | `CharacterData` と JSON 入出力 | [CharacterFile.h](../../../ToyKit/include/KitCharacter/CharacterFile.h) |
-| JSONの検証、旧形式の移行、バックアップ | [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) |
+| JSON の検証、保存、バックアップ | [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) |
 | 定義の読み込み、敵・NPCの生成 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
 | 行動パラメーターとモーションの対応 | [BehaviorData.h](../../../ToyKit/include/KitCharacter/BehaviorData.h)、[CharacterMotions.h](../../../ToyKit/include/KitCharacter/CharacterMotions.h) |
 | 敵と仲間の初期姿勢、被弾・死亡 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
@@ -25,15 +25,15 @@
 
 両者が共有するのはキャラクターJSONの形式だけで、ゲームと Character Designer は互いのコードを参照しない。JSON（version 8）は表示設定も含めて1ファイルで完結するので、ゲーム側にモデルの登録は要らない。
 
-`appearance` の `font` と `nameHeight` はネームボードのフォントと表示高さ、`candidateTexture` と `lockedTexture` はロックオン候補と確定時の画像を指定する。素材のパスを空文字にすると該当する表示を無効にできる。次の項目は既存の version 5 の JSON でも省略できる。
+`appearance` の `font` と `nameHeight` はネームボードのフォントと表示高さ、`candidateTexture` と `lockedTexture` はロックオン候補と確定時の画像を指定する。素材のパスを空文字にすると該当する表示を無効にできる。次の表示設定もファイルに保存する。
 
-| 項目 | 値 | 省略時 |
+| 項目 | 値 | 初期値 |
 |---|---|---|
 | `fontSize` | 1〜256 の整数 | 40 |
 | `nameColor` | RGB の配列。各成分は 0〜1 | `[1, 0, 0]` |
 | `showHpOnNameBoard` | 敵の名前に HP を併記するか | `true` |
 
-`vision` はプレイヤーのロックオンと敵・NPC の索敵に共通の設定。視野角 `fov` と最大距離 `distance` に加え、`nearDistance`（全方向の検知半径、0〜50、省略時 4）と `requireLOS`（壁や地面による遮蔽判定、省略時 `false`）を指定できる。検知対象のマスクはゲーム側で決める。
+`vision` はプレイヤーのロックオンと敵・NPC の索敵に共通の設定。視野角 `fov` と最大距離 `distance` に加え、`nearDistance`（全方向の検知半径、0〜50）と `requireLOS`（壁や地面による遮蔽判定）を指定できる。検知対象のマスクはゲーム側で決める。
 
 <a id="from-json"></a>
 ## 2. JSON から敵・NPC を組み立てて配置する
@@ -69,11 +69,11 @@ JSON の `role` は None / Player / NPC / Enemy / Companion のいずれか。�
 
 `MakeCombatBehaviorDesc` は敵と仲間の生成時に、定義と今回の行動指定から `CombatBehaviorDesc` を作る。徘徊半径は `wanderRadius`、戦闘終了距離は `disengageDistance`。JSON のキーは従来どおり `wanderRadius` と `combat.disengage`。
 
-v5 は Role が None、v1〜4 は旧 type に対応する Role になる。v1〜5 の標準行動は Idle / None。従来の明示指定付き生成関数も使用できる。
+ゲームと Character Designer は現行の JSON v8 のみ読み込む。旧形式からの補完は行わない。
 
 `Routine` は普段の行動を指定する。敵には `Idle`（待機）、`Wander`（徘徊）、`Flee`（逃走）を、NPC にはこの3種類に加えて `Chase`（非戦闘の追跡）を使える。敵にはさらに `CombatTrigger` で戦闘開始条件を指定する。
 
-NPC の `Wander` は `wanderRadius` を使い、出現位置の周囲で待機と歩行を繰り返す。`Chase` は `chase` の `moveSpeed`、`stopRange`、`loseDistance`、`loseRangeMultiplier` を使う。対象は `CreateNPC` に渡した `target`。攻撃には移らない。旧 JSON に `chase` がなければ追跡設定は既定値を使い、非戦闘 NPC の `motions.wander` と `motions.chase` は未指定なら `motions.flee` を使う。
+NPC の `Wander` は `wanderRadius` を使い、出現位置の周囲で待機と歩行を繰り返す。`Chase` は `chase` の `moveSpeed`、`stopRange`、`loseDistance`、`loseRangeMultiplier` を使う。対象は `CreateNPC` に渡した `target`。攻撃には移らない。
 
 | OniTaiji の例 | 手動登録用の例 | 普段の行動 | 戦闘開始条件 |
 |---|---|---|---|
@@ -162,7 +162,7 @@ return CreatePlayer(*c, app, pos);
 
 シーンから毎フレーム `ProcessInput(input)` と `Update(dt)` を呼ぶ。標準の操作は [Designer の Player テスト](../../../tools/CharacterDesigner/README.md#player) と共通。`MakePlayerDesc` はプレイヤーチーム、移動、カメラ、ロックオン設定を組み立てる。`CreatePlayer` はロック状態の通知を受けて Orbit / Follow カメラを切り替える。
 
-v7 の Role が Player の場合は `player.motions` に idle / run / jump / lockOnMove / attack / hitReact / death を、`player.lockOn` に enabled / breakDistance（1〜100）/ lostGraceSec（0〜5秒）を保存する。従来の `motions` は AI 用。v6 の Player には既存クリップから初期値を補う。
+Role が Player の場合は `player.motions` に idle / run / jump / lockOnMove / attack / hitReact / death を、`player.lockOn` に enabled / breakDistance（1〜100）/ lostGraceSec（0〜5秒）を保存する。従来の `motions` は AI 用。
 
 [OniTaiji のプレイヤー](../../examples/onitaiji-player.md) は第4引数に独自の生成関数を渡す。引数は `const PlayerControlDesc&` と `CharacterDesc&`、戻り値は `std::unique_ptr<toy::kit::IBehavior>`。身体設定の変更は生成前に行い、必要なモーションは値で保持する。独自 Behavior は入力・初期姿勢・被弾処理も担当する。
 
@@ -207,4 +207,4 @@ JSON v8 の Companion は combat と、通常行動 Idle・戦闘開始 OnSight 
 }
 ```
 
-`targeting` は動的索敵を使う Enemy と共通。省略時は Nearest と 1.5 秒を使う。LowestHp は残り HP の絶対値を比較する。v7 以前の既存 Role は引き続き読み込める。
+`targeting` は動的索敵を使う Enemy と共通。LowestHp は残り HP の絶対値を比較する。
