@@ -48,6 +48,7 @@
     "fadeDistance": 5.0,
     "maxDistance": 30.0
   },
+  "particles": [],
   "pointLights": [
     {
       "attenuation": {
@@ -102,11 +103,18 @@
       "type": "None"
     }
   },
+  "sky": {
+    "nebulaStrength": 0.5,
+    "rotationSpeed": 0.009999999776482582,
+    "starBrightness": 1.2000000476837158,
+    "starDensity": 0.800000011920929,
+    "type": "Weather"
+  },
   "time": {
-    "hour": 10,
-    "minute": 0,
-    "running": true,
-    "timeScale": 6000.0
+    "hour": 17,
+    "minute": 43,
+    "running": false,
+    "timeScale": 0.0
   },
   "weather": {
     "dome": true,
