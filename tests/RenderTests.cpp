@@ -1,8 +1,65 @@
 #include "TestSupport.h"
+#include "Render/GL/GLRenderer.h"
 #include "../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../ToyLib/src/Render/BucketTraversal.h"
 
 namespace tests {
+
+// GPU の初期化なしで、キャプチャ中の状態と連続キャプチャ後の復元を検証する。
+static void TestSceneCaptureScope()
+{
+    using namespace toy;
+    struct TestRenderer : GLRenderer
+    {
+        using IRenderer::SceneCaptureScope;
+        using IRenderer::BuildFrameQueues;
+        using IRenderer::DrawCaptureItems;
+        Matrix4 GetLightSpaceMatrix(int) const override { return Matrix4::Identity; }
+        void UpdateShadowLightMatrices() override { throw std::runtime_error("capture updated shadows"); }
+        void DrawItem(const RenderItem&, RenderPass pass, int cascade) override
+        {
+            CHECK(pass == RenderPass::World && cascade == -1);
+            AddDrawCall();
+        }
+        using IRenderer::mFrameQueue;
+        using IRenderer::mIsDrawingCapture;
+    } renderer;
+
+    renderer.SetProjectionMatrix(Matrix4::Identity);
+    renderer.SetViewMatrix(Matrix4::CreateTranslation(Vector3(2, 0, 0)));
+    auto& frame = renderer.mFrameQueue;
+    frame.buckets.sky.push_back(frame.queue.Push(RenderItem{}));
+    const auto* original = frame.queue.Items().data();
+
+    SceneCaptureRequest request;
+    request.view = Matrix4::CreateTranslation(Vector3(5, 0, 0));
+    request.proj = Matrix4::CreateScale(3.0f);
+    auto capture = [&] {
+        TestRenderer::SceneCaptureScope scope(renderer, request);
+        CHECK(renderer.mIsDrawingCapture);
+        CHECK(renderer.GetViewMatrix().GetTranslation().x == 5.0f);
+        CHECK(renderer.GetCameraPosition().x == -5.0f);
+        CHECK(renderer.GetProjectionMatrix().mat[0][0] == 3.0f);
+        renderer.BuildFrameQueues();
+        CHECK(frame.queue.Items().empty() && frame.buckets.sky.empty());
+        RenderItem item;
+        item.type = RenderItemType::Mesh;
+        frame.buckets.worldOpaque.push_back(frame.queue.Push(item));
+        renderer.DrawCaptureItems(request);
+    };
+
+    capture();
+    capture();
+    renderer.AddDrawCall();
+    CHECK(!renderer.mIsDrawingCapture);
+    CHECK(renderer.GetRenderStats().captureCount == 2);
+    CHECK(renderer.GetViewMatrix().GetTranslation().x == 2.0f);
+    CHECK(renderer.GetCameraPosition().x == -2.0f);
+    CHECK(renderer.GetProjectionMatrix().mat[0][0] == 1.0f);
+    CHECK(frame.queue.Items().data() == original);
+    CHECK(frame.buckets.sky == std::vector<uint32_t>{0});
+    CHECK(renderer.GetRTTDrawCallCount() == 2 && renderer.GetDrawCallCount() == 1);
+}
 
 static void TestFrameQueueBuilder()
 {
@@ -60,6 +117,7 @@ static void TestFrameQueueBuilder()
 
 void RunRenderTests()
 {
+    TestSceneCaptureScope();
     TestFrameQueueBuilder();
     using namespace toy;
     RenderStats stats;

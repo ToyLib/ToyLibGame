@@ -382,6 +382,23 @@ protected:
     // シャドウのライトVPを再計算しない、といった分岐に使う。
     bool mIsDrawingCapture { false };
 
+    // GPU の描画先・UBO は各バックエンドが管理する。
+    class SceneCaptureScope
+    {
+    public:
+        SceneCaptureScope(IRenderer& renderer, const SceneCaptureRequest& request);
+        ~SceneCaptureScope();
+        SceneCaptureScope(const SceneCaptureScope&) = delete;
+        SceneCaptureScope& operator=(const SceneCaptureScope&) = delete;
+
+    private:
+        IRenderer& mRenderer;
+        bool mPreviousCapture;
+        FrameQueue mSavedFrame;
+    };
+
+    void DrawCaptureItems(const SceneCaptureRequest& request);
+
     //--------------------------------------------------------------------------
     // Lighting / Shadow
     //--------------------------------------------------------------------------

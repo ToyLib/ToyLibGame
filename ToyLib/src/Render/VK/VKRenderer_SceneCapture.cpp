@@ -5,7 +5,6 @@
 //  - capture ごとの SceneUBO / SceneSet slot を使う
 //======================================================================
 
-#include "../BucketTraversal.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Render/LightingManager.h"
 #include "Render/VK/Pipeline/VKPipeline.h"
@@ -266,94 +265,72 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
     const int slot = (int)mCaptureSlotCursor++;
     mActiveCaptureSlot = slot;
 
-    const Matrix4 prevView = mViewMatrix;
-    const Matrix4 prevProj = mProjectionMatrix;
-    const Matrix4 prevInvV = mInvView;
+    {
+        SceneCaptureScope capture(*this, req);
+        BuildFrameQueues();
 
-    auto savedFrame = std::move(mFrameQueue);
+        const Matrix4 viewProj = mViewMatrix * mProjectionMatrix;
+        UpdateSceneUBO_Capture(viewProj);
 
-    mViewMatrix = req.view;
-    mProjectionMatrix = req.proj;
-    mInvView = req.view;
-    mInvView.Invert();
+        VkClearValue clears[2]{};
+        clears[0].color.float32[0] = mClearColor.x;
+        clears[0].color.float32[1] = mClearColor.y;
+        clears[0].color.float32[2] = mClearColor.z;
+        clears[0].color.float32[3] = 1.0f;
+        clears[1].depthStencil.depth = 1.0f;
+        clears[1].depthStencil.stencil = 0;
 
-    // BuildFrameQueues() はキャプチャ用カメラ切り替え中かどうかを見て
-    // シャドウのライトVP再計算をスキップするため、呼び出し前にセットする。
-    mIsDrawingCapture = true;
+        VkRenderPassBeginInfo rp{};
+        rp.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+        rp.renderPass = vkrt->GetRenderPass();
+        rp.framebuffer = vkrt->GetFramebuffer();
+        rp.renderArea.offset = {0, 0};
+        rp.renderArea.extent = vkrt->GetExtent();
+        rp.clearValueCount = 2;
+        rp.pClearValues = clears;
 
-    BuildFrameQueues();
+        vkCmdBeginRenderPass(cmd, &rp, VK_SUBPASS_CONTENTS_INLINE);
 
-    const Matrix4 viewProj = mViewMatrix * mProjectionMatrix;
-    UpdateSceneUBO_Capture(viewProj);
+        VkViewport vpstate{};
+        vpstate.x = 0.0f;
+        vpstate.y = (float)rp.renderArea.extent.height;
+        vpstate.width = (float)rp.renderArea.extent.width;
+        vpstate.height = -(float)rp.renderArea.extent.height;
+        vpstate.minDepth = 0.0f;
+        vpstate.maxDepth = 1.0f;
+        vkCmdSetViewport(cmd, 0, 1, &vpstate);
 
-    VkClearValue clears[2]{};
-    clears[0].color.float32[0] = mClearColor.x;
-    clears[0].color.float32[1] = mClearColor.y;
-    clears[0].color.float32[2] = mClearColor.z;
-    clears[0].color.float32[3] = 1.0f;
-    clears[1].depthStencil.depth = 1.0f;
-    clears[1].depthStencil.stencil = 0;
+        VkRect2D sc{};
+        sc.offset = {0, 0};
+        sc.extent = rp.renderArea.extent;
+        vkCmdSetScissor(cmd, 0, 1, &sc);
 
-    VkRenderPassBeginInfo rp{};
-    rp.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-    rp.renderPass = vkrt->GetRenderPass();
-    rp.framebuffer = vkrt->GetFramebuffer();
-    rp.renderArea.offset = {0, 0};
-    rp.renderArea.extent = vkrt->GetExtent();
-    rp.clearValueCount = 2;
-    rp.pClearValues = clears;
+        DrawCaptureItems(req);
 
-    vkCmdBeginRenderPass(cmd, &rp, VK_SUBPASS_CONTENTS_INLINE);
+        vkCmdEndRenderPass(cmd);
 
-    VkViewport vpstate{};
-    vpstate.x = 0.0f;
-    vpstate.y = (float)rp.renderArea.extent.height;
-    vpstate.width = (float)rp.renderArea.extent.width;
-    vpstate.height = -(float)rp.renderArea.extent.height;
-    vpstate.minDepth = 0.0f;
-    vpstate.maxDepth = 1.0f;
-    vkCmdSetViewport(cmd, 0, 1, &vpstate);
+        // ★render pass終了時にcolorはfinalLayout(SHADER_READ_ONLY_OPTIMAL)へ
+        //   自動遷移するが、それを「後段の描画(鏡/水面サーフェスのサンプリング)が
+        //   待つ」保証は無い。以前はrender pass自身のsubpass->externalな
+        //   dependencyでこれを担っていたが、そのdependencyの内容がスワップチェーン
+        //   本passと食い違うと render pass互換性違反(パイプライン共用のため)に
+        //   なるためrender pass側からは外した。代わりにここで明示的にbarrierを張る。
+        VkImageMemoryBarrier colorBarrier{};
+        colorBarrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+        colorBarrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        colorBarrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+        colorBarrier.oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        colorBarrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        colorBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        colorBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        colorBarrier.image = vkrt->GetColorImage();
+        colorBarrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
 
-    VkRect2D sc{};
-    sc.offset = {0, 0};
-    sc.extent = rp.renderArea.extent;
-    vkCmdSetScissor(cmd, 0, 1, &sc);
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0,
+                            0, nullptr, 0, nullptr, 1, &colorBarrier);
+    }
 
-    render::ForEachCaptureItem(mFrameQueue, req, [this](const RenderItem& item) {
-        DrawItem(item, RenderPass::World, -1);
-    });
-
-    vkCmdEndRenderPass(cmd);
-
-    // ★render pass終了時にcolorはfinalLayout(SHADER_READ_ONLY_OPTIMAL)へ
-    //   自動遷移するが、それを「後段の描画(鏡/水面サーフェスのサンプリング)が
-    //   待つ」保証は無い。以前はrender pass自身のsubpass->externalな
-    //   dependencyでこれを担っていたが、そのdependencyの内容がスワップチェーン
-    //   本passと食い違うと render pass互換性違反(パイプライン共用のため)に
-    //   なるためrender pass側からは外した。代わりにここで明示的にbarrierを張る。
-    VkImageMemoryBarrier colorBarrier{};
-    colorBarrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    colorBarrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-    colorBarrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    colorBarrier.oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    colorBarrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    colorBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    colorBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    colorBarrier.image = vkrt->GetColorImage();
-    colorBarrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0,
-                        0, nullptr, 0, nullptr, 1, &colorBarrier);
-
-    mIsDrawingCapture = false;
     mActiveCaptureSlot = -1;
-
-    mViewMatrix = prevView;
-    mProjectionMatrix = prevProj;
-    mInvView = prevInvV;
-
-    mFrameQueue = std::move(savedFrame);
-
     UpdateSceneUBO_World();
 }
 } // namespace toy

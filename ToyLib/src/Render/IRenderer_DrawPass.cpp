@@ -3,6 +3,7 @@
 //  - ポリライン用バッファ、描画パスの実行、視点ごとのキュー構築の呼び出し
 //==============================================================================
 
+#include "BucketTraversal.h"
 #include "FrameQueueBuilder.h"
 #include "Render/IRenderer.h"
 #include "Engine/Developer/ImGuiSystem.h"
@@ -10,6 +11,7 @@
 
 #include <bit>
 #include <limits>
+#include <utility>
 
 namespace toy {
 
@@ -172,6 +174,35 @@ void IRenderer::BuildFrameQueues()
     }};
     builder.Build(mVisualComps, vp, lightMatrices);
     mRenderStats.RecordQueue(mIsDrawingCapture, static_cast<unsigned int>(mFrameQueue.queue.Items().size()));
+}
+
+IRenderer::SceneCaptureScope::SceneCaptureScope(IRenderer& renderer, const SceneCaptureRequest& request)
+    : mRenderer(renderer)
+    , mPreviousCapture(renderer.mIsDrawingCapture)
+{
+    mRenderer.PushCameraState();
+    mSavedFrame = std::move(mRenderer.mFrameQueue);
+    mRenderer.mIsDrawingCapture = true;
+
+    // 従来どおりキャプチャの VP は view と proj から計算し、メインのキャッシュは維持する。
+    mRenderer.mViewMatrix = request.view;
+    mRenderer.mProjectionMatrix = request.proj;
+    mRenderer.mInvView = request.view;
+    mRenderer.mInvView.Invert();
+}
+
+IRenderer::SceneCaptureScope::~SceneCaptureScope()
+{
+    mRenderer.PopCameraState();
+    mRenderer.mFrameQueue = std::move(mSavedFrame);
+    mRenderer.mIsDrawingCapture = mPreviousCapture;
+}
+
+void IRenderer::DrawCaptureItems(const SceneCaptureRequest& request)
+{
+    render::ForEachCaptureItem(mFrameQueue, request, [this](const RenderItem& item) {
+        DrawItem(item, RenderPass::World, -1);
+    });
 }
 
 } // namespace toy

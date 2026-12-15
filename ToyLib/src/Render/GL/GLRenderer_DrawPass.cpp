@@ -1,4 +1,3 @@
-#include "../BucketTraversal.h"
 #include "Render/GL/GLRenderer.h"
 #include "Render/GL/GLRenderTarget.h"
 
@@ -681,13 +680,6 @@ void GLRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
     }
 
     //==========================================================================
-    // Save current camera state
-    //==========================================================================
-    const Matrix4 prevView = mViewMatrix;
-    const Matrix4 prevProj = mProjectionMatrix;
-    const Matrix4 prevInvV = mInvView;
-
-    //==========================================================================
     // Save current framebuffer state
     //==========================================================================
     GLint prevFBO = 0;
@@ -725,50 +717,14 @@ void GLRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
     //==========================================================================
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    //==========================================================================
-    // Override camera
-    //==========================================================================
-    mViewMatrix = req.view;
-    mProjectionMatrix = req.proj;
-    mInvView = req.view;
-    mInvView.Invert();
-
-    //==========================================================================
-    // GL は FBO も Screen と同じ Y 方向（Y=0 が下）なので clipFlipY 不要。
-    // UV の上下反転は RenderSurface.frag の uFlipY（デフォルト true）が担う。
-    //==========================================================================
-
-    //==========================================================================
-    // SceneCapture 用に SceneUBO をキャプチャカメラで更新する。
-    // UploadSceneUBO() は通常 RestoreAfterShadowPass() で呼ばれるが、
-    // DrawToRenderTarget は Shadow Pass より前に走るため、
-    // ここで呼ばなければ SceneUBO には前フレームのメインカメラ viewProj が
-    // 残ったままになり、ミラー内のジオメトリが正しい視点で描画されない。
-    //==========================================================================
-    UploadSceneUBO();
-
-    //==========================================================================
-    // SceneCapture flag（RAII で確実にリセット）
-    //==========================================================================
-    mIsDrawingCapture = true;
-    struct CaptureGuard
     {
-        bool& flag;
-        CaptureGuard(bool& f) : flag(f) {}
-        ~CaptureGuard() { flag = false; }
-    } captureGuard(mIsDrawingCapture);
-
-    //==========================================================================
-    // Build render queues（VK 同様、呼び出し元の queue/buckets を退避してから
-    // キャプチャ用に作り直す）
-    //==========================================================================
-    auto savedFrame = std::move(mFrameQueue);
-
-    BuildFrameQueues();
-
-    render::ForEachCaptureItem(mFrameQueue, req, [this](const RenderItem& item) {
-        DrawItem(item, RenderPass::World, -1);
-    });
+        SceneCaptureScope capture(*this, req);
+        // Shadow Pass より前なので、キャプチャ用カメラで SceneUBO を更新する。
+        // FBO の上下反転は RenderSurface.frag の uFlipY が担当する。
+        UploadSceneUBO();
+        BuildFrameQueues();
+        DrawCaptureItems(req);
+    }
 
     //==========================================================================
     // Restore rasterizer state
@@ -783,18 +739,6 @@ void GLRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
         glDisable(GL_CULL_FACE);
     }
     glFrontFace(prevFrontFace);
-
-    //==========================================================================
-    // Restore camera
-    //==========================================================================
-    mViewMatrix = prevView;
-    mProjectionMatrix = prevProj;
-    mInvView = prevInvV;
-
-    //==========================================================================
-    // Restore render queues
-    //==========================================================================
-    mFrameQueue = std::move(savedFrame);
 
     //==========================================================================
     // Restore framebuffer
