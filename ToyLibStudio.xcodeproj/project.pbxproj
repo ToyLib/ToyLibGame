@@ -23,19 +23,19 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		7EDCE8A02ED72F7F0069EE3D /* ToyLibGame */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = ToyLibGame; sourceTree = BUILT_PRODUCTS_DIR; };
+		7EDCE8A02ED72F7F0069EE3D /* ToyLibStudio */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = ToyLibStudio; sourceTree = BUILT_PRODUCTS_DIR; };
 		7EDCE9C12ED72FE00069EE3D /* OpenGL.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = OpenGL.framework; path = System/Library/Frameworks/OpenGL.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
-		7E9892852EFD12DF008AE3D4 /* Exceptions for "ToyKit" folder in "Compile Sources" phase from "ToyLibGame" target */ = {
+		7E9892852EFD12DF008AE3D4 /* Exceptions for "ToyKit" folder in "Compile Sources" phase from "ToyLibStudio" target */ = {
 			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
 			buildPhase = 7EDCE89C2ED72F7F0069EE3D /* Sources */;
 			membershipExceptions = (
 				include/KitCore/GameFlow.h,
 			);
 		};
-		7EDC06E02EDB86B60069EE3D /* Exceptions for "ToyLib" folder in "Compile Sources" phase from "ToyLibGame" target */ = {
+		7EDC06E02EDB86B60069EE3D /* Exceptions for "ToyLib" folder in "Compile Sources" phase from "ToyLibStudio" target */ = {
 			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
 			buildPhase = 7EDCE89C2ED72F7F0069EE3D /* Sources */;
 			membershipExceptions = (
@@ -69,7 +69,7 @@
 		7EDCE9852ED72FC00069EE3D /* ToyLib */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				7EDC06E02EDB86B60069EE3D /* Exceptions for "ToyLib" folder in "Compile Sources" phase from "ToyLibGame" target */,
+				7EDC06E02EDB86B60069EE3D /* Exceptions for "ToyLib" folder in "Compile Sources" phase from "ToyLibStudio" target */,
 			);
 			explicitFileTypes = {
 				Shaders/VK/src/ParticleUpdate.comp = sourcecode.glsl;
@@ -85,7 +85,7 @@
 		7EE8FF072EE1D352002844FB /* ToyKit */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				7E9892852EFD12DF008AE3D4 /* Exceptions for "ToyKit" folder in "Compile Sources" phase from "ToyLibGame" target */,
+				7E9892852EFD12DF008AE3D4 /* Exceptions for "ToyKit" folder in "Compile Sources" phase from "ToyLibStudio" target */,
 			);
 			explicitFileTypes = {
 				include/KitCore/GameFlow.h = sourcecode.cpp.h;
@@ -129,7 +129,7 @@
 		7EDCE8A12ED72F7F0069EE3D /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				7EDCE8A02ED72F7F0069EE3D /* ToyLibGame */,
+				7EDCE8A02ED72F7F0069EE3D /* ToyLibStudio */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -145,9 +145,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		7EDCE89F2ED72F7F0069EE3D /* ToyLibGame */ = {
+		7EDCE89F2ED72F7F0069EE3D /* ToyLibStudio */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 7EDCE8A72ED72F7F0069EE3D /* Build configuration list for PBXNativeTarget "ToyLibGame" */;
+			buildConfigurationList = 7EDCE8A72ED72F7F0069EE3D /* Build configuration list for PBXNativeTarget "ToyLibStudio" */;
 			buildPhases = (
 				A341BAB673DD43B68B17B951 /* Generate Game Factories */,
 				7EDCE89C2ED72F7F0069EE3D /* Sources */,
@@ -166,11 +166,11 @@
 				7EE8FF072EE1D352002844FB /* ToyKit */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
 			);
-			name = ToyLibGame;
+			name = ToyLibStudio;
 			packageProductDependencies = (
 			);
-			productName = ToyLibGame;
-			productReference = 7EDCE8A02ED72F7F0069EE3D /* ToyLibGame */;
+			productName = ToyLibStudio;
+			productReference = 7EDCE8A02ED72F7F0069EE3D /* ToyLibStudio */;
 			productType = "com.apple.product-type.tool";
 		};
 /* End PBXNativeTarget section */
@@ -188,7 +188,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 7EDCE89B2ED72F7F0069EE3D /* Build configuration list for PBXProject "ToyLibGame" */;
+			buildConfigurationList = 7EDCE89B2ED72F7F0069EE3D /* Build configuration list for PBXProject "ToyLibStudio" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -202,7 +202,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				7EDCE89F2ED72F7F0069EE3D /* ToyLibGame */,
+				7EDCE89F2ED72F7F0069EE3D /* ToyLibStudio */,
 			);
 		};
 /* End PBXProject section */
@@ -411,7 +411,6 @@
 					"-lvulkan",
 				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_OBJC_BRIDGING_HEADER = "ToyLibCore/include/ToyLibGame-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
 			};
@@ -453,7 +452,6 @@
 					"-lvulkan",
 				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_OBJC_BRIDGING_HEADER = "ToyLibCore/include/ToyLibGame-Bridging-Header.h";
 				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
@@ -461,7 +459,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		7EDCE89B2ED72F7F0069EE3D /* Build configuration list for PBXProject "ToyLibGame" */ = {
+		7EDCE89B2ED72F7F0069EE3D /* Build configuration list for PBXProject "ToyLibStudio" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				7EDCE8A52ED72F7F0069EE3D /* Debug */,
@@ -470,7 +468,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		7EDCE8A72ED72F7F0069EE3D /* Build configuration list for PBXNativeTarget "ToyLibGame" */ = {
+		7EDCE8A72ED72F7F0069EE3D /* Build configuration list for PBXNativeTarget "ToyLibStudio" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				7EDCE8A82ED72F7F0069EE3D /* Debug */,

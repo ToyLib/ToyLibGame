@@ -1,6 +1,6 @@
-# ToyLib ドキュメント
+# ToyLib Studio ドキュメント
 
-[プロジェクトのトップ](../README.md)
+[ToyLib Studio のトップ](../README.md)
 
 ## 1. 開発環境を作る
 

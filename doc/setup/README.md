@@ -10,11 +10,11 @@
 
 ## リポジトリの取得
 
-Git を用意し、リポジトリをクローンします。
+ToyLib Studio のリポジトリをクローンします。
 
 ```sh
-git clone https://github.com/ToyLib/ToyLibGame.git
-cd ToyLibGame
+git clone https://github.com/ToyLib/ToyLibStudio.git
+cd ToyLibStudio
 ```
 
 ビルドには C++20 対応コンパイラと CMake が必要です。CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、Assimp、OpenAL は以下の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。

@@ -443,7 +443,7 @@ RENDERER_FIELDS = [
 
 def main():
     root = tk.Tk()
-    root.title("ToyLibGame Settings Editor")
+    root.title("ToyLib Studio Settings Editor")
     root.geometry("900x700")
 
     notebook = ttk.Notebook(root)

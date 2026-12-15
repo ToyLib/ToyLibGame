@@ -2,21 +2,23 @@
   <img src="./toylib_logo.png" alt="ToyLib logo" width="300"/>
 </p>
 
-# ToyLib
+# ToyLib Studio
 
 <p align="center">
   <a href="./LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
   </a>
-  <a href="https://github.com/ToyLib/ToyLibGame/issues">
-    <img src="https://img.shields.io/github/issues/ToyLib/ToyLibGame" alt="Issues">
+  <a href="https://github.com/ToyLib/ToyLibStudio/issues">
+    <img src="https://img.shields.io/github/issues/ToyLib/ToyLibStudio" alt="Issues">
   </a>
-  <a href="https://github.com/ToyLib/ToyLibGame/stargazers">
-    <img src="https://img.shields.io/github/stars/ToyLib/ToyLibGame?style=social" alt="Stars">
+  <a href="https://github.com/ToyLib/ToyLibStudio/stargazers">
+    <img src="https://img.shields.io/github/stars/ToyLib/ToyLibStudio?style=social" alt="Stars">
   </a>
 </p>
 
-ToyLib は、C++20 でゲームプログラミングを学ぶための軽量ゲームエンジンです。「ゲームプログラマのオモチャ」をコンセプトに、描画や入力、シーン管理の仕組みをソースコードで追い、自分で拡張しながらゲームを作れるように設計しています。
+ToyLib Studio は、軽量ゲームエンジン ToyLib を基盤に、C++20 でゲームプログラミングを学びながら作品を作れる開発環境です。
+
+「ゲームプログラマのオモチャ」をコンセプトに、描画や入力、シーン管理の仕組みをソースコードで追い、自分で拡張しながらゲームを作れます。
 
 ## 目的から始める
 
@@ -76,4 +78,4 @@ They may not be used to represent other projects without explicit permission.
 
 Questions, ideas, and suggestions are welcome.
 Please open an issue on the
-[GitHub Issues page](https://github.com/ToyLib/ToyLibGame/issues).
+[GitHub Issues page](https://github.com/ToyLib/ToyLibStudio/issues).

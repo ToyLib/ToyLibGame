@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(GameApp)
+project(ToyLibStudio)
+set(GAME_TARGET GameApp)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -158,14 +159,14 @@ if(BUILD_TESTING)
     set(GAME_MAIN "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Core/main.cpp")
     list(REMOVE_ITEM SOURCES "${GAME_MAIN}")
     add_library(GameObjects OBJECT ${SOURCES} ${IMGUI_SOURCES})
-    add_executable(${PROJECT_NAME} "${GAME_MAIN}" $<TARGET_OBJECTS:GameObjects>)
+    add_executable(${GAME_TARGET} "${GAME_MAIN}" $<TARGET_OBJECTS:GameObjects>)
 else()
-    add_executable(${PROJECT_NAME} ${SOURCES} ${IMGUI_SOURCES})
+    add_executable(${GAME_TARGET} ${SOURCES} ${IMGUI_SOURCES})
 endif()
 
 # ToyLib.h の解析を 1 回にまとめてビルドを短縮する (プリコンパイル済みヘッダー)
 target_precompile_headers(
-    ${PROJECT_NAME}
+    ${GAME_TARGET}
     PRIVATE
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/include/ToyLib.h"
 )
@@ -179,7 +180,7 @@ set_source_files_properties(
 
 # 開発中はソースのルートを作業ディレクトリにして起動し、設定やアセットを直接読み書きする
 set_target_properties(
-    ${PROJECT_NAME}
+    ${GAME_TARGET}
     PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
 )
@@ -188,9 +189,9 @@ set_target_properties(
 if(APPLE)
     enable_language(OBJCXX)
     set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Launcher/MacWindow.mm")
-    target_sources(${PROJECT_NAME} PRIVATE "${MAC_WINDOW_SOURCE}")
+    target_sources(${GAME_TARGET} PRIVATE "${MAC_WINDOW_SOURCE}")
     set_source_files_properties("${MAC_WINDOW_SOURCE}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc" SKIP_PRECOMPILE_HEADERS ON)
-    target_link_libraries(${PROJECT_NAME} PRIVATE "-framework AppKit")
+    target_link_libraries(${GAME_TARGET} PRIVATE "-framework AppKit")
 endif()
 
 # ============================================================
@@ -198,7 +199,7 @@ endif()
 # ============================================================
 
 target_include_directories(
-    ${PROJECT_NAME}
+    ${GAME_TARGET}
     PRIVATE
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/include"
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/External"
@@ -444,13 +445,13 @@ if(WIN32)
     find_package(OpenAL CONFIG REQUIRED)
 
     target_include_directories(
-        ${PROJECT_NAME}
+        ${GAME_TARGET}
         PRIVATE
         "${VCPKG_INC_DIR}"
     )
 
     target_link_libraries(
-        ${PROJECT_NAME}
+        ${GAME_TARGET}
         PRIVATE
         OpenGL32
         Vulkan::Vulkan
@@ -464,7 +465,7 @@ if(WIN32)
     )
 
     target_compile_definitions(
-        ${PROJECT_NAME}
+        ${GAME_TARGET}
         PRIVATE
         SDL_MAIN_HANDLED
     )
@@ -472,14 +473,14 @@ if(WIN32)
     if(MSVC)
 
         target_compile_options(
-            ${PROJECT_NAME}
+            ${GAME_TARGET}
             PRIVATE
             /utf-8
             /MP
         )
 
         target_link_options(
-            ${PROJECT_NAME}
+            ${GAME_TARGET}
             PRIVATE
             /SUBSYSTEM:CONSOLE
         )
@@ -514,14 +515,14 @@ if(WIN32)
         if(EXISTS "${dll}")
 
             add_custom_command(
-                TARGET ${PROJECT_NAME}
+                TARGET ${GAME_TARGET}
                 POST_BUILD
 
                 COMMAND
                     ${CMAKE_COMMAND}
                     -E copy_if_different
                     "${dll}"
-                    "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
+                    "$<TARGET_FILE_DIR:${GAME_TARGET}>"
 
                 COMMENT
                     "Copying ${dll}"
@@ -550,7 +551,7 @@ elseif(UNIX AND NOT APPLE)
     find_package(OpenAL REQUIRED)
 
     target_link_libraries(
-        ${PROJECT_NAME}
+        ${GAME_TARGET}
         PRIVATE
         OpenGL::GL
         Vulkan::Vulkan
@@ -564,7 +565,7 @@ elseif(UNIX AND NOT APPLE)
     )
 
     target_compile_definitions(
-        ${PROJECT_NAME}
+        ${GAME_TARGET}
         PRIVATE
         SDL_MAIN_HANDLED
     )
@@ -621,7 +622,7 @@ elseif(APPLE)
     )
 
     target_include_directories(
-        ${PROJECT_NAME}
+        ${GAME_TARGET}
         PRIVATE
 
         /opt/homebrew/include
@@ -633,7 +634,7 @@ elseif(APPLE)
     )
 
     target_link_libraries(
-        ${PROJECT_NAME}
+        ${GAME_TARGET}
         PRIVATE
 
         OpenGL::GL
@@ -652,7 +653,7 @@ elseif(APPLE)
     )
 
     set_target_properties(
-        ${PROJECT_NAME}
+        ${GAME_TARGET}
         PROPERTIES
         BUILD_WITH_INSTALL_RPATH TRUE
         INSTALL_RPATH "@executable_path/../lib;/opt/homebrew/lib;/usr/local/lib"
@@ -661,13 +662,13 @@ elseif(APPLE)
 endif()
 
 add_subdirectory(ToyGen)
-target_link_libraries(${PROJECT_NAME} PRIVATE ToyGen)
+target_link_libraries(${GAME_TARGET} PRIVATE ToyGen)
 
 if(BUILD_TESTING)
     add_executable(SensorTests tests/SensorTests.cpp ${MAC_WINDOW_SOURCE} $<TARGET_OBJECTS:GameObjects>)
     # 両方の main と共通オブジェクトでコンパイル条件を揃える。
     foreach(prop INCLUDE_DIRECTORIES COMPILE_DEFINITIONS COMPILE_OPTIONS LINK_LIBRARIES PRECOMPILE_HEADERS)
-        get_property(settings TARGET ${PROJECT_NAME} PROPERTY ${prop})
+        get_property(settings TARGET ${GAME_TARGET} PROPERTY ${prop})
         set_property(TARGET GameObjects SensorTests PROPERTY ${prop} "${settings}")
     endforeach()
     add_test(NAME SensorTests COMMAND SensorTests)
@@ -821,7 +822,7 @@ add_custom_target(
 )
 
 add_dependencies(
-    ${PROJECT_NAME}
+    ${GAME_TARGET}
     VulkanShaders
 )
 
@@ -922,7 +923,7 @@ add_custom_target(
 
 add_dependencies(
     PrepareRun
-    ${PROJECT_NAME}
+    ${GAME_TARGET}
     CopyRuntimeResources
 )
 
@@ -933,10 +934,10 @@ add_dependencies(
 # built directly instead of PrepareRun.
 # ============================================================
 
-make_runtime_copy_commands(post_build_copy_commands "$<TARGET_FILE_DIR:${PROJECT_NAME}>")
+make_runtime_copy_commands(post_build_copy_commands "$<TARGET_FILE_DIR:${GAME_TARGET}>")
 
 add_custom_command(
-    TARGET ${PROJECT_NAME}
+    TARGET ${GAME_TARGET}
     POST_BUILD
 
     ${post_build_copy_commands}
