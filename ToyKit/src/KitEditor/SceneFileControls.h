@@ -30,14 +30,26 @@ public:
             ImGui::OpenPopup("Save As");
         }
         ImGui::SetItemTooltip("指定した Scene ID のフォルダに %s を新規作成します。", filename);
-        if (!ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+        if (!ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            return;
+        }
         ImGui::SetNextItemWidth(260);
-        if (ImGui::InputText("Scene ID", &saveID)) saveFailed = false;
+        if (ImGui::InputText("Scene ID", &saveID))
+        {
+            saveFailed = false;
+        }
         ImGui::SetItemTooltip("先頭は英字、続きには英数字とアンダースコアが使えます。");
         const auto directory = SceneDirectory(saveID, assetRoot);
         const auto file = directory + filename;
-        if (directory.empty()) ImGui::TextDisabled("Start with A-Z or a-z. Use letters, digits and _.");
-        else ImGui::Text("Assets/%s", file.c_str());
+        if (directory.empty())
+        {
+            ImGui::TextDisabled("Start with A-Z or a-z. Use letters, digits and _.");
+        }
+        else
+        {
+            ImGui::Text("Assets/%s", file.c_str());
+        }
         ImGui::BeginDisabled(directory.empty());
         if (ImGui::Button("Create"))
         {
@@ -50,8 +62,14 @@ public:
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
-        if (saveFailed) ImGui::TextUnformatted("Cannot create file. Check ID, values and permissions.");
+        if (ImGui::Button("Cancel"))
+        {
+            ImGui::CloseCurrentPopup();
+        }
+        if (saveFailed)
+        {
+            ImGui::TextUnformatted("Cannot create file. Check ID, values and permissions.");
+        }
         ImGui::EndPopup();
     }
 
@@ -68,7 +86,9 @@ public:
                 environmentStatus = ok ? "Saved" : "Save failed. Check file and values.";
             }
             if (ImGui::IsItemHovered())
+            {
                 ImGui::SetTooltip("環境設定だけを保存します。\n%s", saved ? environment.Path().c_str() : file.c_str());
+            }
         }
         SaveAs("Environment.json", environmentStatus, [&](const std::string& path) {
             return environment.SaveAs(path, !saved && (dir.empty() || file == path));
@@ -76,8 +96,10 @@ public:
         if (saved)
         {
             if (editor::FileButton("Reload"))
+            {
                 environmentStatus = environment.Reload() ? "Reloaded" : "Reload failed.";
-                ImGui::SetItemTooltip("未保存の環境設定を破棄し、保存ファイルから読み直します。");
+            }
+            ImGui::SetItemTooltip("未保存の環境設定を破棄し、保存ファイルから読み直します。");
         }
         if (editor::FileButton("Reset"))
         {
@@ -85,8 +107,14 @@ public:
             environmentStatus = saved ? "Restored last saved settings" : "Restored initial settings";
         }
         ImGui::SetItemTooltip("環境設定を最後に保存した状態に戻します。未保存の場合は初期値に戻します。");
-        if (!environmentStatus.empty()) ImGui::TextWrapped("%s", environmentStatus.c_str());
-        else if (!saved && !dir.empty()) ImGui::TextDisabled("Assets/%s", file.c_str());
+        if (!environmentStatus.empty())
+        {
+            ImGui::TextWrapped("%s", environmentStatus.c_str());
+        }
+        else if (!saved && !dir.empty())
+        {
+            ImGui::TextDisabled("Assets/%s", file.c_str());
+        }
     }
 
 private:

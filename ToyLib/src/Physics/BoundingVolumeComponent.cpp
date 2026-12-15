@@ -44,7 +44,10 @@ BoundingVolumeComponent::~BoundingVolumeComponent()
 
 void BoundingVolumeComponent::SetDebugColor(const Vector3& color)
 {
-    if (mWireframe) mWireframe->SetColor(color);
+    if (mWireframe)
+    {
+        mWireframe->SetColor(color);
+    }
 }
 
 //------------------------------------------------------------------------------
@@ -79,14 +82,32 @@ void BoundingVolumeComponent::OnUpdateWorldTransform()
     mObb->axisY = Vector3::Transform(Vector3::UnitY, R);
     mObb->axisZ = Vector3::Transform(Vector3::UnitZ, R);
 
-    if (mObb->axisX.LengthSq() > Math::NearZeroEpsilon) mObb->axisX.Normalize();
-    else mObb->axisX = Vector3::UnitX;
+    if (mObb->axisX.LengthSq() > Math::NearZeroEpsilon)
+    {
+        mObb->axisX.Normalize();
+    }
+    else
+    {
+        mObb->axisX = Vector3::UnitX;
+    }
 
-    if (mObb->axisY.LengthSq() > Math::NearZeroEpsilon) mObb->axisY.Normalize();
-    else mObb->axisY = Vector3::UnitY;
+    if (mObb->axisY.LengthSq() > Math::NearZeroEpsilon)
+    {
+        mObb->axisY.Normalize();
+    }
+    else
+    {
+        mObb->axisY = Vector3::UnitY;
+    }
 
-    if (mObb->axisZ.LengthSq() > Math::NearZeroEpsilon) mObb->axisZ.Normalize();
-    else mObb->axisZ = Vector3::UnitZ;
+    if (mObb->axisZ.LengthSq() > Math::NearZeroEpsilon)
+    {
+        mObb->axisZ.Normalize();
+    }
+    else
+    {
+        mObb->axisZ = Vector3::UnitZ;
+    }
 
     // extent (uniform scale)
     mObb->radius = Vector3(
@@ -112,7 +133,10 @@ Cube BoundingVolumeComponent::MeshBounds(const std::vector<std::shared_ptr<Verte
 
     for (const auto& v : va)
     {
-        if (!v) continue;
+        if (!v)
+        {
+            continue;
+        }
 
         const auto& polygons = v->GetPolygons();
         for (const auto& poly : polygons)
@@ -348,7 +372,10 @@ static Vector3 AbsVec(const Vector3& v)
 Cube BoundingVolumeComponent::GetWorldAABB() const
 {
     Cube worldBox;
-    if (!mObb) return worldBox;
+    if (!mObb)
+    {
+        return worldBox;
+    }
 
     const Vector3 ex = mObb->axisX * mObb->radius.x;
     const Vector3 ey = mObb->axisY * mObb->radius.y;
@@ -365,10 +392,16 @@ Cube BoundingVolumeComponent::GetWorldAABB() const
 }
 void BoundingVolumeComponent::ComputeFromMeshComponent(const MeshComponent* meshComp)
 {
-    if (!meshComp) return;
+    if (!meshComp)
+    {
+        return;
+    }
 
     auto mesh = meshComp->GetMesh();
-    if (!mesh) return;
+    if (!mesh)
+    {
+        return;
+    }
 
     // 1) 素のローカル AABB をメッシュの VA から計算
     ComputeBoundingVolume(mesh->GetVertexArray());

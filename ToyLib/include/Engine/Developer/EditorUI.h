@@ -18,7 +18,9 @@ inline bool FileButton(const char* label, Action action = Action::Next)
     {
         const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
         if (ImGui::GetItemRectMax().x + style.ItemSpacing.x + width <= right)
+        {
             ImGui::SameLine();
+        }
     }
     const bool primary = action == Action::FirstSave || action == Action::NextSave;
     if (primary)
@@ -28,7 +30,10 @@ inline bool FileButton(const char* label, Action action = Action::Next)
         ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(.05f, .31f, .33f, 1));
     }
     const bool clicked = ImGui::Button(label, {width, 0});
-    if (primary) ImGui::PopStyleColor(3);
+    if (primary)
+    {
+        ImGui::PopStyleColor(3);
+    }
     return clicked;
 }
 

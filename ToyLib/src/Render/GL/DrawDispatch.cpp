@@ -198,8 +198,14 @@ static bool DispatchMesh(IRenderer& r,
 
     // ライティング・シャドウパラメータは SceneUBO（binding=1）で供給される。
     // シャドウマップテクスチャのみ個別にバインドする（opaque 型は UBO に入れられない）。
-    if (auto sm0 = r.GetShadowMapTexture(0)) sm0->SetActive(6);
-    if (auto sm1 = r.GetShadowMapTexture(1)) sm1->SetActive(7);
+    if (auto sm0 = r.GetShadowMapTexture(0))
+    {
+        sm0->SetActive(6);
+    }
+    if (auto sm1 = r.GetShadowMapTexture(1))
+    {
+        sm1->SetActive(7);
+    }
 
     sh->SetTextureUniform(toy::glsl::Scene::ShadowMap0, 6);
     sh->SetTextureUniform(toy::glsl::Scene::ShadowMap1, 7);

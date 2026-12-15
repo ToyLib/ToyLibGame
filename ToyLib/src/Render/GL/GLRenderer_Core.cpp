@@ -56,7 +56,10 @@ bool GLRenderer::Initialize(const Application* app)
 
     // DPI scale
     mWindowDisplayScale = SDL_GetWindowDisplayScale(mWindow);
-    if (mWindowDisplayScale <= 0.0f) mWindowDisplayScale = 1.0f;
+    if (mWindowDisplayScale <= 0.0f)
+    {
+        mWindowDisplayScale = 1.0f;
+    }
 
     // GLAD
     if (!gladLoadGLLoader((GLADloadproc)SDL_GL_GetProcAddress))
@@ -109,8 +112,14 @@ bool GLRenderer::Initialize(const Application* app)
 void GLRenderer::Shutdown()
 {
     // current を保証（できなければ何もしない）
-    if (!mWindow || !mGLContext) return;
-    if (!SDL_GL_MakeCurrent(mWindow, mGLContext)) return;
+    if (!mWindow || !mGLContext)
+    {
+        return;
+    }
+    if (!SDL_GL_MakeCurrent(mWindow, mGLContext))
+    {
+        return;
+    }
 
     // mSceneCaptureQueue(IRenderer基底クラスのメンバ)はshared_ptr<IRenderTarget>を
     //   保持し得る。GLコンテキスト破棄後に~IRenderer()側でRenderTargetが
@@ -158,7 +167,10 @@ void GLRenderer::Shutdown()
     //  - GLShader はデストラクタで解放しないので、clear() の前に Unload() する
     for (auto& [name, shader] : mShaders)
     {
-        if (shader) shader->Unload();
+        if (shader)
+        {
+            shader->Unload();
+        }
     }
     mShaders.clear();
 
@@ -196,7 +208,10 @@ void GLRenderer::UnloadData()
 //=============================================================
 void GLRenderer::OnWindowResized(int pixelW, int pixelH)
 {
-    if (pixelW <= 0 || pixelH <= 0) return;
+    if (pixelW <= 0 || pixelH <= 0)
+    {
+        return;
+    }
 
     mScreenWidth  = static_cast<float>(pixelW);
     mScreenHeight = static_cast<float>(pixelH);
@@ -223,7 +238,10 @@ void GLRenderer::OnWindowResized(int pixelW, int pixelH)
 
     // DPI 再取得（モニタ跨ぎ対策）
     mWindowDisplayScale = SDL_GetWindowDisplayScale(mWindow);
-    if (mWindowDisplayScale <= 0.0f) mWindowDisplayScale = 1.0f;
+    if (mWindowDisplayScale <= 0.0f)
+    {
+        mWindowDisplayScale = 1.0f;
+    }
 
     // Projection
     mProjectionMatrix = Matrix4::CreatePerspectiveFOV(
@@ -287,13 +305,19 @@ bool GLRenderer::InitializeShadowMapping()
 
 Matrix4 GLRenderer::GetLightSpaceMatrix(int cascadeIndex) const
 {
-    if (cascadeIndex < 0 || cascadeIndex >= kShadowCascadeCount) return Matrix4::Identity;
+    if (cascadeIndex < 0 || cascadeIndex >= kShadowCascadeCount)
+    {
+        return Matrix4::Identity;
+    }
     return mLightSpaceMatrix[cascadeIndex];
 }
 
 std::shared_ptr<Texture> GLRenderer::GetShadowMapTexture(int cascadeIndex) const
 {
-    if (cascadeIndex < 0 || cascadeIndex >= kShadowCascadeCount) return nullptr;
+    if (cascadeIndex < 0 || cascadeIndex >= kShadowCascadeCount)
+    {
+        return nullptr;
+    }
     return mShadowMapTexture[cascadeIndex];
 }
 
@@ -342,7 +366,10 @@ void GLRenderer::CreateSceneUBO()
 
 void GLRenderer::UploadSceneUBO()
 {
-    if (!mSceneUBO) return;
+    if (!mSceneUBO)
+    {
+        return;
+    }
 
     toy::GLSceneUBO data{};
 
@@ -461,7 +488,10 @@ void GLRenderer::CreateShadowUBO()
 
 void GLRenderer::UploadShadowUBO(const Matrix4& lightVP)
 {
-    if (!mShadowUBO) return;
+    if (!mShadowUBO)
+    {
+        return;
+    }
 
     toy::GLShadowSceneUBO data{};
     std::memcpy(data.lightVP, lightVP.GetAsFloatPtr(), sizeof(data.lightVP));

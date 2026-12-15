@@ -109,7 +109,10 @@ uniform int uFlipY;   // 0=off, 1=flip
 void main()
 {
     vec2 uv = fragTexCoord;
-    if (uFlipY != 0) uv.y = 1.0 - uv.y;
+    if (uFlipY != 0)
+    {
+        uv.y = 1.0 - uv.y;
+    }
 
     // テクスチャ取得
     vec4 tex = texture(uMaterial.baseMap, uv);

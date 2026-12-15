@@ -120,7 +120,10 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     // 0) 現在の足位置（OBB 最下点）
     //==========================================================================
     auto obbPtr = foot->GetBoundingVolume()->GetOBB();
-    if (!obbPtr) return;
+    if (!obbPtr)
+    {
+        return;
+    }
 
     const OBB& footObb = *obbPtr;
 

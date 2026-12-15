@@ -84,8 +84,14 @@ uniform float uSparkleStrength;
 
 vec2 ApplyFlip(vec2 uv)
 {
-    if (uFlipX != 0) uv.x = 1.0 - uv.x;
-    if (uFlipY != 0) uv.y = 1.0 - uv.y;
+    if (uFlipX != 0)
+    {
+        uv.x = 1.0 - uv.x;
+    }
+    if (uFlipY != 0)
+    {
+        uv.y = 1.0 - uv.y;
+    }
     return uv;
 }
 

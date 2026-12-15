@@ -31,12 +31,18 @@ public:
     void SetVolume(float volume)
     {
         mVolume = volume;
-        if (mSource) alSourcef(mSource, AL_GAIN, volume);
+        if (mSource)
+        {
+            alSourcef(mSource, AL_GAIN, volume);
+        }
     }
     void SetLoop(bool loop)
     {
         mIsLoop = loop;
-        if (mSource) alSourcei(mSource, AL_LOOPING, loop ? AL_TRUE : AL_FALSE);
+        if (mSource)
+        {
+            alSourcei(mSource, AL_LOOPING, loop ? AL_TRUE : AL_FALSE);
+        }
     }
     void SetAutoPlay(bool autoPlay) { mAutoPlay = autoPlay; }
     

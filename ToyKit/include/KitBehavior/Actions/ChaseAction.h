@@ -21,21 +21,33 @@ public:
     {
         mCurrentClip = -1;
         // 待機を別の状態に任せる場合、追跡中は走行クリップだけを再生する。
-        if (!mIdleClip) ctx.body.PlayAnimationBlend(mRunClip, mBlendSec);
+        if (!mIdleClip)
+        {
+            ctx.body.PlayAnimationBlend(mRunClip, mBlendSec);
+        }
     }
 
     void OnUpdate(const ActionContext& ctx, float dt) override
     {
-        if (!ctx.target) return;
+        if (!ctx.target)
+        {
+            return;
+        }
 
         const auto& position = ctx.target->GetPosition();
         // 停止距離を動的に求める場合は、そのフレームの値を移動とクリップ選択に使う。
         const float range = mDynamicRange ? mDynamicRange(ctx) : mStopRange;
         const bool inRange = ctx.TargetDistance() <= range;
-        if (!inRange) MoveTowardPointXZ(ctx.body, position, mSpeed, dt, range);
+        if (!inRange)
+        {
+            MoveTowardPointXZ(ctx.body, position, mSpeed, dt, range);
+        }
         FaceTowardPointXZ(ctx.body, position);
 
-        if (!mIdleClip) return;
+        if (!mIdleClip)
+        {
+            return;
+        }
         // 移動したフレームで待機に切り替えられるよう、移動後の距離を取り直す。
         const int clip = ctx.TargetDistance() <= range ? *mIdleClip : mRunClip;
         if (clip != mCurrentClip)

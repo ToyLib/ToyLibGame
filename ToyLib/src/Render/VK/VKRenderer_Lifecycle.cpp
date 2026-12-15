@@ -430,10 +430,22 @@ void VKRenderer::RetireTextureHandles(VkSampler sampler, VkImageView view, VkIma
     if (!mDevice)
     {
         // deviceが既に無いなら遅延させる意味が無い（待つ相手が居ない）
-        if (sampler) vkDestroySampler(mDevice, sampler, nullptr);
-        if (view) vkDestroyImageView(mDevice, view, nullptr);
-        if (image) vkDestroyImage(mDevice, image, nullptr);
-        if (mem) vkFreeMemory(mDevice, mem, nullptr);
+        if (sampler)
+        {
+            vkDestroySampler(mDevice, sampler, nullptr);
+        }
+        if (view)
+        {
+            vkDestroyImageView(mDevice, view, nullptr);
+        }
+        if (image)
+        {
+            vkDestroyImage(mDevice, image, nullptr);
+        }
+        if (mem)
+        {
+            vkFreeMemory(mDevice, mem, nullptr);
+        }
         return;
     }
 
@@ -476,10 +488,22 @@ void VKRenderer::FlushRetiredTextures(bool force)
 
         if (ready)
         {
-            if (it->sampler) vkDestroySampler(mDevice, it->sampler, nullptr);
-            if (it->view) vkDestroyImageView(mDevice, it->view, nullptr);
-            if (it->image) vkDestroyImage(mDevice, it->image, nullptr);
-            if (it->mem) vkFreeMemory(mDevice, it->mem, nullptr);
+            if (it->sampler)
+            {
+                vkDestroySampler(mDevice, it->sampler, nullptr);
+            }
+            if (it->view)
+            {
+                vkDestroyImageView(mDevice, it->view, nullptr);
+            }
+            if (it->image)
+            {
+                vkDestroyImage(mDevice, it->image, nullptr);
+            }
+            if (it->mem)
+            {
+                vkFreeMemory(mDevice, it->mem, nullptr);
+            }
             it = mRetiredTextures.erase(it);
         }
         else
@@ -500,10 +524,22 @@ void VKRenderer::RetireParticleGpuResources(std::unique_ptr<VKComputePipeline> p
     {
         // deviceが既に無いなら遅延させる意味が無い（待つ相手が居ない）
         pipeline.reset();
-        if (bufferA) vkDestroyBuffer(mDevice, bufferA, nullptr);
-        if (memoryA) vkFreeMemory(mDevice, memoryA, nullptr);
-        if (bufferB) vkDestroyBuffer(mDevice, bufferB, nullptr);
-        if (memoryB) vkFreeMemory(mDevice, memoryB, nullptr);
+        if (bufferA)
+        {
+            vkDestroyBuffer(mDevice, bufferA, nullptr);
+        }
+        if (memoryA)
+        {
+            vkFreeMemory(mDevice, memoryA, nullptr);
+        }
+        if (bufferB)
+        {
+            vkDestroyBuffer(mDevice, bufferB, nullptr);
+        }
+        if (memoryB)
+        {
+            vkFreeMemory(mDevice, memoryB, nullptr);
+        }
         return;
     }
 
@@ -548,10 +584,22 @@ void VKRenderer::FlushRetiredParticleGpu(bool force)
         if (ready)
         {
             it->pipeline.reset();
-            if (it->bufferA) vkDestroyBuffer(mDevice, it->bufferA, nullptr);
-            if (it->memoryA) vkFreeMemory(mDevice, it->memoryA, nullptr);
-            if (it->bufferB) vkDestroyBuffer(mDevice, it->bufferB, nullptr);
-            if (it->memoryB) vkFreeMemory(mDevice, it->memoryB, nullptr);
+            if (it->bufferA)
+            {
+                vkDestroyBuffer(mDevice, it->bufferA, nullptr);
+            }
+            if (it->memoryA)
+            {
+                vkFreeMemory(mDevice, it->memoryA, nullptr);
+            }
+            if (it->bufferB)
+            {
+                vkDestroyBuffer(mDevice, it->bufferB, nullptr);
+            }
+            if (it->memoryB)
+            {
+                vkFreeMemory(mDevice, it->memoryB, nullptr);
+            }
             it = mRetiredParticleGpu.erase(it);
         }
         else

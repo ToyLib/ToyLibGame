@@ -96,11 +96,17 @@ inline bool ValidateGeometryForDraw(const RenderItem& it)
 
     if (!isParticle)
     {
-        if (!it.geometry.ptr) return false;
+        if (!it.geometry.ptr)
+        {
+            return false;
+        }
 
         const bool hasElements = (it.indexCount  > 0);
         const bool hasArrays   = (it.vertexCount > 0);
-        if (!hasElements && !hasArrays) return false;
+        if (!hasElements && !hasArrays)
+        {
+            return false;
+        }
     }
     else
     {
@@ -119,7 +125,10 @@ inline void SetCommonUniforms(IRenderer& r,
                               int cascadeIndex)
 {
     auto* sh = it.pipeline.ptrGLShader;
-    if (!sh) return;
+    if (!sh)
+    {
+        return;
+    }
 
     using namespace toy::glsl;
 
@@ -194,11 +203,17 @@ inline void DrawDefaultGeometry_GL(IRenderer& r, const RenderItem& it)
 
 void GLRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeIndex)
 {
-    if (!ValidateGeometryForDraw(it)) return;
+    if (!ValidateGeometryForDraw(it))
+    {
+        return;
+    }
 
     ApplyState(it);
 
-    if (!it.pipeline.ptrGLShader) return;
+    if (!it.pipeline.ptrGLShader)
+    {
+        return;
+    }
     it.pipeline.ptrGLShader->SetActive();
 
     SetCommonUniforms(*this, it, pass, cascadeIndex);
@@ -206,7 +221,10 @@ void GLRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
     if (it.dispatch)
     {
         const bool alreadyDrawn = it.dispatch(*this, it, pass, cascadeIndex);
-        if (alreadyDrawn) return;
+        if (alreadyDrawn)
+        {
+            return;
+        }
     }
 
     DrawDefaultGeometry_GL(*this, it);
@@ -385,7 +403,10 @@ void GLRenderer::RestoreAfterShadowPass()
 
 void GLRenderer::DrawSkyPass()
 {
-    if (mFrameQueue.buckets.sky.empty()) return;
+    if (mFrameQueue.buckets.sky.empty())
+    {
+        return;
+    }
 
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
@@ -480,7 +501,10 @@ void GLRenderer::DrawWorldPass()
 }
 void GLRenderer::DrawOverlayScreenPass()
 {
-    if (mFrameQueue.buckets.overlayScreen.empty()) return;
+    if (mFrameQueue.buckets.overlayScreen.empty())
+    {
+        return;
+    }
 
     glDisable(GL_DEPTH_TEST);
     glDepthMask(GL_FALSE);
@@ -501,7 +525,10 @@ void GLRenderer::DrawOverlayScreenPass()
 
 void GLRenderer::DrawFadePass()
 {
-    if (!mEnableFade) return;
+    if (!mEnableFade)
+    {
+        return;
+    }
 
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
@@ -510,7 +537,10 @@ void GLRenderer::DrawFadePass()
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     auto sh = GetShader("Fade");
-    if (!sh) return;
+    if (!sh)
+    {
+        return;
+    }
 
     sh->SetActive();
     sh->SetVectorUniform("uColor", mFadeColor);
@@ -528,7 +558,10 @@ void GLRenderer::DrawFadePass()
 }
 void GLRenderer::DrawUIPass()
 {
-    if (mFrameQueue.buckets.ui.empty()) return;
+    if (mFrameQueue.buckets.ui.empty())
+    {
+        return;
+    }
 
     glDisable(GL_DEPTH_TEST);
     glDepthMask(GL_FALSE);
@@ -549,22 +582,43 @@ void GLRenderer::DrawUIPass()
 
 void GLRenderer::DrawPostEffectPass()
 {
-    if (!mSceneRT) return;
+    if (!mSceneRT)
+    {
+        return;
+    }
 
     auto sceneTex = mSceneRT->GetColorTexture();
-    if (!sceneTex) return;
+    if (!sceneTex)
+    {
+        return;
+    }
 
     // 有効なステージだけを順番に並べる（最大2段）
     const PostEffectStage* stages[2] = { nullptr, nullptr };
     int stageCount = 0;
-    if (mPost.stage0.type != PostEffectType::None) stages[stageCount++] = &mPost.stage0;
-    if (mPost.stage1.type != PostEffectType::None) stages[stageCount++] = &mPost.stage1;
-    if (stageCount == 0) return;
+    if (mPost.stage0.type != PostEffectType::None)
+    {
+        stages[stageCount++] = &mPost.stage0;
+    }
+    if (mPost.stage1.type != PostEffectType::None)
+    {
+        stages[stageCount++] = &mPost.stage1;
+    }
+    if (stageCount == 0)
+    {
+        return;
+    }
 
     auto sh = GetShader("PostEffect");
-    if (!sh) return;
+    if (!sh)
+    {
+        return;
+    }
 
-    if (!mFullScreenQuad) return;
+    if (!mFullScreenQuad)
+    {
+        return;
+    }
 
     using namespace toy::glsl;
 

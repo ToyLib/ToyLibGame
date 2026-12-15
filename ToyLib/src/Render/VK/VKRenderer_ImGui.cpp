@@ -7,7 +7,10 @@ namespace toy {
 
 bool VKRenderer::InitImGui()
 {
-    if (!mDevice || !mRenderPass || mSwapchainImages.empty()) return false;
+    if (!mDevice || !mRenderPass || mSwapchainImages.empty())
+    {
+        return false;
+    }
 
     ImGui_ImplVulkan_InitInfo info{};
     info.ApiVersion = VK_API_VERSION_1_2;
@@ -34,7 +37,10 @@ void VKRenderer::BeginImGuiFrame()
 void VKRenderer::DrawImGui()
 {
     // ImGui は画面への描画パスで合成する。シーン用の中間画像には含めない。
-    if (!mIsInRenderPass || mRenderToSceneRTThisFrame || mDeviceLost) return;
+    if (!mIsInRenderPass || mRenderToSceneRTThisFrame || mDeviceLost)
+    {
+        return;
+    }
     if (mImGuiPipelineDirty)
     {
         // RecreateSwapchain で GPU 完了待ち済み。フォントや編集状態は維持する。

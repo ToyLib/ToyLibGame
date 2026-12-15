@@ -43,7 +43,10 @@ VKTextureGPU::~VKTextureGPU()
 
 void VKTextureGPU::Unload()
 {
-    if (!mDevice) return;
+    if (!mDevice)
+    {
+        return;
+    }
 
     if (mOwnsImage)
     {
@@ -188,7 +191,10 @@ uint32_t VKTextureGPU::FindMemoryType(uint32_t typeBits, VkMemoryPropertyFlags p
     {
         const bool typeOk = (typeBits & (1u << i)) != 0;
         const bool propOk = (mp.memoryTypes[i].propertyFlags & props) == props;
-        if (typeOk && propOk) return i;
+        if (typeOk && propOk)
+        {
+            return i;
+        }
     }
     return UINT32_MAX;
 }

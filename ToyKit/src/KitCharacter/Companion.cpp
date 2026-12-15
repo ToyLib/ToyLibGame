@@ -26,7 +26,10 @@ public:
             MoveTowardPointXZ(ctx.body, leader->GetPosition(), mSpeed, dt, mDistances.stopDistance);
         }
         const int clip = mFollowing ? mRun : mIdle;
-        if (clip != mClip) ctx.body.PlayAnimationBlend(clip, 0.2f);
+        if (clip != mClip)
+        {
+            ctx.body.PlayAnimationBlend(clip, 0.2f);
+        }
         mClip = clip;
     }
 
@@ -69,7 +72,10 @@ private:
 std::unique_ptr<Agent<Character>> CreateCompanion(const CharacterData& c, toy::Application* app,
                                            const Vector3& pos, Prefab& leader)
 {
-    if (!c.hasCombat || !c.companion.IsValid()) return nullptr;
+    if (!c.hasCombat || !c.companion.IsValid())
+    {
+        return nullptr;
+    }
     auto body = MakeCharacterDesc(c);
     body.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY | toy::C_FOOT | toy::C_GROUND | toy::C_WALL;
     body.enableVision = true;

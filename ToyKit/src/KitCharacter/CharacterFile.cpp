@@ -12,14 +12,23 @@ bool ValidMotions(const CharacterData& c, std::size_t clipCount)
 {
     for (const auto& binding : MotionBindings)
     {
-        if (!c.UsesMotion(binding)) continue;
+        if (!c.UsesMotion(binding))
+        {
+            continue;
+        }
         const int index = c.motions.*binding.member;
-        if (index < 0 || static_cast<std::size_t>(index) >= clipCount) return false;
+        if (index < 0 || static_cast<std::size_t>(index) >= clipCount)
+        {
+            return false;
+        }
     }
     if (c.role == CharacterRole::Player)
     {
         for (const auto& binding : PlayerMotionBindings)
-            if (static_cast<std::size_t>(c.player.motions.*binding.member) >= clipCount) return false;
+            if (static_cast<std::size_t>(c.player.motions.*binding.member) >= clipCount)
+            {
+                return false;
+            }
     }
     return true;
 }
@@ -43,7 +52,10 @@ Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N]
 {
     const auto& value = object.at(key);
     for (std::size_t i = 0; i < N; ++i)
-        if (value == names[i]) return static_cast<Enum>(i);
+        if (value == names[i])
+        {
+            return static_cast<Enum>(i);
+        }
     throw std::runtime_error(std::string("Invalid character field: ") + key);
 }
 
@@ -69,7 +81,10 @@ Json Encode(const CharacterData& c)
         {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
     };
     for (const auto& binding : MotionBindings)
-        if (c.UsesMotion(binding)) data["motions"][binding.key] = c.motions.*binding.member;
+        if (c.UsesMotion(binding))
+        {
+            data["motions"][binding.key] = c.motions.*binding.member;
+        }
     if (c.role == CharacterRole::Player)
     {
         auto& player = data["player"];
@@ -92,11 +107,15 @@ Json Encode(const CharacterData& c)
                              {"maxLeaderDistance", f.maxLeaderDistance}, {"returnDistance", f.returnDistance}};
     }
     if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
+    {
         data["targeting"] = {{"policy", TargetPolicyNames[static_cast<int>(b.targeting.policy)]},
                              {"switchCooldownSec", b.targeting.switchCooldownSec}};
+    }
     data["wanderRadius"] = b.wanderRadius;
     if (c.role == CharacterRole::NPC)
+    {
         for (const auto& p : ChaseParameters) data["chase"][p.key] = b.chase.*p.member;
+    }
     for (const auto& p : FleeParameters) data["flee"][p.key] = b.flee.*p.member;
     if (c.hasCombat)
     {
@@ -118,11 +137,15 @@ template<typename T>
 T Number(const Json& value, T low, T high)
 {
     if (!value.is_number() || (std::is_integral_v<T> && !value.is_number_integer()))
+    {
         throw std::runtime_error("Invalid numeric type.");
+    }
     using Checked = std::conditional_t<std::is_integral_v<T>, double, T>;
     const auto number = value.get<Checked>();
     if (!(number >= low && number <= high))
+    {
         throw std::runtime_error("Invalid number or out of range.");
+    }
     return static_cast<T>(number);
 }
 
@@ -132,7 +155,9 @@ Collider ReadBox(const Json& box)
     const auto& offset = box.at("offset");
     const auto& scale = box.at("scale");
     if (!offset.is_array() || !scale.is_array() || offset.size() != 3 || scale.size() != 3)
+    {
         throw std::runtime_error("Expected XYZ collider values.");
+    }
     for (size_t i = 0; i < 3; ++i)
     {
         result.offset[i] = Number(offset.at(i), -20.f, 20.f);
@@ -148,7 +173,10 @@ std::string AssetPath(const Json& value, bool allowEmpty)
     const std::filesystem::path path(text);
     bool outside = path.has_root_path() || (text.empty() && !allowEmpty);
     for (const auto& part : path) outside = outside || part == "..";
-    if (outside) throw std::runtime_error("Invalid asset path: " + text);
+    if (outside)
+    {
+        throw std::runtime_error("Invalid asset path: " + text);
+    }
     return text;
 }
 
@@ -156,7 +184,9 @@ CharacterData Decode(const Json& data)
 {
     const auto& version = data.at("version");
     if (!version.is_number_integer() || version != CharacterVersion)
+    {
         throw std::runtime_error("Unsupported character version. Expected " + std::to_string(CharacterVersion) + ".");
+    }
 
     CharacterData c;
     c.model = AssetPath(data.at("model"), false);
@@ -171,17 +201,24 @@ CharacterData Decode(const Json& data)
     b.standard.routine = ReadEnum<Routine>(behavior, "routine", RoutineNames);
     b.standard.trigger = ReadEnum<CombatTrigger>(behavior, "trigger", TriggerNames);
     if (c.role != CharacterRole::NPC && b.standard.routine == Routine::Chase)
+    {
         throw std::runtime_error("Chase routine requires NPC role.");
+    }
     if (c.role == CharacterRole::Companion)
     {
         if (!c.hasCombat || b.standard.routine != Routine::Idle || b.standard.trigger != CombatTrigger::OnSight)
+        {
             throw std::runtime_error("Companion requires combat, Idle and OnSight.");
+        }
         const auto& f = data.at("companion");
         c.companion.followDistance = Number(f.at("followDistance"), 0.f, 100.f);
         c.companion.stopDistance = Number(f.at("stopDistance"), 0.f, 100.f);
         c.companion.maxLeaderDistance = Number(f.at("maxLeaderDistance"), 0.f, 100.f);
         c.companion.returnDistance = Number(f.at("returnDistance"), 0.f, 100.f);
-        if (!c.companion.IsValid()) throw std::runtime_error("Invalid companion distances.");
+        if (!c.companion.IsValid())
+        {
+            throw std::runtime_error("Invalid companion distances.");
+        }
     }
     if (c.role == CharacterRole::Companion || c.role == CharacterRole::Enemy)
     {
@@ -192,7 +229,9 @@ CharacterData Decode(const Json& data)
     data.at("id").get_to(c.id);
     data.at("name").get_to(c.name);
     if (!ValidId(c.id) || c.name.find('\0') != std::string::npos)
+    {
         throw std::runtime_error("Invalid character ID or name.");
+    }
     c.scale = Number(data.at("scale"), .1f, 6.f);
     c.yaw = Number(data.at("yaw"), -180.f, 180.f);
     c.body = ReadBox(data.at("body"));
@@ -210,7 +249,10 @@ CharacterData Decode(const Json& data)
     source.at("rootBone").get_to(look.rootBone);
     look.fontSize = Number(source.at("fontSize"), 1, 256);
     const auto& rgb = source.at("nameColor");
-    if (!rgb.is_array() || rgb.size() != 3) throw std::runtime_error("Expected RGB nameColor.");
+    if (!rgb.is_array() || rgb.size() != 3)
+    {
+        throw std::runtime_error("Expected RGB nameColor.");
+    }
     for (size_t i = 0; i < 3; ++i) look.nameColor[i] = Number(rgb.at(i), 0.f, 1.f);
     source.at("showHpOnNameBoard").get_to(look.showHpOnNameBoard);
     look.nameHeight = Number(source.at("nameHeight"), -5.f, 30.f);
@@ -222,14 +264,18 @@ CharacterData Decode(const Json& data)
 
     b.wanderRadius = Number(data.at("wanderRadius"), .01f, 25.f);
     if (c.role == CharacterRole::NPC)
+    {
         for (const auto& p : ChaseParameters)
             b.chase.*p.member = Number(data.at("chase").at(p.key), p.min, p.max);
+    }
     const auto& flee = data.at("flee");
     for (const auto& p : FleeParameters)
         b.flee.*p.member = Number(flee.at(p.key), p.min, p.max);
     if (b.flee.fleeDurationMin > b.flee.fleeDurationMax ||
         b.flee.observeDurationMin > b.flee.observeDurationMax)
+    {
         throw std::runtime_error("Invalid duration range.");
+    }
 
     if (c.hasCombat)
     {
@@ -250,10 +296,16 @@ CharacterData Decode(const Json& data)
         if (style == CombatStyle::Custom || combat.contains("personality"))
         {
             const auto& values = combat.at("personality");
-            if (!values.is_object()) throw std::runtime_error("Invalid combat.personality");
+            if (!values.is_object())
+            {
+                throw std::runtime_error("Invalid combat.personality");
+            }
             for (const auto& p : CombatParameters)
             {
-                if (style != CombatStyle::Custom && !values.contains(p.key)) continue;
+                if (style != CombatStyle::Custom && !values.contains(p.key))
+                {
+                    continue;
+                }
                 b.personality.*p.member = Number(values.at(p.key), p.min, p.max);
             }
         }
@@ -263,7 +315,9 @@ CharacterData Decode(const Json& data)
     const auto& motions = data.at("motions");
     for (const auto& binding : MotionBindings)
         if (c.UsesMotion(binding))
+        {
             c.motions.*binding.member = Number(motions.at(binding.key), 0, std::numeric_limits<int>::max());
+        }
     if (c.role == CharacterRole::Player)
     {
         const auto& player = data.at("player");
@@ -283,7 +337,9 @@ CharacterData Decode(const Json& data)
         const auto& m = c.motions;
         c.player.motions = {m.idle, m.flee, m.idle, m.flee, m.idle, m.idle, m.idle};
         if (c.hasCombat)
+        {
             c.player.motions = {m.idle, m.chase, m.idle, m.strafe, m.attack, m.hitReact, m.death};
+        }
     }
     return c;
 }
@@ -302,7 +358,10 @@ CharacterData ParseCharacter(const std::string& json)
 CharacterData ReadCharacter(const std::filesystem::path& file)
 {
     std::ifstream input(file);
-    if (!input) throw std::runtime_error("Cannot open character file.");
+    if (!input)
+    {
+        throw std::runtime_error("Cannot open character file.");
+    }
     return Decode(Json::parse(input));
 }
 
@@ -320,7 +379,9 @@ void SaveCharacter(const std::filesystem::path& directory, const CharacterData& 
     if (std::filesystem::exists(file))
     {
         if (!overwrite || !JsonHelper::ReplaceWithBackup(file, data))
+        {
             throw std::runtime_error("Could not back up and replace character file.");
+        }
         return;
     }
     const auto text = data.dump(2) + "\n";
@@ -329,7 +390,10 @@ void SaveCharacter(const std::filesystem::path& directory, const CharacterData& 
 #else
     auto* out = std::fopen(file.c_str(), "wbx");
 #endif
-    if (!out) throw std::runtime_error("Cannot create character file.");
+    if (!out)
+    {
+        throw std::runtime_error("Cannot create character file.");
+    }
     const bool written = std::fwrite(text.data(), 1, text.size(), out) == text.size();
     if (std::fclose(out) != 0 || !written)
     {

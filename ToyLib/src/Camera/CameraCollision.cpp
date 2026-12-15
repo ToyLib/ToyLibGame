@@ -11,18 +11,33 @@ std::optional<WallHit> FindWall(const Actor& owner, const Vector3& origin, const
                                 float padding)
 {
     const auto* world = owner.GetApp() ? owner.GetApp()->GetPhysWorld() : nullptr;
-    if (!world) return {};
+    if (!world)
+    {
+        return {};
+    }
 
     Vector3 direction = cameraPos - origin;
     const float length = direction.Length();
-    if (length <= Math::NearZeroEpsilon) return {};
+    if (length <= Math::NearZeroEpsilon)
+    {
+        return {};
+    }
     direction *= 1.0f / length;
 
     RaycastHit hit;
-    if (!world->Raycast(origin, direction, length + padding, C_WALL, hit)) return {};
+    if (!world->Raycast(origin, direction, length + padding, C_WALL, hit))
+    {
+        return {};
+    }
     // 始点付近の誤検出と床・天井に近い面を除外する。
-    if (!(hit.distance >= std::max(0.05f, Radius * 0.25f) && hit.distance <= length + padding)) return {};
-    if (std::fabs(hit.normal.y) > 0.35f) return {};
+    if (!(hit.distance >= std::max(0.05f, Radius * 0.25f) && hit.distance <= length + padding))
+    {
+        return {};
+    }
+    if (std::fabs(hit.normal.y) > 0.35f)
+    {
+        return {};
+    }
     return WallHit{direction, length, hit.distance};
 }
 
@@ -30,13 +45,25 @@ std::optional<WallHit> FindWall(const Actor& owner, const Vector3& origin, const
 void ResolveGround(const Actor& owner, Vector3& cameraPos, const Vector3& target, float alpha)
 {
     const auto* world = owner.GetApp() ? owner.GetApp()->GetPhysWorld() : nullptr;
-    if (!world) return;
+    if (!world)
+    {
+        return;
+    }
     const Vector3 origin = cameraPos + Vector3::UnitY * 0.05f;
     GroundHit hit;
-    if (!world->GetGroundHitRayDown(origin, 50.0f, C_GROUND, hit) || !hit.hit) return;
-    if (hit.y > cameraPos.y + 0.10f) return;
+    if (!world->GetGroundHitRayDown(origin, 50.0f, C_GROUND, hit) || !hit.hit)
+    {
+        return;
+    }
+    if (hit.y > cameraPos.y + 0.10f)
+    {
+        return;
+    }
     const float minY = hit.y + 0.10f;
-    if (cameraPos.y >= minY) return;
+    if (cameraPos.y >= minY)
+    {
+        return;
+    }
 
     // 注視方向に沿って移動できる分だけカメラを寄せ、足りない高さを最後に補間する。
     Vector3 toward = target - cameraPos;
@@ -50,7 +77,10 @@ void ResolveGround(const Actor& owner, Vector3& cameraPos, const Vector3& target
             cameraPos += toward * std::min(slide, std::max(0.0f, distance - 0.05f));
         }
     }
-    if (cameraPos.y < minY) cameraPos.y += (minY - cameraPos.y) * alpha;
+    if (cameraPos.y < minY)
+    {
+        cameraPos.y += (minY - cameraPos.y) * alpha;
+    }
 }
 
 } // namespace toy::camera

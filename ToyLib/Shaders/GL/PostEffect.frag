@@ -174,7 +174,10 @@ vec3 fairySparkle(vec2 uv, float t, float sky, float I, float aspect)
 void main()
 {
     vec2 uv = vTex;
-    if (uFlipY != 0) uv.y = 1.0 - uv.y;
+    if (uFlipY != 0)
+    {
+        uv.y = 1.0 - uv.y;
+    }
 
     // 効果が無効でも上下反転は反映してから入力画像を返す。
     if (uPostType == 0)

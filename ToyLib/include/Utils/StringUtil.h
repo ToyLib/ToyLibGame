@@ -69,7 +69,10 @@ std::string Format(const std::string& fmt, Args&&... args)
         size_t pos = 0;
         while ((pos = result.find("<<", pos)) != std::string::npos)
         {
-            if (autoIndex >= values.size()) break;
+            if (autoIndex >= values.size())
+            {
+                break;
+            }
 
             result.replace(pos, 2, values[autoIndex]);
             pos += values[autoIndex].size();
@@ -84,7 +87,10 @@ std::string Format(const std::string& fmt, Args&&... args)
         size_t pos = 0;
         while ((pos = result.find("{}", pos)) != std::string::npos)
         {
-            if (autoIndex >= values.size()) break;
+            if (autoIndex >= values.size())
+            {
+                break;
+            }
 
             result.replace(pos, 2, values[autoIndex]);
             pos += values[autoIndex].size();
@@ -102,7 +108,9 @@ std::string Format(const std::string& fmt, Args&&... args)
         {
             size_t end = result.find('}', pos);
             if (end == std::string::npos)
+            {
                 break;
+            }
 
             std::string inside = result.substr(pos + 1, end - pos - 1);
 
@@ -139,7 +147,10 @@ std::string Format(const std::string& fmt, Args&&... args)
                 {
                     width = std::stoi(sWidth);
                 }
-                else ok = false;
+                else
+                {
+                    ok = false;
+                }
 
                 if (sIndex.empty())
                 {
@@ -150,7 +161,10 @@ std::string Format(const std::string& fmt, Args&&... args)
                 {
                     index = std::stoi(sIndex);
                 }
-                else ok = false;
+                else
+                {
+                    ok = false;
+                }
             }
 
             // ------------------------------
@@ -204,7 +218,10 @@ inline std::string LTrim(const std::string& s)
 // 右側の空白除去
 inline std::string RTrim(const std::string& s)
 {
-    if (s.empty()) return s;
+    if (s.empty())
+    {
+        return s;
+    }
 
     size_t end = s.size() - 1;
     while (end > 0 && std::isspace(static_cast<unsigned char>(s[end])))
@@ -257,7 +274,10 @@ inline std::vector<std::string> Split(const std::string& s, char sep)
 // join
 inline std::string Join(const std::vector<std::string>& arr, const std::string& sep)
 {
-    if (arr.empty()) return "";
+    if (arr.empty())
+    {
+        return "";
+    }
 
     std::string out = arr[0];
     for (size_t i = 1; i < arr.size(); ++i)
@@ -324,7 +344,10 @@ inline std::string ToUpper(const std::string& s)
 
 inline std::string ReplaceAll(std::string s, const std::string& from, const std::string& to)
 {
-    if (from.empty()) return s;
+    if (from.empty())
+    {
+        return s;
+    }
 
     size_t pos = 0;
     while ((pos = s.find(from, pos)) != std::string::npos)
@@ -347,13 +370,19 @@ inline std::string ReplaceAll(std::string s, const std::string& from, const std:
 
 inline std::string PadLeft(const std::string& s, size_t width, char fill = ' ')
 {
-    if (s.size() >= width) return s;
+    if (s.size() >= width)
+    {
+        return s;
+    }
     return std::string(width - s.size(), fill) + s;
 }
 
 inline std::string PadRight(const std::string& s, size_t width, char fill = ' ')
 {
-    if (s.size() >= width) return s;
+    if (s.size() >= width)
+    {
+        return s;
+    }
     return s + std::string(width - s.size(), fill);
 }
 

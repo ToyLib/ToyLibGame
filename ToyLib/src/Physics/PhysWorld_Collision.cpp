@@ -30,10 +30,16 @@ void PhysWorld::UpdateMovementTracking()
 
     for (auto* c : mColliders)
     {
-        if (!c) continue;
+        if (!c)
+        {
+            continue;
+        }
 
         Actor* actor = c->GetOwner();
-        if (!actor) continue;
+        if (!actor)
+        {
+            continue;
+        }
 
         // 同じ Actor が複数 Collider を持つ場合は一度だけ判定する
         if (mIsMovingThisFrame.find(actor) != mIsMovingThisFrame.end())
@@ -57,7 +63,10 @@ void PhysWorld::UpdateMovementTracking()
 
 bool PhysWorld::IsActorMoving(const Actor* actor) const
 {
-    if (!actor) return false;
+    if (!actor)
+    {
+        return false;
+    }
 
     auto it = mIsMovingThisFrame.find(actor);
     return it != mIsMovingThisFrame.end() && it->second;
@@ -73,7 +82,10 @@ void PhysWorld::AddCollider(ColliderComponent* c)
         return;
     }
 
-    if (!mColliderRegistrations.emplace(c, mNextRegistration).second) return;
+    if (!mColliderRegistrations.emplace(c, mNextRegistration).second)
+    {
+        return;
+    }
     ++mNextRegistration;
     mColliders.emplace_back(c);
 }
@@ -172,11 +184,20 @@ void PhysWorld::CollideAndCallback(uint32_t flagA,
 
     for (auto* c1 : mColliders)
     {
-        if (!c1 || !c1->GetEnabled()) continue;
-        if (!c1->HasAnyFlag(flagA))   continue;
+        if (!c1 || !c1->GetEnabled())
+        {
+            continue;
+        }
+        if (!c1->HasAnyFlag(flagA))
+        {
+            continue;
+        }
 
         Actor* ownerA = c1->GetOwner();
-        if (!ownerA) continue;
+        if (!ownerA)
+        {
+            continue;
+        }
 
         bool    collided  = false;
         Vector3 bestPush  = Vector3::Zero;
@@ -185,12 +206,24 @@ void PhysWorld::CollideAndCallback(uint32_t flagA,
 
         for (auto* c2 : mColliders)
         {
-            if (!c2 || !c2->GetEnabled()) continue;
-            if (!c2->HasAnyFlag(flagB))   continue;
+            if (!c2 || !c2->GetEnabled())
+            {
+                continue;
+            }
+            if (!c2->HasAnyFlag(flagB))
+            {
+                continue;
+            }
 
             Actor* ownerB = c2->GetOwner();
-            if (!ownerB) continue;
-            if (ownerA == ownerB) continue;
+            if (!ownerB)
+            {
+                continue;
+            }
+            if (ownerA == ownerB)
+            {
+                continue;
+            }
 
             if (!(JudgeWithRadius(c1, c2) && JudgeWithOBB(c1, c2)))
             {
@@ -202,8 +235,14 @@ void PhysWorld::CollideAndCallback(uint32_t flagA,
             c2->Collided(c1);
             collided = true;
 
-            if (!doPushBack) continue;
-            if (c1->IsTrigger() || c2->IsTrigger()) continue;
+            if (!doPushBack)
+            {
+                continue;
+            }
+            if (c1->IsTrigger() || c2->IsTrigger())
+            {
+                continue;
+            }
 
             // 静止側(ownerA)へ移動中の相手(ownerB)がぶつかってきた場合は、
             // 静止側を動かさない。押し出しは ownerB 側のパス
@@ -214,10 +253,16 @@ void PhysWorld::CollideAndCallback(uint32_t flagA,
             }
 
             Vector3 push = ComputePushBackDirection(c1, c2, allowY);
-            if (!allowY) push.y = 0.0f;
+            if (!allowY)
+            {
+                push.y = 0.0f;
+            }
 
             const float lenSq = push.LengthSq();
-            if (lenSq <= kMinPushSq) continue;
+            if (lenSq <= kMinPushSq)
+            {
+                continue;
+            }
 
             if (!hasPush || lenSq > bestLenSq)
             {

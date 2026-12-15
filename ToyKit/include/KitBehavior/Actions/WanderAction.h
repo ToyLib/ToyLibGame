@@ -21,7 +21,10 @@ public:
 
     void OnUpdate(const ActionContext& ctx, float dt) override
     {
-        if (dt <= 0.0f) return;
+        if (dt <= 0.0f)
+        {
+            return;
+        }
         // 経過時間には今回の dt が含まれるため、移動前の残り時間に戻して速度を求める。
         const float remaining = std::max(dt, ctx.duration - ctx.elapsedTime + dt);
         FaceTowardPointXZ(ctx.body, mDestination);

@@ -28,7 +28,10 @@ void IRenderer::DrawBucket_World(const std::vector<uint32_t>& bucket)
 void IRenderer::DrawBucket_Shadow(const std::vector<uint32_t>& bucket, int cascadeIndex)
 {
     mFrameQueue.ForEachInBucket(bucket, [&](const RenderItem& it) {
-        if (render::IsUI(it)) return;
+        if (render::IsUI(it))
+        {
+            return;
+        }
         SDL_assert(it.dispatch && "RenderItem.dispatch must be set");
         DrawItem(it, RenderPass::Shadow, cascadeIndex);
     });
@@ -80,7 +83,10 @@ void IRenderer::Draw(ImGuiSystem* gui)
 
     DrawUIPass();
     DrawFadePass();
-    if (gui) gui->Submit();
+    if (gui)
+    {
+        gui->Submit();
+    }
     EndFrame();
 }
 

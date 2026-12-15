@@ -21,7 +21,10 @@ Vector3 DirectionAwayFromPointXZ(const Prefab& body, const Vector3& targetPos)
     const float dx = self.x - targetPos.x;
     const float dz = self.z - targetPos.z;
     const float lenSq = dx * dx + dz * dz;
-    if (lenSq < 1.0e-6f) return Vector3::UnitZ; // 距離ゼロで方向が定まらない場合の既定値
+    if (lenSq < 1.0e-6f)
+    {
+        return Vector3::UnitZ; // 距離ゼロで方向が定まらない場合の既定値
+    }
 
     const float invLen = 1.0f / sqrtf(lenSq);
     return Vector3(dx * invLen, 0.0f, dz * invLen);
@@ -34,7 +37,10 @@ Vector3 DirectionTowardPointXZ(const Prefab& body, const Vector3& targetPos)
     const float dx = targetPos.x - self.x;
     const float dz = targetPos.z - self.z;
     const float lenSq = dx * dx + dz * dz;
-    if (lenSq < 1.0e-6f) return Vector3::UnitZ; // 距離ゼロで方向が定まらない場合の既定値
+    if (lenSq < 1.0e-6f)
+    {
+        return Vector3::UnitZ; // 距離ゼロで方向が定まらない場合の既定値
+    }
 
     const float invLen = 1.0f / sqrtf(lenSq);
     return Vector3(dx * invLen, 0.0f, dz * invLen);
@@ -69,7 +75,10 @@ void FaceTowardPointXZ(Prefab& body, const Vector3& targetPos)
     const Vector3& self = body.GetPosition();
     const float dx = targetPos.x - self.x;
     const float dz = targetPos.z - self.z;
-    if (dx * dx + dz * dz < 0.01f) return;
+    if (dx * dx + dz * dz < 0.01f)
+    {
+        return;
+    }
 
     // GetForward() が対象を向くようにする。モデル固有の向きは yawOffsetDeg で補正する。
     const float angle = atan2f(dx, dz);
@@ -84,8 +93,14 @@ void MoveTowardPointXZ(Prefab& body, const Vector3& targetPos, float speed, floa
     const float dz   = targetPos.z - self.z;
     const float dist = sqrtf(dx * dx + dz * dz);
 
-    if (dist < 1.0e-4f) return; // ゼロ割回避
-    if (dist < stopRange) return;
+    if (dist < 1.0e-4f)
+    {
+        return; // ゼロ割回避
+    }
+    if (dist < stopRange)
+    {
+        return;
+    }
 
     const float step = speed * dt / dist;
     body.SetPosition(Vector3(self.x + dx * step, self.y, self.z + dz * step));

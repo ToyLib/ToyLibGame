@@ -56,12 +56,18 @@ StaticObject::StaticObject(toy::Application* app, const StaticObjectDesc& desc)
 //=============================================================================
 void StaticObject::SetVisible(bool visible)
 {
-    if (mMesh) mMesh->SetVisible(visible);
+    if (mMesh)
+    {
+        mMesh->SetVisible(visible);
+    }
 }
 
 void StaticObject::SetCollisionEnabled(bool enabled)
 {
-    if (mCollider) mCollider->SetEnabled(enabled);
+    if (mCollider)
+    {
+        mCollider->SetEnabled(enabled);
+    }
 }
 
 } // namespace toy::kit

@@ -139,10 +139,16 @@ Matrix4 FootSpriteComponent::BuildWorldMatrix() const
 //------------------------------------------------------------------------------
 void FootSpriteComponent::GatherRenderItems(RenderQueue& queue)
 {
-    if (!mIsVisible) return;
+    if (!mIsVisible)
+    {
+        return;
+    }
 
     auto* renderer = GetOwner()->GetApp()->GetRenderer();
-    if (!renderer) return;
+    if (!renderer)
+    {
+        return;
+    }
  
     if (!mTexture)
     {

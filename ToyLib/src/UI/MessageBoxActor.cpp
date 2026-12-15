@@ -94,8 +94,14 @@ void MessageBoxActor::SetEnabled(bool enabled)
 {
     mEnabled = enabled;
     mFrame.SetVisible(enabled);
-    if (mText) mText->SetVisible(enabled);
-    if (mIndicator) mIndicator->SetVisible(false);   // 表示は UpdateIndicator が決める
+    if (mText)
+    {
+        mText->SetVisible(enabled);
+    }
+    if (mIndicator)
+    {
+        mIndicator->SetVisible(false);   // 表示は UpdateIndicator が決める
+    }
 }
 
 void MessageBoxActor::Open(const std::string& text, std::function<void()> onClose)
@@ -140,7 +146,10 @@ void MessageBoxActor::OpenWithChoices(const std::string& text,
 
 void MessageBoxActor::Close()
 {
-    if (!mOpen) return;
+    if (!mOpen)
+    {
+        return;
+    }
 
     // 外から閉じられた場合も選択肢リストを片付ける
     if (mChoiceShown && mChoiceList)
@@ -175,7 +184,10 @@ void MessageBoxActor::OnHidden()
 
 void MessageBoxActor::ActorInput(const InputState& state)
 {
-    if (!mOpen || !mEnabled) return;
+    if (!mOpen || !mEnabled)
+    {
+        return;
+    }
 
     if (state.IsButtonPressed(GameButton::A))
     {
@@ -206,7 +218,10 @@ void MessageBoxActor::ActorInput(const InputState& state)
 
 void MessageBoxActor::UpdateActor(float dt)
 {
-    if (!mOpen || !mEnabled) return;
+    if (!mOpen || !mEnabled)
+    {
+        return;
+    }
 
     // 最後のページを出し切ったら選択肢を出す
     if (HasPendingChoices() && !mChoiceShown && !mChoiceCancelled && IsOnLastPageReady())
@@ -227,7 +242,10 @@ bool MessageBoxActor::IsOnLastPageReady() const
 
 void MessageBoxActor::ShowChoices()
 {
-    if (!mChoiceList || mChoices.empty()) return;
+    if (!mChoiceList || mChoices.empty())
+    {
+        return;
+    }
 
     // メッセージの右上に、右端をそろえて置く
     const UIRect root = GetUIRootRect(GetApp()->GetRenderer());
@@ -269,7 +287,10 @@ void MessageBoxActor::ShowChoices()
 //------------------------------------------------------------------------------
 void MessageBoxActor::ApplyIndicatorStyle()
 {
-    if (!mIndicator) return;
+    if (!mIndicator)
+    {
+        return;
+    }
 
     mIndicator->SetFont(mDesc.font);
     mIndicator->SetColor(mDesc.textColor);
@@ -278,7 +299,10 @@ void MessageBoxActor::ApplyIndicatorStyle()
 
 void MessageBoxActor::UpdateIndicator(float dt)
 {
-    if (!mIndicator) return;
+    if (!mIndicator)
+    {
+        return;
+    }
 
     // 選択肢を出している間（最後のページ）は ▼ を出さない
     const bool waitingChoice = mChoiceShown && !mText->HasNextPage();
@@ -299,7 +323,10 @@ void MessageBoxActor::UpdateIndicator(float dt)
 
 void MessageBoxActor::OnLayoutChanged(const UIRect& rect)
 {
-    if (!mText) return;
+    if (!mText)
+    {
+        return;
+    }
 
     // 背景サイズ（Actor 位置 = 矩形の左上）
     mFrame.SetRect(GetLocalRect());

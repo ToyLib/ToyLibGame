@@ -37,7 +37,10 @@ public:
         {
             auto& agent = *mAgents[i];
             const auto& body = agent.GetBody();
-            if (body.IsActive() && canUpdate(body)) agent.Update(deltaTime);
+            if (body.IsActive() && canUpdate(body))
+            {
+                agent.Update(deltaTime);
+            }
         }
     }
 

@@ -10,7 +10,10 @@ namespace toy {
 template<class Line>
 void DrawSensorGuide(float fovRad, float sight, float nearDistance, bool top, Line line)
 {
-    if (sight <= 0) return;
+    if (sight <= 0)
+    {
+        return;
+    }
     const float half = fovRad * .5f;
     // 近距離の判定範囲が視界の最大距離を超えないよう、ガイドの半径を制限する。
     const float radius = std::clamp(nearDistance, 0.f, sight);
@@ -21,18 +24,27 @@ void DrawSensorGuide(float fovRad, float sight, float nearDistance, bool top, Li
     };
     for (bool vertical : {false, true})
     {
-        if (top && vertical) continue;
+        if (top && vertical)
+        {
+            continue;
+        }
         if (radius < sight)
+        {
             for (float edge : {-half, half})
                 line(point(edge, radius, vertical), point(edge, sight, vertical), false);
+        }
         for (int i = 0; i < 64; ++i)
         {
             const float a = i / 32.f - 1.f;
             const float b = (i + 1) / 32.f - 1.f;
             if (radius < sight)
+            {
                 line(point(a * half, sight, vertical), point(b * half, sight, vertical), false);
+            }
             if (radius > 0)
+            {
                 line(point(a * Math::Pi, radius, vertical), point(b * Math::Pi, radius, vertical), true);
+            }
         }
     }
     line(Vector3::Zero, Vector3(0, 0, sight), false);

@@ -44,7 +44,10 @@ struct SceneViewer::Session
     static const SceneDesc& LayoutSource(IScene& owner)
     {
         static const SceneDesc empty{.sourceJson = "{}"};
-        if (const auto* layout = owner.GetSceneDesc()) return *layout;
+        if (const auto* layout = owner.GetSceneDesc())
+        {
+            return *layout;
+        }
         return empty;
     }
 
@@ -56,32 +59,54 @@ struct SceneViewer::Session
     void Restore()
     {
         for (const auto& [key, transform] : originals)
-            if (auto* target = owner->FindPreviewTarget(*key)) target->set(transform);
+            if (auto* target = owner->FindPreviewTarget(*key))
+            {
+                target->set(transform);
+            }
         originals.clear();
     }
 
     Vector3 PlacementPosition(const LayoutDraft::Row& row) const
     {
         auto p = row.Position();
-        if (row.data.value("onTop", false)) owner->SnapToTop(p, row.source);
+        if (row.data.value("onTop", false))
+        {
+            owner->SnapToTop(p, row.source);
+        }
         return p;
     }
 
     void Preview(const LayoutDraft::Row& row)
     {
-        if (!row.source) return;
+        if (!row.source)
+        {
+            return;
+        }
         auto* target = owner->FindPreviewTarget(*row.source);
-        if (!target) return;
+        if (!target)
+        {
+            return;
+        }
         auto t = originals.try_emplace(row.source, target->get()).first->second;
         const bool onTop = row.data.value("onTop", false);
         if (onTop || row.initial.value("onTop", false) || row.Position() != *row.source)
+        {
             t.position = row.Position();
+        }
         const float delta = row.data.value("yaw", 0.f) - row.initial.value("yaw", 0.f);
         if (delta != 0)
+        {
             t.rotation = Quaternion::Concatenate(t.rotation, Quaternion(Vector3::UnitY, Math::ToRadians(delta)));
-        if (row.data.contains("scale")) t.scale = row.data.at("scale").get<float>();
+        }
+        if (row.data.contains("scale"))
+        {
+            t.scale = row.data.at("scale").get<float>();
+        }
         target->set(t);
-        if (onTop && owner->SnapToTop(t.position, row.source)) target->set(t);
+        if (onTop && owner->SnapToTop(t.position, row.source))
+        {
+            target->set(t);
+        }
     }
 
     void AddMenu(const char* title, LayoutDraft::Kind kind, const auto& registry)
@@ -89,13 +114,18 @@ struct SceneViewer::Session
         ImGui::BeginDisabled(registry.empty());
         if (ImGui::Button(title))
         {
-            if (kind == LayoutDraft::Static || kind == LayoutDraft::Particle) owner->RefreshStudioObjects();
+            if (kind == LayoutDraft::Static || kind == LayoutDraft::Particle)
+            {
+                owner->RefreshStudioObjects();
+            }
             ImGui::OpenPopup(title);
         }
         if (registry.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        {
             ImGui::SetTooltip("No %s registered for this scene.",
                 kind == LayoutDraft::Particle ? "particles" : kind == LayoutDraft::Static ? "static objects" : kind == LayoutDraft::NPC ? "NPCs" :
                 kind == LayoutDraft::Companion ? "companions" : "enemy types");
+        }
         if (ImGui::BeginPopup(title))
         {
             for (const auto& [type, factory] : registry)
@@ -105,9 +135,14 @@ struct SceneViewer::Session
                 {
                     const auto& names = owner->CharacterNames();
                     if (auto it = names.find(type); it != names.end())
+                    {
                         ImGui::SetTooltip("%s", it->second.c_str());
+                    }
                 }
-                if (!add) continue;
+                if (!add)
+                {
+                    continue;
+                }
                 draft.Add(kind, type);
                 dirty = reveal = true;
             }
@@ -124,7 +159,10 @@ struct SceneViewer::Session
             ImGui::PushID(static_cast<int>(i));
             const auto title = (g.kind == LayoutDraft::Enemy ? "Spawn / " : "") + g.name +
                                " (" + std::to_string(g.rows.size()) + ")###group";
-            if (reveal && draft.group == i && g.kind != LayoutDraft::Player) ImGui::SetNextItemOpen(true);
+            if (reveal && draft.group == i && g.kind != LayoutDraft::Player)
+            {
+                ImGui::SetNextItemOpen(true);
+            }
             if (g.kind == LayoutDraft::Player || ImGui::CollapsingHeader(title.c_str(),
                     g.kind == LayoutDraft::Static ? 0 : ImGuiTreeNodeFlags_DefaultOpen))
             {
@@ -144,7 +182,10 @@ struct SceneViewer::Session
                         type.c_str(), pos.x, pos.y, pos.z);
                     ImGui::PushID(static_cast<int>(j));
                     const bool active = draft.selected && draft.group == i && draft.index == j;
-                    if (missing) ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.65f, 0.3f, 1));
+                    if (missing)
+                    {
+                        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.65f, 0.3f, 1));
+                    }
                     if (ImGui::Selectable(text, active))
                     {
                         draft.group = i;
@@ -155,10 +196,15 @@ struct SceneViewer::Session
                     {
                         ImGui::PopStyleColor();
                         if (ImGui::IsItemHovered())
+                        {
                             ImGui::SetTooltip("Missing definition in %s for %s. Placement will be kept.",
                                               g.name.c_str(), type.c_str());
+                        }
                     }
-                    if (active && reveal) ImGui::SetScrollHereY(0.5f);
+                    if (active && reveal)
+                    {
+                        ImGui::SetScrollHereY(0.5f);
+                    }
                     ImGui::PopID();
                 }
             }
@@ -177,7 +223,10 @@ struct SceneViewer::Session
         ImGui::PushID(static_cast<int>(draft.index));
         ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, "%s #%zu", data.value("type", group.name).c_str(), draft.index + 1);
         ImGui::SameLine();
-        if (ImGui::Button("Reset")) data = row.initial;
+        if (ImGui::Button("Reset"))
+        {
+            data = row.initial;
+        }
         ImGui::SetItemTooltip("選択した配置だけを編集開始時または追加時の値に戻します。");
         auto p = row.Position();
         ImGui::SameLine();
@@ -188,38 +237,66 @@ struct SceneViewer::Session
         if (ImGui::Button("Ground Snap"))
         {
             p.y = ground.y;
-            if (group.kind == LayoutDraft::Enemy) data["onTop"] = false;
+            if (group.kind == LayoutDraft::Enemy)
+            {
+                data["onTop"] = false;
+            }
         }
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+        {
             ImGui::SetTooltip("%s", onTop ? "Place on top をオフにすると手動で接地できます。" :
                 hit ? "現在の X/Z で地面の高さを Y に一度だけ反映します。" : "この位置には接地できる地面がありません。");
+        }
         if (ImGui::Checkbox("Place on top", &onTop))
         {
-            if (onTop || group.kind == LayoutDraft::Enemy) data["onTop"] = onTop;
-            else data.erase("onTop");
+            if (onTop || group.kind == LayoutDraft::Enemy)
+            {
+                data["onTop"] = onTop;
+            }
+            else
+            {
+                data.erase("onTop");
+            }
         }
         ImGui::SetItemTooltip("X/Z にある最も高い地形か Ground の上に配置します。\n床が見つからない場合は手動の Y を使います。");
         const auto manualY = row.Position().y;
         ImGui::SameLine();
         if (onTop)
         {
-            if (owner->SnapToTop(p, row.source)) ImGui::TextDisabled("Manual Y %.2f", manualY);
-            else ImGui::TextDisabled("No floor - using manual Y");
+            if (owner->SnapToTop(p, row.source))
+            {
+                ImGui::TextDisabled("Manual Y %.2f", manualY);
+            }
+            else
+            {
+                ImGui::TextDisabled("No floor - using manual Y");
+            }
         }
         else if (group.kind == LayoutDraft::Enemy && !data.contains("onTop"))
+        {
             ImGui::TextDisabled("Terrain height until Y is edited");
-        else ImGui::TextDisabled("Manual Y");
+        }
+        else
+        {
+            ImGui::TextDisabled("Manual Y");
+        }
         auto axis = [&](const char* name, float& value) {
             ImGui::PushID(name);
             ImGui::TextUnformatted(name);
             ImGui::SameLine();
-            if (ImGui::Button("-")) value -= 0.1f;
+            if (ImGui::Button("-"))
+            {
+                value -= 0.1f;
+            }
             ImGui::SameLine();
             ImGui::SetNextItemWidth(72 * scale);
             ImGui::DragFloat("##axis", &value, 0.1f, 0, 0, "%.2f");
             ImGui::SameLine();
-            if (ImGui::Button("+")) value += 0.1f;
+            if (ImGui::Button("+"))
+            {
+                value += 0.1f;
+            }
             ImGui::PopID();
         };
         axis("X", p.x);
@@ -227,17 +304,28 @@ struct SceneViewer::Session
         ImGui::BeginDisabled(onTop);
         axis("Y", p.y);
         ImGui::EndDisabled();
-        if (onTop) p.y = manualY;
-        else if (p.y != manualY && group.kind == LayoutDraft::Enemy) data["onTop"] = false;
+        if (onTop)
+        {
+            p.y = manualY;
+        }
+        else if (p.y != manualY && group.kind == LayoutDraft::Enemy)
+        {
+            data["onTop"] = false;
+        }
         ImGui::SameLine();
         axis("Z", p.z);
-        if (p != row.Position()) row.Move(p);
+        if (p != row.Position())
+        {
+            row.Move(p);
+        }
 
         auto number = [&](const char* key, const char* label, float fallback, float speed, float min) {
             float v = data.value(key, fallback);
             ImGui::SetNextItemWidth(116 * scale);
             if (ImGui::DragFloat(label, &v, speed, 0, 0, "%.3f") && std::isfinite(v))
+            {
                 data[key] = std::round(double(std::max(min, v)) * 1000) / 1000;
+            }
         };
         if (group.kind == LayoutDraft::Enemy)
         {
@@ -245,10 +333,16 @@ struct SceneViewer::Session
             ImGui::SameLine();
             int count = data.value("maxAlive", 1);
             ImGui::SetNextItemWidth(105 * scale);
-            if (ImGui::InputInt("Max alive", &count)) data["maxAlive"] = std::clamp(count, 1, 1000);
+            if (ImGui::InputInt("Max alive", &count))
+            {
+                data["maxAlive"] = std::clamp(count, 1, 1000);
+            }
             number("respawnDelaySec", "Respawn (sec)", group.spawner.at("respawnDelaySec").get<float>(), 0.1f, 0);
             ImGui::SameLine();
-            if (ImGui::Button("Use group delay")) data.erase("respawnDelaySec");
+            if (ImGui::Button("Use group delay"))
+            {
+                data.erase("respawnDelaySec");
+            }
             ImGui::SetItemTooltip("個別の復活時間を解除し、グループの設定を使います。");
         }
         else
@@ -260,7 +354,10 @@ struct SceneViewer::Session
             }
             auto* target = row.source ? owner->FindPreviewTarget(*row.source) : nullptr;
             number("scale", "Scale", target ? target->get().scale : 1.f, 0.001f, 0.001f);
-            if (!data.contains("scale") && !target) ImGui::TextDisabled("Scale uses the factory default until edited.");
+            if (!data.contains("scale") && !target)
+            {
+                ImGui::TextDisabled("Scale uses the factory default until edited.");
+            }
         }
         if (before != data)
         {
@@ -285,7 +382,10 @@ struct SceneViewer::Session
             {
                 if (row.source && originals.contains(row.source))
                 {
-                    if (auto* target = owner->FindPreviewTarget(*row.source)) target->set(originals.at(row.source));
+                    if (auto* target = owner->FindPreviewTarget(*row.source))
+                    {
+                        target->set(originals.at(row.source));
+                    }
                 }
                 draft.Delete();
                 dirty = true;
@@ -318,7 +418,10 @@ struct SceneViewer::Session
                 owner->RefreshStudioObjects();
                 owner->RefreshCharacters();
             }
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("配置候補を読み直します。配置済みのアクターは変わりません。");
+            if (ImGui::IsItemHovered())
+            {
+                ImGui::SetTooltip("配置候補を読み直します。配置済みのアクターは変わりません。");
+            }
         }
         if (owner->Particles().empty() && owner->StaticObjects().empty() && owner->NPCs().empty() &&
             owner->Companions().empty() && owner->Enemies().empty() &&
@@ -332,15 +435,24 @@ struct SceneViewer::Session
         if (!scene.player)
         {
             ImGui::TextDisabled("Player (not configured)");
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("This layout has no player start position.");
+            if (ImGui::IsItemHovered())
+            {
+                ImGui::SetTooltip("This layout has no player start position.");
+            }
         }
         ImGui::TextDisabled("     Source layout          X        Y        Z");
         ImGui::BeginChild("Layout", {0, std::max(80.0f, ImGui::GetContentRegionAvail().y - 254 * scale)});
         Rows();
         ImGui::EndChild();
         ImGui::Separator();
-        if (draft.selected) Inspector(*app.GetPhysWorld(), scale);
-        else ImGui::TextDisabled("Select a row to focus or add at the origin.");
+        if (draft.selected)
+        {
+            Inspector(*app.GetPhysWorld(), scale);
+        }
+        else
+        {
+            ImGui::TextDisabled("Select a row to focus or add at the origin.");
+        }
     }
 
     bool Layout(SceneEditorTab tab, Application& app, float scale)
@@ -351,9 +463,15 @@ struct SceneViewer::Session
             {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8 * scale});
         if (stage)
         {
-            if (stagePanel.Draw(draft, paths, assetRoot)) dirty = true;
+            if (stagePanel.Draw(draft, paths, assetRoot))
+            {
+                dirty = true;
+            }
         }
-        else Placements(app, scale);
+        else
+        {
+            Placements(app, scale);
+        }
         ImGui::EndChild();
         ImGui::Separator();
         const bool canRestart = !scene.sourcePath.empty() && owner->CanEditorReload();
@@ -366,15 +484,23 @@ struct SceneViewer::Session
                 reload = std::move(next);
                 resume = true;
             }
-            else failed = true;
+            else
+            {
+                failed = true;
+            }
         }
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        {
             ImGui::SetTooltip("Stage と Layout を一緒に保存して再起動します。\nEnvironment の変更は先に別途保存してください。\n%s", scene.sourcePath.c_str());
+        }
         files.SaveAs("Layout.json", layoutStatus, [&](const std::string& path) {
             SceneDesc copy;
             const std::filesystem::path assets(app.GetAssetManager()->GetAssetsPath());
-            if (assets.empty()) return false;
+            if (assets.empty())
+            {
+                return false;
+            }
             copy.sourcePath = (assets / path).string();
             copy.newLayout = true;
             return SaveSceneLayout(copy, draft.Serialize().dump());
@@ -382,13 +508,21 @@ struct SceneViewer::Session
         ImGui::BeginDisabled(!canRestart || scene.newLayout);
         if (editor::FileButton("Reload"))
         {
-            if (LoadSceneDesc(scene.sourcePath) && (reload = owner->CreateEditorReload())) resume = true;
-            else failed = true;
+            if (LoadSceneDesc(scene.sourcePath) && (reload = owner->CreateEditorReload()))
+            {
+                resume = true;
+            }
+            else
+            {
+                failed = true;
+            }
         }
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+        {
             ImGui::SetTooltip("%s", !canRestart || scene.newLayout ? "再読み込み可能な保存済みシーンが必要です。" :
                 "未保存の変更を破棄し、ファイルからシーンを読み直します。");
+        }
         if (editor::FileButton("Reset All"))
         {
             Restore();
@@ -397,11 +531,23 @@ struct SceneViewer::Session
             layoutStatus.clear();
         }
         ImGui::SetItemTooltip("Stage と Layout の変更をすべて編集開始時の状態に戻します。");
-        if (failed) ImGui::TextColored({1,0.5f,0.4f,1}, "File error. Check changes or permissions.");
-        else if (!layoutStatus.empty()) ImGui::TextWrapped("%s", layoutStatus.c_str());
-        else if (!canRestart) ImGui::TextDisabled("Use Save As. %s",
-            scene.sourcePath.empty() ? "No scene ID or layout failed to load." : "No scene restart factory.");
-        else ImGui::TextDisabled("Stage and Layout share Layout.json. Save Environment first.");
+        if (failed)
+        {
+            ImGui::TextColored({1,0.5f,0.4f,1}, "File error. Check changes or permissions.");
+        }
+        else if (!layoutStatus.empty())
+        {
+            ImGui::TextWrapped("%s", layoutStatus.c_str());
+        }
+        else if (!canRestart)
+        {
+            ImGui::TextDisabled("Use Save As. %s",
+                scene.sourcePath.empty() ? "No scene ID or layout failed to load." : "No scene restart factory.");
+        }
+        else
+        {
+            ImGui::TextDisabled("Stage and Layout share Layout.json. Save Environment first.");
+        }
         return resume;
     }
 };
@@ -416,7 +562,10 @@ SceneViewer::~SceneViewer() = default;
 
 void SceneViewer::Open(IScene& owner)
 {
-    if (IsOpen()) return;
+    if (IsOpen())
+    {
+        return;
+    }
     owner.RefreshStudioObjects();
     owner.RefreshCharacters();
     mSession = std::make_unique<Session>(owner, *GetApp());
@@ -428,15 +577,27 @@ void SceneViewer::Open(IScene& owner)
 
 void SceneViewer::SelectTab(SceneEditorTab tab)
 {
-    if (!mSession) return;
-    if (tab != SceneEditorTab::Environment) SetPaused(true);
-    if (tab != mTab) GetApp()->GetSoundMixer()->StopBGMPreview();
+    if (!mSession)
+    {
+        return;
+    }
+    if (tab != SceneEditorTab::Environment)
+    {
+        SetPaused(true);
+    }
+    if (tab != mTab)
+    {
+        GetApp()->GetSoundMixer()->StopBGMPreview();
+    }
     mTab = tab;
 }
 
 void SceneViewer::SetPaused(bool paused)
 {
-    if (paused == IsOnUIStack()) return;
+    if (paused == IsOnUIStack())
+    {
+        return;
+    }
     if (paused)
     {
         // 再開時にカメラを戻せるように視点を保存し、下書きで変更した行だけプレビューに反映する。
@@ -444,7 +605,10 @@ void SceneViewer::SetPaused(bool paused)
         PushToUIStack();
         for (const auto& group : mSession->draft.groups)
             for (const auto& row : group.rows)
-                if (row.data != row.initial) mSession->Preview(row);
+                if (row.data != row.initial)
+                {
+                    mSession->Preview(row);
+                }
     }
     else
     {
@@ -458,7 +622,10 @@ void SceneViewer::SetPaused(bool paused)
 
 void SceneViewer::Close()
 {
-    if (!IsOpen()) return;
+    if (!IsOpen())
+    {
+        return;
+    }
     GetApp()->GetSoundMixer()->StopBGMPreview();
     mPanel.reset();
     SetPaused(false);
@@ -467,7 +634,10 @@ void SceneViewer::Close()
 
 void SceneViewer::DrawPanel()
 {
-    if (!IsOpen() || (IsOnUIStack() && !HasFocus())) return;
+    if (!IsOpen() || (IsOnUIStack() && !HasFocus()))
+    {
+        return;
+    }
     auto& session = *mSession;
     const bool separate = GetApp()->GetImGuiSystem()->HasEditorWindow();
     auto* lighting = session.owner->GetLightingEditor();
@@ -482,7 +652,9 @@ void SceneViewer::DrawPanel()
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {style.ItemSpacing.x * scale, style.ItemSpacing.y * scale});
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse;
     if (separate)
+    {
         flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove;
+    }
     else
     {
         // 初期配置だけを指定し、タブ切り替え後もドラッグした位置とサイズを保つ。
@@ -503,7 +675,10 @@ void SceneViewer::DrawPanel()
     if (mTab == SceneEditorTab::Environment)
     {
         ImGui::SameLine(235 * scale);
-        if (ImGui::Button(IsOnUIStack() ? "Play" : "Pause")) SetPaused(!IsOnUIStack());
+        if (ImGui::Button(IsOnUIStack() ? "Play" : "Pause"))
+        {
+            SetPaused(!IsOnUIStack());
+        }
         ImGui::SetItemTooltip("環境をプレビューしながらゲームの進行を再開・一時停止します。");
     }
     ImGui::SameLine(330 * scale);
@@ -515,7 +690,10 @@ void SceneViewer::DrawPanel()
     ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, {.5f, .5f});
     ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(.09f, .42f, .44f, 1));
     auto tab = [&](const char* label, SceneEditorTab id, const char* help) {
-        if (ImGui::Selectable(label, mTab == id, 0, {tabWidth, ImGui::GetFrameHeight()})) SelectTab(id);
+        if (ImGui::Selectable(label, mTab == id, 0, {tabWidth, ImGui::GetFrameHeight()}))
+        {
+            SelectTab(id);
+        }
         ImGui::SetItemTooltip("%s", help);
     };
     tab(session.dirty ? "Stage *" : "Stage", SceneEditorTab::Stage, "地形のモデルや当たり判定を編集します。Layout と一緒に保存します。");
@@ -529,7 +707,10 @@ void SceneViewer::DrawPanel()
 
     if (mTab != SceneEditorTab::Environment)
     {
-        if (session.Layout(mTab, *GetApp(), scale)) close = true;
+        if (session.Layout(mTab, *GetApp(), scale))
+        {
+            close = true;
+        }
     }
     else if (lighting)
     {
@@ -544,23 +725,38 @@ void SceneViewer::DrawPanel()
         auto* owner = session.owner;
         auto reload = std::move(session.reload);
         Close();
-        if (reload) owner->ReloadFromEditor(std::move(reload));
+        if (reload)
+        {
+            owner->ReloadFromEditor(std::move(reload));
+        }
         return;
     }
 
-    if (!IsOnUIStack()) return;
+    if (!IsOnUIStack())
+    {
+        return;
+    }
     if (mTab == SceneEditorTab::Stage || !session.draft.selected)
     {
-        if (mMarker) GetApp()->GetRenderer()->SetViewMatrix(session.view);
+        if (mMarker)
+        {
+            GetApp()->GetRenderer()->SetViewMatrix(session.view);
+        }
         mMarker.reset();
         return;
     }
-    if (!mMarker) mMarker = GetApp()->GetImGuiSystem()->RegisterPanel([this] { DrawMarker(); });
+    if (!mMarker)
+    {
+        mMarker = GetApp()->GetImGuiSystem()->RegisterPanel([this] { DrawMarker(); });
+    }
 }
 
 void SceneViewer::DrawMarker()
 {
-    if (!mSession || mTab == SceneEditorTab::Stage || !HasFocus() || !mSession->draft.selected) return;
+    if (!mSession || mTab == SceneEditorTab::Stage || !HasFocus() || !mSession->draft.selected)
+    {
+        return;
+    }
     auto& session = *mSession;
     const auto target = session.PlacementPosition(session.draft.Current());
     const float a = Math::ToRadians(session.angle);

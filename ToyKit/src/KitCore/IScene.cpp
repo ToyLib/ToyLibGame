@@ -34,7 +34,10 @@ void PlaceParticle(Actor& actor, ParticleDefinition definition, Vector3 position
 toy::Actor* IScene::PlayParticle(const std::string& type, const Vector3& position, float scale)
 {
     auto definition = LoadParticle(*mApp, type);
-    if (definition.id.empty()) return nullptr;
+    if (definition.id.empty())
+    {
+        return nullptr;
+    }
     const float life = definition.desc.componentLife;
     Actor* actor;
     if (life > 0)
@@ -42,7 +45,10 @@ toy::Actor* IScene::PlayParticle(const std::string& type, const Vector3& positio
         mTimedParticles.push_back({std::make_unique<Actor>(mApp), life});
         actor = mTimedParticles.back().actor.get();
     }
-    else actor = CreateActor<Actor>();
+    else
+    {
+        actor = CreateActor<Actor>();
+    }
     PlaceParticle(*actor, std::move(definition), position, scale);
     return actor;
 }
@@ -62,7 +68,10 @@ void IScene::RefreshStudioObjects()
     for (const auto& id : ParticleIds(*mApp))
         mParticleFactories.emplace(id, [this](const ScenePlacement& item) {
             auto definition = LoadParticle(*mApp, item.type);
-            if (definition.id.empty()) return;
+            if (definition.id.empty())
+            {
+                return;
+            }
             // Layout targets must remain valid even after a one-shot has finished.
             auto* actor = CreateActor<Actor>();
             PlaceParticle(*actor, std::move(definition), item.position, item.scale.value_or(1));
@@ -71,14 +80,20 @@ void IScene::RefreshStudioObjects()
     for (const auto& path : mStudioObjects) mStaticFactories.erase(path);
     mStudioObjects.clear();
     const StudioPaths paths(mApp->GetAssetManager()->GetAssetsPath());
-    if (!paths.Enabled()) return;
+    if (!paths.Enabled())
+    {
+        return;
+    }
     for (const auto& file : paths.Files(StudioPaths::Objects, {".json"}))
     {
         try
         {
             auto object = ReadObject(std::filesystem::path(mApp->GetAssetManager()->GetAssetsPath()) / file);
             const auto type = "Object/" + object.id;
-            if (mStaticFactories.contains(type)) continue;
+            if (mStaticFactories.contains(type))
+            {
+                continue;
+            }
             RegisterStaticObject(type, [this, object](const ScenePlacement& item) {
                 auto* actor = CreateActor<toy::Actor>();
                 PlaceObject(*actor, object, item);
@@ -91,10 +106,16 @@ void IScene::RefreshStudioObjects()
     for (const auto& path : paths.Meshes(StudioPaths::Objects))
     {
         // 相対パスを配置 ID に使う。独自動作を登録済みならそちらを優先する。
-        if (mStaticFactories.contains(path)) continue;
+        if (mStaticFactories.contains(path))
+        {
+            continue;
+        }
         RegisterStaticObject(path, [this](const ScenePlacement& item) {
             auto mesh = mApp->GetAssetManager()->GetMesh(item.type);
-            if (!mesh) return;
+            if (!mesh)
+            {
+                return;
+            }
             auto* actor = CreateActor<toy::Actor>();
             actor->SetPosition(item.position);
             actor->SetRotation(item.rotation);
@@ -131,13 +152,22 @@ IScene::~IScene()
 
 void IScene::ReleaseEnvironment()
 {
-    if (!mEnvironment) return;
+    if (!mEnvironment)
+    {
+        return;
+    }
     if (mApp->GetNameBoardDistance() == &mEnvironment->Settings().nameBoard)
     {
         mApp->SetNameBoardDistance(nullptr);
-        if (mLightingEditor) mApp->SetEditorShortcut({});
+        if (mLightingEditor)
+        {
+            mApp->SetEditorShortcut({});
+        }
     }
-    if (mLightingEditor) mLightingEditor->SetEnabled(false);
+    if (mLightingEditor)
+    {
+        mLightingEditor->SetEnabled(false);
+    }
     mLightingEditor.reset();
     mEnvironment.reset();
 }
@@ -145,7 +175,10 @@ void IScene::ReleaseEnvironment()
 void IScene::BindEnvironment()
 {
     mApp->SetNameBoardDistance(&mEnvironment->Settings().nameBoard);
-    if (!mApp->IsDeveloperMode()) return;
+    if (!mApp->IsDeveloperMode())
+    {
+        return;
+    }
     mLightingEditor = std::make_unique<LightingEditor>(*mApp);
     mLightingEditor->SetEnvironment(mEnvironment.get());
     mApp->SetEditorShortcut([this] {
@@ -156,9 +189,15 @@ void IScene::BindEnvironment()
 bool IScene::LoadEnvironment(const std::string& file)
 {
     const auto path = (std::filesystem::path(mApp->GetAssetManager()->GetAssetsPath()) / file).string();
-    if (mEnvironment) return mEnvironment->Path() == path && mEnvironment->Reload();
+    if (mEnvironment)
+    {
+        return mEnvironment->Path() == path && mEnvironment->Reload();
+    }
     auto env = std::make_unique<SceneEnvironment>(*mApp, mWeather, path);
-    if (!mSkyWeather.Resolve()) mSkyWeather = CreateActor<SkyWeatherActor>(mWeather)->GetHandle();
+    if (!mSkyWeather.Resolve())
+    {
+        mSkyWeather = CreateActor<SkyWeatherActor>(mWeather)->GetHandle();
+    }
     if (!env->Reload())
     {
         SDL_Log("Failed to load environment %s", env->Path().c_str());
@@ -171,7 +210,10 @@ bool IScene::LoadEnvironment(const std::string& file)
 
 SceneEnvironment& IScene::EnsureEditorEnvironment()
 {
-    if (mEnvironment) return *mEnvironment;
+    if (mEnvironment)
+    {
+        return *mEnvironment;
+    }
     if (!mSkyWeather.Resolve())
     {
         mSkyWeather = CreateActor<SkyWeatherActor>(mWeather)->GetHandle();
@@ -212,8 +254,14 @@ void IScene::BindPreview(const Vector3& position, Prefab* prefab)
 
 IScene::PreviewTransform IScene::PreviewTarget::get() const
 {
-    if (auto* a = actor.Resolve()) return {a->GetPosition(), a->GetRotation(), a->GetScale()};
-    if (auto* p = prefab.Resolve()) return {p->GetPosition(), p->GetRotation(), p->GetScale()};
+    if (auto* a = actor.Resolve())
+    {
+        return {a->GetPosition(), a->GetRotation(), a->GetScale()};
+    }
+    if (auto* p = prefab.Resolve())
+    {
+        return {p->GetPosition(), p->GetRotation(), p->GetScale()};
+    }
     return {};
 }
 
@@ -229,7 +277,10 @@ void IScene::PreviewTarget::set(const PreviewTransform& t) const
         apply(*a);
         a->ComputeWorldTransform();
     }
-    else if (auto* p = prefab.Resolve()) apply(*p);
+    else if (auto* p = prefab.Resolve())
+    {
+        apply(*p);
+    }
 }
 
 bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
@@ -237,14 +288,20 @@ bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
     auto* target = source ? FindPreviewTarget(*source) : nullptr;
     auto* actor = target ? target->actor.Resolve() : nullptr;
     GroundHit hit;
-    if (!mApp->GetPhysWorld()->GetNearestGroundHitAtXZ(position, hit, actor)) return false;
+    if (!mApp->GetPhysWorld()->GetNearestGroundHitAtXZ(position, hit, actor))
+    {
+        return false;
+    }
     position.y = hit.y;
     // 中心が原点の箱も底面で接地させる。キャラクターの原点は足元。
     if (actor && mLayout)
     {
         for (const auto& item : mLayout->staticObjects)
         {
-            if (&item.position != source) continue;
+            if (&item.position != source)
+            {
+                continue;
+            }
             if (auto* collider = actor->GetComponent<ColliderComponent>())
             {
                 actor->ComputeWorldTransform();
@@ -259,13 +316,19 @@ bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
 bool IScene::ReadLayout(const std::string& file)
 {
     mLayoutRequested = true;
-    if (mLayout) return false; // プレビューが参照している配置配列を差し替えない。
+    if (mLayout)
+    {
+        return false; // プレビューが参照している配置配列を差し替えない。
+    }
     const std::filesystem::path assets(mApp->GetAssetManager()->GetAssetsPath());
     auto path = assets / file;
     if (file.empty())
     {
         const auto dir = SceneDirectory(GetSceneID(), mApp->GetAssetManager()->GetAssetsPath());
-        if (dir.empty()) return false;
+        if (dir.empty())
+        {
+            return false;
+        }
         path = assets / dir / "Layout.json";
         std::error_code ec;
         if (!std::filesystem::exists(path, ec) && !ec)
@@ -279,20 +342,38 @@ bool IScene::ReadLayout(const std::string& file)
         }
     }
     mLayout = LoadSceneDesc(path.string());
-    if (!mLayout) return false;
-    if (!mLayout->grounds.empty()) SetPlayArea(PlaceGrounds(mLayout->grounds));
-    if (!mLayout->staticObjects.empty() || !mLayout->particles.empty()) RefreshStudioObjects();
+    if (!mLayout)
+    {
+        return false;
+    }
+    if (!mLayout->grounds.empty())
+    {
+        SetPlayArea(PlaceGrounds(mLayout->grounds));
+    }
+    if (!mLayout->staticObjects.empty() || !mLayout->particles.empty())
+    {
+        RefreshStudioObjects();
+    }
     // 固定位置の床を先に構築し、自動配置の小物は配列順に積み上げる。
     for (bool onTop : {false, true})
     {
         for (auto& item : mLayout->staticObjects)
         {
-            if (item.onTop != onTop) continue;
-            if (onTop) SnapToTop(item.position);
+            if (item.onTop != onTop)
+            {
+                continue;
+            }
+            if (onTop)
+            {
+                SnapToTop(item.position);
+            }
             detail::PlaceRegistered(std::span(&item, 1), mStaticFactories);
             auto* target = FindPreviewTarget(item.position);
             auto* actor = target ? target->actor.Resolve() : nullptr;
-            if (!actor) continue;
+            if (!actor)
+            {
+                continue;
+            }
             actor->ComputeWorldTransform();
             if (onTop && SnapToTop(item.position, &item.position))
             {
@@ -303,9 +384,15 @@ bool IScene::ReadLayout(const std::string& file)
         }
     }
     auto resolve = [this](ScenePlacement& item) {
-        if (item.onTop) SnapToTop(item.position);
+        if (item.onTop)
+        {
+            SnapToTop(item.position);
+        }
     };
-    if (mLayout->player) resolve(*mLayout->player);
+    if (mLayout->player)
+    {
+        resolve(*mLayout->player);
+    }
     for (auto& item : mLayout->npcs) resolve(item);
     for (auto& item : mLayout->companions) resolve(item);
     for (auto& item : mLayout->particles) resolve(item);
@@ -330,15 +417,26 @@ void IScene::InitScene()
         const auto file = dir + "Environment.json";
         std::error_code ec;
         if (std::filesystem::exists(std::filesystem::path(mApp->GetAssetManager()->GetAssetsPath()) / file, ec))
+        {
             LoadEnvironment(file);
+        }
     }
     DefineEnvironment();
     DefineWorld();
-    if (!mLayoutRequested && !dir.empty()) ReadLayout({});
-    if (mLayout) OnLayoutLoaded();
+    if (!mLayoutRequested && !dir.empty())
+    {
+        ReadLayout({});
+    }
+    if (mLayout)
+    {
+        OnLayoutLoaded();
+    }
     SpawnCharacters();
     RefreshCharacters();
-    if (mLayout) mCharacters.PlaceLayout(*mLayout);
+    if (mLayout)
+    {
+        mCharacters.PlaceLayout(*mLayout);
+    }
     DefineUI();
 }
 
@@ -354,7 +452,10 @@ std::optional<PlayArea> IScene::PlaceGrounds(std::span<const GroundDesc> grounds
     for (const auto& desc : grounds)
     {
         auto mesh = mApp->GetAssetManager()->GetMesh(desc.model);
-        if (!mesh) continue;
+        if (!mesh)
+        {
+            continue;
+        }
         auto* actor = CreateActor<toy::Actor>();
         actor->SetPosition(desc.position);
         actor->SetRotation(desc.rotation);
@@ -366,19 +467,31 @@ std::optional<PlayArea> IScene::PlaceGrounds(std::span<const GroundDesc> grounds
         component->SetToonRender(false);
         component->SetEnableShadow(false);
 
-        if (!desc.collision && !desc.autoPlayArea) continue;
+        if (!desc.collision && !desc.autoPlayArea)
+        {
+            continue;
+        }
         const auto world = component->LocalScaleMatrix() * actor->GetWorldTransform();
         for (const auto& vertices : mesh->GetVertexArray())
         {
             const auto part = vertices->GetWorldPolygons(world);
-            if (desc.collision) polygons.insert(polygons.end(), part.begin(), part.end());
-            if (!desc.autoPlayArea) continue;
+            if (desc.collision)
+            {
+                polygons.insert(polygons.end(), part.begin(), part.end());
+            }
+            if (!desc.autoPlayArea)
+            {
+                continue;
+            }
             for (const auto& polygon : part)
             {
                 for (const auto& point : {polygon.a, polygon.b, polygon.c})
                 {
                     const Vector3 p{point.x, 0, point.z};
-                    if (!bounds) bounds = PlayArea{p, p};
+                    if (!bounds)
+                    {
+                        bounds = PlayArea{p, p};
+                    }
                     bounds->min.x = std::min(bounds->min.x, p.x);
                     bounds->min.z = std::min(bounds->min.z, p.z);
                     bounds->max.x = std::max(bounds->max.x, p.x);
@@ -388,7 +501,10 @@ std::optional<PlayArea> IScene::PlaceGrounds(std::span<const GroundDesc> grounds
         }
     }
     // 物理ワールドの地形は一括登録。後のメッシュで先の地形を消さない。
-    if (mHasGround || !polygons.empty()) mApp->GetPhysWorld()->SetGroundPolygons(polygons);
+    if (mHasGround || !polygons.empty())
+    {
+        mApp->GetPhysWorld()->SetGroundPolygons(polygons);
+    }
     mHasGround = !polygons.empty();
     return bounds;
 }
@@ -526,7 +642,10 @@ void IScene::Unload()
 void IScene::DestroyAllActors()
 {
     for (const auto& handle : mActors)
-        if (auto* actor = handle.Resolve()) actor->DestroyActor();
+        if (auto* actor = handle.Resolve())
+        {
+            actor->DestroyActor();
+        }
     mTimedParticles.clear();
     mActors.clear();
 }

@@ -23,7 +23,10 @@ public:
     {
         for (const auto& h : mHandlers)
         {
-            if (h) h(e);
+            if (h)
+            {
+                h(e);
+            }
         }
     }
 

@@ -18,10 +18,15 @@ DebugWireframeComponent::DebugWireframeComponent(
 void DebugWireframeComponent::GatherRenderItems(RenderQueue& q)
 {
     auto* app = GetOwner()->GetApp();
-    if (!app) return;
+    if (!app)
+    {
+        return;
+    }
 
     if (!app->GetVisibleDebugWire())
+    {
         return;
+    }
 
     // 実体は Wireframe の積み方そのまま
     WireframeComponent::GatherRenderItems(q);

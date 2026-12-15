@@ -93,7 +93,10 @@ void ChoiceListActor::Open(const std::vector<std::string>& items,
 
 void ChoiceListActor::Close()
 {
-    if (!mOpen) return;
+    if (!mOpen)
+    {
+        return;
+    }
 
     mOpen = false;
     RemoveFromUIStack();   // 入力はすぐ手放す（見た目はフェードアウト後に消える）
@@ -114,7 +117,10 @@ void ChoiceListActor::OnHidden()
 
 void ChoiceListActor::SetSelectedIndex(int index)
 {
-    if (mItems.empty()) return;
+    if (mItems.empty())
+    {
+        return;
+    }
 
     mSelected = Math::Clamp(index, 0, GetItemCount() - 1);
     RefreshItemColors();
@@ -124,7 +130,10 @@ void ChoiceListActor::SetSelectedIndex(int index)
 void ChoiceListActor::MoveCursor(int delta)
 {
     const int count = GetItemCount();
-    if (count == 0) return;
+    if (count == 0)
+    {
+        return;
+    }
 
     int next = mSelected + delta;
     if (mDesc.wrap)
@@ -144,7 +153,10 @@ void ChoiceListActor::MoveCursor(int delta)
 
 void ChoiceListActor::Decide()
 {
-    if (mItems.empty()) return;
+    if (mItems.empty())
+    {
+        return;
+    }
 
     // 閉じてから通知（コールバック内で再 Open / 次の UI を開けるように）
     const int index = mSelected;
@@ -174,7 +186,10 @@ void ChoiceListActor::Cancel()
 
 void ChoiceListActor::ActorInput(const InputState& state)
 {
-    if (!mOpen) return;
+    if (!mOpen)
+    {
+        return;
+    }
 
     if (state.IsButtonPressed(GameButton::DPadUp) || state.IsButtonPressed(GameButton::KeyW))
     {
@@ -212,7 +227,10 @@ UILayout ChoiceListActor::ComputeLayout() const
 
 void ChoiceListActor::OnLayoutChanged(const UIRect& rect)
 {
-    if (!mCursor) return;
+    if (!mCursor)
+    {
+        return;
+    }
 
     mFrame.SetRect(GetLocalRect());
 
@@ -257,7 +275,10 @@ void ChoiceListActor::SetVisible(bool visible)
     const bool hasItems = !mItems.empty();
 
     mFrame.SetVisible(visible);
-    if (mCursor) mCursor->SetVisible(visible && hasItems);
+    if (mCursor)
+    {
+        mCursor->SetVisible(visible && hasItems);
+    }
 
     for (size_t i = 0; i < mItemTexts.size(); ++i)
     {

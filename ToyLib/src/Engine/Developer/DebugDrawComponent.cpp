@@ -119,7 +119,10 @@ void DebugDrawComponent::GatherRenderItems(RenderQueue& q)
     }
 
     const auto* monitor = app->GetDebugMonitor();
-    if (!monitor || !monitor->AreDebugLinesVisible()) return;
+    if (!monitor || !monitor->AreDebugLinesVisible())
+    {
+        return;
+    }
 
     toy::IRenderer* renderer = app->GetRenderer();
     if (!renderer)

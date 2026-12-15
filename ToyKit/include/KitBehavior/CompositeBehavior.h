@@ -79,7 +79,10 @@ public:
         for (const auto& rule : mTransitions)
         {
             auto line = "  " + stateName(rule.from) + " -> " + stateName(rule.to);
-            if (rule.firstChance) line += " | " + stateName(rule.alternative);
+            if (rule.firstChance)
+            {
+                line += " | " + stateName(rule.alternative);
+            }
             byState[rule.from].push_back(line + " : " + rule.name);
         }
         std::vector<std::string> lines;

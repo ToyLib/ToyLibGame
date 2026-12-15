@@ -9,14 +9,24 @@ namespace toy {
 //=============================================================================
 bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool environment)
 {
-    if (!ImGui::CollapsingHeader("Particles")) return false;
+    if (!ImGui::CollapsingHeader("Particles"))
+    {
+        return false;
+    }
     bool changed = false;
     ImGui::PushID("Particles");
     auto choices = [&](std::string& type) {
         auto ids = ParticleIds(app);
-        if (ids.empty()) ImGui::TextDisabled("No definitions in Studio/Particles");
+        if (ids.empty())
+        {
+            ImGui::TextDisabled("No definitions in Studio/Particles");
+        }
         for (const auto& id : ids)
-            if (ImGui::Selectable(id.c_str(), type == id)) { type = id; changed = true; }
+            if (ImGui::Selectable(id.c_str(), type == id))
+            {
+                type = id;
+                changed = true;
+            }
     };
     for (int i = 0; i < int(refs.size()); ++i)
     {
@@ -45,13 +55,19 @@ bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool enviro
         ImGui::Separator();
         ImGui::PopID();
     }
-    if (ImGui::Button("+ Particle")) ImGui::OpenPopup("Add");
+    if (ImGui::Button("+ Particle"))
+    {
+        ImGui::OpenPopup("Add");
+    }
     ImGui::SetItemTooltip("登録済みのパーティクルを選んで追加します。");
     if (ImGui::BeginPopup("Add"))
     {
         std::string type;
         choices(type);
-        if (!type.empty()) refs.push_back({type, Vector3::Zero, 1, environment});
+        if (!type.empty())
+        {
+            refs.push_back({type, Vector3::Zero, 1, environment});
+        }
         ImGui::EndPopup();
     }
     ImGui::SameLine();

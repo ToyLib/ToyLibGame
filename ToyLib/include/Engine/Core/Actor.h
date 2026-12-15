@@ -150,7 +150,10 @@ public:
     void SetState(const State& state)
     {
         mStatus = state;
-        if (state == State::Dead) mHandleSlot.reset();
+        if (state == State::Dead)
+        {
+            mHandleSlot.reset();
+        }
     }
 
     class Application* GetApp() { return mApp; }

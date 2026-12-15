@@ -8,10 +8,16 @@ namespace toy {
 template<class Json>
 void NormalizeApplicationSettings(Json& settings)
 {
-    if (!settings.contains("debug")) return;
+    if (!settings.contains("debug"))
+    {
+        return;
+    }
     auto mode = settings.at("debug");
     settings.erase("debug");
-    if (settings.contains("developerMode")) mode.merge_patch(settings.at("developerMode"));
+    if (settings.contains("developerMode"))
+    {
+        mode.merge_patch(settings.at("developerMode"));
+    }
     settings["developerMode"] = std::move(mode);
 }
 

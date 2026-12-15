@@ -12,7 +12,10 @@ Material::Material()
 // シェーダーを直接受け取る場合と共有ポインタで受け取る場合で、同じ材質設定を使う。
 void Material::BindToShader(GLShader* shader, int textureUnit) const
 {
-    if (!shader) return;
+    if (!shader)
+    {
+        return;
+    }
 
     using namespace toy::glsl;
 

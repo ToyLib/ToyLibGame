@@ -34,7 +34,10 @@ public:
     static constexpr bool ValidId(std::string_view id)
     {
         constexpr auto letter = [](char c) { return ('A' <= c && c <= 'Z') || ('a' <= c && c <= 'z'); };
-        if (id.empty() || !letter(id.front()) || id.find("__") != std::string_view::npos) return false;
+        if (id.empty() || !letter(id.front()) || id.find("__") != std::string_view::npos)
+        {
+            return false;
+        }
         return std::all_of(id.begin(), id.end(), [letter](char c) {
             return letter(c) || ('0' <= c && c <= '9') || c == '_';
         });
@@ -61,7 +64,10 @@ public:
         for (auto name : {Characters, Models, Terrain, Objects, Particles, Textures, BGM, SE, Scenes})
         {
             std::filesystem::create_directories(Directory(name), ec);
-            if (ec) return false;
+            if (ec)
+            {
+                return false;
+            }
         }
         return true;
     }
@@ -70,16 +76,25 @@ public:
     {
         namespace fs = std::filesystem;
         std::vector<std::string> result;
-        if (mAssets.empty()) return result;
+        if (mAssets.empty())
+        {
+            return result;
+        }
         std::error_code ec;
         const auto dir = folder ? Directory(folder) : mAssets;
         for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end;
              !ec && it != end; it.increment(ec))
         {
-            if (!it->is_regular_file(ec)) continue;
+            if (!it->is_regular_file(ec))
+            {
+                continue;
+            }
             auto ext = it->path().extension().string();
             for (auto& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-            if (std::find(extensions.begin(), extensions.end(), ext) == extensions.end()) continue;
+            if (std::find(extensions.begin(), extensions.end(), ext) == extensions.end())
+            {
+                continue;
+            }
             const auto text = it->path().lexically_relative(mAssets).generic_u8string();
             result.emplace_back(reinterpret_cast<const char*>(text.data()), text.size());
         }

@@ -106,7 +106,10 @@ void ConfirmDialogActor::Open(const std::string& text, ResultFn onResult, bool d
 
 void ConfirmDialogActor::Close()
 {
-    if (!mOpen) return;
+    if (!mOpen)
+    {
+        return;
+    }
 
     mOpen = false;
     RemoveFromUIStack();   // 入力はすぐ手放す（見た目はフェードアウト後に消える）
@@ -140,7 +143,10 @@ void ConfirmDialogActor::Decide(bool yes)
 
 void ConfirmDialogActor::ActorInput(const InputState& state)
 {
-    if (!mOpen) return;
+    if (!mOpen)
+    {
+        return;
+    }
 
     const bool toggle =
         state.IsButtonPressed(GameButton::DPadLeft) || state.IsButtonPressed(GameButton::DPadRight) ||
@@ -175,7 +181,10 @@ void ConfirmDialogActor::SetSelectedYes(bool yes)
 
 void ConfirmDialogActor::OnLayoutChanged(const UIRect& rect)
 {
-    if (!mText || !mCursor || !mYes || !mNo) return;
+    if (!mText || !mCursor || !mYes || !mNo)
+    {
+        return;
+    }
 
     const UIRect local = GetLocalRect();
     mFrame.SetRect(local);
@@ -219,10 +228,22 @@ void ConfirmDialogActor::RefreshButtonColors()
 void ConfirmDialogActor::SetVisible(bool visible)
 {
     mFrame.SetVisible(visible);
-    if (mText)   mText->SetVisible(visible);
-    if (mCursor) mCursor->SetVisible(visible);
-    if (mYes)    mYes->SetVisible(visible);
-    if (mNo)     mNo->SetVisible(visible);
+    if (mText)
+    {
+        mText->SetVisible(visible);
+    }
+    if (mCursor)
+    {
+        mCursor->SetVisible(visible);
+    }
+    if (mYes)
+    {
+        mYes->SetVisible(visible);
+    }
+    if (mNo)
+    {
+        mNo->SetVisible(visible);
+    }
 }
 
 } // namespace toy

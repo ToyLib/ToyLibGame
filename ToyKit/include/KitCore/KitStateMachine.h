@@ -22,8 +22,14 @@ namespace toy::kit {
 //    mFSM.Register(WolfState::Idle,
 //        /* onUpdate */ [&](float dt)
 //        {
-//            if (mFSM.IsEnterFrame()) animPlayer->Play(ANIM_IDLE);
-//            if (mFSM.GetTimer() > 3.0f) mFSM.To(WolfState::Walk);
+//            if (mFSM.IsEnterFrame())
+//            {
+//                animPlayer->Play(ANIM_IDLE);
+//            }
+//            if (mFSM.GetTimer() > 3.0f)
+//            {
+//                mFSM.To(WolfState::Walk);
+//            }
 //        },
 //        /* onEnter */ [&]{ /* 入場時に1度だけ実行 */ },
 //        /* onExit  */ [&]{ /* 退場時に1度だけ実行 */ }
@@ -160,7 +166,12 @@ void KitStateMachine<T>::Start(T initialState)
     mIsEnterFrame = true;
 
     if (auto it = mStates.find(initialState); it != mStates.end())
-        if (it->second.onEnter) it->second.onEnter();
+    {
+        if (it->second.onEnter)
+        {
+            it->second.onEnter();
+        }
+    }
 }
 
 template<typename T>
@@ -180,7 +191,9 @@ void KitStateMachine<T>::Update(float deltaTime)
     {
         mHasPending = false;
         if (mPending != mCurrent)
+        {
             ApplyTransition(mPending);
+        }
     }
 
     // onEnter では経過時間が 0、最初の onUpdate では今回の deltaTime になる。
@@ -189,7 +202,12 @@ void KitStateMachine<T>::Update(float deltaTime)
     // 現在ステートの更新処理を実行
     // ※ IsEnterFrame() はこの onUpdate が終わるまで true のまま
     if (auto it = mStates.find(mCurrent); it != mStates.end())
-        if (it->second.onUpdate) it->second.onUpdate(deltaTime);
+    {
+        if (it->second.onUpdate)
+        {
+            it->second.onUpdate(deltaTime);
+        }
+    }
 
     // onUpdate が終わってからフラグをリセット
     mIsEnterFrame = false;
@@ -200,7 +218,12 @@ void KitStateMachine<T>::ApplyTransition(T next)
 {
     // 現在ステートの退場処理
     if (auto it = mStates.find(mCurrent); it != mStates.end())
-        if (it->second.onExit) it->second.onExit();
+    {
+        if (it->second.onExit)
+        {
+            it->second.onExit();
+        }
+    }
 
     mCurrent      = next;
     mTimer        = 0.0f;
@@ -208,7 +231,12 @@ void KitStateMachine<T>::ApplyTransition(T next)
 
     // 次ステートの入場処理
     if (auto it = mStates.find(next); it != mStates.end())
-        if (it->second.onEnter) it->second.onEnter();
+    {
+        if (it->second.onEnter)
+        {
+            it->second.onEnter();
+        }
+    }
 }
 
 } // namespace toy::kit

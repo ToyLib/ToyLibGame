@@ -5,7 +5,10 @@ vec3 starLayer(vec3 dir, float scale, float density)
     vec3 cell = floor(p);
     float seed = hash13(cell);
     float pixel = max(length(dFdx(p)), length(dFdy(p)));
-    if (seed >= density) return vec3(0.0);
+    if (seed >= density)
+    {
+        return vec3(0.0);
+    }
 
     vec3 center = cell + 0.28 + 0.44 * vec3(hash13(cell + 13.0),
         hash13(cell + 37.0), hash13(cell + 71.0));

@@ -20,10 +20,16 @@ void PhysWorld::BuildFootSamplePoints(const ColliderComponent* foot,
                                       std::vector<Vector3>& outPoints) const
 {
     outPoints.clear();
-    if (!foot) return;
+    if (!foot)
+    {
+        return;
+    }
 
     auto obbSP = foot->GetBoundingVolume()->GetOBB();
-    if (!obbSP) return;
+    if (!obbSP)
+    {
+        return;
+    }
 
     const OBB& obb = *obbSP;
 
@@ -32,9 +38,30 @@ void PhysWorld::BuildFootSamplePoints(const ColliderComponent* foot,
     Vector3 ay = obb.axisY;
     Vector3 az = obb.axisZ;
 
-    if (ax.LengthSq() > Math::NearZeroEpsilon) ax.Normalize(); else ax = Vector3::UnitX;
-    if (ay.LengthSq() > Math::NearZeroEpsilon) ay.Normalize(); else ay = Vector3::UnitY;
-    if (az.LengthSq() > Math::NearZeroEpsilon) az.Normalize(); else az = Vector3::UnitZ;
+    if (ax.LengthSq() > Math::NearZeroEpsilon)
+    {
+        ax.Normalize();
+    }
+    else
+    {
+        ax = Vector3::UnitX;
+    }
+    if (ay.LengthSq() > Math::NearZeroEpsilon)
+    {
+        ay.Normalize();
+    }
+    else
+    {
+        ay = Vector3::UnitY;
+    }
+    if (az.LengthSq() > Math::NearZeroEpsilon)
+    {
+        az.Normalize();
+    }
+    else
+    {
+        az = Vector3::UnitZ;
+    }
 
     // サンプルの“基準XZ”は bottomCenter じゃなくて OBB中心XZ を使う
     // Y は Sample 側で startY を与えるので、ここでは 0 でOK
@@ -82,11 +109,23 @@ bool PhysWorld::SampleGroundAtPoint(const Vector3& samplePos,
     //==============================
     for (const ColliderComponent* col : mColliders)
     {
-        if (!col || !col->GetEnabled()) continue;
-        if (col == ignore) continue;
+        if (!col || !col->GetEnabled())
+        {
+            continue;
+        }
+        if (col == ignore)
+        {
+            continue;
+        }
 
-        if (!col->HasFlag(groundMask)) continue; // groundMask 条件
-        if (!col->HasFlag(C_GROUND))   continue; // 念のため（床として扱うもの）
+        if (!col->HasFlag(groundMask))
+        {
+            continue; // groundMask 条件
+        }
+        if (!col->HasFlag(C_GROUND))
+        {
+            continue; // 念のため（床として扱うもの）
+        }
 
         GroundHit h;
         if (!TryGetColliderTopHitAtXZ(col,
@@ -156,13 +195,22 @@ bool PhysWorld::GetFootGroundHit_Sampled(const Actor* a,
                                         GroundHit& outHit) const
 {
     outHit = GroundHit{};
-    if (!a) return false;
+    if (!a)
+    {
+        return false;
+    }
 
     const ColliderComponent* foot = FindFootCollider(a);
-    if (!foot) return false;
+    if (!foot)
+    {
+        return false;
+    }
 
     auto obbSP = foot->GetBoundingVolume()->GetOBB();
-    if (!obbSP) return false;
+    if (!obbSP)
+    {
+        return false;
+    }
 
     const OBB& obb = *obbSP;
 
@@ -171,8 +219,14 @@ bool PhysWorld::GetFootGroundHit_Sampled(const Actor* a,
     //    - bottom から 시작すると坂の上側を取りこぼす
     // ------------------------------------------------------------
     Vector3 ay = obb.axisY;
-    if (ay.LengthSq() > Math::NearZeroEpsilon) ay.Normalize();
-    else ay = Vector3::UnitY;
+    if (ay.LengthSq() > Math::NearZeroEpsilon)
+    {
+        ay.Normalize();
+    }
+    else
+    {
+        ay = Vector3::UnitY;
+    }
 
     // 足の上面中心からスタート（坂の上側を確実に拾う）
     const float startY = (obb.pos + ay * obb.radius.y).y + 0.10f;
@@ -182,7 +236,10 @@ bool PhysWorld::GetFootGroundHit_Sampled(const Actor* a,
 
     std::vector<Vector3> points;
     BuildFootSamplePoints(foot, points);
-    if (points.empty()) return false;
+    if (points.empty())
+    {
+        return false;
+    }
 
     // ------------------------------------------------------------
     // 2) スロープ判定

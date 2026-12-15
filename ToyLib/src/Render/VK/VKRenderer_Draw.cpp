@@ -427,7 +427,10 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
     }
 
     const auto pipeline = VKPipelineResolver::Resolve(mPipelines, it, pass);
-    if (!pipeline.pipe) return;
+    if (!pipeline.pipe)
+    {
+        return;
+    }
 
     // タイプ別 private ヘルパーへ委譲
     if (isShadow)
@@ -1007,7 +1010,10 @@ uint64_t VKRenderer::GetPipelineSortKey(const PipelineHandle& h) const
 void VKRenderer::DrawBucket_UI(const std::vector<uint32_t>& bucket)
 {
     mFrameQueue.ForEachInBucket(bucket, [&](const RenderItem& it) {
-        if (!render::IsUI(it)) return;
+        if (!render::IsUI(it))
+        {
+            return;
+        }
         SDL_assert(it.dispatch && "RenderItem.dispatch must be set");
         DrawItem(it, RenderPass::UI, -1);
     });
@@ -1019,7 +1025,10 @@ void VKRenderer::DrawBucket_UI(const std::vector<uint32_t>& bucket)
 void VKRenderer::DrawBucket_Sky(const std::vector<uint32_t>& bucket)
 {
     mFrameQueue.ForEachInBucket(bucket, [&](const RenderItem& it) {
-        if (it.type != RenderItemType::SkyDome) return;
+        if (it.type != RenderItemType::SkyDome)
+        {
+            return;
+        }
         DrawItem(it, RenderPass::World, -1);
     });
 }
@@ -1030,7 +1039,10 @@ void VKRenderer::DrawBucket_Sky(const std::vector<uint32_t>& bucket)
 void VKRenderer::DrawBucket_OverlayScreen(const std::vector<uint32_t>& bucket)
 {
     mFrameQueue.ForEachInBucket(bucket, [&](const RenderItem& it) {
-        if (it.type != RenderItemType::Overlay) return;
+        if (it.type != RenderItemType::Overlay)
+        {
+            return;
+        }
         DrawItem(it, RenderPass::World, -1);
     });
 }

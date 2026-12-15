@@ -18,7 +18,10 @@ namespace {
 
 float AttackRange(const ActionContext& ctx, const CombatPersonality& style)
 {
-    if (!ctx.target) return 0.0f;
+    if (!ctx.target)
+    {
+        return 0.0f;
+    }
     const auto& body = static_cast<const Character&>(ctx.body);
     return style.AttackStartRange(body.MeleeReach(ctx.target->GetBodyCollider()));
 }
@@ -37,7 +40,10 @@ public:
         // Chase で攻撃を予約してから OnEnter が呼ばれるまでに、相手の移動や
         // ノックバックで間合いが変わることがある。ここでもう一度、攻撃できるか確かめる。
         // 開始できなければ mStarted は false のままなので、攻撃後の抽選を通らず追跡に戻る。
-        if (!ctx.target || ctx.target->IsDefeated() || ctx.TargetDistance() > AttackRange(ctx, mStyle)) return;
+        if (!ctx.target || ctx.target->IsDefeated() || ctx.TargetDistance() > AttackRange(ctx, mStyle))
+        {
+            return;
+        }
 
         auto& body = static_cast<Character&>(ctx.body);
         FaceTowardPointXZ(body, ctx.target->GetPosition());
@@ -58,7 +64,10 @@ public:
     void OnExit(const ActionContext& ctx) override
     {
         // 通常終了のほか、外部から別の状態を予約された場合にも判定を残さない。
-        if (mStarted) static_cast<Character&>(ctx.body).CancelAttack();
+        if (mStarted)
+        {
+            static_cast<Character&>(ctx.body).CancelAttack();
+        }
     }
 
     bool Started() const { return mStarted; }
@@ -206,8 +215,14 @@ void CombatBehavior::UpdateCombat(Prefab& body, float deltaTime, bool allowTarge
             target = nullptr;
         }
         // 現在の相手を失った場合は、切り替えの待ち時間を残さず次の相手を選べるようにする。
-        if (!target) mSwitchCooldown = 0.0f;
-        else if (mSwitchCooldown > 0.0f) mSwitchCooldown -= deltaTime;
+        if (!target)
+        {
+            mSwitchCooldown = 0.0f;
+        }
+        else if (mSwitchCooldown > 0.0f)
+        {
+            mSwitchCooldown -= deltaTime;
+        }
 
         // 被弾モーションの間に攻撃者が退場することもあるので、復帰時に照合する。
         auto* attacker = dynamic_cast<Character*>(mLastAttacker.Resolve());
@@ -225,9 +240,15 @@ void CombatBehavior::UpdateCombat(Prefab& body, float deltaTime, bool allowTarge
             if (!target)
             {
                 auto* player = mPlayer.Resolve();
-                if (player && player->IsActive() && !player->IsDefeated()) SetTarget(player);
+                if (player && player->IsActive() && !player->IsDefeated())
+                {
+                    SetTarget(player);
+                }
             }
-            if (GetTarget().Resolve()) RequestState(State::Chase);
+            if (GetTarget().Resolve())
+            {
+                RequestState(State::Chase);
+            }
         }
         else
         {
@@ -235,8 +256,14 @@ void CombatBehavior::UpdateCombat(Prefab& body, float deltaTime, bool allowTarge
             const auto state = GetState();
             if (state == State::Idle || state == State::Wander || state == State::Return)
             {
-                if (mTargetTeam == TargetTeam::Player) SetTarget(SelectPlayerTeamTarget(body, GetTarget(), mTargeting.policy));
-                else SetTarget(TargetSelector{.policy = mTargeting.policy}.Select(body, GetTarget()));
+                if (mTargetTeam == TargetTeam::Player)
+                {
+                    SetTarget(SelectPlayerTeamTarget(body, GetTarget(), mTargeting.policy));
+                }
+                else
+                {
+                    SetTarget(TargetSelector{.policy = mTargeting.policy}.Select(body, GetTarget()));
+                }
             }
         }
         mLastAttacker = {};
@@ -249,10 +276,16 @@ void CombatBehavior::OnStart(Prefab& body)
 {
     // 生成側で追加された通常行動も含めて状態機械を初期化し、この個体の Signal を一度だけ購読する。
     CompositeBehavior::OnStart(body);
-    if (mTrigger == CombatTrigger::None || (mTargetTeam == TargetTeam::Fixed && mTrigger != CombatTrigger::OnDamage)) return;
+    if (mTrigger == CombatTrigger::None || (mTargetTeam == TargetTeam::Fixed && mTrigger != CombatTrigger::OnDamage))
+    {
+        return;
+    }
     static_cast<Character&>(body).OnDamaged().Connect([this](const DamageEvent& event)
     {
-        if (event.remainingHp <= 0) return;
+        if (event.remainingHp <= 0)
+        {
+            return;
+        }
         if (mTargetTeam == TargetTeam::Fixed)
         {
             RequestState(State::Chase);
@@ -268,7 +301,10 @@ CombatBehavior::CombatBehavior(const CombatBehaviorDesc& desc, CombatState disen
       mDisengageDistance(desc.disengageDistance)
 {
     // 通常行動だけの個体にも同じクラスを使う。普段の行動はこの後 RoutineBlock が登録する。
-    if (mTrigger == CombatTrigger::None) return;
+    if (mTrigger == CombatTrigger::None)
+    {
+        return;
+    }
 
     // 全戦闘状態で対象の消失・撃破・距離超過を先に判定し、攻撃や抽選より戦闘終了を優先する。
     const Condition lost = [range = desc.disengageDistance](const ActionContext& ctx)
@@ -277,8 +313,14 @@ CombatBehavior::CombatBehavior(const CombatBehaviorDesc& desc, CombatState disen
     };
     AddChaseAndAttack(*this, desc, disengage, lost);
     AddAfterAttack(*this, desc.personality, after);
-    if (after.retreat) AddRetreat(*this, desc, disengage, lost, after.strafe);
-    if (after.strafe) AddStrafe(*this, desc, disengage, lost);
+    if (after.retreat)
+    {
+        AddRetreat(*this, desc, disengage, lost, after.strafe);
+    }
+    if (after.strafe)
+    {
+        AddStrafe(*this, desc, disengage, lost);
+    }
 }
 
 void AddSightTrigger(CombatBehavior& ai, const std::vector<CombatState>& from, float range)

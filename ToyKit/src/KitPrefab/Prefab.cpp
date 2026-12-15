@@ -33,7 +33,10 @@ public:
 
     void UpdateActor(float deltaTime) override
     {
-        if (mOwner) mOwner->TickFromActor(deltaTime);
+        if (mOwner)
+        {
+            mOwner->TickFromActor(deltaTime);
+        }
     }
 
     // Prefab が破棄されるときに呼ぶ。
@@ -61,20 +64,32 @@ public:
     void GatherRenderItems(toy::RenderQueue& queue) override
     {
         const auto* monitor = GetOwner()->GetApp()->GetDebugMonitor();
-        if (!monitor || !monitor->AreDebugLinesVisible()) return;
+        if (!monitor || !monitor->AreDebugLinesVisible())
+        {
+            return;
+        }
         const auto* body = static_cast<PrefabActorAdapter*>(GetOwner())->GetPrefab();
-        if (!body || !body->IsActive() || body->IsDefeated()) return;
+        if (!body || !body->IsActive() || body->IsDefeated())
+        {
+            return;
+        }
 
         // 検知距離はワールド単位。配置時のスケールを打ち消し、位置と回転だけ追従する。
         const float scale = GetOwner()->GetScale();
-        if (scale <= 0) return;
+        if (scale <= 0)
+        {
+            return;
+        }
         if (scale != mScale)
         {
             std::vector<Vector3> points;
             toy::DrawSensorGuide(mDesc.fovRad, mDesc.maxDist / scale, mDesc.nearOverrideDist / scale, false,
                 [&](const Vector3& a, const Vector3& b, bool nearRange)
                 {
-                    if (nearRange != mNearRange) return;
+                    if (nearRange != mNearRange)
+                    {
+                        return;
+                    }
                     points.push_back(a);
                     points.push_back(b);
                 });
@@ -94,11 +109,16 @@ private:
 
 void Prefab::EnableSensorDebugLines()
 {
-    if (!mSensor || !mApp->IsDeveloperMode() || mActor->GetComponent<detail::SensorLines>()) return;
+    if (!mSensor || !mApp->IsDeveloperMode() || mActor->GetComponent<detail::SensorLines>())
+    {
+        return;
+    }
     const auto& desc = mSensor->GetDesc();
     mActor->CreateComponent<detail::SensorLines>(desc, false);
     if (desc.nearOverrideDist > 0)
+    {
         mActor->CreateComponent<detail::SensorLines>(desc, true);
+    }
 }
 
 Prefab* Prefab::FromActor(toy::Actor* actor)
@@ -179,7 +199,10 @@ uint64_t Prefab::TargetId(const toy::ColliderComponent* collider)
 
 void Prefab::Spawn(const LifecycleDesc& desc)
 {
-    if (mSpawnCalled || !IsActive()) return;
+    if (mSpawnCalled || !IsActive())
+    {
+        return;
+    }
     mSpawnCalled = true;
     mLifecycle = desc;
     mLifecycleState = LifecycleState::Spawning;
@@ -195,14 +218,20 @@ void Prefab::Spawn(const LifecycleDesc& desc)
 void Prefab::FinishSpawn()
 {
     mLifecycleState = LifecycleState::Active;
-    if (mLifecycleMesh) mLifecycleMesh->SetOpacity(1.0f);
+    if (mLifecycleMesh)
+    {
+        mLifecycleMesh->SetOpacity(1.0f);
+    }
     SetNameBoardVisible(true);
     mOnSpawned.Emit({*this});
 }
 
 void Prefab::BeginDying(bool despawnOnDeath)
 {
-    if (!IsActive()) return;
+    if (!IsActive())
+    {
+        return;
+    }
     mDespawnOnDeath = despawnOnDeath;
     mLifecycleState = LifecycleState::Dying;
     mLifecycleTime = 0.0f;
@@ -212,9 +241,15 @@ void Prefab::BeginDying(bool despawnOnDeath)
 
 void Prefab::Despawn()
 {
-    if (IsDespawned() || mLifecycleState == LifecycleState::Despawning) return;
+    if (IsDespawned() || mLifecycleState == LifecycleState::Despawning)
+    {
+        return;
+    }
     // 倒れたまま保持していた個体も、明示的な退場時はフェードと回収を進める。
-    if (mLifecycleState == LifecycleState::Downed) mActor->SetState(toy::Actor::State::Active);
+    if (mLifecycleState == LifecycleState::Downed)
+    {
+        mActor->SetState(toy::Actor::State::Active);
+    }
     mLifecycleState = LifecycleState::Despawning;
     mLifecycleTime = 0.0f;
     StopAttacking();
@@ -223,13 +258,19 @@ void Prefab::Despawn()
     // 出現途中で退場しても、不透明度を 1 に戻さない。
     mFadeStartOpacity = mLifecycleMesh ? mLifecycleMesh->GetOpacity() : 0.0f;
     mOnDespawnStarted.Emit({*this});
-    if (mFadeStartOpacity <= 0.0f || mLifecycle.despawnFadeSec <= 0.0f) FinishDespawn();
+    if (mFadeStartOpacity <= 0.0f || mLifecycle.despawnFadeSec <= 0.0f)
+    {
+        FinishDespawn();
+    }
 }
 
 void Prefab::FinishDespawn()
 {
     mLifecycleState = LifecycleState::Despawned;
-    if (mLifecycleMesh) mLifecycleMesh->SetOpacity(0.0f);
+    if (mLifecycleMesh)
+    {
+        mLifecycleMesh->SetOpacity(0.0f);
+    }
     SetVisible(false);
     SetCollisionEnabled(false);
     mOnDespawned.Emit({*this});
@@ -241,13 +282,22 @@ void Prefab::UpdateLifecycle(float deltaTime)
     {
     case LifecycleState::Spawning:
         mLifecycleTime += deltaTime;
-        if (mLifecycleTime >= mLifecycle.spawnFadeSec) FinishSpawn();
-        else mLifecycleMesh->SetOpacity(mLifecycleTime / mLifecycle.spawnFadeSec);
+        if (mLifecycleTime >= mLifecycle.spawnFadeSec)
+        {
+            FinishSpawn();
+        }
+        else
+        {
+            mLifecycleMesh->SetOpacity(mLifecycleTime / mLifecycle.spawnFadeSec);
+        }
         break;
     case LifecycleState::Dying:
         if (auto* anim = mLifecycleMesh ? mLifecycleMesh->GetAnimPlayer() : nullptr)
         {
-            if (!anim->IsLooping() && !anim->IsFinished()) return;
+            if (!anim->IsLooping() && !anim->IsFinished())
+            {
+                return;
+            }
         }
         if (!mDespawnOnDeath)
         {
@@ -259,12 +309,21 @@ void Prefab::UpdateLifecycle(float deltaTime)
             break;
         }
         mLifecycleTime += deltaTime;
-        if (mLifecycleTime >= mLifecycle.despawnDelaySec) Despawn();
+        if (mLifecycleTime >= mLifecycle.despawnDelaySec)
+        {
+            Despawn();
+        }
         break;
     case LifecycleState::Despawning:
         mLifecycleTime += deltaTime;
-        if (mLifecycleTime >= mLifecycle.despawnFadeSec) FinishDespawn();
-        else mLifecycleMesh->SetOpacity(mFadeStartOpacity * (1.0f - mLifecycleTime / mLifecycle.despawnFadeSec));
+        if (mLifecycleTime >= mLifecycle.despawnFadeSec)
+        {
+            FinishDespawn();
+        }
+        else
+        {
+            mLifecycleMesh->SetOpacity(mFadeStartOpacity * (1.0f - mLifecycleTime / mLifecycle.despawnFadeSec));
+        }
         break;
     default:
         break;
@@ -281,28 +340,46 @@ void Prefab::TickFromActor(float deltaTime)
         mActor->SetState(toy::Actor::State::Paused);
         return;
     }
-    if (IsActive()) DetectCollisionEvents();
-    if (IsDespawned()) return;
+    if (IsActive())
+    {
+        DetectCollisionEvents();
+    }
+    if (IsDespawned())
+    {
+        return;
+    }
     DetectGroundedEvent();
-    if (IsDefeated()) ClearTargetMarker();
+    if (IsDefeated())
+    {
+        ClearTargetMarker();
+    }
     OnUpdate(deltaTime);
     UpdateLifecycle(deltaTime);
 }
 
 void Prefab::DetectCollisionEvents()
 {
-    if (!mCollider) return;
+    if (!mCollider)
+    {
+        return;
+    }
 
     for (auto* other : mCollider->GetTargetColliders())
     {
         mOnCollision.Emit(CollisionEvent{ other });
-        if (!IsActive()) break;
+        if (!IsActive())
+        {
+            break;
+        }
     }
 }
 
 void Prefab::DetectGroundedEvent()
 {
-    if (!mGravity) return;
+    if (!mGravity)
+    {
+        return;
+    }
 
     const bool grounded = mGravity->IsGrounded();
     if (grounded != mWasGrounded)
@@ -346,19 +423,34 @@ void Prefab::SetTargetMarker(const Prefab& observer, TargetMarker marker)
     if (marker == TargetMarker::None)
     {
         // 別の観測者が表示を引き継いでいたら、以前の観測者からの解除要求は無視する。
-        if (mMarkerOwner.Resolve() == &observer) ClearTargetMarker();
+        if (mMarkerOwner.Resolve() == &observer)
+        {
+            ClearTargetMarker();
+        }
         return;
     }
-    if (!IsActive() || IsDefeated()) return;
-    if (mMarkerOwner.Resolve() != &observer) mMarkerOwner = observer.GetTargetHandle();
-    if (mTargetMarker == marker) return;
+    if (!IsActive() || IsDefeated())
+    {
+        return;
+    }
+    if (mMarkerOwner.Resolve() != &observer)
+    {
+        mMarkerOwner = observer.GetTargetHandle();
+    }
+    if (mTargetMarker == marker)
+    {
+        return;
+    }
     mTargetMarker = marker;
     UpdateTargetSprites();
 }
 
 void Prefab::ClearTargetMarker()
 {
-    if (mTargetMarker == TargetMarker::None) return;
+    if (mTargetMarker == TargetMarker::None)
+    {
+        return;
+    }
     mMarkerOwner = {};
     mTargetMarker = TargetMarker::None;
     UpdateTargetSprites();
@@ -366,8 +458,14 @@ void Prefab::ClearTargetMarker()
 
 void Prefab::UpdateTargetSprites()
 {
-    if (mCandidateSprite) mCandidateSprite->SetVisible(mTargetMarker == TargetMarker::Candidate);
-    if (mLockedSprite) mLockedSprite->SetVisible(mTargetMarker == TargetMarker::Locked);
+    if (mCandidateSprite)
+    {
+        mCandidateSprite->SetVisible(mTargetMarker == TargetMarker::Candidate);
+    }
+    if (mLockedSprite)
+    {
+        mLockedSprite->SetVisible(mTargetMarker == TargetMarker::Locked);
+    }
 }
 
 //=============================================================================
@@ -375,7 +473,10 @@ void Prefab::UpdateTargetSprites()
 //=============================================================================
 void Prefab::SetupSensor(float fovDeg, float maxDist, toy::ViewFilter filter, bool requireLOS, float nearDist)
 {
-    if (mSensor) return;
+    if (mSensor)
+    {
+        return;
+    }
     toy::SensorComponent::Desc desc;
     desc.fovRad     = Math::ToRadians(fovDeg);
     desc.maxDist    = maxDist;
@@ -391,7 +492,10 @@ bool Prefab::HasSensorHit() const
 {
     const auto* world = mApp->GetPhysWorld();
     for (const auto& hit : GetSensorHits())
-        if (world->ResolveViewHit(hit)) return true;
+        if (world->ResolveViewHit(hit))
+        {
+            return true;
+        }
     return false;
 }
 
@@ -400,14 +504,20 @@ bool Prefab::CanSee(const Prefab& target) const
     for (const auto& hit : GetSensorHits())
     {
         const auto* col = mApp->GetPhysWorld()->ResolveViewHit(hit);
-        if (col && col->GetOwner() == target.mActor) return true;
+        if (col && col->GetOwner() == target.mActor)
+        {
+            return true;
+        }
     }
     return false;
 }
 
 std::span<const toy::ViewQueryHit> Prefab::GetSensorHits() const
 {
-    if (!mSensor || IsDespawned()) return {};
+    if (!mSensor || IsDespawned())
+    {
+        return {};
+    }
     return mSensor->GetHits();
 }
 

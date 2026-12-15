@@ -48,7 +48,10 @@ inline float ApplyEase(Ease ease, float t)
         }
         case Ease::InOutCubic:
         {
-            if (t < 0.5f) return 4.0f * t * t * t;
+            if (t < 0.5f)
+            {
+                return 4.0f * t * t * t;
+            }
             const float u = 1.0f - t;
             return 1.0f - 4.0f * u * u * u;
         }

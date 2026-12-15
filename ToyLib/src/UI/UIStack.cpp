@@ -17,7 +17,10 @@ UIStack::~UIStack()
 
 void UIStack::Push(UIScreen* screen)
 {
-    if (!screen) return;
+    if (!screen)
+    {
+        return;
+    }
 
     // 既にあれば一度外して最前面へ
     mScreens.erase(std::remove(mScreens.begin(), mScreens.end(), screen), mScreens.end());
@@ -35,7 +38,10 @@ void UIStack::Push(UIScreen* screen)
 
 void UIStack::Remove(UIScreen* screen)
 {
-    if (!Contains(screen)) return;
+    if (!Contains(screen))
+    {
+        return;
+    }
 
     mScreens.erase(std::remove(mScreens.begin(), mScreens.end(), screen), mScreens.end());
 
@@ -160,7 +166,10 @@ bool UIStack::HasActiveModal() const
 void UIStack::RefreshFocus()
 {
     UIScreen* top = GetTop();
-    if (top == mFocused) return;
+    if (top == mFocused)
+    {
+        return;
+    }
 
     UIScreen* prev = mFocused;
     mFocused = top;

@@ -37,7 +37,10 @@ bool MessageTextComponent::HasNextPage() const
 
 void MessageTextComponent::NextPage()
 {
-    if (!HasNextPage()) return;
+    if (!HasNextPage())
+    {
+        return;
+    }
 
     ++mCurrentPage;
 
@@ -92,7 +95,10 @@ int MessageTextComponent::MeasureWidthPx(TTF_Font* font, const std::string& utf8
 
 int MessageTextComponent::GetLineHeightPx(TTF_Font* font)
 {
-    if (!font) return 0;
+    if (!font)
+    {
+        return 0;
+    }
     return TTF_GetFontHeight(font);
 }
 

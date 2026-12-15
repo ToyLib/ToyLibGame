@@ -10,28 +10,45 @@ namespace toy::kit {
 TargetHandle TargetSelector::Select(const Prefab& observer, TargetHandle current) const
 {
     const auto* world = observer.GetApp()->GetPhysWorld();
-    if (!world || !observer.IsActive()) return {};
+    if (!world || !observer.IsActive())
+    {
+        return {};
+    }
     const auto* previous = current.Resolve();
     Prefab* best = nullptr;
     int bestHp = std::numeric_limits<int>::max();
     float bestDistance = maxDistance;
     for (const auto& hit : observer.GetSensorHits())
     {
-        if (hit.dist > maxDistance) continue;
+        if (hit.dist > maxDistance)
+        {
+            continue;
+        }
         const auto* col = world->ResolveViewHit(hit);
-        if (!col || (col->GetFlags() & requiredFlags) != requiredFlags) continue;
+        if (!col || (col->GetFlags() & requiredFlags) != requiredFlags)
+        {
+            continue;
+        }
 
         auto* candidate = Prefab::FromActor(col->GetOwner());
         if (!candidate || candidate == &observer || !candidate->IsActive() || candidate->IsDefeated())
+        {
             continue;
+        }
         // 現在の対象を優先する。先に見つかった候補のほうが近くても切り替えない。
-        if (candidate == previous) return current;
+        if (candidate == previous)
+        {
+            return current;
+        }
         // HP 未設定の相手は最後に選ぶ。同じ HP なら近い方を優先する。
         int hp = std::numeric_limits<int>::max();
         if (policy == TargetPolicy::LowestHp)
         {
             const auto* body = dynamic_cast<const Character*>(candidate);
-            if (body && body->GetMaxHp() > 0) hp = body->GetHp();
+            if (body && body->GetMaxHp() > 0)
+            {
+                hp = body->GetHp();
+            }
         }
         if (!best || hp < bestHp || (hp == bestHp && hit.dist < bestDistance))
         {

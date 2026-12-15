@@ -284,9 +284,13 @@ void VKParticleBackend::GatherRenderItems(RenderQueue& outQueue,
     it.depthTest  = true;
     it.depthWrite = false;
     if (mDesc.additiveBlend)
+    {
         it.blend      = BlendMode::Additive;
+    }
     else
+    {
         it.blend      = BlendMode::Alpha;
+    }
     it.cull       = CullMode::None;        // billboard は cull しない
     it.frontFace  = FrontFace::CCW;
     
@@ -502,7 +506,11 @@ void VKParticleBackend::InitParticleBuffers(bool warmStart)
 
             const float x = static_cast<float>(i % 8) * 0.05f;
             const float z = static_cast<float>(i / 8) * 0.05f;
-            if (!mDesc.studio) { p.px += x; p.pz += z; }
+            if (!mDesc.studio)
+            {
+                p.px += x;
+                p.pz += z;
+            }
 
             Vector3 dir = randomDir(static_cast<int>(i), 0.0f);
 

@@ -62,7 +62,10 @@ void DirMoveComponent::Update(float deltaTime)
 //------------------------------------------------------------------------------
 void DirMoveComponent::ProcessInput(const struct InputState& state)
 {
-    if (!mIsMovable) return;
+    if (!mIsMovable)
+    {
+        return;
+    }
 
     // 左スティック入力（-1〜+1）
     mForwardSpeed = mSpeed * state.Controller.GetLeftStick().y;
@@ -102,7 +105,9 @@ void DirMoveComponent::AdjustDir(
     dir.y = 0.0f;
 
     if (dir.LengthSq() <= Math::NearZeroEpsilon)
+    {
         return;
+    }
 
     dir.Normalize();
 

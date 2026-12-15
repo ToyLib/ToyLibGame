@@ -11,7 +11,10 @@ void ActorManager::Add(std::unique_ptr<Actor> actor)
 
 void ActorManager::Destroy(Actor* actor)
 {
-    if (actor) actor->DestroyActor();
+    if (actor)
+    {
+        actor->DestroyActor();
+    }
 }
 
 void ActorManager::ProcessInput(const InputState& state, bool uiCaptured)
@@ -21,8 +24,14 @@ void ActorManager::ProcessInput(const InputState& state, bool uiCaptured)
     for (std::size_t i = 0; i < count; ++i)
     {
         auto* actor = mActors[i].get();
-        if (dynamic_cast<UIScreen*>(actor)) continue; // UIStack が入力を配布する
-        if (uiCaptured && !actor->GetAlwaysReceiveInput()) continue;
+        if (dynamic_cast<UIScreen*>(actor))
+        {
+            continue; // UIStack が入力を配布する
+        }
+        if (uiCaptured && !actor->GetAlwaysReceiveInput())
+        {
+            continue;
+        }
         actor->ProcessInput(state);
     }
 }
@@ -33,7 +42,9 @@ void ActorManager::Update(float deltaTime, bool uiPaused)
     for (auto& actor : mActors)
     {
         if (uiPaused && !actor->GetUpdateWhilePaused() && !dynamic_cast<UIScreen*>(actor.get()))
+        {
             continue;
+        }
         actor->Update(deltaTime);
     }
     mUpdating = false;
@@ -57,7 +68,10 @@ void ActorManager::ApplyScreenLayouts()
     {
         const auto count = list->size();
         for (std::size_t i = 0; i < count; ++i)
-            if (auto* screen = dynamic_cast<UIScreen*>((*list)[i].get())) screen->ApplyLayout();
+            if (auto* screen = dynamic_cast<UIScreen*>((*list)[i].get()))
+            {
+                screen->ApplyLayout();
+            }
     }
 }
 

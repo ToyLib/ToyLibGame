@@ -73,7 +73,10 @@ const float toonSpecThreshold    = 0.95;
 vec3 ComputeDirLight(vec3 N, vec3 V, vec3 L, float specPower, float toon)
 {
     float NdotL = dot(N, L);
-    if (NdotL <= 0.0) return vec3(0.0);
+    if (NdotL <= 0.0)
+    {
+        return vec3(0.0);
+    }
 
     if (toon > 0.5)
     {
@@ -113,12 +116,21 @@ vec3 ComputePointLight(PointLight light, vec3 N, vec3 V, vec3 fragPos, float spe
     vec3  Lvec = pos - fragPos;
     float dist = length(Lvec);
 
-    if (dist <= 0.0001) return vec3(0.0);
-    if (dist > radius)  return vec3(0.0);
+    if (dist <= 0.0001)
+    {
+        return vec3(0.0);
+    }
+    if (dist > radius)
+    {
+        return vec3(0.0);
+    }
 
     vec3  L = Lvec / dist;
     float NdotL = max(dot(N, L), 0.0);
-    if (NdotL <= 0.0) return vec3(0.0);
+    if (NdotL <= 0.0)
+    {
+        return vec3(0.0);
+    }
 
     float attenuation =
         1.0 / (c + l * dist + q * dist * dist);
@@ -252,9 +264,13 @@ void main()
     // base color (texture or constant)
     vec4 baseColor;
     if (pc.baseColor_useTex.a > 0.5)
+    {
         baseColor = texture(uBaseMap, vUV);
+    }
     else
+    {
         baseColor = vec4(pc.baseColor_useTex.rgb, 1.0);
+    }
 
     vec3 litColor = baseColor.rgb * (lighting * shadowFactor);
     vec3 finalRgb = mix(uScene.fogColor.xyz, litColor, fogFactor);

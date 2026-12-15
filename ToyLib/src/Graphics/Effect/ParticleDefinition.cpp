@@ -14,7 +14,10 @@ using Json = nlohmann::json;
 namespace {
 void Check(bool valid, const char* field)
 {
-    if (!valid) throw std::invalid_argument(field);
+    if (!valid)
+    {
+        throw std::invalid_argument(field);
+    }
 }
 
 void ValidateId(const std::string& id)
@@ -82,7 +85,10 @@ ParticleDefinition Decode(const Json& j)
 void to_json(Json& j, const ParticleRef& r)
 {
     j = {{"type",r.type},{"offset",XYZ(r.offset)},{"scale",r.scale}};
-    if (r.followCamera) j["followCamera"] = true;
+    if (r.followCamera)
+    {
+        j["followCamera"] = true;
+    }
 }
 
 void from_json(const Json& j, ParticleRef& r)
@@ -121,7 +127,10 @@ void SaveParticle(const fs::path& file, const ParticleDefinition& p, const std::
 {
     auto data = Json::parse(ParticleJson(p));
     Check(Decode(data).id == file.stem(), "Particle ID must match filename");
-    if (original.empty()) Check(JsonHelper::CreateNewFile(file,data), "Cannot create particle");
+    if (original.empty())
+    {
+        Check(JsonHelper::CreateNewFile(file,data), "Cannot create particle");
+    }
     else
     {
         Check(original == ParticleJson(ReadParticle(file)), "File changed on disk. Reload or Save As.");
@@ -134,13 +143,19 @@ std::vector<std::string> ParticleIds(Application& app)
     const fs::path assets(app.GetAssetManager()->GetAssetsPath());
     const StudioPaths paths(assets);
     std::vector<std::string> ids;
-    if (!paths.Enabled()) return ids;
+    if (!paths.Enabled())
+    {
+        return ids;
+    }
     for (const auto& file : paths.Files(StudioPaths::Particles,{".json"}))
     {
         try
         {
             const auto id = ReadParticle(assets / file).id;
-            if (std::find(ids.begin(), ids.end(), id) == ids.end()) ids.push_back(id);
+            if (std::find(ids.begin(), ids.end(), id) == ids.end())
+            {
+                ids.push_back(id);
+            }
         }
         catch (const std::exception& e) { SDL_Log("%s: %s", file.c_str(), e.what()); }
     }
@@ -157,8 +172,14 @@ ParticleDefinition LoadParticle(Application& app, const std::string& id)
         const StudioPaths paths(assets);
         auto file = paths.Directory(StudioPaths::Particles) / (id + ".json");
         if (!fs::exists(file))
+        {
             for (const auto& rel : paths.Files(StudioPaths::Particles,{".json"}))
-                if (fs::path(rel).stem() == id) { file = assets / rel; break; }
+                if (fs::path(rel).stem() == id)
+                {
+                    file = assets / rel;
+                    break;
+                }
+        }
         return ReadParticle(file);
     }
     catch (const std::exception& e) { SDL_Log("Particle %s: %s",id.c_str(),e.what()); return {}; }
@@ -171,9 +192,15 @@ ParticleDefinition LoadParticle(Application& app, const std::string& id)
 //=============================================================================
 ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& ref, ParticleComponent* reuse) const
 {
-    if (texture.empty() || (reuse && reuse->GetOwner() != &actor)) return nullptr;
+    if (texture.empty() || (reuse && reuse->GetOwner() != &actor))
+    {
+        return nullptr;
+    }
     auto tex = actor.GetApp()->GetAssetManager()->GetTexture(texture);
-    if (!tex) return nullptr;
+    if (!tex)
+    {
+        return nullptr;
+    }
     auto d = desc;
     d.studio = true;
     d.worldSpaceOffset = true;

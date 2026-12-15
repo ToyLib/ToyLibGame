@@ -22,9 +22,15 @@ public:
 
     void OnUpdate(const ActionContext& ctx, float dt) override
     {
-        if (!ctx.target) return;
+        if (!ctx.target)
+        {
+            return;
+        }
         const float radius = ctx.TargetDistance();
-        if (radius < 0.1f) return;
+        if (radius < 0.1f)
+        {
+            return;
+        }
 
         const Vector3& center = ctx.target->GetPosition();
         const Vector3 offset = ctx.body.GetPosition() - center;

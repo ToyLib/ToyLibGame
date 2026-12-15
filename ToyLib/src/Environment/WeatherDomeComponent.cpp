@@ -25,13 +25,19 @@ WeatherDomeComponent::WeatherDomeComponent(Actor* owner, int drawOrder)
 {
     mMoonDir.Normalize();
 
-    if (mLightingManager) ++mLightingManager->mWeatherDomeCount;
+    if (mLightingManager)
+    {
+        ++mLightingManager->mWeatherDomeCount;
+    }
 }
 
 WeatherDomeComponent::~WeatherDomeComponent()
 {
     // 無効化時にドーム数を減らしているため、破棄時は有効なドームだけを集計から外す。
-    if (mWeatherEnabled && mLightingManager) --mLightingManager->mWeatherDomeCount;
+    if (mWeatherEnabled && mLightingManager)
+    {
+        --mLightingManager->mWeatherDomeCount;
+    }
 }
 
 //==============================================================
@@ -63,15 +69,24 @@ float WeatherDomeComponent::SmoothStep(float edge0, float edge1, float x)
 //======================================
 void WeatherDomeComponent::SetWeatherEnabled(bool enabled)
 {
-    if (enabled == mWeatherEnabled) return;
+    if (enabled == mWeatherEnabled)
+    {
+        return;
+    }
     mWeatherEnabled = enabled;
     SetVisible(enabled);
-    if (mLightingManager) mLightingManager->mWeatherDomeCount += enabled ? 1 : -1;
+    if (mLightingManager)
+    {
+        mLightingManager->mWeatherDomeCount += enabled ? 1 : -1;
+    }
 }
 
 void WeatherDomeComponent::Update(float deltaTime)
 {
-    if (!mWeatherEnabled) return;
+    if (!mWeatherEnabled)
+    {
+        return;
+    }
     (void)deltaTime;
 
     auto* app = GetOwner()->GetApp();

@@ -115,13 +115,19 @@ void UIScreen::BeginHide()
         return;
     }
 
-    if (!mShown) return;
+    if (!mShown)
+    {
+        return;
+    }
     mTransitionDir = -1;
 }
 
 void UIScreen::TickTransition(float dt)
 {
-    if (mTransitionDir == 0) return;
+    if (mTransitionDir == 0)
+    {
+        return;
+    }
 
     mTransitionT += static_cast<float>(mTransitionDir) * dt / mTransition.duration;
 
@@ -188,7 +194,10 @@ void UIScreen::ApplyStackDepth(int depth)
 
 void UIScreen::SetFocus(bool focus)
 {
-    if (mHasFocus == focus) return;
+    if (mHasFocus == focus)
+    {
+        return;
+    }
 
     mHasFocus = focus;
     if (focus)

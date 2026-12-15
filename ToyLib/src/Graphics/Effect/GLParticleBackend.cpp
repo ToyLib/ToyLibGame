@@ -104,7 +104,10 @@ void GLParticleBackend::Init(const ParticleDesc& desc)
     mDesc.spawnRatePerSec = std::max(0.0f,  mDesc.spawnRatePerSec);
     mDesc.spawnRampSec    = std::max(0.0f,  mDesc.spawnRampSec);
 
-    if (!mDesc.studio) ApplyModePresetIfNeeded();
+    if (!mDesc.studio)
+    {
+        ApplyModePresetIfNeeded();
+    }
 
     mRunning = true;
     mTimeAcc = 0.0f;
@@ -490,9 +493,18 @@ void GLParticleBackend::ApplyModePresetIfNeeded()
         mDesc.additiveBlend   = false;
         mDesc.warmStart       = true;
 
-        if (mDesc.fieldExtent.x <= 0.0f) mDesc.fieldExtent.x = 20.0f;
-        if (mDesc.fieldExtent.y <= 0.0f) mDesc.fieldExtent.y = 12.0f;
-        if (mDesc.fieldExtent.z <= 0.0f) mDesc.fieldExtent.z = 20.0f;
+        if (mDesc.fieldExtent.x <= 0.0f)
+        {
+            mDesc.fieldExtent.x = 20.0f;
+        }
+        if (mDesc.fieldExtent.y <= 0.0f)
+        {
+            mDesc.fieldExtent.y = 12.0f;
+        }
+        if (mDesc.fieldExtent.z <= 0.0f)
+        {
+            mDesc.fieldExtent.z = 20.0f;
+        }
 
         mDesc.followCamera = true;
         mDesc.respawnTop   = true;

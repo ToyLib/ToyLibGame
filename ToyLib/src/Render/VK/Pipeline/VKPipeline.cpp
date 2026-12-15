@@ -14,7 +14,10 @@ VKPipeline::~VKPipeline()
 
 void VKPipeline::Destroy()
 {
-    if (!mDevice) return;
+    if (!mDevice)
+    {
+        return;
+    }
 
     // NOTE:
     // 破棄順は「Pipeline -> PipelineLayout -> DescriptorSetLayouts」が安全。
@@ -190,7 +193,10 @@ bool VKPipeline::CreateDescriptorSetLayouts(const VKPipelineDesc& desc)
     uint32_t maxSet = 0;
     for (const auto& s : desc.setLayouts)
     {
-        if (s.set > maxSet) maxSet = s.set;
+        if (s.set > maxSet)
+        {
+            maxSet = s.set;
+        }
     }
 
     // 既存を破棄
@@ -607,7 +613,10 @@ bool VKPipeline::Create(VkDevice device,
 
 void VKPipeline::Bind(VkCommandBuffer cmd) const
 {
-    if (!cmd || !mPipeline) return;
+    if (!cmd || !mPipeline)
+    {
+        return;
+    }
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, mPipeline);
 }
 

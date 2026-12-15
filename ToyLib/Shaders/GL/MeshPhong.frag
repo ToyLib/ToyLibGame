@@ -133,13 +133,22 @@ vec3 ComputePointLight(vec4 posRadius, vec4 colorIntensity, vec4 atten,
     vec3 Lvec = posRadius.xyz - fragPos;
     float dist = length(Lvec);
 
-    if (dist <= 0.0001) return vec3(0.0);
-    if (dist > posRadius.w) return vec3(0.0);
+    if (dist <= 0.0001)
+    {
+        return vec3(0.0);
+    }
+    if (dist > posRadius.w)
+    {
+        return vec3(0.0);
+    }
 
     vec3 L = normalize(Lvec);
 
     float NdotL = max(dot(N, L), 0.0);
-    if (NdotL <= 0.0) return vec3(0.0);
+    if (NdotL <= 0.0)
+    {
+        return vec3(0.0);
+    }
 
     float attenuation =
         1.0 / (atten.x +
@@ -343,9 +352,13 @@ void main()
     vec4 baseColor;
 
     if (uMaterial.useTexture)
+    {
         baseColor = texture(uMaterial.baseMap, fragTexCoord);
+    }
     else
+    {
         baseColor = vec4(uMaterial.baseColor, 1.0);
+    }
 
     baseColor.rgb *= lighting * shadowFactor;
 

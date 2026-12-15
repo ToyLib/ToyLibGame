@@ -231,9 +231,18 @@ void VertexArray::CreatePolygonsWithStride(const float* verts,
                                            const unsigned int* indices,
                                            unsigned int num)
 {
-    if (!verts)    return;
-    if (num == 0)  return;
-    if (!indices)  return;
+    if (!verts)
+    {
+        return;
+    }
+    if (num == 0)
+    {
+        return;
+    }
+    if (!indices)
+    {
+        return;
+    }
 
     mPolygons.reserve(mPolygons.size() + (num / 3));
 
@@ -272,9 +281,18 @@ void VertexArray::StoreCpuGeometryIfSmall(const float* verts,
     constexpr uint32_t kMaxKeepVerts  = 1024;
     constexpr uint32_t kMaxKeepIndex  = 4096;
 
-    if (!verts || !indices) return;
-    if (vertexCount == 0 || indexCount == 0) return;
-    if (strideFloats == 0) return;
+    if (!verts || !indices)
+    {
+        return;
+    }
+    if (vertexCount == 0 || indexCount == 0)
+    {
+        return;
+    }
+    if (strideFloats == 0)
+    {
+        return;
+    }
 
     if (vertexCount > kMaxKeepVerts || indexCount > kMaxKeepIndex)
     {

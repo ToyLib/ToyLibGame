@@ -27,7 +27,10 @@ public:
     void Update(float dt) override
     {
         mElapsed += dt;
-        if (mElapsed > mStyle.cycleSec) mElapsed = 0;
+        if (mElapsed > mStyle.cycleSec)
+        {
+            mElapsed = 0;
+        }
         const float t = mStyle.cycleSec > 0 ? mElapsed / mStyle.cycleSec : 0;
         mMesh->SetContourColor(mStyle.start * (1 - t) + mStyle.end * t);
     }
@@ -49,15 +52,26 @@ void ApplyObjectMesh(MeshComponent& mesh, const ObjectData& data)
     // プレビューで設定を繰り返し適用しても、輪郭色の更新用コンポーネントは共有する。
     auto* cycle = owner->GetComponent<OutlineCycle>();
     if (!cycle && data.outline.factor > 1 && data.outline.cycleSec > 0)
+    {
         cycle = owner->CreateComponent<OutlineCycle>(&mesh);
-    if (cycle) cycle->Configure(data.outline);
-    else mesh.SetContourColor(data.outline.start);
+    }
+    if (cycle)
+    {
+        cycle->Configure(data.outline);
+    }
+    else
+    {
+        mesh.SetContourColor(data.outline.start);
+    }
 }
 
 void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& item)
 {
     auto asset = actor.GetApp()->GetAssetManager()->GetMesh(data.model);
-    if (!asset) return;
+    if (!asset)
+    {
+        return;
+    }
     actor.SetActorID(item.type);
     actor.SetPosition(item.position);
     // スケールは配置側の指定を優先し、回転はモデルの初期姿勢に配置時の回転を合成する。
@@ -74,7 +88,10 @@ void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& ite
         collider->SetFlags((data.wall ? C_WALL : 0) | (data.ground ? C_GROUND : 0) |
                            (data.ceiling ? C_CEILING : 0) | (data.gravity ? C_FOOT : 0));
         collider->SetEnabled(true);
-        if (data.gravity) actor.CreateComponent<GravityComponent>();
+        if (data.gravity)
+        {
+            actor.CreateComponent<GravityComponent>();
+        }
     }
     if (!data.sound.empty())
     {

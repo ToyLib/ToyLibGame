@@ -146,7 +146,10 @@ namespace {
 
 constexpr ButtonState ButtonTransition(bool previous, bool current)
 {
-    if (current) return previous ? EHeld : EPressed;
+    if (current)
+    {
+        return previous ? EHeld : EPressed;
+    }
     return previous ? EReleased : ENone;
 }
 
@@ -402,9 +405,13 @@ void InputSystem::Update(bool editorFocused)
         for (int i = 0; i < SDL_SCANCODE_COUNT; ++i)
         {
             if (i == SDL_SCANCODE_F3 || i == SDL_SCANCODE_F9 || i == SDL_SCANCODE_F10)
+            {
                 mEditorKeys[i] = keys[i];
+            }
             else
+            {
                 keyboard.mPrevState[i] = 0;
+            }
         }
     }
     keyboard.mCurrState = editorFocused ? mEditorKeys : keys;
@@ -585,13 +592,21 @@ template<class Predicate>
 bool MatchesBinding(const InputState& state, const ButtonBinding& binding, GameButton button, Predicate matches)
 {
     for (auto key : binding.Keyboard)
-        if (matches(state.Keyboard.GetKeyState(key))) return true;
+        if (matches(state.Keyboard.GetKeyState(key)))
+        {
+            return true;
+        }
 
     for (auto pad : binding.Gamepad)
-        if (matches(state.Controller.GetButtonState(pad))) return true;
+        if (matches(state.Controller.GetButtonState(pad)))
+        {
+            return true;
+        }
 
     if (button == GameButton::L2 || button == GameButton::R2)
+    {
         return matches(state.Controller.GetTriggerState(button == GameButton::L2));
+    }
 
     return false;
 }
@@ -602,7 +617,9 @@ bool InputSystem::IsButtonDown(GameButton button) const
 {
     const auto& binding = mButtonBindings[static_cast<size_t>(button)];
     if (MatchesBinding(mState, binding, button, [](ButtonState s) { return s == EPressed || s == EHeld; }))
+    {
         return true;
+    }
 
     // --- 右スティックを WASD としても扱う ---
     const Vector2& rs = mState.Controller.GetRightStick();

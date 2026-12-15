@@ -23,8 +23,14 @@ struct SoundMixer::Stream
 
     ~Stream()
     {
-        if (source) alDeleteSources(1, &source);
-        if (buffers[0]) alDeleteBuffers(bufferCount, buffers);
+        if (source)
+        {
+            alDeleteSources(1, &source);
+        }
+        if (buffers[0])
+        {
+            alDeleteBuffers(bufferCount, buffers);
+        }
     }
 
     bool Queue(ALuint buffer)
@@ -36,7 +42,10 @@ struct SoundMixer::Stream
             bytes = music->ReadChunk(pcm, sizeof(pcm));
         }
         // 先頭に戻してもデータがなければ、空のバッファをキューに積まずに終了する。
-        if (!bytes) return false;
+        if (!bytes)
+        {
+            return false;
+        }
         const ALenum format = music->GetChannels() == 2 ? AL_FORMAT_STEREO16 : AL_FORMAT_MONO16;
         alBufferData(buffer, format, pcm, static_cast<ALsizei>(bytes), static_cast<ALsizei>(music->GetRate()));
         alSourceQueueBuffers(source, 1, &buffer);
@@ -45,18 +54,30 @@ struct SoundMixer::Stream
 
     bool Init(std::shared_ptr<Music> track, float gain, float fade)
     {
-        if (!track || (track->GetChannels() != 1 && track->GetChannels() != 2)) return false;
+        if (!track || (track->GetChannels() != 1 && track->GetChannels() != 2))
+        {
+            return false;
+        }
         music = std::move(track);
         volume = std::clamp(gain, 0.f, 1.f);
         fadeInSec = fade;
         alGenSources(1, &source);
-        if (!source) return false;
+        if (!source)
+        {
+            return false;
+        }
         alGenBuffers(bufferCount, buffers);
-        if (!buffers[0]) return false;
+        if (!buffers[0])
+        {
+            return false;
+        }
         detail::SetSource2D(source);
         music->Rewind();
         for (auto buffer : buffers)
-            if (!Queue(buffer)) return false;
+            if (!Queue(buffer))
+            {
+                return false;
+            }
         ALint queued = 0;
         alGetSourcei(source, AL_BUFFERS_QUEUED, &queued);
         return queued > 0;
@@ -85,7 +106,10 @@ struct SoundMixer::Stream
         }
         ALint state = 0;
         alGetSourcei(source, AL_SOURCE_STATE, &state);
-        if (state != AL_PLAYING) alSourcePlay(source);
+        if (state != AL_PLAYING)
+        {
+            alSourcePlay(source);
+        }
     }
 };
 
@@ -178,7 +202,10 @@ void SoundMixer::SetBgmVolume(float volume)
 {
     mBgmVolume = std::clamp(volume, 0.0f, 1.0f);
 
-    if (auto* stream = ActiveStream()) stream->Gain(mBgmVolume);
+    if (auto* stream = ActiveStream())
+    {
+        stream->Gain(mBgmVolume);
+    }
 }
 
 void SoundMixer::SetMasterVolume(float volume)
@@ -186,7 +213,10 @@ void SoundMixer::SetMasterVolume(float volume)
     mMasterVolume = std::clamp(volume, 0.0f, 1.0f);
 
     // 再生中の SE、ループ音、BGM にも一度だけ適用する。
-    if (mContext) alListenerf(AL_GAIN, mMasterVolume);
+    if (mContext)
+    {
+        alListenerf(AL_GAIN, mMasterVolume);
+    }
 }
 
 //--------------------------------------
@@ -194,7 +224,10 @@ void SoundMixer::SetMasterVolume(float volume)
 //--------------------------------------
 SoundMixer::Stream* SoundMixer::ActiveStream() const
 {
-    if (mPreview) return mPreview.get();
+    if (mPreview)
+    {
+        return mPreview.get();
+    }
     return mOverride ? mOverride.get() : mSceneMusic.get();
 }
 
@@ -203,8 +236,14 @@ void SoundMixer::ReplaceStream(std::unique_ptr<Stream>& slot, std::unique_ptr<St
     auto* previous = ActiveStream();
     slot.swap(next); // 切り替えが終わるまで旧ストリームを保持する。
     auto* current = ActiveStream();
-    if (current == previous) return;
-    if (previous) alSourcePause(previous->source);
+    if (current == previous)
+    {
+        return;
+    }
+    if (previous)
+    {
+        alSourcePause(previous->source);
+    }
     if (current)
     {
         current->Gain(mBgmVolume);
@@ -220,16 +259,28 @@ bool SoundMixer::LoadBGM(const std::string& fileName)
 
 void SoundMixer::PlayBGM()
 {
-    if (!mBgmEnabled || !mContext || !mLoadedBGM) return;
+    if (!mBgmEnabled || !mContext || !mLoadedBGM)
+    {
+        return;
+    }
     auto stream = std::make_unique<Stream>();
-    if (stream->Init(mLoadedBGM, 1, 0)) ReplaceStream(mSceneMusic, std::move(stream));
+    if (stream->Init(mLoadedBGM, 1, 0))
+    {
+        ReplaceStream(mSceneMusic, std::move(stream));
+    }
 }
 
 bool SoundMixer::PlaySceneBGM(const std::string& file, float volume, float fadeInSec)
 {
-    if (!mBgmEnabled || !mContext) return false;
+    if (!mBgmEnabled || !mContext)
+    {
+        return false;
+    }
     auto music = mAssetManager->GetMusic(file);
-    if (!music) return false;
+    if (!music)
+    {
+        return false;
+    }
     if (mSceneMusic && mSceneMusic->music == music)
     {
         mSceneMusic->volume = std::clamp(volume, 0.f, 1.f);
@@ -237,18 +288,27 @@ bool SoundMixer::PlaySceneBGM(const std::string& file, float volume, float fadeI
         return true;
     }
     auto stream = std::make_unique<Stream>();
-    if (!stream->Init(music, volume, fadeInSec)) return false;
+    if (!stream->Init(music, volume, fadeInSec))
+    {
+        return false;
+    }
     ReplaceStream(mSceneMusic, std::move(stream));
     return true;
 }
 
 bool SoundMixer::StartTemporary(std::unique_ptr<Stream>& slot, const std::string& file, float volume, float fadeInSec)
 {
-    if (!mBgmEnabled || !mContext) return false;
+    if (!mBgmEnabled || !mContext)
+    {
+        return false;
+    }
     // キャッシュ内の Music は再生位置を持つ。同じファイルを重ねる場合もデコーダを分ける。
     auto music = std::make_shared<Music>();
     auto stream = std::make_unique<Stream>();
-    if (!music->Load(file, mAssetManager) || !stream->Init(music, volume, fadeInSec)) return false;
+    if (!music->Load(file, mAssetManager) || !stream->Init(music, volume, fadeInSec))
+    {
+        return false;
+    }
     ReplaceStream(slot, std::move(stream));
     return true;
 }
@@ -269,7 +329,10 @@ bool SoundMixer::PreviewBGM(const std::string& file, float volume, float fadeInS
 
 void SoundMixer::SetPreviewVolume(float volume)
 {
-    if (!mPreview) return;
+    if (!mPreview)
+    {
+        return;
+    }
     mPreview->volume = std::clamp(volume, 0.f, 1.f);
     mPreview->Gain(mBgmVolume);
 }
@@ -298,7 +361,10 @@ void SoundMixer::PlaySoundEffect3D(const std::string& fileName, const Vector3& p
 
 void SoundMixer::PlayOneShot(const std::string& fileName, float volumeScale, const Vector3* position)
 {
-    if (!mSoundEnabled) return;
+    if (!mSoundEnabled)
+    {
+        return;
+    }
 
     auto se = mAssetManager->GetSoundEffect(fileName);
     if (!se)
@@ -309,14 +375,21 @@ void SoundMixer::PlayOneShot(const std::string& fileName, float volumeScale, con
     // 1 回使い捨てソースを生成
     ALuint src = 0;
     alGenSources(1, &src);
-    if (!src) return;
+    if (!src)
+    {
+        return;
+    }
 
     alSourcei(src, AL_BUFFER, se->GetBuffer());
     alSourcef(src, AL_GAIN, std::clamp(volumeScale, 0.0f, 1.0f));
     if (position)
+    {
         detail::SetSource3D(src, position->x, position->y, position->z);
+    }
     else
+    {
         detail::SetSource2D(src);
+    }
 
     alSourcePlay(src);
     mOneShotSources.push_back(src);
@@ -331,7 +404,10 @@ void SoundMixer::PlayOneShot(const std::string& fileName, float volumeScale, con
 void SoundMixer::Update(float deltaTime,
                         const Matrix4& invViewMatrix)
 {
-    if (!mContext) return;
+    if (!mContext)
+    {
+        return;
+    }
     //====================
     // リスナー更新
     //====================
@@ -354,7 +430,10 @@ void SoundMixer::Update(float deltaTime,
     //====================
     // BGM ストリーミング
     //====================
-    if (auto* stream = ActiveStream()) stream->Update(deltaTime, mBgmVolume);
+    if (auto* stream = ActiveStream())
+    {
+        stream->Update(deltaTime, mBgmVolume);
+    }
 
     //====================
     // SE ソースの掃除

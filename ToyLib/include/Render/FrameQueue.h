@@ -72,7 +72,10 @@ struct FrameQueue
     {
         const auto& items = queue.Items();
         for (auto index : bucket)
-            if (index < items.size()) visit(items[index]);
+            if (index < items.size())
+            {
+                visit(items[index]);
+            }
     }
 };
 

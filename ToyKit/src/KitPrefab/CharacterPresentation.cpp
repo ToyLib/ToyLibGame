@@ -8,7 +8,10 @@ namespace toy::kit {
 
 Character::~Character()
 {
-    if (auto* actor = mNameActor.Resolve()) actor->DestroyActor();
+    if (auto* actor = mNameActor.Resolve())
+    {
+        actor->DestroyActor();
+    }
 }
 
 void Character::SetupPresentation(const CharacterDesc& desc)
@@ -21,7 +24,9 @@ void Character::SetupPresentation(const CharacterDesc& desc)
         return component;
     };
     if (!desc.footstepSound.empty() && desc.footstepVolume > 0.0f)
+    {
         mFootstepSound = sound(desc.footstepSound, desc.footstepVolume);
+    }
 
     auto* assets = GetApp()->GetAssetManager();
     if (!desc.displayName.empty())
@@ -56,16 +61,23 @@ void Character::SetupPresentation(const CharacterDesc& desc)
 void Character::SetNameBoardVisible(bool visible)
 {
     if (auto* actor = mNameActor.Resolve())
+    {
         actor->GetComponent<toy::TextBillboardComponent>()->SetVisible(visible);
+    }
 }
 
 void Character::RefreshNameBoard()
 {
     auto* actor = mNameActor.Resolve();
-    if (!actor) return;
+    if (!actor)
+    {
+        return;
+    }
     auto text = mDesc.displayName;
     if (mDesc.maxHp > 0 && mDesc.showHpOnNameBoard)
+    {
         text += "  HP " + std::to_string(mHp) + "/" + std::to_string(mDesc.maxHp);
+    }
     actor->GetComponent<toy::TextBillboardComponent>()->SetText(text);
 }
 
@@ -73,9 +85,14 @@ void Character::UpdatePresentation()
 {
     const auto& pos = GetPosition();
     if (auto* actor = mNameActor.Resolve())
+    {
         actor->SetPosition(Vector3(pos.x, pos.y + mDesc.nameYOffset, pos.z));
+    }
 
-    if (!mFootstepSound) return;
+    if (!mFootstepSound)
+    {
+        return;
+    }
 
     // 移動手段によらず足音を判定できるよう、前回からの水平移動量を使う。旋回や上下移動だけでは鳴らさない。
     const auto delta = pos - mFootstepPosition.value_or(pos);
@@ -84,7 +101,10 @@ void Character::UpdatePresentation()
 
     if (moving && IsMovable() && IsActive() && (!mGravity || mGravity->IsGrounded()))
     {
-        if (!mFootstepSound->IsPlaying()) mFootstepSound->Play();
+        if (!mFootstepSound->IsPlaying())
+        {
+            mFootstepSound->Play();
+        }
     }
     else if (mFootstepSound->IsPlaying())
     {

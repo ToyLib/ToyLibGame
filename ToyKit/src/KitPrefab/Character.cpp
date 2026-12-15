@@ -54,8 +54,14 @@ Character::Character(toy::Application* app, const CharacterDesc& desc)
     {
         mLockOn.emplace(*this, desc, [this](const toy::ColliderComponent& col) -> std::optional<float> {
             const auto pos = GetApp()->GetRenderer()->WorldToScreen(col.GetCenterPosition()).virtualScreen;
-            if (!std::isfinite(pos.x) || !std::isfinite(pos.y)) return {};
-            if (std::fabs(pos.x) < 1e-4f && std::fabs(pos.y) < 1e-4f) return {};
+            if (!std::isfinite(pos.x) || !std::isfinite(pos.y))
+            {
+                return {};
+            }
+            if (std::fabs(pos.x) < 1e-4f && std::fabs(pos.y) < 1e-4f)
+            {
+                return {};
+            }
             return pos.x;
         });
         mOrbitMove->SetCenterResolver([self = GetTargetHandle()]() -> toy::Actor* {
@@ -73,17 +79,26 @@ Character::Character(toy::Application* app, const CharacterDesc& desc)
 //=============================================================================
 void Character::SetVisible(bool visible)
 {
-    if (mMesh) mMesh->SetVisible(visible);
+    if (mMesh)
+    {
+        mMesh->SetVisible(visible);
+    }
 }
 
 void Character::SetCollisionEnabled(bool enabled)
 {
-    if (mCollider) mCollider->SetEnabled(enabled);
+    if (mCollider)
+    {
+        mCollider->SetEnabled(enabled);
+    }
 }
 
 void Character::Jump()
 {
-    if (mGravity) mGravity->Jump();
+    if (mGravity)
+    {
+        mGravity->Jump();
+    }
 }
 
 bool Character::IsGrounded() const
@@ -106,29 +121,44 @@ bool Character::IsMoving() const
 
 void Character::PlayAnimation(int clipIndex, toy::AnimFlags flags)
 {
-    if (mMesh) mMesh->GetAnimPlayer()->Play(clipIndex, true, flags);
+    if (mMesh)
+    {
+        mMesh->GetAnimPlayer()->Play(clipIndex, true, flags);
+    }
 }
 
 void Character::PlayAnimationBlend(int clipIndex, float blendDuration, toy::AnimFlags flags)
 {
-    if (!mMesh) return;
+    if (!mMesh)
+    {
+        return;
+    }
     auto* anim = mMesh->GetAnimPlayer();
     anim->PlayBlend(anim->GetAnimID(), clipIndex, blendDuration, flags);
 }
 
 void Character::SetTrailStyle(const toy::TrailStyle& style)
 {
-    if (mMesh) mMesh->SetTrailStyle(style);
+    if (mMesh)
+    {
+        mMesh->SetTrailStyle(style);
+    }
 }
 
 void Character::PlayAnimationOnce(int clipIndex, int returnClipIndex, toy::AnimFlags flags)
 {
-    if (mMesh) mMesh->GetAnimPlayer()->PlayOnce(clipIndex, returnClipIndex, flags);
+    if (mMesh)
+    {
+        mMesh->GetAnimPlayer()->PlayOnce(clipIndex, returnClipIndex, flags);
+    }
 }
 
 void Character::PlayAnimationOnce(int clipIndex, toy::AnimFlags flags)
 {
-    if (!mMesh) return;
+    if (!mMesh)
+    {
+        return;
+    }
     auto* anim = mMesh->GetAnimPlayer();
     anim->PlayOnce(clipIndex, anim->GetLoopAnimID(), flags);
 }
@@ -140,7 +170,10 @@ bool Character::IsPlayingAnimationOnce() const
 
 void Character::SetAnimPlayRate(float rate)
 {
-    if (mMesh) mMesh->GetAnimPlayer()->SetPlayRate(rate);
+    if (mMesh)
+    {
+        mMesh->GetAnimPlayer()->SetPlayRate(rate);
+    }
 }
 
 void Character::TakeDamage(int amount)
@@ -150,7 +183,10 @@ void Character::TakeDamage(int amount)
 
 void Character::Heal(int amount)
 {
-    if (mDesc.maxHp <= 0 || amount <= 0) return;
+    if (mDesc.maxHp <= 0 || amount <= 0)
+    {
+        return;
+    }
 
     mHp = std::min(mHp + amount, mDesc.maxHp);
     RefreshNameBoard();
@@ -175,16 +211,25 @@ void Character::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandl
     if (mDesc.maxHp <= 0)
     {
         // HP未設定のキャラは検知確認用ログのみ（従来動作のまま）
-		std::cout << "[Character] " << name << " took " << amount << " damage" << std::endl;
+        std::cout << "[Character] " << name << " took " << amount << " damage" << std::endl;
         return;
     }
 
-    if (!IsActive() || amount <= 0 || mHp <= 0) return;
+    if (!IsActive() || amount <= 0 || mHp <= 0)
+    {
+        return;
+    }
 
     const int appliedDamage = std::min(amount, mHp);
     mHp -= appliedDamage;
-    if (knockback.enabled) StartKnockback(hitDirection, knockback.distance, knockback.duration);
-    if (IsDefeated() && mLockOn) mLockOn->Reset();
+    if (knockback.enabled)
+    {
+        StartKnockback(hitDirection, knockback.distance, knockback.duration);
+    }
+    if (IsDefeated() && mLockOn)
+    {
+        mLockOn->Reset();
+    }
     RefreshNameBoard();
 	std::cout << "[Character] " << name << " took " << amount << " damage (HP " << mHp << "/" << mDesc.maxHp << ")" << (mHp == 0 ? " - defeated" : "") << std::endl;
     mOnDamaged.Emit(DamageEvent{appliedDamage, mHp, hitDirection, attacker});
@@ -192,18 +237,27 @@ void Character::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandl
 
 void Character::StartHitStop(float duration)
 {
-    if (!mMesh || duration <= 0.0f) return;
+    if (!mMesh || duration <= 0.0f)
+    {
+        return;
+    }
 
     mCombat.StartHitStop(duration);
     mMesh->GetAnimPlayer()->Pause(true);
-    if (mActiveMove) mActiveMove->SetIsMovable(false);
+    if (mActiveMove)
+    {
+        mActiveMove->SetIsMovable(false);
+    }
 }
 
 // 壁で移動を打ち切った場合は false。高さは重力と接地処理に任せる。
 bool Character::MoveUntilWall(Vector3 step)
 {
     step.y = 0.0f;
-    if (step.LengthSq() < 1.0e-10f) return true;
+    if (step.LengthSq() < 1.0e-10f)
+    {
+        return true;
+    }
 
     const auto box = mCollider->GetBoundingVolume()->GetWorldAABB();
     const Vector3 center = (box.min + box.max) * 0.5f;
@@ -226,11 +280,17 @@ bool Character::MoveUntilWall(Vector3 step)
 void Character::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing, toy::AnimFlags flags,
                           const toy::ColliderComponent* target)
 {
-    if (!mMesh) return;
+    if (!mMesh)
+    {
+        return;
+    }
 
     PlayAnimationOnce(clipIndex, returnClipIndex, flags);
     const auto* anim = mMesh->GetAnimPlayer();
-    if (anim->GetAnimID() != clipIndex || anim->IsLooping()) return;
+    if (anim->GetAnimID() != clipIndex || anim->IsLooping())
+    {
+        return;
+    }
 
     mMovable = false;
     mCombat.BeginAttack(*this, clipIndex, timing, target ? target : GetLockedTarget());
@@ -238,7 +298,10 @@ void Character::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timi
 
 float Character::MeleeReach(const toy::ColliderComponent* collider) const
 {
-    if (!collider || !mAttackCollider) return 0.0f;
+    if (!collider || !mAttackCollider)
+    {
+        return 0.0f;
+    }
     const Vector3 target = collider->GetOwner()->GetPosition();
     const Vector3 direction = DirectionTowardPointXZ(*this, target);
     // 相手の手前側の面と攻撃判定の先端が少し重なる間合いまで詰める。
@@ -252,7 +315,10 @@ float Character::MeleeReach(const toy::ColliderComponent* collider) const
 
 void Character::StopAttacking()
 {
-    if (mLockOn) mLockOn->Reset();
+    if (mLockOn)
+    {
+        mLockOn->Reset();
+    }
     CancelAttack();
 }
 
@@ -268,7 +334,10 @@ bool Character::IsAttackColliderActive() const
 
 void Character::SetAttackColliderActive(bool active)
 {
-    if (mAttackCollider) mAttackCollider->SetEnabled(active);
+    if (mAttackCollider)
+    {
+        mAttackCollider->SetEnabled(active);
+    }
 }
 
 bool Character::TryLockOnTarget()
@@ -278,17 +347,26 @@ bool Character::TryLockOnTarget()
 
 void Character::SelectNextTarget()
 {
-    if (mLockOn) mLockOn->Select(LockOnController::Direction::Right, mCombat.IsAttacking());
+    if (mLockOn)
+    {
+        mLockOn->Select(LockOnController::Direction::Right, mCombat.IsAttacking());
+    }
 }
 
 void Character::SelectPrevTarget()
 {
-    if (mLockOn) mLockOn->Select(LockOnController::Direction::Left, mCombat.IsAttacking());
+    if (mLockOn)
+    {
+        mLockOn->Select(LockOnController::Direction::Left, mCombat.IsAttacking());
+    }
 }
 
 void Character::ReleaseTarget()
 {
-    if (mLockOn) mLockOn->Release();
+    if (mLockOn)
+    {
+        mLockOn->Release();
+    }
 }
 
 //=============================================================================
@@ -348,7 +426,10 @@ void Character::SetupAttackCollider(const CharacterDesc& desc)
 
 void Character::SetupGravity(const CharacterDesc& desc)
 {
-    if (!desc.useGravity) return;
+    if (!desc.useGravity)
+    {
+        return;
+    }
 
     mGravity = GetActor()->CreateComponent<toy::GravityComponent>();
     mGravity->SetEnableGroundPose(desc.enableGroundPose);
@@ -400,18 +481,29 @@ void Character::OnUpdate(float deltaTime)
             if (mLockOn)
             {
                 mLockOn->ValidateTarget();
-                if (mLockOn->GetMode() == LockOnController::Mode::Free && mWasLocked) UpdateMode();
+                if (mLockOn->GetMode() == LockOnController::Mode::Free && mWasLocked)
+                {
+                    UpdateMode();
+                }
             }
             return;
         }
         mMesh->GetAnimPlayer()->Pause(false);
     }
     if (mCombat.IsKnockedBack() && !MoveUntilWall(mCombat.AdvanceKnockback(deltaTime)))
+    {
         mCombat.StopKnockback();
+    }
     UpdateMovableRecovery();
 
-    if (mLockOn) mLockOn->Update(deltaTime, mCombat.IsAttacking(), mMovable);
-    if (mDesc.enablePlayerControl || mDesc.enableLockOnCombat) UpdateMode();
+    if (mLockOn)
+    {
+        mLockOn->Update(deltaTime, mCombat.IsAttacking(), mMovable);
+    }
+    if (mDesc.enablePlayerControl || mDesc.enableLockOnCombat)
+    {
+        UpdateMode();
+    }
 }
 
 //-----------------------------------------------------------------------------
@@ -456,12 +548,18 @@ void Character::UpdateMode()
 
 void Character::UpdateMovableRecovery()
 {
-    if (!mMesh) return;
+    if (!mMesh)
+    {
+        return;
+    }
 
     const auto* anim = mMesh->GetAnimPlayer();
     mCombat.UpdateAttack(*this);
 
-    if (mMovable) return;
+    if (mMovable)
+    {
+        return;
+    }
     if (anim->IsLooping() || anim->IsFinished())
     {
         mMovable = true;
@@ -478,16 +576,31 @@ void Character::UpdateMovableRecovery()
 void Character::HandleCollision(const CollisionEvent& event)
 {
     toy::ColliderComponent* other = event.other;
-    if (!other || !mCollider || !IsActive()) return;
-    if (!other->HasFlag(toy::C_HITBOX)) return;
+    if (!other || !mCollider || !IsActive())
+    {
+        return;
+    }
+    if (!other->HasFlag(toy::C_HITBOX))
+    {
+        return;
+    }
 
     const uint32_t selfTeam = mCollider->GetFlags() & (toy::C_PLAYER_TEAM | toy::C_ENEMY_TEAM);
-    if (selfTeam != 0 && other->HasAnyFlag(selfTeam)) return; // 同じチームからの攻撃は無視
+    if (selfTeam != 0 && other->HasAnyFlag(selfTeam))
+    {
+        return; // 同じチームからの攻撃は無視
+    }
 
     // 攻撃コライダーが接触し続けている間は、一度だけダメージを適用する。
-    if (std::find(mCurrentHitboxes.begin(), mCurrentHitboxes.end(), other) != mCurrentHitboxes.end()) return;
+    if (std::find(mCurrentHitboxes.begin(), mCurrentHitboxes.end(), other) != mCurrentHitboxes.end())
+    {
+        return;
+    }
     mCurrentHitboxes.push_back(other);
-    if (std::find(mPreviousHitboxes.begin(), mPreviousHitboxes.end(), other) != mPreviousHitboxes.end()) return;
+    if (std::find(mPreviousHitboxes.begin(), mPreviousHitboxes.end(), other) != mPreviousHitboxes.end())
+    {
+        return;
+    }
 
     const auto body = mCollider->GetBoundingVolume()->GetWorldAABB();
     const auto hitbox = other->GetBoundingVolume()->GetWorldAABB();
@@ -506,14 +619,23 @@ void Character::HandleCollision(const CollisionEvent& event)
         direction = other->GetOwner()->GetForward();
         direction.y = 0.0f;
     }
-    if (direction.LengthSq() > Math::NearZeroEpsilon) direction.Normalize();
+    if (direction.LengthSq() > Math::NearZeroEpsilon)
+    {
+        direction.Normalize();
+    }
     const auto* source = FromActor(other->GetOwner());
     const auto attackerHandle = source ? source->GetDamageSource() : TargetHandle{};
     ApplyDamage(attackDamage, direction, attackerHandle, other->GetKnockback());
-    if (mHp >= previousHp) return;
+    if (mHp >= previousHp)
+    {
+        return;
+    }
 
     auto* attacker = dynamic_cast<Character*>(attackerHandle.Resolve());
-    if (!attacker || attacker->mAttackCollider != other) return;
+    if (!attacker || attacker->mAttackCollider != other)
+    {
+        return;
+    }
     attacker->mOnAttackHit.Emit(AttackHitEvent{GetActor(), position, previousHp - mHp, mHp});
 }
 

@@ -192,14 +192,20 @@ namespace JsonHelper
             return false;
         }
 
-        if (normalize) normalize(out);
+        if (normalize)
+        {
+            normalize(out);
+        }
         if (std::filesystem::exists(userPath))
         {
             nlohmann::json userData;
             if (LoadFromFile(userPath, userData))
             {
                 // 同じキーはユーザー側の値で上書き、無いキーはデフォルトのまま
-                if (normalize) normalize(userData);
+                if (normalize)
+                {
+                    normalize(userData);
+                }
                 out.merge_patch(userData);
             }
         }
@@ -293,14 +299,23 @@ namespace JsonHelper
         namespace fs = std::filesystem;
         const auto contents = data.dump(2) + "\n";
         std::error_code ec;
-        if (path.has_parent_path()) fs::create_directories(path.parent_path(), ec);
-        if (ec) return false;
+        if (path.has_parent_path())
+        {
+            fs::create_directories(path.parent_path(), ec);
+        }
+        if (ec)
+        {
+            return false;
+        }
 #ifdef _WIN32
         auto* out = _wfopen(path.c_str(), L"wbx");
 #else
         auto* out = std::fopen(path.c_str(), "wbx");
 #endif
-        if (!out) return false;
+        if (!out)
+        {
+            return false;
+        }
         const bool written = std::fwrite(contents.data(), 1, contents.size(), out) == contents.size();
         const bool closed = std::fclose(out) == 0;
         if (!written || !closed)
@@ -323,7 +338,10 @@ namespace JsonHelper
 #else
         auto* file = std::fopen(temp.c_str(), "wbx");
 #endif
-        if (!file) return false;
+        if (!file)
+        {
+            return false;
+        }
         const bool written = std::fwrite(contents.data(), 1, contents.size(), file) == contents.size();
         const bool closed = std::fclose(file) == 0;
 
@@ -338,10 +356,16 @@ namespace JsonHelper
                 if (fs::copy_file(path, backup, fs::copy_options::none, ec))
                 {
                     fs::rename(temp, path, ec);
-                    if (!ec) return true;
+                    if (!ec)
+                    {
+                        return true;
+                    }
                     break;
                 }
-                if (ec != std::errc::file_exists) break;
+                if (ec != std::errc::file_exists)
+                {
+                    break;
+                }
             }
         }
         fs::remove(temp, ec);

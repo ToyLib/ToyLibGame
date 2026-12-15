@@ -330,7 +330,10 @@ void PhysWorld::QueryView(const ViewQueryDesc& desc,
 const ColliderComponent* PhysWorld::ResolveViewHit(const ViewQueryHit& hit) const
 {
     const auto it = mColliderRegistrations.find(hit.mCollider);
-    if (it == mColliderRegistrations.end() || it->second != hit.mRegistration) return nullptr;
+    if (it == mColliderRegistrations.end() || it->second != hit.mRegistration)
+    {
+        return nullptr;
+    }
     return it->first->GetEnabled() ? it->first : nullptr;
 }
 

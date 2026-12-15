@@ -62,25 +62,70 @@ bool PhysWorld::IsCollideBoxOBB(const OBB* cA, const OBB* cB) const
     const Vector3 vDistance = cB->pos - cA->pos;
 
     // 15 軸 SAT
-    if (!CompareLengthOBB(cA, cB, cA->axisX, vDistance)) { return false; }
-    if (!CompareLengthOBB(cA, cB, cA->axisY, vDistance)) { return false; }
-    if (!CompareLengthOBB(cA, cB, cA->axisZ, vDistance)) { return false; }
+    if (!CompareLengthOBB(cA, cB, cA->axisX, vDistance))
+    {
+        return false;
+    }
+    if (!CompareLengthOBB(cA, cB, cA->axisY, vDistance))
+    {
+        return false;
+    }
+    if (!CompareLengthOBB(cA, cB, cA->axisZ, vDistance))
+    {
+        return false;
+    }
 
-    if (!CompareLengthOBB(cA, cB, cB->axisX, vDistance)) { return false; }
-    if (!CompareLengthOBB(cA, cB, cB->axisY, vDistance)) { return false; }
-    if (!CompareLengthOBB(cA, cB, cB->axisZ, vDistance)) { return false; }
+    if (!CompareLengthOBB(cA, cB, cB->axisX, vDistance))
+    {
+        return false;
+    }
+    if (!CompareLengthOBB(cA, cB, cB->axisY, vDistance))
+    {
+        return false;
+    }
+    if (!CompareLengthOBB(cA, cB, cB->axisZ, vDistance))
+    {
+        return false;
+    }
 
-    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisX, cB->axisX), vDistance)) { return false; }
-    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisX, cB->axisY), vDistance)) { return false; }
-    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisX, cB->axisZ), vDistance)) { return false; }
+    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisX, cB->axisX), vDistance))
+    {
+        return false;
+    }
+    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisX, cB->axisY), vDistance))
+    {
+        return false;
+    }
+    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisX, cB->axisZ), vDistance))
+    {
+        return false;
+    }
 
-    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisY, cB->axisX), vDistance)) { return false; }
-    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisY, cB->axisY), vDistance)) { return false; }
-    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisY, cB->axisZ), vDistance)) { return false; }
+    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisY, cB->axisX), vDistance))
+    {
+        return false;
+    }
+    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisY, cB->axisY), vDistance))
+    {
+        return false;
+    }
+    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisY, cB->axisZ), vDistance))
+    {
+        return false;
+    }
 
-    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisZ, cB->axisX), vDistance)) { return false; }
-    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisZ, cB->axisY), vDistance)) { return false; }
-    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisZ, cB->axisZ), vDistance)) { return false; }
+    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisZ, cB->axisX), vDistance))
+    {
+        return false;
+    }
+    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisZ, cB->axisY), vDistance))
+    {
+        return false;
+    }
+    if (!CompareLengthOBB(cA, cB, Vector3::Cross(cA->axisZ, cB->axisZ), vDistance))
+    {
+        return false;
+    }
 
     return true;
 }

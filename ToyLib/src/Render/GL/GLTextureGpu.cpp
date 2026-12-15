@@ -52,7 +52,10 @@ void GLTextureGPU::DrainGLErrors()
 bool GLTextureGPU::LogGLError(const char* tag)
 {
     GLenum err = glGetError();
-    if (err == GL_NO_ERROR) return false;
+    if (err == GL_NO_ERROR)
+    {
+        return false;
+    }
     std::cerr << "[GL ERROR] " << tag << " : 0x"
               << std::hex << err << std::dec << "\n";
     return true;
@@ -77,7 +80,10 @@ bool GLTextureGPU::CreateFromPixels(const void* pixels,
     mHeight = height;
 
     glGenTextures(1, &mTextureID);
-    if (LogGLError("glGenTextures")) return false;
+    if (LogGLError("glGenTextures"))
+    {
+        return false;
+    }
     if (mTextureID == 0)
     {
         std::cerr << "[GLTextureGPU] glGenTextures returned 0\n";
@@ -85,7 +91,10 @@ bool GLTextureGPU::CreateFromPixels(const void* pixels,
     }
 
     const ScopedTextureBinding binding(mTextureID);
-    if (LogGLError("glBindTexture")) return false;
+    if (LogGLError("glBindTexture"))
+    {
+        return false;
+    }
 
     GLint prevUnpack = 0;
     glGetIntegerv(GL_UNPACK_ALIGNMENT, &prevUnpack);
@@ -178,7 +187,10 @@ void GLTextureGPU::CreateRenderColorRGBA8(int w, int h)
 
 void GLTextureGPU::SetActive(int unit)
 {
-    if (unit < 0 || unit >= 32) return;
+    if (unit < 0 || unit >= 32)
+    {
+        return;
+    }
 
     // ID が 0 の場合もバインドを解除し、直前のテクスチャを残さない。
     if (sCurrentTextureIDPerUnit[unit] == mTextureID)

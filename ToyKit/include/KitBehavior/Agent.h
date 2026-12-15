@@ -46,12 +46,18 @@ public:
 
     void Update(float deltaTime) override
     {
-        if (mBehavior && mBody.IsActive()) mBehavior->OnUpdate(mBody, deltaTime);
+        if (mBehavior && mBody.IsActive())
+        {
+            mBehavior->OnUpdate(mBody, deltaTime);
+        }
     }
 
     void ProcessInput(const toy::InputState& state) override
     {
-        if (mBehavior && mBody.IsActive()) mBehavior->OnInput(mBody, state);
+        if (mBehavior && mBody.IsActive())
+        {
+            mBehavior->OnInput(mBody, state);
+        }
     }
 
     TPrefab&       GetBody() override       { return mBody; }
@@ -67,10 +73,16 @@ private:
         mBody.OnCollision().Connect(
             [this](const CollisionEvent& e)
             {
-                if (mBehavior && mBody.IsActive()) mBehavior->OnCollision(mBody, e);
+                if (mBehavior && mBody.IsActive())
+                {
+                    mBehavior->OnCollision(mBody, e);
+                }
             });
 
-        if (mBehavior && mBody.IsActive()) mBehavior->OnStart(mBody);
+        if (mBehavior && mBody.IsActive())
+        {
+            mBehavior->OnStart(mBody);
+        }
     }
 
     TPrefab                    mBody;

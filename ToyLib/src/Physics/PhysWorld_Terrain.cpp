@@ -233,7 +233,10 @@ void PhysWorld::SetGroundPolygons(const std::vector<Polygon>& polys)
     const float width  = std::max(0.001f, maxX - minX);
     const float depth  = std::max(0.001f, maxZ - minZ);
     const float areaXZ = width * depth;
-    if (!std::isfinite(areaXZ)) return; // グリッドを使わず検索する。
+    if (!std::isfinite(areaXZ))
+    {
+        return; // グリッドを使わず検索する。
+    }
 
     const int targetPolysPerCell = 100;
     const int polyCount = static_cast<int>(mTerrainPolygons.size());

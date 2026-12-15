@@ -237,7 +237,10 @@ void Texture::CreateShadowMap(int width, int height)
 //============================================================
 unsigned int Texture::GetTextureID() const
 {
-    if (!mGPU) return 0;
+    if (!mGPU)
+    {
+        return 0;
+    }
 
     if (auto* gl = dynamic_cast<GLTextureGPU*>(mGPU.get()))
     {
@@ -255,8 +258,14 @@ bool Texture::CreateAlphaCircle(int size,
                                 Vector3 color,
                                 float blendPow)
 {
-    if (!EnsureGPU(mGPU)) return false;
-    if (size <= 0) return false;
+    if (!EnsureGPU(mGPU))
+    {
+        return false;
+    }
+    if (size <= 0)
+    {
+        return false;
+    }
 
     std::vector<uint8_t> pixels(size * size * 4);
 
@@ -302,8 +311,14 @@ bool Texture::CreateRadialRays(int size,
                                float rayStrength,
                                float intensityScale)
 {
-    if (!EnsureGPU(mGPU)) return false;
-    if (size <= 0 || numRays <= 0) return false;
+    if (!EnsureGPU(mGPU))
+    {
+        return false;
+    }
+    if (size <= 0 || numRays <= 0)
+    {
+        return false;
+    }
 
     std::vector<uint8_t> pixels(size * size * 4);
 
@@ -428,7 +443,10 @@ bool Texture::WrapVKRenderTarget(void* device,
 void Texture::SetActive(int unit)
 {
     // VK では no-op 実装でも OK（descriptor bind が本命）
-    if (!mGPU) return;
+    if (!mGPU)
+    {
+        return;
+    }
     mGPU->SetActive(unit);
 }
 

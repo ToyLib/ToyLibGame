@@ -29,12 +29,21 @@ void ShowEnvironment(LightingManager& lighting)
     ImGui::TextDisabled("Environment");
     ImGui::SameLine();
     ImGui::TextColored({0.40f, 0.86f, 0.80f, 1}, automatic ? "AUTO / Weather" : "Scene settings");
-    if (!ImGui::CollapsingHeader("Environment details (read only)")) return;
+    if (!ImGui::CollapsingHeader("Environment details (read only)"))
+    {
+        return;
+    }
 
     // WeatherDome が毎フレーム更新する値には書き戻さない。
     const auto& sun = lighting.GetDirectionalLight();
-    if (sun.Position != sun.Target) ShowVector("Direction", sun.GetDirection());
-    else ImGui::TextDisabled("Direction  unset");
+    if (sun.Position != sun.Target)
+    {
+        ShowVector("Direction", sun.GetDirection());
+    }
+    else
+    {
+        ImGui::TextDisabled("Direction  unset");
+    }
     ShowVector("Diffuse", sun.DiffuseColor);
     ShowVector("Specular", sun.SpecColor);
     ImGui::Text("Sun         %.2f", lighting.GetSunIntensity());
@@ -92,7 +101,10 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
     }
     if (ImGui::CollapsingHeader("Manual lighting & fog"))
     {
-        if (d.sky == SkyType::Weather) ImGui::TextDisabled("Choose None or Space to edit lighting.");
+        if (d.sky == SkyType::Weather)
+        {
+            ImGui::TextDisabled("Choose None or Space to edit lighting.");
+        }
         ImGui::BeginDisabled(d.sky == SkyType::Weather);
         changed |= ImGui::ColorEdit3("Ambient", &d.ambient.x);
         changed |= ImGui::DragFloat3("Sun position", &d.sun.Position.x, 0.1f);
@@ -106,15 +118,25 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
         ImGui::SetItemTooltip("霧がかかり始める距離と、最も濃くなる距離を指定します。");
     }
     if (d.sun.Position == d.sun.Target || d.fog.MinDist >= d.fog.MaxDist)
+    {
         ImGui::TextColored({1,0.6f,0.3f,1}, "Check sun direction and fog range");
-    else if (changed || setClock) env.Apply(setClock);
+    }
+    else if (changed || setClock)
+    {
+        env.Apply(setClock);
+    }
 }
 
 void EditPostEffect(SceneEnvironment& env, const PostEffectDesc& current)
 {
-    if (!ImGui::CollapsingHeader("Post Effect")) return;
+    if (!ImGui::CollapsingHeader("Post Effect"))
+    {
+        return;
+    }
     if (env.HasPostEffectOverride())
+    {
         ImGui::TextWrapped("A runtime effect is active. Edits and saves apply to the base effect.");
+    }
     auto& stages = env.Settings().stages;
     if (ImGui::Button("Swap Stages"))
     {
@@ -160,21 +182,38 @@ void EditPostEffect(SceneEnvironment& env, const PostEffectDesc& current)
                 changed |= ImGui::Checkbox("Ping Pong", &s.pingPong);
                 ImGui::EndDisabled();
                 if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+                {
                     ImGui::SetTooltip("Loop が有効なとき、開始値と終了値の間を往復します。");
-                if (ImGui::Button("Play")) env.RestartStage(i);
+                }
+                if (ImGui::Button("Play"))
+                {
+                    env.RestartStage(i);
+                }
                 ImGui::SetItemTooltip("この画面効果を最初から再生します。");
                 ImGui::SameLine();
-                if (ImGui::Button("Stop")) env.StopStage(i);
+                if (ImGui::Button("Stop"))
+                {
+                    env.StopStage(i);
+                }
                 ImGui::SetItemTooltip("この画面効果のアニメーションを停止します。");
                 ImGui::SameLine();
-                if (ImGui::Button("Reset")) env.RestartStage(i, false);
+                if (ImGui::Button("Reset"))
+                {
+                    env.RestartStage(i, false);
+                }
                 ImGui::SetItemTooltip("この画面効果を開始値に戻して停止します。");
                 ImGui::SameLine();
                 ImGui::Text("Now %.2f", (i == 0 ? current.stage0 : current.stage1).intensity);
             }
-            else changed |= strength("Intensity", s.effect.intensity);
+            else
+            {
+                changed |= strength("Intensity", s.effect.intensity);
+            }
         }
-        if (changed) env.RestartStage(i);
+        if (changed)
+        {
+            env.RestartStage(i);
+        }
         ImGui::PopID();
     }
 }
@@ -182,27 +221,43 @@ void EditPostEffect(SceneEnvironment& env, const PostEffectDesc& current)
 void EditLight(PointLightComponent& light, bool fixed)
 {
     bool enabled = light.IsEnabled();
-    if (ImGui::Checkbox("Enabled", &enabled)) light.SetEnabled(enabled);
+    if (ImGui::Checkbox("Enabled", &enabled))
+    {
+        light.SetEnabled(enabled);
+    }
     if (fixed)
     {
         auto name = light.GetOwner()->GetActorID();
-        if (ImGui::InputText("Name", &name)) light.GetOwner()->SetActorID(name);
+        if (ImGui::InputText("Name", &name))
+        {
+            light.GetOwner()->SetActorID(name);
+        }
         auto pos = light.GetPosition();
-        if (ImGui::DragFloat3("Position", &pos.x, 0.1f)) light.GetOwner()->SetPosition(pos);
+        if (ImGui::DragFloat3("Position", &pos.x, 0.1f))
+        {
+            light.GetOwner()->SetPosition(pos);
+        }
     }
-    else ShowVector("Position", light.GetPosition());
+    else
+    {
+        ShowVector("Position", light.GetPosition());
+    }
 
     ImGui::PushItemWidth(210);
     const auto& c = light.GetColor();
     float rgb[] = {c.x, c.y, c.z};
     if (ImGui::ColorEdit3("Color", rgb, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR))
+    {
         light.SetColor(Vector3(std::max(0.f, rgb[0]), std::max(0.f, rgb[1]), std::max(0.f, rgb[2])));
+    }
 
     // HDR や大きなステージ向けに上限を固定しない。定数項は減衰式のゼロ除算を防ぐ。
     auto edit = [&](const char* name, float value, float speed, float minimum, auto setter)
     {
         if (ImGui::DragFloat(name, &value, speed, 0, 0, "%.3f") && std::isfinite(value))
+        {
             (light.*setter)(std::max(minimum, value));
+        }
     };
     edit("Intensity", light.GetIntensity(), 0.05f, 0, &PointLightComponent::SetIntensity);
     edit("Radius", light.GetRadius(), 0.2f, 0, &PointLightComponent::SetRadius);
@@ -224,16 +279,27 @@ void LightingEditor::SetEnvironment(SceneEnvironment* env)
     mEnvironment = env;
     mPreviewFailed = false;
     mStatus = "";
-    if (!env) SetEnabled(false);
+    if (!env)
+    {
+        SetEnabled(false);
+    }
 }
 
 void LightingEditor::SetEnabled(bool enabled)
 {
-    if (enabled && !mEnvironment) return;
-    if (enabled == IsEnabled()) return;
+    if (enabled && !mEnvironment)
+    {
+        return;
+    }
+    if (enabled == IsEnabled())
+    {
+        return;
+    }
     if (enabled)
+    {
         mPanel = mApp.GetImGuiSystem()->RegisterEditorPanel("Environment",
             [this] { DrawPanel(); }, [this] { SetEnabled(false); });
+    }
     else
     {
         mApp.GetSoundMixer()->StopBGMPreview();
@@ -245,7 +311,9 @@ void LightingEditor::DrawPanel()
 {
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoSavedSettings;
     if (mApp.GetImGuiSystem()->HasEditorWindow())
+    {
         flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse;
+    }
     else
     {
         const auto size = ImGui::GetIO().DisplaySize;
@@ -254,9 +322,14 @@ void LightingEditor::DrawPanel()
     }
     bool open = true;
     if (ImGui::Begin("Environment Editor", &open, flags))
+    {
         DrawContents();
+    }
     ImGui::End();
-    if (!open) SetEnabled(false);
+    if (!open)
+    {
+        SetEnabled(false);
+    }
 }
 
 void LightingEditor::DrawBGM()
@@ -264,7 +337,10 @@ void LightingEditor::DrawBGM()
     auto& mixer = *mApp.GetSoundMixer();
     if (!ImGui::CollapsingHeader("BGM"))
     {
-        if (mixer.IsPreviewingBGM()) mixer.StopBGMPreview();
+        if (mixer.IsPreviewingBGM())
+        {
+            mixer.StopBGMPreview();
+        }
         return;
     }
     auto& bgm = mEnvironment->Settings().bgm;
@@ -288,7 +364,10 @@ void LightingEditor::DrawBGM()
             const StudioPaths paths(mApp.GetAssetManager()->GetAssetsPath());
             mTracks = paths.Files(StudioPaths::BGM, {".ogg"});
         }
-        if (mTracks.empty()) ImGui::TextDisabled("No .ogg files in the BGM folder");
+        if (mTracks.empty())
+        {
+            ImGui::TextDisabled("No .ogg files in the BGM folder");
+        }
         for (const auto& file : mTracks)
         {
             if (ImGui::Selectable(file.c_str(), bgm.file == file))
@@ -301,39 +380,68 @@ void LightingEditor::DrawBGM()
         ImGui::EndCombo();
     }
     if (ImGui::SliderFloat("Volume##bgm", &bgm.volume, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp))
+    {
         mixer.SetPreviewVolume(bgm.volume);
+    }
     ImGui::DragFloat("Fade In (sec)", &bgm.fadeInSec, .1f, 0, 60, "%.1f", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SetItemTooltip("曲の再生開始から設定音量に達するまでの秒数です。");
     ImGui::BeginDisabled(bgm.file.empty());
     if (ImGui::Button("Preview##bgm"))
+    {
         mPreviewFailed = !mixer.PreviewBGM(bgm.file, bgm.volume, bgm.fadeInSec);
+    }
     ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+        {
             ImGui::SetTooltip("曲を選択して試聴します。シーンに反映するには環境設定を保存します。");
+        }
     ImGui::SameLine();
     ImGui::BeginDisabled(!mixer.IsPreviewingBGM());
-    if (ImGui::Button("Stop##bgm")) mixer.StopBGMPreview();
+    if (ImGui::Button("Stop##bgm"))
+    {
+        mixer.StopBGMPreview();
+    }
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+    {
         ImGui::SetTooltip("試聴を終了し、元の BGM に戻します。");
-    if (bgm.file.empty()) ImGui::TextDisabled("Select music before saving.");
-    else ImGui::TextDisabled(mixer.IsPreviewingBGM() ? "Previewing. Stop to resume." : "Save to apply. Fade in on track start.");
-    if (mPreviewFailed) ImGui::TextWrapped("Cannot preview. Check the Ogg file and audio device.");
+    }
+    if (bgm.file.empty())
+    {
+        ImGui::TextDisabled("Select music before saving.");
+    }
+    else
+    {
+        ImGui::TextDisabled(mixer.IsPreviewingBGM() ? "Previewing. Stop to resume." : "Save to apply. Fade in on track start.");
+    }
+    if (mPreviewFailed)
+    {
+        ImGui::TextWrapped("Cannot preview. Check the Ogg file and audio device.");
+    }
 }
 
 void LightingEditor::DrawContents(bool showFileControls)
 {
     auto* env = mEnvironment;
-    if (!env) return;
+    if (!env)
+    {
+        return;
+    }
     auto lighting = mApp.GetRenderer()->GetLightingManager();
-    if (!lighting) return;
+    if (!lighting)
+    {
+        return;
+    }
 
     ImGui::BeginChild("EnvironmentTab", {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8});
     const bool unsaved = env->Path().empty();
     ImGui::TextWrapped("%s", unsaved ? "Current scene (unsaved)" : env->Path().c_str());
     EditEnvironment(*env, *mApp.GetTimeOfDaySystem());
     DrawBGM();
-    if (EditParticles(mApp, mEnvironment->Settings().particles, true)) mEnvironment->RestartParticles();
+    if (EditParticles(mApp, mEnvironment->Settings().particles, true))
+    {
+        mEnvironment->RestartParticles();
+    }
     EditPostEffect(*env, mApp.GetRenderer()->GetPostEffect());
     if (ImGui::CollapsingHeader("Name board"))
     {
@@ -352,24 +460,41 @@ void LightingEditor::DrawContents(bool showFileControls)
     int used = 0, dynamic = 0;
     for (auto* l : lights)
     {
-        if (!l || !l->IsEnabled()) continue;
+        if (!l || !l->IsEnabled())
+        {
+            continue;
+        }
         ++used;
-        if (!fixed(l)) ++dynamic;
+        if (!fixed(l))
+        {
+            ++dynamic;
+        }
     }
     const auto count = env->Settings().pointLights.size();
     ImGui::Text("Fixed %d   Dynamic %d   Free %d / %d", used - dynamic, dynamic,
                 std::max(0, kMaxScenePointLights - used), kMaxScenePointLights);
     ImGui::BeginDisabled(count >= kMaxScenePointLights || used >= kMaxScenePointLights);
-    if (ImGui::Button("Add point light")) env->AddLight({});
+    if (ImGui::Button("Add point light"))
+    {
+        env->AddLight({});
+    }
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+    {
         ImGui::SetTooltip("固定ライトを追加します。動的ライトと合わせて上限まで追加できます。");
-    if (lights.empty()) ImGui::TextDisabled("No point lights in this scene.");
+    }
+    if (lights.empty())
+    {
+        ImGui::TextDisabled("No point lights in this scene.");
+    }
     int active = 0;
     for (size_t i = 0; i < lights.size(); ++i)
     {
         auto* light = lights[i];
-        if (!light) continue;
+        if (!light)
+        {
+            continue;
+        }
         ImGui::PushID(light);
         const auto name = light->GetOwner()->GetActorID();
         const bool expanded = ImGui::TreeNodeEx("light", i == 0 ? ImGuiTreeNodeFlags_DefaultOpen : 0,
@@ -377,7 +502,10 @@ void LightingEditor::DrawContents(bool showFileControls)
         bool remove = false;
         if (expanded)
         {
-            if (!fixed(light)) ImGui::TextDisabled("Dynamic / not saved");
+            if (!fixed(light))
+            {
+                ImGui::TextDisabled("Dynamic / not saved");
+            }
             EditLight(*light, fixed(light));
             if (fixed(light))
             {
@@ -386,26 +514,51 @@ void LightingEditor::DrawContents(bool showFileControls)
             }
         }
         if (light->IsEnabled() && ++active > kMaxScenePointLights)
+        {
             ImGui::TextDisabled("Outside renderer limit (%d)", kMaxScenePointLights);
-        if (expanded) ImGui::TreePop();
+        }
+        if (expanded)
+        {
+            ImGui::TreePop();
+        }
         ImGui::PopID();
         if (remove)
         {
             for (size_t j = 0; j < env->Settings().pointLights.size(); ++j)
-                if (env->Light(j) == light) { env->RemoveLight(j); break; }
+                if (env->Light(j) == light)
+                {
+                    env->RemoveLight(j);
+                    break;
+                }
             break; // 登録リストが変わるので次フレームで再列挙する。
         }
     }
     ImGui::EndChild();
     ImGui::Separator();
-    if (!showFileControls) return;
-    if (editor::FileButton("Save", editor::Action::FirstSave)) mStatus = env->Save() ? "Saved" : "Save failed - check file and values";
+    if (!showFileControls)
+    {
+        return;
+    }
+    if (editor::FileButton("Save", editor::Action::FirstSave))
+    {
+        mStatus = env->Save() ? "Saved" : "Save failed - check file and values";
+    }
     ImGui::SetItemTooltip("現在の環境設定をファイルに保存します。");
-    if (editor::FileButton("Reload")) mStatus = env->Reload() ? "Reloaded" : "Reload failed - preview unchanged";
+    if (editor::FileButton("Reload"))
+    {
+        mStatus = env->Reload() ? "Reloaded" : "Reload failed - preview unchanged";
+    }
     ImGui::SetItemTooltip("編集内容を破棄して環境設定をファイルから読み直します。");
-    if (editor::FileButton("Reset")) { env->Reset(); mStatus = "Restored last saved settings"; }
+    if (editor::FileButton("Reset"))
+    {
+        env->Reset();
+        mStatus = "Restored last saved settings";
+    }
     ImGui::SetItemTooltip("環境設定を最後に保存した状態か初期値に戻します。");
-    if (*mStatus) ImGui::TextWrapped("%s", mStatus);
+    if (*mStatus)
+    {
+        ImGui::TextWrapped("%s", mStatus);
+    }
 }
 
 } // namespace toy::kit

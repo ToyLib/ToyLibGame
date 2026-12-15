@@ -24,9 +24,30 @@ static inline void NormalizeAxes_Up(const OBB& obb, Vector3& ax, Vector3& ay, Ve
     ay = obb.axisY;
     az = obb.axisZ;
 
-    if (ax.LengthSq() > Math::NearZeroEpsilon) ax.Normalize(); else ax = Vector3::UnitX;
-    if (ay.LengthSq() > Math::NearZeroEpsilon) ay.Normalize(); else ay = Vector3::UnitY;
-    if (az.LengthSq() > Math::NearZeroEpsilon) az.Normalize(); else az = Vector3::UnitZ;
+    if (ax.LengthSq() > Math::NearZeroEpsilon)
+    {
+        ax.Normalize();
+    }
+    else
+    {
+        ax = Vector3::UnitX;
+    }
+    if (ay.LengthSq() > Math::NearZeroEpsilon)
+    {
+        ay.Normalize();
+    }
+    else
+    {
+        ay = Vector3::UnitY;
+    }
+    if (az.LengthSq() > Math::NearZeroEpsilon)
+    {
+        az.Normalize();
+    }
+    else
+    {
+        az = Vector3::UnitZ;
+    }
 
     // 上向きに統一
     if (Vector3::Dot(ay, Vector3::UnitY) < 0.0f)
@@ -61,10 +82,16 @@ bool PhysWorld::TryGetColliderTopHitAtXZ(const ColliderComponent* c,
     }
 
     const auto bv = c->GetBoundingVolume();
-    if (!bv) return false;
+    if (!bv)
+    {
+        return false;
+    }
 
     const auto obbSP = bv->GetOBB();
-    if (!obbSP) return false;
+    if (!obbSP)
+    {
+        return false;
+    }
 
     const OBB& obb = *obbSP;
 
@@ -120,7 +147,10 @@ bool PhysWorld::TryGetColliderTopHitAtXZ(const ColliderComponent* c,
 //=============================================================
 static inline void UpdateBestByHigherY(const GroundHit& candidate, bool& found, float& bestY, GroundHit& bestHit)
 {
-    if (!candidate.hit) return;
+    if (!candidate.hit)
+    {
+        return;
+    }
     if (!found || candidate.y > bestY)
     {
         found  = true;
@@ -135,10 +165,16 @@ static inline void UpdateBestByHigherY(const GroundHit& candidate, bool& found, 
 bool PhysWorld::GetNearestGroundY(const Actor* a, float& outY) const
 {
     outY = -FLT_MAX;
-    if (!a) return false;
+    if (!a)
+    {
+        return false;
+    }
 
     GroundHit hit;
-    if (!GetNearestGroundHit(a, hit)) return false;
+    if (!GetNearestGroundHit(a, hit))
+    {
+        return false;
+    }
 
     outY = hit.y;
     return true;
@@ -150,7 +186,10 @@ bool PhysWorld::GetNearestGroundY(const Actor* a, float& outY) const
 bool PhysWorld::GetNearestGroundHit(const Actor* a, GroundHit& outHit) const
 {
     outHit = GroundHit{};
-    if (!a) return false;
+    if (!a)
+    {
+        return false;
+    }
 
     // まず Footサンプル接地（坂＆角落下対応）
     if (GetFootGroundHit_Sampled(a, C_GROUND, outHit))
@@ -179,7 +218,10 @@ bool PhysWorld::GetNearestGroundHitAtXZ(const Vector3& pos, GroundHit& outHit, c
     // Collider床：上面サンプル
     for (const ColliderComponent* c : mColliders)
     {
-        if (ignore && c && c->GetOwner() == ignore) continue;
+        if (ignore && c && c->GetOwner() == ignore)
+        {
+            continue;
+        }
         GroundHit h;
         // ここは上下区間の制約が無い用途なので広めに取る
         const float startY = +FLT_MAX;
@@ -198,7 +240,10 @@ bool PhysWorld::GetNearestGroundHitAtXZ(const Vector3& pos, GroundHit& outHit, c
         UpdateBestByHigherY(th, found, bestY, bestHit);
     }
 
-    if (!found) return false;
+    if (!found)
+    {
+        return false;
+    }
 
     outHit = bestHit;
     // pos.xz を揃える（Terrain側が別posを持つことがあるなら）
@@ -218,7 +263,10 @@ bool PhysWorld::GetGroundHitRayDown(const Vector3& origin,
                                    GroundHit& outHit) const
 {
     outHit = GroundHit{};
-    if (maxDist <= 0.0f) return false;
+    if (maxDist <= 0.0f)
+    {
+        return false;
+    }
 
     const float endY = origin.y - maxDist;
 
@@ -230,8 +278,14 @@ bool PhysWorld::GetGroundHitRayDown(const Vector3& origin,
     // Collider床
     for (const ColliderComponent* c : mColliders)
     {
-        if (!c || !c->GetEnabled()) continue;
-        if (!c->HasFlag(groundMask)) continue;
+        if (!c || !c->GetEnabled())
+        {
+            continue;
+        }
+        if (!c->HasFlag(groundMask))
+        {
+            continue;
+        }
 
         GroundHit h;
         if (!TryGetColliderTopHitAtXZ(c, origin.x, origin.z, origin.y, endY, cosMaxSlope, h))
@@ -240,7 +294,10 @@ bool PhysWorld::GetGroundHitRayDown(const Vector3& origin,
         }
 
         const float dist = origin.y - h.y;
-        if (dist < 0.0f || dist > bestDist) continue;
+        if (dist < 0.0f || dist > bestDist)
+        {
+            continue;
+        }
 
         bestDist = dist;
         h.distance = dist;
@@ -281,7 +338,10 @@ bool PhysWorld::GetGroundHitSweepDown(float startY,
                                       const ColliderComponent* ignore) const
 {
     outHit = GroundHit{};
-    if (endY > startY) return false;
+    if (endY > startY)
+    {
+        return false;
+    }
 
     bool  found = false;
     float bestY = -FLT_MAX;
@@ -292,9 +352,18 @@ bool PhysWorld::GetGroundHitSweepDown(float startY,
     // Collider床
     for (const ColliderComponent* c : mColliders)
     {
-        if (!c || c == ignore) continue;
-        if (!c->GetEnabled()) continue;
-        if (!c->HasFlag(groundMask)) continue;
+        if (!c || c == ignore)
+        {
+            continue;
+        }
+        if (!c->GetEnabled())
+        {
+            continue;
+        }
+        if (!c->HasFlag(groundMask))
+        {
+            continue;
+        }
 
         GroundHit h;
         if (!TryGetColliderTopHitAtXZ(c, x, z, startY, endY, cosMaxSlope, h))
@@ -318,7 +387,10 @@ bool PhysWorld::GetGroundHitSweepDown(float startY,
         }
     }
 
-    if (!found) return false;
+    if (!found)
+    {
+        return false;
+    }
     outHit = bestHit;
     return true;
 }

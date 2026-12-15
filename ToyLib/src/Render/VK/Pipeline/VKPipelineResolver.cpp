@@ -25,12 +25,20 @@ const char* SelectName(const RenderItem& item, RenderPass pass)
     case RenderItemType::Mesh:
         return ccw ? "Mesh" : "Mesh_CW";
     case RenderItemType::SkinnedMesh:
-        if (additive && !item.depthWrite) return "SkinnedMesh_Add";
-        if (item.blend == BlendMode::Alpha) return ccw ? "SkinnedMesh_Alpha" : "SkinnedMesh_Alpha_CW";
+        if (additive && !item.depthWrite)
+        {
+            return "SkinnedMesh_Add";
+        }
+        if (item.blend == BlendMode::Alpha)
+        {
+            return ccw ? "SkinnedMesh_Alpha" : "SkinnedMesh_Alpha_CW";
+        }
         return ccw ? "SkinnedMesh" : "SkinnedMesh_CW";
     case RenderItemType::UnlitMesh:
         if (item.cull == CullMode::Back)
+        {
             return item.depthWrite ? "UnlitMesh_CullBack_DepthWrite" : "UnlitMesh_CullBack";
+        }
         return item.depthWrite ? "UnlitMesh_DepthWrite" : "UnlitQuad";
     case RenderItemType::UnlitQuad:
         return additive ? "UnlitQuad_Add" : "UnlitQuad";
@@ -51,17 +59,26 @@ const char* SelectName(const RenderItem& item, RenderPass pass)
 VKResolvedPipeline Resolve(const VKPipelineLibrary& library, const RenderItem& item, RenderPass pass)
 {
     const char* name = SelectName(item, pass);
-    if (!name) return {};
+    if (!name)
+    {
+        return {};
+    }
 
     auto* pipe = library.Get(name);
-    if (pipe && pipe->IsValid()) return {name, pipe};
+    if (pipe && pipe->IsValid())
+    {
+        return {name, pipe};
+    }
 
     // 通常描画のスキンメッシュだけは基本パイプラインで代替できる。
     if (pass != RenderPass::Shadow && item.type == RenderItemType::SkinnedMesh)
     {
         name = "SkinnedMesh";
         pipe = library.Get(name);
-        if (pipe && pipe->IsValid()) return {name, pipe};
+        if (pipe && pipe->IsValid())
+        {
+            return {name, pipe};
+        }
     }
     return {};
 }

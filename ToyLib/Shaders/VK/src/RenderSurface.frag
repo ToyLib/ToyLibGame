@@ -34,8 +34,14 @@ layout(push_constant) uniform SurfacePC
 //--------------------------------------------------------------
 vec2 ApplyFlip(vec2 uv)
 {
-    if (pc.params0.x > 0.5) uv.x = 1.0 - uv.x; // flipX
-    if (pc.params0.y > 0.5) uv.y = 1.0 - uv.y; // flipY
+    if (pc.params0.x > 0.5)
+    {
+        uv.x = 1.0 - uv.x; // flipX
+    }
+    if (pc.params0.y > 0.5)
+    {
+        uv.y = 1.0 - uv.y; // flipY
+    }
     return uv;
 }
 

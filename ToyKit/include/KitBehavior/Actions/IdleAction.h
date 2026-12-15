@@ -16,12 +16,19 @@ public:
     void OnEnter(const ActionContext& ctx) override
     {
         ctx.body.PlayAnimationBlend(mClip, mBlendSec);
-        if (!ctx.target || mFacing == Facing::Keep) return;
+        if (!ctx.target || mFacing == Facing::Keep)
+        {
+            return;
+        }
         const auto& position = ctx.target->GetPosition();
         if (mFacing == Facing::TowardTargetEvenIfClose)
+        {
             FaceDirectionXZ(ctx.body, DirectionTowardPointXZ(ctx.body, position));
+        }
         else
+        {
             FaceTowardPointXZ(ctx.body, position);
+        }
     }
 
 private:

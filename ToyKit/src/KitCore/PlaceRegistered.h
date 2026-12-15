@@ -12,8 +12,14 @@ void PlaceRegistered(const auto& items, const Registry& factories, const Registr
     for (const auto& item : items)
     {
         const auto* registry = fallback && !factories.contains(item.type) ? fallback : &factories;
-        if (auto it = registry->find(item.type); it != registry->end()) it->second(item);
-        else SDL_Log("Unregistered layout type: %s", item.type.c_str());
+        if (auto it = registry->find(item.type); it != registry->end())
+        {
+            it->second(item);
+        }
+        else
+        {
+            SDL_Log("Unregistered layout type: %s", item.type.c_str());
+        }
     }
 }
 

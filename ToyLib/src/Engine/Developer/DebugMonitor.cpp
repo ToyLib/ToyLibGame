@@ -20,7 +20,10 @@ DebugMonitor::DebugMonitor(Application& app)
 void DebugMonitor::SetEnabled(bool enabled)
 {
     // 表示状態に変化がなければ、パネルの登録状態を維持する。
-    if (enabled == IsEnabled()) return;
+    if (enabled == IsEnabled())
+    {
+        return;
+    }
     if (!enabled)
     {
         mPanel.reset();
@@ -52,10 +55,16 @@ void DebugMonitor::SampleStats()
 
 void DebugMonitor::Update()
 {
-    if (!IsEnabled()) return;
+    if (!IsEnabled())
+    {
+        return;
+    }
     const auto& stats = mApp.GetDebugStats();
     const float fps = stats.FPS;
-    if (fps <= 0.0f) return;
+    if (fps <= 0.0f)
+    {
+        return;
+    }
 
     // 瞬間的な落ち込みを残すためグラフは実測値、見出しは平滑化した値を使う。
     mFPSHistory[mNextSample] = fps;
@@ -64,12 +73,18 @@ void DebugMonitor::Update()
     mSmoothedFPS = mSmoothedFPS == 0.0f ? fps : mSmoothedFPS * 0.8f + fps * 0.2f;
 
     mRefreshAccum += stats.DeltaTimeMs * 0.001f;
-    if (mRefreshAccum >= mRefreshInterval) SampleStats();
+    if (mRefreshAccum >= mRefreshInterval)
+    {
+        SampleStats();
+    }
 }
 
 void DebugMonitor::DrawFPSHistory(const Vector3& color) const
 {
-    if (mSampleCount < 2) return;
+    if (mSampleCount < 2)
+    {
+        return;
+    }
     const auto [low, high] = std::minmax_element(mFPSHistory.begin(), mFPSHistory.begin() + mSampleCount);
     const float top = std::max(60.0f, std::ceil(*high / 30.0f) * 30.0f);
     // 一周後は次の書き込み先が最古のサンプル。右端を常に最新にする。
@@ -88,12 +103,21 @@ void DebugMonitor::DrawRendererSettings()
     bool vsync = renderer->IsVSyncEnabled();
     bool wire = IsWireVisible();
     bool shadows = renderer->IsShadowEnabled();
-    if (ImGui::Checkbox("VSync (F2)", &vsync)) renderer->SetVSync(vsync);
+    if (ImGui::Checkbox("VSync (F2)", &vsync))
+    {
+        renderer->SetVSync(vsync);
+    }
     ImGui::SameLine(147);
-    if (ImGui::Checkbox("Wireframe (F4)", &wire)) SetWireVisible(wire);
+    if (ImGui::Checkbox("Wireframe (F4)", &wire))
+    {
+        SetWireVisible(wire);
+    }
     ImGui::Checkbox("Lines (F5)", &mDebugLines);
     ImGui::SameLine(147);
-    if (ImGui::Checkbox("Shadows (F6)", &shadows)) renderer->SetShadowEnabled(shadows);
+    if (ImGui::Checkbox("Shadows (F6)", &shadows))
+    {
+        renderer->SetShadowEnabled(shadows);
+    }
 }
 
 void DebugMonitor::DrawPanel()
@@ -137,7 +161,9 @@ void DebugMonitor::DrawPanel()
             timing("Render", stats.RenderTimeMs);
         }
         if (ImGui::CollapsingHeader("Renderer", ImGuiTreeNodeFlags_DefaultOpen))
+        {
             DrawRendererSettings();
+        }
         if (ImGui::CollapsingHeader("Scene", ImGuiTreeNodeFlags_DefaultOpen))
         {
             count("Actors", stats.ActorCount);
@@ -178,12 +204,16 @@ void DebugMonitor::ProcessInput(const InputState& state)
     }
 
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F5) == EPressed)
+    {
         mDebugLines = !mDebugLines;
+    }
 
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F6) == EPressed)
     {
         if (auto* renderer = mApp.GetRenderer())
+        {
             renderer->SetShadowEnabled(!renderer->IsShadowEnabled());
+        }
     }
 
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F2) == EPressed)

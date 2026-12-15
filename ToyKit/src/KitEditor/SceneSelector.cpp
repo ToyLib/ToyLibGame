@@ -15,7 +15,10 @@ void GameFlow::ToggleSceneSelector()
         CloseSceneSelector();
         return;
     }
-    if (!mApp->IsDeveloperMode() || !mCurrentScene || mState != FlowState::Running || mPendingScene) return;
+    if (!mApp->IsDeveloperMode() || !mCurrentScene || mState != FlowState::Running || mPendingScene)
+    {
+        return;
+    }
     if (!mSelector)
     {
         mSelector = std::make_unique<UIScreen>(mApp);
@@ -28,7 +31,10 @@ void GameFlow::ToggleSceneSelector()
 
 void GameFlow::CloseSceneSelector()
 {
-    if (!IsSceneSelectorOpen()) return;
+    if (!IsSceneSelectorOpen())
+    {
+        return;
+    }
     mSelectorPanel.reset();
     mSelector->RemoveFromUIStack();
     mConfirmScene.reset();
@@ -50,7 +56,10 @@ void GameFlow::DrawSceneSelector()
         ImGui::SameLine();
         ImGui::TextColored({.4f,.86f,.8f,1}, "%s", current.empty() ? "(unnamed)" : current.c_str());
         ImGui::Separator();
-        if (mScenes.empty()) ImGui::TextDisabled("No scenes registered.");
+        if (mScenes.empty())
+        {
+            ImGui::TextDisabled("No scenes registered.");
+        }
         else if (ImGui::BeginListBox("##scenes", {-1, ImGui::GetTextLineHeightWithSpacing() *
                       float(std::min<size_t>(mScenes.size(), 10)) + 2 * ImGui::GetStyle().FramePadding.y}))
         {
@@ -58,17 +67,26 @@ void GameFlow::DrawSceneSelector()
             {
                 const bool active = current == entry.id;
                 ImGui::BeginDisabled(active);
-                if (ImGui::Selectable(entry.id.c_str(), active)) selected = entry.id;
+                if (ImGui::Selectable(entry.id.c_str(), active))
+                {
+                    selected = entry.id;
+                }
                 ImGui::EndDisabled();
             }
             ImGui::EndListBox();
         }
         ImGui::BeginDisabled(!mCurrentScene->CanEditorReload());
-        if (ImGui::Button("Reload Current")) selected = current;
+        if (ImGui::Button("Reload Current"))
+        {
+            selected = current;
+        }
         ImGui::SetItemTooltip("現在のシーンを最初から読み直します。");
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Close (Esc)")) open = false;
+        if (ImGui::Button("Close (Esc)"))
+        {
+            open = false;
+        }
         ImGui::SetItemTooltip("シーンを切り替えずに一覧を閉じます。");
         if (selected && IsSceneEditorOpen())
         {
@@ -80,19 +98,34 @@ void GameFlow::DrawSceneSelector()
             ImGui::Separator();
             ImGui::TextWrapped("Discard unsaved F10 edits and open %s?",
                                mConfirmScene->empty() ? "this scene" : mConfirmScene->c_str());
-            if (ImGui::Button("Discard and continue")) selected = mConfirmScene;
+            if (ImGui::Button("Discard and continue"))
+            {
+                selected = mConfirmScene;
+            }
             ImGui::SetItemTooltip("エディタの未保存の変更を破棄してシーンを開きます。");
             ImGui::SameLine();
-            if (ImGui::Button("Cancel")) mConfirmScene.reset();
+            if (ImGui::Button("Cancel"))
+            {
+                mConfirmScene.reset();
+            }
             ImGui::SetItemTooltip("切り替えを取り消し、編集中の内容を保持します。");
         }
     }
     ImGui::End();
-    if (!open) CloseSceneSelector();
+    if (!open)
+    {
+        CloseSceneSelector();
+    }
     else if (selected)
     {
-        if (selected == current) RequestChange(mCurrentScene->CreateEditorReload());
-        else RequestChange(*selected);
+        if (selected == current)
+        {
+            RequestChange(mCurrentScene->CreateEditorReload());
+        }
+        else
+        {
+            RequestChange(*selected);
+        }
     }
 }
 } // namespace toy::kit

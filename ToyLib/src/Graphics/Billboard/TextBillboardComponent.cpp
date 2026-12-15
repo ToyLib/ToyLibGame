@@ -32,7 +32,9 @@ TextBillboardComponent::~TextBillboardComponent()
 void TextBillboardComponent::SetText(const std::string& text)
 {
     if (mText == text)
+    {
         return;
+    }
 
     mText = text;
     mIsDirty = true;
@@ -47,7 +49,9 @@ void TextBillboardComponent::SetColor(const Vector3& color)
 void TextBillboardComponent::SetFont(std::shared_ptr<TextFont> font)
 {
     if (mFont == font)
+    {
         return;
+    }
 
     mFont = std::move(font);
     mIsDirty = true;
@@ -101,11 +105,16 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
     if (maxDistance > 0.0f)
     {
         const float distance = toCamera.Length();
-        if (distance >= maxDistance) return;
+        if (distance >= maxDistance)
+        {
+            return;
+        }
         // フェード幅が最大表示距離を超えても、距離 0 で不透明になるように幅を収める。
         const float width = std::min(fadeDistance, maxDistance);
         if (width > 0.0f)
+        {
             alpha = std::min(1.0f, (maxDistance - distance) / width);
+        }
     }
 
     //==========================================================

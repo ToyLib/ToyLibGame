@@ -38,7 +38,10 @@ ColliderComponent::~ColliderComponent()
 void ColliderComponent::UpdateDebugColor()
 {
     const auto* renderer = GetOwner()->GetApp()->GetRenderer();
-    if (!renderer) return; // 描画初期化前はデバッグ色を設定しない
+    if (!renderer)
+    {
+        return; // 描画初期化前はデバッグ色を設定しない
+    }
     mBoundingVolume->SetDebugColor(HasFlag(C_HITBOX) ? renderer->GetAttackColliderColor()
                                                      : renderer->GetOBBColor());
 }

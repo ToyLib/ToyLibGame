@@ -27,28 +27,36 @@ bool GLRenderer::LoadShaders()
     fShaderName = mShaderPath + "WeatherScreen.frag";
     mShaders["WeatherOverlay"] = std::make_shared<GLShader>();
     if (!mShaders["WeatherOverlay"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    {
         return false;
+    }
 
     // PostEffect
     vShaderName = mShaderPath + "PostEffect.vert";
     fShaderName = mShaderPath + "PostEffect.frag";
     mShaders["PostEffect"] = std::make_shared<GLShader>();
     if (!mShaders["PostEffect"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    {
         return false;
+    }
 
     // Fade
     vShaderName = mShaderPath + "PostEffect.vert";
     fShaderName = mShaderPath + "Fade.frag";
     mShaders["Fade"] = std::make_shared<GLShader>();
     if (!mShaders["Fade"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    {
         return false;
+    }
 
     // Mesh (Phong)
     vShaderName = mShaderPath + "StaticMesh.vert";
     fShaderName = mShaderPath + "MeshPhong.frag";
     mShaders["Mesh"] = std::make_shared<GLShader>();
     if (!mShaders["Mesh"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    {
         return false;
+    }
     
     
     // Skinned
@@ -56,7 +64,9 @@ bool GLRenderer::LoadShaders()
     fShaderName = mShaderPath + "MeshPhong.frag";
     mShaders["Skinned"] = std::make_shared<GLShader>();
     if (!mShaders["Skinned"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    {
         return false;
+    }
     
 
     // UnlitQuad
@@ -64,14 +74,18 @@ bool GLRenderer::LoadShaders()
     fShaderName = mShaderPath + "UnlitQuad.frag";
     mShaders["UnlitQuad"] = std::make_shared<GLShader>();
     if (!mShaders["UnlitQuad"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    {
         return false;
+    }
 
     // Sprite
     vShaderName = mShaderPath + "Sprite.vert";
     fShaderName = mShaderPath + "Sprite.frag";
     mShaders["Sprite"] = std::make_shared<GLShader>();
     if (!mShaders["Sprite"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    {
         return false;
+    }
 
     // Sprite initial 2D ViewProj
     mShaders["Sprite"]->SetActive();
@@ -107,35 +121,45 @@ bool GLRenderer::LoadShaders()
     fShaderName = mShaderPath + "UnlitWire.frag";
     mShaders["UnlitWire"] = std::make_shared<GLShader>();
     if (!mShaders["UnlitWire"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    {
         return false;
+    }
 
     // Shadow (Skinned)
     vShaderName = mShaderPath + "ShadowMapping_Skinned.vert";
     fShaderName = mShaderPath + "ShadowMapping.frag";
     mShaders["ShadowSkinned"] = std::make_shared<GLShader>();
     if (!mShaders["ShadowSkinned"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    {
         return false;
+    }
 
     // Shadow (Mesh)
     vShaderName = mShaderPath + "ShadowMapping_Mesh.vert";
     fShaderName = mShaderPath + "ShadowMapping.frag";
     mShaders["ShadowMesh"] = std::make_shared<GLShader>();
     if (!mShaders["ShadowMesh"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    {
         return false;
+    }
 
     // RenderSurface
     vShaderName = mShaderPath + "RenderSurface.vert";
     fShaderName = mShaderPath + "RenderSurface.frag";
     mShaders["RenderSurface"] = std::make_shared<GLShader>();
     if (!mShaders["RenderSurface"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    {
         return false;
+    }
 
     // SkyDome
     vShaderName = mShaderPath + "WeatherDome.vert";
     fShaderName = mShaderPath + "WeatherDome.frag";
     mShaders["SkyDome"] = std::make_shared<GLShader>();
     if (!mShaders["SkyDome"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    {
         return false;
+    }
 
     // Default view/proj
     mViewMatrix = Matrix4::CreateLookAt(

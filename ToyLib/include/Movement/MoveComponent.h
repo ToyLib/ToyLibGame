@@ -46,7 +46,14 @@ public:
     //==============================
     // ・IsMovable を false にすると移動入力をロック
     // ・ロックした瞬間に速度をクリア（意図せぬ慣性を防止）
-    void SetIsMovable(const bool b) { mIsMovable = b; if (!b) Reset(); }
+    void SetIsMovable(const bool b)
+    {
+        mIsMovable = b;
+        if (!b)
+        {
+            Reset();
+        }
+    }
     bool GetIsMovable() const { return mIsMovable; }
 
     void SetIsTurnable(const bool b) { mIsTurnable = b; }

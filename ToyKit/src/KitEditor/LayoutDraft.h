@@ -28,7 +28,10 @@ public:
         }
         void Move(Vector3 p)
         {
-            if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z)) return;
+            if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z))
+            {
+                return;
+            }
             auto number = [](float value) {
                 double rounded = std::round(double(value) * 1000) / 1000;
                 return static_cast<float>(rounded) == value ? rounded : double(value);
@@ -53,16 +56,27 @@ public:
         if (root.contains("ground"))
         {
             const auto& ground = root.at("ground");
-            if (ground.is_array()) ground.get_to(grounds);
-            else grounds.push_back(ground);
+            if (ground.is_array())
+            {
+                ground.get_to(grounds);
+            }
+            else
+            {
+                grounds.push_back(ground);
+            }
         }
         groups.push_back({Player, "Player", {}, {}});
         if (scene.player)
+        {
             groups.back().rows.push_back({root.at("player"), root.at("player"), &scene.player->position});
+        }
 
         auto placements = [&](Kind kind, const char* key, const char* name, const auto& items) {
             groups.push_back({kind, name, {}, {}});
-            if (!root.contains(key)) return;
+            if (!root.contains(key))
+            {
+                return;
+            }
             auto& rows = groups.back().rows;
             for (auto entry : root.at(key))
             {
@@ -109,12 +123,23 @@ public:
         const Vector3 pos = selected ? Current().Position() : Vector3::Zero;
         size_t dest = 0;
         for (; dest < groups.size(); ++dest)
-            if (groups[dest].kind == kind && (kind != Enemy || groups[dest].name == type)) break;
+            if (groups[dest].kind == kind && (kind != Enemy || groups[dest].name == type))
+            {
+                break;
+            }
         if (dest == groups.size())
+        {
             groups.push_back({Enemy, type, {}, {{"type", type}, {"respawnDelaySec", 10.0}}});
+        }
         Json data = Json::object();
-        if (kind != Enemy) data["type"] = type;
-        else data["onTop"] = false;
+        if (kind != Enemy)
+        {
+            data["type"] = type;
+        }
+        else
+        {
+            data["onTop"] = false;
+        }
         Append(dest, data, pos);
     }
 
@@ -135,15 +160,27 @@ public:
     Json Serialize() const
     {
         auto out = root;
-        if (grounds.empty()) out.erase("ground");
-        else if (grounds.size() == 1) out["ground"] = grounds.front();
-        else out["ground"] = grounds;
+        if (grounds.empty())
+        {
+            out.erase("ground");
+        }
+        else if (grounds.size() == 1)
+        {
+            out["ground"] = grounds.front();
+        }
+        else
+        {
+            out["ground"] = grounds;
+        }
         Json spawners = Json::array();
         for (const auto& g : groups)
         {
             if (g.kind == Player)
             {
-                if (!g.rows.empty()) out["player"] = g.rows.front().data;
+                if (!g.rows.empty())
+                {
+                    out["player"] = g.rows.front().data;
+                }
                 continue;
             }
             Json items = Json::array();
@@ -158,10 +195,16 @@ public:
             {
                 const char* key = g.kind == NPC ? "npcs" : g.kind == Companion ? "companions" :
                                   g.kind == Particle ? "particles" : "staticObjects";
-                if (!items.empty() || out.contains(key)) out[key] = std::move(items);
+                if (!items.empty() || out.contains(key))
+                {
+                    out[key] = std::move(items);
+                }
             }
         }
-        if (!spawners.empty() || out.contains("spawners")) out["spawners"] = std::move(spawners);
+        if (!spawners.empty() || out.contains("spawners"))
+        {
+            out["spawners"] = std::move(spawners);
+        }
         return out;
     }
 

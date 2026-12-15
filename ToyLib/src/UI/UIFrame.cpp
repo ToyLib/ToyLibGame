@@ -21,7 +21,10 @@ void UIFrame::Create(Actor* owner, int bgDrawOrder, int lineDrawOrder)
 void UIFrame::ApplyStyle(const UIFrameStyle& style)
 {
     mStyle = style;
-    if (!mBg || !mLine) return;
+    if (!mBg || !mLine)
+    {
+        return;
+    }
 
     auto* assets = mOwner->GetApp()->GetAssetManager();
 
@@ -55,7 +58,10 @@ void UIFrame::ApplyStyle(const UIFrameStyle& style)
 // 背景と枠線は別のスプライトで描くため、同じローカル矩形を両方に適用する。
 void UIFrame::SetRect(const UIRect& localRect)
 {
-    if (!mBg || !mLine) return;
+    if (!mBg || !mLine)
+    {
+        return;
+    }
 
     const Vector3 offset(localRect.pos.x, localRect.pos.y, 0.0f);
 
@@ -69,8 +75,14 @@ void UIFrame::SetRect(const UIRect& localRect)
 void UIFrame::SetVisible(bool visible)
 {
     mVisible = visible;
-    if (mBg)   mBg->SetVisible(visible);
-    if (mLine) mLine->SetVisible(visible && mStyle.lineWidth > 0);
+    if (mBg)
+    {
+        mBg->SetVisible(visible);
+    }
+    if (mLine)
+    {
+        mLine->SetVisible(visible && mStyle.lineWidth > 0);
+    }
 }
 
 } // namespace toy

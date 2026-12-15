@@ -35,9 +35,13 @@ void NineSliceSpriteComponent::SetBorder(int left, int top, int right, int botto
 void NineSliceSpriteComponent::GatherRenderItems(RenderQueue& out)
 {
     if (!mIsVisible || !mTexture || mTexWidth <= 0 || mTexHeight <= 0)
+    {
         return;
+    }
     if (mSize.x <= 0.0f || mSize.y <= 0.0f)
+    {
         return;
+    }
 
     auto* renderer = GetOwner()->GetApp()->GetRenderer();
 
@@ -90,7 +94,9 @@ void NineSliceSpriteComponent::GatherRenderItems(RenderQueue& out)
             const float w = xs[col + 1] - xs[col];
             const float h = ys[row + 1] - ys[row];
             if (w <= 0.0f || h <= 0.0f)
+            {
                 continue;
+            }
 
             // 論理座標 → 画面中心原点（SpriteComponent の左上固定と同じ計算）
             const float width  = w * scale;

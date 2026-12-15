@@ -72,7 +72,10 @@ void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& des
     // 発見時だけ判断し、警戒中は再抽選しない。近距離では即座に逃げる。
     const auto fleeChance = [range = desc.resumeFleeDistance](const ActionContext& ctx)
     {
-        if (ctx.TargetDistance() <= range) return 1.0f;
+        if (ctx.TargetDistance() <= range)
+        {
+            return 1.0f;
+        }
         const auto& body = static_cast<const Character&>(ctx.body);
         return body.GetHp() < body.GetMaxHp() ? injuredFleeChance : immediateFleeChance;
     };
@@ -166,8 +169,14 @@ RoutineBlock FleeRoutine(const CombatBehaviorDesc& combat, const toy::kit::FleeB
 RoutineBlock SelectRoutine(const CombatBehaviorDesc& desc)
 {
     // 逃走の指定があれば徘徊より優先する。
-    if (desc.roaming) return FleeRoutine(desc, *desc.roaming, desc.wanderRadius);
-    if (desc.wanderRadius > 0.0f) return WanderRoutine(desc, desc.wanderRadius);
+    if (desc.roaming)
+    {
+        return FleeRoutine(desc, *desc.roaming, desc.wanderRadius);
+    }
+    if (desc.wanderRadius > 0.0f)
+    {
+        return WanderRoutine(desc, desc.wanderRadius);
+    }
     return StandRoutine(desc);
 }
 

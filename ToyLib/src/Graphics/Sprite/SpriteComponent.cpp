@@ -36,7 +36,9 @@ void SpriteComponent::SetTexture(std::shared_ptr<Texture> tex)
 void SpriteComponent::GatherRenderItems(RenderQueue& out)
 {
     if (!mIsVisible || !mTexture)
+    {
         return;
+    }
 
     auto* renderer = GetOwner()->GetApp()->GetRenderer();
 

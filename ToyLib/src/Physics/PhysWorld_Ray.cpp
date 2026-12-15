@@ -192,9 +192,18 @@ bool PhysWorld::IntersectRayOBB_WithNormal(const Ray& ray,
         }
     };
 
-    if (!TestAxis(obb->axisX, obb->radius.x)) return false;
-    if (!TestAxis(obb->axisY, obb->radius.y)) return false;
-    if (!TestAxis(obb->axisZ, obb->radius.z)) return false;
+    if (!TestAxis(obb->axisX, obb->radius.x))
+    {
+        return false;
+    }
+    if (!TestAxis(obb->axisY, obb->radius.y))
+    {
+        return false;
+    }
+    if (!TestAxis(obb->axisZ, obb->radius.z))
+    {
+        return false;
+    }
 
     //==========================================================
     // レイ開始点が OBB 内なら遮蔽として無視
@@ -334,7 +343,10 @@ bool PhysWorld::Raycast(const Vector3& origin,
     outHit = RaycastHit{};
 
     Ray ray(origin, dir);
-    if (ray.dir.LengthSq() < Math::NearZeroEpsilon) return false;
+    if (ray.dir.LengthSq() < Math::NearZeroEpsilon)
+    {
+        return false;
+    }
 
     float   closestT = maxDist;
     bool    hitAny   = false;
@@ -342,11 +354,20 @@ bool PhysWorld::Raycast(const Vector3& origin,
 
     for (auto* col : mColliders)
     {
-        if (!col || !col->GetEnabled()) continue;
-        if ((col->GetFlags() & flagMask) == 0) continue;
+        if (!col || !col->GetEnabled())
+        {
+            continue;
+        }
+        if ((col->GetFlags() & flagMask) == 0)
+        {
+            continue;
+        }
 
         auto obb = col->GetBoundingVolume()->GetOBB();
-        if (!obb) continue;
+        if (!obb)
+        {
+            continue;
+        }
 
         float t = 0.0f;
         Vector3 n = Vector3::UnitY;

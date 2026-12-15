@@ -35,11 +35,16 @@ public:
             }
             std::error_code ec;
             if (!std::filesystem::is_regular_file(assets / model, ec))
+            {
                 ImGui::TextColored({1, .5f, .4f, 1}, "Missing mesh: %s", model.c_str());
+            }
             auto vector = [&](const char* label, const char* key, float speed, bool scale = false) {
                 const float initial = scale ? 1.f : 0.f;
                 std::array<float, 3> v{initial, initial, initial};
-                if (entry.contains(key)) entry.at(key).get_to(v);
+                if (entry.contains(key))
+                {
+                    entry.at(key).get_to(v);
+                }
                 if (ImGui::DragFloat3(label, v.data(), speed, scale ? .001f : 0.f,
                                       scale ? std::numeric_limits<float>::max() : 0.f, "%.3f",
                                       scale ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None))
@@ -93,17 +98,25 @@ private:
     std::vector<std::string> meshes;
     bool MeshPicker(const StudioPaths& paths, const char* label, std::string& model)
     {
-        if (!ImGui::BeginCombo(label, model.empty() ? "Select mesh..." : model.c_str())) return false;
+        if (!ImGui::BeginCombo(label, model.empty() ? "Select mesh..." : model.c_str()))
+        {
+            return false;
+        }
         if (ImGui::IsWindowAppearing())
         {
             meshes = paths.Meshes(paths.Enabled() ? StudioPaths::Terrain : nullptr);
             if (!paths.Enabled())
+            {
                 std::stable_partition(meshes.begin(), meshes.end(), [](const auto& path) {
                     return path.starts_with("Terrain/");
                 });
+            }
         }
         bool changed = false;
-        if (meshes.empty()) ImGui::TextDisabled("No terrain meshes found");
+        if (meshes.empty())
+        {
+            ImGui::TextDisabled("No terrain meshes found");
+        }
         for (const auto& file : meshes)
         {
             if (ImGui::Selectable(file.c_str(), model == file))
@@ -111,7 +124,10 @@ private:
                 changed = model != file;
                 model = file;
             }
-            if (model == file) ImGui::SetItemDefaultFocus();
+            if (model == file)
+            {
+                ImGui::SetItemDefaultFocus();
+            }
         }
         ImGui::EndCombo();
         return changed;

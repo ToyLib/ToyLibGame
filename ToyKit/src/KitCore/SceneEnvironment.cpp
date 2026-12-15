@@ -24,7 +24,10 @@ using Json = nlohmann::json;
 
 void Require(bool valid, const char* key)
 {
-    if (!valid) throw std::invalid_argument(key);
+    if (!valid)
+    {
+        throw std::invalid_argument(key);
+    }
 }
 
 float Number(const Json& value, float minimum = 0)
@@ -65,7 +68,10 @@ EnvironmentStage ReadStage(const Json& value)
         stage.loop = a.value("loop", false);
         stage.pingPong = a.value("pingPong", false);
     }
-    else stage.effect.intensity = strength(value.at("intensity"));
+    else
+    {
+        stage.effect.intensity = strength(value.at("intensity"));
+    }
     return stage;
 }
 
@@ -73,9 +79,14 @@ Json WriteStage(const EnvironmentStage& s)
 {
     Json value = {{"type", PostEffectNames[static_cast<int>(s.effect.type)]}};
     if (s.animate)
+    {
         value["animation"] = {{"start", s.start}, {"end", s.end}, {"duration", s.duration},
                               {"loop", s.loop}, {"pingPong", s.pingPong}};
-    else value["intensity"] = s.effect.intensity;
+    }
+    else
+    {
+        value["intensity"] = s.effect.intensity;
+    }
     return value;
 }
 
@@ -84,7 +95,10 @@ Json WriteStage(const EnvironmentStage& s)
 EnvironmentDesc detail::DecodeEnvironment(const Json& root)
 {
     EnvironmentDesc d;
-    if (root.contains("particles")) root.at("particles").get_to(d.particles);
+    if (root.contains("particles"))
+    {
+        root.at("particles").get_to(d.particles);
+    }
     if (root.contains("bgm"))
     {
         const auto& b = root.at("bgm");
@@ -103,9 +117,15 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
                     path.lexically_normal().generic_string() == d.bgm.file &&
                     d.bgm.file.find('\\') == std::string::npos, "bgm.file");
         }
-        if (b.contains("volume")) d.bgm.volume = Number(b.at("volume"));
+        if (b.contains("volume"))
+        {
+            d.bgm.volume = Number(b.at("volume"));
+        }
         Require(d.bgm.volume <= 1, "bgm.volume");
-        if (b.contains("fadeInSec")) d.bgm.fadeInSec = Number(b.at("fadeInSec"));
+        if (b.contains("fadeInSec"))
+        {
+            d.bgm.fadeInSec = Number(b.at("fadeInSec"));
+        }
     }
 
     const auto& time = root.at("time");
@@ -134,7 +154,10 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
         Require(mode != std::end(SkyNames), "sky.type");
         d.sky = static_cast<SkyType>(mode - std::begin(SkyNames));
         auto read = [&](const char* key, float& value, float minimum, float maximum) {
-            if (settings.contains(key)) value = Number(settings.at(key), minimum);
+            if (settings.contains(key))
+            {
+                value = Number(settings.at(key), minimum);
+            }
             Require(value <= maximum, key);
         };
         read("starDensity", d.space.starDensity, 0, 1);
@@ -300,7 +323,10 @@ void SceneEnvironment::Apply(bool setClock)
 {
     const auto& d = mSettings;
     auto* clock = mApp.GetTimeOfDaySystem();
-    if (setClock) clock->SetTime(d.hour, d.minute);
+    if (setClock)
+    {
+        clock->SetTime(d.hour, d.minute);
+    }
     clock->SetTimeScale(d.timeScale);
     clock->SetRunning(d.running);
     ApplyLighting(*mApp.GetRenderer()->GetLightingManager(), d);
@@ -334,36 +360,58 @@ void SceneEnvironment::RestartStage(size_t index, bool play)
 
 void SceneEnvironment::RestartParticles()
 {
-    if (!mParticles.empty()) mApp.GetRenderer()->WaitIdle();
+    if (!mParticles.empty())
+    {
+        mApp.GetRenderer()->WaitIdle();
+    }
     mParticles.resize(mSettings.particles.size());
     for (size_t i = 0; i < mParticles.size(); ++i)
     {
         const auto& ref = mSettings.particles[i];
         auto& actor = mParticles[i];
-        if (!actor) actor = std::make_unique<Actor>(&mApp);
+        if (!actor)
+        {
+            actor = std::make_unique<Actor>(&mApp);
+        }
         actor->SetPosition(ref.followCamera ? mApp.GetRenderer()->GetInvViewMatrix().GetTranslation() : Vector3::Zero);
         auto* reuse = actor->GetComponent<ParticleComponent>();
-        if (!LoadParticle(mApp, ref.type).Attach(*actor, ref, reuse) && reuse) actor->RemoveComponent(reuse);
+        if (!LoadParticle(mApp, ref.type).Attach(*actor, ref, reuse) && reuse)
+        {
+            actor->RemoveComponent(reuse);
+        }
     }
 }
 
 void SceneEnvironment::Update(float deltaTime)
 {
     if (mSpaceActor && mSettings.sky == SkyType::Space && deltaTime > 0)
+    {
         mSpaceActor->Update(deltaTime);
+    }
     for (size_t i = 0; i < mParticles.size() && i < mSettings.particles.size(); ++i)
     {
         if (mSettings.particles[i].followCamera)
+        {
             mParticles[i]->SetPosition(mApp.GetRenderer()->GetInvViewMatrix().GetTranslation());
-        if (deltaTime > 0) mParticles[i]->Update(deltaTime);
+        }
+        if (deltaTime > 0)
+        {
+            mParticles[i]->Update(deltaTime);
+        }
     }
     auto sample = [&](size_t index) {
         const auto& stage = mSettings.stages[index];
         auto result = stage.effect;
-        if (!stage.animate || result.type == PostEffectType::None) return result;
+        if (!stage.animate || result.type == PostEffectType::None)
+        {
+            return result;
+        }
 
         auto& state = mPlayback[index];
-        if (state.playing) state.elapsed += deltaTime;
+        if (state.playing)
+        {
+            state.elapsed += deltaTime;
+        }
         const double duration = stage.duration;
         if (stage.loop)
         {
@@ -376,7 +424,10 @@ void SceneEnvironment::Update(float deltaTime)
             state.playing = false;
         }
         double t = state.elapsed / duration;
-        if (t > 1) t = 2 - t;
+        if (t > 1)
+        {
+            t = 2 - t;
+        }
         result.intensity = std::lerp(stage.start, stage.end, static_cast<float>(t));
         return result;
     };
@@ -391,7 +442,10 @@ bool SceneEnvironment::Reload()
     try
     {
         std::ifstream in(mPath);
-        if (!in) return false;
+        if (!in)
+        {
+            return false;
+        }
         const auto root = Json::parse(in);
         mSaved = detail::DecodeEnvironment(root);
         mSource = root.dump();
@@ -426,24 +480,48 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
     try
     {
         fs::path file(relativePath);
-        if (file.empty() || file.has_root_path() || !file.has_filename()) return false;
-        if (!file.has_extension()) file += ".json";
-        if (file.extension() != ".json") return false;
+        if (file.empty() || file.has_root_path() || !file.has_filename())
+        {
+            return false;
+        }
+        if (!file.has_extension())
+        {
+            file += ".json";
+        }
+        if (file.extension() != ".json")
+        {
+            return false;
+        }
         const fs::path assets(mApp.GetAssetManager()->GetAssetsPath());
-        if (assets.empty()) return false;
+        if (assets.empty())
+        {
+            return false;
+        }
         auto path = assets;
         for (const auto& part : file)
         {
-            if (part == ".." || part == ".") return false;
+            if (part == ".." || part == ".")
+            {
+                return false;
+            }
             path /= part;
-            if (fs::is_symlink(path)) return false;
+            if (fs::is_symlink(path))
+            {
+                return false;
+            }
         }
 
         SyncLights();
         const auto root = detail::EncodeEnvironment(mSettings);
         detail::DecodeEnvironment(root);
-        if (!JsonHelper::CreateNewFile(path, root)) return false;
-        if (!useAsCurrent) return true;
+        if (!JsonHelper::CreateNewFile(path, root))
+        {
+            return false;
+        }
+        if (!useAsCurrent)
+        {
+            return true;
+        }
         mPath = path.string();
         mSaved = mSettings;
         mSource = root.dump();
@@ -463,16 +541,25 @@ bool SceneEnvironment::Save()
     try
     {
         std::ifstream in(mPath);
-        if (!in) return false;
+        if (!in)
+        {
+            return false;
+        }
         auto root = Json::parse(in);
         in.close();
         // 読み込み後に外部で変更された設定を上書きしない。空白や改行の違いは比較から除く。
-        if (root.dump() != mSource) return false;
+        if (root.dump() != mSource)
+        {
+            return false;
+        }
         // 固定とアニメーションを切り替えたときに古いキーを残さない。
         root.erase("postEffect");
         root.merge_patch(detail::EncodeEnvironment(mSettings));
         detail::DecodeEnvironment(root);
-        if (!JsonHelper::ReplaceWithBackup(mPath, root)) return false;
+        if (!JsonHelper::ReplaceWithBackup(mPath, root))
+        {
+            return false;
+        }
         mSaved = mSettings;
         mSource = root.dump();
         ApplyBGM();
@@ -487,7 +574,10 @@ bool SceneEnvironment::Save()
 
 bool SceneEnvironment::AddLight(const EnvironmentLight& light)
 {
-    if (mLights.size() >= kMaxScenePointLights) return false;
+    if (mLights.size() >= kMaxScenePointLights)
+    {
+        return false;
+    }
     // 固定光源は更新不要。シーンが直接所有し、削除時に照明リストから即座に外す。
     auto actor = std::make_unique<Actor>(&mApp);
     actor->SetActorID(light.name);
@@ -508,7 +598,10 @@ bool SceneEnvironment::AddLight(const EnvironmentLight& light)
 
 void SceneEnvironment::RemoveLight(size_t index)
 {
-    if (index >= mLights.size()) return;
+    if (index >= mLights.size())
+    {
+        return;
+    }
     mLights.erase(mLights.begin() + index);
     mSettings.pointLights.erase(mSettings.pointLights.begin() + index);
 }

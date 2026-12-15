@@ -77,7 +77,10 @@ void IRenderer::SetCameraState(const CameraState& s)
 
 void IRenderer::PopCameraState()
 {
-    if (mCameraStack.empty()) return;
+    if (mCameraStack.empty())
+    {
+        return;
+    }
     const CameraState s = mCameraStack.back();
     mCameraStack.pop_back();
     SetCameraState(s);
@@ -88,7 +91,10 @@ void IRenderer::PopCameraState()
 //=============================================================
 void IRenderer::RequestSceneCapture(const SceneCaptureRequest& req)
 {
-    if (!req.rt) return;
+    if (!req.rt)
+    {
+        return;
+    }
     mSceneCaptureQueue.push_back(req);
 }
 
@@ -226,8 +232,14 @@ UIScaleInfo IRenderer::GetUIScaleInfo() const
     info.virtualW = (mVirtualWidth  > 0.0f) ? mVirtualWidth  : mScreenWidth;
     info.virtualH = (mVirtualHeight > 0.0f) ? mVirtualHeight : mScreenHeight;
 
-    if (info.virtualW <= 0.0f) info.virtualW = 1.0f;
-    if (info.virtualH <= 0.0f) info.virtualH = 1.0f;
+    if (info.virtualW <= 0.0f)
+    {
+        info.virtualW = 1.0f;
+    }
+    if (info.virtualH <= 0.0f)
+    {
+        info.virtualH = 1.0f;
+    }
 
     info.scaleX = info.screenW / info.virtualW;
     info.scaleY = info.screenH / info.virtualH;

@@ -211,7 +211,9 @@ bool Application::Initialize()
     const auto panelFont = mSystemAssetPath + "rounded-mplus-1c-bold.ttf";
     SDL_PathInfo info{};
     if (SDL_GetPathInfo(panelFont.c_str(), &info) && info.type == SDL_PATHTYPE_FILE)
+    {
         mImGuiSystem->SetPanelFallbackFont(panelFont);
+    }
     
     // OpenAL 初期化（デバイス + コンテキスト）
     // ※ InitGame() 内でシーンの InitScene() が同期的に走り、
@@ -327,12 +329,18 @@ void Application::ProcessInput()
             continue;
         }
 
-        if (mImGuiSystem->ProcessEvent(event)) continue;
+        if (mImGuiSystem->ProcessEvent(event))
+        {
+            continue;
+        }
         mInputSys->ProcessEvent(event);
         switch (event.type)
         {
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-                if (event.window.windowID == SDL_GetWindowID(mWindow)) mIsActive = false;
+                if (event.window.windowID == SDL_GetWindowID(mWindow))
+                {
+                    mIsActive = false;
+                }
                 break;
             case SDL_EVENT_QUIT:
                 mIsActive = false;
@@ -455,7 +463,10 @@ void Application::ProcessInput()
     // Modal な UI が開いていれば、通常 Actor には入力を流さない
     const bool uiCaptured = mUIStack->ProcessInput(state);
     // モーダル画面の表示中もデバッグキーを受け付ける。
-    if (mDebugMonitor) mDebugMonitor->ProcessInput(state);
+    if (mDebugMonitor)
+    {
+        mDebugMonitor->ProcessInput(state);
+    }
     mActorManager->ProcessInput(state, uiCaptured);
 
     // ゲーム側は GetUIStack()->IsInputCaptured() でゲームプレイ入力を止める
@@ -463,7 +474,9 @@ void Application::ProcessInput()
 
     if (!mEnvironmentShortcutConsumed && mEditorShortcut && UsesEnvironmentShortcut() &&
         state.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed)
+    {
         mEditorShortcut();
+    }
 }
 
 
@@ -649,7 +662,10 @@ void Application::UpdateFrame()
     mDebugStats.UpdateTotalTimeMs = ToMs(updateBegin, updateEnd);
 
     // 当フレームの集計が完了してから、UI ポーズ中も履歴を更新する。
-    if (mDebugMonitor) mDebugMonitor->Update();
+    if (mDebugMonitor)
+    {
+        mDebugMonitor->Update();
+    }
 }
 
 
@@ -694,7 +710,9 @@ void Application::HandleWindowResized()
 void Application::SetFullscreen(bool enable)
 {
     if (!mWindow)
+    {
         return;
+    }
 
     const bool isNowFullscreen =
         (SDL_GetWindowFlags(mWindow) & SDL_WINDOW_FULLSCREEN) != 0;

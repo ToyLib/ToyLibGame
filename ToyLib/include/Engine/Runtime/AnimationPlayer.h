@@ -71,8 +71,14 @@ public:
     AnimFlags GetFlags() const { return mFlags; }
     int GetLoopAnimID() const
     {
-        if (mBlend.isBlending) return mBlend.toAnimID;
-        if (mNextAnimID >= 0) return mNextAnimID;
+        if (mBlend.isBlending)
+        {
+            return mBlend.toAnimID;
+        }
+        if (mNextAnimID >= 0)
+        {
+            return mNextAnimID;
+        }
         return mAnimID;
     }
 

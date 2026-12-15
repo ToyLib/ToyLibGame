@@ -69,14 +69,20 @@ void Projectile::SetCollisionEnabled(bool enabled)
 {
     // 無効化は即時に反映し、有効化は次の OnUpdate まで保留する。
     mCollisionRequested = enabled;
-    if (mHitbox && !enabled) mHitbox->SetEnabled(false);
+    if (mHitbox && !enabled)
+    {
+        mHitbox->SetEnabled(false);
+    }
 }
 
 // 相手チームの被弾判定、またはチームに属さない壁への最初の命中だけを記録する。
 void Projectile::HandleCollision(const CollisionEvent& event)
 {
     toy::ColliderComponent* other = event.other;
-    if (mHit || !other) return;
+    if (mHit || !other)
+    {
+        return;
+    }
 
     const uint32_t teams = toy::C_PLAYER_TEAM | toy::C_ENEMY_TEAM;
     const uint32_t selfTeam  = mHitbox->GetFlags() & teams;
@@ -86,7 +92,10 @@ void Projectile::HandleCollision(const CollisionEvent& event)
     if (other->HasFlag(toy::C_HURTBOX) && otherTeam != 0 && otherTeam != selfTeam)
     {
         const auto* target = FromActor(other->GetOwner());
-        if (target && (!target->IsActive() || target->IsDefeated())) return;
+        if (target && (!target->IsActive() || target->IsDefeated()))
+        {
+            return;
+        }
         character = true;
     }
     else if (!other->HasFlag(toy::C_WALL) || otherTeam != 0)
@@ -105,7 +114,10 @@ void Projectile::HandleCollision(const CollisionEvent& event)
 void Projectile::OnUpdate(float deltaTime)
 {
     mElapsed += deltaTime;
-    if (mHitbox && mCollisionRequested) mHitbox->SetEnabled(true);
+    if (mHitbox && mCollisionRequested)
+    {
+        mHitbox->SetEnabled(true);
+    }
 }
 
 } // namespace toy::kit

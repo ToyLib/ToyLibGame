@@ -18,7 +18,10 @@ public:
 
     void OnUpdate(const ActionContext& ctx, float dt) override
     {
-        if (!ctx.target || (mStopRange > 0.0f && ctx.TargetDistance() <= mStopRange)) return;
+        if (!ctx.target || (mStopRange > 0.0f && ctx.TargetDistance() <= mStopRange))
+        {
+            return;
+        }
 
         const Vector3 dir = DirectionAwayFromPointXZ(ctx.body, ctx.target->GetPosition());
         FaceDirectionXZ(ctx.body, dir);

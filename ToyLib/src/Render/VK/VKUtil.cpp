@@ -117,30 +117,48 @@ std::vector<VkExtensionProperties> GetDeviceExts(VkPhysicalDevice gpu)
 //--------------------------------------------------------------
 bool HasLayer(const char* name, const std::vector<VkLayerProperties>& layers)
 {
-    if (!name) return false;
+    if (!name)
+    {
+        return false;
+    }
     for (const auto& l : layers)
     {
-        if (std::strcmp(l.layerName, name) == 0) return true;
+        if (std::strcmp(l.layerName, name) == 0)
+        {
+            return true;
+        }
     }
     return false;
 }
 
 bool HasInstanceExt(const char* name, const std::vector<VkExtensionProperties>& exts)
 {
-    if (!name) return false;
+    if (!name)
+    {
+        return false;
+    }
     for (const auto& e : exts)
     {
-        if (std::strcmp(e.extensionName, name) == 0) return true;
+        if (std::strcmp(e.extensionName, name) == 0)
+        {
+            return true;
+        }
     }
     return false;
 }
 
 bool HasDeviceExt(const char* name, const std::vector<VkExtensionProperties>& exts)
 {
-    if (!name) return false;
+    if (!name)
+    {
+        return false;
+    }
     for (const auto& e : exts)
     {
-        if (std::strcmp(e.extensionName, name) == 0) return true;
+        if (std::strcmp(e.extensionName, name) == 0)
+        {
+            return true;
+        }
     }
     return false;
 }
@@ -175,7 +193,10 @@ QueueFamilyIndices FindQueueFamilies(VkPhysicalDevice gpu, VkSurfaceKHR surface)
             out.present = i;
         }
         
-        if (out.IsComplete()) break;
+        if (out.IsComplete())
+        {
+            break;
+        }
     }
     
     return out;
@@ -220,7 +241,10 @@ VkSurfaceFormatKHR ChooseSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& fo
         }
     }
     
-    if (!formats.empty()) return formats[0];
+    if (!formats.empty())
+    {
+        return formats[0];
+    }
     
     VkSurfaceFormatKHR fallback{};
     fallback.format     = VK_FORMAT_B8G8R8A8_UNORM;
@@ -232,8 +256,16 @@ VkPresentModeKHR ChoosePresentMode(const std::vector<VkPresentModeKHR>& modes, b
 {
     if (!vsync)
     {
-        for (auto m : modes) if (m == VK_PRESENT_MODE_MAILBOX_KHR)   return m;
-        for (auto m : modes) if (m == VK_PRESENT_MODE_IMMEDIATE_KHR) return m;
+        for (auto m : modes)
+            if (m == VK_PRESENT_MODE_MAILBOX_KHR)
+            {
+                return m;
+            }
+        for (auto m : modes)
+            if (m == VK_PRESENT_MODE_IMMEDIATE_KHR)
+            {
+                return m;
+            }
     }
     return VK_PRESENT_MODE_FIFO_KHR;
 }
@@ -517,9 +549,18 @@ void CmdTransitionImageLayout(VkCommandBuffer cmd,
 // ----------------------------------------------------------
 static const char* SeverityToStr(VkDebugUtilsMessageSeverityFlagBitsEXT s)
 {
-    if (s & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)   return "ERROR";
-    if (s & VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT) return "WARN";
-    if (s & VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT)    return "INFO";
+    if (s & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
+    {
+        return "ERROR";
+    }
+    if (s & VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)
+    {
+        return "WARN";
+    }
+    if (s & VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT)
+    {
+        return "INFO";
+    }
     return "VERBOSE";
 }
 
@@ -546,7 +587,10 @@ VkResult CreateDebugUtilsMessengerEXT(
 {
     auto fn = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(
                                                                    vkGetInstanceProcAddr(instance, "vkCreateDebugUtilsMessengerEXT"));
-    if (!fn) return VK_ERROR_EXTENSION_NOT_PRESENT;
+    if (!fn)
+    {
+        return VK_ERROR_EXTENSION_NOT_PRESENT;
+    }
     return fn(instance, createInfo, nullptr, out);
 }
 
@@ -556,7 +600,10 @@ void DestroyDebugUtilsMessengerEXT(
 {
     auto fn = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(
                                                                     vkGetInstanceProcAddr(instance, "vkDestroyDebugUtilsMessengerEXT"));
-    if (fn && messenger) fn(instance, messenger, nullptr);
+    if (fn && messenger)
+    {
+        fn(instance, messenger, nullptr);
+    }
 }
 
 // ----------------------------------------------------------
@@ -640,7 +687,10 @@ bool UploadBuffer_Staging(VkPhysicalDevice phys,
                           VkBuffer dstDeviceLocal,
                           VkDeviceSize dstOffsetBytes)
 {
-    if (!srcData || sizeBytes == 0 || !dstDeviceLocal) return false;
+    if (!srcData || sizeBytes == 0 || !dstDeviceLocal)
+    {
+        return false;
+    }
     
     VkBuffer staging = VK_NULL_HANDLE;
     VkDeviceMemory stagingMem = VK_NULL_HANDLE;

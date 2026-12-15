@@ -45,7 +45,10 @@ bool GroundConformSpriteComponent::SampleGroundAtXZ(const Vector3& pos, GroundHi
 
     auto* owner = GetOwner();
     auto* phys  = owner ? owner->GetApp()->GetPhysWorld() : nullptr;
-    if (!owner || !phys) return false;
+    if (!owner || !phys)
+    {
+        return false;
+    }
 
     float refY = mBaseY;
     const ColliderComponent* refCol = nullptr;
@@ -75,9 +78,30 @@ bool GroundConformSpriteComponent::SampleGroundAtXZ(const Vector3& pos, GroundHi
                 Vector3 ay = obb.axisY;
                 Vector3 az = obb.axisZ;
 
-                if (ax.LengthSq() > Math::NearZeroEpsilon) ax.Normalize(); else ax = Vector3::UnitX;
-                if (ay.LengthSq() > Math::NearZeroEpsilon) ay.Normalize(); else ay = Vector3::UnitY;
-                if (az.LengthSq() > Math::NearZeroEpsilon) az.Normalize(); else az = Vector3::UnitZ;
+                if (ax.LengthSq() > Math::NearZeroEpsilon)
+                {
+                    ax.Normalize();
+                }
+                else
+                {
+                    ax = Vector3::UnitX;
+                }
+                if (ay.LengthSq() > Math::NearZeroEpsilon)
+                {
+                    ay.Normalize();
+                }
+                else
+                {
+                    ay = Vector3::UnitY;
+                }
+                if (az.LengthSq() > Math::NearZeroEpsilon)
+                {
+                    az.Normalize();
+                }
+                else
+                {
+                    az = Vector3::UnitZ;
+                }
 
                 Vector3 n = ay;
                 if (Vector3::Dot(n, Vector3::UnitY) < 0.0f)
@@ -148,13 +172,22 @@ bool GroundConformSpriteComponent::SampleGroundAtXZ(const Vector3& pos, GroundHi
 void GroundConformSpriteComponent::RebuildGridIfNeeded()
 {
     Actor* owner = GetOwner();
-    if (!owner) return;
+    if (!owner)
+    {
+        return;
+    }
 
     auto* app = owner->GetApp();
-    if (!app) return;
+    if (!app)
+    {
+        return;
+    }
 
     auto* renderer = app->GetRenderer();
-    if (!renderer) return;
+    if (!renderer)
+    {
+        return;
+    }
 
     // 条件が整ってないなら作らない
     if (mWidth <= 0.0f || mDepth <= 0.0f)

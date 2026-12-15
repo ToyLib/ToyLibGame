@@ -160,7 +160,10 @@ void FollowCameraComponent::SnapToIdeal()
 
 void FollowCameraComponent::ResolveWall(Vector3& position, const Vector3& target)
 {
-    if (!mWallCollisionEnabled) return;
+    if (!mWallCollisionEnabled)
+    {
+        return;
+    }
 
     // 注視点は本体の前方にある。視線上で本体に最も近い XZ 位置の高さから、
     // 本体とカメラの間だけを調べる。前方の壁には引き寄せない。
@@ -175,12 +178,18 @@ void FollowCameraComponent::ResolveWall(Vector3& position, const Vector3& target
     }
     // 余白まで先読みし、スプリングで壁に寄っては押し戻される振動を防ぐ。
     const auto wall = camera::FindWall(*GetOwner(), origin, position, camera::WallMargin);
-    if (!wall) return;
+    if (!wall)
+    {
+        return;
+    }
 
     // 壁の手前で止め、壁に向かう速度だけ取り除く。復帰は通常のスプリングに任せる。
     const float margin = std::min(camera::WallMargin, wall->distance * 0.5f);
     const float limit = wall->distance - margin;
-    if (limit > wall->rayLength) return;
+    if (limit > wall->rayLength)
+    {
+        return;
+    }
     position = origin + wall->direction * limit;
     mVelocity -= wall->direction * std::max(0.0f, Vector3::Dot(mVelocity, wall->direction));
 }

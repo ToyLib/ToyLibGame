@@ -165,7 +165,10 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
         it.depthWrite = true;
         // 本体の深度を残し、反転した輪郭が体の内側まで透けるのを防ぐ。
         it.blend = mOpacity < 1.0f ? BlendMode::Alpha : BlendMode::Opaque;
-        if (mIsBlendAdd) it.blend = BlendMode::Additive;
+        if (mIsBlendAdd)
+        {
+            it.blend = BlendMode::Additive;
+        }
         it.cull       = CullMode::Back;
         it.frontFace  = FrontFace::CCW;
 

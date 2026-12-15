@@ -20,7 +20,10 @@ void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const M
 
     for (auto* visual : visuals)
     {
-        if (!visual || !visual->IsVisible()) continue;
+        if (!visual || !visual->IsVisible())
+        {
+            continue;
+        }
 
         // カメラ外の物体も影を落とすので、通常描画のカリングより先に収集する。
         if (visual->GetEnableShadow())
@@ -32,7 +35,10 @@ void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const M
             const Cube box = bounds ? bounds->GetWorldAABB() : Cube{};
             for (size_t c = 0; c < cascades.size(); ++c)
             {
-                if (bounds && !FrustumIntersectsAABB(cascades[c], box)) continue;
+                if (bounds && !FrustumIntersectsAABB(cascades[c], box))
+                {
+                    continue;
+                }
                 for (uint32_t i = first; i < queue.Items().size(); ++i)
                     frame.buckets.shadowCaster[c].push_back(i);
             }
@@ -43,7 +49,10 @@ void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const M
         {
             auto* owner = visual->GetOwner();
             const auto* bounds = owner ? owner->GetComponent<BoundingVolumeComponent>() : nullptr;
-            if (bounds && !FrustumIntersectsAABB(camera, bounds->GetWorldAABB())) continue;
+            if (bounds && !FrustumIntersectsAABB(camera, bounds->GetWorldAABB()))
+            {
+                continue;
+            }
         }
 
         const auto first = static_cast<uint32_t>(queue.Items().size());
@@ -80,15 +89,23 @@ void FrameQueueBuilder::Classify(uint32_t index)
         break;
     case VisualLayer::Effect3D:
         if (item.type == RenderItemType::Sprite || item.type == RenderItemType::Debug)
+        {
             buckets.effectPre.push_back(index);
+        }
         else
+        {
             buckets.effectOverlay.push_back(index);
+        }
         break;
     default:
         if (item.blend == BlendMode::Opaque)
+        {
             buckets.worldOpaque.push_back(index);
+        }
         else
+        {
             buckets.worldTransparent.push_back(index);
+        }
         break;
     }
 }
@@ -108,25 +125,43 @@ static void SortBucket(const std::vector<RenderItem>& items, std::vector<uint32_
             // safety: 範囲外は末尾へ
             const bool aValid = (ia < items.size());
             const bool bValid = (ib < items.size());
-            if (aValid != bValid) return aValid;
-            if (!aValid && !bValid) return false;
+            if (aValid != bValid)
+            {
+                return aValid;
+            }
+            if (!aValid && !bValid)
+            {
+                return false;
+            }
 
             const RenderItem& a = items[ia];
             const RenderItem& b = items[ib];
 
             // 1) RenderPass（enum順）
-            if (a.pass != b.pass) return a.pass < b.pass;
+            if (a.pass != b.pass)
+            {
+                return a.pass < b.pass;
+            }
 
             // 2) VisualLayer（enum順）
-            if (a.layer != b.layer) return a.layer < b.layer;
+            if (a.layer != b.layer)
+            {
+                return a.layer < b.layer;
+            }
 
             // 3) BlendMode：Opaque を先に（Z 確定）
             const bool aOpaque = (a.blend == BlendMode::Opaque);
             const bool bOpaque = (b.blend == BlendMode::Opaque);
-            if (aOpaque != bOpaque) return aOpaque;
+            if (aOpaque != bOpaque)
+            {
+                return aOpaque;
+            }
 
             // 4) DrawOrder
-            if (a.drawOrder != b.drawOrder) return a.drawOrder < b.drawOrder;
+            if (a.drawOrder != b.drawOrder)
+            {
+                return a.drawOrder < b.drawOrder;
+            }
 
             // 5) 完全一致：stable_sort で投入順維持
             return false;

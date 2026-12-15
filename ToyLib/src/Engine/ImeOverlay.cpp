@@ -36,8 +36,14 @@ void ImeOverlay::Install(SDL_Window* window)
     {
         auto& self = *static_cast<ImeOverlay*>(ImGui::GetPlatformIO().Platform_ImeUserData);
         self.mImeData = *data;
-        if (!data->WantVisible) self.mText.clear();
-        if (!self.mSetImeData) return;
+        if (!data->WantVisible)
+        {
+            self.mText.clear();
+        }
+        if (!self.mSetImeData)
+        {
+            return;
+        }
 
         // 描画には ImGui 座標を使い、OS の候補ウィンドウには SDL ウィンドウ座標を渡す。
         auto native = *data;
@@ -57,7 +63,10 @@ void ImeOverlay::ProcessEvent(const SDL_Event& event)
 {
     if (event.type == SDL_EVENT_TEXT_EDITING)
     {
-        if (event.edit.windowID != SDL_GetWindowID(mWindow)) return;
+        if (event.edit.windowID != SDL_GetWindowID(mWindow))
+        {
+            return;
+        }
         mText = event.edit.text ? event.edit.text : "";
         mStart = event.edit.start;
         mLength = event.edit.length;
@@ -71,7 +80,10 @@ void ImeOverlay::ProcessEvent(const SDL_Event& event)
 
 void ImeOverlay::Draw() const
 {
-    if (mText.empty() || !mImeData.WantVisible) return;
+    if (mText.empty() || !mImeData.WantVisible)
+    {
+        return;
+    }
 
     ImDrawList* drawList = ImGui::GetForegroundDrawList();
 

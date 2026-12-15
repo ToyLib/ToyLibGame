@@ -23,7 +23,10 @@ float CharacterCombat::ConsumeHitStop(float dt)
 void CharacterCombat::StartKnockback(Vector3 direction, float distance, float duration)
 {
     direction.y = 0.0f;
-    if (direction.LengthSq() < Math::NearZeroEpsilon || distance <= 0.0f || duration <= 0.0f) return;
+    if (direction.LengthSq() < Math::NearZeroEpsilon || distance <= 0.0f || duration <= 0.0f)
+    {
+        return;
+    }
     direction.Normalize();
     // 攻撃中の踏み込みや元の位置への復帰で押し出しを打ち消さない。
     mApproachOffset = Vector3::Zero;
@@ -34,7 +37,10 @@ void CharacterCombat::StartKnockback(Vector3 direction, float distance, float du
 
 Vector3 CharacterCombat::AdvanceKnockback(float deltaTime)
 {
-    if (mKnockbackRemaining <= 0.0f || deltaTime <= 0.0f) return Vector3::Zero;
+    if (mKnockbackRemaining <= 0.0f || deltaTime <= 0.0f)
+    {
+        return Vector3::Zero;
+    }
 
     // 残り時間の二乗の差で減速させ、接地補正後の現在位置に加算する。
     const float before = mKnockbackRemaining / mKnockbackDuration;
@@ -52,7 +58,10 @@ void CharacterCombat::BeginAttack(Character& body, int clip, AttackTiming timing
     body.SetAttackColliderActive(false);
     mApproachOffset = Vector3::Zero;
     mLastAttackProgress = 0.0f;
-    if (!collider || !body.mAttackCollider || mAttackTiming.maxApproach <= 0.0f) return;
+    if (!collider || !body.mAttackCollider || mAttackTiming.maxApproach <= 0.0f)
+    {
+        return;
+    }
 
     mAttackOrigin = body.GetPosition();
     const Vector3 target = collider->GetOwner()->GetPosition();
@@ -66,7 +75,10 @@ void CharacterCombat::BeginAttack(Character& body, int clip, AttackTiming timing
 
 void CharacterCombat::UpdateAttackMovement(Character& body, float progress)
 {
-    if (mApproachOffset.LengthSq() == 0.0f || progress <= mLastAttackProgress) return;
+    if (mApproachOffset.LengthSq() == 0.0f || progress <= mLastAttackProgress)
+    {
+        return;
+    }
 
     const float previous = mLastAttackProgress;
     mLastAttackProgress = progress;
@@ -85,7 +97,10 @@ void CharacterCombat::UpdateAttackMovement(Character& body, float progress)
         }
     }
 
-    if (progress <= end) return;
+    if (progress <= end)
+    {
+        return;
+    }
     const float from = std::max(previous, end);
     const float remaining = (1.0f - progress) / (1.0f - from);
     const float ratio = std::clamp(mAttackTiming.returnRatio, 0.0f, 1.0f);
@@ -104,7 +119,10 @@ void CharacterCombat::CancelAttack(Character& body)
 
 void CharacterCombat::UpdateAttack(Character& body)
 {
-    if (!IsAttacking()) return;
+    if (!IsAttacking())
+    {
+        return;
+    }
     const auto* anim = body.mMesh->GetAnimPlayer();
     if (body.mMovable || anim->GetAnimID() != mAttackClip || anim->IsLooping() || anim->IsFinished())
     {

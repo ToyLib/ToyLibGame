@@ -93,7 +93,10 @@ void MoveComponent::Reset()
 //------------------------------------------------------------------------------
 bool MoveComponent::TryMoveWithRayCheck(const Vector3& moveVec, float deltaTime)
 {
-    if (!GetOwner() || !mIsMovable) return false;
+    if (!GetOwner() || !mIsMovable)
+    {
+        return false;
+    }
 
     Actor* owner = GetOwner();
     PhysWorld* phys = owner->GetApp()->GetPhysWorld();

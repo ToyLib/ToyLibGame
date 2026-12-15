@@ -85,7 +85,9 @@ std::optional<CharacterData> LoadCharacter(toy::Application& app, const std::fil
         auto c = ReadCharacterAsset(root, relativePath);
         auto mesh = assets->GetMesh(c.model);
         if (!mesh || !ValidMotions(c, mesh->GetAnimationClips().size()))
+        {
             throw std::runtime_error("Invalid character animation");
+        }
         return c;
     }
     catch (const std::exception& e)
@@ -157,7 +159,10 @@ CombatBehaviorDesc MakeCombatBehaviorDesc(const CharacterData& c, RoutineData se
     const auto& b = c.behavior;
     // 戦闘の数値がないキャラクターは、指定されても戦闘に入らない。
     const auto trigger = c.hasCombat ? settings.trigger : CombatTrigger::None;
-    if (trigger != settings.trigger) std::cerr << c.id << " : no combat values, combat is disabled\n";
+    if (trigger != settings.trigger)
+    {
+        std::cerr << c.id << " : no combat values, combat is disabled\n";
+    }
 
     CombatBehaviorDesc ai;
     ai.motions = c.motions;
@@ -166,11 +171,20 @@ CombatBehaviorDesc MakeCombatBehaviorDesc(const CharacterData& c, RoutineData se
         // 非戦闘用JSONで検証済みのクリップは idle と flee のみ。
         auto& motions = ai.motions;
         for (const auto& binding : MotionBindings)
-            if (!binding.AppliesTo(false)) motions.*binding.member = motions.idle;
+            if (!binding.AppliesTo(false))
+            {
+                motions.*binding.member = motions.idle;
+            }
         motions.wander = motions.returnHome = motions.flee;
     }
-    if (settings.routine == Routine::Flee) ai.roaming = b.flee;
-    if (settings.routine == Routine::Wander || settings.routine == Routine::Flee) ai.wanderRadius = b.wanderRadius;
+    if (settings.routine == Routine::Flee)
+    {
+        ai.roaming = b.flee;
+    }
+    if (settings.routine == Routine::Wander || settings.routine == Routine::Flee)
+    {
+        ai.wanderRadius = b.wanderRadius;
+    }
     ai.trigger = trigger;
     ai.targeting = b.targeting;
     ai.disengageDistance = b.disengageDistance;
@@ -195,12 +209,20 @@ static std::unique_ptr<Agent<Character>> CreateEnemyImpl(const CharacterData& c,
 
     std::unique_ptr<IBehavior> behavior;
     if (factory)
+    {
         behavior = factory(ai, target);
+    }
     else
     {
         auto combat = BuildCombatBehavior(ai);
-        if (targeting == EnemyTargeting::PlayerTeam) combat->EnablePlayerTeamTargeting(target);
-        else combat->SetTarget(target);
+        if (targeting == EnemyTargeting::PlayerTeam)
+        {
+            combat->EnablePlayerTeamTargeting(target);
+        }
+        else
+        {
+            combat->SetTarget(target);
+        }
         behavior = std::move(combat);
     }
     return MakeCombatAgent(app, pos, body, ai.motions, std::move(behavior));

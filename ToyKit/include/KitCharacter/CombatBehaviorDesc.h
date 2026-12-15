@@ -61,7 +61,10 @@ struct CombatPersonality
 // 間合い・移動速度・横移動時間はキャラクター固有。Custom は現在値を維持する。
 inline CombatPersonality MakeCombatPersonality(CombatStyle style, CombatPersonality base = {})
 {
-    if (style == CombatStyle::Custom) return base;
+    if (style == CombatStyle::Custom)
+    {
+        return base;
+    }
 
     CombatPersonality result;
     result.attackRange = base.attackRange;

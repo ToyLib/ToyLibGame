@@ -15,7 +15,10 @@ inline void ForEachCaptureItem(const FrameQueue& frame,
 {
     const auto& buckets = frame.buckets;
     auto capture = [&](const RenderItem& item) {
-        if (IsUI(item)) return;
+        if (IsUI(item))
+        {
+            return;
+        }
         switch (item.type)
         {
         case RenderItemType::SkyDome:
@@ -31,8 +34,14 @@ inline void ForEachCaptureItem(const FrameQueue& frame,
             break;
         }
     };
-    if (request.drawSky) frame.ForEachInBucket(buckets.sky, capture);
-    if (!request.drawWorld) return;
+    if (request.drawSky)
+    {
+        frame.ForEachInBucket(buckets.sky, capture);
+    }
+    if (!request.drawWorld)
+    {
+        return;
+    }
     frame.ForEachInBucket(buckets.worldOpaque, capture);
     frame.ForEachInBucket(buckets.effectPre, capture);
     frame.ForEachInBucket(buckets.worldTransparent, capture);

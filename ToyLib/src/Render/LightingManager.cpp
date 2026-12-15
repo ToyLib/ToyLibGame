@@ -37,7 +37,10 @@ SceneLightData LightingManager::BuildLightData(const Matrix4& viewMatrix) const
     {
         auto* comp = mPointLights[i];
         // 無効な光源は転送枠を消費しないよう、有効な光源だけを詰めて格納する。
-        if (!comp || !comp->IsEnabled()) continue;
+        if (!comp || !comp->IsEnabled())
+        {
+            continue;
+        }
 
         PointLightData& pl = d.pointLights[num++];
         pl.position  = comp->GetPosition();
@@ -60,7 +63,10 @@ SceneLightData LightingManager::BuildLightData(const Matrix4& viewMatrix) const
 
 void LightingManager::RegisterPointLight(PointLightComponent* light)
 {
-    if (!light) return;
+    if (!light)
+    {
+        return;
+    }
 
     auto it = std::find(mPointLights.begin(), mPointLights.end(), light);
     if (it == mPointLights.end())
@@ -71,7 +77,10 @@ void LightingManager::RegisterPointLight(PointLightComponent* light)
 
 void LightingManager::UnregisterPointLight(PointLightComponent* light)
 {
-    if (!light) return;
+    if (!light)
+    {
+        return;
+    }
 
     auto it = std::find(mPointLights.begin(), mPointLights.end(), light);
     if (it != mPointLights.end())

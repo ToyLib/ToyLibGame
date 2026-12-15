@@ -28,7 +28,9 @@ inline toy::ViewFilter EnemyBodyFilter()
 inline toy::ViewFilter EnemyVisionFilter(EnemyTargeting targeting)
 {
     if (targeting == EnemyTargeting::PlayerTeam)
+    {
         return { .allOf = toy::C_PLAYER_TEAM | toy::C_BODY, .noneOf = toy::C_HITBOX };
+    }
     return { .anyOf = toy::C_BODY };
 }
 

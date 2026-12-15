@@ -73,7 +73,10 @@ public:
     // 更新処理（必要な Scene のみ override）
     void Tick(float deltaTime)
     {
-        if (mEnvironment) mEnvironment->Update(deltaTime);
+        if (mEnvironment)
+        {
+            mEnvironment->Update(deltaTime);
+        }
         UpdateParticles(deltaTime);
         Update(deltaTime);
         mCharacters.Update(deltaTime);
@@ -114,8 +117,14 @@ public:
     std::unique_ptr<IScene> CreateEditorReload() const
     {
         auto next = mReload ? mReload() : nullptr;
-        if (next && !next->mReload) next->mReload = mReload;
-        if (next) next->mRegisteredID = mRegisteredID;
+        if (next && !next->mReload)
+        {
+            next->mReload = mReload;
+        }
+        if (next)
+        {
+            next->mRegisteredID = mRegisteredID;
+        }
         return next;
     }
     void ReloadFromEditor(std::unique_ptr<IScene> next) { RequestChange(std::move(next)); }
@@ -138,7 +147,10 @@ public:
     const PreviewTarget* FindPreviewTarget(const Vector3& position) const
     {
         auto it = mPreviewTargets.find(&position);
-        if (it == mPreviewTargets.end()) return nullptr;
+        if (it == mPreviewTargets.end())
+        {
+            return nullptr;
+        }
         const auto& target = it->second;
         return target.actor.Resolve() || target.prefab.Resolve() ? &target : nullptr;
     }
@@ -175,8 +187,14 @@ protected:
     template<class Scene>
     bool LoadLayout(const std::string& file = {})
     {
-        if (!ReadLayout(file)) return false;
-        if (!mReload) mReload = [] { return std::make_unique<Scene>(); };
+        if (!ReadLayout(file))
+        {
+            return false;
+        }
+        if (!mReload)
+        {
+            mReload = [] { return std::make_unique<Scene>(); };
+        }
         return true;
     }
 
@@ -221,7 +239,10 @@ protected:
 
     void RequestChange(std::unique_ptr<IScene> next)
     {
-        if (mRequestChange) mRequestChange(std::move(next));
+        if (mRequestChange)
+        {
+            mRequestChange(std::move(next));
+        }
     }
     
     // シーン構築の4フェーズ（この順で呼ばれる。IScene::Init() → InitScene() が呼び出す）。
@@ -256,7 +277,9 @@ private:
         if constexpr (!std::is_same_v<Scene, IScene> && std::is_default_constructible_v<Scene>)
         {
             if (next && !next->mReload)
+            {
                 next->mReload = [] { return std::make_unique<Scene>(); };
+            }
         }
         return next;
     }

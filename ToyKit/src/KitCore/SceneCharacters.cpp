@@ -30,7 +30,10 @@ void SceneCharacters::PlaceCharacter(Prefab& body, const ScenePlacement& item)
 {
     body.SetPosition(item.position);
     body.SetRotation(item.rotation);
-    if (item.scale) body.SetScale(*item.scale);
+    if (item.scale)
+    {
+        body.SetScale(*item.scale);
+    }
     mScene.ConstrainToPlayArea(body);
     mScene.BindPreview(item.position, &body);
 }
@@ -38,13 +41,22 @@ void SceneCharacters::PlaceCharacter(Prefab& body, const ScenePlacement& item)
 void SceneCharacters::SetPlayer(Prefab& body)
 {
     mPlayer = &body;
-    if (const auto* layout = mScene.GetSceneDesc(); layout && layout->player) PlaceCharacter(body, *layout->player);
-    else mScene.ConstrainToPlayArea(body);
+    if (const auto* layout = mScene.GetSceneDesc(); layout && layout->player)
+    {
+        PlaceCharacter(body, *layout->player);
+    }
+    else
+    {
+        mScene.ConstrainToPlayArea(body);
+    }
 }
 
 void SceneCharacters::RemoveAutomatic(const std::string& id)
 {
-    if (!mCharacterNames.erase(id)) return;
+    if (!mCharacterNames.erase(id))
+    {
+        return;
+    }
     mNPCFactories.erase(id);
     mCompanionFactories.erase(id);
     mEnemyFactories.erase(id);
@@ -72,7 +84,10 @@ void SceneCharacters::RegisterNPC(std::string type, character::NPCFactory create
 {
     RegisterNPC(std::move(type), [this, create = std::move(create)](const ScenePlacement& item) {
         auto npc = create(mScene.GetApp(), item.position, mPlayer);
-        if (!npc) return;
+        if (!npc)
+        {
+            return;
+        }
         PlaceCharacter(npc->GetBody(), item);
         npc->GetBody().EnableSensorDebugLines();
         mActive->npcs.push_back(std::move(npc));
@@ -88,7 +103,10 @@ void SceneCharacters::RegisterCompanion(std::string type, character::CompanionFa
             return;
         }
         auto companion = create(mScene.GetApp(), item.position, *mPlayer);
-        if (!companion) return;
+        if (!companion)
+        {
+            return;
+        }
         PlaceCharacter(companion->GetBody(), item);
         companion->GetBody().EnableSensorDebugLines();
         mActive->companions.push_back(std::move(companion));
@@ -109,8 +127,14 @@ void SceneCharacters::RegisterEnemy(std::string type, character::EnemyFactory cr
 void SceneCharacters::Refresh()
 {
     auto* app = mScene.GetApp();
-    if (!app) return;
-    if (!mActive) mActive = std::make_unique<Active>();
+    if (!app)
+    {
+        return;
+    }
+    if (!mActive)
+    {
+        mActive = std::make_unique<Active>();
+    }
     while (!mCharacterNames.empty())
     {
         const auto id = mCharacterNames.begin()->first;
@@ -119,7 +143,10 @@ void SceneCharacters::Refresh()
     const auto catalog = character::ScanCharacters(app->GetAssetManager()->GetAssetsPath());
     for (const auto& [id, entry] : catalog)
     {
-        if (mNPCFactories.contains(id) || mCompanionFactories.contains(id) || mEnemyFactories.contains(id)) continue;
+        if (mNPCFactories.contains(id) || mCompanionFactories.contains(id) || mEnemyFactories.contains(id))
+        {
+            continue;
+        }
         switch (entry.role)
         {
         case character::CharacterRole::NPC:
@@ -153,16 +180,28 @@ void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory cre
     {
         auto& spawner = mActive->spawners.emplace_back(desc.respawnDelaySec, [this, create, onTop = point.onTop](Vector3 pos) mutable
         {
-            if (!create) return std::unique_ptr<Agent<Character>>{};
+            if (!create)
+            {
+                return std::unique_ptr<Agent<Character>>{};
+            }
             if (onTop.value_or(false))
             {
-                if (mScene.SnapToTop(pos)) pos.y += 0.2f;
+                if (mScene.SnapToTop(pos))
+                {
+                    pos.y += 0.2f;
+                }
             }
             else if (!onTop.has_value())
             {
                 toy::GroundHit ground;
-                if (mScene.GetApp()->GetPhysWorld()->GetGroundHitAt(pos, ground)) pos.y = ground.y + 0.2f;
-                else if (mScene.mHasGround) return std::unique_ptr<Agent<Character>>{};
+                if (mScene.GetApp()->GetPhysWorld()->GetGroundHitAt(pos, ground))
+                {
+                    pos.y = ground.y + 0.2f;
+                }
+                else if (mScene.mHasGround)
+                {
+                    return std::unique_ptr<Agent<Character>>{};
+                }
             }
             auto enemy = create(mScene.GetApp(), pos, mPlayer);
             // Spawner は失敗時に毎フレーム再試行する。定義の読み込み失敗時はシーン再読込まで止める。
@@ -182,13 +221,19 @@ void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory cre
 
 void SceneCharacters::Update(float dt)
 {
-    if (!mActive) return;
+    if (!mActive)
+    {
+        return;
+    }
     for (auto& npc : mActive->npcs) npc->Update(dt);
     auto canAct = [](const Character& body) {
         return body.IsMovable() && !body.IsPlayingAnimationOnce();
     };
     for (auto& companion : mActive->companions)
-        if (canAct(companion->GetBody())) companion->Update(dt);
+        if (canAct(companion->GetBody()))
+        {
+            companion->Update(dt);
+        }
     for (auto& spawner : mActive->spawners) spawner.Update(dt, mActive->enemies);
     mActive->enemies.Update(dt, canAct);
 }

@@ -13,7 +13,10 @@ namespace fs = std::filesystem;
 
 void Check(bool valid, const char* key)
 {
-    if (!valid) throw std::invalid_argument(key);
+    if (!valid)
+    {
+        throw std::invalid_argument(key);
+    }
 }
 
 ObjectData Decode(const Json& j)
@@ -63,11 +66,17 @@ ObjectData Decode(const Json& j)
     Check(o.boxScale.x > 0 && o.boxScale.y > 0 && o.boxScale.z > 0, "Invalid collider scale");
     const auto& sound = j.at("sound");
     o.sound = sound.at("file").get<std::string>();
-    if (!o.sound.empty()) asset(o.sound, StudioPaths::SE);
+    if (!o.sound.empty())
+    {
+        asset(o.sound, StudioPaths::SE);
+    }
     o.loop = sound.at("loop").get<bool>();
     o.volume = number(sound.at("volume"));
     Check(o.volume >= 0 && o.volume <= 1, "Invalid volume");
-    if (j.contains("particles")) j.at("particles").get_to(o.particles);
+    if (j.contains("particles"))
+    {
+        j.at("particles").get_to(o.particles);
+    }
     Check(!j.contains("smoke") || j.at("smoke").value("texture", std::string{}).empty(),
           "Move inline smoke to Studio/Particles and reference it in particles.");
     return o;
@@ -108,7 +117,9 @@ void SaveObject(const std::filesystem::path& file, const ObjectData& object, con
     auto data = Json::parse(ObjectJson(object));
     Check(Decode(data).id == file.stem(), "Object ID must match filename");
     if (original.empty())
+    {
         Check(JsonHelper::CreateNewFile(file, data), "Cannot create file. Check ID and permissions.");
+    }
     else
     {
         Check(original == ObjectJson(ReadObject(file)), "File changed on disk. Reload or Save As.");

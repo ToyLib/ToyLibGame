@@ -17,7 +17,9 @@ float ReadNonNegative(const Json& obj, const char* key)
 {
     const auto& value = obj.at(key);
     if (!value.is_number() || !std::isfinite(value.get<float>()) || value.get<float>() < 0)
+    {
         throw std::invalid_argument(std::string(key) + " must be a finite non-negative number");
+    }
     return value.get<float>();
 }
 
@@ -25,10 +27,14 @@ Vector3 ReadVector(const Json& obj, const char* key)
 {
     const auto& values = obj.at(key);
     if (!values.is_array() || values.size() != 3)
+    {
         throw std::invalid_argument(std::string(key) + " must be [x, y, z]");
+    }
     for (const auto& v : values)
         if (!v.is_number() || !std::isfinite(v.get<float>()))
+        {
             throw std::invalid_argument(std::string(key) + " must contain finite numbers");
+        }
     return Vector3(values[0].get<float>(), values[1].get<float>(), values[2].get<float>());
 }
 
@@ -41,15 +47,31 @@ GroundDesc ReadGround(const Json& obj)
         ground.model.find_first_of("\\:") != std::string::npos ||
         ground.model.find('\0') != std::string::npos ||
         std::find(path.begin(), path.end(), "..") != path.end())
+    {
         throw std::invalid_argument("expected a relative mesh path inside Assets");
-    if (obj.contains("position")) ground.position = ReadVector(obj, "position");
-    if (obj.contains("rotation")) ground.rotation = Quaternion::FromEulerDegrees(ReadVector(obj, "rotation"));
-    if (obj.contains("scale")) ground.axisScale = ReadVector(obj, "scale");
+    }
+    if (obj.contains("position"))
+    {
+        ground.position = ReadVector(obj, "position");
+    }
+    if (obj.contains("rotation"))
+    {
+        ground.rotation = Quaternion::FromEulerDegrees(ReadVector(obj, "rotation"));
+    }
+    if (obj.contains("scale"))
+    {
+        ground.axisScale = ReadVector(obj, "scale");
+    }
     if (ground.axisScale.x <= 0 || ground.axisScale.y <= 0 || ground.axisScale.z <= 0)
+    {
         throw std::invalid_argument("scale must be positive");
+    }
     ground.collision = obj.value("collision", true);
     const auto area = obj.value("playArea", "Auto");
-    if (area != "Auto" && area != "None") throw std::invalid_argument("expected Auto or None");
+    if (area != "Auto" && area != "None")
+    {
+        throw std::invalid_argument("expected Auto or None");
+    }
     ground.autoPlayArea = area == "Auto";
     return ground;
 }
@@ -58,16 +80,27 @@ SpawnPointDesc ReadPoint(const Json& obj)
 {
     SpawnPointDesc point;
     point.position = ReadVector(obj, "position");
-    if (obj.contains("onTop")) point.onTop = obj.at("onTop").get<bool>();
+    if (obj.contains("onTop"))
+    {
+        point.onTop = obj.at("onTop").get<bool>();
+    }
     if (obj.contains("maxAlive"))
     {
         const auto& count = obj.at("maxAlive");
         if (!count.is_number_unsigned() || count == 0)
+        {
             throw std::invalid_argument("maxAlive must be a positive integer");
+        }
         point.maxAlive = count.get<size_t>();
     }
-    if (obj.contains("radius")) point.radius = ReadNonNegative(obj, "radius");
-    if (obj.contains("respawnDelaySec")) point.respawnDelaySec = ReadNonNegative(obj, "respawnDelaySec");
+    if (obj.contains("radius"))
+    {
+        point.radius = ReadNonNegative(obj, "radius");
+    }
+    if (obj.contains("respawnDelaySec"))
+    {
+        point.respawnDelaySec = ReadNonNegative(obj, "respawnDelaySec");
+    }
     return point;
 }
 
@@ -76,17 +109,26 @@ std::vector<SpawnerDesc> ReadSpawners(const Json& root, std::string& location)
     std::vector<SpawnerDesc> result;
     location = "spawners";
     const auto& spawners = root.at("spawners");
-    if (!spawners.is_array()) throw std::invalid_argument("expected array");
+    if (!spawners.is_array())
+    {
+        throw std::invalid_argument("expected array");
+    }
     for (const auto& entry : spawners)
     {
         location = "spawners[" + std::to_string(result.size()) + "]";
         SpawnerDesc desc;
         desc.type = entry.at("type").get<std::string>();
-        if (desc.type.empty()) throw std::invalid_argument("empty type");
+        if (desc.type.empty())
+        {
+            throw std::invalid_argument("empty type");
+        }
         desc.respawnDelaySec = ReadNonNegative(entry, "respawnDelaySec");
 
         const auto& points = entry.at("points");
-        if (!points.is_array()) throw std::invalid_argument("points must be an array");
+        if (!points.is_array())
+        {
+            throw std::invalid_argument("points must be an array");
+        }
         const auto prefix = location + ".points[";
         for (const auto& point : points)
         {
@@ -104,7 +146,10 @@ ScenePlacement ReadPlacement(const Json& obj, bool typed)
     if (typed)
     {
         item.type = obj.at("type").get<std::string>();
-        if (item.type.empty()) throw std::invalid_argument("empty type");
+        if (item.type.empty())
+        {
+            throw std::invalid_argument("empty type");
+        }
     }
     item.position = ReadVector(obj, "position");
     item.onTop = obj.value("onTop", false);
@@ -112,13 +157,18 @@ ScenePlacement ReadPlacement(const Json& obj, bool typed)
     {
         const auto& yaw = obj.at("yaw");
         if (!yaw.is_number() || !std::isfinite(yaw.get<float>()))
+        {
             throw std::invalid_argument("yaw must be a finite number");
+        }
         item.rotation = Quaternion(Vector3::UnitY, Math::ToRadians(yaw.get<float>()));
     }
     if (obj.contains("scale"))
     {
         item.scale = ReadNonNegative(obj, "scale");
-        if (*item.scale == 0) throw std::invalid_argument("scale must be positive");
+        if (*item.scale == 0)
+        {
+            throw std::invalid_argument("scale must be positive");
+        }
     }
     return item;
 }
@@ -126,10 +176,16 @@ ScenePlacement ReadPlacement(const Json& obj, bool typed)
 std::vector<ScenePlacement> ReadPlacements(const Json& root, const char* key, std::string& location)
 {
     std::vector<ScenePlacement> result;
-    if (!root.contains(key)) return result;
+    if (!root.contains(key))
+    {
+        return result;
+    }
     location = key;
     const auto& entries = root.at(key);
-    if (!entries.is_array()) throw std::invalid_argument("expected array");
+    if (!entries.is_array())
+    {
+        throw std::invalid_argument("expected array");
+    }
     for (size_t i = 0; i < entries.size(); ++i)
     {
         location = std::string(key) + "[" + std::to_string(i) + "]";
@@ -142,7 +198,9 @@ std::vector<ScenePlacement> ReadPlacements(const Json& root, const char* key, st
             const auto& repeat = entry.at("repeat");
             const auto& n = repeat.at("count");
             if (!n.is_number_unsigned() || n == 0 || n > result.max_size() - result.size())
+            {
                 throw std::invalid_argument("invalid repeat.count");
+            }
             count = n.get<size_t>();
             offset = ReadVector(repeat, "offset");
         }
@@ -168,7 +226,10 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
     std::string location = "root";
     try
     {
-        if (!root.is_object()) throw std::invalid_argument("expected object");
+        if (!root.is_object())
+        {
+            throw std::invalid_argument("expected object");
+        }
         SceneDesc scene;
         if (root.contains("ground"))
         {
@@ -182,15 +243,24 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
                     scene.grounds.push_back(ReadGround(entry));
                 }
             }
-            else scene.grounds.push_back(ReadGround(ground));
+            else
+            {
+                scene.grounds.push_back(ReadGround(ground));
+            }
         }
         location = "player";
-        if (root.contains("player")) scene.player = ReadPlacement(root.at("player"), false);
+        if (root.contains("player"))
+        {
+            scene.player = ReadPlacement(root.at("player"), false);
+        }
         scene.particles = ReadPlacements(root, "particles", location);
         scene.staticObjects = ReadPlacements(root, "staticObjects", location);
         scene.companions = ReadPlacements(root, "companions", location);
         scene.npcs = ReadPlacements(root, "npcs", location);
-        if (root.contains("spawners")) scene.spawners = ReadSpawners(root, location);
+        if (root.contains("spawners"))
+        {
+            scene.spawners = ReadSpawners(root, location);
+        }
         scene.sourcePath = path;
         scene.sourceJson = root.dump();
         return scene;
@@ -207,29 +277,46 @@ std::string SceneDirectory(const std::string& id, const std::string& assets)
     constexpr auto letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
     if (id.find_first_of(letters) != 0 ||
         id.find_first_not_of(std::string(letters) + "_0123456789") != std::string::npos)
+    {
         return {};
+    }
     return StudioPaths(assets).Relative(StudioPaths::Scenes).generic_string() + "/" + id + "/";
 }
 
 std::optional<SceneDesc> LoadSceneDesc(const std::string& path)
 {
     Json root;
-    if (!JsonHelper::LoadFromFile(path, root)) return std::nullopt;
+    if (!JsonHelper::LoadFromFile(path, root))
+    {
+        return std::nullopt;
+    }
     return ParseScene(path, root);
 }
 
 bool SaveSceneLayout(const SceneDesc& scene, const std::string& json)
 {
     const auto root = Json::parse(json, nullptr, false);
-    if (root.is_discarded() || !ParseScene(scene.sourcePath, root)) return false;
+    if (root.is_discarded() || !ParseScene(scene.sourcePath, root))
+    {
+        return false;
+    }
 
-    if (scene.newLayout) return JsonHelper::CreateNewFile(scene.sourcePath, root);
+    if (scene.newLayout)
+    {
+        return JsonHelper::CreateNewFile(scene.sourcePath, root);
+    }
 
     std::ifstream input(scene.sourcePath);
-    if (!input) return false;
+    if (!input)
+    {
+        return false;
+    }
     auto current = Json::parse(input, nullptr, false);
     input.close();
-    if (current.is_discarded() || current.dump() != scene.sourceJson) return false;
+    if (current.is_discarded() || current.dump() != scene.sourceJson)
+    {
+        return false;
+    }
 
     return JsonHelper::ReplaceWithBackup(scene.sourcePath, root);
 }
@@ -237,7 +324,10 @@ bool SaveSceneLayout(const SceneDesc& scene, const std::string& json)
 std::optional<std::vector<SpawnerDesc>> LoadSpawners(const std::string& path)
 {
     Json root;
-    if (!JsonHelper::LoadFromFile(path, root)) return std::nullopt;
+    if (!JsonHelper::LoadFromFile(path, root))
+    {
+        return std::nullopt;
+    }
     std::string location;
     try
     {

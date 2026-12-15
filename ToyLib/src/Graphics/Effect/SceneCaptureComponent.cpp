@@ -301,12 +301,24 @@ void SceneCaptureComponent::BuildWaterView()
 
     // 正規化
     float len = mainFwd.Length();
-    if (len > 1e-6f) mainFwd = mainFwd * (1.0f / len);
-    else             mainFwd = Vector3(0, 0, -1);
+    if (len > 1e-6f)
+    {
+        mainFwd = mainFwd * (1.0f / len);
+    }
+    else
+    {
+        mainFwd = Vector3(0, 0, -1);
+    }
 
     len = mainUp.Length();
-    if (len > 1e-6f) mainUp = mainUp * (1.0f / len);
-    else             mainUp = Vector3::UnitY;
+    if (len > 1e-6f)
+    {
+        mainUp = mainUp * (1.0f / len);
+    }
+    else
+    {
+        mainUp = Vector3::UnitY;
+    }
 
     //============================================================
     // 水面法線（板ポリの +Z を表とする）
@@ -316,8 +328,14 @@ void SceneCaptureComponent::BuildWaterView()
 
     Vector3 N = waterW.GetZAxis();
     len = N.Length();
-    if (len > 1e-6f) N = N * (1.0f / len);
-    else             N = Vector3::UnitY;
+    if (len > 1e-6f)
+    {
+        N = N * (1.0f / len);
+    }
+    else
+    {
+        N = Vector3::UnitY;
+    }
 
     //============================================================
     // 視線と Up を反射
@@ -328,8 +346,14 @@ void SceneCaptureComponent::BuildWaterView()
 
     // 正規化
     len = reflFwd.Length();
-    if (len > 1e-6f) reflFwd = reflFwd * (1.0f / len);
-    else             reflFwd = Vector3(0, 0, -1);
+    if (len > 1e-6f)
+    {
+        reflFwd = reflFwd * (1.0f / len);
+    }
+    else
+    {
+        reflFwd = Vector3(0, 0, -1);
+    }
 
     // Up が Forward と平行になる事故防止
     reflUp = reflUp - Vector3::Dot(reflUp, reflFwd) * reflFwd;

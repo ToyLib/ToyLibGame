@@ -11,8 +11,14 @@ namespace
 {
     inline float Clamp01(float x)
     {
-        if (x < 0.0f) return 0.0f;
-        if (x > 1.0f) return 1.0f;
+        if (x < 0.0f)
+        {
+            return 0.0f;
+        }
+        if (x > 1.0f)
+        {
+            return 1.0f;
+        }
         return x;
     }
 }
@@ -27,7 +33,10 @@ AnimationPlayer::AnimationPlayer(std::shared_ptr<Mesh> mesh)
 //-------------------------------------------------------------
 bool AnimationPlayer::IsValidAnimID(int animID) const
 {
-    if (!mMesh) return false;
+    if (!mMesh)
+    {
+        return false;
+    }
     const auto& clips = mMesh->GetAnimationClips();
     return (animID >= 0 && animID < static_cast<int>(clips.size()) && clips[animID].mAnimation);
 }
@@ -177,7 +186,10 @@ void AnimationPlayer::PlayBlend(int fromAnimID, int toAnimID, float duration, An
 //-------------------------------------------------------------
 void AnimationPlayer::Update(float deltaTime)
 {
-    if (!mMesh || mIsPaused) return;
+    if (!mMesh || mIsPaused)
+    {
+        return;
+    }
 
     if (mBlend.isBlending)
     {
@@ -303,7 +315,10 @@ void AnimationPlayer::UpdateNormal(float deltaTime)
             // 「遷移なし」なら最後の姿勢を出して止める（好み）
             // duration - tiny で評価して最終フレーム近辺を作る
             float endTime = duration - 1e-3f;
-            if (endTime < 0.0f) endTime = 0.0f;
+            if (endTime < 0.0f)
+            {
+                endTime = 0.0f;
+            }
             mNormalizedTime = 1.0f;
             mFlags = AnimFlags::None; // 止まった姿勢に残像を重ねない
             mMesh->ComputePoseAtTime(endTime, anim, mFinalMatrices);
@@ -316,7 +331,10 @@ void AnimationPlayer::UpdateNormal(float deltaTime)
     if (duration > 0.0f)
     {
         animTime = std::fmod(curTicks, duration);
-        if (animTime < 0.0f) animTime = 0.0f;
+        if (animTime < 0.0f)
+        {
+            animTime = 0.0f;
+        }
     }
 
     mNormalizedTime = duration > 0.0f ? animTime / duration : 0.0f;

@@ -65,12 +65,21 @@ public:
             {
                 // 初回は待ち時間ゼロ。退場演出が完了するまで同じ枠には生成しない。
                 auto& remaining = *slot.timer;
-                if (!remaining) continue;
+                if (!remaining)
+                {
+                    continue;
+                }
                 *remaining -= deltaTime;
-                if (*remaining > 0.0f) continue;
+                if (*remaining > 0.0f)
+                {
+                    continue;
+                }
 
                 auto agent = mFactory(slot.position);
-                if (!agent) continue;
+                if (!agent)
+                {
+                    continue;
+                }
                 remaining.reset();
                 // 地点の追加で vector が再配置されても Signal から安全に通知できる。
                 agent->GetBody().OnDespawned().Connect(
