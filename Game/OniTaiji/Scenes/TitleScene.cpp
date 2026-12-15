@@ -12,11 +12,6 @@ TitleScene::TitleScene()
     
 }
 
-void TitleScene::DefineEnvironment()
-{
-    GetApp()->GetSoundMixer()->StopBGM();
-}
-
 void TitleScene::DefineWorld()
 {
     std::cout << "[TitleScene] Enter\n";

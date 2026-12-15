@@ -34,8 +34,20 @@ struct EnvironmentStage
     bool loop = false, pingPong = false;
 };
 
+enum class BGMMode { Play, Stop, Continue };
+inline constexpr const char* BGMModeNames[] = {"Play", "Stop", "Continue"};
+
+struct EnvironmentBGM
+{
+    BGMMode mode = BGMMode::Continue;
+    std::string file;
+    float volume = 1;
+    float fadeInSec = 0;
+};
+
 struct EnvironmentDesc
 {
+    EnvironmentBGM bgm;
     int hour = 12;
     int minute = 0;
     float timeScale = 60;
@@ -68,6 +80,7 @@ public:
     bool SaveAs(const std::string& relativePath, bool useAsCurrent = true);
     void Reset();
     void Apply(bool setClock);
+    void ApplyBGM();
     void Update(float deltaTime);
     // 演出用の一時設定。nullopt で通常の再生に戻す。保存対象には含めない。
     void SetPostEffectOverride(std::optional<PostEffectDesc> effect);

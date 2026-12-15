@@ -1,6 +1,6 @@
 #include "Asset/Audio/Music.h"
 #include "Asset/AssetManager.h"
-
+#include <filesystem>
 
 namespace toy {
 
@@ -17,7 +17,7 @@ bool Music::Load(const std::string& fileName, AssetManager* manager)
 {
     Unload();
 
-    mFilePath = manager->GetAssetsPath() + fileName;
+    mFilePath = (std::filesystem::path(manager->GetAssetsPath()) / fileName).string();
 
     int error = 0;
     mHandle = stb_vorbis_open_filename(

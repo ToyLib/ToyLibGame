@@ -224,6 +224,8 @@ LoadLayout<MeadowScene>();
 
 ### JSON 読み込み後の演出
 
+シーン曲は [Environment → BGM](../reference/toylib/12-engine-debug.md#bgm) で設定します。OniTaiji の Field と Snow はそれぞれ同じ曲を指定しているため、どちらから始めても再生でき、移動時には曲の続きを再生します。タイトルでは停止し、Story は直前の状態を維持します。[演出中の一時的な曲変更](../reference/toylib/10-audio.md#bgm-と全体設定)もできます。
+
 OniTaiji の [Story](../../Game/OniTaiji/Assets/Scenes/Story/Environment.json) は、21 時の嵐と Sepia → OldFilm の初期値を JSON にまとめています。初期化時に上書きするなら `DefineEnvironment()`、途中で変更するならシーン内のイベントで次のように指定します。
 
 ```cpp

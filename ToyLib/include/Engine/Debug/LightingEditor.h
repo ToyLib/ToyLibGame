@@ -19,6 +19,9 @@ public:
 
 private:
     void DrawPanel();
+    void DrawBGM();
+    std::vector<std::string> mTracks;
+    bool mPreviewFailed = false;
 
     SceneEnvironment* mEnvironment = nullptr;
     const char* mStatus = "";

@@ -19,7 +19,6 @@ public:
     bool AllowsPause() const override { return false; }
     void Update(float deltaTime) override;
 protected:
-    void DefineEnvironment() override;
     void DefineWorld() override;
     void UnloadScene() override;
 private:

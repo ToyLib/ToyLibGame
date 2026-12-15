@@ -6,6 +6,10 @@
 #include "Render/LightingManager.h"
 #include "Environment/SceneEnvironment.h"
 #include "Engine/Runtime/TimeOfDaySystem.h"
+#include "Asset/AssetManager.h"
+#include "Audio/SoundMixer.h"
+#include <filesystem>
+#include <cctype>
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <algorithm>
@@ -189,6 +193,7 @@ void EditLight(PointLightComponent& light, bool fixed)
 void LightingEditor::SetEnvironment(SceneEnvironment* env)
 {
     mEnvironment = env;
+    mPreviewFailed = false;
     mStatus = "";
     if (!env) SetEnabled(false);
 }
@@ -200,7 +205,11 @@ void LightingEditor::SetEnabled(bool enabled)
     if (enabled)
         mPanel = mApp.GetImGuiSystem()->RegisterEditorPanel("Environment",
             [this] { DrawPanel(); }, [this] { SetEnabled(false); });
-    else mPanel.reset();
+    else
+    {
+        mApp.GetSoundMixer()->StopBGMPreview();
+        mPanel.reset();
+    }
 }
 
 void LightingEditor::DrawPanel()
@@ -221,6 +230,74 @@ void LightingEditor::DrawPanel()
     if (!open) SetEnabled(false);
 }
 
+void LightingEditor::DrawBGM()
+{
+    auto& mixer = *mApp.GetSoundMixer();
+    if (!ImGui::CollapsingHeader("BGM"))
+    {
+        if (mixer.IsPreviewingBGM()) mixer.StopBGMPreview();
+        return;
+    }
+    auto& bgm = mEnvironment->Settings().bgm;
+    int mode = static_cast<int>(bgm.mode);
+    if (ImGui::Combo("Mode##bgm", &mode, BGMModeNames, IM_ARRAYSIZE(BGMModeNames)))
+    {
+        mixer.StopBGMPreview();
+        mPreviewFailed = false;
+        bgm.mode = static_cast<BGMMode>(mode);
+    }
+    if (bgm.mode != BGMMode::Play)
+    {
+        ImGui::TextDisabled(bgm.mode == BGMMode::Stop ? "Stop music on entry." : "Keep the previous music and volume.");
+        return;
+    }
+
+    namespace fs = std::filesystem;
+    if (ImGui::BeginCombo("Music", bgm.file.empty() ? "Select Ogg Vorbis..." : bgm.file.c_str()))
+    {
+        if (ImGui::IsWindowAppearing())
+        {
+            mTracks.clear();
+            const fs::path assets(mApp.GetAssetManager()->GetAssetsPath());
+            std::error_code ec;
+            for (fs::recursive_directory_iterator it(assets / "BGM", fs::directory_options::skip_permission_denied, ec), end;
+                 !ec && it != end; it.increment(ec))
+            {
+                if (!it->is_regular_file(ec)) continue;
+                auto ext = it->path().extension().string();
+                for (auto& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+                if (ext == ".ogg") mTracks.push_back(it->path().lexically_relative(assets).generic_string());
+            }
+            std::sort(mTracks.begin(), mTracks.end());
+        }
+        if (mTracks.empty()) ImGui::TextDisabled("No .ogg files in Assets/BGM");
+        for (const auto& file : mTracks)
+        {
+            if (ImGui::Selectable(file.c_str(), bgm.file == file))
+            {
+                mixer.StopBGMPreview();
+                mPreviewFailed = false;
+                bgm.file = file;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (ImGui::SliderFloat("Volume##bgm", &bgm.volume, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp))
+        mixer.SetPreviewVolume(bgm.volume);
+    ImGui::DragFloat("Fade In (sec)", &bgm.fadeInSec, .1f, 0, 60, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::BeginDisabled(bgm.file.empty());
+    if (ImGui::Button("Preview##bgm"))
+        mPreviewFailed = !mixer.PreviewBGM(bgm.file, bgm.volume, bgm.fadeInSec);
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!mixer.IsPreviewingBGM());
+    if (ImGui::Button("Stop##bgm")) mixer.StopBGMPreview();
+    ImGui::EndDisabled();
+    if (bgm.file.empty()) ImGui::TextDisabled("Select music before saving.");
+    else ImGui::TextDisabled(mixer.IsPreviewingBGM() ? "Previewing. Stop to resume." : "Save to apply. Fade in on track start.");
+    if (mPreviewFailed) ImGui::TextWrapped("Cannot preview. Check the Ogg file and audio device.");
+}
+
 void LightingEditor::DrawContents(bool showFileControls)
 {
     auto* env = mEnvironment;
@@ -232,6 +309,7 @@ void LightingEditor::DrawContents(bool showFileControls)
     const bool unsaved = env->Path().empty();
     ImGui::TextWrapped("%s", unsaved ? "Current scene (unsaved)" : env->Path().c_str());
     EditEnvironment(*env, *mApp.GetTimeOfDaySystem());
+    DrawBGM();
     EditPostEffect(*env, mApp.GetRenderer()->GetPostEffect());
     if (ImGui::CollapsingHeader("Name board"))
     {

@@ -37,6 +37,16 @@ public:
     bool LoadBGM(const std::string& fileName);
     void PlayBGM();
     void StopBGM();
+    // 同じ曲なら頭出しせず、シーン固有の音量だけを変更する。
+    bool PlaySceneBGM(const std::string& file, float volume, float fadeInSec);
+    void StopSceneBGM();
+    // シーン曲は一時停止し、解除時には続きから再開する。
+    bool PlayBGMOverride(const std::string& file, float volume = 1, float fadeInSec = 0);
+    void ClearBGMOverride();
+    bool PreviewBGM(const std::string& file, float volume, float fadeInSec);
+    void SetPreviewVolume(float volume);
+    void StopBGMPreview();
+    bool IsPreviewingBGM() const { return bool(mPreview); }
     
     // 効果音のワンショット再生
     void PlaySoundEffect2D(const std::string& fileName, float volumeScale = 1.0f);
@@ -59,11 +69,11 @@ private:
     
     void PlayOneShot(const std::string& fileName, float volumeScale, const Vector3* position);
 
-    // BGM 用ソース/バッファの初期化/破棄
-    void InitBGMSource();
-    void ShutdownBGMSource();
-    
-private:
+    struct Stream;
+    Stream* ActiveStream() const;
+    void ReplaceStream(std::unique_ptr<Stream>& slot, std::unique_ptr<Stream> next);
+    bool StartTemporary(std::unique_ptr<Stream>& slot, const std::string& file, float volume, float fadeInSec);
+
     class AssetManager* mAssetManager { nullptr };   // アセット取得用ポインタ（非所有）
     
     // OpenAL デバイス／コンテキスト
@@ -73,18 +83,9 @@ private:
     // 効果音（ワンショット再生用ソース群）
     std::vector<ALuint> mOneShotSources;
 
-    // --- BGM ストリーミング用設定 ---
-    static constexpr int BGM_NUM_BUFFERS = 4;          // ローテーションするバッファ数
-    static constexpr int BGM_CHUNK_SIZE  = 32 * 1024;  // 一度にデコードするバイト数
-
-    ALuint mBgmSource { 0 };                           // BGM 再生用のソース
-    ALuint mBgmBuffers[BGM_NUM_BUFFERS] {};            // BGM 用バッファ群
-
-    bool  mBgmPlaying { false };                       // 再生中フラグ
-    bool  mBgmLoop    { true };                        // ループ再生するか
-
-    std::shared_ptr<class Music> mCurrentBGM;          // 現在再生中の BGM
-    std::vector<unsigned char> mBgmDecodeBuffer;       // デコード先バッファ（mpg123 → PCM）
+    // 試聴 → イベント演出 → 通常曲の順で優先。下の曲は再生位置を保持する。
+    std::unique_ptr<Stream> mPreview, mOverride, mSceneMusic;
+    std::shared_ptr<class Music> mLoadedBGM;
 
     // 共通設定（ミュート系／音量）
     bool  mBgmEnabled   { true };                      // BGM 全体の ON/OFF

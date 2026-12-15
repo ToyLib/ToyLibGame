@@ -12,7 +12,6 @@ public:
     std::vector<toy::kit::PauseMenuItem> GetPauseMenuItems() override;
 
 protected:
-    void DefineEnvironment() override;
     void DefineWorld() override;
     void DefineUI() override;
 

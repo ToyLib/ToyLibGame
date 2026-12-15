@@ -8,6 +8,19 @@
 
 ## BGM と全体設定
 
+ToyKit のシーン曲は [Environment の BGM](12-engine-debug.md#bgm) で設定します。戦闘などのイベントで一時的に曲を変える場合、次のようにミキサーを使えます。
+
+```cpp
+auto* mixer = GetApp()->GetSoundMixer();
+// イベント開始時。音量倍率 0.8、フェードイン 1 秒。
+mixer->PlayBGMOverride("BGM/Battle.ogg", 0.8f, 1.0f);
+
+// イベント終了時に元の曲の続きに戻す。
+mixer->ClearBGMOverride();
+```
+
+一時再生が失敗すると `false` を返し、元の曲は再生を続けます。演出用の曲は JSON に保存されず、シーン終了時に解除されます。
+
 | API | 挙動 |
 |---|---|
 | `Application::GetSoundMixer()` | ゲームのサウンドミキサーを取得します。 |

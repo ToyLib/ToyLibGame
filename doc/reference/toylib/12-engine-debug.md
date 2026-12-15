@@ -118,6 +118,33 @@ ToyKit では `GetSceneID()` でシーン ID を返すと、`Assets/Scenes/<ID>/
 - シーン ID があれば **Save** で標準の JSON を新規作成できます。**Save As...** には別のシーン ID を入力します。[保存先とコード設定](../../toykit/field.md#シーン-id-と保存先)も参照してください。
 - **Save** はパネル上部のファイルに保存します。実行用にコピーされた Assets を使用している場合は、再ビルド前に変更した JSON をソース側に反映してください。外部変更を検出すると保存を中止します。**Reload** はディスクから再読込し、**Reset** は最後に読み込みまたは保存した状態へ戻します。どちらも未保存の変更を破棄します。
 
+### BGM
+
+**F10 → Environment → BGM** でシーン開始時の音楽を設定します。**Music** を開くたびに、ゲームの `Assets/BGM/` 以下にある Ogg Vorbis（`.ogg`）のファイルをサブフォルダーも含めて一覧にします。
+
+| Mode | シーン開始時の動作 |
+|---|---|
+| Play | 選んだ曲をループ再生。同じ曲が再生中ならその位置を保ち、音量を更新 |
+| Stop | シーンの曲を停止 |
+| Continue | 直前の曲と音量を継続。停止中なら無音のまま |
+
+**Volume** は F12 の BGM 音量に掛ける倍率です。**Fade In (sec)** は新しく再生を始めるときに音量を上げる秒数です。0 ならすぐに指定音量になります。
+
+**Preview** で選択した曲を先頭から試聴できます。試聴中は Volume の変更をすぐに反映します。**Stop**、タブ切り替え、エディタを閉じる操作で元の曲の続きに戻ります。**Save** でシーンに反映します。
+
+以下は [Field](../../../Game/OniTaiji/Assets/Scenes/Field/Environment.json) の設定例です。`bgm` がない既存の JSON では Continue として扱います。
+
+```json
+{
+  "bgm": {
+    "mode": "Play",
+    "file": "BGM/MusMus-BGM-112.ogg",
+    "volume": 1.0,
+    "fadeInSec": 1.0
+  }
+}
+```
+
 ### Post Effect
 
 Environment の **Post Effect** で Stage 0 → Stage 1 の順に画面効果を設定します。`None` の段はスキップします。**Swap Stages** は順序を入れ替えて両段を先頭から再生し、**Clear** は両段を無効にします。

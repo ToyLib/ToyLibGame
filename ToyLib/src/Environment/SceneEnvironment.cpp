@@ -7,6 +7,7 @@
 #include "Render/IRenderer.h"
 #include "Utils/JsonHelper.h"
 #include "Asset/AssetManager.h"
+#include "Audio/SoundMixer.h"
 #include <filesystem>
 #include <algorithm>
 #include <cmath>
@@ -78,6 +79,26 @@ Json WriteStage(const EnvironmentStage& s)
 EnvironmentDesc Decode(const Json& root)
 {
     EnvironmentDesc d;
+    if (root.contains("bgm"))
+    {
+        const auto& b = root.at("bgm");
+        const auto mode = b.at("mode").get<std::string>();
+        const auto it = std::find(std::begin(BGMModeNames), std::end(BGMModeNames), mode);
+        Require(it != std::end(BGMModeNames), "bgm.mode");
+        d.bgm.mode = static_cast<BGMMode>(it - std::begin(BGMModeNames));
+        d.bgm.file = b.value("file", std::string{});
+        if (d.bgm.mode == BGMMode::Play || !d.bgm.file.empty())
+        {
+            const std::filesystem::path path(d.bgm.file);
+            Require(d.bgm.file.starts_with("BGM/") && path.has_filename() &&
+                    path.lexically_normal().generic_string() == d.bgm.file &&
+                    d.bgm.file.find('\\') == std::string::npos, "bgm.file");
+        }
+        if (b.contains("volume")) d.bgm.volume = Number(b.at("volume"));
+        Require(d.bgm.volume <= 1, "bgm.volume");
+        if (b.contains("fadeInSec")) d.bgm.fadeInSec = Number(b.at("fadeInSec"));
+    }
+
     const auto& time = root.at("time");
     auto readTime = [&](const char* key, int maximum)
     {
@@ -159,6 +180,8 @@ Json Encode(const EnvironmentDesc& d)
     }
     const auto& s = d.sun;
     return {
+        {"bgm", {{"mode", BGMModeNames[static_cast<int>(d.bgm.mode)]}, {"file", d.bgm.file},
+                 {"volume", d.bgm.volume}, {"fadeInSec", d.bgm.fadeInSec}}},
         {"time", {{"hour", d.hour}, {"minute", d.minute}, {"running", d.running}, {"timeScale", d.timeScale}}},
         {"weather", {{"type", WeatherNames[static_cast<int>(d.weather)]}, {"dome", d.dome}, {"overlay", d.overlay}}},
         {"lighting", {{"ambient", vec(d.ambient)}, {"directional", {
@@ -208,10 +231,36 @@ SceneEnvironment::SceneEnvironment(Application& app, WeatherManager& weather, st
 
 SceneEnvironment::~SceneEnvironment()
 {
+    // 通常曲は次のシーンが継続する場合がある。試聴と一時演出だけを終了する。
+    mApp.GetSoundMixer()->StopBGMPreview();
+    mApp.GetSoundMixer()->ClearBGMOverride();
     mApp.GetRenderer()->SetPostEffect(mPreviousPost);
     ApplyLighting(*mApp.GetRenderer()->GetLightingManager(), mPrevious);
     mApp.GetTimeOfDaySystem()->SetRunning(mPrevious.running);
     mApp.GetTimeOfDaySystem()->SetTimeScale(mPrevious.timeScale);
+}
+
+// 時刻や天候のプレビューでは曲を再適用しない。
+void SceneEnvironment::ApplyBGM()
+{
+    auto& mixer = *mApp.GetSoundMixer();
+    mixer.StopBGMPreview();
+    const auto& bgm = mSettings.bgm;
+    switch (bgm.mode)
+    {
+    case BGMMode::Continue:
+        break;
+    case BGMMode::Stop:
+        mixer.StopSceneBGM();
+        break;
+    case BGMMode::Play:
+        if (!mixer.PlaySceneBGM(bgm.file, bgm.volume, bgm.fadeInSec))
+        {
+            mixer.StopSceneBGM();
+            SDL_Log("BGM unavailable: %s", bgm.file.c_str());
+        }
+        break;
+    }
 }
 
 void SceneEnvironment::Apply(bool setClock)
@@ -290,12 +339,14 @@ bool SceneEnvironment::Reload()
 
 void SceneEnvironment::Reset()
 {
+    mApp.GetSoundMixer()->ClearBGMOverride();
     mPostOverride.reset();
     mLights.clear();
     mSettings = mSaved;
     mSettings.pointLights.clear();
     for (const auto& l : mSaved.pointLights) AddLight(l);
     Apply(true);
+    ApplyBGM();
     mPlayback = {};
     Update(0);
 }
@@ -327,6 +378,7 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
         mPath = path.string();
         mSaved = mSettings;
         mSource = root.dump();
+        ApplyBGM();
         return true;
     }
     catch (const std::exception& e)
@@ -353,6 +405,7 @@ bool SceneEnvironment::Save()
         if (!JsonHelper::ReplaceWithBackup(mPath, root)) return false;
         mSaved = mSettings;
         mSource = root.dump();
+        ApplyBGM();
         return true;
     }
     catch (const std::exception& e)

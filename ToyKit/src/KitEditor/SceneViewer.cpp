@@ -7,6 +7,7 @@
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
 #include "Asset/AssetManager.h"
+#include "Audio/SoundMixer.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <filesystem>
@@ -388,6 +389,7 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
         SetPaused(true);
         if (!IsOnUIStack()) return;
     }
+    if (tab != mTab) GetApp()->GetSoundMixer()->StopBGMPreview();
     mTab = tab;
 }
 
@@ -417,6 +419,7 @@ void SceneViewer::SetPaused(bool paused)
 void SceneViewer::Close()
 {
     if (!IsOpen()) return;
+    GetApp()->GetSoundMixer()->StopBGMPreview();
     mPanel.reset();
     SetPaused(false);
     mSession.reset();

@@ -11,32 +11,85 @@
 
 namespace toy {
 
-SoundMixer::SoundMixer(AssetManager* assetManager)
-    : mAssetManager(assetManager)
+// 1 曲分のデコーダとキュー。試聴中も元の曲のキューには触らない。
+struct SoundMixer::Stream
 {
-    
-    // BGM デコード用一時バッファ
-    mBgmDecodeBuffer.resize(BGM_CHUNK_SIZE);
-}
+    std::shared_ptr<Music> music;
+    ALuint source = 0;
+    static constexpr int bufferCount = 4;
+    ALuint buffers[bufferCount]{};
+    alignas(short) unsigned char pcm[32 * 1024]{};
+    float volume = 1, fadeInSec = 0, elapsed = 0;
 
-SoundMixer::~SoundMixer()
-{
-    /*
-    // BGM ソース・バッファ片付け
-    ShutdownBGMSource();
-
-    // SE 用ワンショットソースの片付け
-    for (ALuint src : mOneShotSources)
+    ~Stream()
     {
-        alSourceStop(src);
-        alDeleteSources(1, &src);
+        if (source) alDeleteSources(1, &source);
+        if (buffers[0]) alDeleteBuffers(bufferCount, buffers);
     }
-    mOneShotSources.clear();
 
-    // OpenAL デバイス/コンテキスト破棄
-    ShutdownOpenAL();
-     */
-}
+    bool Queue(ALuint buffer)
+    {
+        auto bytes = music->ReadChunk(pcm, sizeof(pcm));
+        if (!bytes)
+        {
+            music->Rewind();
+            bytes = music->ReadChunk(pcm, sizeof(pcm));
+        }
+        if (!bytes) return false;
+        const ALenum format = music->GetChannels() == 2 ? AL_FORMAT_STEREO16 : AL_FORMAT_MONO16;
+        alBufferData(buffer, format, pcm, static_cast<ALsizei>(bytes), static_cast<ALsizei>(music->GetRate()));
+        alSourceQueueBuffers(source, 1, &buffer);
+        return true;
+    }
+
+    bool Init(std::shared_ptr<Music> track, float gain, float fade)
+    {
+        if (!track || (track->GetChannels() != 1 && track->GetChannels() != 2)) return false;
+        music = std::move(track);
+        volume = std::clamp(gain, 0.f, 1.f);
+        fadeInSec = fade;
+        alGenSources(1, &source);
+        if (!source) return false;
+        alGenBuffers(bufferCount, buffers);
+        if (!buffers[0]) return false;
+        detail::SetSource2D(source);
+        music->Rewind();
+        for (auto buffer : buffers)
+            if (!Queue(buffer)) return false;
+        ALint queued = 0;
+        alGetSourcei(source, AL_BUFFERS_QUEUED, &queued);
+        return queued > 0;
+    }
+
+    void Gain(float global) const
+    {
+        const float fade = fadeInSec > 0 ? std::min(1.f, elapsed / fadeInSec) : 1.f;
+        alSourcef(source, AL_GAIN, global * volume * fade);
+    }
+
+    void Update(float dt, float global)
+    {
+        if (elapsed < fadeInSec)
+        {
+            elapsed += dt;
+            Gain(global);
+        }
+        ALint processed = 0;
+        alGetSourcei(source, AL_BUFFERS_PROCESSED, &processed);
+        while (processed-- > 0)
+        {
+            ALuint buffer = 0;
+            alSourceUnqueueBuffers(source, 1, &buffer);
+            Queue(buffer);
+        }
+        ALint state = 0;
+        alGetSourcei(source, AL_SOURCE_STATE, &state);
+        if (state != AL_PLAYING) alSourcePlay(source);
+    }
+};
+
+SoundMixer::SoundMixer(AssetManager* assetManager) : mAssetManager(assetManager) {}
+SoundMixer::~SoundMixer() = default;
 
 //--------------------------------------
 // OpenAL 初期化 / 後始末
@@ -78,7 +131,8 @@ void SoundMixer::ShutdownOpenAL()
 {
     
     // BGM ソース・バッファ片付け
-    ShutdownBGMSource();
+    StopBGM();
+    mLoadedBGM.reset();
 
     // SE 用ワンショットソースの片付け
     for (ALuint src : mOneShotSources)
@@ -103,46 +157,6 @@ void SoundMixer::ShutdownOpenAL()
 }
 
 //--------------------------------------
-// BGM 用ソース/バッファ準備・破棄
-//--------------------------------------
-void SoundMixer::InitBGMSource()
-{
-    if (mBgmSource == 0)
-    {
-        // ストリーミング用ソース + バッファ
-        alGenSources(1, &mBgmSource);
-        alGenBuffers(BGM_NUM_BUFFERS, mBgmBuffers);
-
-        detail::SetSource2D(mBgmSource);
-        alSourcei (mBgmSource, AL_LOOPING, AL_FALSE); // ループは自前で実装
-    }
-}
-
-void SoundMixer::ShutdownBGMSource()
-{
-    if (mBgmSource != 0)
-    {
-        // 再生停止
-        alSourceStop(mBgmSource);
-
-        // キュー済みバッファを外す
-        ALint queued = 0;
-        alGetSourcei(mBgmSource, AL_BUFFERS_QUEUED, &queued);
-        while (queued-- > 0)
-        {
-            ALuint buf = 0;
-            alSourceUnqueueBuffers(mBgmSource, 1, &buf);
-        }
-
-        // ソース・バッファ削除
-        alDeleteSources(1, &mBgmSource);
-        alDeleteBuffers(BGM_NUM_BUFFERS, mBgmBuffers);
-
-        mBgmSource = 0;
-    }
-}
-
-//--------------------------------------
 // 全体設定
 //--------------------------------------
 void SoundMixer::SetBGMEnable(bool enable)
@@ -163,11 +177,9 @@ void SoundMixer::SetBgmVolume(float volume)
 {
     mBgmVolume = std::clamp(volume, 0.0f, 1.0f);
 
-    if (mBgmSource != 0)
-    {
-        alSourcef(mBgmSource, AL_GAIN, mBgmVolume);
-    }
+    if (auto* stream = ActiveStream()) stream->Gain(mBgmVolume);
 }
+
 void SoundMixer::SetMasterVolume(float volume)
 {
     mMasterVolume = std::clamp(volume, 0.0f, 1.0f);
@@ -179,77 +191,95 @@ void SoundMixer::SetMasterVolume(float volume)
 //--------------------------------------
 // BGM ロード / 再生制御
 //--------------------------------------
+SoundMixer::Stream* SoundMixer::ActiveStream() const
+{
+    if (mPreview) return mPreview.get();
+    return mOverride ? mOverride.get() : mSceneMusic.get();
+}
+
+void SoundMixer::ReplaceStream(std::unique_ptr<Stream>& slot, std::unique_ptr<Stream> next)
+{
+    auto* previous = ActiveStream();
+    slot.swap(next); // 切り替えが終わるまで旧ストリームを保持する。
+    auto* current = ActiveStream();
+    if (current == previous) return;
+    if (previous) alSourcePause(previous->source);
+    if (current)
+    {
+        current->Gain(mBgmVolume);
+        current->Update(0, mBgmVolume);
+    }
+}
+
 bool SoundMixer::LoadBGM(const std::string& fileName)
 {
-    // AssetManager 経由で Music を取得
-    mCurrentBGM = mAssetManager->GetMusic(fileName);
-    return (mCurrentBGM != nullptr);
+    mLoadedBGM = mAssetManager->GetMusic(fileName);
+    return bool(mLoadedBGM);
 }
 
 void SoundMixer::PlayBGM()
 {
-    if (!mBgmEnabled || !mCurrentBGM)
-    {
-        return;
-    }
-    
-    InitBGMSource();
-
-    // 既存キューをすべて外す
-    alSourceStop(mBgmSource);
-    ALint queued = 0;
-    alGetSourcei(mBgmSource, AL_BUFFERS_QUEUED, &queued);
-    while (queued-- > 0)
-    {
-        ALuint buf = 0;
-        alSourceUnqueueBuffers(mBgmSource, 1, &buf);
-    }
-
-    // デコード位置を先頭に戻す
-    mCurrentBGM->Rewind();
-
-    // 最初に複数バッファを埋めてキューへ
-    for (int i = 0; i < BGM_NUM_BUFFERS; ++i)
-    {
-        size_t bytes = mCurrentBGM->ReadChunk(
-            mBgmDecodeBuffer.data(),
-            BGM_CHUNK_SIZE
-        );
-        if (bytes == 0)
-        {
-            break;
-        }
-
-        ALenum format = (mCurrentBGM->GetChannels() == 2)
-            ? AL_FORMAT_STEREO16
-            : AL_FORMAT_MONO16;
-
-        alBufferData(mBgmBuffers[i],
-                     format,
-                     mBgmDecodeBuffer.data(),
-                     static_cast<ALsizei>(bytes),
-                     static_cast<ALsizei>(mCurrentBGM->GetRate()));
-
-        alSourceQueueBuffers(mBgmSource, 1, &mBgmBuffers[i]);
-    }
-
-    alSourcef(mBgmSource, AL_GAIN, mBgmVolume);
-    alSourcePlay(mBgmSource);
-    mBgmPlaying = true;
+    if (!mBgmEnabled || !mContext || !mLoadedBGM) return;
+    auto stream = std::make_unique<Stream>();
+    if (stream->Init(mLoadedBGM, 1, 0)) ReplaceStream(mSceneMusic, std::move(stream));
 }
+
+bool SoundMixer::PlaySceneBGM(const std::string& file, float volume, float fadeInSec)
+{
+    if (!mBgmEnabled || !mContext) return false;
+    auto music = mAssetManager->GetMusic(file);
+    if (!music) return false;
+    if (mSceneMusic && mSceneMusic->music == music)
+    {
+        mSceneMusic->volume = std::clamp(volume, 0.f, 1.f);
+        mSceneMusic->Gain(mBgmVolume);
+        return true;
+    }
+    auto stream = std::make_unique<Stream>();
+    if (!stream->Init(music, volume, fadeInSec)) return false;
+    ReplaceStream(mSceneMusic, std::move(stream));
+    return true;
+}
+
+bool SoundMixer::StartTemporary(std::unique_ptr<Stream>& slot, const std::string& file, float volume, float fadeInSec)
+{
+    if (!mBgmEnabled || !mContext) return false;
+    // キャッシュ内の Music は再生位置を持つ。同じファイルを重ねる場合もデコーダを分ける。
+    auto music = std::make_shared<Music>();
+    auto stream = std::make_unique<Stream>();
+    if (!music->Load(file, mAssetManager) || !stream->Init(music, volume, fadeInSec)) return false;
+    ReplaceStream(slot, std::move(stream));
+    return true;
+}
+
+bool SoundMixer::PlayBGMOverride(const std::string& file, float volume, float fadeInSec)
+{
+    return StartTemporary(mOverride, file, volume, fadeInSec);
+}
+
+void SoundMixer::StopSceneBGM() { ReplaceStream(mSceneMusic, nullptr); }
+
+void SoundMixer::ClearBGMOverride() { ReplaceStream(mOverride, nullptr); }
+
+bool SoundMixer::PreviewBGM(const std::string& file, float volume, float fadeInSec)
+{
+    return StartTemporary(mPreview, file, volume, fadeInSec);
+}
+
+void SoundMixer::SetPreviewVolume(float volume)
+{
+    if (!mPreview) return;
+    mPreview->volume = std::clamp(volume, 0.f, 1.f);
+    mPreview->Gain(mBgmVolume);
+}
+
+void SoundMixer::StopBGMPreview() { ReplaceStream(mPreview, nullptr); }
 
 void SoundMixer::StopBGM()
 {
-    if (mBgmSource != 0)
-    {
-        alSourceStop(mBgmSource);
-        mBgmPlaying = false;
-
-        if (mCurrentBGM)
-        {
-            mCurrentBGM->Rewind();
-        }
-    }
+    mPreview.reset();
+    mOverride.reset();
+    mSceneMusic.reset();
 }
 
 //--------------------------------------
@@ -297,9 +327,10 @@ void SoundMixer::PlayOneShot(const std::string& fileName, float volumeScale, con
 //  - BGM ストリーミング
 //  - 再生終了した SE ソースの削除
 //--------------------------------------
-void SoundMixer::Update(float,
+void SoundMixer::Update(float deltaTime,
                         const Matrix4& invViewMatrix)
 {
+    if (!mContext) return;
     //====================
     // リスナー更新
     //====================
@@ -322,73 +353,7 @@ void SoundMixer::Update(float,
     //====================
     // BGM ストリーミング
     //====================
-    if (mBgmPlaying && mCurrentBGM && mBgmSource != 0)
-    {
-        ALint processed = 0;
-        alGetSourcei(mBgmSource, AL_BUFFERS_PROCESSED, &processed);
-
-        while (processed-- > 0)
-        {
-            ALuint buf = 0;
-            alSourceUnqueueBuffers(mBgmSource, 1, &buf);
-
-            size_t bytes = mCurrentBGM->ReadChunk(
-                mBgmDecodeBuffer.data(),
-                BGM_CHUNK_SIZE
-            );
-
-            if (bytes > 0)
-            {
-                ALenum format = (mCurrentBGM->GetChannels() == 2)
-                    ? AL_FORMAT_STEREO16
-                    : AL_FORMAT_MONO16;
-
-                alBufferData(buf,
-                             format,
-                             mBgmDecodeBuffer.data(),
-                             static_cast<ALsizei>(bytes),
-                             static_cast<ALsizei>(mCurrentBGM->GetRate()));
-
-                alSourceQueueBuffers(mBgmSource, 1, &buf);
-            }
-            else
-            {
-                // 曲末 → ループ再生（今のロジックはそのまま）
-                mCurrentBGM->Rewind();
-                bytes = mCurrentBGM->ReadChunk(
-                    mBgmDecodeBuffer.data(),
-                    BGM_CHUNK_SIZE
-                );
-
-                if (bytes > 0)
-                {
-                    ALenum format = (mCurrentBGM->GetChannels() == 2)
-                        ? AL_FORMAT_STEREO16
-                        : AL_FORMAT_MONO16;
-
-                    alBufferData(buf,
-                                 format,
-                                 mBgmDecodeBuffer.data(),
-                                 static_cast<ALsizei>(bytes),
-                                 static_cast<ALsizei>(mCurrentBGM->GetRate()));
-
-                    alSourceQueueBuffers(mBgmSource, 1, &buf);
-                }
-            }
-        }
-
-        // ★ここを追加：バッファがキューされているのに止まっていたら再生し直す
-        ALint state  = 0;
-        ALint queued = 0;
-        alGetSourcei(mBgmSource, AL_SOURCE_STATE,     &state);
-        alGetSourcei(mBgmSource, AL_BUFFERS_QUEUED,   &queued);
-
-        if (queued > 0 && state != AL_PLAYING)
-        {
-            alSourcePlay(mBgmSource);
-        }
-    }
-
+    if (auto* stream = ActiveStream()) stream->Update(deltaTime, mBgmVolume);
 
     //====================
     // SE ソースの掃除
