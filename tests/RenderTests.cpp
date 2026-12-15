@@ -1,9 +1,37 @@
 #include "TestSupport.h"
+#include "../ToyLib/src/Render/ShadowCamera.h"
 #include "Render/GL/GLRenderer.h"
 #include "../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../ToyLib/src/Render/BucketTraversal.h"
 
 namespace tests {
+
+static void TestShadowCamera()
+{
+    using namespace toy;
+    const Vector3 position(1.25f, -1.75f, 0.0f);
+    const Vector3 forward(0, 0, 1);
+    ShadowCamera camera{16, 8, 4, 36, 50};
+
+    // ライトとカメラが +Z を向くと、ビューは平行移動だけになる。
+    const auto raw = camera.Build(position, forward, forward);
+    CHECK(raw[0].mat[3][0] == -1.25f / 8);
+    CHECK(raw[0].mat[3][1] == 1.75f / 4);
+    CHECK(raw[0].mat[3][2] == (50.0f - 30.0f - 4.0f) / 32);
+    CHECK(raw[1].mat[0][0] == raw[0].mat[0][0] / 4);
+    CHECK(raw[1].mat[1][1] == raw[0].mat[1][1] / 4);
+    CHECK(raw[1].mat[3][2] == raw[0].mat[3][2]);
+
+    // X は 1、Y は 0.5 単位で負の方向へ丸め、遠方にも同じビューを使う。
+    camera.snapWidth = 16;
+    camera.snapHeight = 16;
+    const auto snapped = camera.Build(position, forward, forward);
+    CHECK(snapped[0].mat[3][0] == -2.0f / 8);
+    CHECK(snapped[0].mat[3][1] == 1.5f / 4);
+    CHECK(snapped[1].mat[3][0] == -2.0f / 32);
+    CHECK(snapped[1].mat[3][1] == 1.5f / 16);
+    CHECK(snapped[0].mat[3][2] == raw[0].mat[3][2]);
+}
 
 // GPU の初期化なしで、キャプチャ中の状態と連続キャプチャ後の復元を検証する。
 static void TestSceneCaptureScope()
@@ -117,6 +145,7 @@ static void TestFrameQueueBuilder()
 
 void RunRenderTests()
 {
+    TestShadowCamera();
     TestSceneCaptureScope();
     TestFrameQueueBuilder();
     using namespace toy;

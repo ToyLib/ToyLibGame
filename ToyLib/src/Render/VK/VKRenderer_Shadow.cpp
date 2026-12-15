@@ -18,6 +18,7 @@
 #include "Render/VK/VKRenderer.h"
 #include "Render/VK/VKShaderTypes.h"
 
+#include "../ShadowCamera.h"
 #include "Render/LightingManager.h"
 #include "Render/VK/Pipeline/VKPipeline.h"
 #include "Render/VK/VKUtil.h"
@@ -428,7 +429,7 @@ void VKRenderer::UpdateShadowLightMatrices()
         return;
     }
 
-    Vector3 camPos = mInvView.GetTranslation();
+    const Vector3 camPos = mInvView.GetTranslation();
 
     Vector3 camForward = mInvView.GetZAxis();
     if (camForward.LengthSq() < 1.0e-6f)
@@ -436,8 +437,6 @@ void VKRenderer::UpdateShadowLightMatrices()
         camForward = Vector3(0, 0, 1);
     }
     camForward.Normalize();
-
-    Vector3 camCenter = camPos + camForward * 30.0f;
 
     DirectionalLight dir{};
     if (auto lm = GetLightingManager())
@@ -451,21 +450,16 @@ void VKRenderer::UpdateShadowLightMatrices()
     }
     lightDir.Normalize();
 
-    const float base = std::max(mShadowOrthoWidth, mShadowOrthoHeight);
-    const float lightDist = base * 2.0f;
-    Vector3 lightPos = camCenter - lightDir * lightDist;
-    Matrix4 lightView = Matrix4::CreateLookAt(lightPos, camCenter, Vector3::UnitY);
-
-    const float orthoW[kShadowCascadeCount] = {mShadowOrthoWidth, mShadowOrthoWidth * 4.0f};
-    const float orthoH[kShadowCascadeCount] = {mShadowOrthoHeight, mShadowOrthoHeight * 4.0f};
-
+    const ShadowCamera camera{
+        .width = mShadowOrthoWidth,
+        .height = mShadowOrthoHeight,
+        .nearPlane = mShadowNear,
+        .farPlane = mShadowFar,
+        .lightDistance = std::max(mShadowOrthoWidth, mShadowOrthoHeight) * 2.0f
+    };
+    const auto matrices = camera.Build(camPos, camForward, lightDir);
     for (int i = 0; i < kShadowCascadeCount; ++i)
-    {
-        Matrix4 lightProj = Matrix4::CreateOrtho(orthoW[i], orthoH[i], mShadowNear, mShadowFar);
-
-        Matrix4 lightVP = lightView * lightProj;
-        mShadowCascades[i].lightVP = lightVP;
-    }
+        mShadowCascades[i].lightVP = matrices[i];
 }
 
 Matrix4 VKRenderer::GetLightSpaceMatrix(int cascadeIndex) const

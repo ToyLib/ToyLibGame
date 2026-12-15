@@ -1,6 +1,7 @@
 #include "Render/GL/GLRenderer.h"
 #include "Render/GL/GLRenderTarget.h"
 
+#include "../ShadowCamera.h"
 #include "Render/LightingManager.h"
 #include "Render/GL/GLShader.h"
 #include "Asset/Geometry/VertexArray.h"
@@ -280,58 +281,19 @@ void GLRenderer::EndFrame()
 //==============================================================================
 void GLRenderer::UpdateShadowLightMatrices()
 {
-    //---------------------------------------------------------
-    // Light camera
-    //---------------------------------------------------------
-    Vector3 camCenter = mInvView.GetTranslation() + mInvView.GetZAxis() * 30.0f;
-    Vector3 lightDir  = mLightingManager->GetLightDirection();
-    Vector3 lightPos  = camCenter - lightDir * 50.0f;
-
-    Matrix4 lightView = Matrix4::CreateLookAt(lightPos, camCenter, Vector3::UnitY);
-
-    //---------------------------------------------------------
-    // Texel Snapping
-    //---------------------------------------------------------
-    {
-        float orthoW = mShadowOrthoWidth;
-        float orthoH = mShadowOrthoHeight;
-
-        float texelSizeX = orthoW / static_cast<float>(mShadowFBOWidth);
-        float texelSizeY = orthoH / static_cast<float>(mShadowFBOHeight);
-
-        Vector3 origin = lightView.GetTranslation();
-
-        origin.x = std::floor(origin.x / texelSizeX) * texelSizeX;
-        origin.y = std::floor(origin.y / texelSizeY) * texelSizeY;
-
-        lightView.SetTranslation(origin);
-    }
-
-    //---------------------------------------------------------
-    // Cascade sizes
-    //---------------------------------------------------------
-    const float orthoW[kShadowCascadeCount] =
-    {
-        mShadowOrthoWidth,
-        mShadowOrthoWidth * 4.0f
+    const ShadowCamera camera{
+        .width = mShadowOrthoWidth,
+        .height = mShadowOrthoHeight,
+        .nearPlane = mShadowNear,
+        .farPlane = mShadowFar,
+        .lightDistance = 50.0f,
+        .snapWidth = mShadowFBOWidth,
+        .snapHeight = mShadowFBOHeight
     };
-
-    const float orthoH[kShadowCascadeCount] =
-    {
-        mShadowOrthoHeight,
-        mShadowOrthoHeight * 4.0f
-    };
-
+    const auto matrices = camera.Build(mInvView.GetTranslation(), mInvView.GetZAxis(),
+                                       mLightingManager->GetLightDirection());
     for (int i = 0; i < kShadowCascadeCount; ++i)
-    {
-        Matrix4 lightProj = Matrix4::CreateOrtho(
-            orthoW[i],
-            orthoH[i],
-            mShadowNear,
-            mShadowFar);
-
-        mLightSpaceMatrix[i] = lightView * lightProj;
-    }
+        mLightSpaceMatrix[i] = matrices[i];
 }
 
 //==============================================================================
@@ -410,7 +372,7 @@ void GLRenderer::RestoreAfterShadowPass()
 
     // シャドウパス終了後に SceneUBO をアップロードする。
     // ここで行う理由:
-    //   - mLightSpaceMatrix[] が DrawShadowPass() 内で確定する
+    //   - BuildFrameQueues() で更新した mLightSpaceMatrix[] を反映する
     //   - DrawSkyPass / DrawWorldPass より前に必ず呼ばれる
     //   - シャドウ無効時も RestoreAfterShadowPass() は呼ばれる
     UploadSceneUBO();
