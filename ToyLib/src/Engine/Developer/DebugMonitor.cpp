@@ -84,15 +84,15 @@ void DebugMonitor::DrawRendererSettings()
 {
     // キー操作やシーン遷移で変更された設定も反映するため、値は毎フレーム取得する。
     auto* renderer = mApp.GetRenderer();
-    bool vsync = renderer->IsVSyncEnavle();
+    bool vsync = renderer->IsVSyncEnabled();
     bool wire = IsWireVisible();
-    bool shadows = renderer->GetEnableShadow();
+    bool shadows = renderer->IsShadowEnabled();
     if (ImGui::Checkbox("VSync (F2)", &vsync)) renderer->SetVSync(vsync);
     ImGui::SameLine(147);
     if (ImGui::Checkbox("Wireframe (F4)", &wire)) SetWireVisible(wire);
     ImGui::Checkbox("Lines (F5)", &mDebugLines);
     ImGui::SameLine(147);
-    if (ImGui::Checkbox("Shadows (F6)", &shadows)) renderer->SetEnableShadow(shadows);
+    if (ImGui::Checkbox("Shadows (F6)", &shadows)) renderer->SetShadowEnabled(shadows);
 }
 
 void DebugMonitor::DrawPanel()
@@ -182,7 +182,7 @@ void DebugMonitor::ProcessInput(const InputState& state)
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F6) == EPressed)
     {
         if (auto* renderer = mApp.GetRenderer())
-            renderer->SetEnableShadow(!renderer->GetEnableShadow());
+            renderer->SetShadowEnabled(!renderer->IsShadowEnabled());
     }
 
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F2) == EPressed)
@@ -190,7 +190,7 @@ void DebugMonitor::ProcessInput(const InputState& state)
         auto* renderer = mApp.GetRenderer();
         if (renderer)
         {
-            renderer->SetVSync(!renderer->IsVSyncEnavle());
+            renderer->SetVSync(!renderer->IsVSyncEnabled());
         }
     }
 }

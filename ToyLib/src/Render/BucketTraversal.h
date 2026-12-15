@@ -1,6 +1,7 @@
 #pragma once
 
-#include "Render/IRenderer.h"
+#include "Render/FrameQueue.h"
+#include "Render/SceneCaptureRequest.h"
 
 namespace toy::render {
 

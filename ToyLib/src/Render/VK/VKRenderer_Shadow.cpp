@@ -530,7 +530,7 @@ void VKRenderer::DrawShadowPass()
         return;
     }
 
-    // ライト行列は UpdateShadowLightMatrices()（BuildFrameQueues 内）で計算済み
+    // ライト行列は UpdateShadowLightMatrices()（BuildFrameQueue 内）で計算済み
 
     for (int ci = 0; ci < kShadowCascadeCount; ++ci)
     {

@@ -276,8 +276,8 @@ void GLRenderer::EndFrame()
 //==============================================================================
 // Shadow light matrices
 //  - カメラ/ライトの現在状態から各カスケードの lightVP を計算する。
-//  - BuildFrameQueues() がシャドウキャスターのカリング判定に使うため、
-//    DrawShadowPass() より前（BuildFrameQueues 冒頭）で呼ばれる。
+//  - BuildFrameQueue() がシャドウキャスターのカリング判定に使うため、
+//    DrawShadowPass() より前（BuildFrameQueue 冒頭）で呼ばれる。
 //==============================================================================
 void GLRenderer::UpdateShadowLightMatrices()
 {
@@ -326,7 +326,7 @@ void GLRenderer::DrawShadowPass()
 
     //---------------------------------------------------------
     // Render cascades
-    //  - mLightSpaceMatrix[i] は UpdateShadowLightMatrices()（BuildFrameQueues 内）で計算済み
+    //  - mLightSpaceMatrix[i] は UpdateShadowLightMatrices()（BuildFrameQueue 内）で計算済み
     //---------------------------------------------------------
     for (int i = 0; i < kShadowCascadeCount; ++i)
     {
@@ -372,7 +372,7 @@ void GLRenderer::RestoreAfterShadowPass()
 
     // シャドウパス終了後に SceneUBO をアップロードする。
     // ここで行う理由:
-    //   - BuildFrameQueues() で更新した mLightSpaceMatrix[] を反映する
+    //   - BuildFrameQueue() で更新した mLightSpaceMatrix[] を反映する
     //   - DrawSkyPass / DrawWorldPass より前に必ず呼ばれる
     //   - シャドウ無効時も RestoreAfterShadowPass() は呼ばれる
     UploadSceneUBO();
@@ -684,7 +684,7 @@ void GLRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
         // Shadow Pass より前なので、キャプチャ用カメラで SceneUBO を更新する。
         // FBO の上下反転は RenderSurface.frag の uFlipY が担当する。
         UploadSceneUBO();
-        BuildFrameQueues();
+        BuildFrameQueue();
         DrawCaptureItems(req);
     }
 

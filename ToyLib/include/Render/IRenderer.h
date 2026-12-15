@@ -3,7 +3,7 @@
 //==============================================================================
 // IRenderer.h
 //  - Renderer core interface
-//  - Frame collection (BuildFrameQueues) + bucketed passes
+//  - Frame collection (BuildFrameQueue) + bucketed passes
 //  - Shadow / World / Overlay / UI / Post / Fade
 //==============================================================================
 
@@ -11,9 +11,11 @@
 #include "Utils/MathUtil.h"
 
 // Render
+#include "Render/PolylineBufferPool.h"
 #include "Render/PostEffect.h"
 #include "Render/FrameQueue.h"
 #include "Render/RenderStats.h"
+#include "Render/SceneCaptureRequest.h"
 #include "Render/UIScaleInfo.h"
 #include "Render/VisualLayer.h"
 
@@ -42,25 +44,6 @@ struct ScreenProjectResult
     Vector2 screen;         // スクリーン座標（0〜width / 0〜height）
     Vector2 virtualScreen;  // 仮想スクリーン座標
     float   depth;          // 深度（0〜1）
-};
-
-//==============================================================================
-// SceneCaptureRequest
-//  - Draw() 前に積んでおき、RenderTarget へ描画する要求
-//==============================================================================
-struct SceneCaptureRequest
-{
-    std::shared_ptr<class IRenderTarget> rt;
-
-    Matrix4 view { Matrix4::Identity };
-    Matrix4 proj { Matrix4::Identity };
-
-    bool drawUI { false };
-
-    // 将来拡張
-    bool drawSky     { true };
-    bool drawWorld   { true };
-    bool drawOverlay { false }; // まず false 推奨
 };
 
 //==============================================================================
@@ -94,8 +77,7 @@ public:
     virtual void DrawImGui() {}
     virtual void ShutdownImGui() {}
 
-    // Uploads into a renderer-owned slot valid through the current frame.
-    class VertexArray* UploadPolyline(std::span<const Vector3> points, bool closed);
+    // 即時描画。通常は RequestSceneCapture() でフレーム開始時の描画を予約する。
     virtual void DrawToRenderTarget(const struct SceneCaptureRequest& req) {};
 
     //--------------------------------------------------------------------------
@@ -111,6 +93,7 @@ public:
     // F4で表示するコライダーのうち、攻撃判定（C_HITBOX）の色。
     const Vector3& GetAttackColliderColor() const { return mAttackColliderColor; }
 
+    // フレーム統計（メイン描画とキャプチャを分けて集計）
     void AddDrawCall() { mRenderStats.AddDrawCall(mIsDrawingCapture); }
     const RenderStats& GetRenderStats() const { return mRenderStats; }
     unsigned int GetDrawCallCount() const { return mRenderStats.main.drawCallCount; }
@@ -125,7 +108,7 @@ public:
     // Vsync
     //--------------------------------------------------------------------------
     virtual void SetVSync(bool enable) { mVSync = enable; }
-    bool IsVSyncEnavle() const { return mVSync; }
+    bool IsVSyncEnabled() const { return mVSync; }
 
     //--------------------------------------------------------------------------
     // Camera / View
@@ -160,7 +143,6 @@ public:
         return mInvView.GetTranslation();
     }
     
-    const std::string GetShaderPath() const { return mShaderPath; }
 
     //--------------------------------------------------------------------------
     // Screen / UI
@@ -197,6 +179,7 @@ public:
     //--------------------------------------------------------------------------
 
     virtual void UnloadData() {};
+    const std::string GetShaderPath() const { return mShaderPath; }
 
     std::shared_ptr<class LightingManager> GetLightingManager() const
     {
@@ -207,7 +190,7 @@ public:
     // Shadow mapping (CSM)
     //--------------------------------------------------------------------------
 
-    // GL 固有リソース → GLRenderer でオーバーライド。VK は Identity を返す。
+    // 各バックエンドがカスケードごとのライト VP を返す。
     virtual Matrix4 GetLightSpaceMatrix(int /*cascadeIndex*/) const
     {
         return Matrix4::Identity;
@@ -228,12 +211,18 @@ public:
     float GetShadowBias() const { return mShadowBias; }
     void SetShadowBias(float f) { mShadowBias = f; }
     
-    float GetEnableShadow() const { return mEnableShadow; }
-    void SetEnableShadow(const bool b) { mEnableShadow = b; }
+    bool IsShadowEnabled() const { return mEnableShadow; }
+    void SetShadowEnabled(bool enabled) { mEnableShadow = enabled; }
 
     //--------------------------------------------------------------------------
     // Common geometry
     //--------------------------------------------------------------------------
+
+    // 戻り値は現在のフレーム内で有効。所有権はレンダラーにある。
+    VertexArray* UploadPolyline(std::span<const Vector3> points, bool closed)
+    {
+        return mPolylineBuffers.Upload(points, closed);
+    }
 
     std::shared_ptr<class VertexArray> GetSpriteQuad() const
     {
@@ -289,8 +278,8 @@ public:
     virtual PipelineHandle GetPipelineHandle(const std::string& name) = 0;
     TextureHandle  ToHandle(const std::shared_ptr<Texture>& tex) const;
     MaterialHandle ToHandle(const std::shared_ptr<Material>& mat) const;
-    
-    
+
+    // 現在の FrameQueue に格納された描画用ペイロード
     const SpritePayload& GetSpritePayload(uint32_t idx) const
     {
         return mFrameQueue.queue.GetSpritePayload(idx);
@@ -378,7 +367,7 @@ protected:
     std::vector<SceneCaptureRequest> mSceneCaptureQueue {};
 
     // DrawToRenderTarget() 実行中(true)かどうか。
-    // BuildFrameQueues() 側で、SceneCapture 用の一時カメラ切り替え中は
+    // BuildFrameQueue() 側で、SceneCapture 用の一時カメラ切り替え中は
     // シャドウのライトVPを再計算しない、といった分岐に使う。
     bool mIsDrawingCapture { false };
 
@@ -460,20 +449,9 @@ protected:
     std::shared_ptr<class VertexArray> mSpriteQuad;
     std::shared_ptr<class VertexArray> mSurfaceQuad;
 
-    // Called once per frame, after the backend can safely reuse its slot.
-    void BeginPolylineFrame(std::size_t frameIndex);
-    void ClearPolylineBuffers();
-
-    struct PolylineBuffer
-    {
-        std::unique_ptr<class VertexArray> geometry;
-        unsigned int pointCapacity = 0;
-    };
-    std::vector<std::vector<PolylineBuffer>> mPolylineFrames;
-    std::size_t mPolylineFrameIndex = 0;
-    std::size_t mPolylineBufferCursor = 0;
-    std::vector<float> mPolylineVertices;
-    std::vector<unsigned int> mPolylineIndices;
+    PolylineBufferPool mPolylineBuffers;
+    void BeginPolylineFrame(std::size_t frameIndex) { mPolylineBuffers.BeginFrame(frameIndex); }
+    void ClearPolylineBuffers() { mPolylineBuffers.Clear(); }
 
     void CreateFullScreenQuad();
     void CreateSpriteVerts();
@@ -500,7 +478,7 @@ protected:
     virtual bool InitializeShadowMapping() { return false; }
 
     //--------------------------------------------------------------------------
-    // OpenGL dispatch helpers (DrawPass layer)
+    // GL / Vulkan 共通のバケット描画
     //--------------------------------------------------------------------------
 
     void DrawBucket_World(const std::vector<uint32_t>& bucket);
@@ -520,13 +498,13 @@ protected:
 
     FrameQueue mFrameQueue;
 
-    void BuildFrameQueues();
+    void BuildFrameQueue();
 
     virtual bool BeginFrame() = 0;
 
     // カスケードのライトVP行列を「今のフレームのカメラ/ライト」から再計算する。
-    // BuildFrameQueues() がシャドウキャスターのカリング判定に使うため、
-    // DrawShadowPass() より前（BuildFrameQueues 冒頭）で呼ばれる。
+    // BuildFrameQueue() がシャドウキャスターのカリング判定に使うため、
+    // DrawShadowPass() より前（BuildFrameQueue 冒頭）で呼ばれる。
     virtual void UpdateShadowLightMatrices() {}
 
     virtual void DrawShadowPass() = 0;

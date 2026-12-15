@@ -432,7 +432,7 @@ void GLRenderer::UploadSceneUBO()
     data.shadowParams[0] = GetCascadeSplit0();
     data.shadowParams[1] = GetCascadeBlend();
     data.shadowParams[2] = GetShadowBias();
-    data.shadowFlags[0]  = static_cast<int>(GetEnableShadow());
+    data.shadowFlags[0]  = static_cast<int>(IsShadowEnabled());
 
     //----------------------------------------------------------
     // GPU へ転送してバインドポイントに固定

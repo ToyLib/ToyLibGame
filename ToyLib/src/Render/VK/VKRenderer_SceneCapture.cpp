@@ -267,7 +267,7 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
 
     {
         SceneCaptureScope capture(*this, req);
-        BuildFrameQueues();
+        BuildFrameQueue();
 
         const Matrix4 viewProj = mViewMatrix * mProjectionMatrix;
         UpdateSceneUBO_Capture(viewProj);

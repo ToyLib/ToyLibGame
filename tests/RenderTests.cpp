@@ -2,12 +2,32 @@
 #include "../ToyLib/src/Render/VK/Pipeline/VKPipelineResolver.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
 #include <string_view>
+#include <type_traits>
 #include "../ToyLib/src/Render/ShadowCamera.h"
 #include "Render/GL/GLRenderer.h"
 #include "../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../ToyLib/src/Render/BucketTraversal.h"
 
 namespace tests {
+
+static void TestRendererSettings()
+{
+    toy::GLRenderer renderer;
+    static_assert(std::is_same_v<decltype(renderer.IsShadowEnabled()), bool>);
+    static_assert(std::is_same_v<decltype(renderer.IsVSyncEnabled()), bool>);
+    for (bool enabled : {false, true})
+    {
+        renderer.SetShadowEnabled(enabled);
+        CHECK(renderer.IsShadowEnabled() == enabled);
+        // GL コンテキストなしで基底の設定値だけを確認する。
+        renderer.IRenderer::SetVSync(enabled);
+        CHECK(renderer.IsVSyncEnabled() == enabled);
+    }
+
+    const Vector3 point[] = {Vector3(0, 0, 0)};
+    CHECK(renderer.UploadPolyline({}, false) == nullptr);
+    CHECK(renderer.UploadPolyline(point, true) == nullptr);
+}
 
 static void TestVKPipelineResolver()
 {
@@ -97,7 +117,7 @@ static void TestSceneCaptureScope()
     struct TestRenderer : GLRenderer
     {
         using IRenderer::SceneCaptureScope;
-        using IRenderer::BuildFrameQueues;
+        using IRenderer::BuildFrameQueue;
         using IRenderer::DrawCaptureItems;
         Matrix4 GetLightSpaceMatrix(int) const override { return Matrix4::Identity; }
         void UpdateShadowLightMatrices() override { throw std::runtime_error("capture updated shadows"); }
@@ -125,7 +145,7 @@ static void TestSceneCaptureScope()
         CHECK(renderer.GetViewMatrix().GetTranslation().x == 5.0f);
         CHECK(renderer.GetCameraPosition().x == -5.0f);
         CHECK(renderer.GetProjectionMatrix().mat[0][0] == 3.0f);
-        renderer.BuildFrameQueues();
+        renderer.BuildFrameQueue();
         CHECK(frame.queue.Items().empty() && frame.buckets.sky.empty());
         RenderItem item;
         item.type = RenderItemType::Mesh;
@@ -202,6 +222,7 @@ static void TestFrameQueueBuilder()
 
 void RunRenderTests()
 {
+    TestRendererSettings();
     TestVKPipelineResolver();
     TestShadowCamera();
     TestSceneCaptureScope();

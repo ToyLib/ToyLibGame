@@ -537,7 +537,7 @@ private:
 private:
     //==========================================================
     // SceneCapture
-    //  - mIsDrawingCapture は IRenderer 側で共有定義（BuildFrameQueues が参照するため）
+    //  - mIsDrawingCapture は IRenderer 側で共有定義（BuildFrameQueue が参照するため）
     //==========================================================
     static constexpr uint32_t kMaxSceneCaptureSlots = 8;
 

@@ -10,6 +10,9 @@
 |---|---|
 | `Application::GetRenderer()` | 現在使用しているレンダラーを取得します。 |
 | `IRenderer::SetClearColor(color)` | フレームのクリア色を設定します。 |
+| `SetVSync(enabled)` / `IsVSyncEnabled()` | 垂直同期の設定を変更・取得します。 |
+| `SetShadowEnabled(enabled)` / `IsShadowEnabled()` | レンダラー全体の影の有効状態を変更・取得します。 |
+| `GetRenderStats()` | フレーム単位の描画回数、キュー項目数、キャプチャ回数を取得します。シャドウ描画回数はメイン描画回数に含まれます。 |
 | `WorldToScreen(worldPos)` | ワールド座標を画面座標へ投影し、`ScreenProjectResult` を返します。 |
 | `GetLightingManager()` | シーンのライティング設定を扱うマネージャーを取得します。 |
 | `LightingManager::SetDirectionalLight(light)` / `SetFogInfo(fog)` | 平行光源やフォグを更新します。 |
@@ -26,6 +29,8 @@
 | `RenderItem` / `RenderQueue::Push(item)` | 描画データを組み立て、キューへ登録します。 |
 | `RenderQueue::Sort()` / `Clear()` | 描画項目の整列とキューのクリアを行います。 |
 | `RenderItemPayloads.h` | スプライト、メッシュ、パーティクルなどの項目ごとに追加データを定義します。 |
+| `UploadPolyline(points, closed)` | 2点以上の折れ線を転送します。返されたジオメトリはフレーム内でのみ使用します。 |
+| `RequestSceneCapture(request)` | 次の `Draw()` でメイン描画の前にキャプチャを実行します。 |
 | `DrawToRenderTarget(request)` / `IRenderTarget::Resize(w, h)` | 指定した描画先への描画と、描画先の寸法変更を扱います。 |
 
 OpenGL と Vulkan のシーンキャプチャは[共通の描画順](../../../ToyLib/src/Render/BucketTraversal.h)を使います。`drawSky` で空、`drawWorld` で不透明物、前段のエフェクト、透明物、後段のエフェクトを順に描画します。UI やキャプチャ画像を使う水面などの `Surface` は除外します。
