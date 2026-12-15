@@ -121,6 +121,11 @@ void Prefab::EnableSensorDebugLines()
     }
 }
 
+EventTriggerComponent* Prefab::CreateEventTrigger(EventTriggerComponent::Desc desc)
+{
+    return mActor->CreateComponent<EventTriggerComponent>(std::move(desc));
+}
+
 Prefab* Prefab::FromActor(toy::Actor* actor)
 {
     auto* adapter = dynamic_cast<detail::PrefabActorAdapter*>(actor);

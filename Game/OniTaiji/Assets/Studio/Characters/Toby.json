@@ -104,7 +104,7 @@
     "strafe": 19,
     "wander": 18
   },
-  "name": "Toby",
+  "name": "桃太郎",
   "player": {
     "followWallCollision": false,
     "lockOn": {

@@ -1,0 +1,149 @@
+#include "KitScenario/ScenarioPlayer.h"
+#include "UI/MessageBoxActor.h"
+#include "json.hpp"
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <utility>
+
+namespace toy::kit {
+namespace {
+using Json = nlohmann::json;
+
+std::string Required(const Json& item, const char* key)
+{
+    auto value = item.at(key).get<std::string>();
+    if (value.empty()) throw std::runtime_error(std::string("Empty scenario field: ") + key);
+    return value;
+}
+
+ScenarioRoute Route(const Json& item)
+{
+    if (item.contains("next") && item.contains("signal"))
+        throw std::runtime_error("A scenario route cannot have both next and signal");
+    ScenarioRoute route;
+    if (item.contains("next")) route.next = Required(item, "next");
+    if (item.contains("signal")) route.signal = Required(item, "signal");
+    return route;
+}
+} // namespace
+
+std::string ScenarioLine::Message() const
+{
+    return speaker.empty() ? text : speaker + "「" + text + "」";
+}
+
+ScenarioDesc ParseScenario(const std::string& json)
+{
+    const auto root = Json::parse(json);
+    ScenarioDesc result;
+    result.eventID = Required(root, "eventID");
+    result.start = Required(root, "start");
+    for (const auto& item : root.at("nodes").get_ref<const Json::array_t&>())
+    {
+        const auto id = Required(item, "id");
+        auto [it, inserted] = result.lines.try_emplace(id);
+        if (!inserted) throw std::runtime_error("Duplicate scenario node: " + id);
+        auto& line = it->second;
+        line.speaker = item.value("speaker", "");
+        line.text = Required(item, "text");
+        if (item.contains("choices"))
+        {
+            const auto& choices = item.at("choices").get_ref<const Json::array_t&>();
+            if (choices.empty() || item.contains("next") || item.contains("signal"))
+                throw std::runtime_error("Invalid scenario choices: " + id);
+            for (const auto& choice : choices)
+            {
+                line.choices.push_back(Required(choice, "text"));
+                line.routes.push_back(Route(choice));
+            }
+        }
+        else
+        {
+            line.routes.push_back(Route(item));
+        }
+    }
+    if (!result.lines.contains(result.start))
+        throw std::runtime_error("Unknown scenario start: " + result.start);
+    for (const auto& [id, line] : result.lines)
+        for (const auto& route : line.routes)
+            if (!route.next.empty() && !result.lines.contains(route.next))
+                throw std::runtime_error("Unknown scenario destination: " + id + " -> " + route.next);
+    return result;
+}
+
+ScenarioDesc LoadScenario(const std::filesystem::path& file)
+{
+    std::ifstream input(file, std::ios::binary);
+    if (!input) throw std::runtime_error("Cannot open scenario: " + file.string());
+    return ParseScenario(std::string(std::istreambuf_iterator<char>(input), {}));
+}
+
+void ScenarioCatalog::Load(const std::filesystem::path& assets)
+{
+    namespace fs = std::filesystem;
+    mEntries.clear();
+    std::map<std::string, fs::path> sources;
+    for (const auto& file : fs::recursive_directory_iterator(assets / "Studio/Scenarios"))
+    {
+        if (!file.is_regular_file() || file.path().extension() != ".json") continue;
+        try
+        {
+            auto scenario = LoadScenario(file.path());
+            const auto [source, unique] = sources.emplace(scenario.eventID, file.path());
+            if (!unique)
+            {
+                // 列挙順で別の会話が選ばれないよう、重複した ID は無効にする。
+                mEntries.erase(scenario.eventID);
+                std::cerr << "Duplicate scenario eventID " << scenario.eventID << ": "
+                          << source->second << " and " << file.path() << '\n';
+                continue;
+            }
+            mEntries.emplace(source->first, std::move(scenario));
+        }
+        catch (const std::exception& error)
+        {
+            std::cerr << file.path() << ": " << error.what() << '\n';
+        }
+    }
+}
+
+const ScenarioDesc& ScenarioCatalog::Get(const std::string& eventID) const
+{
+    auto it = mEntries.find(eventID);
+    if (it == mEntries.end()) throw std::runtime_error("Unavailable scenario eventID: " + eventID);
+    return it->second;
+}
+
+void ScenarioPlayer::Play(toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd)
+{
+    mScenario = std::move(scenario);
+    mBox = &box;
+    mOnEnd = std::move(onEnd);
+    Show(mScenario.start);
+}
+
+void ScenarioPlayer::Show(const std::string& id)
+{
+    const auto& line = mScenario.lines.at(id);
+    if (line.choices.empty())
+        mBox->Open(line.Message(), [this, &line] { Advance(line.routes.front()); });
+    else
+        mBox->OpenWithChoices(line.Message(), line.choices, [this, &line](int index)
+        {
+            Advance(line.routes.at(index));
+        });
+}
+
+void ScenarioPlayer::Advance(const ScenarioRoute& route)
+{
+    if (!route.next.empty())
+    {
+        Show(route.next);
+        return;
+    }
+    auto done = std::move(mOnEnd);
+    const auto signal = route.signal;
+    if (done) done(signal);
+}
+} // namespace toy::kit

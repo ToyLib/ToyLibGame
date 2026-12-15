@@ -12,6 +12,35 @@ namespace tests {
 namespace {
 using namespace toy::kit;
 
+void EventTriggers()
+{
+    toy::Application app;
+    Body player(app);
+    auto* death = player.CreateEventTrigger({.eventID = "PlayerDeath", .once = true});
+    int count = 0;
+    death->OnTriggered().Connect([&](const EventTriggeredEvent& event)
+    {
+        CHECK(event.source == player.GetActor());
+        CHECK(event.eventID == "PlayerDeath");
+        ++count;
+        CHECK(!death->Fire());
+    });
+    death->SetEnabled(false);
+    CHECK(!death->Fire());
+    death->SetEnabled(true);
+    CHECK(death->Fire());
+    CHECK(!death->Fire() && count == 1);
+    death->Reset();
+    CHECK(death->Fire() && count == 2);
+
+    auto* repeat = player.CreateEventTrigger({.eventID = "Talk", .cooldown = 1.0f});
+    CHECK(repeat->Fire());
+    player.GetActor()->Update(0.5f);
+    CHECK(!repeat->Fire());
+    player.GetActor()->Update(0.5f);
+    CHECK(repeat->Fire());
+}
+
 void CharacterFileFormat()
 {
     using namespace toy::kit::character;
@@ -273,6 +302,7 @@ void DespawnOnDeath()
 
 void RunCharacterTests()
 {
+    EventTriggers();
     CharacterFileFormat();
     PlayerCameraSettings();
     MeleeApproach();

@@ -10,6 +10,22 @@
 Prefab は「起きた事実」だけを通知し、それをどう解釈するかは常に Game Logic 側が決める、という
 設計方針を支える最小限の基盤。この2ファイルに実処理ロジックは一切なく、型と配線だけを提供する。
 
+### [EventTriggerComponent](../../../ToyKit/include/KitSignal/EventTriggerComponent.h)
+
+Actor には `CreateComponent<EventTriggerComponent>(desc)`、Prefab には `CreateEventTrigger(desc)` で追加する。発火条件はゲーム側で判定する。
+
+```cpp
+auto* trigger = player.CreateEventTrigger({.eventID = "PlayerDeath", .once = true});
+trigger->OnTriggered().Connect([this](const toy::kit::EventTriggeredEvent&) {
+    RequestChange("Title");
+});
+player.OnDamaged().Connect([trigger](const toy::kit::DamageEvent& e) {
+    if (e.remainingHp == 0) trigger->Fire();
+});
+```
+
+`Fire()` は発火時に true を返し、イベント ID と所有 Actor を同期通知する。無効時、`once` で発火済みのとき、または `cooldown`（秒）の間は false を返す。残り時間は Actor の更新時に進む。`Reset()` は発火履歴と残り時間を消し、`SetEnabled()` の設定を保つ。
+
 ### `Signal<TEvent>`（Signal.h）
 
 `std::function` ベースの最小限の Observer 実装。

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "KitScenario/ScenarioPlayer.h"
+
 #include "KitCore/IScene.h"
 #include "ToyLib.h"
 #include <iostream>
@@ -19,8 +21,7 @@ protected:
 
 private:
     class toy::MessageBoxActor* mMsgActor;
-    std::string mStory;
-    void OpenStory();
+    toy::kit::ScenarioPlayer mScenario;
 };
 
 } // namespace onitaiji

@@ -20,7 +20,7 @@ class PlayerHud;
 //  移動/ロックオンの選択・解除ロジックそのものは Character が持つ
 //  （Character::OnUpdate 経由で自動的に処理される）。
 //  OnUpdate では魔法（飛び道具の FireBall と回復）の発動と回収、
-//  および HP が0になった後の起き上がり、MP の管理と HUD の更新を扱う。
+//  および HP が0になった後の死亡演出、MP の管理と HUD の更新を扱う。
 //
 //  カメラの切り替えは CreatePlayer が登録する。
 //
@@ -49,7 +49,6 @@ private:
     static constexpr float kFireHeight      = 1.6f; // 胸の高さ（仮値）
     static constexpr int   kHealAmount      = 30;   // 仮値
     static constexpr float kHealCooldownSec = 4.0f; // 仮値
-    static constexpr float kReviveSec       = 4.0f; // 倒れてから起き上がるまで（仮値）
     static constexpr float kMaxMp           = 100.0f; // MP 関連はすべて仮値
     static constexpr float kMpRegenPerSec   = 4.0f;
     static constexpr float kFireMpCost      = 10.0f;
@@ -62,7 +61,6 @@ private:
     void SelectTarget(const toy::InputState& state);
     void InputAttack(const toy::InputState& state);
     void FallDown();
-    void Revive();
     void CastHealNow(int amount);
     // 待ち時間は全魔法で共通。長さは直前に使った魔法で決まる。
     bool TryUseMagic(float mpCost, float cooldownSec);
@@ -85,7 +83,6 @@ private:
     std::unique_ptr<HealEffect> mHealEffect;
     bool                        mHealRequested = false;
 
-    float mReviveRemaining = 0.0f; // 0より大きい間は倒れている
 
     float mMp = kMaxMp;
     float mMagicCooldown         = 0.0f;

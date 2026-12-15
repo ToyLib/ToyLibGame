@@ -17,6 +17,20 @@ void FieldScene::DefineWorld()
     RegisterStaticObject("Tree", &FieldScene::PlaceTree);
     RegisterStaticObject("Mirror", &FieldScene::PlaceMirror);
     RegisterStaticObject("Water", &FieldScene::PlaceWater);
+
+    auto create = toy::kit::character::MakeNPCFactory("Studio/Characters/Master.json");
+    RegisterNPC("Master", [this, create](toy::Application* app, const Vector3& pos, toy::kit::Prefab* player)
+    {
+        auto npc = create(app, pos, player);
+        if (npc)
+        {
+            auto& body = npc->GetBody();
+            mMaster = body.GetTargetHandle();
+            mTalkTrigger = body.CreateEventTrigger({.eventID = "MasterTalk"});
+            mTalkTrigger->OnTriggered().Connect([this](const auto& event) { PlayScenario(event.eventID); });
+        }
+        return npc;
+    });
 }
 
 //-----------------------------------------------------------------------------
@@ -33,6 +47,38 @@ void FieldScene::DefineUI()
     text->SetFormat("");
     text->SetColor(Vector3(1.0f, 1.0f, 0.0f)); // 黄
     mTextComp = text;
+
+    try
+    {
+        mScenarios.Load(GetApp()->GetAssetManager()->GetAssetsPath());
+    }
+    catch (const std::exception& error)
+    {
+        SDL_Log("Scenarios: %s", error.what());
+    }
+
+    auto hint = CreateActor<toy::Actor>();
+    hint->SetPosition(Vector3(470.0f, 590.0f, 0.0f));
+    mTalkHint = hint->CreateComponent<toy::TextSpriteComponent>();
+    mTalkHint->SetFont(fnt);
+    mTalkHint->SetText("［A ／ Z］師匠に話しかける");
+    mTalkHint->SetVisible(false);
+
+    toy::MessageBoxActor::Desc box;
+    box.font = fnt;
+    box.layout.anchor = toy::UIAnchor::Bottom;
+    box.layout.offset = Vector2(0, -24);
+    box.layout.size = Vector2(720, 160);
+    box.pauseGame = true;
+    box.enableBToClose = false;
+    mDialogue = CreateActor<toy::MessageBoxActor>(box);
+
+    toy::ChoiceListActor::Desc choices;
+    choices.font = fnt;
+    choices.layout.size = Vector2(250, 0);
+    choices.allowCancel = false;
+    choices.pauseGame = true;
+    mDialogue->AttachChoiceList(CreateActor<toy::ChoiceListActor>(choices));
 
     // シーン移動の確認ダイアログ（ポーズメニューの「移動」から開く）
     toy::ConfirmDialogActor::Desc confirmDesc;
@@ -62,10 +108,48 @@ std::vector<toy::kit::PauseMenuItem> FieldScene::GetPauseMenuItems()
     return { move };
 }
 
+bool FieldScene::CanTalkToMaster() const
+{
+    auto* master = mMaster.Resolve();
+    if (!master || !master->IsActive() || !mPlayer || mDialogue->IsOpen()) return false;
+    const auto& player = mPlayer->GetBody();
+    constexpr float radius = 3.5f;
+    return player.IsMovable() && player.IsGrounded()
+        && (player.GetPosition() - master->GetPosition()).LengthSq() <= radius * radius;
+}
+
+void FieldScene::ProcessInput(const toy::InputState& input)
+{
+    // 会話を始めたフレームは、同じ A ボタンでジャンプしない。
+    if (input.IsButtonPressed(toy::GameButton::A) && CanTalkToMaster())
+    {
+        mTalkTrigger->Fire();
+        return;
+    }
+    FieldSceneBase::ProcessInput(input);
+}
+
+void FieldScene::PlayScenario(const std::string& eventID)
+{
+    mTalkHint->SetVisible(false);
+    try
+    {
+        mScenario.Play(*mDialogue, mScenarios.Get(eventID), [this](const std::string& signal)
+        {
+            if (signal == "GoSnow") RequestChange("Snow");
+        });
+    }
+    catch (const std::exception& error)
+    {
+        SDL_Log("Scenario %s: %s", eventID.c_str(), error.what());
+    }
+}
+
 void FieldScene::Update(float deltaTime)
 {
     if (!mPlayer) return;
     mPlayer->Update(deltaTime);
+    mTalkHint->SetVisible(CanTalkToMaster());
 
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
     auto m = GetApp()->GetTimeOfDaySystem()->GetMinute();

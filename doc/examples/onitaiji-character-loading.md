@@ -168,7 +168,7 @@ auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
 | 移動・ロックオン・カメラ切り替え | ToyKit | ToyKit |
 | ボタン入力の解釈 | StandardPlayerBehavior | PlayerControlBehavior |
 | 通常攻撃 | X | L2 を押しながら B |
-| 魔法・MP・HUD・復活 | 対象外 | ゲーム側で実装 |
+| 魔法・MP・HUD・死亡時の遷移 | 対象外 | ゲーム側で実装 |
 
 生成後、ゲーム側で初期の向きを設定し、シーンに `player` があればその配置を適用する。Toby の読み込みに失敗した場合や、OniTaiji が必要とする `combat` がない場合はタイトル画面への遷移を要求する。
 

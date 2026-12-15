@@ -34,33 +34,27 @@ void StoryScene::DefineWorld()
     choiceDesc.allowCancel = false;                   // どちらかを必ず選ばせる
     mMsgActor->AttachChoiceList(CreateActor<toy::ChoiceListActor>(choiceDesc));
 
-    mStory = StringUtil::ReadTextFileNormalized(
-        GetApp()->GetAssetManager()->GetAssetsPath() + "Text/Story.txt");
-    OpenStory();
-
+    try
+    {
+        toy::kit::ScenarioCatalog scenarios;
+        scenarios.Load(GetApp()->GetAssetManager()->GetAssetsPath());
+        mScenario.Play(*mMsgActor, scenarios.Get("Story"), [this](const std::string& signal)
+        {
+            if (signal == "GoField") RequestChange("Field");
+            else RequestChange("Title");
+        });
+    }
+    catch (const std::exception& error)
+    {
+        SDL_Log("Story: %s", error.what());
+        RequestChange("Title");
+    }
 
     // 定点カメラ
     auto cameraActor = CreateActor<toy::Actor>();
     auto cameraComp = cameraActor->CreateComponent<toy::FixedCameraComponent>();
     cameraComp->LookAt(Vector3(0.0f, 1.5f, -3.0f), Vector3(0.0f, 1.5f, 0.0f));
     GetApp()->GetCameraManager()->SetActiveCamera(cameraComp);
-}
-
-// 読み終えたら（最後のページで）選択肢を出す
-void StoryScene::OpenStory()
-{
-    mMsgActor->OpenWithChoices(mStory, { "次へ進む", "もう一度読む" },
-                               [this](int index)
-                               {
-                                   if (index == 0)
-                                   {
-                                       RequestChange("Field");
-                                   }
-                                   else
-                                   {
-                                       OpenStory();
-                                   }
-                               });
 }
 
 } // namespace onitaiji

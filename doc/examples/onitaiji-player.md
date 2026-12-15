@@ -14,7 +14,7 @@
 ```
 OnitaijiPlayer（型は toy::kit::Agent<toy::kit::Character>）
   ├─ Character … 身体、移動、判定、ロックオン候補の管理
-  └─ PlayerControlBehavior … 入力、技、復活、MP、HUD
+  └─ PlayerControlBehavior … 入力、技、死亡演出、MP、HUD
 ```
 
 専用のプレイヤー型は作らず、ToyKit の Player をそのまま使う。生成は [CreatePlayer](../../ToyKit/src/KitCharacter/Player.cpp) を通し、ゲーム専用の `PlayerControlBehavior` は、クラス宣言を同じヘッダに、実装を [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) に置く。
@@ -50,7 +50,7 @@ OnitaijiPlayer は `OnStart`、`OnInput`、`OnUpdate` を使う。
 | フック | 呼ばれるタイミング | OnitaijiPlayerでの使い道 |
 |---|---|---|
 | `OnStart(Prefab&)` | Agent生成直後に1回 | 初期姿勢とHUDを設定し、命中・被弾のSignalを購読する |
-| `OnUpdate(Prefab&, dt)` | 毎フレーム | 魔法・回復、復活、MP 管理、HUD 更新 |
+| `OnUpdate(Prefab&, dt)` | 毎フレーム | 魔法・回復、MP 管理、HUD 更新 |
 | `OnInput(Prefab&, InputState&)` | 入力がある時 | ボタン入力→アニメーション選択・ロックオン操作・攻撃 |
 | `OnCollision(Prefab&, CollisionEvent&)` | 衝突検知時 | **使わない**（攻撃判定はCharacter内部の共通コードが処理） |
 
@@ -125,12 +125,13 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
 |---|---|---|
 | 自分の攻撃で相手の HP が減った | `OnAttackHit()` | `HandleAttackHit` が相手、命中位置、実ダメージ、相手の残り HP を受け取る |
 | 相手の攻撃が自分に触れた | `OnAttackReceived()` | `HandleAttackReceived` が攻撃者、命中位置、HP 適用前の攻撃値を受け取る |
-| 自分の HP が減った | `OnDamaged()` | [CharacterFactory.cpp](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の `MakeCombatAgent`が実ダメージと残り HP を受け取り、被弾・死亡モーションを選ぶ |
+| 自分の HP が減った | `OnDamaged()` | 残り HP が 0 になると `PlayerControlBehavior` が死亡モーションを開始し、`FieldSceneBase` が `PlayerDeath` を発火する |
 
 **プレイヤーが Cactoro に攻撃した場合**、[Character::HandleCollision](../../ToyKit/src/KitPrefab/Character.cpp) は Cactoro の `OnAttackReceived()`、HP 減少時に Cactoro の `OnDamaged()`、続いてプレイヤーの `OnAttackHit()` の順で通知する。
 同じ攻撃コライダーが接触し続ける間は初回だけ処理し、離れて再接触すると再び処理する。
 
-**Cactoro がプレイヤーに攻撃した場合**、現在のプレイヤーは HP 未設定なので、プレイヤーの `OnAttackReceived()` だけが発火する。
+**Cactoro がプレイヤーに攻撃した場合**、プレイヤーの `OnAttackReceived()` に続いて、HP が減ると `OnDamaged()` が発火する。
+[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は Field と Snow の主人公に一度だけ発火するトリガーを付ける。死亡時は自動復活せず、死亡モーションの開始とともに `RequestChange("Title")` で遷移を予約する。
 `HandleAttackHit` は命中時に `Hero/Attack.wav` を再生する。被弾演出は `HandleAttackReceived` に追加できる。両 Slot はデバッグビルドでログを出力する。
 
 各イベントのフィールドは [KitSignal リファレンス](../reference/toykit/prefab-signal.md) を参照。

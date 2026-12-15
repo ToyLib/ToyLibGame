@@ -10,8 +10,19 @@ void FieldSceneBase::SpawnCharacters()
         RequestChange("Title");
         return;
     }
-    mPlayer->GetBody().EnableSensorDebugLines();
-    SetCharacterPlayer(mPlayer->GetBody());
+    auto& player = mPlayer->GetBody();
+    player.EnableSensorDebugLines();
+    SetCharacterPlayer(player);
+
+    auto* death = player.CreateEventTrigger({.eventID = "PlayerDeath", .once = true});
+    death->OnTriggered().Connect([this](const toy::kit::EventTriggeredEvent&)
+    {
+        RequestChange("Title");
+    });
+    player.OnDamaged().Connect([death](const toy::kit::DamageEvent& damage)
+    {
+        if (damage.remainingHp == 0) death->Fire();
+    });
 }
 
 void FieldSceneBase::ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc)

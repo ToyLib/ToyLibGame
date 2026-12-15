@@ -3,6 +3,7 @@
 #include "KitPrefab/TargetHandle.h"
 #include "KitSignal/Signal.h"
 #include "KitSignal/Events.h"
+#include "KitSignal/EventTriggerComponent.h"
 #include "Utils/MathUtil.h"
 #include "Physics/ColliderFlags.h"
 #include "Engine/Runtime/AnimFlags.h"
@@ -47,6 +48,7 @@ struct LifecycleEvent { Prefab& body; };
 class Prefab
 {
 public:
+    EventTriggerComponent* CreateEventTrigger(EventTriggerComponent::Desc desc);
     virtual ~Prefab();
 
     enum class TargetMarker { None, Candidate, Locked };

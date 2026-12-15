@@ -12,9 +12,13 @@
 #include "KitCore/SceneDesc.h"
 #include "KitCore/KitStateMachine.h"
 
+// KitScenario - セリフ、ナレーション、選択肢
+#include "KitScenario/ScenarioPlayer.h"
+
 // KitSignal - イベントの定義と通知
 #include "KitSignal/Signal.h"
 #include "KitSignal/Events.h"
+#include "KitSignal/EventTriggerComponent.h"
 
 // KitPrefab - 本体と生成設定
 #include "KitPrefab/Prefab.h"

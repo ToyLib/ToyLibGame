@@ -53,12 +53,6 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
 {
     mMagicCooldown = std::max(0.0f, mMagicCooldown - deltaTime);
 
-    if (mReviveRemaining > 0.0f)
-    {
-        mReviveRemaining -= deltaTime;
-        if (mReviveRemaining <= 0.0f) Revive();
-    }
-
     if (mHealRequested)
     {
         mHealRequested = false;
@@ -198,16 +192,6 @@ void PlayerControlBehavior::FallDown()
     mBody->ReleaseTarget();
     mBody->SetAnimPlayRate(1.0f);
     mBody->PlayAnimationOnce(mMotions.death, -1);
-    mReviveRemaining = kReviveSec;
-}
-
-//-----------------------------------------------------------------------------
-void PlayerControlBehavior::Revive()
-{
-    CastHealNow(mBody->GetMaxHp());
-    mMp = kMaxMp;
-    mMagicCooldown = 0.0f;
-    mBody->PlayAnimation(mMotions.idle);
 }
 
 //-----------------------------------------------------------------------------

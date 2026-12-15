@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "KitScenario/ScenarioPlayer.h"
 #include "../ToyKit/src/KitCore/EnvironmentJson.h"
 #include "TestBody.h"
 #include "Asset/StudioPaths.h"
@@ -17,6 +18,87 @@
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+void Scenarios()
+{
+    const auto dir = std::filesystem::path(__FILE__).parent_path().parent_path()
+        / "Game/OniTaiji/Assets/Studio/Scenarios";
+    ScenarioCatalog catalog;
+    catalog.Load(dir.parent_path().parent_path());
+    const auto& talk = catalog.Get("MasterTalk");
+    const auto& greeting = talk.lines.at(talk.start);
+    CHECK(greeting.Message().starts_with("師匠「"));
+    const auto& reply = talk.lines.at(greeting.routes.front().next);
+    CHECK(reply.speaker == "桃太郎");
+    const auto& offer = talk.lines.at(reply.routes.front().next);
+    CHECK(offer.choices.size() == 2);
+    CHECK(offer.routes.at(0).signal == "GoSnow");
+    const auto& later = talk.lines.at(offer.routes.at(1).next);
+    CHECK(later.routes.front().next.empty() && later.routes.front().signal.empty());
+
+    const auto& story = catalog.Get("Story");
+    const auto& narration = story.lines.at(story.start);
+    CHECK(narration.Message() == narration.text);
+    CHECK(narration.routes.at(0).signal == "GoField");
+    CHECK(narration.routes.at(1).next == story.start);
+
+    for (auto nodes : {
+        R"([{"id":"a","text":"x","next":"missing"}])",
+        R"([{"id":"a","text":"x"},{"id":"a","text":"y"}])",
+        R"([{"id":"a","text":"x","choices":[]}])",
+        R"([{"id":"a","text":"x","next":"a","signal":"done"}])"})
+    {
+        bool rejected = false;
+        try { ParseScenario(std::string(R"({"eventID":"Test","start":"a","nodes":)") + nodes + "}"); }
+        catch (const std::exception&) { rejected = true; }
+        CHECK(rejected);
+    }
+}
+
+void ScenarioEvents()
+{
+    namespace fs = std::filesystem;
+    const auto assets = fs::temp_directory_path() / ("ScenarioEvents_" + std::to_string(SDL_GetTicksNS()));
+    const auto dir = assets / "Studio/Scenarios/Field";
+    fs::create_directories(dir);
+    const auto file = dir / "renamed.json";
+    std::ofstream(file) << R"({"eventID":"Talk","start":"a","nodes":[{"id":"a","text":"Hello"}]})";
+
+    ScenarioCatalog catalog;
+    catalog.Load(assets);
+    toy::Application app;
+    Body npc(app);
+    auto* trigger = npc.CreateEventTrigger({.eventID = "Talk"});
+    std::string message;
+    trigger->OnTriggered().Connect([&](const EventTriggeredEvent& event)
+    {
+        const auto& scenario = catalog.Get(event.eventID);
+        message = scenario.lines.at(scenario.start).Message();
+    });
+    CHECK(trigger->Fire() && message == "Hello");
+
+    auto unavailable = [&](const char* id)
+    {
+        try { catalog.Get(id); }
+        catch (const std::runtime_error&) { return true; }
+        return false;
+    };
+    CHECK(unavailable("renamed"));
+    fs::copy_file(file, dir.parent_path() / "other.json");
+    catalog.Load(assets);
+    CHECK(unavailable("Talk"));
+    fs::remove_all(assets);
+
+    for (auto json : {
+        R"({"start":"a","nodes":[{"id":"a","text":"Hello"}]})",
+        R"({"eventID":"","start":"a","nodes":[{"id":"a","text":"Hello"}]})"})
+    {
+        bool rejected = false;
+        try { ParseScenario(json); }
+        catch (const std::exception&) { rejected = true; }
+        CHECK(rejected);
+    }
+}
 
 void EnvironmentSkies()
 {
@@ -453,6 +535,8 @@ void SceneSettingsPaths()
 
 void RunStudioTests()
 {
+    Scenarios();
+    ScenarioEvents();
     EnvironmentSkies();
     StudioAssetPaths();
     SceneCharacterLifecycle();
