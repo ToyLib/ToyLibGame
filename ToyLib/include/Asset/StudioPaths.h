@@ -26,6 +26,16 @@ public:
     static constexpr const char* SE = "SE";
     static constexpr const char* Scenes = "Scenes";
 
+    // Studio の定義ファイル名に使える ID。先頭は英字、連続する _ は予約済み。
+    static constexpr bool ValidId(std::string_view id)
+    {
+        constexpr auto letter = [](char c) { return ('A' <= c && c <= 'Z') || ('a' <= c && c <= 'z'); };
+        if (id.empty() || !letter(id.front()) || id.find("__") != std::string_view::npos) return false;
+        return std::all_of(id.begin(), id.end(), [letter](char c) {
+            return letter(c) || ('0' <= c && c <= '9') || c == '_';
+        });
+    }
+
     explicit StudioPaths(const Path& assets) : mAssets(assets)
     {
         std::error_code ec;

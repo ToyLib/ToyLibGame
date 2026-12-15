@@ -116,11 +116,11 @@ mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {
 
 [Particle Designer](../../tools/ParticleDesigner/README.md) で作った演出は、物に付けるときは Object Designer の **Particles**、独立した地点に置くときは **Layout → + Particle**、カメラに追従させるときは **Environment → Particles** で選びます。OniTaiji では焚き火の Fire、水辺の WaterSplash、雪原の Snow がそれぞれの例です。
 
-C++ で独自のエフェクトを組み立てる場合は `EffectObjectDesc` に `particles` と `pointLight` を必要な分だけ設定します。次の例では、焚き火の炎と暖色のライトを定義します。
+C++ で独自のエフェクトを組み立てる場合は、[KitObject](../reference/toykit/06-kit-object.md) の `EffectActorDesc` に `particles` と `pointLight` を必要な分だけ設定します。次の例では、焚き火の炎と暖色のライトを定義します。
 
 ```cpp
-const toy::kit::EffectObjectDesc flame{
-    .particles = toy::kit::EffectObjectDesc::Particles{
+const toy::kit::EffectActorDesc flame{
+    .particles = toy::kit::EffectActorDesc::Particles{
         .texture = "Studio/Textures/Field/fire.png",
         .desc = {
             .mode = toy::ParticleMode::Smoke,
@@ -130,7 +130,7 @@ const toy::kit::EffectObjectDesc flame{
             .lift = 2.0f,
         },
     },
-    .pointLight = toy::kit::EffectObjectDesc::PointLight{
+    .pointLight = toy::kit::EffectActorDesc::PointLight{
         .color = Vector3(1.0f, 0.5f, 0.0f),
     },
 };
@@ -140,10 +140,10 @@ const toy::kit::EffectObjectDesc flame{
 
 ```cpp
 // 単独配置。第2引数はワールド座標。
-CreateActor<toy::kit::EffectObject>(flame, Vector3(-8.0f, 0.0f, -30.0f));
+CreateActor<toy::kit::EffectActor>(flame, Vector3(-8.0f, 0.0f, -30.0f));
 
 // 静的オブジェクトに取り付ける。base は所有している StaticObject の参照。
-CreateActor<toy::kit::EffectObject>(flame, base, Vector3::Zero);
+CreateActor<toy::kit::EffectActor>(flame, base, Vector3::Zero);
 ```
 
 取り付け時の第3引数は親のローカル座標です。`Vector3::Zero` なら親の原点に配置され、親が重力で落ち着くとエフェクトも追従します。親が破棄されると取り付けたエフェクトも終了します。`CreateActor()` で生成したエフェクトはシーン終了時にも破棄されます。
@@ -165,7 +165,7 @@ float mSecondsLeft = 30.0f;
 bool mFinished = false;
 
 // DefineWorld() 内で flame を定義した後に追加
-CreateActor<toy::kit::EffectObject>(flame, mGoal);
+CreateActor<toy::kit::EffectActor>(flame, mGoal);
 ```
 
 次の抜粋では、操作用の Agent を `mPlayer` に保持し、[入門編](README.md) の `signaltap::ResultScene` を使います。自作の結果画面を使う場合は遷移先を置き換えます。

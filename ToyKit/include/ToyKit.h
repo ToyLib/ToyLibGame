@@ -19,7 +19,11 @@
 #include "KitPrefab/StaticObjectDesc.h"
 #include "KitPrefab/StaticObject.h"
 #include "KitPrefab/StaticObjectPlacement.h"
-#include "KitPrefab/EffectObject.h"
+
+// KitObject: Studio の配置物とシーン所有のエフェクト
+#include "KitObject/ObjectData.h"
+#include "KitObject/ObjectPlacement.h"
+#include "KitObject/EffectActor.h"
 
 // KitBehavior: 任意の振る舞いを差し込む仕組み
 #include "KitBehavior/IBehavior.h"

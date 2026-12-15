@@ -1,8 +1,8 @@
 #include "Entry.h"
 #include "Studio/Project.h"
-#include "KitCharacter/CharacterFile.h"
+#include "Asset/StudioPaths.h"
 #include "Studio/PreviewGuides.h"
-#include "KitPrefab/StudioObject.h"
+#include "KitObject/ObjectPlacement.h"
 #include "ToyLib.h"
 #include "Engine/Developer/ImGuiSystem.h"
 #include "Graphics/Effect/ParticleComponent.h"
@@ -27,7 +27,7 @@ struct ObjectDesigner::Workspace
     fs::path nextGame, opened;
     std::vector<fs::path> games;
     std::vector<std::string> definitions, models, sounds;
-    StudioObject draft;
+    ObjectData draft;
     std::string baseline, saveId, status;
     std::function<void()> pending;
     bool failed = false, grid = true, guide = true;
@@ -80,7 +80,7 @@ struct ObjectDesigner::Workspace
     {
         actor->SetScale(draft.scale);
         actor->SetRotation(Quaternion::FromEulerDegrees(draft.rotation));
-        draft.ApplyMesh(*mesh);
+        ApplyObjectMesh(*mesh, draft);
     }
 
     void RefreshEffects()
@@ -103,7 +103,7 @@ struct ObjectDesigner::Workspace
         }
     }
 
-    void Load(StudioObject value, const fs::path& file, bool replaceMesh = false)
+    void Load(ObjectData value, const fs::path& file, bool replaceMesh = false)
     {
         auto asset = app.GetAssetManager()->GetMesh(value.model);
         if (!asset || asset->GetVertexArray().empty()) throw std::runtime_error("Cannot load mesh: " + value.model);
@@ -125,10 +125,10 @@ struct ObjectDesigner::Workspace
 
     void New(const std::string& model)
     {
-        StudioObject fresh;
+        ObjectData fresh;
         fresh.model = model;
         auto stem = fs::path(model).stem().string();
-        if (character::ValidId(stem)) fresh.id = stem;
+        if (StudioPaths::ValidId(stem)) fresh.id = stem;
         Load(fresh, {});
     }
 
@@ -167,7 +167,7 @@ struct ObjectDesigner::Workspace
 
     void Save(const std::string& id, bool copy)
     {
-        if (!character::ValidId(id)) throw std::runtime_error("Use letters, digits and _ starting with a letter.");
+        if (!StudioPaths::ValidId(id)) throw std::runtime_error("Use letters, digits and _ starting with a letter.");
         Refresh();
         auto file = copy || opened.empty() ? project.Paths().Directory(StudioPaths::Objects) / (id + ".json") : opened;
         for (const auto& path : definitions)
@@ -276,7 +276,7 @@ struct ObjectDesigner::Workspace
         ImGui::BeginDisabled(!opened.empty());
         ImGui::InputText("ID", &draft.id);
         ImGui::EndDisabled();
-        if (opened.empty() && !character::ValidId(draft.id)) ImGui::TextDisabled("ID: letters, digits and _ starting with a letter");
+        if (opened.empty() && !StudioPaths::ValidId(draft.id)) ImGui::TextDisabled("ID: letters, digits and _ starting with a letter");
         if (Dirty()) ImGui::TextColored({1,.8f,.35f,1}, "Unsaved changes");
     }
 

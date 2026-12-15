@@ -1,17 +1,7 @@
 #include "Graphics/Effect/ParticleJson.h"
-#include "KitPrefab/StudioObject.h"
-#include "KitCharacter/CharacterFile.h"
-#include "Asset/AssetManager.h"
+#include "KitObject/ObjectData.h"
 #include "Asset/StudioPaths.h"
-#include "Asset/Geometry/Mesh.h"
-#include "Audio/SoundComponent.h"
-#include "Engine/Core/Actor.h"
-#include "Engine/Core/Application.h"
-#include "Graphics/Mesh/MeshComponent.h"
-#include "Physics/ColliderComponent.h"
 #include "Physics/BoundingVolumeComponent.h"
-#include "Physics/ColliderFlags.h"
-#include "Physics/GravityComponent.h"
 #include "Utils/JsonHelper.h"
 #include <fstream>
 #include <cmath>
@@ -26,12 +16,12 @@ void Check(bool valid, const char* key)
     if (!valid) throw std::invalid_argument(key);
 }
 
-StudioObject Decode(const Json& j)
+ObjectData Decode(const Json& j)
 {
-    StudioObject o;
+    ObjectData o;
     Check(j.at("format") == "ToyKit.Object.1", "Unsupported object format");
     o.id = j.at("id").get<std::string>();
-    Check(character::ValidId(o.id), "Invalid object ID");
+    Check(StudioPaths::ValidId(o.id), "Invalid object ID");
     auto prefix = [](const char* folder) { return std::string(StudioPaths::Root) + "/" + folder + "/"; };
     auto asset = [&](const std::string& file, const char* folder) {
         const fs::path path(file);
@@ -84,7 +74,7 @@ StudioObject Decode(const Json& j)
 }
 } // namespace
 
-std::string ObjectJson(const StudioObject& o)
+std::string ObjectJson(const ObjectData& o)
 {
     auto xyz = [](Vector3 v) { return Json::array({v.x, v.y, v.z}); };
     Json result{
@@ -100,7 +90,7 @@ std::string ObjectJson(const StudioObject& o)
     return result.dump(2);
 }
 
-StudioObject ReadObject(const std::filesystem::path& file)
+ObjectData ReadObject(const std::filesystem::path& file)
 {
     std::ifstream in(file);
     auto o = Decode(Json::parse(in));
@@ -108,7 +98,7 @@ StudioObject ReadObject(const std::filesystem::path& file)
     return o;
 }
 
-void SaveObject(const std::filesystem::path& file, const StudioObject& object, const std::string& original)
+void SaveObject(const std::filesystem::path& file, const ObjectData& object, const std::string& original)
 {
     auto data = Json::parse(ObjectJson(object));
     Check(Decode(data).id == file.stem(), "Object ID must match filename");
@@ -121,7 +111,7 @@ void SaveObject(const std::filesystem::path& file, const StudioObject& object, c
     }
 }
 
-Cube StudioObject::Bounds(Cube mesh) const
+Cube ObjectData::Bounds(Cube mesh) const
 {
     // 寸法を変更しても箱の中心は移動させない。
     const auto center = (mesh.min + mesh.max) * .5f;
@@ -130,78 +120,4 @@ Cube StudioObject::Bounds(Cube mesh) const
     return BoundingVolumeComponent::AdjustedBounds(mesh, center + offset + boxOffset, boxScale);
 }
 
-namespace {
-// Designer とシーンの両方で、Actor の時間に合わせて輪郭色を更新する。
-class OutlineCycle final : public Component
-{
-public:
-    OutlineCycle(Actor* owner, MeshComponent* mesh) : Component(owner), mMesh(mesh) {}
-
-    void Configure(const ObjectOutline& style)
-    {
-        mStyle = style;
-        Update(0);
-    }
-
-    void Update(float dt) override
-    {
-        mElapsed += dt;
-        if (mElapsed > mStyle.cycleSec) mElapsed = 0;
-        const float t = mStyle.cycleSec > 0 ? mElapsed / mStyle.cycleSec : 0;
-        mMesh->SetContourColor(mStyle.start * (1 - t) + mStyle.end * t);
-    }
-
-private:
-    MeshComponent* mMesh;
-    ObjectOutline mStyle;
-    float mElapsed = 0;
-};
-}
-
-void StudioObject::ApplyMesh(MeshComponent& mesh) const
-{
-    mesh.SetLocalPositon(offset);
-    mesh.SetToonRender(toon);
-    mesh.SetEnableShadow(shadow);
-    mesh.SetContourFactor(outline.factor);
-    auto* owner = mesh.GetOwner();
-    auto* cycle = owner->GetComponent<OutlineCycle>();
-    if (!cycle && outline.factor > 1 && outline.cycleSec > 0)
-        cycle = owner->CreateComponent<OutlineCycle>(&mesh);
-    if (cycle) cycle->Configure(outline);
-    else mesh.SetContourColor(outline.start);
-}
-
-void StudioObject::Place(Actor& actor, const ScenePlacement& item) const
-{
-    auto asset = actor.GetApp()->GetAssetManager()->GetMesh(model);
-    if (!asset) return;
-    actor.SetActorID(item.type);
-    actor.SetPosition(item.position);
-    actor.SetScale(item.scale.value_or(scale));
-    actor.SetRotation(Quaternion::Concatenate(Quaternion::FromEulerDegrees(rotation), item.rotation));
-    auto* mesh = actor.CreateComponent<MeshComponent>();
-    mesh->SetMesh(asset);
-    ApplyMesh(*mesh);
-    if (wall || ground || ceiling || gravity)
-    {
-        auto* collider = actor.CreateComponent<ColliderComponent>();
-        const auto box = Bounds(BoundingVolumeComponent::MeshBounds(asset->GetVertexArray()));
-        collider->GetBoundingVolume()->ComputeBoundingVolume(box.min, box.max);
-        collider->SetFlags((wall ? C_WALL : 0) | (ground ? C_GROUND : 0) |
-                           (ceiling ? C_CEILING : 0) | (gravity ? C_FOOT : 0));
-        collider->SetEnabled(true);
-        if (gravity) actor.CreateComponent<GravityComponent>();
-    }
-    if (!sound.empty())
-    {
-        auto* audio = actor.CreateComponent<SoundComponent>();
-        audio->SetSound(sound);
-        audio->Enable3DSound(true);
-        audio->SetLoop(loop);
-        audio->SetVolume(volume);
-        audio->Play();
-    }
-    for (const auto& ref : particles) LoadParticle(*actor.GetApp(),ref.type).Attach(actor,ref);
-}
 } // namespace toy::kit

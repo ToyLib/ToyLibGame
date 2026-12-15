@@ -1,3 +1,4 @@
+#include "Asset/StudioPaths.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
 #include <cstdio>
@@ -25,10 +26,7 @@ bool ValidMotions(const CharacterData& c, std::size_t clipCount)
 
 bool ValidId(const std::string& id)
 {
-    constexpr auto letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-    return id.find_first_of(letters) == 0 &&
-           id.find_first_not_of(std::string(letters) + "_0123456789") == std::string::npos &&
-           id.find("__") == std::string::npos;
+    return StudioPaths::ValidId(id);
 }
 
 namespace {

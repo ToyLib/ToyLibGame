@@ -11,7 +11,7 @@ namespace toy::kit {
 
 class StaticObject;
 
-struct EffectObjectDesc
+struct EffectActorDesc
 {
     struct Particles
     {
@@ -32,17 +32,17 @@ struct EffectObjectDesc
 };
 
 // IScene::CreateActor で単独配置するか、StaticObject のローカル座標に取り付ける。
-class EffectObject final : public toy::Actor
+class EffectActor final : public toy::Actor
 {
 public:
-    EffectObject(Application* app, const EffectObjectDesc& desc, const Vector3& position);
-    EffectObject(Application* app, const EffectObjectDesc& desc, StaticObject& parent,
+    EffectActor(Application* app, const EffectActorDesc& desc, const Vector3& position);
+    EffectActor(Application* app, const EffectActorDesc& desc, StaticObject& parent,
                  const Vector3& localOffset = Vector3::Zero);
     void UpdateActor(float deltaTime) override;
 
 private:
     class ParentLifetime;
-    void CreateEffects(const EffectObjectDesc& desc);
+    void CreateEffects(const EffectActorDesc& desc);
 
     std::optional<std::weak_ptr<Actor* const>> mParent;
     Vector3 mLocalOffset = Vector3::Zero;

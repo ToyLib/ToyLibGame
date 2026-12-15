@@ -1,4 +1,4 @@
-#include "KitPrefab/EffectObject.h"
+#include "KitObject/EffectActor.h"
 
 #include "Asset/AssetManager.h"
 #include "Engine/Core/Application.h"
@@ -9,7 +9,7 @@
 namespace toy::kit {
 
 // 親 Actor が破棄された後も、子から無効なポインタを参照しない。
-class EffectObject::ParentLifetime final : public Component
+class EffectActor::ParentLifetime final : public Component
 {
 public:
     explicit ParentLifetime(Actor* owner)
@@ -20,14 +20,14 @@ public:
     const std::shared_ptr<Actor* const> token;
 };
 
-EffectObject::EffectObject(Application* app, const EffectObjectDesc& desc, const Vector3& position)
+EffectActor::EffectActor(Application* app, const EffectActorDesc& desc, const Vector3& position)
     : Actor(app)
 {
     SetPosition(position);
     CreateEffects(desc);
 }
 
-EffectObject::EffectObject(Application* app, const EffectObjectDesc& desc, StaticObject& parent,
+EffectActor::EffectActor(Application* app, const EffectActorDesc& desc, StaticObject& parent,
                            const Vector3& localOffset)
     : Actor(app), mLocalOffset(localOffset)
 {
@@ -42,7 +42,7 @@ EffectObject::EffectObject(Application* app, const EffectObjectDesc& desc, Stati
     CreateEffects(desc);
 }
 
-void EffectObject::UpdateActor(float)
+void EffectActor::UpdateActor(float)
 {
     if (!mParent)
     {
@@ -57,7 +57,7 @@ void EffectObject::UpdateActor(float)
     SetPosition(Vector3::Transform(mLocalOffset, (*parent)->GetWorldTransform()));
 }
 
-void EffectObject::CreateEffects(const EffectObjectDesc& desc)
+void EffectActor::CreateEffects(const EffectActorDesc& desc)
 {
     SetScale(desc.scale);
     if (desc.particles)

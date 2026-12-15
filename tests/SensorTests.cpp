@@ -7,7 +7,8 @@
 #include <fstream>
 #include "KitCore/IScene.h"
 #include "KitCore/GameFlow.h"
-#include "KitPrefab/StudioObject.h"
+#include "KitObject/ObjectData.h"
+#include "KitObject/EffectActor.h"
 #include "../ToyKit/src/KitEditor/LayoutDraft.h"
 #include <filesystem>
 #include "KitBehavior/Actions/ChaseAction.h"
@@ -141,6 +142,18 @@ void DeveloperModeSettings()
     fs::remove_all(dir);
 }
 
+void StandaloneEffectActor()
+{
+    toy::Application app;
+    EffectActorDesc desc;
+    desc.scale = 2.5f;
+    const Vector3 position(3, 4, 5);
+    auto* effect = app.CreateActor<EffectActor>(desc, position);
+    effect->UpdateActor(0.016f);
+    CHECK(effect->GetPosition() == position && effect->GetScale() == desc.scale);
+    CHECK(effect->GetState() != toy::Actor::State::Dead);
+}
+
 void StudioAssetPaths()
 {
     namespace fs = std::filesystem;
@@ -150,6 +163,9 @@ void StudioAssetPaths()
     const auto assets = root / "Assets";
     fs::create_directories(assets / "Terrain");
     std::ofstream(assets / "Terrain" / "old.glb") << "legacy";
+    CHECK(StudioPaths::ValidId("Rock_2") && ValidId("Rock_2"));
+    for (const auto* id : {"", "_Rock", "2Rock", "Rock__2", "Rock/2", "Rock-2"})
+        CHECK(!StudioPaths::ValidId(id) && !ValidId(id));
     CHECK(!StudioPaths(assets).Enabled());
     CHECK(SceneDirectory("Town", assets.string()) == "Scenes/Town/");
     CHECK(!fs::exists(assets / "Studio"));
@@ -266,7 +282,7 @@ void StudioAssetPaths()
     town.RefreshStudioObjects();
     CHECK(town.StaticObjects().contains("Studio/Objects/Rock.glb"));
     const auto definition = assets / "Studio/Objects/Props/Rock.json";
-    StudioObject prop;
+    ObjectData prop;
     prop.id = "Rock";
     prop.model = "Studio/Objects/Rock.glb";
     prop.scale = 2;
@@ -276,7 +292,8 @@ void StudioAssetPaths()
     prop.sound = "Studio/SE/Rock.wav";
     prop.particles.push_back({"Fire",Vector3(0,-1,0),2});
     SaveObject(definition, prop, {});
-    CHECK(!nlohmann::json::parse(ObjectJson(prop)).contains("smoke"));
+    const auto objectJson = nlohmann::json::parse(ObjectJson(prop));
+    CHECK(objectJson.at("format") == "ToyKit.Object.1" && !objectJson.contains("smoke"));
     CHECK(ObjectJson(ReadObject(definition)) == ObjectJson(prop));
     CHECK(prop.Bounds({Vector3(1, 0, 0), Vector3(3, 2, 2)}).min == Vector3(0, 0, 0));
     town.RefreshStudioObjects();
@@ -1308,6 +1325,7 @@ int main()
         QuitShortcut();
         SceneSelection();
         DeveloperModeSettings();
+        StandaloneEffectActor();
         StudioAssetPaths();
         DistantTerrain();
         LayoutTopSurface();

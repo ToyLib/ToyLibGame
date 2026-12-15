@@ -1,14 +1,13 @@
 #pragma once
-#include "Graphics/Effect/ParticleDefinition.h"
 
 #include "Asset/Geometry/Polygon.h"
-#include "KitCore/SceneDesc.h"
-#include <filesystem>
+#include "Graphics/Effect/ParticleDefinition.h"
 
-namespace toy {
-class Actor;
-class MeshComponent;
-namespace kit {
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace toy::kit {
 
 struct ObjectOutline
 {
@@ -17,7 +16,8 @@ struct ObjectOutline
     float cycleSec = 0;
 };
 
-struct StudioObject
+// Studio/Objects の保存データ。配置先の Actor やシーンへの参照は持たない。
+struct ObjectData
 {
     std::string id, model;
     float scale = 1;
@@ -32,13 +32,10 @@ struct StudioObject
     std::vector<ParticleRef> particles;
 
     Cube Bounds(Cube mesh) const;
-    void ApplyMesh(MeshComponent& mesh) const;
-    void Place(Actor& actor, const ScenePlacement& item) const;
 };
 
-std::string ObjectJson(const StudioObject& object);
-StudioObject ReadObject(const std::filesystem::path& file);
-void SaveObject(const std::filesystem::path& file, const StudioObject& object, const std::string& original);
+std::string ObjectJson(const ObjectData& object);
+ObjectData ReadObject(const std::filesystem::path& file);
+void SaveObject(const std::filesystem::path& file, const ObjectData& object, const std::string& original);
 
-} // namespace kit
-} // namespace toy
+} // namespace toy::kit

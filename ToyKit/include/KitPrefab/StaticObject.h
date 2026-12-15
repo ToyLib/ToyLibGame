@@ -31,7 +31,7 @@ public:
                             toy::AnimFlags /*flags*/ = toy::AnimFlags::None) override {}
 
 private:
-    friend class EffectObject;
+    friend class EffectActor;
 
     toy::MeshComponent*     mMesh     = nullptr;
     toy::ColliderComponent* mCollider = nullptr;

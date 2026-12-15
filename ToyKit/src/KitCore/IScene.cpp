@@ -7,7 +7,7 @@
 #include "Graphics/Mesh/MeshComponent.h"
 #include "Graphics/Mesh/UnlitMeshComponent.h"
 #include "KitPrefab/Prefab.h"
-#include "KitPrefab/StudioObject.h"
+#include "KitObject/ObjectPlacement.h"
 #include "Physics/PhysWorld.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/BoundingVolumeComponent.h"
@@ -79,7 +79,7 @@ void IScene::RefreshStudioObjects()
             if (mStaticFactories.contains(type)) continue;
             RegisterStaticObject(type, [this, object](const ScenePlacement& item) {
                 auto* actor = CreateActor<toy::Actor>();
-                object.Place(*actor, item);
+                PlaceObject(*actor, object, item);
                 BindPreview(item.position, actor);
             });
             mStudioObjects.push_back(type);

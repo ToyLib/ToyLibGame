@@ -1,6 +1,6 @@
 #include "Entry.h"
 #include "Studio/Project.h"
-#include "KitCharacter/CharacterFile.h"
+#include "Asset/StudioPaths.h"
 #include "Studio/PreviewGuides.h"
 #include "Graphics/Effect/ParticleDefinition.h"
 #include "ToyLib.h"
@@ -14,7 +14,6 @@
 namespace particle_designer {
 namespace fs = std::filesystem;
 using namespace toy;
-using namespace toy::kit;
 using studio::Utf8;
 using studio::FindGames;
 using studio::Project;
@@ -136,7 +135,7 @@ struct ParticleDesigner::Workspace
 
     void Save(const std::string& id, bool copy)
     {
-        if (!character::ValidId(id)) throw std::runtime_error("Use letters, digits and _ starting with a letter.");
+        if (!StudioPaths::ValidId(id)) throw std::runtime_error("Use letters, digits and _ starting with a letter.");
         Refresh();
         auto file = copy || opened.empty() ? project.Paths().Directory(StudioPaths::Particles) / (id + ".json") : opened;
         for (const auto& path : definitions)
@@ -236,7 +235,7 @@ struct ParticleDesigner::Workspace
         ImGui::BeginDisabled(!opened.empty());
         ImGui::InputText("ID", &draft.id);
         ImGui::EndDisabled();
-        if (opened.empty() && !character::ValidId(draft.id)) ImGui::TextDisabled("ID: letters, digits and _ starting with a letter");
+        if (opened.empty() && !StudioPaths::ValidId(draft.id)) ImGui::TextDisabled("ID: letters, digits and _ starting with a letter");
         if (Dirty()) ImGui::TextColored({1,.8f,.35f,1}, "Unsaved changes");
     }
 
