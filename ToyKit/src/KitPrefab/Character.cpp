@@ -6,7 +6,6 @@
 #include "Asset/AssetManager.h"
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
-#include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/PhysWorld.h"
@@ -66,17 +65,7 @@ Character::Character(toy::Application* app, const CharacterDesc& desc)
         });
     }
 
-    SetupFootstep(desc.footstepSound, desc.footstepVolume);
-
-    if (!desc.displayName.empty())
-    {
-        mNameBoard = SetupNameBoard(GetNameBoardText(), desc.fontPath, desc.fontSize,
-                                    desc.nameYOffset, desc.nameColor);
-        mNameBoard->SetDistanceFade(desc.nameMaxDistance, desc.nameFadeDistance, desc.useSceneNameBoard);
-    }
-    SetupTargetSprites(desc.candidateTexture, desc.lockedTexture);
-    SetupAmbientSound(desc.ambientSound, desc.ambientSoundVolume);
-    SetupSpeechText(desc.speechText, desc.speechFontPath, desc.speechFontSize, desc.speechColor);
+    SetupPresentation(desc);
 }
 
 //=============================================================================
@@ -154,13 +143,6 @@ void Character::SetAnimPlayRate(float rate)
     if (mMesh) mMesh->GetAnimPlayer()->SetPlayRate(rate);
 }
 
-std::string Character::GetNameBoardText() const
-{
-    if (mDesc.maxHp <= 0 || !mDesc.showHpOnNameBoard) return mDesc.displayName;
-
-    return mDesc.displayName + "  HP " + std::to_string(mHp) + "/" + std::to_string(mDesc.maxHp);
-}
-
 void Character::TakeDamage(int amount)
 {
     ApplyDamage(amount, Vector3::Zero);
@@ -171,7 +153,7 @@ void Character::Heal(int amount)
     if (mDesc.maxHp <= 0 || amount <= 0) return;
 
     mHp = std::min(mHp + amount, mDesc.maxHp);
-    if (mNameBoard) mNameBoard->SetText(GetNameBoardText());
+    RefreshNameBoard();
 }
 
 bool Character::IsPlayerTeamBody() const
@@ -203,7 +185,7 @@ void Character::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandl
     mHp -= appliedDamage;
     if (knockback.enabled) StartKnockback(hitDirection, knockback.distance, knockback.duration);
     if (IsDefeated() && mLockOn) mLockOn->Reset();
-    if (mNameBoard) mNameBoard->SetText(GetNameBoardText());
+    RefreshNameBoard();
 	std::cout << "[Character] " << name << " took " << amount << " damage (HP " << mHp << "/" << mDesc.maxHp << ")" << (mHp == 0 ? " - defeated" : "") << std::endl;
     mOnDamaged.Emit(DamageEvent{appliedDamage, mHp, hitDirection, attacker});
 }
@@ -406,7 +388,7 @@ void Character::OnUpdate(float deltaTime)
     mPreviousHitboxes.swap(mCurrentHitboxes);
     mCurrentHitboxes.clear();
 
-    UpdateFootstepSound(IsMovable());
+    UpdatePresentation();
     if (IsHitStopping())
     {
         deltaTime = mCombat.ConsumeHitStop(deltaTime);

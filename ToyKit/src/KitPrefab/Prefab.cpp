@@ -10,12 +10,9 @@
 #include "Asset/AssetManager.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/GravityComponent.h"
-#include "Audio/SoundComponent.h"
 #include "Physics/PhysWorld.h"
 #include "Physics/SensorComponent.h"
 #include "Graphics/Sprite/GroundConformSpriteComponent.h"
-#include "Graphics/Billboard/TextBillboardComponent.h"
-#include "Audio/SoundComponent.h"
 
 namespace toy::kit {
 
@@ -121,48 +118,11 @@ Prefab::Prefab(toy::Application* app)
 Prefab::~Prefab()
 {
     mTargetSlot.reset();
-    if (mNameActor)
-    {
-        mNameActor->SetState(toy::Actor::State::Dead);
-    }
-
     if (mActor)
     {
         // Actor 側からの逆参照を先に断ってから Dead マークする
         static_cast<detail::PrefabActorAdapter*>(mActor)->ClearOwner();
         mActor->DestroyActor();
-    }
-}
-
-void Prefab::SetupFootstep(const std::string& path, float volume)
-{
-    if (path.empty() || volume <= 0.0f) return;
-
-    mFootstepSound = GetActor()->CreateComponent<toy::SoundComponent>();
-    mFootstepSound->SetSound(path);
-    mFootstepSound->SetVolume(volume);
-    mFootstepSound->Enable3DSound(true);
-}
-
-void Prefab::UpdateFootstepSound(bool movable)
-{
-    if (!mFootstepSound) return;
-
-    // NPC は MoveComponent を使わずに座標を更新する。旋回と上下移動は除く。
-    const auto& pos = GetPosition();
-    const float dx = pos.x - mFootstepPosition.x;
-    const float dz = pos.z - mFootstepPosition.z;
-    const bool moving = mHasFootstepPosition && dx * dx + dz * dz > 1e-8f;
-    mFootstepPosition = pos;
-    mHasFootstepPosition = true;
-
-    if (moving && movable && IsActive() && !IsDefeated() && (!mGravity || mGravity->IsGrounded()))
-    {
-        if (!mFootstepSound->IsPlaying()) mFootstepSound->Play();
-    }
-    else if (mFootstepSound->IsPlaying())
-    {
-        mFootstepSound->Stop();
     }
 }
 
@@ -229,14 +189,14 @@ void Prefab::Spawn(const LifecycleDesc& desc)
         return;
     }
     mLifecycleMesh->SetOpacity(0.0f);
-    if (mLifecycleBoard) mLifecycleBoard->SetVisible(false);
+    SetNameBoardVisible(false);
 }
 
 void Prefab::FinishSpawn()
 {
     mLifecycleState = LifecycleState::Active;
     if (mLifecycleMesh) mLifecycleMesh->SetOpacity(1.0f);
-    if (mLifecycleBoard) mLifecycleBoard->SetVisible(true);
+    SetNameBoardVisible(true);
     mOnSpawned.Emit({*this});
 }
 
@@ -259,7 +219,7 @@ void Prefab::Despawn()
     mLifecycleTime = 0.0f;
     StopAttacking();
     ClearTargetMarker();
-    if (mLifecycleBoard) mLifecycleBoard->SetVisible(false);
+    SetNameBoardVisible(false);
     // 出現途中で退場しても、不透明度を 1 に戻さない。
     mFadeStartOpacity = mLifecycleMesh ? mLifecycleMesh->GetOpacity() : 0.0f;
     mOnDespawnStarted.Emit({*this});
@@ -293,7 +253,7 @@ void Prefab::UpdateLifecycle(float deltaTime)
         {
             // 最終姿勢と個体を残し、退場通知や再出現は発生させない。
             mLifecycleState = LifecycleState::Downed;
-            if (mLifecycleBoard) mLifecycleBoard->SetVisible(false);
+            SetNameBoardVisible(false);
             SetCollisionEnabled(false);
             mActor->SetState(toy::Actor::State::Paused);
             break;
@@ -324,7 +284,6 @@ void Prefab::TickFromActor(float deltaTime)
     if (IsActive()) DetectCollisionEvents();
     if (IsDespawned()) return;
     DetectGroundedEvent();
-    UpdateNameBoard();
     if (IsDefeated()) ClearTargetMarker();
     OnUpdate(deltaTime);
     UpdateLifecycle(deltaTime);
@@ -351,36 +310,6 @@ void Prefab::DetectGroundedEvent()
         mWasGrounded = grounded;
         mOnGrounded.Emit(GroundedEvent{ grounded });
     }
-}
-
-//=============================================================================
-// 名前ビルボード
-//=============================================================================
-toy::TextBillboardComponent* Prefab::SetupNameBoard(const std::string& name, const std::string& fontPath,
-                                                   int fontSize, float yOffset, const Vector3& color)
-{
-    mNameYOffset = yOffset;
-
-    // ビルボードを本体の Actor に持たせるとスケールの影響を受けるため、
-    // 独立した Actor に持たせる
-    mNameActor = mApp->GetActorManager()->Create<toy::Actor>();
-
-    auto* board = mNameActor->CreateComponent<toy::TextBillboardComponent>(101);
-    auto  font  = mApp->GetAssetManager()->GetFont(fontPath, fontSize);
-    mLifecycleBoard = board;
-    board->SetFont(font);
-    board->SetText(name);
-    board->SetScale(0.01f);
-    board->SetColor(color);
-    return board;
-}
-
-void Prefab::UpdateNameBoard()
-{
-    if (!mNameActor) return;
-
-    const Vector3& pos = GetPosition();
-    mNameActor->SetPosition(Vector3(pos.x, pos.y + mNameYOffset, pos.z));
 }
 
 //=============================================================================
@@ -438,33 +367,6 @@ void Prefab::UpdateTargetSprites()
 {
     if (mCandidateSprite) mCandidateSprite->SetVisible(mTargetMarker == TargetMarker::Candidate);
     if (mLockedSprite) mLockedSprite->SetVisible(mTargetMarker == TargetMarker::Locked);
-}
-
-//=============================================================================
-// アンビエントサウンド / 常時表示テキスト
-//=============================================================================
-void Prefab::SetupAmbientSound(const std::string& soundPath, float volume, bool loop)
-{
-    if (soundPath.empty()) return;
-
-    auto* sound = mActor->CreateComponent<toy::SoundComponent>();
-    sound->SetSound(soundPath);
-    sound->SetVolume(volume);
-    sound->SetLoop(loop);
-    sound->Enable3DSound(true);
-    sound->Play();
-}
-
-void Prefab::SetupSpeechText(const std::string& text, const std::string& fontPath,
-                              int fontSize, const Vector3& color)
-{
-    if (text.empty()) return;
-
-    auto* board = mActor->CreateComponent<toy::TextBillboardComponent>(500);
-    board->SetFont(mApp->GetAssetManager()->GetFont(fontPath, fontSize));
-    board->SetColor(color);
-    board->SetText(text);
-    board->SetScale(0.01f);
 }
 
 //=============================================================================

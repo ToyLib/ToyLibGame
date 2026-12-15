@@ -17,12 +17,10 @@ class Application;
 class Actor;
 class ColliderComponent;
 class GravityComponent;
-class SoundComponent;
 class GroundConformSpriteComponent;
 class SensorComponent;
 struct ViewQueryHit;
 class SkeletalMeshComponent;
-class TextBillboardComponent;
 } // namespace toy
 
 namespace toy::kit {
@@ -138,10 +136,9 @@ public:
     void EnableSensorDebugLines();
 
 protected:
-    void SetupFootstep(const std::string& path, float volume);
-    void UpdateFootstepSound(bool movable);
     explicit Prefab(toy::Application* app);
     void TrackLifecycleMesh(toy::SkeletalMeshComponent* mesh) { mLifecycleMesh = mesh; }
+    virtual void SetNameBoardVisible(bool) {}
     virtual void StopAttacking() {}
     static Prefab* FromActor(toy::Actor* actor);
 
@@ -154,29 +151,10 @@ protected:
     void TrackGravity(toy::GravityComponent* gravity)    { mGravity  = gravity;  }
 
     //---------------------------------------------------------------
-    // 装飾ヘルパー（Character など複数の Prefab から共通で使う）
-    //  呼ばなければ何も生成されず、コストもゼロ。
-    //---------------------------------------------------------------
-
-    // 頭上に名前ビルボードを表示する（別 Actor を内部生成し、追従させる）
-    toy::TextBillboardComponent* SetupNameBoard(const std::string& name, const std::string& fontPath,
-                                               int fontSize = 40,
-                                               float yOffset = 4.0f,
-                                               const Vector3& color = Vector3(1.0f, 0.0f, 0.0f));
-
     // ロックオン候補/ロック中の足元スプライトを表示する
     // ※ 呼ぶ前に TrackCollider() 済みであること。空文字なら該当スプライトは作らない。
     void SetupTargetSprites(const std::string& candidateTex,
                             const std::string& lockedTex = "");
-
-    // 常時ループするアンビエントサウンドを再生する（唸り声・環境音など）
-    void SetupAmbientSound(const std::string& soundPath,
-                           float volume = 1.0f, bool loop = true);
-
-    // 常時表示のテキストビルボードを本体に直接つける（吹き出し等）
-    void SetupSpeechText(const std::string& text, const std::string& fontPath,
-                         int fontSize = 50,
-                         const Vector3& color = Vector3::One);
 
     // 視界センサーを追加する（任意。索敵/視認判定に使う）。
     // filter に一致するコライダーが fovDeg/maxDist 以内にあれば
@@ -201,7 +179,6 @@ private:
     void DetectCollisionEvents();
     void DetectGroundedEvent();
 
-    void UpdateNameBoard();
     void SetTargetMarker(const Prefab& observer, TargetMarker marker);
     void ClearTargetMarker();
     void UpdateTargetSprites();
@@ -220,16 +197,12 @@ private:
     bool mCanCollect = false;
     std::shared_ptr<TargetHandle::Slot> mTargetSlot;
     toy::SkeletalMeshComponent* mLifecycleMesh = nullptr;
-    toy::TextBillboardComponent* mLifecycleBoard = nullptr;
     Signal<LifecycleEvent> mOnSpawned, mOnDespawnStarted, mOnDespawned;
 
     toy::Application* mApp    = nullptr;
     toy::Actor*        mActor = nullptr;
 
     toy::ColliderComponent* mCollider = nullptr;
-    toy::SoundComponent* mFootstepSound = nullptr;
-    Vector3 mFootstepPosition = Vector3::Zero;
-    bool mHasFootstepPosition = false;
     toy::GravityComponent*  mGravity  = nullptr;
     toy::SensorComponent*   mSensor   = nullptr;
 
@@ -237,10 +210,6 @@ private:
     Signal<GroundedEvent>  mOnGrounded;
 
     bool mWasGrounded = false;
-
-    // 名前ビルボード（別 Actor）
-    toy::Actor* mNameActor   = nullptr;
-    float       mNameYOffset = 4.0f;
 
     // 操作キャラ交代後に前の観測者が新しいマークを消さないようにする。
     TargetHandle mMarkerOwner;

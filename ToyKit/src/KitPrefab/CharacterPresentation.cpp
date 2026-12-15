@@ -1,0 +1,95 @@
+#include "KitPrefab/Character.h"
+#include "Asset/AssetManager.h"
+#include "Audio/SoundComponent.h"
+#include "Graphics/Billboard/TextBillboardComponent.h"
+#include "Physics/GravityComponent.h"
+
+namespace toy::kit {
+
+Character::~Character()
+{
+    if (auto* actor = mNameActor.Resolve()) actor->DestroyActor();
+}
+
+void Character::SetupPresentation(const CharacterDesc& desc)
+{
+    auto sound = [&](const std::string& path, float volume) {
+        auto* component = GetActor()->CreateComponent<toy::SoundComponent>();
+        component->SetSound(path);
+        component->SetVolume(volume);
+        component->Enable3DSound(true);
+        return component;
+    };
+    if (!desc.footstepSound.empty() && desc.footstepVolume > 0.0f)
+        mFootstepSound = sound(desc.footstepSound, desc.footstepVolume);
+
+    auto* assets = GetApp()->GetAssetManager();
+    if (!desc.displayName.empty())
+    {
+        // 本体のスケールの影響を受けないよう、名前だけ別 Actor に載せる。
+        auto* actor = GetApp()->GetActorManager()->Create<toy::Actor>();
+        mNameActor = actor->GetHandle();
+        auto* board = actor->CreateComponent<toy::TextBillboardComponent>(101);
+        board->SetFont(assets->GetFont(desc.fontPath, desc.fontSize));
+        board->SetScale(0.01f);
+        board->SetColor(desc.nameColor);
+        board->SetDistanceFade(desc.nameMaxDistance, desc.nameFadeDistance, desc.useSceneNameBoard);
+        RefreshNameBoard();
+    }
+    SetupTargetSprites(desc.candidateTexture, desc.lockedTexture);
+    if (!desc.ambientSound.empty())
+    {
+        auto* ambient = sound(desc.ambientSound, desc.ambientSoundVolume);
+        ambient->SetLoop(true);
+        ambient->Play();
+    }
+    if (!desc.speechText.empty())
+    {
+        auto* board = GetActor()->CreateComponent<toy::TextBillboardComponent>(500);
+        board->SetFont(assets->GetFont(desc.speechFontPath, desc.speechFontSize));
+        board->SetColor(desc.speechColor);
+        board->SetText(desc.speechText);
+        board->SetScale(0.01f);
+    }
+}
+
+void Character::SetNameBoardVisible(bool visible)
+{
+    if (auto* actor = mNameActor.Resolve())
+        actor->GetComponent<toy::TextBillboardComponent>()->SetVisible(visible);
+}
+
+void Character::RefreshNameBoard()
+{
+    auto* actor = mNameActor.Resolve();
+    if (!actor) return;
+    auto text = mDesc.displayName;
+    if (mDesc.maxHp > 0 && mDesc.showHpOnNameBoard)
+        text += "  HP " + std::to_string(mHp) + "/" + std::to_string(mDesc.maxHp);
+    actor->GetComponent<toy::TextBillboardComponent>()->SetText(text);
+}
+
+void Character::UpdatePresentation()
+{
+    const auto& pos = GetPosition();
+    if (auto* actor = mNameActor.Resolve())
+        actor->SetPosition(Vector3(pos.x, pos.y + mDesc.nameYOffset, pos.z));
+
+    if (!mFootstepSound) return;
+
+    // NPC は MoveComponent を使わずに座標を更新する。旋回と上下移動は除く。
+    const auto delta = pos - mFootstepPosition.value_or(pos);
+    const bool moving = delta.x * delta.x + delta.z * delta.z > 1e-8f;
+    mFootstepPosition = pos;
+
+    if (moving && IsMovable() && IsActive() && (!mGravity || mGravity->IsGrounded()))
+    {
+        if (!mFootstepSound->IsPlaying()) mFootstepSound->Play();
+    }
+    else if (mFootstepSound->IsPlaying())
+    {
+        mFootstepSound->Stop();
+    }
+}
+
+} // namespace toy::kit

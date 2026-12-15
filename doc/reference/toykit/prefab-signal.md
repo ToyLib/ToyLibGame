@@ -81,10 +81,7 @@ Character が決めて渡す）だったが、それだと Character が「カ�
   ロックオン索敵と同じ `toy::SensorComponent`。Behavior 側からは `Prefab&` 越しにこれを呼ぶだけでよい。
 - 派生クラスが使う protected ヘルパー:
   - `TrackCollider` / `TrackGravity` — 登録すると毎フレームの Signal 自動検出対象になる。
-  - `SetupNameBoard` — 頭上の名前ビルボード（追従する別Actorを内部生成）。
   - `SetupTargetSprites` — ロックオン候補/ロック中の足元スプライト（`TrackCollider` 済み前提）。
-  - `SetupAmbientSound` — 常時ループする3Dサウンド（唸り声等）。
-  - `SetupSpeechText` — 本体に直接つく常時表示テキスト（吹き出し等）。
   - `SetupSensor(fovDeg, maxDist, filter, requireLOS=false, nearDist=4.0f)` は `toy::ViewFilter` で検知対象を指定する。`Character` では `enableVision` または `enableLockOnCombat` が有効なときに `visionFilter` を使ってセンサーを作る。AI の `CanSee` とロックオンの候補選択は同じ検知結果を使う。候補とロック状態は `LockOnController` が管理する。
 
 ### Agent と Behavior
@@ -92,6 +89,8 @@ Character が決めて渡す）だったが、それだと Character が「カ�
 `Agent<TPrefab>` は身体と任意の `IBehavior` を所有する。`IAgent` を通じて身体の型に依存せず更新できる。入力・更新・衝突の各フックは [KitBehavior](03-kit-behavior.md) を参照。
 
 ### 具体 Prefab
+
+[Character の表示と音](../../../ToyKit/src/KitPrefab/CharacterPresentation.cpp) は、ネームボード、吹き出し、足音、環境音を扱う。ネームボードは本体のスケールに影響されないよう別の Actor に配置し、ActorHandle で追従と破棄を管理する。
 
 `Character` は人間・動物・モンスターに共通の身体。`Projectile` は寿命付きの飛翔体、`StaticObject` は建物などの静止物に使う。[生成例とカメラの切り替え](../../toykit/prefab.md)を参照。
 

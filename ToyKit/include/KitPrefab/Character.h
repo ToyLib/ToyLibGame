@@ -26,7 +26,7 @@ class Character : public Prefab
 {
 public:
     Character(toy::Application* app, const CharacterDesc& desc);
-    ~Character() override = default;
+    ~Character() override;
 
     //-------------------------------------------------------------------
     // Interface（設計方針 6）
@@ -118,7 +118,10 @@ protected:
     void OnUpdate(float deltaTime) override;
 
 private:
-    std::string GetNameBoardText() const;
+    void SetupPresentation(const CharacterDesc& desc);
+    void UpdatePresentation();
+    void SetNameBoardVisible(bool visible) override;
+    void RefreshNameBoard();
     void SetupMesh(const CharacterDesc& desc);
     void SetupCollider(const CharacterDesc& desc);
     void SetupAttackCollider(const CharacterDesc& desc);
@@ -160,7 +163,9 @@ private:
     bool                  mPlayModeEventEmitted = false; // 初回は値に関わらず必ず1回通知する
 
     int mHp = 0;
-    toy::TextBillboardComponent* mNameBoard = nullptr;
+    ActorHandle mNameActor;
+    toy::SoundComponent* mFootstepSound = nullptr;
+    std::optional<Vector3> mFootstepPosition;
     Signal<DamageEvent> mOnDamaged;
     Signal<AttackHitEvent> mOnAttackHit;
     Signal<AttackReceivedEvent> mOnAttackReceived;
