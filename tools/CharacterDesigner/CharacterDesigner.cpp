@@ -3,6 +3,7 @@
 #include "BehaviorTest.h"
 #include "PlayerTest.h"
 #include "AppearancePanel.h"
+#include "KitPrefab/CharacterDesc.h"
 #include "ParametersPanel.h"
 #include "Physics/PhysWorld.h"
 #include "Guides.h"
@@ -136,8 +137,7 @@ struct CharacterDesigner::Workspace
         defaults = character;
         appearance.Reload();
         skin->SetMesh(mesh);
-        skin->SetToonRender(next.appearance.toon);
-        skin->SetContourFactor(next.appearance.contour);
+        skin->SetContourColor(toy::kit::CharacterDesc{}.contourColor);
         meshBounds = toy::BoundingVolumeComponent::MeshBounds(mesh->GetVertexArray());
         clip = IdleClip();
         skin->GetAnimPlayer()->Play(clip, true);
@@ -893,6 +893,8 @@ struct CharacterDesigner::Workspace
     {
         const auto& io = ImGui::GetIO();
         const auto& c = character;
+        skin->SetToonRender(c.appearance.toon);
+        skin->SetContourFactor(c.appearance.contour);
         skin->SetLocalScale(c.scale);
         skin->SetYawOffset(Math::ToRadians(c.yaw));
         // 統合表示は投影中心だけを左へ移す。ガイドも同じ投影行列を使う。

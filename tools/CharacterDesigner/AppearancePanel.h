@@ -40,6 +40,14 @@ public:
     void Draw(CharacterData& c)
     {
         auto& look = c.appearance;
+        ImGui::SeparatorText("Rendering");
+        ImGui::Checkbox("Toon", &look.toon);
+        ImGui::SetItemTooltip("陰影を段階的に描画します。輪郭は Toon がオフでも表示できます。");
+        float width = std::max(0.f, (look.contour - 1.f) * 100.f);
+        if (ImGui::DragFloat("Outline width", &width, .01f, 0.f, 20.f, "%.2f%%", ImGuiSliderFlags_AlwaysClamp))
+            look.contour = 1.f + width / 100.f;
+        ImGui::SetItemTooltip("輪郭用のモデルを拡大する割合です。0%% で非表示。0.1〜1%% から試してください。");
+        ImGui::SeparatorText("Assets");
         if (ImGui::Button("Refresh assets")) Scan();
         ImGui::TextWrapped("画像は Studio/Textures、足音は Studio/SE から選びます。None で設定を解除できます。");
         ImGui::SeparatorText("Sound");

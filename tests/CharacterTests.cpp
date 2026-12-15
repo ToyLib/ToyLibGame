@@ -20,7 +20,11 @@ void CharacterFileFormat()
     c.model = "Guide.gltf";
     c.role = CharacterRole::NPC;
     c.hasCombat = false;
+    c.appearance.toon = true;
+    c.appearance.contour = 1.001f;
     const auto saved = nlohmann::json::parse(CharacterJson(c));
+    const auto body = MakeCharacterDesc(ParseCharacter(saved.dump()));
+    CHECK(body.toonRender && body.contourFactor == 1.001f);
     CHECK(saved.at("version") == 8);
     CHECK(CharacterJson(ParseCharacter(saved.dump())) == CharacterJson(c));
 
