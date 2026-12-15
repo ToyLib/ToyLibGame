@@ -476,6 +476,7 @@ if(WIN32)
             ${GAME_TARGET}
             PRIVATE
             /utf-8
+            /Zc:preprocessor
             /MP
         )
 
