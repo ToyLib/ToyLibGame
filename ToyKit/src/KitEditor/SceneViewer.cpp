@@ -342,7 +342,9 @@ struct SceneViewer::Session
             if (ImGui::Button("Delete"))
             {
                 if (row.source && originals.contains(row.source))
-                    owner->FindPreviewTarget(*row.source)->set(originals.at(row.source));
+                {
+                    if (auto* target = owner->FindPreviewTarget(*row.source)) target->set(originals.at(row.source));
+                }
                 draft.Delete();
                 dirty = true;
             }

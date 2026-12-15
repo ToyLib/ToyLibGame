@@ -115,7 +115,6 @@ public:
         mWeather.SetWeatherOverlay(CreateComponent<WeatherOverlayComponent>());
     }
 
-    void ChangeWeather(WeatherType weather) { mWeather.ChangeWeather(weather); }
     void UpdateActor(float deltaTime) override { mWeather.Update(deltaTime); }
 
 private:
@@ -127,7 +126,7 @@ bool IScene::LoadEnvironment(const std::string& file)
     const auto path = (std::filesystem::path(mApp->GetAssetManager()->GetAssetsPath()) / file).string();
     if (mEnvironment) return mEnvironment->Path() == path && mEnvironment->Reload();
     auto env = std::make_unique<SceneEnvironment>(*mApp, mWeather, path);
-    if (!mSkyWeather) mSkyWeather = CreateActor<SkyWeatherActor>(mWeather);
+    if (!mSkyWeather.Resolve()) mSkyWeather = CreateActor<SkyWeatherActor>(mWeather)->GetHandle();
     if (!env->Reload())
     {
         SDL_Log("Failed to load environment %s", env->Path().c_str());
@@ -141,9 +140,9 @@ bool IScene::LoadEnvironment(const std::string& file)
 SceneEnvironment& IScene::EnsureEditorEnvironment()
 {
     if (mEnvironment) return *mEnvironment;
-    if (!mSkyWeather)
+    if (!mSkyWeather.Resolve())
     {
-        mSkyWeather = CreateActor<SkyWeatherActor>(mWeather);
+        mSkyWeather = CreateActor<SkyWeatherActor>(mWeather)->GetHandle();
         mWeather.SetLayers(false, false);
     }
     mEnvironment = std::make_unique<SceneEnvironment>(*mApp, mWeather, "");
@@ -153,11 +152,11 @@ SceneEnvironment& IScene::EnsureEditorEnvironment()
 
 void IScene::SetSkyWeather(WeatherType weather)
 {
-    if (!mSkyWeather)
+    if (!mSkyWeather.Resolve())
     {
-        mSkyWeather = CreateActor<SkyWeatherActor>(mWeather);
+        mSkyWeather = CreateActor<SkyWeatherActor>(mWeather)->GetHandle();
     }
-    mSkyWeather->ChangeWeather(weather);
+    mWeather.ChangeWeather(weather);
 }
 
 //============================================================
@@ -169,10 +168,42 @@ void IScene::Init(const SceneContext& ctx)
     InitScene();
 }
 
+void IScene::BindPreview(const Vector3& position, Actor* actor)
+{
+    mPreviewTargets[&position] = {actor->GetHandle(), {}};
+}
+
+void IScene::BindPreview(const Vector3& position, Prefab* prefab)
+{
+    mPreviewTargets[&position] = {{}, prefab->GetTargetHandle()};
+}
+
+IScene::PreviewTransform IScene::PreviewTarget::get() const
+{
+    if (auto* a = actor.Resolve()) return {a->GetPosition(), a->GetRotation(), a->GetScale()};
+    if (auto* p = prefab.Resolve()) return {p->GetPosition(), p->GetRotation(), p->GetScale()};
+    return {};
+}
+
+void IScene::PreviewTarget::set(const PreviewTransform& t) const
+{
+    auto apply = [&](auto& object) {
+        object.SetPosition(t.position);
+        object.SetRotation(t.rotation);
+        object.SetScale(t.scale);
+    };
+    if (auto* a = actor.Resolve())
+    {
+        apply(*a);
+        a->ComputeWorldTransform();
+    }
+    else if (auto* p = prefab.Resolve()) apply(*p);
+}
+
 bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
 {
     auto* target = source ? FindPreviewTarget(*source) : nullptr;
-    auto* actor = target ? target->actor : nullptr;
+    auto* actor = target ? target->actor.Resolve() : nullptr;
     GroundHit hit;
     if (!mApp->GetPhysWorld()->GetNearestGroundHitAtXZ(position, hit, actor)) return false;
     position.y = hit.y;
@@ -228,8 +259,9 @@ bool IScene::ReadLayout(const std::string& file)
             if (onTop) SnapToTop(item.position);
             detail::PlaceRegistered(std::span(&item, 1), mStaticFactories);
             auto* target = FindPreviewTarget(item.position);
-            if (!target || !target->actor) continue;
-            target->actor->ComputeWorldTransform();
+            auto* actor = target ? target->actor.Resolve() : nullptr;
+            if (!actor) continue;
+            actor->ComputeWorldTransform();
             if (onTop && SnapToTop(item.position, &item.position))
             {
                 auto transform = target->get();
@@ -451,7 +483,7 @@ void IScene::Unload()
     mWeather.SetWeatherDome(nullptr);
     mWeather.SetWeatherOverlay(nullptr);
     DestroyAllActors();
-    mSkyWeather = nullptr;
+    mSkyWeather = {};
     mApp = nullptr;
 }
 
@@ -460,13 +492,8 @@ void IScene::Unload()
 //============================================================
 void IScene::DestroyAllActors()
 {
-    for (auto* actor : mActors)
-    {
-        if (actor)
-        {
-            actor->DestroyActor();
-        }
-    }
+    for (const auto& handle : mActors)
+        if (auto* actor = handle.Resolve()) actor->DestroyActor();
     mTimedParticles.clear();
     mActors.clear();
 }

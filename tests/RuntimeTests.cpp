@@ -3,6 +3,7 @@
 #include "Engine/Runtime/Shortcuts.h"
 #include "Engine/Core/ApplicationSettings.h"
 #include "KitCore/GameFlow.h"
+#include "KitCore/IScene.h"
 #include <optional>
 #include "KitObject/EffectActor.h"
 
@@ -188,6 +189,39 @@ void ActorFrameOrder()
     CHECK(!handle.Resolve() && manager->GetCount() == 3);
 }
 
+void SceneActorLifetime()
+{
+    struct Scene : IScene
+    {
+        Vector3 position = Vector3::Zero;
+        toy::ActorHandle first, second;
+        void DefineWorld() override
+        {
+            auto* actor = CreateActor<toy::Actor>();
+            first = actor->GetHandle();
+            BindPreview(position, actor);
+            second = CreateActor<toy::Actor>()->GetHandle();
+        }
+    };
+    toy::Application app;
+    auto* manager = app.GetActorManager();
+    Scene scene;
+    scene.Init({&app});
+    const auto* preview = scene.FindPreviewTarget(scene.position);
+    CHECK(preview && preview->actor.Resolve() == scene.first.Resolve());
+    scene.first.Resolve()->DestroyActor();
+    CHECK(!scene.first.Resolve() && !scene.FindPreviewTarget(scene.position));
+    manager->Finalize();
+    preview->set({Vector3::Zero, Quaternion::Identity, 2});
+    CHECK(!scene.FindPreviewTarget(scene.position));
+    const auto other = manager->Create<toy::Actor>()->GetHandle();
+    CHECK(scene.second.Resolve());
+    scene.Unload();
+    CHECK(!scene.second.Resolve() && other.Resolve());
+    manager->Finalize();
+    CHECK(manager->GetCount() == 1 && other.Resolve());
+}
+
 void StandaloneEffectActor()
 {
     toy::Application app;
@@ -208,6 +242,7 @@ void RunRuntimeTests()
     DeveloperModeSettings();
     ActorHandleLifetime();
     ActorFrameOrder();
+    SceneActorLifetime();
     StandaloneEffectActor();
 }
 } // namespace tests

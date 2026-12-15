@@ -1,142 +1,45 @@
-# Actor 生成と寿命管理ルール（ToyKit / ToyLib）
+# Actor の生成と寿命管理（ToyKit / ToyLib）
 
-## 基本ルール（最重要）
+## 生成元を選ぶ
 
-**Scene（およびゲームコード）で Actor を生成する場合は、必ず `CreateActor()` を使用し、  
-戻り値の `Actor*` のみを保持する。**
+| 用途 | 呼び出し | 破棄のタイミング |
+|---|---|---|
+| Scene の地形、UI、演出 | `IScene::CreateActor<T>(args...)` | 個別に破棄を要求するか、シーン終了時にまとめて要求 |
+| アプリ全体で使う Actor | `app.GetActorManager()->Create<T>(args...)` | 呼び出し側が破棄を要求するか、アプリ終了時に回収 |
 
-- Scene は Actor を「所有」しない
-- Actor の所有権と寿命管理は **Application に一元化**される
+どちらも [ActorManager](../../ToyLib/include/Engine/Core/ActorManager.h) が `unique_ptr` で所有し、先頭の引数に `Application*` を渡して生成します。戻り値の `T*` は非所有です。自分で `delete` したり、所有するスマートポインタに入れたりしないでください。
 
----
+## シーン終了前に消える Actor を参照する
 
-## なぜ `Actor*` だけを保持してよいのか
-
-ToyLib では Actor の実体は Application が次の形で保持します。
-
-```cpp
-std::vector<std::unique_ptr<Actor>> mActors;
-```
-
-`CreateActor()` は：
-
-1. `unique_ptr<Actor>` を生成する
-2. `Application::AddActor()` に渡す
-3. **生ポインタ（Actor\*）のみを返す**
+生成直後の設定には生ポインタを使えます。フレームをまたいで参照する場合は `GetHandle()` で `ActorHandle` を取得し、使う直前に `Resolve()` で生存を確認します。
 
 ```cpp
-Actor* player = CreateActor<PlayerActor>();
-```
+#include "ToyKit.h"
 
-この `Actor*` は：
-
-- 所有権を持たない参照
-- Scene の生存期間中は有効
-- 破棄は Application が責任を持つ
-
----
-
-## Scene 側で許可される保持方法
-
-### OK（推奨）
-
-```cpp
-class StageScene : public IScene
+class StageScene : public toy::kit::IScene
 {
-protected:
-    Actor* mPlayer = nullptr;
+    toy::ActorHandle marker;
 
-    void InitScene() override
+    void DefineWorld() override
     {
-        mPlayer = CreateActor<PlayerActor>();
+        auto* actor = CreateActor<toy::Actor>();
+        actor->SetScale(2.0f);
+        marker = actor->GetHandle();
+    }
+
+public:
+    void MoveMarker(const Vector3& position)
+    {
+        if (auto* actor = marker.Resolve()) actor->SetPosition(position);
     }
 };
 ```
 
-- `Actor*` は参照として保持
-- Scene の寿命と一致して使用
+`ActorHandle` は Actor の寿命を延ばしません。空のハンドル、破棄予約済み、回収済みの場合は `nullptr` を返します。`Paused` の間は参照できます。同じアドレスに別の Actor が作られても、古いハンドルは無効のままです。`Resolve()` の戻り値はその場で使います。
 
----
+## 破棄と更新順序
 
-### NG（禁止）
-
-```cpp
-std::unique_ptr<Actor> mPlayer;  // 所有権の奪取（禁止）
-std::shared_ptr<Actor> mPlayer;  // 二重管理（禁止）
-delete mPlayer;                  // 即時解放（禁止）
-```
-
-理由：
-
-- Application の `unique_ptr` 管理と競合する
-- Update / Input / Draw 中の削除でクラッシュを招く
-- Scene 遷移時の安全性が崩れる
-
----
-
-## Actor の破棄ルール
-
-### Destroy は「破棄予約」
-
-```cpp
-actor->DestroyActor();
-```
-
-- 即 delete は行われない
-- `Actor::State::Dead` が立つだけ
-
-Application 側で、**安全なタイミング**で回収される：
-
-```cpp
-mActors.erase(
-    std::remove_if(
-        mActors.begin(),
-        mActors.end(),
-        [](const std::unique_ptr<Actor>& actor)
-        {
-            return actor->GetState() == Actor::State::Dead;
-        }
-    ),
-    mActors.end()
-);
-```
-
----
-
-## Actor ポインタの有効期間
-
-- `CreateActor()` が返す `Actor*` は **Scene が有効な間のみ有効**
-- `IScene::Unload()` 後は **すべて無効**
-
-### 禁止例
-
-```cpp
-// Scene Unload 後
-mPlayer->SetPosition(...); // 未定義動作
-```
-
----
-
-## 設計意図（短文版）
-
-> ToyLib / ToyKit では、  
-> **Actor の所有権と寿命管理を Application に集約し、  
-> Scene やゲームコードは Actor* の参照のみを扱う。**  
->  
-> これにより、更新中・遷移中でも安全な生成と破棄が保証される。
-
----
-
-## 役割分担まとめ
-
-| 役割 | クラス | 内容 |
-|---|---|---|
-| Actor の所有 | Application | `std::unique_ptr<Actor>` |
-| 生成 | Application / IScene | `CreateActor()` |
-| 参照 | Scene / Game | `Actor*` |
-| 破棄要求 | Scene / Actor | `DestroyActor()` |
-| 実体削除 | Application | Dead 回収 |
-
----
-
-このルールに従うことで、Scene 遷移・更新中の Actor 管理が安全かつ一貫したものになります。
+- `actor->DestroyActor()` または `manager->Destroy(actor)` で `Dead` にすると、直ちにハンドルが無効になります。実体は Actor 更新後の `Finalize()` で回収します。
+- Actor の入力処理中に生成した個体は、同じ入力を受けずにそのフレームの更新に参加します。Actor の更新中に生成した個体は、更新後に登録され、次のフレームから更新されます。
+- [IScene](../../ToyKit/include/KitCore/IScene.h) は生成した Actor をハンドルで記録します。`UnloadScene()` の後、生存中の個体にだけ破棄を要求します。シーン内の独自メンバーに保存した生ポインタは自動的に無効化されません。
+- Layout プレビューは Actor に `ActorHandle`、Prefab に `TargetHandle` を使います。Prefab の参照方法は [KitBehavior](../reference/toykit/03-kit-behavior.md) を参照してください。

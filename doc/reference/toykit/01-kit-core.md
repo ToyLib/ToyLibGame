@@ -33,7 +33,7 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 | `RequestChange(next)` | 次のシーンへのフェード付き遷移を予約します。複数の要求は最後の行き先を使い、進行中の暗転は維持します。`nullptr` は無視されます。 |
 | `GameFlow::Shutdown()` | ポーズメニューを閉じて破棄を予約し、遷移予約を取り消して現在のシーンを一度だけ終了します。 |
 | `IScene::DefineEnvironment()` / `DefineWorld()` / `SpawnCharacters()` / `DefineUI()` | シーン開始時にこの順に呼ぶ構築フックです。必要なフェーズをオーバーライドします。 |
-| `IScene::CreateActor<T>(args...)` | Actor を Application に作成し、シーンの終了処理に登録します。 |
+| `IScene::CreateActor<T>(args...)` | `ActorManager` に生成を依頼し、シーンの終了処理に `ActorHandle` を登録します。 |
 | `IScene::UnloadScene()` | シーン独自の終了処理を行います。続いて、登録された Actor の破棄が予約されます。 |
 
 `GameFlow::Init()` の現行実装は空です。通常の遷移では、暗転中に旧シーンを終了し、次の更新で新シーンを構築します。ゲーム終了時は `Application::ShutdownGame()` から `GameFlow::Shutdown()` を呼び、その後でフローを破棄します。Prefab と Agent はシーンメンバーなどで所有します。

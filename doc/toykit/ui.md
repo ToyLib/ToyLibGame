@@ -90,7 +90,7 @@ confirmDesc.pauseGame = true;   // 確認中はキャラや時間を止める
 ### Actor は Scene の `CreateActor()` で作る
 
 UI 部品も Actor なので、[actor-lifecycle.md](actor-lifecycle.md) の通り
-Scene の `CreateActor()` で作り、`Actor*` だけを保持する。シーン終了時に自動で破棄される。
+Scene の `CreateActor()` で作り、シーン終了前に消える可能性がある場合は [ActorHandle](actor-lifecycle.md) を保持する。シーン終了時には生存中の Actor に破棄を要求する。
 
 ---
 

@@ -45,7 +45,7 @@ struct PlayArea
 //============================================================
 // IScene
 //  - ゲームの 1 状態（タイトル / ステージ / ムービー等）の基底
-//  - Actor の生成と寿命管理を一元化する
+//  - シーン単位で Actor を登録し、終了時に破棄を要求する
 //============================================================
 class IScene
 {
@@ -61,7 +61,7 @@ public:
     void Init(const SceneContext& ctx);
 
     // シーン終了時に呼ばれる
-    // 生成した Actor はここで全て破棄される
+    // シーン登録済みで生存中の Actor に破棄を要求する
     void Unload();
     WeatherManager& GetWeatherManager() { return mWeather; }
 
@@ -126,16 +126,19 @@ public:
     };
     struct PreviewTarget
     {
-        std::function<PreviewTransform()> get;
-        std::function<void(const PreviewTransform&)> set;
-        Actor* actor = nullptr;
+        ActorHandle actor;
+        TargetHandle prefab;
+        PreviewTransform get() const;
+        void set(const PreviewTransform& t) const;
     };
     // 配置時と Layout プレビューで同じ床を選択する。未検出なら入力値を維持。
     bool SnapToTop(Vector3& position, const Vector3* source = nullptr) const;
     const PreviewTarget* FindPreviewTarget(const Vector3& position) const
     {
         auto it = mPreviewTargets.find(&position);
-        return it == mPreviewTargets.end() ? nullptr : &it->second;
+        if (it == mPreviewTargets.end()) return nullptr;
+        const auto& target = it->second;
+        return target.actor.Resolve() || target.prefab.Resolve() ? &target : nullptr;
     }
 
     using RequestChangeFn = std::function<void(std::unique_ptr<IScene>)>;
@@ -145,23 +148,8 @@ public:
     
 
 protected:
-    // Scene の所有する、配置配列と同じ寿命の Actor / Prefab だけを登録する。
-    template<class T>
-    void BindPreview(const Vector3& position, T* object)
-    {
-        Actor* actor = nullptr;
-        if constexpr (std::is_base_of_v<Actor, T>) actor = object;
-        else if constexpr (requires { object->GetActor(); }) actor = object->GetActor();
-        mPreviewTargets[&position] = {
-            [object] { return PreviewTransform{object->GetPosition(), object->GetRotation(), object->GetScale()}; },
-            [object, actor](const PreviewTransform& t) {
-                object->SetPosition(t.position);
-                object->SetRotation(t.rotation);
-                object->SetScale(t.scale);
-                if (actor) actor->ComputeWorldTransform();
-            }, actor
-        };
-    }
+    void BindPreview(const Vector3& position, Actor* actor);
+    void BindPreview(const Vector3& position, Prefab* prefab);
 
     // Player はゲーム側で所有し、SpawnCharacters で生成後に渡す。
     void SetCharacterPlayer(Prefab& body) { mCharacters.SetPlayer(body); }
@@ -203,7 +191,7 @@ protected:
     T* CreateActor(Args&&... args)
     {
         T* actor = mApp->GetActorManager()->Create<T>(std::forward<Args>(args)...);
-        mActors.push_back(actor);
+        mActors.push_back(actor->GetHandle());
         return actor;
     }
 
@@ -282,7 +270,7 @@ private:
     WeatherManager mWeather;
     std::unique_ptr<SceneEnvironment> mEnvironment;
     class SkyWeatherActor;
-    SkyWeatherActor* mSkyWeather = nullptr;
+    ActorHandle mSkyWeather;
     toy::Application* mApp = nullptr;
     bool mHasGround = false;
     std::optional<PlayArea> mPlayArea;
@@ -298,7 +286,7 @@ private:
     struct TimedParticle { std::unique_ptr<Actor> actor; float remaining; };
     std::vector<TimedParticle> mTimedParticles;
     void UpdateParticles(float deltaTime);
-    std::vector<Actor*> mActors;
+    std::vector<ActorHandle> mActors;
 
     // シーン開始時に4フェーズを順番に呼ぶ（Init() から呼ばれる。派生Sceneは
     // このメソッド自体ではなく、上記の4フェーズを override する）
