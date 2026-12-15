@@ -1,5 +1,5 @@
 #include "TestSupport.h"
-#include "ToyLib.h"
+#include "TestBody.h"
 #include "Asset/StudioPaths.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "../tools/CharacterDesigner/Project.h"
@@ -183,6 +183,69 @@ void StudioAssetPaths()
     fs::remove_all(root);
 }
 
+void SceneCharacterLifecycle()
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("SceneCharacters_" + std::to_string(SDL_GetTicksNS()));
+    const auto dir = root / "Studio/Scenes/Town";
+    fs::create_directories(dir);
+    std::ofstream(dir / "Layout.json") << R"({
+        "npcs":[{"type":"Guide","position":[3,0,0]}, {"type":"Ally","position":[4,0,0]}],
+        "companions":[{"type":"Ally","position":[5,0,0]}]
+    })";
+
+    struct Counter : IBehavior
+    {
+        int updates = 0;
+        void OnUpdate(Prefab&, float) override { ++updates; }
+    };
+    struct Town : IScene
+    {
+        std::unique_ptr<Body> player;
+        TargetHandle guide;
+        Counter* counter = nullptr;
+        std::vector<float> allies;
+        const char* GetSceneID() const override { return "Town"; }
+        void DefineWorld() override
+        {
+            RegisterNPC("Guide", [this](toy::Application* app, const Vector3&, Prefab* target) {
+                CHECK(target && target == player.get());
+                auto behavior = std::make_unique<Counter>();
+                counter = behavior.get();
+                auto agent = std::make_unique<Agent<Body>>(app, std::move(behavior));
+                guide = agent->GetBody().GetTargetHandle();
+                return agent;
+            });
+            RegisterCompanion("Ally", [this](const ScenePlacement& item) { allies.push_back(item.position.x); });
+        }
+        void SpawnCharacters() override
+        {
+            player = std::make_unique<Body>(*GetApp());
+            SetCharacterPlayer(*player);
+        }
+        void UnloadScene() override
+        {
+            CHECK(!guide.Resolve());
+            player.reset();
+        }
+    };
+    toy::Application app;
+    app.GetAssetManager()->SetAssetsPath(root.string());
+    Town scene;
+    scene.Init({&app});
+    CHECK(scene.guide.Resolve() && scene.guide.Resolve()->GetPosition().x == 3);
+    CHECK(scene.allies == std::vector<float>({4, 5}));
+    const auto original = scene.guide;
+    scene.Tick(0.1f);
+    scene.RefreshCharacters();
+    scene.Tick(0.1f);
+    CHECK(original.Resolve() && original.Resolve() == scene.guide.Resolve());
+    CHECK(scene.counter->updates == 2);
+    scene.Unload();
+    CHECK(!original.Resolve());
+    fs::remove_all(root);
+}
+
 void LayoutTopSurface()
 {
     namespace fs = std::filesystem;
@@ -350,6 +413,7 @@ void SceneSettingsPaths()
 void RunStudioTests()
 {
     StudioAssetPaths();
+    SceneCharacterLifecycle();
     LayoutTopSurface();
     DistantTerrain();
     SceneSettingsPaths();

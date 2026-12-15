@@ -8,7 +8,7 @@
 #include "KitCore/PauseMenu.h"
 
 #include "KitCore/SceneDesc.h"
-#include "KitCharacter/CharacterFactory.h"
+#include "KitCore/SceneCharacters.h"
 #include <map>
 #include <span>
 #include <optional>
@@ -50,8 +50,8 @@ struct PlayArea
 class IScene
 {
 public:
-    IScene();
-    virtual ~IScene();
+    IScene() = default;
+    virtual ~IScene() = default;
 
     // 空なら自動読込を行わず、コード設定や従来の明示パスを使う。
     virtual const char* GetSceneID() const { return ""; }
@@ -74,7 +74,7 @@ public:
         if (mEnvironment) mEnvironment->Update(deltaTime);
         UpdateParticles(deltaTime);
         Update(deltaTime);
-        UpdateCharacters(deltaTime);
+        mCharacters.Update(deltaTime);
     }
     virtual void Update(float deltaTime) {}
 
@@ -88,18 +88,18 @@ public:
     SceneEnvironment& EnsureEditorEnvironment();
     // 標準パスの配置は DefineWorld の直後に読み込む。
     const SceneDesc* GetSceneDesc() const { return mLayout ? &*mLayout : nullptr; }
-    using PlacementFactory = std::function<void(const ScenePlacement&)>;
-    using EnemyFactory = std::function<void(const SpawnerDesc&)>;
+    using PlacementFactory = detail::SceneCharacters::PlacementFactory;
+    using EnemyFactory = detail::SceneCharacters::EnemyFactory;
     const auto& Particles() const { return mParticleFactories; }
     toy::Actor* PlayParticle(const std::string& type, const Vector3& position, float scale = 1);
     const auto& StaticObjects() const { return mStaticFactories; }
-    const auto& NPCs() const { return mNPCFactories; }
-    const auto& Enemies() const { return mEnemyFactories; }
+    const auto& NPCs() const { return mCharacters.NPCs(); }
+    const auto& Enemies() const { return mCharacters.Enemies(); }
 
-    const auto& Companions() const { return mCompanionFactories; }
-    void RefreshCharacters();
+    const auto& Companions() const { return mCharacters.Companions(); }
+    void RefreshCharacters() { mCharacters.Refresh(); }
     void RefreshStudioObjects();
-    const auto& CharacterNames() const { return mCharacterNames; }
+    const auto& CharacterNames() const { return mCharacters.CharacterNames(); }
 
     // この Scene の間だけ出す項目（「再開」の次に並ぶ）
     virtual std::vector<PauseMenuItem> GetPauseMenuItems() { return {}; }
@@ -164,17 +164,23 @@ protected:
     }
 
     // Player はゲーム側で所有し、SpawnCharacters で生成後に渡す。
-    void SetCharacterPlayer(Prefab& body);
+    void SetCharacterPlayer(Prefab& body) { mCharacters.SetPlayer(body); }
     virtual void ConfigureEnemySpawner(SpawnerDesc&) {}
 
     void RegisterStaticObject(std::string type, PlacementFactory fn) { mStaticFactories.emplace(std::move(type), std::move(fn)); }
     // Agent を返す関数なら標準の配置・更新・再出現を利用できる。
-    void RegisterNPC(std::string type, character::NPCFactory create);
-    void RegisterEnemy(std::string type, character::EnemyFactory create);
-    void RegisterCompanion(std::string type, character::CompanionFactory create);
-    void RegisterNPC(std::string type, PlacementFactory fn);
-    void RegisterCompanion(std::string type, PlacementFactory fn);
-    void RegisterEnemy(std::string type, EnemyFactory fn);
+    void RegisterNPC(std::string type, character::NPCFactory create)
+    { mCharacters.RegisterNPC(std::move(type), std::move(create)); }
+    void RegisterEnemy(std::string type, character::EnemyFactory create)
+    { mCharacters.RegisterEnemy(std::move(type), std::move(create)); }
+    void RegisterCompanion(std::string type, character::CompanionFactory create)
+    { mCharacters.RegisterCompanion(std::move(type), std::move(create)); }
+    void RegisterNPC(std::string type, PlacementFactory fn)
+    { mCharacters.RegisterNPC(std::move(type), std::move(fn)); }
+    void RegisterCompanion(std::string type, PlacementFactory fn)
+    { mCharacters.RegisterCompanion(std::move(type), std::move(fn)); }
+    void RegisterEnemy(std::string type, EnemyFactory fn)
+    { mCharacters.RegisterEnemy(std::move(type), std::move(fn)); }
 
     template<class Scene>
     bool LoadLayout(const std::string& file = {})
@@ -232,7 +238,7 @@ protected:
     // 必要なものだけ override すればよい（既定は何もしない）。
     //   DefineEnvironment : ポストエフェクト/時刻/BGM等、見た目・雰囲気の設定
     //   DefineWorld       : 地形・StaticObject の配置など、動かない世界の構築
-    //   SpawnCharacters   : Player/NPC（Agent<TPrefab>）のスポーン
+    //   SpawnCharacters   : Player の生成と登録。続いて Layout のキャラクターを配置
     //   DefineUI          : UI Actor の構築
     // 「いつ・なぜスポーンするか」（時間経過・シナリオ進行等の条件）は各Scene固有の
     // C++コードとして書く（汎用的なスポーン条件フレームワークは今のところ用意しない）。
@@ -252,6 +258,7 @@ protected:
 
 private:
     friend class GameFlow;
+    friend class detail::SceneCharacters;
     // unique_ptr<IScene> へ変換する前に、初期シーンと遷移先の具体型を記録する。
     template<class Scene>
     static std::unique_ptr<IScene> PrepareScene(std::unique_ptr<Scene> next)
@@ -267,19 +274,9 @@ private:
     std::optional<PlayArea> PlaceGrounds(std::span<const GroundDesc> grounds);
     bool ReadLayout(const std::string& file);
     std::optional<SceneDesc> mLayout;
-    std::map<std::string, PlacementFactory> mStaticFactories, mNPCFactories, mParticleFactories;
+    std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;
     std::vector<std::string> mStudioObjects;
-    std::map<std::string, EnemyFactory> mEnemyFactories;
-    std::map<std::string, PlacementFactory> mCompanionFactories;
-    struct Characters;
-    std::unique_ptr<Characters> mCharacters;
-    Prefab* mCharacterPlayer = nullptr;
-    void UpdateCharacters(float dt);
-    void ClearCharacters();
-    void SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create);
-    void RemoveAutomatic(const std::string& id);
-    void PlaceCharacter(Prefab& body, const ScenePlacement& item);
-    std::map<std::string, std::string> mCharacterNames; // 自動登録した ID のみ
+    detail::SceneCharacters mCharacters{*this};
     ReloadFactory mReload;
     bool mLayoutRequested = false;
     WeatherManager mWeather;

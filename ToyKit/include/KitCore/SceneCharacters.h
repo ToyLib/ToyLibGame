@@ -1,0 +1,62 @@
+#pragma once
+
+#include "KitCore/SceneDesc.h"
+#include "KitCharacter/CharacterFactory.h"
+#include <functional>
+#include <map>
+#include <memory>
+#include <string>
+
+namespace toy::kit {
+
+class IScene;
+
+namespace detail {
+
+// 登録はシーン単位で保持し、配置した個体は UnloadScene の前に破棄する。
+class SceneCharacters
+{
+public:
+    explicit SceneCharacters(IScene& scene);
+    ~SceneCharacters();
+    SceneCharacters(const SceneCharacters&) = delete;
+    SceneCharacters& operator=(const SceneCharacters&) = delete;
+
+    using PlacementFactory = std::function<void(const ScenePlacement&)>;
+    using EnemyFactory = std::function<void(const SpawnerDesc&)>;
+
+    void RegisterNPC(std::string type, character::NPCFactory create);
+    void RegisterEnemy(std::string type, character::EnemyFactory create);
+    void RegisterCompanion(std::string type, character::CompanionFactory create);
+    void RegisterNPC(std::string type, PlacementFactory fn);
+    void RegisterCompanion(std::string type, PlacementFactory fn);
+    void RegisterEnemy(std::string type, EnemyFactory fn);
+
+    const auto& NPCs() const { return mNPCFactories; }
+    const auto& Enemies() const { return mEnemyFactories; }
+    const auto& Companions() const { return mCompanionFactories; }
+    const auto& CharacterNames() const { return mCharacterNames; }
+
+    void SetPlayer(Prefab& body);
+    void Refresh();
+    void PlaceLayout(const SceneDesc& layout);
+    void Update(float dt);
+    void Clear();
+
+private:
+    void RemoveAutomatic(const std::string& id);
+    void PlaceCharacter(Prefab& body, const ScenePlacement& item);
+    void SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create);
+
+    IScene& mScene;
+    std::map<std::string, PlacementFactory> mNPCFactories, mCompanionFactories;
+    std::map<std::string, EnemyFactory> mEnemyFactories;
+    std::map<std::string, std::string> mCharacterNames; // 自動登録した ID のみ
+
+    struct Active;
+    std::unique_ptr<Active> mActive;
+    Prefab* mPlayer = nullptr; // ゲーム側が所有
+};
+
+} // namespace detail
+} // namespace toy::kit

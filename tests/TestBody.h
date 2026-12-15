@@ -11,7 +11,8 @@ using namespace toy::kit;
 // Application::Initialize を呼ばず、物理ワールドと Actor のみを使う。
 struct Body final : Prefab
 {
-    explicit Body(toy::Application& app) : Prefab(&app) {}
+    explicit Body(toy::Application* app) : Prefab(app) {}
+    explicit Body(toy::Application& app) : Body(&app) {}
     bool visible = true;
     bool collisionEnabled = true;
     void SetVisible(bool value) override { visible = value; }

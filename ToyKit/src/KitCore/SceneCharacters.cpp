@@ -1,12 +1,13 @@
+#include "KitCore/SceneCharacters.h"
 #include "KitCore/IScene.h"
 #include "KitCharacter/CharacterCatalog.h"
-#include "KitCharacter/CharacterFactory.h"
+#include "PlaceRegistered.h"
 #include "Asset/AssetManager.h"
 #include "Physics/PhysWorld.h"
 
-namespace toy::kit {
+namespace toy::kit::detail {
 
-struct IScene::Characters
+struct SceneCharacters::Active
 {
     std::vector<std::unique_ptr<IAgent>> npcs;
     std::vector<std::unique_ptr<Agent<Character>>> companions;
@@ -16,32 +17,32 @@ struct IScene::Characters
     }};
 };
 
-IScene::IScene() = default;
-IScene::~IScene() = default;
+SceneCharacters::SceneCharacters(IScene& scene) : mScene(scene) {}
+SceneCharacters::~SceneCharacters() = default;
 
-void IScene::ClearCharacters()
+void SceneCharacters::Clear()
 {
-    mCharacters.reset();
-    mCharacterPlayer = nullptr;
+    mActive.reset();
+    mPlayer = nullptr;
 }
 
-void IScene::PlaceCharacter(Prefab& body, const ScenePlacement& item)
+void SceneCharacters::PlaceCharacter(Prefab& body, const ScenePlacement& item)
 {
     body.SetPosition(item.position);
     body.SetRotation(item.rotation);
     if (item.scale) body.SetScale(*item.scale);
-    ConstrainToPlayArea(body);
-    BindPreview(item.position, &body);
+    mScene.ConstrainToPlayArea(body);
+    mScene.BindPreview(item.position, &body);
 }
 
-void IScene::SetCharacterPlayer(Prefab& body)
+void SceneCharacters::SetPlayer(Prefab& body)
 {
-    mCharacterPlayer = &body;
-    if (mLayout && mLayout->player) PlaceCharacter(body, *mLayout->player);
-    else ConstrainToPlayArea(body);
+    mPlayer = &body;
+    if (const auto* layout = mScene.GetSceneDesc(); layout && layout->player) PlaceCharacter(body, *layout->player);
+    else mScene.ConstrainToPlayArea(body);
 }
 
-void IScene::RemoveAutomatic(const std::string& id)
+void SceneCharacters::RemoveAutomatic(const std::string& id)
 {
     if (!mCharacterNames.erase(id)) return;
     mNPCFactories.erase(id);
@@ -49,68 +50,69 @@ void IScene::RemoveAutomatic(const std::string& id)
     mEnemyFactories.erase(id);
 }
 
-void IScene::RegisterNPC(std::string type, PlacementFactory fn)
+void SceneCharacters::RegisterNPC(std::string type, PlacementFactory fn)
 {
     RemoveAutomatic(type);
     mNPCFactories.emplace(std::move(type), std::move(fn));
 }
 
-void IScene::RegisterCompanion(std::string type, PlacementFactory fn)
+void SceneCharacters::RegisterCompanion(std::string type, PlacementFactory fn)
 {
     RemoveAutomatic(type);
     mCompanionFactories.emplace(std::move(type), std::move(fn));
 }
 
-void IScene::RegisterEnemy(std::string type, EnemyFactory fn)
+void SceneCharacters::RegisterEnemy(std::string type, EnemyFactory fn)
 {
     RemoveAutomatic(type);
     mEnemyFactories.emplace(std::move(type), std::move(fn));
 }
 
-void IScene::RegisterNPC(std::string type, character::NPCFactory create)
+void SceneCharacters::RegisterNPC(std::string type, character::NPCFactory create)
 {
     RegisterNPC(std::move(type), [this, create = std::move(create)](const ScenePlacement& item) {
-        auto npc = create(mApp, item.position, mCharacterPlayer);
+        auto npc = create(mScene.GetApp(), item.position, mPlayer);
         if (!npc) return;
         PlaceCharacter(npc->GetBody(), item);
         npc->GetBody().EnableSensorDebugLines();
-        mCharacters->npcs.push_back(std::move(npc));
+        mActive->npcs.push_back(std::move(npc));
     });
 }
 
-void IScene::RegisterCompanion(std::string type, character::CompanionFactory create)
+void SceneCharacters::RegisterCompanion(std::string type, character::CompanionFactory create)
 {
     RegisterCompanion(std::move(type), [this, create = std::move(create)](const ScenePlacement& item) {
-        if (!mCharacterPlayer)
+        if (!mPlayer)
         {
             SDL_Log("Companion %s requires SetCharacterPlayer in SpawnCharacters", item.type.c_str());
             return;
         }
-        auto companion = create(mApp, item.position, *mCharacterPlayer);
+        auto companion = create(mScene.GetApp(), item.position, *mPlayer);
         if (!companion) return;
         PlaceCharacter(companion->GetBody(), item);
         companion->GetBody().EnableSensorDebugLines();
-        mCharacters->companions.push_back(std::move(companion));
+        mActive->companions.push_back(std::move(companion));
     });
 }
 
-void IScene::RegisterEnemy(std::string type, character::EnemyFactory create)
+void SceneCharacters::RegisterEnemy(std::string type, character::EnemyFactory create)
 {
     RegisterEnemy(std::move(type), [this, create = std::move(create)](const SpawnerDesc& desc) {
         SpawnEnemies(desc, create);
     });
 }
 
-void IScene::RefreshCharacters()
+void SceneCharacters::Refresh()
 {
-    if (!mApp) return;
-    if (!mCharacters) mCharacters = std::make_unique<Characters>();
+    auto* app = mScene.GetApp();
+    if (!app) return;
+    if (!mActive) mActive = std::make_unique<Active>();
     while (!mCharacterNames.empty())
     {
         const auto id = mCharacterNames.begin()->first;
         RemoveAutomatic(id);
     }
-    const auto catalog = character::ScanCharacters(mApp->GetAssetManager()->GetAssetsPath());
+    const auto catalog = character::ScanCharacters(app->GetAssetManager()->GetAssetsPath());
     for (const auto& [id, entry] : catalog)
     {
         if (mNPCFactories.contains(id) || mCompanionFactories.contains(id) || mEnemyFactories.contains(id)) continue;
@@ -132,26 +134,33 @@ void IScene::RefreshCharacters()
     }
 }
 
-void IScene::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create)
+void SceneCharacters::PlaceLayout(const SceneDesc& layout)
 {
-    ConfigureEnemySpawner(desc);
+    PlaceRegistered(layout.npcs, mNPCFactories, &mCompanionFactories);
+    PlaceRegistered(layout.companions, mCompanionFactories);
+    PlaceRegistered(layout.spawners, mEnemyFactories);
+}
+
+void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create)
+{
+    mScene.ConfigureEnemySpawner(desc);
     // 再出現でも各個体の生成位置に合わせて地面の高さを取り直す。
     for (const auto& point : desc.points)
     {
-        auto& spawner = mCharacters->spawners.emplace_back(desc.respawnDelaySec, [this, create, onTop = point.onTop](Vector3 pos) mutable
+        auto& spawner = mActive->spawners.emplace_back(desc.respawnDelaySec, [this, create, onTop = point.onTop](Vector3 pos) mutable
         {
             if (!create) return std::unique_ptr<Agent<Character>>{};
             if (onTop.value_or(false))
             {
-                if (SnapToTop(pos)) pos.y += 0.2f;
+                if (mScene.SnapToTop(pos)) pos.y += 0.2f;
             }
             else if (!onTop.has_value())
             {
                 toy::GroundHit ground;
-                if (mApp->GetPhysWorld()->GetGroundHitAt(pos, ground)) pos.y = ground.y + 0.2f;
-                else if (mHasGround) return std::unique_ptr<Agent<Character>>{};
+                if (mScene.GetApp()->GetPhysWorld()->GetGroundHitAt(pos, ground)) pos.y = ground.y + 0.2f;
+                else if (mScene.mHasGround) return std::unique_ptr<Agent<Character>>{};
             }
-            auto enemy = create(mApp, pos, mCharacterPlayer);
+            auto enemy = create(mScene.GetApp(), pos, mPlayer);
             // Spawner は失敗時に毎フレーム再試行する。定義の読み込み失敗時はシーン再読込まで止める。
             if (!enemy)
             {
@@ -159,24 +168,24 @@ void IScene::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create)
                 return enemy;
             }
             enemy->GetBody().EnableSensorDebugLines();
-            ConstrainToPlayArea(enemy->GetBody());
+            mScene.ConstrainToPlayArea(enemy->GetBody());
             return enemy;
         });
         spawner.AddPoint(point);
-        spawner.Update(0.0f, mCharacters->enemies);
+        spawner.Update(0.0f, mActive->enemies);
     }
 }
 
-void IScene::UpdateCharacters(float dt)
+void SceneCharacters::Update(float dt)
 {
-    if (!mCharacters) return;
-    for (auto& npc : mCharacters->npcs) npc->Update(dt);
+    if (!mActive) return;
+    for (auto& npc : mActive->npcs) npc->Update(dt);
     auto canAct = [](const Character& body) {
         return body.IsMovable() && !body.IsPlayingAnimationOnce();
     };
-    for (auto& companion : mCharacters->companions)
+    for (auto& companion : mActive->companions)
         if (canAct(companion->GetBody())) companion->Update(dt);
-    for (auto& spawner : mCharacters->spawners) spawner.Update(dt, mCharacters->enemies);
-    mCharacters->enemies.Update(dt, canAct);
+    for (auto& spawner : mActive->spawners) spawner.Update(dt, mActive->enemies);
+    mActive->enemies.Update(dt, canAct);
 }
-} // namespace toy::kit
+} // namespace toy::kit::detail

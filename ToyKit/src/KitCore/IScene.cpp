@@ -1,3 +1,4 @@
+#include "PlaceRegistered.h"
 #include "Asset/StudioPaths.h"
 #include "KitCore/IScene.h"
 
@@ -168,18 +169,6 @@ void IScene::Init(const SceneContext& ctx)
     InitScene();
 }
 
-namespace {
-void PlaceRegistered(const auto& items, const auto& factories)
-{
-    for (const auto& item : items)
-    {
-        const auto it = factories.find(item.type);
-        if (it != factories.end()) it->second(item);
-        else SDL_Log("Unregistered layout type: %s", item.type.c_str());
-    }
-}
-}
-
 bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
 {
     auto* target = source ? FindPreviewTarget(*source) : nullptr;
@@ -237,7 +226,7 @@ bool IScene::ReadLayout(const std::string& file)
         {
             if (item.onTop != onTop) continue;
             if (onTop) SnapToTop(item.position);
-            PlaceRegistered(std::span(&item, 1), mStaticFactories);
+            detail::PlaceRegistered(std::span(&item, 1), mStaticFactories);
             auto* target = FindPreviewTarget(item.position);
             if (!target || !target->actor) continue;
             target->actor->ComputeWorldTransform();
@@ -256,7 +245,7 @@ bool IScene::ReadLayout(const std::string& file)
     for (auto& item : mLayout->npcs) resolve(item);
     for (auto& item : mLayout->companions) resolve(item);
     for (auto& item : mLayout->particles) resolve(item);
-    PlaceRegistered(mLayout->particles, mParticleFactories);
+    detail::PlaceRegistered(mLayout->particles, mParticleFactories);
     return true;
 }
 
@@ -280,19 +269,7 @@ void IScene::InitScene()
     if (mLayout) OnLayoutLoaded();
     SpawnCharacters();
     RefreshCharacters();
-    // Player が生成されてから、Player を参照する NPC と敵を生成する。
-    if (mLayout)
-    {
-        // 旧 Layout では仲間も npcs に入っていた。
-        for (const auto& item : mLayout->npcs)
-        {
-            const auto& registry = mNPCFactories.contains(item.type) ? mNPCFactories : mCompanionFactories;
-            if (auto it = registry.find(item.type); it != registry.end()) it->second(item);
-            else SDL_Log("Unregistered layout type: %s", item.type.c_str());
-        }
-        PlaceRegistered(mLayout->companions, mCompanionFactories);
-        PlaceRegistered(mLayout->spawners, mEnemyFactories);
-    }
+    if (mLayout) mCharacters.PlaceLayout(*mLayout);
     DefineUI();
 }
 
@@ -453,7 +430,7 @@ void IScene::UpdatePlayAreaBoundary(const Vector3& observerPosition)
 //============================================================
 void IScene::Unload()
 {
-    ClearCharacters();
+    mCharacters.Clear();
     mPreviewTargets.clear();
     UnloadScene();
     

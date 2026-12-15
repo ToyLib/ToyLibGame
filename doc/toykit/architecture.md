@@ -19,7 +19,9 @@ ToyKitでの「ゲームを作る」流れの全体像をまとめる。個々�
 3. `SpawnCharacters()` でプレイヤーを生成し、`SetCharacterPlayer(player->GetBody())` で参照先を渡します。続いて ToyKit が `RefreshCharacters()` を呼び、Layout の NPC、仲間、敵のスポナーを順に配置します。
 4. `DefineUI()` で UI を生成します。
 
-プレイヤーの所有・入力・更新はゲーム側が担当します。Layout 経由で生成した Agent は [ToyKit](../../ToyKit/src/KitCore/SceneCharacters.cpp) が管理するため、ゲーム側で重ねて更新する必要はありません。
+プレイヤーの所有・入力・更新はゲーム側が担当します。Layout 経由で生成した Agent は `IScene` 内の [SceneCharacters](../../ToyKit/src/KitCore/SceneCharacters.cpp) が管理します。ゲーム側の `Update()` の後に更新し、`UnloadScene()` の前に破棄します。
+
+Scene Editor で `RefreshCharacters()` を呼ぶと、Studio のキャラクター定義から自動登録した項目を読み直します。手動登録した生成関数と配置済みの個体は維持されます。
 
 ## 3. 身体と行動の組み合わせ
 
