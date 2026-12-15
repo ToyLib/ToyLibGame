@@ -60,7 +60,7 @@ public:
         }
     }
 
-    bool Initialize()
+    bool Initialize(const char* title)
     {
         ImeOverlay::SetHint();
         mSdlInitialized = SDL_Init(SDL_INIT_VIDEO);
@@ -86,7 +86,7 @@ public:
 #endif
 
         mWindow = SDL_CreateWindow(
-            "ToyLib Game Launcher",
+            title,
             static_cast<int>(WINDOW_WIDTH * scale),
             static_cast<int>(WINDOW_HEIGHT * scale),
             windowFlags);
@@ -430,10 +430,10 @@ void DrawLauncher(std::span<const char* const> labels, std::span<const char* con
 } // namespace
 
 int RunLauncherWindow(std::span<const char* const> labels, std::span<const char* const> tools,
-                      int selected, bool& cancelled)
+                      int selected, bool& cancelled, const char* title)
 {
     GuiWindow window;
-    if (!window.Initialize())
+    if (!window.Initialize(title))
     {
         std::cerr << "[Launch] " << SDL_GetError() << '\n';
         return -1;

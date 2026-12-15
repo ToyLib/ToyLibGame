@@ -13,6 +13,6 @@ namespace toy::launcher
 //   cancelled : ユーザーが閉じたら true
 // 戻り値は選ばれた行。ツールはゲームの後ろに続く番号。選ばれなかった場合は -1
 int RunLauncherWindow(std::span<const char* const> labels, std::span<const char* const> tools,
-                      int selected, bool& cancelled);
+                      int selected, bool& cancelled, const char* title);
 
 } // namespace toy::launcher

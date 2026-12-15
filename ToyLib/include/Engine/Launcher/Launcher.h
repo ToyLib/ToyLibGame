@@ -23,17 +23,18 @@ struct GameRegistration
 // 起動画面でゲームを選んで生成する。ゲームの終了後は起動画面に戻る
 // --game <id> が指定されていれば、起動画面を出さずに生成し、終了したらアプリも終わる
 std::unique_ptr<Application> CreateLauncherApplication(
-    std::span<const GameRegistration> games, LaunchMode& mode);
+    std::span<const GameRegistration> games, LaunchMode& mode,
+    const char* title = "ToyLib Game Launcher");
 
 } // namespace toy
 
 //-------------------------------------------------------------
-// TOYLIB_REGISTER_LAUNCHER(games)
+// TOYLIB_REGISTER_LAUNCHER(games) または TOYLIB_REGISTER_LAUNCHER(games, title)
 // ・起動画面つきのアプリを登録するマクロ (TOYLIB_REGISTER_APP の代わりに使う)
 // ・games は toy::GameRegistration の配列
 //-------------------------------------------------------------
-#define TOYLIB_REGISTER_LAUNCHER(games) \
+#define TOYLIB_REGISTER_LAUNCHER(games, ...) \
     std::unique_ptr<toy::Application> CreateUserApplication(toy::LaunchMode& mode) \
     { \
-        return toy::CreateLauncherApplication(games, mode); \
+        return toy::CreateLauncherApplication(games, mode __VA_OPT__(,) __VA_ARGS__); \
     }
