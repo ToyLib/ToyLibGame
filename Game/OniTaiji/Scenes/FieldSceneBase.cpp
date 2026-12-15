@@ -1,8 +1,143 @@
 #include "FieldSceneBase.h"
 #include "KitBehavior/MovementUtil.h"
+#include "Render/IRenderer.h"
+#include "UI/UIScreen.h"
 #include <algorithm>
+#include <cmath>
+#include <functional>
+#include <utility>
 
 namespace onitaiji {
+
+// 会話 UI の下に積み、復帰が完了するまで通常の追従カメラと操作を停止する。
+class DialogueShot final : public toy::UIScreen
+{
+public:
+    explicit DialogueShot(toy::Application* app) : UIScreen(app)
+    {
+        SetPausesGame(true);
+        SetModal(true);
+    }
+
+    void Begin(toy::kit::Prefab& player, toy::kit::Prefab& master)
+    {
+        const auto playerPos = player.GetPosition();
+        const auto masterPos = master.GetPosition();
+        Vector3 towardPlayer = playerPos - masterPos;
+        towardPlayer.y = 0.f;
+        if (towardPlayer.IsZero()) towardPlayer = Vector3::UnitZ;
+        towardPlayer.Normalize();
+
+        // 二人を斜め横から捉える。師匠の顔が見えやすい側を選び、足元に会話枠の余地を取る。
+        Vector3 side = Vector3::Cross(Vector3::UnitY, towardPlayer);
+        if (Vector3::Dot(side, master.GetForward()) < 0.f) side = side * -1.f;
+        const auto center = (playerPos + masterPos) * .5f;
+        const auto eye = center + side * 4.5f + towardPlayer * 2.2f + Vector3(0, 2.1f, 0);
+        const auto target = center + Vector3(0, 1.25f, 0);
+
+        mPlayerTurn = Turn(player, towardPlayer * -1.f);
+        mMasterTurn = Turn(master, towardPlayer);
+        mFacing = 0.f;
+
+        auto* renderer = GetApp()->GetRenderer();
+        mOriginal = renderer->GetViewMatrix();
+        auto world = mOriginal;
+        world.Invert();
+        const auto start = world.GetTranslation();
+        const auto forward = world.GetZAxis();
+        // 元の視線上に注視点を置いて、補間開始時の画角を保つ。
+        mFromTarget = start + forward * std::max(1.f, Vector3::Dot(target - start, forward));
+        mToTarget = target;
+        mFromArm = start - mFromTarget;
+        mToArm = eye - target;
+        mYaw = std::atan2(mFromArm.x, mFromArm.z);
+        mTurn = std::remainder(std::atan2(mToArm.x, mToArm.z) - mYaw, Math::TwoPi);
+        mElapsed = mWeight = 0.f;
+        mReturning = false;
+        PushToUIStack();
+    }
+
+    void Return(std::function<void()> done)
+    {
+        if (!IsOnUIStack()) { done(); return; }
+        mDone = std::move(done);
+        mReturning = true;
+        mReturnFrom = mWeight;
+        mReturnFacing = mFacing;
+        mElapsed = 0.f;
+    }
+
+    void Cancel()
+    {
+        mDone = {};
+        if (!IsOnUIStack()) return;
+        FaceEachOther(0.f);
+        GetApp()->GetRenderer()->SetViewMatrix(mOriginal);
+        RemoveFromUIStack();
+    }
+
+    void UpdateActor(float dt) override
+    {
+        if (!IsOnUIStack() || (!mReturning && mWeight >= 1.f)) return;
+        constexpr float duration = .6f;
+        mElapsed += dt;
+        const float seconds = mReturning ? duration * std::sqrt(mReturnFrom) : duration;
+        const float t = seconds > 0 ? std::min(1.f, mElapsed / seconds) : 1.f;
+        if (mReturning && t >= 1.f)
+        {
+            auto done = std::move(mDone);
+            Cancel();
+            if (done) done();
+            return;
+        }
+        const float ease = t * t * (3.f - 2.f * t);
+        mWeight = mReturning ? mReturnFrom * (1.f - ease) : ease;
+        // 寄りの前半で向き合い、早送り時も現在の向きから復帰する。
+        const float turn = std::min(1.f, t * 2.f);
+        FaceEachOther(mReturning ? mReturnFacing * (1.f - ease) : turn * turn * (3.f - 2.f * turn));
+        // 二人の間を横切らないよう、水平距離と最短の回転角を別々に補間する。
+        const auto target = Vector3::Lerp(mFromTarget, mToTarget, mWeight);
+        const float radius = Math::Lerp(std::hypot(mFromArm.x, mFromArm.z),
+                                        std::hypot(mToArm.x, mToArm.z), mWeight);
+        const float yaw = mYaw + mTurn * mWeight;
+        const Vector3 arm(std::sin(yaw) * radius, Math::Lerp(mFromArm.y, mToArm.y, mWeight),
+                          std::cos(yaw) * radius);
+        GetApp()->GetRenderer()->SetViewMatrix(Matrix4::CreateLookAt(target + arm, target, Vector3::UnitY));
+    }
+
+private:
+    struct Turn
+    {
+        toy::kit::TargetHandle actor;
+        Quaternion from, to;
+
+        Turn() = default;
+        Turn(toy::kit::Prefab& body, const Vector3& direction)
+            : actor(body.GetTargetHandle()), from(body.GetRotation()),
+              to(Vector3::UnitY, std::atan2(direction.x, direction.z)) {}
+
+        void Apply(float weight) const
+        {
+            if (auto* body = actor.Resolve())
+                body->SetRotation(weight == 0.f ? from : Quaternion::Slerp(from, to, weight));
+        }
+    };
+
+    void FaceEachOther(float weight)
+    {
+        mFacing = weight;
+        mPlayerTurn.Apply(weight);
+        mMasterTurn.Apply(weight);
+    }
+
+    Turn mPlayerTurn, mMasterTurn;
+    float mFacing = 0, mReturnFacing = 0;
+    Matrix4 mOriginal;
+    Vector3 mFromTarget, mToTarget, mFromArm, mToArm;
+    float mYaw = 0, mTurn = 0, mElapsed = 0, mWeight = 0, mReturnFrom = 0;
+    bool mReturning = false;
+    std::function<void()> mDone;
+};
 
 toy::TextSpriteComponent* FieldSceneBase::CreateHudText(const std::string& id, const toy::UIRect& fallback, toy::kit::HudBindings::Visible visible)
 {
@@ -69,6 +204,7 @@ void FieldSceneBase::DefineUI()
     box.layout.size = Vector2(720, 160);
     box.pauseGame = true;
     box.enableBToClose = false;
+    mDialogueShot = CreateActor<DialogueShot>();
     mDialogue = CreateActor<toy::MessageBoxActor>(box);
 
     Hud().BindMessageBox("DialogueBox", {Vector2(280, 536), Vector2(720, 160)},
@@ -98,25 +234,37 @@ void FieldSceneBase::DefineUI()
 bool FieldSceneBase::CanTalkToMaster() const
 {
     auto* master = mMaster.Resolve();
-    if (!master || !master->IsActive() || !mPlayer || !mDialogue || !mTalkTrigger || mDialogue->IsOpen()) return false;
+    if (!master || !master->IsActive() || !mPlayer || !mDialogue || !mTalkTrigger || mDialogue->IsOpen() || mDialogueShot->IsOnUIStack()) return false;
     const auto& player = mPlayer->GetBody();
     constexpr float radius = 3.5f;
     return player.IsMovable() && player.IsGrounded()
         && (player.GetPosition() - master->GetPosition()).LengthSq() <= radius * radius;
 }
 
+void FieldSceneBase::UnloadScene()
+{
+    if (mDialogueShot) mDialogueShot->Cancel();
+}
+
 void FieldSceneBase::PlayScenario(const std::string& eventID)
 {
     try
     {
-        mScenario.Play(*mDialogue, mScenarios.Get(eventID), [this](const std::string& signal)
+        const auto& scenario = mScenarios.Get(eventID);
+        auto* master = mMaster.Resolve();
+        if (!master || !mPlayer || mDialogueShot->IsOnUIStack()) return;
+        mDialogueShot->Begin(mPlayer->GetBody(), *master);
+        mScenario.Play(*mDialogue, scenario, [this](const std::string& signal)
         {
-            if (signal == "GoSnow") RequestChange("Snow");
-            else if (signal == "GoField") RequestChange("Field");
+            mDialogueShot->Return([this, signal] {
+                if (signal == "GoSnow") RequestChange("Snow");
+                else if (signal == "GoField") RequestChange("Field");
+            });
         });
     }
     catch (const std::exception& error)
     {
+        mDialogueShot->Cancel();
         SDL_Log("Scenario %s: %s", eventID.c_str(), error.what());
     }
 }

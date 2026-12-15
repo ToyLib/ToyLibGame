@@ -7,6 +7,8 @@
 
 namespace onitaiji {
 
+class DialogueShot;
+
 // 各フィールドでプレイヤーの生成・入力と難易度設定を共有する。
 class FieldSceneBase : public toy::kit::IScene
 {
@@ -24,6 +26,7 @@ protected:
     toy::TextSpriteComponent* CreateClock();
     void RegisterMaster(const std::string& eventID);
     void DefineUI() override;
+    void UnloadScene() override;
     void SpawnCharacters() override;
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 
@@ -39,6 +42,7 @@ protected:
 
 private:
     bool CanTalkToMaster() const;
+    DialogueShot* mDialogueShot = nullptr;
     void PlayScenario(const std::string& eventID);
     toy::kit::ScenarioCatalog mScenarios;
     toy::kit::ScenarioPlayer mScenario;
