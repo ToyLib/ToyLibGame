@@ -6,7 +6,7 @@ namespace toy::kit::character {
 
 namespace fs = std::filesystem;
 
-Character ReadCharacterAsset(const fs::path& root, const fs::path& relativePath)
+CharacterData ReadCharacterAsset(const fs::path& root, const fs::path& relativePath)
 {
     if (relativePath.has_root_path() || relativePath.extension() != ".json" ||
         *relativePath.lexically_normal().begin() == "..")

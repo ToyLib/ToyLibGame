@@ -2,7 +2,7 @@
 
 #include "KitBehavior/Agent.h"
 #include "KitBehavior/FleeBehaviorDesc.h"
-#include "KitPrefab/Humanoid.h"
+#include "KitPrefab/Character.h"
 #include "CombatBehaviorDesc.h"
 #include <memory>
 #include <optional>
@@ -25,15 +25,15 @@ TargetHandle SelectPlayerTeamTarget(const Prefab& observer, TargetHandle current
                                     TargetPolicy policy = TargetPolicy::Nearest);
 
 // 標準・独自AIに共通の初期姿勢と被弾処理を設定する。
-std::unique_ptr<Agent<Humanoid>> MakeEnemy(toy::Application* app, const Vector3& position,
-                                 const toy::kit::HumanoidDesc& bodyDesc, const CharacterMotions& motions,
+std::unique_ptr<Agent<Character>> MakeEnemy(toy::Application* app, const Vector3& position,
+                                 const toy::kit::CharacterDesc& bodyDesc, const CharacterMotions& motions,
                                  std::unique_ptr<toy::kit::IBehavior> behavior);
 
 // 設定から状態機械だけを組み立てる。対象の指定と本体の生成は MakeSkirmisher が行う。
 std::unique_ptr<CombatBehavior> BuildSkirmisherBehavior(const SkirmisherBehaviorDesc& behaviorDesc);
 
-std::unique_ptr<Agent<Humanoid>> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
-                                            const toy::kit::HumanoidDesc& bodyDesc,
+std::unique_ptr<Agent<Character>> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
+                                            const toy::kit::CharacterDesc& bodyDesc,
                                             const SkirmisherBehaviorDesc& behaviorDesc);
 
 } // namespace toy::kit::character

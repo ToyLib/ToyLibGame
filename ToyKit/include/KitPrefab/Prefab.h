@@ -43,7 +43,7 @@ struct LifecycleEvent { Prefab& body; };
 
 //=============================================================================
 // Prefab
-//  ToyKit の全 Prefab（Humanoid / Creature / StaticObject / Projectile）の基底。
+//  ToyKit の全 Prefab（Character / StaticObject / Projectile）の基底。
 //
 //  設計方針:
 //    - ゲーム側は toy::Actor を直接触らない（内部実装として隠蔽する）
@@ -127,7 +127,7 @@ public:
 
     // SetupSensor() 済みなら、視界（fovDeg/maxDist、requireLOSなら遮蔽も考慮）に
     // filter 該当のコライダーが入っているかどうか。SetupSensor 未使用なら常に false。
-    // Humanoid のロックオン索敵と同じ toy::SensorComponent を使っている
+    // Character のロックオン索敵と同じ toy::SensorComponent を使っている
     // （どのコライダーを「見る」対象にするかは filter で決める。設計方針8:
     //  検出した「事実」だけを返し、それをどう使うかは Behavior 側が決める）。
     bool HasSensorHit() const;
@@ -154,7 +154,7 @@ protected:
     void TrackGravity(toy::GravityComponent* gravity)    { mGravity  = gravity;  }
 
     //---------------------------------------------------------------
-    // 装飾ヘルパー（Creature/Humanoid など複数の Prefab から共通で使う）
+    // 装飾ヘルパー（Character など複数の Prefab から共通で使う）
     //  呼ばなければ何も生成されず、コストもゼロ。
     //---------------------------------------------------------------
 

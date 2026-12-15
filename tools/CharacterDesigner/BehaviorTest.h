@@ -8,9 +8,9 @@ namespace character_designer {
 class BehaviorTest
 {
 public:
-    BehaviorTest(toy::Application& app, const toy::kit::character::Character& character,
+    BehaviorTest(toy::Application& app, const toy::kit::character::CharacterData& character,
                  Vector3 position,
-                 const toy::kit::character::Character& target);
+                 const toy::kit::character::CharacterData& target);
     ~BehaviorTest();
     void Update(float dt);
     toy::kit::Prefab& Body() const;
@@ -23,9 +23,9 @@ public:
     const Vector3& TargetPosition() const { return mTarget->GetPosition(); }
 
 private:
-    std::unique_ptr<toy::kit::Humanoid> mTarget;
-    std::unique_ptr<toy::kit::Humanoid> mDummy;
-    std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> mFighter;
+    std::unique_ptr<toy::kit::Character> mTarget;
+    std::unique_ptr<toy::kit::Character> mDummy;
+    std::unique_ptr<toy::kit::Agent<toy::kit::Character>> mFighter;
     std::unique_ptr<toy::kit::IAgent> mNPC;
     int mHits = 0;
     int mDamage = 1;

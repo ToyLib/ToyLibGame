@@ -13,9 +13,10 @@ Vector3 XYZ(const std::array<float, 3>& v)
     return Vector3(v[0], v[1], v[2]);
 }
 
-void ApplyBody(const Character& c, auto& body)
+void ApplyBody(const CharacterData& c, CharacterDesc& body)
 {
     body.model = c.model;
+    body.enableGroundPose = c.enableGroundPose;
     body.footstepSound = c.footstepSound;
     body.footstepVolume = c.footstepVolume;
     body.displayName = c.appearance.font.empty() ? "" : c.name;
@@ -41,7 +42,7 @@ void ApplyBody(const Character& c, auto& body)
     body.visionRequireLOS = c.requireLOS;
 }
 
-void ConfigureAIBody(auto& body, toy::ViewFilter filter)
+void ConfigureAIBody(CharacterDesc& body, toy::ViewFilter filter)
 {
     body.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT;
     body.enableVision = true;
@@ -49,9 +50,9 @@ void ConfigureAIBody(auto& body, toy::ViewFilter filter)
 }
 } // namespace
 
-HumanoidDesc MakeHumanoidDesc(const Character& c)
+CharacterDesc MakeCharacterDesc(const CharacterData& c)
 {
-    HumanoidDesc body;
+    CharacterDesc body;
     ApplyBody(c, body);
     body.maxHp = c.hp;
     body.showHpOnNameBoard = c.appearance.showHpOnNameBoard;
@@ -67,7 +68,15 @@ HumanoidDesc MakeHumanoidDesc(const Character& c)
     return body;
 }
 
-std::optional<Character> LoadCharacter(toy::Application& app, const std::filesystem::path& relativePath)
+CharacterDesc MakeNPCDesc(const CharacterData& c)
+{
+    CharacterDesc body;
+    ApplyBody(c, body);
+    ConfigureAIBody(body, EnemyVisionFilter(EnemyTargeting::Fixed));
+    return body;
+}
+
+std::optional<CharacterData> LoadCharacter(toy::Application& app, const std::filesystem::path& relativePath)
 {
     namespace fs = std::filesystem;
     auto* assets = app.GetAssetManager();
@@ -88,7 +97,7 @@ std::optional<Character> LoadCharacter(toy::Application& app, const std::filesys
 }
 
 // 再出現までに JSON が更新される場合があるので、生成のたびに Role も確認する。
-static std::optional<Character> LoadForRole(toy::Application& app, const std::filesystem::path& path,
+static std::optional<CharacterData> LoadForRole(toy::Application& app, const std::filesystem::path& path,
                                             CharacterRole role)
 {
     auto c = LoadCharacter(app, path);
@@ -116,11 +125,11 @@ NPCFactory MakeNPCFactory(std::filesystem::path path)
     };
 }
 
-static std::unique_ptr<Agent<Humanoid>> CreateEnemyImpl(const Character& c, const EnemyBehavior& behavior,
+static std::unique_ptr<Agent<Character>> CreateEnemyImpl(const CharacterData& c, const EnemyBehavior& behavior,
                                               toy::Application* app, const Vector3& pos, toy::kit::Prefab* target,
                                               const EnemyBehaviorFactory& factory, EnemyTargeting targeting)
 {
-    auto body = MakeHumanoidDesc(c);
+    auto body = MakeCharacterDesc(c);
     ConfigureAIBody(body, EnemyVisionFilter(targeting));
     body.colliderFlags |= toy::C_HURTBOX | toy::C_ENEMY_TEAM;
     const auto& b = c.behavior;
@@ -164,31 +173,29 @@ EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeti
     };
 }
 
-std::unique_ptr<Agent<Humanoid>> CreateEnemy(const Character& c, toy::Application* app,
+std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, toy::Application* app,
                                    const Vector3& pos, toy::kit::Prefab* target,
                                    const EnemyBehaviorFactory& factory)
 {
     return CreateEnemyImpl(c, c.behavior.standard, app, pos, target, factory, EnemyTargeting::Fixed);
 }
 
-std::unique_ptr<Agent<Humanoid>> CreateEnemy(const Character& c, const EnemyBehavior& behavior, toy::Application* app,
+std::unique_ptr<Agent<Character>> CreateEnemy(const CharacterData& c, const EnemyBehavior& behavior, toy::Application* app,
                                         const Vector3& pos, toy::kit::Prefab* target)
 {
     return CreateEnemyImpl(c, behavior, app, pos, target, {}, EnemyTargeting::Fixed);
 }
 
-std::unique_ptr<IAgent> CreateNPC(const Character& c, toy::Application* app,
+std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, toy::Application* app,
                                const Vector3& pos, toy::kit::Prefab* target)
 {
     return CreateNPC(c, c.behavior.standard.routine, app, pos, target);
 }
 
-std::unique_ptr<IAgent> CreateNPC(const Character& c, Routine routine, toy::Application* app,
+std::unique_ptr<IAgent> CreateNPC(const CharacterData& c, Routine routine, toy::Application* app,
                               const Vector3& pos, toy::kit::Prefab* target)
 {
-    toy::kit::CreatureDesc body;
-    ApplyBody(c, body);
-    ConfigureAIBody(body, EnemyVisionFilter(EnemyTargeting::Fixed));
+    auto body = MakeNPCDesc(c);
     std::unique_ptr<toy::kit::FleeBehavior> behavior;
     if (routine == Routine::Flee)
     {

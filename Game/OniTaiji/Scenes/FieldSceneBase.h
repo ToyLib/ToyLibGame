@@ -22,7 +22,7 @@ protected:
     void SpawnCharacters() override;
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 
-    std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> mPlayer;
+    std::unique_ptr<toy::kit::Agent<toy::kit::Character>> mPlayer;
 
     void PlaceTree(const toy::kit::ScenePlacement& item);
 

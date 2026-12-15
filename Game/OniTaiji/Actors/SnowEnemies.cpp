@@ -4,7 +4,7 @@
 namespace onitaiji {
 
 // 素早く踏み込み、攻撃後はすぐ離れることが多い。
-std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeDino(
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeDino(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Dino.json");
@@ -12,7 +12,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeDino(
     const auto& c = *loaded;
 
     /* 手動設定の場合は、上の3行を次のコードに置き換える。
-    toy::kit::character::Character c;
+    toy::kit::character::CharacterData c;
     c.id = "Dino";
     c.name = "ディノ";
     c.role = toy::kit::character::CharacterRole::Enemy;
@@ -36,7 +36,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeDino(
 }
 
 // 遅いが退きにくく、踏みとどまって戦う。
-std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeOrc(
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOrc(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Orc.json");
@@ -44,7 +44,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeOrc(
     const auto& c = *loaded;
 
     /* 手動設定の場合は、上の3行を次のコードに置き換える。
-    toy::kit::character::Character c;
+    toy::kit::character::CharacterData c;
     c.id = "Orc";
     c.name = "オーク";
     c.role = toy::kit::character::CharacterRole::Enemy;

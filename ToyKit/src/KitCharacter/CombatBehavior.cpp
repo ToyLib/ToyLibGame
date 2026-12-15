@@ -1,5 +1,5 @@
 #include "KitBehavior/Actions/ChaseAction.h"
-#include "KitPrefab/Humanoid.h"
+#include "KitPrefab/Character.h"
 #include "KitCharacter/CombatBehavior.h"
 #include "KitCharacter/Skirmisher.h"
 #include "KitBehavior/Actions/FleeActions.h"
@@ -11,12 +11,12 @@ namespace {
 float AttackRange(const ActionContext& ctx, const CombatPersonality& style)
 {
     if (!ctx.target) return 0.0f;
-    const auto& body = static_cast<const Humanoid&>(ctx.body);
+    const auto& body = static_cast<const Character&>(ctx.body);
     return style.AttackStartRange(body.MeleeReach(ctx.target->GetBodyCollider()));
 }
 
 // 攻撃の開始と後始末を担当する。攻撃後にどの行動を選ぶかは下の遷移規則で決める。
-// Humanoid 固有の移動制限と攻撃判定を使うため、Humanoid 用の Action として定義する。
+// Character 固有の移動制限と攻撃判定を使うため、Character 用の Action として定義する。
 class AttackAction : public IAction
 {
 public:
@@ -31,7 +31,7 @@ public:
         // 開始できなければ mStarted は false のままなので、攻撃後の抽選を通らず追跡に戻る。
         if (!ctx.target || ctx.target->IsDefeated() || ctx.TargetDistance() > AttackRange(ctx, mStyle)) return;
 
-        auto& body = static_cast<Humanoid&>(ctx.body);
+        auto& body = static_cast<Character&>(ctx.body);
         FaceTowardPointXZ(body, ctx.target->GetPosition());
         if (mStyle.ApproachDistance() > 0.0f)
         {
@@ -50,7 +50,7 @@ public:
     void OnExit(const ActionContext& ctx) override
     {
         // 通常終了のほか、外部から別の状態を予約された場合にも判定を残さない。
-        if (mStarted) static_cast<Humanoid&>(ctx.body).CancelAttack();
+        if (mStarted) static_cast<Character&>(ctx.body).CancelAttack();
     }
 
     bool Started() const { return mStarted; }
@@ -68,7 +68,7 @@ using Condition = CombatBehavior::Condition;
 // 攻撃の硬直が解けたか。
 bool Recovered(const ActionContext& ctx)
 {
-    return static_cast<const Humanoid&>(ctx.body).IsMovable();
+    return static_cast<const Character&>(ctx.body).IsMovable();
 }
 
 //--- 戦闘の土台: 追跡と攻撃 ----------------------------------------------------
@@ -115,7 +115,7 @@ void AddAfterAttack(CombatBehavior& ai, const CombatPersonality& style, const Af
     // recovered が成立したときに一度だけ抽選する。HP 未設定の個体は通常の離脱率を使う。
     ai.AddChoice(State::Attack, State::Retreat, otherwise, Recovered, [style](const ActionContext& ctx)
     {
-        const auto& body = static_cast<const Humanoid&>(ctx.body);
+        const auto& body = static_cast<const Character&>(ctx.body);
         const bool lowHp = body.GetMaxHp() > 0 && body.GetHp() <= body.GetMaxHp() * style.lowHpRatio;
         return lowHp ? style.lowHpRetreatChance : style.retreatChance;
     }, "recovered");
@@ -200,7 +200,7 @@ void CombatBehavior::UpdateCombat(Prefab& body, float deltaTime, bool allowTarge
         else if (mSwitchCooldown > 0.0f) mSwitchCooldown -= deltaTime;
 
         // 被弾モーションの間に攻撃者が退場することもあるので、復帰時に照合する。
-        auto* attacker = dynamic_cast<Humanoid*>(mLastAttacker.Resolve());
+        auto* attacker = dynamic_cast<Character*>(mLastAttacker.Resolve());
         const bool retaliate = attacker && attacker->IsActive() && !attacker->IsDefeated()
             && (mTargetTeam == TargetTeam::Player ? attacker->IsPlayerTeamBody() : attacker->IsEnemyTeamBody())
             && GetDistanceXZ(body, attacker->GetPosition()) < mDisengageDistance;
@@ -240,7 +240,7 @@ void CombatBehavior::OnStart(Prefab& body)
     // 生成側で追加された通常行動も含めて状態機械を初期化し、この個体の Signal を一度だけ購読する。
     CompositeBehavior::OnStart(body);
     if (mTrigger == CombatTrigger::None || (mTargetTeam == TargetTeam::Fixed && mTrigger != CombatTrigger::OnDamage)) return;
-    static_cast<Humanoid&>(body).OnDamaged().Connect([this](const DamageEvent& event)
+    static_cast<Character&>(body).OnDamaged().Connect([this](const DamageEvent& event)
     {
         if (event.remainingHp <= 0) return;
         if (mTargetTeam == TargetTeam::Fixed)

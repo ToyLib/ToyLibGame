@@ -20,7 +20,7 @@ struct CharacterMotions
     int death = 0;
 };
 
-// Character Designer、JSON、コード生成で同じ対応表を使う。key は JSON と C++ のメンバー名を兼ねる。
+// CharacterData Designer、JSON、コード生成で同じ対応表を使う。key は JSON と C++ のメンバー名を兼ねる。
 struct MotionBinding
 {
     const char* key;

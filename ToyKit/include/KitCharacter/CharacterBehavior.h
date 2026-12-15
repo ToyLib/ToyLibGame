@@ -26,7 +26,7 @@ struct EnemyBehavior
     CombatTrigger trigger = CombatTrigger::None;
 };
 
-// 標準の行動で使う数値。キャラクターJSONに保存し、Character Designer で調整する。
+// 標準の行動で使う数値。キャラクターJSONに保存し、CharacterData Designer で調整する。
 struct CharacterBehavior
 {
     float wander = 4;
@@ -63,7 +63,7 @@ struct BehaviorParameter
     float T::* member;
     float min;
     float max;
-    const char* help; // Character Designer のツールチップに表示する説明
+    const char* help; // CharacterData Designer のツールチップに表示する説明
 };
 
 inline constexpr BehaviorParameter<toy::kit::FleeBehaviorDesc> FleeParameters[] = {

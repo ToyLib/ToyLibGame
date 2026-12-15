@@ -23,12 +23,9 @@
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
-#include "KitPrefab/Creature.h"
+#include "KitPrefab/Character.h"
 
-// NPC の登録先は身体の種類に依存しない。
-static_assert(std::is_convertible_v<std::unique_ptr<toy::kit::Agent<toy::kit::Creature>>,
-                                    toy::kit::character::NPCFactory::result_type>);
-static_assert(std::is_convertible_v<std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>>,
+static_assert(std::is_convertible_v<std::unique_ptr<toy::kit::Agent<toy::kit::Character>>,
                                     toy::kit::character::NPCFactory::result_type>);
 
 namespace {
@@ -169,7 +166,7 @@ void StudioAssetPaths()
     std::ofstream(paths.Directory(StudioPaths::Terrain) / "Maps" / "town.bin") << "data";
     CHECK(paths.Meshes(StudioPaths::Terrain) == std::vector<std::string>{"Studio/Terrain/Maps/town.GLB"});
 
-    Character hero;
+    CharacterData hero;
     hero.id = "Hero";
     hero.model = "Studio/Models/Hero.gltf";
     std::ofstream(assets / hero.model) << "model";
@@ -507,7 +504,7 @@ struct Body final : Prefab
 void MeleeApproach()
 {
     using namespace toy::kit::character;
-    Character c;
+    CharacterData c;
     c.id = "Test";
     c.model = "Test.gltf";
     c.role = CharacterRole::Enemy;
@@ -541,10 +538,33 @@ void MeleeApproach()
     CHECK(legacy.behavior.personality.maxApproach == 2.5f);
 }
 
+void CharacterGroundPose()
+{
+    using namespace toy::kit::character;
+    CharacterData c;
+    c.id = "Slope";
+    c.model = "Slope.gltf";
+    CHECK(!c.enableGroundPose);
+    for (auto role : {CharacterRole::NPC, CharacterRole::Player})
+    {
+        c.role = role;
+        for (bool enabled : {false, true})
+        {
+            c.enableGroundPose = enabled;
+            auto json = nlohmann::json::parse(CharacterJson(c));
+            const auto loaded = ParseCharacter(json.dump());
+            const auto body = role == CharacterRole::NPC ? MakeNPCDesc(loaded) : MakePlayerDesc(loaded);
+            CHECK(body.enableGroundPose == enabled);
+            json.erase("enableGroundPose");
+            CHECK(ParseCharacter(json.dump()).enableGroundPose == (role == CharacterRole::NPC));
+        }
+    }
+}
+
 void CharacterFootsteps()
 {
     using namespace toy::kit::character;
-    Character c;
+    CharacterData c;
     c.id = "Test";
     c.model = "Test.gltf";
     c.footstepSound = "SE/Walk.wav";
@@ -562,11 +582,15 @@ void CharacterFootsteps()
         const auto loaded = ParseCharacter(data.dump());
         CHECK(loaded.footstepSound == c.footstepSound);
         CHECK(loaded.footstepVolume == c.footstepVolume);
-        if (role != CharacterRole::NPC)
+        const auto body = role == CharacterRole::NPC ? MakeNPCDesc(loaded) : MakeCharacterDesc(loaded);
+        CHECK(body.footstepSound == c.footstepSound);
+        CHECK(body.footstepVolume == c.footstepVolume);
+        if (role == CharacterRole::NPC)
         {
-            const auto body = MakeHumanoidDesc(loaded);
-            CHECK(body.footstepSound == c.footstepSound);
-            CHECK(body.footstepVolume == c.footstepVolume);
+            CHECK(body.enableVision);
+            CHECK(body.visionMaxDist == loaded.sight);
+            CHECK(!body.enablePlayerControl && !body.enableLockOnCombat);
+            CHECK(!body.enableAttackCollider && body.maxHp == 0);
         }
         data.erase("footstepVolume");
         CHECK(ParseCharacter(data.dump()).footstepVolume == 1.0f);
@@ -578,19 +602,19 @@ void CharacterFootsteps()
 void AttackKnockback()
 {
     using namespace toy::kit::character;
-    Character c;
+    CharacterData c;
     c.id = "Test";
     c.model = "Test.gltf";
     c.role = CharacterRole::Enemy;
     c.knockback = {false, 3.0f, 0.3f};
     auto data = nlohmann::json::parse(CharacterJson(c));
-    const auto disabled = MakeHumanoidDesc(ParseCharacter(data.dump()));
+    const auto disabled = MakeCharacterDesc(ParseCharacter(data.dump()));
     CHECK(!disabled.knockback.enabled);
     CHECK(disabled.knockback.distance == 3.0f);
     CHECK(disabled.knockback.duration == 0.3f);
 
     data["combat"]["knockback"]["enabled"] = true;
-    const auto enabled = MakeHumanoidDesc(ParseCharacter(data.dump()));
+    const auto enabled = MakeCharacterDesc(ParseCharacter(data.dump()));
     toy::Application app;
     Body attacker(app);
     auto* hitbox = attacker.AddCollider(0, toy::C_HITBOX);
@@ -614,13 +638,13 @@ void AttackKnockback()
 void DespawnOnDeath()
 {
     using namespace toy::kit::character;
-    Character c;
+    CharacterData c;
     c.id = "Test";
     c.model = "Test.gltf";
     c.role = CharacterRole::Enemy;
     c.despawnOnDeath = false;
     auto data = nlohmann::json::parse(CharacterJson(c));
-    const auto desc = MakeHumanoidDesc(ParseCharacter(data.dump()));
+    const auto desc = MakeCharacterDesc(ParseCharacter(data.dump()));
     CHECK(!desc.despawnOnDeath);
 
     toy::Application app;
@@ -846,7 +870,7 @@ void LockSelection()
     middle.AddCollider(1.5f, toy::C_ENEMY_TEAM | toy::C_HURTBOX);
     eye.Scan();
 
-    HumanoidDesc desc;
+    CharacterDesc desc;
     LockOnController lock(eye, desc, ProjectX);
     CHECK(!lock.TryLock(true));
     CHECK(lock.TryLock(false) && lock.LockedCollider() == m);
@@ -875,7 +899,7 @@ void LockGraceAndDistance()
     Body eye(app), enemy(app);
     eye.SetupSensor(90, 20, character::EnemyBodyFilter(), false, 4);
     auto* col = enemy.AddTarget(1, 3);
-    HumanoidDesc desc;
+    CharacterDesc desc;
     desc.lockLostGraceSec = 0.5f;
     desc.lockBreakDist = 5;
     bool onScreen = false;
@@ -924,7 +948,7 @@ void LockLifetime()
     auto* fallback = other.AddTarget(2, 3);
     std::optional<Body> slot;
     auto* first = slot.emplace(app).AddTarget(1, 1);
-    HumanoidDesc desc;
+    CharacterDesc desc;
     desc.autoRetargetOnDefeat = true;
     desc.preferNearestLockOnTarget = true;
     LockOnController lock(eye, desc, ProjectX);
@@ -969,7 +993,7 @@ void IndependentObservers()
     enemy.AddCollider(1, flags | toy::C_HITBOX);
     player.Scan();
     CHECK(player.GetSensorHits().size() == 1 && enemy.GetTargetMarker() == Marker::None);
-    LockOnController lock(player, HumanoidDesc{}, ProjectX);
+    LockOnController lock(player, CharacterDesc{}, ProjectX);
     lock.Update(0, false, true);
     CHECK(enemy.GetTargetMarker() == Marker::Candidate);
     CHECK(lock.TryLock(false));
@@ -993,10 +1017,10 @@ void MarkerLifetime()
 
     // 操作キャラ交代時、古い Controller の解除・破棄が新しいロック表示を消さない。
     std::optional<LockOnController> old;
-    old.emplace(first, HumanoidDesc{}, ProjectX);
+    old.emplace(first, CharacterDesc{}, ProjectX);
     CHECK(old->TryLock(false));
     {
-        LockOnController current(second, HumanoidDesc{}, ProjectX);
+        LockOnController current(second, CharacterDesc{}, ProjectX);
         CHECK(current.TryLock(false));
         old->Release();
         old.reset();
@@ -1004,7 +1028,7 @@ void MarkerLifetime()
     }
     CHECK(enemy.GetTargetMarker() == Marker::None);
 
-    LockOnController lock(first, HumanoidDesc{}, ProjectX);
+    LockOnController lock(first, CharacterDesc{}, ProjectX);
     lock.Update(0, false, true);
     CHECK(enemy.GetTargetMarker() == Marker::Candidate);
     first.Despawn();
@@ -1020,7 +1044,7 @@ void ColliderLifetime()
     auto* col = enemy.AddTarget(1, 1);
     auto* world = app.GetPhysWorld();
     TargetSelector selector;
-    LockOnController lock(eye, HumanoidDesc{}, ProjectX);
+    LockOnController lock(eye, CharacterDesc{}, ProjectX);
     eye.Scan();
     CHECK(eye.GetSensorHits().size() == 1);
     const auto old = eye.GetSensorHits().front();
@@ -1079,6 +1103,7 @@ int main()
         LayoutTopSurface();
         SceneSettingsPaths();
         MeleeApproach();
+        CharacterGroundPose();
         CharacterFootsteps();
         AttackKnockback();
         DespawnOnDeath();

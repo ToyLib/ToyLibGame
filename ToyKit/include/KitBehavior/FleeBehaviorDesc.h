@@ -8,7 +8,7 @@ namespace toy::kit {
 //=============================================================================
 struct FleeBehaviorDesc
 {
-    // 検知（Idle→Flee）は body 側の視界センサー（HumanoidDesc/CreatureDesc の
+    // 検知（Idle→Flee）は body 側の視界センサー（CharacterDesc の
     // enableVision 等）で行う。loseDistance は見失い判定（Flee/Observe→Idle）にのみ使う
     // （Flee 中はターゲットに背を向けて歩くため、視界センサーでは判定しない。
     //  「見つけるのは視界、諦めるのは距離」という非対称な組み合わせ）。

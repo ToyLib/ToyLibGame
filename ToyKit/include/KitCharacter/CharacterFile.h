@@ -53,11 +53,12 @@ struct CompanionDesc
     }
 };
 
-struct Character
+struct CharacterData
 {
     std::string model;
     std::string footstepSound;
     float footstepVolume = 1.0f;
+    bool enableGroundPose = false;
     std::string id;
     std::string name;
     // 戦闘の数値（HP、攻撃力、攻撃判定、戦闘の性格）を持つか。敵か NPC かの扱いは生成するコードが決める。
@@ -83,16 +84,16 @@ struct Character
 };
 
 // モデルの相対パスごとの初期値。version 3 以前のJSONに無い設定を補うために使う。
-using CharacterPresets = std::map<std::string, Character>;
+using CharacterPresets = std::map<std::string, CharacterData>;
 
 // キャラクターJSONの読み書き。version 4 以降は1ファイルで完結するので presets は不要。
 // 失敗した場合は例外を投げる。
-Character ParseCharacter(const std::string& json, const CharacterPresets& presets = {});
-Character ReadCharacter(const std::filesystem::path& file, const CharacterPresets& presets = {});
-void SaveCharacter(const std::filesystem::path& directory, const Character& character, bool overwrite);
+CharacterData ParseCharacter(const std::string& json, const CharacterPresets& presets = {});
+CharacterData ReadCharacter(const std::filesystem::path& file, const CharacterPresets& presets = {});
+void SaveCharacter(const std::filesystem::path& directory, const CharacterData& character, bool overwrite);
 
-bool ValidMotions(const Character& character, std::size_t clipCount);
+bool ValidMotions(const CharacterData& character, std::size_t clipCount);
 bool ValidId(const std::string& id);
-std::string CharacterJson(const Character& character);
+std::string CharacterJson(const CharacterData& character);
 
 } // namespace toy::kit::character

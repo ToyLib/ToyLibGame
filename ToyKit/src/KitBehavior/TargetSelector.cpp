@@ -2,7 +2,7 @@
 #include "Engine/Core/Application.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/PhysWorld.h"
-#include "KitPrefab/Humanoid.h"
+#include "KitPrefab/Character.h"
 #include <limits>
 
 namespace toy::kit {
@@ -29,7 +29,7 @@ TargetHandle TargetSelector::Select(const Prefab& observer, TargetHandle current
         int hp = std::numeric_limits<int>::max();
         if (policy == TargetPolicy::LowestHp)
         {
-            const auto* body = dynamic_cast<const Humanoid*>(candidate);
+            const auto* body = dynamic_cast<const Character*>(candidate);
             if (body && body->GetMaxHp() > 0) hp = body->GetHp();
         }
         if (!best || hp < bestHp || (hp == bestHp && hit.dist < bestDistance))

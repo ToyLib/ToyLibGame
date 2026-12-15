@@ -24,7 +24,7 @@ struct AfterAttack
     bool strafe = true;  // 相手を中心に横移動する
 };
 
-// Humanoid を本体に持つ Skirmisher 用の戦闘 AI。
+// Character を本体に持つ Skirmisher 用の戦闘 AI。
 // BuildSkirmisherBehavior が普段の行動を追加し、Agent の生成時に OnStart が Idle から開始する。
 // 発見による追跡は通常行動からの遷移、被弾による追跡は OnDamaged の購読で実現する。
 // どちらも Chase に入った後は同じ戦闘ルールを使う。

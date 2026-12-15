@@ -10,10 +10,10 @@
 namespace toy::kit {
 
 //=============================================================================
-// HumanoidDesc
-//  Humanoid Prefab の構築情報（設計方針 5/16）。
+// CharacterDesc
+//  Character Prefab の構築情報（設計方針 5/16）。
 //=============================================================================
-struct HumanoidDesc
+struct CharacterDesc
 {
     // メッシュ
     std::string model;
@@ -42,7 +42,7 @@ struct HumanoidDesc
     bool despawnOnDeath = true;
     toy::Knockback knockback;
     int     attackDamage         = 1; // TakeDamage(amount) に渡すダメージ量
-                                       // （攻撃種別ごとの差はまだ無く、Humanoid単位で1種類のみ）
+                                       // （攻撃種別ごとの差はまだ無く、Character単位で1種類のみ）
 
     // HP（0のままなら「HPを持たない」扱い。TakeDamage は検知ログのみになる）
     int maxHp = 0;
@@ -55,8 +55,8 @@ struct HumanoidDesc
 
     //-------------------------------------------------------------------
     // ロックオン戦闘（Free/Locked切換え・追従カメラ・索敵）
-    //  プレイヤーが操作する Humanoid だけ true にする。
-    //  NPC の Humanoid（索敵/追跡は Game Logic 側の AI が行う）では false のまま。
+    //  プレイヤーが操作する Character だけ true にする。
+    //  NPC の Character（索敵/追跡は Game Logic 側の AI が行う）では false のまま。
     //-------------------------------------------------------------------
     bool enableLockOnCombat = false;
     bool preferNearestLockOnTarget = false;
@@ -96,7 +96,7 @@ struct HumanoidDesc
     int         speechFontSize = 50;
     Vector3     speechColor    = Vector3(1.0f, 1.0f, 1.0f);
 
-    // Prefab の視界センサー。Humanoid はロックオン時もこの設定を使う。
+    // Prefab の視界センサー。Character はロックオン時もこの設定を使う。
     bool     enableVision     = false;
     float    visionFovDeg     = 90.0f;
     float    visionMaxDist    = 30.0f;

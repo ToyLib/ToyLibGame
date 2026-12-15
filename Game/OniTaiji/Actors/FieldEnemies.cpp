@@ -3,7 +3,7 @@
 
 namespace onitaiji {
 
-std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeCactoro(
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Cactoro.json");
@@ -11,7 +11,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeCactoro(
     const auto& c = *loaded;
 
     /* 手動設定の場合は、上の3行を次のコードに置き換える。
-    toy::kit::character::Character c;
+    toy::kit::character::CharacterData c;
     c.id = "Cactoro";
     c.name = "サボテンくん";
     c.role = toy::kit::character::CharacterRole::Enemy;
@@ -31,7 +31,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeCactoro(
     return CreateEnemy(c, app, pos, target);
 }
 
-std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeBunny(
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeBunny(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Bunny.json");
@@ -39,7 +39,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeBunny(
     const auto& c = *loaded;
 
     /* 手動設定の場合は、上の3行を次のコードに置き換える。
-    toy::kit::character::Character c;
+    toy::kit::character::CharacterData c;
     c.id = "Bunny";
     c.name = "ウサギ団";
     c.role = toy::kit::character::CharacterRole::Enemy;

@@ -46,7 +46,7 @@ toy::kit::ProjectileDesc MakeExplosionDesc(toy::Application* app)
 
 //-----------------------------------------------------------------------------
 FireBall::FireBall(toy::Application* app, const Vector3& position, const Vector3& direction,
-                   const toy::ColliderComponent* homingTarget, const toy::kit::Humanoid& shooter)
+                   const toy::ColliderComponent* homingTarget, const toy::kit::Character& shooter)
     : mApp(app)
     , mBody(app, MakeFireBallDesc(app, shooter.GetAttackKnockback()))
     , mDirection(direction)

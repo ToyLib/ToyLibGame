@@ -9,9 +9,9 @@ namespace toy::kit {
 struct IScene::Characters
 {
     std::vector<std::unique_ptr<IAgent>> npcs;
-    std::vector<std::unique_ptr<Agent<Humanoid>>> companions;
-    std::vector<Spawner<Agent<Humanoid>>> spawners;
-    SpawnGroup<Agent<Humanoid>> enemies{{
+    std::vector<std::unique_ptr<Agent<Character>>> companions;
+    std::vector<Spawner<Agent<Character>>> spawners;
+    SpawnGroup<Agent<Character>> enemies{{
         .spawnFadeSec = 0.5f, .despawnDelaySec = 0.5f, .despawnFadeSec = 1.5f
     }};
 };
@@ -140,7 +140,7 @@ void IScene::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create)
     {
         auto& spawner = mCharacters->spawners.emplace_back(desc.respawnDelaySec, [this, create, onTop = point.onTop](Vector3 pos) mutable
         {
-            if (!create) return std::unique_ptr<Agent<Humanoid>>{};
+            if (!create) return std::unique_ptr<Agent<Character>>{};
             if (onTop.value_or(false))
             {
                 if (SnapToTop(pos)) pos.y += 0.2f;
@@ -149,7 +149,7 @@ void IScene::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create)
             {
                 toy::GroundHit ground;
                 if (mApp->GetPhysWorld()->GetGroundHitAt(pos, ground)) pos.y = ground.y + 0.2f;
-                else if (mHasGround) return std::unique_ptr<Agent<Humanoid>>{};
+                else if (mHasGround) return std::unique_ptr<Agent<Character>>{};
             }
             auto enemy = create(mApp, pos, mCharacterPlayer);
             // Spawner は失敗時に毎フレーム再試行する。定義の読み込み失敗時はシーン再読込まで止める。
@@ -171,7 +171,7 @@ void IScene::UpdateCharacters(float dt)
 {
     if (!mCharacters) return;
     for (auto& npc : mCharacters->npcs) npc->Update(dt);
-    auto canAct = [](const Humanoid& body) {
+    auto canAct = [](const Character& body) {
         return body.IsMovable() && !body.IsPlayingAnimationOnce();
     };
     for (auto& companion : mCharacters->companions)

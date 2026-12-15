@@ -46,11 +46,11 @@ std::string Literal(const std::array<float, 3>& v)
 
 } // namespace
 
-std::string CharacterCpp(const Character& c, bool includeDefaults)
+std::string CharacterCpp(const CharacterData& c, bool includeDefaults)
 {
     using namespace toy::kit::character;
-    const Character defaults;
-    std::string code = "toy::kit::character::Character c;\n";
+    const CharacterData defaults;
+    std::string code = "toy::kit::character::CharacterData c;\n";
     auto assign = [&](const std::string& key, const auto& value, const auto& initial)
     {
         if (includeDefaults || value != initial)
@@ -64,6 +64,7 @@ std::string CharacterCpp(const Character& c, bool includeDefaults)
     assign("footstepSound", c.footstepSound, defaults.footstepSound);
     assign("model", c.model, defaults.model);
     assign("hasCombat", c.hasCombat, defaults.hasCombat);
+    assign("enableGroundPose", c.enableGroundPose, defaults.enableGroundPose);
     assign("scale", c.scale, defaults.scale);
     assign("yaw", c.yaw, defaults.yaw);
 

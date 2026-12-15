@@ -1,7 +1,7 @@
 # Onitaiji の NPC を作る — Cactoro と Bunny の Behavior 実践ガイド
 
-Cactoro・Bunny・Dino・Orc はすべて `Agent<Humanoid>`。見た目や当たり判定は
-`HumanoidDesc`、行動の順序と判断条件は Behavior、配置と毎フレームの更新は Scene が担当する。
+Cactoro・Bunny・Dino・Orc はすべて `Agent<Character>`。見た目や当たり判定は
+`CharacterDesc`、行動の順序と判断条件は Behavior、配置と毎フレームの更新は Scene が担当する。
 
 | 作りたいもの | 最初に見る場所 |
 |---|---|
@@ -96,7 +96,7 @@ std::unique_ptr<toy::kit::IBehavior> MakeLookout(toy::kit::Prefab* target)
 | [IdleAction・ObserveAction・FleeAction](../../ToyKit/include/KitBehavior/Actions/FleeActions.h) | 入場時に対象を向く、継続して対象を向く、背を向けて逃げる |
 | [ChaseAction](../../ToyKit/include/KitBehavior/Actions/ChaseAction.h) | 距離を詰め、間合いでは待機モーションに切り替える |
 | [WanderAction・ReturnAction・StrafeAction](../../ToyKit/include/KitBehavior/Actions/MovementActions.h) | 出現位置周辺を歩く、帰還する、相手を中心に回り込む |
-| [AttackAction](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) | Humanoid の攻撃モーション、移動制限、攻撃コライダーを制御する |
+| [AttackAction](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) | Character の攻撃モーション、移動制限、攻撃コライダーを制御する |
 
 ## 4. Cactoro と Bunny の判断を追う
 
@@ -135,7 +135,7 @@ flowchart LR
 
 ### 非戦闘 NPC の Noriko
 
-[Noriko.json](../../Game/OniTaiji/Assets/Studio/Characters/Noriko.json) は両ステージで共有する。Noriko は `Agent<Creature>` として生成し、シーンでは [IAgent](../../ToyKit/include/KitBehavior/IAgent.h) 経由で更新する。
+[Noriko.json](../../Game/OniTaiji/Assets/Studio/Characters/Noriko.json) は両ステージで共有する。Noriko は `Agent<Character>` として生成し、シーンでは [IAgent](../../ToyKit/include/KitBehavior/IAgent.h) 経由で更新する。
 
 - `CreateNPC` は地形用の判定だけを付ける。敵チームと被弾判定のフラグを持たないので、Player のロックオンや攻撃の対象にならない。
 - 逃走型では `CreateNPC` が [FleeBehavior](../../ToyKit/src/KitBehavior/FleeBehavior.cpp) に Player を渡してから Agent を生成する。

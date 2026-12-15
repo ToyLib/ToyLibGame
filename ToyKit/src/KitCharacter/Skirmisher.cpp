@@ -14,8 +14,8 @@ TargetHandle SelectPlayerTeamTarget(const Prefab& observer, TargetHandle current
 }
 
 // 生成時の設定は一時オブジェクトの場合があるため、被弾通知にはクリップ番号を値で渡す。
-std::unique_ptr<Agent<Humanoid>> MakeEnemy(toy::Application* app, const Vector3& position,
-                                 const toy::kit::HumanoidDesc& bodyDesc, const CharacterMotions& motions,
+std::unique_ptr<Agent<Character>> MakeEnemy(toy::Application* app, const Vector3& position,
+                                 const toy::kit::CharacterDesc& bodyDesc, const CharacterMotions& motions,
                                  std::unique_ptr<toy::kit::IBehavior> behavior)
 {
     auto agent = toy::kit::MakeAgent(app, bodyDesc, std::move(behavior), position);
@@ -58,8 +58,8 @@ std::unique_ptr<CombatBehavior> BuildSkirmisherBehavior(const SkirmisherBehavior
     return behavior;
 }
 
-std::unique_ptr<Agent<Humanoid>> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
-                                            const toy::kit::HumanoidDesc& bodyDesc,
+std::unique_ptr<Agent<Character>> MakeSkirmisher(toy::Application* app, const Vector3& position, toy::kit::Prefab* target,
+                                            const toy::kit::CharacterDesc& bodyDesc,
                                             const SkirmisherBehaviorDesc& behaviorDesc)
 {
     auto behavior = BuildSkirmisherBehavior(behaviorDesc);

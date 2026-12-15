@@ -4,9 +4,9 @@
 
 namespace onitaiji {
 
-std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeCactoro(
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target);
-std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeBunny(
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeBunny(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target);
 
 } // namespace onitaiji

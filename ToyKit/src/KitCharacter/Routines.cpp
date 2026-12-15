@@ -1,7 +1,7 @@
 #include "Routines.h"
 #include "KitBehavior/Actions/FleeActions.h"
 #include "KitBehavior/Actions/MovementActions.h"
-#include "KitPrefab/Humanoid.h"
+#include "KitPrefab/Character.h"
 
 namespace toy::kit::character {
 
@@ -50,7 +50,7 @@ void AddRoamingPattern(CombatBehavior& ai, const toy::kit::FleeBehaviorDesc& des
     const auto fleeChance = [range = desc.resumeFleeDistance](const ActionContext& ctx)
     {
         if (ctx.TargetDistance() <= range) return 1.0f;
-        const auto& body = static_cast<const Humanoid&>(ctx.body);
+        const auto& body = static_cast<const Character&>(ctx.body);
         return body.GetHp() < body.GetMaxHp() ? injuredFleeChance : immediateFleeChance;
     };
     for (State state : {State::Idle, State::Wander})

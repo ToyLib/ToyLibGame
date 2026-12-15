@@ -10,7 +10,7 @@
 
 ```
 Game Logic クラス（Wolf / Noriko / OnitaijiPlayer / Hero など）
-  ├─ Prefab（Creature / Humanoid / Projectile / StaticObject）… 見た目・当たり判定・Interface
+  ├─ Prefab（Character / Projectile / StaticObject）… 見た目・当たり判定・Interface
   └─ IBehavior（省略可）… 毎フレームの振る舞い・入力処理
 ```
 
@@ -32,12 +32,11 @@ Game Logic クラス（Wolf / Noriko / OnitaijiPlayer / Hero など）
 
 ---
 
-## 2. Prefab の種類（既存4種、体の形で選ぶ）
+## 2. Prefab の種類（既存3種、体の形で選ぶ）
 
 | Prefab | 用途 | Desc |
 |---|---|---|
-| `Creature` | 4足・簡易メッシュ等、Humanoid ほど複雑でない動体 | `CreatureDesc` |
-| `Humanoid` | 二足歩行キャラ。ロックオン戦闘・Free/Locked切換え・索敵はオプトイン | `HumanoidDesc` |
+| `Character` | 人間・動物・モンスターに共通の身体。ロックオン戦闘・Free/Locked切換え・索敵はオプトイン | `CharacterDesc` |
 | `Projectile` | 魔法弾・回復エフェクト等、寿命付きの一発エフェクト | `ProjectileDesc` |
 | `StaticObject` | 建物・岩・家具など、メッシュ+コライダーだけの動かない物 | `StaticObjectDesc` |
 
@@ -48,11 +47,11 @@ Game Logic クラス（Wolf / Noriko / OnitaijiPlayer / Hero など）
 
 `XxxDesc` はプリミティブ型だけで構成され、JSON化を見据えた「構築情報」。実行時参照は持たない。
 
-- `CreatureDesc` / `HumanoidDesc` 共通: `model`（メッシュパス）, `scale`, `colliderOffset/Scale/Flags`,
+- `CharacterDesc` の基本設定は `model`（メッシュパス）, `scale`, `colliderOffset/Scale/Flags`,
   `useGravity`, `displayName`（頭上の名前ビルボード, 空なら非表示）, `candidateTexture`/`lockedTexture`（ロックオン用足元スプライト）
 - 当たり判定の箱は、モデルの箱を `scale` × `colliderScale` 倍してから、`colliderOffset` × `scale` だけずらす。
-  `colliderOffset` は元モデルの単位で指定し、`colliderScale` は掛からない（`HumanoidDesc` の攻撃判定も同じ）。
-- `HumanoidDesc` 固有: `gravityAccel`/`jumpSpeed`, `enableLockOnCombat`（**プレイヤー操作キャラだけ true**。
+  `colliderOffset` は元モデルの単位で指定し、`colliderScale` は掛からない（`CharacterDesc` の攻撃判定も同じ）。
+- `CharacterDesc` の追加設定は `gravityAccel`/`jumpSpeed`, `enableLockOnCombat`（**プレイヤー操作キャラだけ true**。
   NPCはfalseのままにして、AIは IBehavior 側で索敵する）, `footstepSound`, `ambientSound`（常時ループ音）, `speechText`（吹き出し）
 - `StaticObjectDesc`: `model`, `actorScale`/`meshScale`, `colliderFromMeshComponent`（頂点直接 or MeshComponent経由）
 
@@ -113,13 +112,13 @@ OniTaiji では非戦闘 NPC の配置も JSON の `npcs` に記述する。Play
 
 ## 4. パターンB: 汎用 IBehavior で動く NPC（ChaseBehavior の例）
 
-「近づいたら追いかけてくる」敵は、体（`HumanoidDesc`）と AI パラメータ（`ChaseBehaviorDesc`）を変えるだけで量産できる。
+「近づいたら追いかけてくる」敵は、体（`CharacterDesc`）と AI パラメータ（`ChaseBehaviorDesc`）を変えるだけで量産できる。
 
 ### 4-1. Game Logic クラスは薄いサブクラスにする
 
 ```cpp
 // Wolf.h
-class Wolf : public toy::kit::Agent<toy::kit::Humanoid>
+class Wolf : public toy::kit::Agent<toy::kit::Character>
 {
 public:
     using Agent::Agent;
@@ -134,9 +133,9 @@ std::unique_ptr<Wolf> MakeWolf(toy::Application* app, toy::kit::Prefab* target);
 // Wolf.cpp
 namespace {
 
-toy::kit::HumanoidDesc MakeWolfDesc()
+toy::kit::CharacterDesc MakeWolfDesc()
 {
-    toy::kit::HumanoidDesc desc;
+    toy::kit::CharacterDesc desc;
     desc.model          = "Enemy/wolf.gltf";
     desc.yawOffsetDeg   = 180.0f; // モデルはBlenderで正面向きに作られているため、見た目をGetForward()に揃える補正（新規Descには常に設定する）
     desc.colliderFlags  = toy::C_GROUND | toy::C_WALL | toy::C_FOOT
@@ -181,7 +180,7 @@ std::unique_ptr<Wolf> MakeWolf(toy::Application* app, toy::kit::Prefab* target)
 
 ```cpp
 // Walker.h
-class Walker : public toy::kit::Agent<toy::kit::Creature>
+class Walker : public toy::kit::Agent<toy::kit::Character>
 {
 public:
     using Agent::Agent;
@@ -193,7 +192,7 @@ std::unique_ptr<Walker> MakeWalker(toy::Application* app, const Vector3& positio
 // Walker.cpp
 namespace {
 
-toy::kit::CreatureDesc MakeWalkerDesc() { /* ... */ }
+toy::kit::CharacterDesc MakeWalkerDesc() { /* ... */ }
 
 class IdleWalkBehavior : public toy::kit::IBehavior
 {
@@ -238,7 +237,7 @@ std::unique_ptr<Walker> MakeWalker(toy::Application* app, const Vector3& positio
 ```
 
 ポイント:
-- `IBehavior` は `Prefab&` だけを見るので、`Creature` 固有メソッドが必要なければ `static_cast` すら要らない。
+- `IBehavior` は `Prefab&` だけを見るので、`Character` 固有メソッドが必要なければ `static_cast` すら要らない。
 - アニメーションのブレンドは **状態遷移の入口（`IsEnterFrame()`）でだけ**呼ぶ。毎フレーム`PlayAnimationBlend`を呼ぶと毎フレーム再ブレンドが走ってしまう。
 
 ---
@@ -251,11 +250,11 @@ std::unique_ptr<Walker> MakeWalker(toy::Application* app, const Vector3& positio
 ### 6-1. 外部に Signal を公開しない場合（OnitaijiPlayer）
 
 Scene から Behavior の中身を触る必要がなければ、`.cpp` の無名namespaceに隠せる。
-以下はまとめて書く場合の例（実際の `OnitaijiPlayer.h/.cpp` は専用の型を作らず `toy::kit::Agent<toy::kit::Humanoid>` を返し、Behavior は読みやすさのため宣言と実装を分けている）。
+以下はまとめて書く場合の例（実際の `OnitaijiPlayer.h/.cpp` は専用の型を作らず `toy::kit::Agent<toy::kit::Character>` を返し、Behavior は読みやすさのため宣言と実装を分けている）。
 
 ```cpp
 // OnitaijiPlayer.h
-class OnitaijiPlayer : public toy::kit::Agent<toy::kit::Humanoid>
+class OnitaijiPlayer : public toy::kit::Agent<toy::kit::Character>
 {
 public:
     using Agent::Agent;
@@ -266,7 +265,7 @@ std::unique_ptr<OnitaijiPlayer> MakeOnitaijiPlayer(toy::Application* app);
 ```cpp
 // OnitaijiPlayer.cpp
 namespace {
-toy::kit::HumanoidDesc MakeOnitaijiPlayerDesc() { /* ... enableLockOnCombat = true ... */ }
+toy::kit::CharacterDesc MakeOnitaijiPlayerDesc() { /* ... enableLockOnCombat = true ... */ }
 
 class PlayerControlBehavior : public toy::kit::IBehavior
 {
@@ -275,9 +274,9 @@ public:
 
     void OnStart(toy::kit::Prefab& body) override
     {
-        mBody = static_cast<toy::kit::Humanoid*>(&body); // Humanoid固有メソッドが必要なので static_cast
+        mBody = static_cast<toy::kit::Character*>(&body); // Character固有メソッドが必要なので static_cast
 
-        // Humanoid は「ロック中かどうか」の事実だけを通知する（カメラという概念は知らない）。
+        // Character は「ロック中かどうか」の事実だけを通知する（カメラという概念は知らない）。
         // どちらのカメラを有効化するかは Game Logic 側の判断・実行。
         mBody->OnPlayModeChanged().Connect(
             [this](const toy::kit::PlayModeEvent& e)
@@ -295,7 +294,7 @@ public:
     }
     void OnUpdate(toy::kit::Prefab& /*body*/, float /*dt*/) override { UpdateMovementAnimation(); }
 private:
-    toy::kit::Humanoid* mBody = nullptr;
+    toy::kit::Character* mBody = nullptr;
     toy::Application*   mApp  = nullptr;
     // ...
 };
@@ -327,11 +326,11 @@ public:
 
     toy::kit::Signal<CastMagicEvent>& OnCastMagic() { return mOnCastMagic; }
 private:
-    toy::kit::Humanoid* mBody = nullptr;
+    toy::kit::Character* mBody = nullptr;
     toy::kit::Signal<CastMagicEvent> mOnCastMagic;
 };
 
-class Hero : public toy::kit::Agent<toy::kit::Humanoid>
+class Hero : public toy::kit::Agent<toy::kit::Character>
 {
 public:
     using Agent::Agent;
@@ -433,7 +432,7 @@ FieldScene::~FieldScene() = default;
 
 ## 8. チェックリスト（新しいキャラを1体追加するとき）
 
-1. 体（Prefab型）はどれか？ 新しい形が必要か、既存4種で足りるか。
+1. 体（Prefab型）はどれか？ 新しい形が必要か、既存3種で足りるか。
 2. `XxxDesc` を作る関数（`MakeXxxDesc()`）を書く。JSON化前提なのでプリミティブのみ。
 3. 行動は既存の `IBehavior`（`ChaseBehavior`等）で足りるか？ 足りなければ専用 `IBehavior` を書く。
    - 他のキャラでも使う可能性が高いなら ToyKit 側（`KitPrefab/`）へ。

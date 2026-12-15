@@ -52,10 +52,10 @@ struct CharacterDesigner::Workspace
     toy::SkeletalMeshComponent* skin;
     toy::ImGuiSystem::PanelHandle panel;
     toy::ImGuiSystem::PanelHandle controls;
-    Character defaults; // 開いた定義、またはモデルを選び直した直後の値。
+    CharacterData defaults; // 開いた定義、またはモデルを選び直した直後の値。
     bool showGrid = true;
     bool showAxes = true;
-    Character character;
+    CharacterData character;
     AppearancePanel appearance{app};
     std::unique_ptr<BehaviorTest> test;
     std::unique_ptr<PlayerTest> playerTest;
@@ -110,7 +110,7 @@ struct CharacterDesigner::Workspace
 
     int IdleClip() const { return IsPlayer() ? character.player.motions.idle : character.motions.idle; }
 
-    void Load(const Character& next)
+    void Load(const CharacterData& next)
     {
         const auto& path = next.model;
         auto mesh = app.GetAssetManager()->GetMesh(path);
@@ -179,7 +179,7 @@ struct CharacterDesigner::Workspace
         catch (const std::exception& e) { error = e.what(); }
     }
 
-    Character Read(const fs::path& file)
+    CharacterData Read(const fs::path& file)
     {
         std::ifstream input(file);
         const auto data = nlohmann::json::parse(input);
@@ -217,7 +217,7 @@ struct CharacterDesigner::Workspace
         const auto clips = ClipNames(path);
         if (clips.empty())
             throw std::runtime_error("アニメーション付きのモデルを選択してください。");
-        auto next = newModel ? Character{} : character;
+        auto next = newModel ? CharacterData{} : character;
         next.model = path;
         next.appearance.rootBone.clear();
         if (newModel)
@@ -426,6 +426,8 @@ struct CharacterDesigner::Workspace
         ImGui::Checkbox("Combat stats", &c.hasCombat);
         ImGui::EndDisabled();
         ImGui::SetItemTooltip("HP、攻撃力、攻撃判定、戦闘の性格を持たせます。\n戦わない NPC はオフにします。");
+        ImGui::Checkbox("Align to ground", &c.enableGroundPose);
+        ImGui::SetItemTooltip("オンにすると、斜面に合わせて体が傾きます。オフでは直立を保ちます。");
         ImGui::SliderFloat("Scale", &c.scale, 0.1f, 6, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetItemTooltip("キャラクター全体の大きさの倍率です。");
         ImGui::SliderFloat("Yaw", &c.yaw, -180, 180, "%.0f", ImGuiSliderFlags_AlwaysClamp);
@@ -761,7 +763,7 @@ struct CharacterDesigner::Workspace
             error = "Companion: Stop < Follow <= Return < Max にしてください。";
             return;
         }
-        Character target;
+        CharacterData target;
         if (!IsPlayer() || playerMode != PlayerTestMode::Free)
         {
             try { target = targetFile.empty() ? character : Read(targetFile); }
@@ -1091,7 +1093,7 @@ struct CharacterDesigner::Workspace
         app.GetRenderer()->SetProjectionMatrix(projection);
         if (playerTest)
         {
-            // カメラのビューは Humanoid 側で更新する。編集用の視点で上書きしない。
+            // カメラのビューは Character 側で更新する。編集用の視点で上書きしない。
             const auto view = app.GetRenderer()->GetViewMatrix();
             Guides world{view, projection, size, ImGui::GetWindowDrawList()};
             if (showGrid) world.Grid(48);

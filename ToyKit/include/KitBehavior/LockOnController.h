@@ -8,7 +8,7 @@
 namespace toy { class ColliderComponent; }
 
 namespace toy::kit {
-struct HumanoidDesc;
+struct CharacterDesc;
 
 // 観測者と同じ寿命で使う。候補の投影だけを描画側に委ねる。
 class LockOnController
@@ -18,7 +18,7 @@ public:
     enum class Mode { Free, Locked, Retargeting };
     enum class Direction { Left, Right };
 
-    LockOnController(Prefab& observer, const HumanoidDesc& desc, ProjectX project);
+    LockOnController(Prefab& observer, const CharacterDesc& desc, ProjectX project);
     ~LockOnController();
     LockOnController(const LockOnController&) = delete;
     LockOnController& operator=(const LockOnController&) = delete;

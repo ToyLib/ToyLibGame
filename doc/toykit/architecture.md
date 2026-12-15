@@ -68,7 +68,7 @@ OniTaiji では配置 JSON の `npcs` に Noriko などの非戦闘 NPC を、`s
 
 Scene がスポーンした各キャラは `toy::kit::Agent<TPrefab>`（体=Prefab + 行動=IBehavior）。
 
-- **体（Prefab）**: `Creature`/`Humanoid`/`Projectile`/`StaticObject` の4種から選ぶ。
+- **体（Prefab）**: `Character`/`Projectile`/`StaticObject` の3種から選ぶ。
   見た目・当たり判定・共通Interfaceだけを持ち、ゲーム的な意味は一切持たない。
 - **行動（IBehavior）**: `OnStart`/`OnUpdate`/`OnInput`/`OnCollision` の4フック。
   既存の汎用Behavior（`ChaseBehavior`＝視界に入ったら追う、`FleeBehavior`＝視界に入ったら逃げる、

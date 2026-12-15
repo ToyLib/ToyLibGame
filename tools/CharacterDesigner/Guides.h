@@ -23,11 +23,11 @@ inline toy::Cube ColliderBounds(const toy::Cube& mesh, float scale, const Collid
     auto box = Bounds::AdjustedBounds(mesh, Vector3::Zero, Vector3(scale, scale, scale));
     const auto& o = collider.offset;
     const auto& s = collider.scale;
-    // Humanoid と同じく、Offset はモデルの Scale に追従させる。
+    // Character と同じく、Offset はモデルの Scale に追従させる。
     return Bounds::AdjustedBounds(box, Vector3(o[0], o[1], o[2]) * scale, Vector3(s[0], s[1], s[2]));
 }
 
-inline float NearRadius(const Character& c)
+inline float NearRadius(const CharacterData& c)
 {
     return std::min(c.sight, c.nearDistance);
 }
@@ -46,7 +46,7 @@ struct Guides : studio::PreviewGuides
         }
     }
 
-    void Sensor(const Character& c, bool top) const
+    void Sensor(const CharacterData& c, bool top) const
     {
         toy::DrawSensorGuide(Math::ToRadians(c.fov), c.sight, NearRadius(c), top,
             [&](const Vector3& a, const Vector3& b, bool nearRange)

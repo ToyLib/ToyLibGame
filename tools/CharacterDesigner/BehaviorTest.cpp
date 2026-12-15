@@ -8,15 +8,14 @@
 
 namespace character_designer {
 
-BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Character& c,
+BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::CharacterData& c,
                            Vector3 position,
-                           const toy::kit::character::Character& target)
+                           const toy::kit::character::CharacterData& target)
 {
-    auto body = toy::kit::character::MakeHumanoidDesc(target);
+    auto body = toy::kit::character::MakeCharacterDesc(target);
     body.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
-    body.enableGroundPose = false;
     body.enableAttackCollider = false;
-    mTarget = std::make_unique<toy::kit::Humanoid>(&app, body);
+    mTarget = std::make_unique<toy::kit::Character>(&app, body);
     mTarget->PlayAnimation(target.role == toy::kit::character::CharacterRole::Player
                            ? target.player.motions.idle : target.motions.idle);
     MoveTarget(position);
@@ -31,7 +30,7 @@ BehaviorTest::BehaviorTest(toy::Application& app, const toy::kit::character::Cha
             body.colliderFlags = toy::C_FOOT | toy::C_ENEMY_TEAM | toy::C_HURTBOX;
             body.maxHp = 100;
             body.displayName.clear();
-            mDummy = std::make_unique<toy::kit::Humanoid>(&app, body);
+            mDummy = std::make_unique<toy::kit::Character>(&app, body);
             mDummy->PlayAnimation(target.motions.idle);
             mDummy->SetCollisionEnabled(false);
             mDummy->SetVisible(false);

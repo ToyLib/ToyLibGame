@@ -65,11 +65,11 @@ private:
 };
 } // namespace
 
-std::unique_ptr<Agent<Humanoid>> CreateCompanion(const Character& c, toy::Application* app,
+std::unique_ptr<Agent<Character>> CreateCompanion(const CharacterData& c, toy::Application* app,
                                            const Vector3& pos, Prefab& leader)
 {
     if (!c.hasCombat || !c.companion.IsValid()) return nullptr;
-    auto body = MakeHumanoidDesc(c);
+    auto body = MakeCharacterDesc(c);
     body.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY | toy::C_FOOT | toy::C_GROUND | toy::C_WALL;
     body.enableVision = true;
     body.visionFilter = EnemyBodyFilter();

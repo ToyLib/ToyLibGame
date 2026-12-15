@@ -11,12 +11,13 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
     const auto& c = *loaded;
 
     /* 手動設定の場合は、上の3行を次のコードに置き換える。
-    toy::kit::character::Character c;
+    toy::kit::character::CharacterData c;
     c.id = "Noriko";
     c.name = "海苔子";
     c.role = toy::kit::character::CharacterRole::NPC;
     c.model = "Studio/Models/Field/noriko.glb";
     c.hasCombat = false;
+    c.enableGroundPose = true;
     c.scale = 3.0f;
     c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
     c.appearance.nameHeight = 3.0f;

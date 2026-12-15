@@ -23,7 +23,7 @@ PlayerControlBehavior::~PlayerControlBehavior() = default;
 //-----------------------------------------------------------------------------
 void PlayerControlBehavior::OnStart(toy::kit::Prefab& body)
 {
-    mBody = static_cast<toy::kit::Humanoid*>(&body);
+    mBody = static_cast<toy::kit::Character*>(&body);
     // 最初の入力処理を待つと、モデル先頭の死亡クリップが再生されてしまう。
     mBody->PlayAnimation(mMotions.idle);
     mHud  = std::make_unique<PlayerHud>(mApp);
@@ -257,7 +257,7 @@ void PlayerControlBehavior::ShootFireBall()
 
 //-----------------------------------------------------------------------------
 // UpdateMovementAnimation（旧 ApplyGroundMoveAndAnim 相当）
-//  移動入力自体は Humanoid 内の MoveComponent が自前で処理済み。
+//  移動入力自体は Character 内の MoveComponent が自前で処理済み。
 //  ここでは現在の移動/接地状態からアニメーションだけを選ぶ。
 void PlayerControlBehavior::UpdateMovementAnimation(const toy::InputState& state, int moveMotion)
 {
@@ -265,7 +265,7 @@ void PlayerControlBehavior::UpdateMovementAnimation(const toy::InputState& state
 
     if (!mBody->IsMovable())
     {
-        // 攻撃中ロックからの復帰は Humanoid 側が自動で行う
+        // 攻撃中ロックからの復帰は Character 側が自動で行う
         return;
     }
 
@@ -290,14 +290,14 @@ void PlayerControlBehavior::UpdateMovementAnimation(const toy::InputState& state
 }
 
 //-----------------------------------------------------------------------------
-std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeOnitaijiPlayer(toy::Application* app)
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(toy::Application* app)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Toby.json");
     if (!loaded) return nullptr;
     const auto& c = *loaded;
 
     /* 手動設定の場合は、上の3行を次のコードに置き換える。
-    toy::kit::character::Character c;
+    toy::kit::character::CharacterData c;
     c.id = "Toby";
     c.name = "Toby";
     c.role = toy::kit::character::CharacterRole::Player;
@@ -339,7 +339,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeOnitaijiPlayer(toy::App
         return nullptr;
     }
     auto player = CreatePlayer(c, app, Vector3(0, 30, 0),
-        [app](const toy::kit::character::PlayerControlDesc& control, toy::kit::HumanoidDesc&)
+        [app](const toy::kit::character::PlayerControlDesc& control, toy::kit::CharacterDesc&)
         {
             return std::make_unique<PlayerControlBehavior>(app, control.motions);
         });

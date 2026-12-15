@@ -6,11 +6,10 @@
 
 namespace toy::kit::character {
 
-HumanoidDesc MakePlayerDesc(const Character& c)
+CharacterDesc MakePlayerDesc(const CharacterData& c)
 {
-    auto desc = MakeHumanoidDesc(c);
+    auto desc = MakeCharacterDesc(c);
     desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
-    desc.enableGroundPose = false;
     desc.enablePlayerControl = true;
     desc.enableLockOnCombat = c.player.lockOn;
     desc.preferNearestLockOnTarget = true;
@@ -31,7 +30,7 @@ public:
 
     void OnStart(Prefab& prefab) override
     {
-        auto& body = static_cast<Humanoid&>(prefab);
+        auto& body = static_cast<Character&>(prefab);
         body.PlayAnimation(mMotions.idle);
         body.OnDamaged().Connect([&body, motions = mMotions](const DamageEvent& e)
         {
@@ -47,7 +46,7 @@ public:
 
     void OnInput(Prefab& prefab, const InputState& input) override
     {
-        auto& body = static_cast<Humanoid&>(prefab);
+        auto& body = static_cast<Character&>(prefab);
         if (body.IsDefeated()) return;
         if (input.IsButtonPressed(GameButton::B)) body.ReleaseTarget();
         if (!body.IsMovable() || body.IsPlayingAnimationOnce()) return;
@@ -74,7 +73,7 @@ private:
 };
 } // namespace
 
-std::unique_ptr<Agent<Humanoid>> CreatePlayer(const Character& c, Application* app, const Vector3& pos,
+std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, Application* app, const Vector3& pos,
                                      const PlayerBehaviorFactory& factory)
 {
     auto desc = MakePlayerDesc(c);

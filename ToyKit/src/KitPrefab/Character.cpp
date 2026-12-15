@@ -1,4 +1,4 @@
-#include "KitPrefab/Humanoid.h"
+#include "KitPrefab/Character.h"
 #include "KitBehavior/MovementUtil.h"
 
 #include "Engine/Core/Actor.h"
@@ -22,7 +22,7 @@
 namespace toy::kit {
 
 //-----------------------------------------------------------------------------
-Humanoid::Humanoid(toy::Application* app, const HumanoidDesc& desc)
+Character::Character(toy::Application* app, const CharacterDesc& desc)
     : Prefab(app)
     , mDesc(desc)
     , mHp(desc.maxHp)
@@ -60,7 +60,7 @@ Humanoid::Humanoid(toy::Application* app, const HumanoidDesc& desc)
             return pos.x;
         });
         mOrbitMove->SetCenterResolver([self = GetTargetHandle()]() -> toy::Actor* {
-            const auto* owner = static_cast<const Humanoid*>(self.Resolve());
+            const auto* owner = static_cast<const Character*>(self.Resolve());
             const auto* target = owner ? owner->GetLockedTarget() : nullptr;
             return target ? target->GetOwner() : nullptr;
         });
@@ -82,32 +82,32 @@ Humanoid::Humanoid(toy::Application* app, const HumanoidDesc& desc)
 //=============================================================================
 // Interface
 //=============================================================================
-void Humanoid::SetVisible(bool visible)
+void Character::SetVisible(bool visible)
 {
     if (mMesh) mMesh->SetVisible(visible);
 }
 
-void Humanoid::SetCollisionEnabled(bool enabled)
+void Character::SetCollisionEnabled(bool enabled)
 {
     if (mCollider) mCollider->SetEnabled(enabled);
 }
 
-void Humanoid::Jump()
+void Character::Jump()
 {
     if (mGravity) mGravity->Jump();
 }
 
-bool Humanoid::IsGrounded() const
+bool Character::IsGrounded() const
 {
     return mGravity && mGravity->IsGrounded();
 }
 
-float Humanoid::GetVerticalVelocity() const
+float Character::GetVerticalVelocity() const
 {
     return mGravity ? mGravity->GetVelocityY() : 0.0f;
 }
 
-bool Humanoid::IsMoving() const
+bool Character::IsMoving() const
 {
     return mActiveMove &&
            (mActiveMove->GetForwardSpeed() != 0.0f ||
@@ -115,58 +115,58 @@ bool Humanoid::IsMoving() const
             mActiveMove->GetAngularSpeed() != 0.0f);
 }
 
-void Humanoid::PlayAnimation(int clipIndex, toy::AnimFlags flags)
+void Character::PlayAnimation(int clipIndex, toy::AnimFlags flags)
 {
     if (mMesh) mMesh->GetAnimPlayer()->Play(clipIndex, true, flags);
 }
 
-void Humanoid::PlayAnimationBlend(int clipIndex, float blendDuration, toy::AnimFlags flags)
+void Character::PlayAnimationBlend(int clipIndex, float blendDuration, toy::AnimFlags flags)
 {
     if (!mMesh) return;
     auto* anim = mMesh->GetAnimPlayer();
     anim->PlayBlend(anim->GetAnimID(), clipIndex, blendDuration, flags);
 }
 
-void Humanoid::SetTrailStyle(const toy::TrailStyle& style)
+void Character::SetTrailStyle(const toy::TrailStyle& style)
 {
     if (mMesh) mMesh->SetTrailStyle(style);
 }
 
-void Humanoid::PlayAnimationOnce(int clipIndex, int returnClipIndex, toy::AnimFlags flags)
+void Character::PlayAnimationOnce(int clipIndex, int returnClipIndex, toy::AnimFlags flags)
 {
     if (mMesh) mMesh->GetAnimPlayer()->PlayOnce(clipIndex, returnClipIndex, flags);
 }
 
-void Humanoid::PlayAnimationOnce(int clipIndex, toy::AnimFlags flags)
+void Character::PlayAnimationOnce(int clipIndex, toy::AnimFlags flags)
 {
     if (!mMesh) return;
     auto* anim = mMesh->GetAnimPlayer();
     anim->PlayOnce(clipIndex, anim->GetLoopAnimID(), flags);
 }
 
-bool Humanoid::IsPlayingAnimationOnce() const
+bool Character::IsPlayingAnimationOnce() const
 {
     return mMesh && mMesh->GetAnimPlayer()->IsPlayingOnce();
 }
 
-void Humanoid::SetAnimPlayRate(float rate)
+void Character::SetAnimPlayRate(float rate)
 {
     if (mMesh) mMesh->GetAnimPlayer()->SetPlayRate(rate);
 }
 
-std::string Humanoid::GetNameBoardText() const
+std::string Character::GetNameBoardText() const
 {
     if (mDesc.maxHp <= 0 || !mDesc.showHpOnNameBoard) return mDesc.displayName;
 
     return mDesc.displayName + "  HP " + std::to_string(mHp) + "/" + std::to_string(mDesc.maxHp);
 }
 
-void Humanoid::TakeDamage(int amount)
+void Character::TakeDamage(int amount)
 {
     ApplyDamage(amount, Vector3::Zero);
 }
 
-void Humanoid::Heal(int amount)
+void Character::Heal(int amount)
 {
     if (mDesc.maxHp <= 0 || amount <= 0) return;
 
@@ -174,26 +174,26 @@ void Humanoid::Heal(int amount)
     if (mNameBoard) mNameBoard->SetText(GetNameBoardText());
 }
 
-bool Humanoid::IsPlayerTeamBody() const
+bool Character::IsPlayerTeamBody() const
 {
     const uint32_t flags = toy::C_PLAYER_TEAM | toy::C_BODY;
     return mCollider && mCollider->GetEnabled() && (mCollider->GetFlags() & flags) == flags;
 }
 
-bool Humanoid::IsEnemyTeamBody() const
+bool Character::IsEnemyTeamBody() const
 {
     const uint32_t flags = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
     return mCollider && mCollider->GetEnabled() && (mCollider->GetFlags() & flags) == flags;
 }
 
-void Humanoid::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker, toy::Knockback knockback)
+void Character::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker, toy::Knockback knockback)
 {
     const char* name = mDesc.displayName.empty() ? "(unnamed)" : mDesc.displayName.c_str();
 
     if (mDesc.maxHp <= 0)
     {
         // HP未設定のキャラは検知確認用ログのみ（従来動作のまま）
-		std::cout << "[Humanoid] " << name << " took " << amount << " damage" << std::endl;
+		std::cout << "[Character] " << name << " took " << amount << " damage" << std::endl;
         return;
     }
 
@@ -204,11 +204,11 @@ void Humanoid::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle
     if (knockback.enabled) StartKnockback(hitDirection, knockback.distance, knockback.duration);
     if (IsDefeated() && mLockOn) mLockOn->Reset();
     if (mNameBoard) mNameBoard->SetText(GetNameBoardText());
-	std::cout << "[Humanoid] " << name << " took " << amount << " damage (HP " << mHp << "/" << mDesc.maxHp << ")" << (mHp == 0 ? " - defeated" : "") << std::endl;
+	std::cout << "[Character] " << name << " took " << amount << " damage (HP " << mHp << "/" << mDesc.maxHp << ")" << (mHp == 0 ? " - defeated" : "") << std::endl;
     mOnDamaged.Emit(DamageEvent{appliedDamage, mHp, hitDirection, attacker});
 }
 
-void Humanoid::StartHitStop(float duration)
+void Character::StartHitStop(float duration)
 {
     if (!mMesh || duration <= 0.0f) return;
 
@@ -218,7 +218,7 @@ void Humanoid::StartHitStop(float duration)
     if (mActiveMove) mActiveMove->SetIsMovable(false);
 }
 
-void Humanoid::StartKnockback(Vector3 direction, float distance, float duration)
+void Character::StartKnockback(Vector3 direction, float distance, float duration)
 {
     direction.y = 0.0f;
     if (direction.LengthSq() < Math::NearZeroEpsilon || distance <= 0.0f || duration <= 0.0f) return;
@@ -230,7 +230,7 @@ void Humanoid::StartKnockback(Vector3 direction, float distance, float duration)
     mKnockbackRemaining = duration;
 }
 
-void Humanoid::UpdateKnockback(float deltaTime)
+void Character::UpdateKnockback(float deltaTime)
 {
     if (mKnockbackRemaining <= 0.0f || deltaTime <= 0.0f) return;
 
@@ -243,7 +243,7 @@ void Humanoid::UpdateKnockback(float deltaTime)
 }
 
 // 壁で移動を打ち切った場合は false。高さは重力と接地処理に任せる。
-bool Humanoid::MoveUntilWall(Vector3 step)
+bool Character::MoveUntilWall(Vector3 step)
 {
     step.y = 0.0f;
     if (step.LengthSq() < 1.0e-10f) return true;
@@ -266,7 +266,7 @@ bool Humanoid::MoveUntilWall(Vector3 step)
     return true;
 }
 
-void Humanoid::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing, toy::AnimFlags flags,
+void Character::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing, toy::AnimFlags flags,
                           const toy::ColliderComponent* target)
 {
     if (!mMesh) return;
@@ -283,7 +283,7 @@ void Humanoid::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timin
     SetAttackColliderActive(false);
 }
 
-float Humanoid::MeleeReach(const toy::ColliderComponent* collider) const
+float Character::MeleeReach(const toy::ColliderComponent* collider) const
 {
     if (!collider || !mAttackCollider) return 0.0f;
     const Vector3 target = collider->GetOwner()->GetPosition();
@@ -297,7 +297,7 @@ float Humanoid::MeleeReach(const toy::ColliderComponent* collider) const
     return std::max(0.0f, reach + nearSide - 0.1f);
 }
 
-void Humanoid::BeginAttackMovement(const toy::ColliderComponent* collider)
+void Character::BeginAttackMovement(const toy::ColliderComponent* collider)
 {
     mApproachOffset = Vector3::Zero;
     mLastAttackProgress = 0.0f;
@@ -313,7 +313,7 @@ void Humanoid::BeginAttackMovement(const toy::ColliderComponent* collider)
     mApproachOffset = direction * std::clamp(distance - range, 0.0f, mAttackTiming.maxApproach);
 }
 
-void Humanoid::UpdateAttackMovement(float progress)
+void Character::UpdateAttackMovement(float progress)
 {
     if (mApproachOffset.LengthSq() == 0.0f || progress <= mLastAttackProgress) return;
 
@@ -345,44 +345,44 @@ void Humanoid::UpdateAttackMovement(float progress)
     }
 }
 
-void Humanoid::StopAttacking()
+void Character::StopAttacking()
 {
     if (mLockOn) mLockOn->Reset();
     CancelAttack();
 }
 
-void Humanoid::CancelAttack()
+void Character::CancelAttack()
 {
     mAttackClip = -1;
     SetAttackColliderActive(false);
 }
 
-bool Humanoid::IsAttackColliderActive() const
+bool Character::IsAttackColliderActive() const
 {
     return mAttackCollider && mAttackCollider->GetEnabled();
 }
 
-void Humanoid::SetAttackColliderActive(bool active)
+void Character::SetAttackColliderActive(bool active)
 {
     if (mAttackCollider) mAttackCollider->SetEnabled(active);
 }
 
-bool Humanoid::TryLockOnTarget()
+bool Character::TryLockOnTarget()
 {
     return mLockOn && mLockOn->TryLock(mAttackClip >= 0);
 }
 
-void Humanoid::SelectNextTarget()
+void Character::SelectNextTarget()
 {
     if (mLockOn) mLockOn->Select(LockOnController::Direction::Right, mAttackClip >= 0);
 }
 
-void Humanoid::SelectPrevTarget()
+void Character::SelectPrevTarget()
 {
     if (mLockOn) mLockOn->Select(LockOnController::Direction::Left, mAttackClip >= 0);
 }
 
-void Humanoid::ReleaseTarget()
+void Character::ReleaseTarget()
 {
     if (mLockOn) mLockOn->Release();
 }
@@ -390,7 +390,7 @@ void Humanoid::ReleaseTarget()
 //=============================================================================
 // セットアップ
 //=============================================================================
-void Humanoid::SetupMesh(const HumanoidDesc& desc)
+void Character::SetupMesh(const CharacterDesc& desc)
 {
     mMesh = GetActor()->CreateComponent<toy::SkeletalMeshComponent>(desc.meshDrawOrder);
 
@@ -412,7 +412,7 @@ void Humanoid::SetupMesh(const HumanoidDesc& desc)
     mMesh->SetLocalPositon(desc.meshOffset);
 }
 
-void Humanoid::SetupCollider(const HumanoidDesc& desc)
+void Character::SetupCollider(const CharacterDesc& desc)
 {
     mCollider = GetActor()->CreateComponent<toy::ColliderComponent>();
     mCollider->GetBoundingVolume()->ComputeFromMeshComponent(mMesh);
@@ -423,7 +423,7 @@ void Humanoid::SetupCollider(const HumanoidDesc& desc)
     TrackCollider(mCollider);
 }
 
-void Humanoid::SetupAttackCollider(const HumanoidDesc& desc)
+void Character::SetupAttackCollider(const CharacterDesc& desc)
 {
     mAttackCollider = GetActor()->CreateComponent<toy::ColliderComponent>();
     mAttackCollider->GetBoundingVolume()->ComputeFromMeshComponent(mMesh);
@@ -442,7 +442,7 @@ void Humanoid::SetupAttackCollider(const HumanoidDesc& desc)
     mAttackCollider->SetEnabled(false);
 }
 
-void Humanoid::SetupGravity(const HumanoidDesc& desc)
+void Character::SetupGravity(const CharacterDesc& desc)
 {
     if (!desc.useGravity) return;
 
@@ -454,7 +454,7 @@ void Humanoid::SetupGravity(const HumanoidDesc& desc)
     TrackGravity(mGravity);
 }
 
-void Humanoid::SetupMove()
+void Character::SetupMove()
 {
     mDirMove   = GetActor()->CreateComponent<toy::DirMoveComponent>();
     mOrbitMove = GetActor()->CreateComponent<toy::OrbitMoveComponent>();
@@ -464,7 +464,7 @@ void Humanoid::SetupMove()
     mActiveMove = mDirMove;
 }
 
-void Humanoid::SetupCamera(const HumanoidDesc& desc)
+void Character::SetupCamera(const CharacterDesc& desc)
 {
     mFollowCamera = GetActor()->CreateComponent<toy::FollowCameraComponent>();
     mOrbitCamera  = GetActor()->CreateComponent<toy::OrbitCameraComponent>();
@@ -473,13 +473,13 @@ void Humanoid::SetupCamera(const HumanoidDesc& desc)
     mFollowCamera->SetFreezeYInAir(desc.freezeCameraYInAir);
 
     // どちらをアクティブにするかは Game Logic が OnPlayModeChanged() を
-    // 受けて判断・実行する（Humanoid はカメラ切換えの実行責務を持たない）。
+    // 受けて判断・実行する（Character はカメラ切換えの実行責務を持たない）。
 }
 
 //=============================================================================
 // 毎フレーム処理
 //=============================================================================
-void Humanoid::OnUpdate(float deltaTime)
+void Character::OnUpdate(float deltaTime)
 {
     mPreviousHitboxes.swap(mCurrentHitboxes);
     mCurrentHitboxes.clear();
@@ -516,7 +516,7 @@ void Humanoid::OnUpdate(float deltaTime)
 //  Free/Locked が実際に「何を意味するか」（カメラ切換え等）は関知せず、
 //  モードが変わった事実だけを OnPlayModeChanged() で通知する。
 //-----------------------------------------------------------------------------
-void Humanoid::UpdateMode()
+void Character::UpdateMode()
 {
     // 再選択待ちの間は Free を通知せず、次の相手へ直接切り替える。
     if (mLockOn && mLockOn->GetMode() == LockOnController::Mode::Retargeting)
@@ -551,7 +551,7 @@ void Humanoid::UpdateMode()
     }
 }
 
-void Humanoid::UpdateMovableRecovery()
+void Character::UpdateMovableRecovery()
 {
     if (!mMesh) return;
 
@@ -596,7 +596,7 @@ void Humanoid::UpdateMovableRecovery()
 //  チームが異なる場合だけ TakeDamage を呼ぶ。フレンドリーファイア防止は
 //  colliderFlags のチームビット（C_PLAYER_TEAM/C_ENEMY_TEAM）で判定する。
 //-----------------------------------------------------------------------------
-void Humanoid::HandleCollision(const CollisionEvent& event)
+void Character::HandleCollision(const CollisionEvent& event)
 {
     toy::ColliderComponent* other = event.other;
     if (!other || !mCollider || !IsActive()) return;
@@ -633,7 +633,7 @@ void Humanoid::HandleCollision(const CollisionEvent& event)
     ApplyDamage(attackDamage, direction, attackerHandle, other->GetKnockback());
     if (mHp >= previousHp) return;
 
-    auto* attacker = dynamic_cast<Humanoid*>(attackerHandle.Resolve());
+    auto* attacker = dynamic_cast<Character*>(attackerHandle.Resolve());
     if (!attacker || attacker->mAttackCollider != other) return;
     attacker->mOnAttackHit.Emit(AttackHitEvent{GetActor(), position, previousHp - mHp, mHp});
 }

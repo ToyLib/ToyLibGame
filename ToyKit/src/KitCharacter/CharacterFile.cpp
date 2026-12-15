@@ -7,7 +7,7 @@
 #include <stdexcept>
 
 namespace toy::kit::character {
-bool ValidMotions(const Character& c, std::size_t clipCount)
+bool ValidMotions(const CharacterData& c, std::size_t clipCount)
 {
     for (const auto& binding : MotionBindings)
     {
@@ -48,10 +48,11 @@ Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N]
     throw std::runtime_error(std::string("Invalid character field: ") + key);
 }
 
-Json Encode(const Character& c)
+Json Encode(const CharacterData& c)
 {
     Json data = {
         {"version", 8}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"enableGroundPose", c.enableGroundPose},
         {"footstepSound", c.footstepSound}, {"footstepVolume", c.footstepVolume},
         {"scale", c.scale}, {"yaw", c.yaw},
         {"body", Box(c.body)},
@@ -148,7 +149,7 @@ std::string AssetPath(const Json& value, bool allowEmpty)
     return text;
 }
 
-Character Decode(const Json& data, const CharacterPresets& presets)
+CharacterData Decode(const Json& data, const CharacterPresets& presets)
 {
     const int version = Number(data.at("version"), 1, 8);
     const auto model = AssetPath(data.at("model"), false);
@@ -156,7 +157,7 @@ Character Decode(const Json& data, const CharacterPresets& presets)
     // version 3 以前は表示設定などをファイルに持たないため、モデルの初期値が必要。
     if (version < 4 && preset == presets.end())
         throw std::runtime_error("Old character file. Open and save it in ToyKit Character Designer: " + model);
-    Character c = preset != presets.end() ? preset->second : Character{};
+    CharacterData c = preset != presets.end() ? preset->second : CharacterData{};
     c.model = model;
     if (data.contains("footstepVolume")) c.footstepVolume = Number(data.at("footstepVolume"), 0.f, 1.f);
     if (data.contains("footstepSound")) c.footstepSound = AssetPath(data.at("footstepSound"), true);
@@ -182,6 +183,8 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         c.hasCombat = type == "enemy";
         c.role = c.hasCombat ? CharacterRole::Enemy : CharacterRole::NPC;
     }
+    // 設定がない旧ファイルでは NPC だけが斜面に沿って傾いていた。
+    c.enableGroundPose = data.value("enableGroundPose", c.role == CharacterRole::NPC);
     auto& b = c.behavior;
     if (c.role == CharacterRole::Companion)
     {
@@ -221,7 +224,7 @@ Character Decode(const Json& data, const CharacterPresets& presets)
         look.candidateTexture = AssetPath(source.at("candidateTexture"), true);
         look.lockedTexture = AssetPath(source.at("lockedTexture"), true);
         source.at("rootBone").get_to(look.rootBone);
-        // 既存ファイルでは Humanoid / Creature と同じ表示の初期値を使う。
+        // 既存ファイルでは Character と同じ表示の初期値を使う。
         if (source.contains("fontSize")) look.fontSize = Number(source.at("fontSize"), 1, 256);
         if (source.contains("nameColor"))
         {
@@ -337,24 +340,24 @@ Character Decode(const Json& data, const CharacterPresets& presets)
 }
 } // namespace
 
-std::string CharacterJson(const Character& character)
+std::string CharacterJson(const CharacterData& character)
 {
     return Encode(character).dump(2) + "\n";
 }
 
-Character ParseCharacter(const std::string& json, const CharacterPresets& presets)
+CharacterData ParseCharacter(const std::string& json, const CharacterPresets& presets)
 {
     return Decode(Json::parse(json), presets);
 }
 
-Character ReadCharacter(const std::filesystem::path& file, const CharacterPresets& presets)
+CharacterData ReadCharacter(const std::filesystem::path& file, const CharacterPresets& presets)
 {
     std::ifstream input(file);
     if (!input) throw std::runtime_error("Cannot open character file.");
     return Decode(Json::parse(input), presets);
 }
 
-void SaveCharacter(const std::filesystem::path& directory, const Character& c, bool overwrite)
+void SaveCharacter(const std::filesystem::path& directory, const CharacterData& c, bool overwrite)
 {
     const auto data = Encode(c);
     Decode(data, {});

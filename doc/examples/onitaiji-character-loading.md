@@ -87,14 +87,14 @@ Field/Layout.json の spawners[].type = "Cactoro"
   → 敵のグループに追加
 ```
 
-### JSON から Character を取得する
+### JSON から CharacterData を取得する
 
 自動登録では `EnemyTargeting::PlayerTeam` を指定して Player と Ninja を索敵し、生成のたびに Role が Enemy か確認する。既定の `EnemyTargeting::Fixed` や下記の手動生成例では、渡した対象を固定して使う。手動登録用の例として残した [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeCactoro` を簡略化すると、次の処理になる。
 
 ```cpp
 using namespace toy::kit::character;
 
-std::unique_ptr<Agent<Humanoid>> MakeCactoro(
+std::unique_ptr<Agent<Character>> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = LoadCharacter(*app, "Studio/Characters/Cactoro.json");
@@ -103,7 +103,7 @@ std::unique_ptr<Agent<Humanoid>> MakeCactoro(
 }
 ```
 
-[LoadCharacter](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の戻り値は `std::optional<Character>`。次の確認を通ると `*loaded` から定義を取得できる。
+[LoadCharacter](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の戻り値は `std::optional<CharacterData>`。次の確認を通ると `*loaded` から定義を取得できる。
 
 - 引数が Assets からの相対パスで、拡張子が `.json` である。
 - [ReadCharacter](../../ToyKit/src/KitCharacter/CharacterFile.cpp) がバージョンに応じて定義を読み、必須項目や数値の範囲を検証できる。
@@ -140,7 +140,7 @@ if (!loaded) return nullptr;
 return toy::kit::character::CreateNPC(*loaded, app, pos, target);
 ```
 
-[Noriko.json](../../Game/OniTaiji/Assets/Studio/Characters/Noriko.json) の Routine は Flee。`CreateNPC` は `Creature` に逃走用の `FleeBehavior` を組み合わせ、プレイヤーを対象に設定する。Idle を選ぶと待機する。
+[Noriko.json](../../Game/OniTaiji/Assets/Studio/Characters/Noriko.json) の Routine は Flee。`CreateNPC` は `Character` に逃走用の `FleeBehavior` を組み合わせ、プレイヤーを対象に設定する。Idle を選ぶと待機する。
 
 通常フィールドには `type: Noriko` の配置が2件あるため、同じ定義から2人生成される。それぞれに `PlaceCharacter` で位置、回転、指定があればスケールを適用し、ToyKit が保持する。片方の位置だけを変えたい場合はシーンの該当する配置を編集する。
 
@@ -154,7 +154,7 @@ if (!loaded || !loaded->hasCombat) return nullptr;
 
 auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
     [app](const toy::kit::character::PlayerControlDesc& control,
-          toy::kit::HumanoidDesc&)
+          toy::kit::CharacterDesc&)
     {
         return std::make_unique<PlayerControlBehavior>(app, control.motions);
     });
@@ -164,7 +164,7 @@ auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
 
 | 機能 | Designer の Player テスト | OniTaiji |
 |---|---|---|
-| 身体・基本モーションの定義 | 編集中の Character | Toby.json |
+| 身体・基本モーションの定義 | 編集中の CharacterData | Toby.json |
 | 移動・ロックオン・カメラ切り替え | ToyKit | ToyKit |
 | ボタン入力の解釈 | StandardPlayerBehavior | PlayerControlBehavior |
 | 通常攻撃 | X | L2 を押しながら B |

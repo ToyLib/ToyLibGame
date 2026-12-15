@@ -17,16 +17,16 @@ class PlayerHud;
 // PlayerControlBehavior
 //  プレイヤーの入力（IBehavior::OnInput）を受けて、どのアニメーションを
 //  再生するか（ゲーム固有の意味づけ）だけを担当する。
-//  移動/ロックオンの選択・解除ロジックそのものは Humanoid が持つ
-//  （Humanoid::OnUpdate 経由で自動的に処理される）。
+//  移動/ロックオンの選択・解除ロジックそのものは Character が持つ
+//  （Character::OnUpdate 経由で自動的に処理される）。
 //  OnUpdate では魔法（飛び道具の FireBall と回復）の発動と回収、
 //  および HP が0になった後の起き上がり、MP の管理と HUD の更新を扱う。
 //
 //  カメラの切り替えは CreatePlayer が登録する。
 //
-//  Humanoid 固有のメソッド（SelectNextTarget 等）を使うため、Prefab& を
-//  Humanoid& へ static_cast する。ChaseBehavior のような「どの Prefab でも
-//  動く」汎用性は無いが、そもそも OnitaijiPlayer 用の振る舞いは Humanoid 専用でよい。
+//  Character 固有のメソッド（SelectNextTarget 等）を使うため、Prefab& を
+//  Character& へ static_cast する。ChaseBehavior のような「どの Prefab でも
+//  動く」汎用性は無いが、そもそも OnitaijiPlayer 用の振る舞いは Character 専用でよい。
 //=============================================================================
 class PlayerControlBehavior : public toy::kit::IBehavior
 {
@@ -71,7 +71,7 @@ private:
     // 現在の移動/接地状態からアニメーションだけを選ぶ。
     void UpdateMovementAnimation(const toy::InputState& state, int moveMotion);
 
-    toy::kit::Humanoid* mBody = nullptr;
+    toy::kit::Character* mBody = nullptr;
     toy::Application*   mApp  = nullptr;
 
     toy::kit::character::PlayerMotions mMotions;
@@ -93,6 +93,6 @@ private:
     std::unique_ptr<PlayerHud> mHud;
 };
 
-std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeOnitaijiPlayer(toy::Application* app);
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(toy::Application* app);
 
 } // namespace onitaiji

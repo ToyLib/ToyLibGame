@@ -10,11 +10,11 @@ Signal は Prefab などで起きた変化を通知します。コールバッ�
 | `Emit(event)` | 登録順にハンドラーを同期呼び出しします。 |
 | `Prefab::OnCollision()` / `CollisionEvent::other` | 追跡しているコライダーの接触相手を通知します。接触開始・終了を区別するイベントではないため、当たり続ける場合も考慮します。 |
 | `Prefab::OnGrounded()` / `GroundedEvent::grounded` | 接地・離地で状態が変わったときに、新しい状態を通知します。 |
-| `Humanoid::OnPlayModeChanged()` / `PlayModeEvent::locked` | 自由操作とロックオンのモード切り替えを通知します。 |
+| `Character::OnPlayModeChanged()` / `PlayModeEvent::locked` | 自由操作とロックオンのモード切り替えを通知します。 |
 
 現行の `Connect()` は購読の解除手段を返しません。コールバックにオブジェクトを参照で捕捉する場合は、発行元と参照先の寿命を揃えます。`Emit()` 中はハンドラー一覧を走査するため、その途中で同じ Signal にハンドラーを追加しないようにします。
 
-[Signal.h](../../../ToyKit/include/KitSignal/Signal.h) · [Events.h](../../../ToyKit/include/KitSignal/Events.h) · [Prefab.h](../../../ToyKit/include/KitPrefab/Prefab.h) · [Humanoid.h](../../../ToyKit/include/KitPrefab/Humanoid.h)
+[Signal.h](../../../ToyKit/include/KitSignal/Signal.h) · [Events.h](../../../ToyKit/include/KitSignal/Events.h) · [Prefab.h](../../../ToyKit/include/KitPrefab/Prefab.h) · [Character.h](../../../ToyKit/include/KitPrefab/Character.h)
 
 ## 使用例
 

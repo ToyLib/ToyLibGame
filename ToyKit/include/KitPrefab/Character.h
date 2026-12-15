@@ -2,7 +2,7 @@
 
 #include "KitPrefab/Prefab.h"
 #include "KitBehavior/LockOnController.h"
-#include "KitPrefab/HumanoidDesc.h"
+#include "KitPrefab/CharacterDesc.h"
 #include "ToyLib.h"
 
 #include <vector>
@@ -20,22 +20,22 @@ struct AttackTiming
 };
 
 //=============================================================================
-// Humanoid
-//  人間型キャラクターに使う基本 Prefab（設計方針 4）。
-//  Player/NPC で Prefab を分けない（設計方針 4）ため、同じ Humanoid を
+// Character
+//  人間・動物・モンスターに共通の Prefab（設計方針 4）。
+//  Player/NPC で Prefab を分けない（設計方針 4）ため、同じ Character を
 //  プレイヤーにも NPC にも使う。
 //
 //  enablePlayerControl で移動とカメラを生成する。enableLockOnCombat は
 //  従来どおり移動・カメラに加え、索敵・対象選択・解除も有効化する。
 //
 //  移動そのものの入力（スティック等）は内部の MoveComponent/CameraComponent が
-//  自前で toy::InputState を受け取るため、Humanoid 側で中継する必要はない。
+//  自前で toy::InputState を受け取るため、Character 側で中継する必要はない。
 //=============================================================================
-class Humanoid : public Prefab
+class Character : public Prefab
 {
 public:
-    Humanoid(toy::Application* app, const HumanoidDesc& desc);
-    ~Humanoid() override = default;
+    Character(toy::Application* app, const CharacterDesc& desc);
+    ~Character() override = default;
 
     //-------------------------------------------------------------------
     // Interface（設計方針 6）
@@ -78,7 +78,7 @@ public:
     Signal<AttackActiveEvent>& OnAttackActive() { return mOnAttackActive; }
     bool IsDefeated() const override { return mDesc.maxHp > 0 && mHp <= 0; }
 
-    // HP（HumanoidDesc::maxHp が0のままなら常に0）
+    // HP（CharacterDesc::maxHp が0のままなら常に0）
     int GetHp()    const { return mHp; }
     toy::Knockback GetAttackKnockback() const { return mDesc.knockback; }
     int GetMaxHp() const { return mDesc.maxHp; }
@@ -109,14 +109,14 @@ public:
     }
 
     // Free/Lockedモードが切り替わった事実の通知。これが「カメラ切換え」を
-    // 意味することは Humanoid は知らない——どのカメラを有効化するかの対応付けと
+    // 意味することは Character は知らない——どのカメラを有効化するかの対応付けと
     // 実行（CameraManager::SetActiveCamera）は Game Logic 側の責務とする
-    // （Player/NPC 共通の Humanoid にカメラの知識を持たせすぎないため）。
+    // （Player/NPC 共通の Character にカメラの知識を持たせすぎないため）。
     Signal<PlayModeEvent>& OnPlayModeChanged() { return mOnPlayModeChanged; }
 
-    // Game Logic がカメラ切換えを判断する際に使う、Humanoid 自身が所有する
+    // Game Logic がカメラ切換えを判断する際に使う、Character 自身が所有する
     // カメラ Component へのアクセス（生成できるのは Actor を持つ Prefab 側だけ
-    // のため、Component の所有自体は Humanoid に残す）。
+    // のため、Component の所有自体は Character に残す）。
     toy::OrbitCameraComponent*  GetOrbitCamera()  const { return mOrbitCamera; }
     toy::FollowCameraComponent* GetFollowCamera() const { return mFollowCamera; }
 
@@ -125,12 +125,12 @@ protected:
 
 private:
     std::string GetNameBoardText() const;
-    void SetupMesh(const HumanoidDesc& desc);
-    void SetupCollider(const HumanoidDesc& desc);
-    void SetupAttackCollider(const HumanoidDesc& desc);
-    void SetupGravity(const HumanoidDesc& desc);
+    void SetupMesh(const CharacterDesc& desc);
+    void SetupCollider(const CharacterDesc& desc);
+    void SetupAttackCollider(const CharacterDesc& desc);
+    void SetupGravity(const CharacterDesc& desc);
     void SetupMove();
-    void SetupCamera(const HumanoidDesc& desc);
+    void SetupCamera(const CharacterDesc& desc);
 
     void ApplyDamage(int amount, const Vector3& hitDirection, TargetHandle attacker = {},
                      toy::Knockback knockback = {false});
@@ -144,7 +144,7 @@ private:
     void UpdateMode();
     void UpdateMovableRecovery();
 
-    HumanoidDesc mDesc;
+    CharacterDesc mDesc;
 
     toy::SkeletalMeshComponent* mMesh           = nullptr;
     toy::ColliderComponent*     mCollider       = nullptr;

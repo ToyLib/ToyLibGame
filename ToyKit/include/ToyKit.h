@@ -12,10 +12,8 @@
 
 // KitPrefab
 #include "KitPrefab/Prefab.h"
-#include "KitPrefab/CreatureDesc.h"
-#include "KitPrefab/Creature.h"
-#include "KitPrefab/HumanoidDesc.h"
-#include "KitPrefab/Humanoid.h"
+#include "KitPrefab/CharacterDesc.h"
+#include "KitPrefab/Character.h"
 #include "KitPrefab/ProjectileDesc.h"
 #include "KitPrefab/Projectile.h"
 #include "KitPrefab/StaticObjectDesc.h"

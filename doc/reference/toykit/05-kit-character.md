@@ -2,7 +2,7 @@
 
 [目次](README.md) · [OniTaiji で読み込みから配置までを追う](../../examples/onitaiji-character-loading.md) ・ [Character Designerの使い方](../../../tools/CharacterDesigner/README.md)
 
-`toy::kit::character` は、キャラクターJSONまたはコードで用意した `Character` から、プレイヤー・敵・仲間には `Agent<Humanoid>` を生成する。非戦闘 NPC は `std::unique_ptr<IAgent>` で受け取る。標準の `CreateNPC` は `Agent<Creature>` を生成し、独自の `NPCFactory` では `Agent<Humanoid>` も返せる。ゲームとCharacter Designerの **Test Character** は同じ生成処理を呼ぶ。
+キャラクター定義は `CharacterData`、身体の生成設定は `CharacterDesc`、ゲーム内の身体は `Character` です。プレイヤー・敵・仲間・NPC は共通の `Agent<Character>` を使います。標準の `CreateNPC` は `MakeNPCDesc` で戦闘を無効にした身体を作り、シーンには `std::unique_ptr<IAgent>` を返します。ゲームと Character Designer の **Test Character** は同じ生成処理を呼びます。
 
 | 決める内容 | 場所 |
 |---|---|
@@ -13,7 +13,7 @@
 
 | 役割 | 参照先 |
 |---|---|
-| `Character` と JSON 入出力 | [CharacterFile.h](../../../ToyKit/include/KitCharacter/CharacterFile.h) |
+| `CharacterData` と JSON 入出力 | [CharacterFile.h](../../../ToyKit/include/KitCharacter/CharacterFile.h) |
 | JSONの検証、旧形式の移行、バックアップ | [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) |
 | 定義の読み込み、敵・NPCの生成 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
 | 行動パラメーターとモーションの対応 | [CharacterBehavior.h](../../../ToyKit/include/KitCharacter/CharacterBehavior.h)、[CharacterMotions.h](../../../ToyKit/include/KitCharacter/CharacterMotions.h) |
@@ -49,7 +49,7 @@ auto c = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Cactoro.jso
 if (!c) return nullptr;
 ```
 
-成功すると `*c` から `Character` を取り出せる。この時点ではまだ個体は生成されていない。
+成功すると `*c` から `CharacterData` を取り出せる。この時点ではまだ個体は生成されていない。
 
 | 読み込んだ値 | 用途 |
 |---|---|
@@ -86,7 +86,7 @@ JSON の `role` は None / Player / NPC / Enemy / Companion のいずれか。�
 **敵の例** — [FieldEnemies.cpp](../../../Game/OniTaiji/Actors/FieldEnemies.cpp) のCactoroは、徘徊中に相手を発見すると戦闘に入る。
 
 ```cpp
-std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeCactoro(
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     using namespace toy::kit::character;
@@ -117,8 +117,8 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
 
 | 呼び出し | 身体の設定 | 行動の設定 | 生成される個体 |
 |---|---|---|---|
-| `CreateEnemy` | `HumanoidDesc` | `SkirmisherBehaviorDesc` に平常時の行動、戦闘開始条件、モーション、性格を反映 | `MakeSkirmisher` → `Agent<Humanoid>` |
-| `CreateNPC` | `CreatureDesc` | 逃走する場合は `FleeBehavior` に逃走パラメーターと対象を設定 | `MakeAgent` → `Agent<Creature>` |
+| `CreateEnemy` | `CharacterDesc` | `SkirmisherBehaviorDesc` に平常時の行動、戦闘開始条件、モーション、性格を反映 | `MakeSkirmisher` → `Agent<Character>` |
+| `CreateNPC` | `CharacterDesc` | 逃走する場合は `FleeBehavior` に逃走パラメーターと対象を設定 | `MakeAgent` → `Agent<Character>` |
 
 #### ゲーム固有の AI を渡す
 
@@ -158,14 +158,14 @@ return CreatePlayer(*c, app, pos);
 
 v7 の Role が Player の場合は `player.motions` に idle / run / jump / lockOnMove / attack / hitReact / death を、`player.lockOn` に enabled / breakDistance（1〜100）/ lostGraceSec（0〜5秒）を保存する。従来の `motions` は AI 用。v6 の Player には既存クリップから初期値を補う。
 
-[OniTaiji のプレイヤー](../../examples/onitaiji-player.md) は第4引数に独自の生成関数を渡す。引数は `const PlayerControlDesc&` と `HumanoidDesc&`、戻り値は `std::unique_ptr<toy::kit::IBehavior>`。身体設定の変更は生成前に行い、必要なモーションは値で保持する。独自 Behavior は入力・初期姿勢・被弾処理も担当する。
+[OniTaiji のプレイヤー](../../examples/onitaiji-player.md) は第4引数に独自の生成関数を渡す。引数は `const PlayerControlDesc&` と `CharacterDesc&`、戻り値は `std::unique_ptr<toy::kit::IBehavior>`。身体設定の変更は生成前に行い、必要なモーションは値で保持する。独自 Behavior は入力・初期姿勢・被弾処理も担当する。
 
 ## 3. コードだけで作る
 
-JSONを使わない場合は `Character` を直接組み立てる。Character Designer の **C++** タブから編集中の定義をコピーできる。**Include defaults** で既定値も出力できる。OniTaiji では各生成関数の JSON 読み込み行の下に手動設定例をコメントで記載している。
+JSONを使わない場合は `CharacterData` を直接組み立てる。Character Designer の **C++** タブから編集中の定義をコピーできる。**Include defaults** で既定値も出力できる。OniTaiji では各生成関数の JSON 読み込み行の下に手動設定例をコメントで記載している。
 
 ```cpp
-toy::kit::character::Character c;
+toy::kit::character::CharacterData c;
 c.id = "Dino";
 c.name = "ディノ";
 c.model = "Studio/Models/Monsters/Big/Dino.gltf";

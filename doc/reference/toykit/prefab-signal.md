@@ -37,10 +37,10 @@ Prefab が Emit する「事実」のペイロード構造体。
 |---|---|---|
 | `CollisionEvent` | `toy::ColliderComponent* other` | 何と接触したか（そのフラグを見て攻撃/障害物等を Game Logic 側が判断） |
 | `GroundedEvent` | `bool grounded` | 接地状態が変化した（立ち上がり/立ち下がりの瞬間だけ発火） |
-| `PlayModeEvent` | `bool locked` | `Humanoid` のロックオン索敵がターゲットを Free⇔Locked（ロック中）へ切り替えた（立ち上がり/立ち下がりの瞬間だけ発火） |
+| `PlayModeEvent` | `bool locked` | `Character` のロックオン索敵がターゲットを Free⇔Locked（ロック中）へ切り替えた（立ち上がり/立ち下がりの瞬間だけ発火） |
 | `AttackReceivedEvent` | `attacker`, `position`, `attackDamage` | 被弾側の `OnAttackReceived()`。敵の攻撃との接触開始時に HP 適用前の攻撃値を通知。HP 未設定でも発火する |
 | `DamageEvent` | `amount`, `remainingHp`, `hitDirection`, `attacker` | 被弾側の `OnDamaged()`。HP の減少量、残り HP、攻撃者から被弾者への水平方向を通知。方向不明時はゼロベクトル。`attacker` は攻撃者の `TargetHandle`。飛び道具は `Projectile::SetShooter()` で登録した発射者を返し、直接の `TakeDamage` では空 |
-| `AttackHitEvent` | `target`, `position`, `damage`, `remainingHp` | 攻撃側の `OnAttackHit()`。Humanoid の攻撃コライダーで相手の HP を減らしたときに実ダメージと相手の残り HP を通知 |
+| `AttackHitEvent` | `target`, `position`, `damage`, `remainingHp` | 攻撃側の `OnAttackHit()`。Character の攻撃コライダーで相手の HP を減らしたときに実ダメージと相手の残り HP を通知 |
 
 `attacker` と `target` は通知中のみ参照する `toy::Actor*`。`position` は両コライダーのワールド AABB が重なる領域の中心を使った近似位置（`Vector3`）。
 [OnitaijiPlayer 実践マニュアルの 3-4 節](../../examples/onitaiji-player.md#3-4-命中被弾の-signal-と-slot) に Slot の接続例と通知順を示す。
@@ -51,10 +51,10 @@ Prefab が Emit する「事実」のペイロード構造体。
 
 `PlayModeEvent` は「事実データの設計自体が Prefab にどこまで知識を持たせるかの選択になる」という
 好例：当初案は `CameraSwitchEvent{ toy::CameraComponent* camera }`（どのカメラに切り替えるべきかまで
-Humanoid が決めて渡す）だったが、それだと Humanoid が「カメラ切換え」という概念自体を知ってしまう。
+Character が決めて渡す）だったが、それだと Character が「カメラ切換え」という概念自体を知ってしまう。
 最終的に `bool locked` という純粋な事実のみに絞り、「ロックしたら Follow カメラ、していなければ Orbit
 カメラ」という**対応付け自体を Game Logic 側（`PlayerControlBehavior`/`HeroControlBehavior`）に移した**
-（詳細は Humanoid の項を参照）。
+（詳細は Character の項を参照）。
 
 ---
 
@@ -77,7 +77,7 @@ Humanoid が決めて渡す）だったが、それだと Humanoid が「カメ�
 - 提供する Signal: `OnCollision()`, `OnGrounded()`（`TickFromActor` の中で毎フレーム自動検出・Emit）。
 - `HasSensor()` はセンサーの有無、`CanSee(target)` は指定した Prefab の有効なコライダーが最新の検知結果に含まれるかを返す。
 - 公開の視界クエリ: `HasSensorHit()` — `SetupSensor()` 済みなら、`targetMask` に該当するコライダーが
-  視野角/距離（+任意でLOS）内にあるかどうかを返す（無ければ常に false）。中身は Humanoid の
+  視野角/距離（+任意でLOS）内にあるかどうかを返す（無ければ常に false）。中身は Character の
   ロックオン索敵と同じ `toy::SensorComponent`。Behavior 側からは `Prefab&` 越しにこれを呼ぶだけでよい。
 - 派生クラスが使う protected ヘルパー:
   - `TrackCollider` / `TrackGravity` — 登録すると毎フレームの Signal 自動検出対象になる。
@@ -86,12 +86,12 @@ Humanoid が決めて渡す）だったが、それだと Humanoid が「カメ�
   - `SetupAmbientSound` — 常時ループする3Dサウンド（唸り声等）。
   - `SetupSpeechText` — 本体に直接つく常時表示テキート（吹き出し等）。
   - `SetupSensor(fovDeg, maxDist, targetMask, requireLOS=false, nearDist=4, updateTargetState=false)` — 視界センサーを1個だけ作る。
-    `Creature` は `enableVision`、`Humanoid` は `enableVision` または `enableLockOnCombat` が有効なら呼び出す。
+    `Character` は `enableVision` または `enableLockOnCombat` が有効なら呼び出す。
     両方を有効にしても検知範囲と対象マスクは共通。AI は `CanSee(*target)`、ロックオン候補の選択は
     `GetSensorHits()` で同じ検知結果を使う。退場完了後は空の結果を返す。
-    `enableLockOnCombat` が有効な Humanoid のみ標準で `updateTargetState` を有効にする。
+    `enableLockOnCombat` が有効な Character のみ標準で `updateTargetState` を有効にする。
     AI の視界に入ったり視界から外れたりしても、プレイヤーの候補・ロック表示は変化しない。
-    候補の並べ替えとロック解除は `Humanoid` が担当する。
+    候補の並べ替えとロック解除は `Character` が担当する。
     設定は `visionFovDeg`、`visionMaxDist`、`visionNearDist`、`visionTargetMask`、`visionRequireLOS` に統一した。
     旧ロックオン用の `sensorFovDeg`、`sensorMaxDist`、`sensorNearOverrideDist` は順に先頭3項目に移し、
     ロックオン対象には `visionTargetMask = toy::C_ENEMY_TEAM | toy::C_HURTBOX` を指定する。
@@ -111,7 +111,7 @@ class IBehavior
 ```
 
 - 全フック既定は空実装。使うものだけ override すればよい。
-- Prefab の型を新設せずに、同じ体（Humanoid等）を使う複数キャラの「行動だけ」を差し替えるための仕組み。
+- Prefab の型を新設せずに、同じ体（Character等）を使う複数キャラの「行動だけ」を差し替えるための仕組み。
 - 1体しかいない・複雑な一回性の処理は無理に `IBehavior` 化せず専用 Game Logic クラスでもよい
   （`Hero`/`OnitaijiPlayer` はこの形で `IBehavior` を使っている＝両立する）。
 
@@ -130,7 +130,7 @@ class Agent
 ```
 
 - コンストラクタで `mBody.OnCollision()` を自動的に `mBehavior->OnCollision` へ配線し、`OnStart` を1回呼ぶ。
-- OniTaiji の Noriko は `Agent<Creature>`、戦闘する敵は `Agent<Humanoid>` を使う。
+- OniTaiji の Noriko も戦闘する敵も `Agent<Character>` を使う。
 - `GetBehavior()` は普段は不要。`Hero` のように Behavior の Signal を外部（Scene）から購読する必要があるときだけ、
   派生クラス側に `GetControlBehavior()` のような型付きアクセサを追加して使う。
 
@@ -138,30 +138,29 @@ class Agent
 
 | クラス | Desc | 特徴 |
 |---|---|---|
-| `Creature`（Creature.h/.cpp） | `CreatureDesc` | 4足・簡易骨格アニメ動体。`SkeletalMeshComponent`+`ColliderComponent`+重力。`PlayAnimation`/`PlayAnimationBlend` 実装あり。 |
-| `Humanoid`（Humanoid.h/.cpp） | `HumanoidDesc` | 二足歩行キャラ。Player/NPC を型で分けない共通クラス。`enableLockOnCombat` で以下を丸ごとON/OFF：Free/Locked切換え、索敵（`SensorComponent`）、ロックオン選択/解除、足音自動再生。ジャンプ・移動判定・`PlayAnimationOnce`（1回再生して指定クリップへ戻る）・`SetMovable`（攻撃中などの移動ロック）を提供。 |
+| `Character`（Character.h/.cpp） | `CharacterDesc` | 人間・動物・モンスターに共通の身体。Player/NPC を型で分けない共通クラス。`enableLockOnCombat` で以下を丸ごとON/OFF：Free/Locked切換え、索敵（`SensorComponent`）、ロックオン選択/解除、足音自動再生。ジャンプ・移動判定・`PlayAnimationOnce`（1回再生して指定クリップへ戻る）・`SetMovable`（攻撃中などの移動ロック）を提供。 |
 | `Projectile`（Projectile.h/.cpp） | `ProjectileDesc` | パーティクル+ポイントライトのみの一時エフェクト。コライダー・アニメーションは持たない（no-op実装）。`IsExpired()`で寿命切れを外部に伝えるだけで、破棄判断はGame Logic/Scene側。 |
 | `StaticObject`（StaticObject.h/.cpp） | `StaticObjectDesc` | メッシュ+コライダー（+任意で重力）のみ。行動ロジックなし。建物・岩・家具・障害物用。 |
 
-各 Desc（`CreatureDesc`/`HumanoidDesc`/`ProjectileDesc`/`StaticObjectDesc`）はプリミティブ型のみで構成される
+各 Desc（`CharacterDesc`/`ProjectileDesc`/`StaticObjectDesc`）はプリミティブ型のみで構成される
 「構築情報」構造体（JSON化を見据えた形、実行時参照は持たない）。
 
-#### `Humanoid` のカメラ切換え —「事実の通知」と「実行」の分離
+#### `Character` のカメラ切換え —「事実の通知」と「実行」の分離
 
-`Humanoid` は `enableLockOnCombat` 時、`OrbitCameraComponent`（Free時）と `FollowCameraComponent`
+`Character` は `enableLockOnCombat` 時、`OrbitCameraComponent`（Free時）と `FollowCameraComponent`
 （Locked時）の2つを自前で生成・保有する（`Actor::CreateComponent` を呼べるのは Prefab 側だけなので、
-Component の所有自体は Humanoid から動かせない）。しかし、**どちらを `CameraManager::SetActiveCamera()`
-で実際にアクティブにするかは Humanoid 自身では判断・実行しない**——Player/NPC 共通の Prefab に
+Component の所有自体は Character から動かせない）。しかし、**どちらを `CameraManager::SetActiveCamera()`
+で実際にアクティブにするかは Character 自身では判断・実行しない**——Player/NPC 共通の Prefab に
 「カメラ切換え」という概念そのものを持たせないため。
 
-- `Humanoid::OnPlayModeChanged()` — `Signal<PlayModeEvent>`。Free⇔Locked が切り替わった事実のみを通知。
-- `Humanoid::GetOrbitCamera()` / `GetFollowCamera()` — Game Logic がカメラ切換えを判断する際に使う、
-  Humanoid が所有する Component への読み取り専用アクセス。
+- `Character::OnPlayModeChanged()` — `Signal<PlayModeEvent>`。Free⇔Locked が切り替わった事実のみを通知。
+- `Character::GetOrbitCamera()` / `GetFollowCamera()` — Game Logic がカメラ切換えを判断する際に使う、
+  Character が所有する Component への読み取り専用アクセス。
 
 Game Logic（`PlayerControlBehavior`/`HeroControlBehavior`）側が `OnStart` で `OnPlayModeChanged()` を
 `Connect` し、`e.locked ? GetFollowCamera() : GetOrbitCamera()` を選んで `SetActiveCamera()` を呼ぶ、
 という形で実際の切換えを行う（`OnitaijiPlayer.cpp`/`Hero.cpp` 参照）。この形にしたことで、例えば「戦闘用の
-ロックはカメラそのまま・会話用のロックは Follow に切り替える」のような、Humanoid が関知しない文脈での
+ロックはカメラそのまま・会話用のロックは Follow に切り替える」のような、Character が関知しない文脈での
 カメラ制御も Game Logic 側だけの変更で実現できる。
 
 #### `StaticObjectPlacement`（StaticObjectPlacement.h/.cpp）— Scene構築のDesc化の単位
@@ -171,7 +170,7 @@ Scene 側は「procedural に1体ずつ`new`する」代わりに、この構造
 `std::vector<StaticObjectPlacement>`（データ）を組み立てて、
 `MakeStaticObjects(app, placements)` に渡すだけで良い（1件だけなら `MakeStaticObject`）。
 `FieldScene`/`OutdoorScene` のレンガ・島・家の配置がこの形になっている
-（[prefab.md](../../toykit/prefab.md) 参照）。Creature/Humanoid の配置はまだこの形に
+（[prefab.md](../../toykit/prefab.md) 参照）。Character の配置はまだこの形に
 なっていない——`target`（追跡/逃走対象への実行時ポインタ）を伴うため、名前解決の仕組みを
 先に設計する必要があり、意図的に後回しにしている。
 
@@ -199,7 +198,7 @@ Scene 側は「procedural に1体ずつ`new`する」代わりに、この構造
 （`Vector3::Transform(Vector3::UnitZ, mRotation)`、ローカル+Z）とは逆向き（ローカル-Z）になる。
 `SensorComponent` の視界コーン（`q.forward = GetOwner()->GetForward()`）や `MovementUtil` の
 `Face*`系関数はすべて「`GetForward()` = 見た目の正面」を前提に書かれているため、**新しい
-Creature/Humanoid の Desc には必ず `yawOffsetDeg = 180.0f` を設定し、見た目をエンジン側の
+Character の Desc には必ず `yawOffsetDeg = 180.0f` を設定し、見た目をエンジン側の
 前方向規約に合わせること**（`Noriko`/`Wolf`/`Shiro`/`Ninja` はすべてこの規約で統一済み）。
 
 以前は `FaceDirectionXZ`（Flee系）と `FaceTowardPointXZ`（Chase系）とで回転角の符号を逆に
@@ -225,7 +224,7 @@ Behavior側の符号をいじって帳尻を合わせるのではなく、まず
     Chase中はターゲットの方を向き続けるので視界で見失うことはほぼ無いが、あえて
     センサー化はしていない＝要求されていない変更はしない、という方針）。検知（Idle→Chase）は
     body側の視界センサーが担当するため、`loseDistance` は検知距離ではなく見失い判定専用
-    （検知距離を変えたいときは `HumanoidDesc`/`CreatureDesc` の `visionMaxDist` を変える）。
+    （検知距離を変えたいときは `CharacterDesc` の `visionMaxDist` を変える）。
 - 状態遷移の入口でのみ `PlayAnimationBlend(idleAnim/chaseAnim, animBlendSec)` を呼ぶ。
 - `Wolf`/`Shiro`/`Ninja`（Chase選択時）はこの1つの `ChaseBehavior` を Desc の値違いだけで
   共有している（挙動を変えるときは全員に影響する）。
@@ -247,7 +246,7 @@ Onitaiji の Cactoro と Bunny は `CompositeBehavior` で複数の `IAction` �
 ```
 KitSignal（Signal / Events）
       ↑
-KitPrefab/Prefab ← Creature / Humanoid / Projectile / StaticObject
+KitPrefab/Prefab ← Character / Projectile / StaticObject
       ↑
 KitPrefab/IBehavior ← ChaseBehavior（ToyKit汎用） / ゲーム側ローカルBehavior（PlayerControlBehavior等）
       ↑
@@ -255,5 +254,5 @@ KitPrefab/Agent<TPrefab>  ← ゲーム側 Game Logic クラス（Wolf/Noriko/On
 ```
 
 `KitSignal` は他の何にも依存しない最下層。`Prefab` は `KitSignal` にのみ依存し `IBehavior`/`Agent` を知らない。
-`IBehavior`/`Agent` は `Prefab` を介してのみ体を操作し、具体 Prefab 型（`Humanoid`等）には依存しない
+`IBehavior`/`Agent` は `Prefab` を介してのみ体を操作し、具体 Prefab 型（`Character`等）には依存しない
 （必要なら呼び出し側で `static_cast` する）。

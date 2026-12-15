@@ -6,12 +6,12 @@
 #include <vector>
 
 namespace character_designer {
-using toy::kit::character::Character;
+using toy::kit::character::CharacterData;
 using toy::kit::character::Collider;
 using toy::kit::character::ValidId;
 
-// 関数内で Character を組み立てる C++ コード。保存対象の項目を出力する。
-std::string CharacterCpp(const Character& character, bool includeDefaults = false);
+// 関数内で CharacterData を組み立てる C++ コード。保存対象の項目を出力する。
+std::string CharacterCpp(const CharacterData& character, bool includeDefaults = false);
 
 using studio::Project;
 using studio::Utf8;

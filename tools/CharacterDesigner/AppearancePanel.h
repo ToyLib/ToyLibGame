@@ -37,7 +37,7 @@ public:
         marker->GetOwner()->DestroyActor();
     }
 
-    void Draw(Character& c)
+    void Draw(CharacterData& c)
     {
         auto& look = c.appearance;
         if (ImGui::Button("Refresh assets")) Scan();
@@ -92,7 +92,7 @@ public:
 
     void Reload() { StopPreview(); dirty = true; }
 
-    void Update(const Character& c, bool visible)
+    void Update(const CharacterData& c, bool visible)
     {
         if (!visible || !soundPanelVisible) StopPreview();
         soundPanelVisible = false;
@@ -125,7 +125,7 @@ private:
         alSourcef(previewSource, AL_GAIN, volume);
     }
 
-    void StartPreview(const Character& c)
+    void StartPreview(const CharacterData& c)
     {
         previewFailed = true;
         if (!alcGetCurrentContext()) return;

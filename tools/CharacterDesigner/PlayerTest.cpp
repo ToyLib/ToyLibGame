@@ -5,8 +5,8 @@
 
 namespace character_designer {
 
-PlayerTest::PlayerTest(toy::Application& app, const toy::kit::character::Character& player,
-                       PlayerTestMode mode, const toy::kit::character::Character& target)
+PlayerTest::PlayerTest(toy::Application& app, const toy::kit::character::CharacterData& player,
+                       PlayerTestMode mode, const toy::kit::character::CharacterData& target)
     : mCameras(*app.GetCameraManager()), mPrevious(mCameras.GetActiveCamera()),
       mPlayer(toy::kit::character::CreatePlayer(player, &app, Vector3::Zero))
 {
@@ -24,13 +24,12 @@ PlayerTest::PlayerTest(toy::Application& app, const toy::kit::character::Charact
     }
     else if (mode == PlayerTestMode::Dummy)
     {
-        auto desc = MakeHumanoidDesc(target);
+        auto desc = MakeCharacterDesc(target);
         desc.colliderFlags = toy::C_FOOT | toy::C_HURTBOX | toy::C_ENEMY_TEAM;
-        desc.enableGroundPose = false;
         desc.enableAttackCollider = false;
         for (auto pos : {Vector3(0, 0, 2), Vector3(3, 0, 6)})
         {
-            auto dummy = std::make_unique<toy::kit::Humanoid>(&app, desc);
+            auto dummy = std::make_unique<toy::kit::Character>(&app, desc);
             dummy->SetPosition(pos);
             dummy->PlayAnimation(target.role == CharacterRole::Player ? target.player.motions.idle : target.motions.idle);
             toy::kit::FaceTowardPointXZ(*dummy, Body().GetPosition());

@@ -44,18 +44,18 @@ void SelectEnemy(const toy::kit::Prefab& body, toy::kit::character::CombatBehavi
 
 ## 使用例
 
-追跡 Behavior を Creature に取り付けます。体の設定では必要な視界センサーを有効にし、シーンの `Update()` から Agent を更新します。
+追跡 Behavior を Character に取り付けます。体の設定では必要な視界センサーを有効にし、シーンの `Update()` から Agent を更新します。
 
 ```cpp
 #include "ToyKit.h"
 
-std::unique_ptr<toy::kit::Agent<toy::kit::Creature>> MakeChaser(
-    toy::Application& app, const toy::kit::CreatureDesc& body,
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeChaser(
+    toy::Application& app, const toy::kit::CharacterDesc& body,
     const toy::kit::ChaseBehaviorDesc& settings, toy::kit::Prefab& target)
 {
     auto behavior = std::make_unique<toy::kit::ChaseBehavior>(settings);
     behavior->SetTarget(&target);
-    return std::make_unique<toy::kit::Agent<toy::kit::Creature>>(
+    return std::make_unique<toy::kit::Agent<toy::kit::Character>>(
         &app, std::move(behavior), body);
 }
 ```

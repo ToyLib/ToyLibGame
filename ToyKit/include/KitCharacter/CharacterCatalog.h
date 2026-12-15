@@ -6,7 +6,7 @@
 namespace toy::kit::character {
 
 // パス、ID、モデルの存在を検証する。ReadCharacter と同様に失敗時は例外を返す。
-Character ReadCharacterAsset(const std::filesystem::path& assets, const std::filesystem::path& relativePath);
+CharacterData ReadCharacterAsset(const std::filesystem::path& assets, const std::filesystem::path& relativePath);
 
 struct CharacterEntry
 {

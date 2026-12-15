@@ -14,7 +14,7 @@ struct AgentPlacement
 
 //=============================================================================
 // Agent<TPrefab>
-//  TPrefab（Creature/Humanoid 等）1体分の Prefab と、その振る舞い
+//  TPrefab（Character 等）1体分の Prefab と、その振る舞い
 //  （IBehavior）を組み合わせて保持する汎用 Game Logic ラッパー。
 //
 //  TPrefab 固有の設定（ターゲット指定など）は、Agent に渡す前に
