@@ -1,0 +1,48 @@
+#pragma once
+
+#include "ToyLib.h"
+#include "KitPrefab/Prefab.h"
+#include "Physics/BoundingVolumeComponent.h"
+#include "Physics/SensorComponent.h"
+
+namespace tests {
+using namespace toy::kit;
+
+// Application::Initialize を呼ばず、物理ワールドと Actor のみを使う。
+struct Body final : Prefab
+{
+    explicit Body(toy::Application& app) : Prefab(&app) {}
+    bool visible = true;
+    bool collisionEnabled = true;
+    void SetVisible(bool value) override { visible = value; }
+    void SetCollisionEnabled(bool value) override { collisionEnabled = value; }
+    void PlayAnimation(int, toy::AnimFlags) override {}
+    std::vector<int> blends;
+    void PlayAnimationBlend(int clip, float, toy::AnimFlags) override { blends.push_back(clip); }
+    bool IsDefeated() const override { return defeated; }
+    bool defeated = false;
+
+    using Prefab::GetActor;
+    using Prefab::GetSensorHits;
+    using Prefab::SetupSensor;
+
+    toy::ColliderComponent* AddCollider(float x, uint32_t flags, float z = 0)
+    {
+        auto* collider = GetActor()->CreateComponent<toy::ColliderComponent>();
+        collider->SetFlags(flags);
+        collider->SetEnabled(true);
+        collider->GetBoundingVolume()->GetOBB()->pos = Vector3(x, 0, z);
+        return collider;
+    }
+
+    toy::ColliderComponent* AddTarget(float screenX, float distance)
+    {
+        SetPosition(Vector3(0, 0, distance));
+        auto* col = AddCollider(screenX, toy::C_ENEMY_TEAM | toy::C_HURTBOX);
+        TrackCollider(col);
+        return col;
+    }
+
+    void Scan() { GetActor()->GetComponent<toy::SensorComponent>()->Update(0); }
+};
+} // namespace tests

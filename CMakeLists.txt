@@ -665,13 +665,17 @@ add_subdirectory(ToyGen)
 target_link_libraries(${GAME_TARGET} PRIVATE ToyGen)
 
 if(BUILD_TESTING)
-    add_executable(SensorTests tests/SensorTests.cpp ${MAC_WINDOW_SOURCE} $<TARGET_OBJECTS:GameObjects>)
+    set(test_suites Runtime Studio Character Behavior Sensor LockOn)
+    add_executable(SensorTests tests/TestMain.cpp ${MAC_WINDOW_SOURCE} $<TARGET_OBJECTS:GameObjects>)
+    foreach(suite IN LISTS test_suites)
+        target_sources(SensorTests PRIVATE tests/${suite}Tests.cpp)
+        add_test(NAME ${suite}Tests COMMAND SensorTests ${suite})
+    endforeach()
     # 両方の main と共通オブジェクトでコンパイル条件を揃える。
     foreach(prop INCLUDE_DIRECTORIES COMPILE_DEFINITIONS COMPILE_OPTIONS LINK_LIBRARIES PRECOMPILE_HEADERS)
         get_property(settings TARGET ${GAME_TARGET} PROPERTY ${prop})
         set_property(TARGET GameObjects SensorTests PROPERTY ${prop} "${settings}")
     endforeach()
-    add_test(NAME SensorTests COMMAND SensorTests)
 endif()
 
 # ============================================================

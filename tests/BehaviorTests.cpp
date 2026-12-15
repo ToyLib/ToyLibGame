@@ -1,0 +1,264 @@
+#include "../tools/CharacterDesigner/Project.h"
+#include "TestSupport.h"
+#include "TestBody.h"
+#include "KitBehavior/Actions/ChaseAction.h"
+#include "KitCharacter/CharacterFile.h"
+#include "Utils/JsonHelper.h"
+#include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/CombatBehavior.h"
+#include "KitBehavior/FleeBehavior.h"
+#include "KitBehavior/ChaseBehavior.h"
+#include <type_traits>
+#include "KitPrefab/Character.h"
+
+static_assert(std::is_convertible_v<std::unique_ptr<toy::kit::Agent<toy::kit::Character>>,
+                                    toy::kit::character::NPCFactory::result_type>);
+
+namespace tests {
+namespace {
+using namespace toy::kit;
+
+void BehaviorDataRoundTrip()
+{
+    using namespace toy::kit::character;
+    CharacterData c;
+    c.id = "Scout";
+    c.model = "Scout.gltf";
+    c.role = CharacterRole::Enemy;
+    c.behavior.standard = {Routine::Flee, CombatTrigger::OnDamage};
+    c.behavior.wanderRadius = 7;
+    c.behavior.disengageDistance = 42;
+    const auto json = nlohmann::json::parse(CharacterJson(c));
+    CHECK(json.at("wanderRadius") == 7 && json.at("combat").at("disengage") == 42);
+    const auto loaded = ParseCharacter(json.dump());
+    const auto ai = MakeCombatBehaviorDesc(loaded, loaded.behavior.standard);
+    CHECK(ai.roaming && ai.wanderRadius == 7 && ai.disengageDistance == 42);
+    CHECK(ai.trigger == CombatTrigger::OnDamage);
+    const auto idle = MakeCombatBehaviorDesc(loaded, {Routine::Idle, CombatTrigger::OnSight});
+    CHECK(!idle.roaming && idle.wanderRadius == 0 && idle.trigger == CombatTrigger::OnSight);
+    CHECK(loaded.behavior.standard.routine == Routine::Flee);
+    const auto code = character_designer::CharacterCpp(loaded);
+    CHECK(code.find("c.behavior.wanderRadius = ") != std::string::npos);
+    CHECK(code.find("c.behavior.disengageDistance = ") != std::string::npos);
+
+    c.hasCombat = false;
+    CHECK(MakeCombatBehaviorDesc(c, c.behavior.standard).trigger == CombatTrigger::None);
+}
+
+void CombatRoutines()
+{
+    using namespace toy::kit::character;
+    CombatBehaviorDesc desc;
+    auto describe = [&] {
+        return BuildCombatBehavior(desc)->Describe([](CombatState state) -> std::string {
+            switch (state)
+            {
+            case CombatState::Idle: return "Idle";
+            case CombatState::Chase: return "Chase";
+            case CombatState::Wander: return "Wander";
+            case CombatState::Flee: return "Flee";
+            default: return "Other";
+            }
+        });
+    };
+    // 戦闘なし・徘徊なしなら待機のみ。
+    CHECK(describe().size() == 1);
+    desc.wanderRadius = 5.0f;
+    desc.trigger = CombatTrigger::OnSight;
+    auto lines = describe();
+    const auto sight = std::find(lines.begin(), lines.end(), "  Idle -> Chase : sight");
+    const auto wander = std::find(lines.begin(), lines.end(), "  Idle -> Wander : elapsed");
+    CHECK(sight < wander && wander != lines.end());
+
+    // 徘徊半径があっても逃走設定を優先し、被弾開始なら視認だけでは戦闘に入らない。
+    desc.roaming.emplace();
+    desc.trigger = CombatTrigger::OnDamage;
+    lines = describe();
+    CHECK(std::any_of(lines.begin(), lines.end(), [](const auto& line) { return line.starts_with("Flee ("); }));
+    CHECK(std::none_of(lines.begin(), lines.end(), [](const auto& line) { return line.ends_with(" : sight"); }));
+}
+
+void NPCRoutines()
+{
+    using namespace toy::kit::character;
+    CharacterData c;
+    c.id = "Villager";
+    c.model = "Villager.gltf";
+    c.role = CharacterRole::NPC;
+    c.hasCombat = false;
+    c.motions.idle = 0;
+    c.motions.flee = 1;
+    c.motions.wander = 2;
+    c.motions.chase = 3;
+    c.behavior.wanderRadius = 3;
+    c.behavior.chase.moveSpeed = 2;
+    c.behavior.chase.stopRange = 1;
+    CHECK(!BuildNPCBehavior(c, Routine::Idle, nullptr));
+    CHECK(dynamic_cast<FleeBehavior*>(BuildNPCBehavior(c, Routine::Flee, nullptr).get()));
+
+    toy::Application app;
+    Body walker(app);
+    const Vector3 home(12, 0, 9);
+    walker.SetPosition(home);
+    c.behavior.standard.routine = Routine::Wander;
+    auto data = ParseCharacter(CharacterJson(c));
+    auto wander = BuildNPCBehavior(data, data.behavior.standard.routine, nullptr);
+    CHECK(wander);
+    wander->OnStart(walker);
+    wander->OnUpdate(walker, 2.0f);
+    wander->OnUpdate(walker, 3.0f);
+    CHECK(std::abs(GetDistanceXZ(walker, home) - 3.0f) < 0.001f);
+    wander->OnUpdate(walker, 0.1f);
+    CHECK(walker.blends == std::vector<int>({0, 2, 0}));
+
+    Body follower(app), target(app);
+    follower.SetupSensor(90, 10, EnemyVisionFilter(EnemyTargeting::Fixed), false, 2);
+    target.SetPosition(Vector3(0, 0, 5));
+    target.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 5);
+    c.behavior.standard.routine = Routine::Chase;
+    auto json = nlohmann::json::parse(CharacterJson(c));
+    data = ParseCharacter(json.dump());
+    CHECK(ValidMotions(data, 4) && !ValidMotions(data, 3));
+    auto chase = BuildNPCBehavior(data, data.behavior.standard.routine, &target);
+    CHECK(chase);
+    chase->OnStart(follower);
+    follower.Scan();
+    chase->OnUpdate(follower, 0.1f);
+    chase->OnUpdate(follower, 1.0f);
+    CHECK(follower.GetPosition().z == 2 && follower.blends.back() == 3);
+    CHECK(!MakeNPCDesc(data).enableAttackCollider);
+    const auto code = character_designer::CharacterCpp(data);
+    CHECK(code.find("Routine::Chase") != std::string::npos);
+    CHECK(code.find("c.behavior.chase.moveSpeed") != std::string::npos);
+    CHECK(code.find("c.motions.wander") != std::string::npos);
+    CHECK(code.find("c.motions.chase") != std::string::npos);
+
+    json.erase("chase");
+    json["motions"].erase("wander");
+    json["motions"].erase("chase");
+    json["behavior"]["routine"] = "Flee";
+    const auto legacy = ParseCharacter(json.dump());
+    CHECK(ValidMotions(legacy, 2) && legacy.motions.wander == 1 && legacy.motions.chase == 1);
+    json["role"] = "Enemy";
+    json["behavior"]["routine"] = "Chase";
+    bool rejected = false;
+    try { ParseCharacter(json.dump()); }
+    catch (const std::runtime_error&) { rejected = true; }
+    CHECK(rejected);
+}
+
+void ChaseStopsAtRange()
+{
+    toy::Application app;
+    Body npc(app), target(app);
+    npc.SetupSensor(90, 10, character::EnemyVisionFilter(character::EnemyTargeting::Fixed), false, 2);
+    target.SetPosition(Vector3(0, 0, 5));
+    target.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 5);
+    ChaseBehaviorDesc desc;
+    desc.chaseAnim = 1;
+    desc.moveSpeed = 4;
+    desc.stopRange = 4;
+    ChaseBehavior chase(desc);
+    chase.SetTarget(&target);
+    chase.OnStart(npc);
+    auto step = [&] { npc.Scan(); chase.OnUpdate(npc, 0.25f); };
+    step();
+    step();
+    CHECK(npc.GetPosition().z == 1 && npc.blends == std::vector<int>({0, 1}));
+    step();
+    step();
+    step();
+    CHECK(npc.GetPosition().z == 1 && npc.blends == std::vector<int>({0, 1, 0}));
+    target.SetPosition(Vector3(0, 0, 8));
+    step();
+    step();
+    CHECK(npc.GetPosition().z == 2);
+    // 移動後に見失い距離と同じなら追跡を継続し、超えたら次の更新で待機に戻る。
+    const float lost = desc.loseDistance * desc.loseRangeMultiplier;
+    target.SetPosition(Vector3(0, 0, 3 + lost));
+    step();
+    target.SetPosition(Vector3(0, 0, 5 + lost));
+    step();
+    CHECK(npc.GetPosition().z == 4 && chase.GetState() == ChaseBehavior::State::Chase);
+    step();
+    CHECK(chase.GetState() == ChaseBehavior::State::Idle && npc.blends.back() == 0);
+}
+
+void TimedFlee()
+{
+    toy::Application app;
+    Body npc(app), target(app);
+    npc.SetupSensor(90, 10, character::EnemyVisionFilter(character::EnemyTargeting::Fixed), false, 2);
+    target.SetPosition(Vector3(0, 0, 5));
+    target.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 5);
+    FleeBehaviorDesc desc;
+    desc.fleeDurationMin = desc.fleeDurationMax = 0.25f;
+    desc.observeDurationMin = desc.observeDurationMax = 0.5f;
+    desc.resumeFleeDistance = 5;
+    desc.stopRange = 1;
+    FleeBehavior flee(desc);
+    flee.SetTarget(&target);
+    flee.OnStart(npc);
+    using State = FleeBehavior::State;
+    auto step = [&] { npc.Scan(); flee.OnUpdate(npc, 0.25f); return flee.GetState(); };
+    CHECK(step() == State::Idle);
+    CHECK(step() == State::Flee && npc.GetPosition().z == -1);
+    CHECK(step() == State::Observe);
+    CHECK(step() == State::Observe);
+    target.SetPosition(Vector3(0, 0, 4));
+    CHECK(step() == State::Observe);
+    CHECK(step() == State::Flee && npc.GetPosition().z == -2);
+    target.SetPosition(Vector3(0, 0, -1));
+    CHECK(step() == State::Observe);
+    CHECK(step() == State::Observe);
+    CHECK(step() == State::Observe);
+    target.SetPosition(Vector3(0, 0, 30));
+    CHECK(step() == State::Observe);
+    CHECK(step() == State::Idle);
+}
+
+void FixedTargetFlee()
+{
+    toy::Application app;
+    Body npc(app), leader(app), ally(app);
+    npc.SetupSensor(90, 10, character::EnemyVisionFilter(character::EnemyTargeting::Fixed), false, 2);
+    leader.SetPosition(Vector3(0, 0, 5));
+    auto* player = leader.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 5);
+    player->SetEnabled(false);
+    ally.AddCollider(1, toy::C_BODY | toy::C_PLAYER_TEAM);
+    FleeBehavior flee({});
+    flee.SetTarget(&leader);
+    flee.OnStart(npc);
+    // KitStateMachine は遷移予約を次フレームの先頭で適用する。
+    auto step = [&] {
+        npc.Scan();
+        flee.OnUpdate(npc, 0.016f);
+    };
+    step();
+    step();
+    CHECK(npc.CanSee(ally) && flee.GetState() == FleeBehavior::State::Idle);
+    player->SetEnabled(true);
+    step();
+    step();
+    CHECK(flee.GetState() == FleeBehavior::State::Flee);
+    // 時間指定なしの逃走は途中で観察に入らない。
+    flee.OnUpdate(npc, 1.0f);
+    step();
+    CHECK(flee.GetState() == FleeBehavior::State::Flee);
+    flee.SetTarget(nullptr);
+    step();
+    step();
+    CHECK(flee.GetState() == FleeBehavior::State::Idle);
+}
+} // namespace
+
+void RunBehaviorTests()
+{
+    BehaviorDataRoundTrip();
+    CombatRoutines();
+    NPCRoutines();
+    ChaseStopsAtRange();
+    TimedFlee();
+    FixedTargetFlee();
+}
+} // namespace tests
