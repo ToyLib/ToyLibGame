@@ -62,6 +62,10 @@ inline bool ParameterSlider(auto& desc, const auto& p)
 inline void Player(CharacterData& c)
 {
     ImGui::SeparatorText("Player");
+    ImGui::Checkbox("Orbit wall collision", &c.player.orbitWallCollision);
+    ImGui::SetItemTooltip("自由移動中、壁があるとカメラを手前に寄せます。");
+    ImGui::Checkbox("Follow wall collision", &c.player.followWallCollision);
+    ImGui::SetItemTooltip("ロックオン中、壁があるとカメラを手前に寄せます。");
     ImGui::Checkbox("Lock on", &c.player.lockOn);
     if (c.player.lockOn)
     {

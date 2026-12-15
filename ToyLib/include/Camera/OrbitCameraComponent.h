@@ -50,6 +50,9 @@ public:
     //------------------------------------------------------------------
     // Air Y behavior control (delegates to CameraAirYController)
     //------------------------------------------------------------------
+    void SetWallCollisionEnabled(bool enabled) { mWallCollisionEnabled = enabled; }
+    bool IsWallCollisionEnabled() const { return mWallCollisionEnabled; }
+
     void SetFreezeYInAir(bool enable) { mAirY.SetEnabled(enable); }
     bool GetFreezeYInAir() const { return mAirY.IsEnabled(); }
 
@@ -112,6 +115,7 @@ private:
     // Air Y control (composed)
     //==================================================================
     CameraAirYController mAirY {};
+    bool mWallCollisionEnabled = true;
 
     //==================================================================
     // Wall collision tuning (distance control)

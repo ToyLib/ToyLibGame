@@ -88,6 +88,7 @@
   - **Wander** は出現位置を中心に、1〜2秒の待機と2〜3秒の歩行を繰り返す。**Wander radius** で目的地までの半径を指定する。
   - **Flee** は視界に入った対象から逃げる。**Flee and observe** で振り返るまでの時間を調整できる。
   - **Chase** は視界に入った対象を **Chase speed** で追い、**Stop range** 以内で待機する。**Lose distance × Lose multiplier** を超えると追跡をやめる。開始距離は **Sensor** で決める。
+- **Player** の壁判定は **Orbit wall collision**（自由移動、既定オン）と **Follow wall collision**（ロックオン、既定オフ）で個別に設定する。
 - **Player** は **Lock on** で対象選択を有効にする。**Break distance** は解除距離、**Lost grace (s)** は見失ってから解除するまでの秒数。オフにすると距離と猶予の欄は隠れる。移動とカメラ操作は引き続き使える。
 - **None** は外見とアニメーションの確認用。
 

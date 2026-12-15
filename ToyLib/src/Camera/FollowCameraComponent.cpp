@@ -159,6 +159,8 @@ void FollowCameraComponent::SnapToIdeal()
 
 void FollowCameraComponent::ResolveWall(Vector3& position, const Vector3& target)
 {
+    if (!mWallCollisionEnabled) return;
+
     // 注視点は本体の前方にある。視線上で本体に最も近い XZ 位置の高さから、
     // 本体とカメラの間だけを調べる。前方の壁には引き寄せない。
     Vector3 origin = GetOwner()->GetPosition();

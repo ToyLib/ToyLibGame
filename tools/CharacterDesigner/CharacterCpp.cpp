@@ -150,6 +150,8 @@ std::string CharacterCpp(const CharacterData& c, bool includeDefaults)
 
     if (c.role == CharacterRole::Player)
     {
+        assign("player.orbitWallCollision", c.player.orbitWallCollision, defaults.player.orbitWallCollision);
+        assign("player.followWallCollision", c.player.followWallCollision, defaults.player.followWallCollision);
         assign("player.lockOn", c.player.lockOn, defaults.player.lockOn);
         assign("player.breakDistance", c.player.breakDistance, defaults.player.breakDistance);
         assign("player.lostGraceSec", c.player.lostGraceSec, defaults.player.lostGraceSec);

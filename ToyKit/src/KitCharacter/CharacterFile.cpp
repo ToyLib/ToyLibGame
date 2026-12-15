@@ -73,6 +73,8 @@ Json Encode(const CharacterData& c)
     if (c.role == CharacterRole::Player)
     {
         auto& player = data["player"];
+        player["orbitWallCollision"] = c.player.orbitWallCollision;
+        player["followWallCollision"] = c.player.followWallCollision;
         for (const auto& binding : PlayerMotionBindings)
             player["motions"][binding.key] = c.player.motions.*binding.member;
         player["lockOn"] = {{"enabled", c.player.lockOn}, {"breakDistance", c.player.breakDistance},
@@ -265,6 +267,8 @@ CharacterData Decode(const Json& data)
     if (c.role == CharacterRole::Player)
     {
         const auto& player = data.at("player");
+        c.player.orbitWallCollision = player.value("orbitWallCollision", c.player.orbitWallCollision);
+        c.player.followWallCollision = player.value("followWallCollision", c.player.followWallCollision);
         const auto& playerMotions = player.at("motions");
         for (const auto& binding : PlayerMotionBindings)
             c.player.motions.*binding.member = Number(playerMotions.at(binding.key), 0, std::numeric_limits<int>::max());

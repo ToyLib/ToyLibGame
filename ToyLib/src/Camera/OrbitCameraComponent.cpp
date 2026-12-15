@@ -215,7 +215,7 @@ void OrbitCameraComponent::UpdateCamera(float dt)
     //--------------------------------------------------------------
     // 7) 壁による遮蔽回避
     //--------------------------------------------------------------
-    if (auto wall = camera::FindWall(*GetOwner(), target, cameraPos))
+    if (const auto wall = mWallCollisionEnabled ? camera::FindWall(*GetOwner(), target, cameraPos) : std::nullopt)
     {
         const float limit = Math::Clamp(wall->distance - camera::WallMargin,
                                         mCollisionMinDistance, wall->rayLength);
@@ -402,7 +402,7 @@ void OrbitCameraComponent::ApplyPositionLerp(
 void OrbitCameraComponent::ApplyWallCollisionDistance(
     float dt, const Vector3& target, const Vector3& desiredPos)
 {
-    const auto wall = camera::FindWall(*GetOwner(), target, desiredPos);
+    const auto wall = mWallCollisionEnabled ? camera::FindWall(*GetOwner(), target, desiredPos) : std::nullopt;
     const float distance = wall ? std::max(wall->distance - camera::Radius, mCollisionMinDistance)
                                 : mTargetDistance;
     const float speed = wall ? mCollisionShrinkSpeed : mCollisionExpandSpeed;

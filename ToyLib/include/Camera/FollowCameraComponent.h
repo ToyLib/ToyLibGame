@@ -113,6 +113,9 @@ public:
     //------------------------------------------------------------------
     // Air-Y behavior (delegates)
     //------------------------------------------------------------------
+    void SetWallCollisionEnabled(bool enabled) { mWallCollisionEnabled = enabled; }
+    bool IsWallCollisionEnabled() const { return mWallCollisionEnabled; }
+
     void SetFreezeYInAir(bool enable)
     {
         mAirY.SetEnabled(enable);
@@ -163,6 +166,7 @@ private:
     // Air Y controller (composed)
     // ------------------------------------------------------------
     CameraAirYController mAirY {};
+    bool mWallCollisionEnabled = false;
 };
 
 } // namespace toy

@@ -106,6 +106,7 @@
   },
   "name": "Toby",
   "player": {
+    "followWallCollision": false,
     "lockOn": {
       "breakDistance": 35.0,
       "enabled": true,
@@ -119,7 +120,8 @@
       "jump": 4,
       "lockOnMove": 19,
       "run": 11
-    }
+    },
+    "orbitWallCollision": true
   },
   "role": "Player",
   "scale": 0.10000000149011612,

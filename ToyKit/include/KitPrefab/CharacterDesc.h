@@ -66,6 +66,8 @@ struct CharacterDesc
     float lockLostGraceSec = 0.7f;
 
     bool freezeCameraYInAir = true;
+    bool orbitWallCollision = true;
+    bool followWallCollision = false;
 
     // 足音（空文字なら無効）
     std::string footstepSound;

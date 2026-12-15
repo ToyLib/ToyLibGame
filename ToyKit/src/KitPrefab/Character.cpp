@@ -373,6 +373,8 @@ void Character::SetupCamera(const CharacterDesc& desc)
     mFollowCamera = GetActor()->CreateComponent<toy::FollowCameraComponent>();
     mOrbitCamera  = GetActor()->CreateComponent<toy::OrbitCameraComponent>();
 
+    mOrbitCamera->SetWallCollisionEnabled(desc.orbitWallCollision);
+    mFollowCamera->SetWallCollisionEnabled(desc.followWallCollision);
     mOrbitCamera->SetFreezeYInAir(desc.freezeCameraYInAir);
     mFollowCamera->SetFreezeYInAir(desc.freezeCameraYInAir);
 

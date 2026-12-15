@@ -38,6 +38,8 @@ struct PlayerControlDesc
     bool lockOn = true;
     float breakDistance = 35.0f;
     float lostGraceSec = 0.7f;
+    bool orbitWallCollision = true;
+    bool followWallCollision = false;
 };
 
 } // namespace toy::kit::character

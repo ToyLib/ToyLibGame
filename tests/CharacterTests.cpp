@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "../tools/CharacterDesigner/Project.h"
 #include "TestBody.h"
 #include "KitBehavior/Actions/ChaseAction.h"
 #include "KitCharacter/CharacterFile.h"
@@ -51,6 +52,32 @@ void CharacterFileFormat()
         combat["combat"].erase(key);
         CHECK(rejected(combat));
     }
+}
+
+void PlayerCameraSettings()
+{
+    using namespace toy::kit::character;
+    CharacterData player;
+    player.id = "Hero";
+    player.model = "Hero.gltf";
+    player.role = CharacterRole::Player;
+    auto json = nlohmann::json::parse(CharacterJson(player));
+    json["player"].erase("orbitWallCollision");
+    json["player"].erase("followWallCollision");
+    const auto defaults = MakePlayerDesc(ParseCharacter(json.dump()));
+    CHECK(defaults.orbitWallCollision && !defaults.followWallCollision);
+    for (bool orbit : {false, true})
+        for (bool follow : {false, true})
+        {
+            player.player.orbitWallCollision = orbit;
+            player.player.followWallCollision = follow;
+            const auto loaded = ParseCharacter(CharacterJson(player));
+            const auto desc = MakePlayerDesc(loaded);
+            CHECK(desc.orbitWallCollision == orbit && desc.followWallCollision == follow);
+            const auto code = character_designer::CharacterCpp(loaded);
+            CHECK((code.find("player.orbitWallCollision") != std::string::npos) == !orbit);
+            CHECK((code.find("player.followWallCollision") != std::string::npos) == follow);
+        }
 }
 
 void MeleeApproach()
@@ -243,6 +270,7 @@ void DespawnOnDeath()
 void RunCharacterTests()
 {
     CharacterFileFormat();
+    PlayerCameraSettings();
     MeleeApproach();
     CharacterGroundPose();
     CharacterFootsteps();

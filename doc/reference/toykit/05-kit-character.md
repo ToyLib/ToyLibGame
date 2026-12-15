@@ -162,6 +162,8 @@ return CreatePlayer(*c, app, pos);
 
 シーンから毎フレーム `ProcessInput(input)` と `Update(dt)` を呼ぶ。標準の操作は [Designer の Player テスト](../../../tools/CharacterDesigner/README.md#player) と共通。`MakePlayerDesc` はプレイヤーチーム、移動、カメラ、ロックオン設定を組み立てる。`CreatePlayer` はロック状態の通知を受けて Orbit / Follow カメラを切り替える。
 
+Player のカメラの壁判定は `player.orbitWallCollision`（既定値 `true`）と `player.followWallCollision`（既定値 `false`）で個別に設定する。
+
 Role が Player の場合は `player.motions` に idle / run / jump / lockOnMove / attack / hitReact / death を、`player.lockOn` に enabled / breakDistance（1〜100）/ lostGraceSec（0〜5秒）を保存する。従来の `motions` は AI 用。
 
 [OniTaiji のプレイヤー](../../examples/onitaiji-player.md) は第4引数に独自の生成関数を渡す。引数は `const PlayerControlDesc&` と `CharacterDesc&`、戻り値は `std::unique_ptr<toy::kit::IBehavior>`。身体設定の変更は生成前に行い、必要なモーションは値で保持する。独自 Behavior は入力・初期姿勢・被弾処理も担当する。

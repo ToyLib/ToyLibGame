@@ -18,6 +18,8 @@ CharacterDesc MakePlayerDesc(const CharacterData& c)
     desc.lockBreakDist = c.player.breakDistance;
     desc.lockLostGraceSec = c.player.lostGraceSec;
     desc.freezeCameraYInAir = true;
+    desc.orbitWallCollision = c.player.orbitWallCollision;
+    desc.followWallCollision = c.player.followWallCollision;
     return desc;
 }
 

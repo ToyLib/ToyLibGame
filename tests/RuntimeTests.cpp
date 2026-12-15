@@ -238,6 +238,13 @@ void CameraWallCollision()
     box->axisY = Vector3::UnitY;
     box->axisZ = Vector3::UnitZ;
 
+    CHECK(!follow->IsWallCollisionEnabled());
+    box->pos = Vector3(0, 0, -4);
+    follow->SnapToIdeal();
+    follow->UpdateCamera(1.0f / 60);
+    CHECK(follow->GetCameraPosition() == Vector3(0, 4, -10));
+    follow->SetWallCollisionEnabled(true);
+
     // 前方の注視点と本体の間にある壁では視点を移動しない。
     box->pos = Vector3(0, 0, 5);
     follow->SnapToIdeal();
@@ -270,6 +277,10 @@ void CameraWallCollision()
     box->pos.z = -0.8f;
     follow->SnapToIdeal();
     CHECK(follow->GetCameraPosition().z > -0.3f && follow->GetCameraPosition().z < 0);
+    follow->SetWallCollisionEnabled(false);
+    follow->SnapToIdeal();
+    CHECK(follow->GetCameraPosition() == ideal);
+    follow->SetWallCollisionEnabled(true);
     wall->SetFlags(toy::C_GROUND);
     follow->SnapToIdeal();
     CHECK(follow->GetCameraPosition() == ideal);
@@ -280,6 +291,13 @@ void CameraWallCollision()
     for (int i = 0; i < 60; ++i) orbit->UpdateCamera(1.0f / 60);
     CHECK(orbit->GetCameraPosition().z > -5 && orbit->GetCameraPosition().z < 0);
     CHECK(std::isfinite(orbit->GetCameraPosition().y));
+    CHECK(orbit->IsWallCollisionEnabled());
+    orbit->SetWallCollisionEnabled(false);
+    for (int i = 0; i < 120; ++i) orbit->UpdateCamera(1.0f / 60);
+    CHECK(orbit->GetCameraPosition().z < -5);
+    orbit->SetWallCollisionEnabled(true);
+    for (int i = 0; i < 60; ++i) orbit->UpdateCamera(1.0f / 60);
+    CHECK(orbit->GetCameraPosition().z > -5);
 }
 
 void StandaloneEffectActor()
