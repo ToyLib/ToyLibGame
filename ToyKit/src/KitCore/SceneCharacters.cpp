@@ -8,10 +8,10 @@ namespace toy::kit {
 
 struct IScene::Characters
 {
-    std::vector<std::unique_ptr<character::NPC>> npcs;
-    std::vector<std::unique_ptr<character::Companion>> companions;
-    std::vector<Spawner<character::Enemy>> spawners;
-    SpawnGroup<character::Enemy> enemies{{
+    std::vector<std::unique_ptr<IAgent>> npcs;
+    std::vector<std::unique_ptr<Agent<Humanoid>>> companions;
+    std::vector<Spawner<Agent<Humanoid>>> spawners;
+    SpawnGroup<Agent<Humanoid>> enemies{{
         .spawnFadeSec = 0.5f, .despawnDelaySec = 0.5f, .despawnFadeSec = 1.5f
     }};
 };
@@ -140,7 +140,7 @@ void IScene::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create)
     {
         auto& spawner = mCharacters->spawners.emplace_back(desc.respawnDelaySec, [this, create, onTop = point.onTop](Vector3 pos) mutable
         {
-            if (!create) return std::unique_ptr<character::Enemy>{};
+            if (!create) return std::unique_ptr<Agent<Humanoid>>{};
             if (onTop.value_or(false))
             {
                 if (SnapToTop(pos)) pos.y += 0.2f;
@@ -149,7 +149,7 @@ void IScene::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create)
             {
                 toy::GroundHit ground;
                 if (mApp->GetPhysWorld()->GetGroundHitAt(pos, ground)) pos.y = ground.y + 0.2f;
-                else if (mHasGround) return std::unique_ptr<character::Enemy>{};
+                else if (mHasGround) return std::unique_ptr<Agent<Humanoid>>{};
             }
             auto enemy = create(mApp, pos, mCharacterPlayer);
             // Spawner は失敗時に毎フレーム再試行する。定義の読み込み失敗時はシーン再読込まで止める。

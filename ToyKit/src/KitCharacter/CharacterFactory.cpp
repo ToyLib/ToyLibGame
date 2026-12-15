@@ -116,7 +116,7 @@ NPCFactory MakeNPCFactory(std::filesystem::path path)
     };
 }
 
-static std::unique_ptr<Enemy> CreateEnemyImpl(const Character& c, const EnemyBehavior& behavior,
+static std::unique_ptr<Agent<Humanoid>> CreateEnemyImpl(const Character& c, const EnemyBehavior& behavior,
                                               toy::Application* app, const Vector3& pos, toy::kit::Prefab* target,
                                               const EnemyBehaviorFactory& factory, EnemyTargeting targeting)
 {
@@ -164,26 +164,26 @@ EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeti
     };
 }
 
-std::unique_ptr<Enemy> CreateEnemy(const Character& c, toy::Application* app,
+std::unique_ptr<Agent<Humanoid>> CreateEnemy(const Character& c, toy::Application* app,
                                    const Vector3& pos, toy::kit::Prefab* target,
                                    const EnemyBehaviorFactory& factory)
 {
     return CreateEnemyImpl(c, c.behavior.standard, app, pos, target, factory, EnemyTargeting::Fixed);
 }
 
-std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, const EnemyBehavior& behavior, toy::Application* app,
+std::unique_ptr<Agent<Humanoid>> CreateEnemy(const Character& c, const EnemyBehavior& behavior, toy::Application* app,
                                         const Vector3& pos, toy::kit::Prefab* target)
 {
     return CreateEnemyImpl(c, behavior, app, pos, target, {}, EnemyTargeting::Fixed);
 }
 
-std::unique_ptr<NPC> CreateNPC(const Character& c, toy::Application* app,
+std::unique_ptr<IAgent> CreateNPC(const Character& c, toy::Application* app,
                                const Vector3& pos, toy::kit::Prefab* target)
 {
     return CreateNPC(c, c.behavior.standard.routine, app, pos, target);
 }
 
-std::unique_ptr<NPC> CreateNPC(const Character& c, Routine routine, toy::Application* app,
+std::unique_ptr<IAgent> CreateNPC(const Character& c, Routine routine, toy::Application* app,
                               const Vector3& pos, toy::kit::Prefab* target)
 {
     toy::kit::CreatureDesc body;

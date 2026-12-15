@@ -74,7 +74,7 @@ private:
 };
 } // namespace
 
-std::unique_ptr<Player> CreatePlayer(const Character& c, Application* app, const Vector3& pos,
+std::unique_ptr<Agent<Humanoid>> CreatePlayer(const Character& c, Application* app, const Vector3& pos,
                                      const PlayerBehaviorFactory& factory)
 {
     auto desc = MakePlayerDesc(c);

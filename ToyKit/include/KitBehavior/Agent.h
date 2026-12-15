@@ -1,7 +1,6 @@
 #pragma once
 
-#include "KitPrefab/Prefab.h"
-#include "KitBehavior/IBehavior.h"
+#include "KitBehavior/IAgent.h"
 #include <memory>
 #include <utility>
 
@@ -22,7 +21,7 @@ struct AgentPlacement
 //  IBehavior 側で済ませておく（例: ChaseBehavior::SetTarget）。
 //=============================================================================
 template<class TPrefab>
-class Agent
+class Agent : public IAgent
 {
 public:
     template<class... Args>
@@ -44,23 +43,23 @@ public:
         StartBehavior();
     }
 
-    void Update(float deltaTime)
+    void Update(float deltaTime) override
     {
         if (mBehavior && mBody.IsActive()) mBehavior->OnUpdate(mBody, deltaTime);
     }
 
-    void ProcessInput(const toy::InputState& state)
+    void ProcessInput(const toy::InputState& state) override
     {
         if (mBehavior && mBody.IsActive()) mBehavior->OnInput(mBody, state);
     }
 
-    TPrefab&       GetBody()       { return mBody; }
-    const TPrefab& GetBody() const { return mBody; }
+    TPrefab&       GetBody() override       { return mBody; }
+    const TPrefab& GetBody() const override { return mBody; }
 
     // 具体的な Behavior 型に触りたい場合（Signal を外から購読する等）用。
     // 普段は不要——Behavior 固有の設定は Agent に渡す前に済ませておく。
-    IBehavior*       GetBehavior()       { return mBehavior.get(); }
-    const IBehavior* GetBehavior() const { return mBehavior.get(); }
+    IBehavior*       GetBehavior() override       { return mBehavior.get(); }
+    const IBehavior* GetBehavior() const override { return mBehavior.get(); }
 
 private:
     void StartBehavior()

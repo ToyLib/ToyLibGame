@@ -22,6 +22,14 @@
 #include <iostream>
 #include <optional>
 #include <stdexcept>
+#include <type_traits>
+#include "KitPrefab/Creature.h"
+
+// NPC の登録先は身体の種類に依存しない。
+static_assert(std::is_convertible_v<std::unique_ptr<toy::kit::Agent<toy::kit::Creature>>,
+                                    toy::kit::character::NPCFactory::result_type>);
+static_assert(std::is_convertible_v<std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>>,
+                                    toy::kit::character::NPCFactory::result_type>);
 
 namespace {
 using namespace toy::kit;

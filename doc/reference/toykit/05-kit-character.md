@@ -2,7 +2,7 @@
 
 [目次](README.md) · [OniTaiji で読み込みから配置までを追う](../../examples/onitaiji-character-loading.md) ・ [Character Designerの使い方](../../../tools/CharacterDesigner/README.md)
 
-`toy::kit::character` は、キャラクターJSONまたはコードで用意した `Character` から、プレイヤー・敵の `Agent<Humanoid>` または非戦闘NPCの `Agent<Creature>` を作る。ゲームとCharacter Designerの **Test Character** は同じ生成処理を呼ぶ。
+`toy::kit::character` は、キャラクターJSONまたはコードで用意した `Character` から、プレイヤー・敵・仲間には `Agent<Humanoid>` を生成する。非戦闘 NPC は `std::unique_ptr<IAgent>` で受け取る。標準の `CreateNPC` は `Agent<Creature>` を生成し、独自の `NPCFactory` では `Agent<Humanoid>` も返せる。ゲームとCharacter Designerの **Test Character** は同じ生成処理を呼ぶ。
 
 | 決める内容 | 場所 |
 |---|---|
@@ -86,7 +86,7 @@ JSON の `role` は None / Player / NPC / Enemy / Companion のいずれか。�
 **敵の例** — [FieldEnemies.cpp](../../../Game/OniTaiji/Actors/FieldEnemies.cpp) のCactoroは、徘徊中に相手を発見すると戦闘に入る。
 
 ```cpp
-std::unique_ptr<toy::kit::character::Skirmisher> MakeCactoro(
+std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     using namespace toy::kit::character;
@@ -102,7 +102,7 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeCactoro(
 **NPC の例** — [FieldNPCs.cpp](../../../Game/OniTaiji/Actors/FieldNPCs.cpp) の Noriko は、相手を検知すると逃げる。
 
 ```cpp
-std::unique_ptr<toy::kit::character::NPC> MakeNoriko(
+std::unique_ptr<toy::kit::IAgent> MakeNoriko(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     using namespace toy::kit::character;

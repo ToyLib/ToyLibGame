@@ -65,7 +65,7 @@ private:
 };
 } // namespace
 
-std::unique_ptr<Companion> CreateCompanion(const Character& c, toy::Application* app,
+std::unique_ptr<Agent<Humanoid>> CreateCompanion(const Character& c, toy::Application* app,
                                            const Vector3& pos, Prefab& leader)
 {
     if (!c.hasCombat || !c.companion.IsValid()) return nullptr;

@@ -130,7 +130,7 @@ class Agent
 ```
 
 - コンストラクタで `mBody.OnCollision()` を自動的に `mBehavior->OnCollision` へ配線し、`OnStart` を1回呼ぶ。
-- OniTaiji の Noriko は `NPC`（`Agent<Creature>`）、戦闘する敵は `Skirmisher`（`Agent<Humanoid>`）の型エイリアスを使う。
+- OniTaiji の Noriko は `Agent<Creature>`、戦闘する敵は `Agent<Humanoid>` を使う。
 - `GetBehavior()` は普段は不要。`Hero` のように Behavior の Signal を外部（Scene）から購読する必要があるときだけ、
   派生クラス側に `GetControlBehavior()` のような型付きアクセサを追加して使う。
 

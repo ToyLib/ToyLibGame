@@ -12,7 +12,7 @@
 ## 1. OnitaijiPlayer は何でできているか（全体図）
 
 ```
-OnitaijiPlayer（型は toy::kit::character::Player = Agent<Humanoid>）
+OnitaijiPlayer（型は toy::kit::Agent<toy::kit::Humanoid>）
   ├─ Humanoid … 身体、移動、判定、ロックオン候補の管理
   └─ PlayerControlBehavior … 入力、技、復活、MP、HUD
 ```
@@ -141,7 +141,7 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
 
 [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
 ```cpp
-std::unique_ptr<toy::kit::character::Player> MakeOnitaijiPlayer(toy::Application* app)
+std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeOnitaijiPlayer(toy::Application* app)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Toby.json");
     if (!loaded || !loaded->hasCombat) return nullptr;

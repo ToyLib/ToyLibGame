@@ -290,7 +290,7 @@ void PlayerControlBehavior::UpdateMovementAnimation(const toy::InputState& state
 }
 
 //-----------------------------------------------------------------------------
-std::unique_ptr<toy::kit::character::Player> MakeOnitaijiPlayer(toy::Application* app)
+std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeOnitaijiPlayer(toy::Application* app)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Toby.json");
     if (!loaded) return nullptr;

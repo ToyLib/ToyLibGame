@@ -3,7 +3,6 @@
 #include "CharacterFile.h"
 #include <functional>
 #include <optional>
-#include "NPC.h"
 #include "Companion.h"
 #include "Skirmisher.h"
 
@@ -12,8 +11,9 @@ namespace toy::kit::character {
 // Assets からの相対パスで1件読み込む。検証に失敗した場合はログを出して nullopt を返す。
 std::optional<Character> LoadCharacter(toy::Application& app, const std::filesystem::path& relativePath);
 
-using EnemyFactory = std::function<std::unique_ptr<Enemy>(toy::Application*, const Vector3&, toy::kit::Prefab*)>;
-using CompanionFactory = std::function<std::unique_ptr<Companion>(toy::Application*, const Vector3&, Prefab&)>;
+using NPCFactory = std::function<std::unique_ptr<IAgent>(toy::Application*, const Vector3&, Prefab*)>;
+using EnemyFactory = std::function<std::unique_ptr<Agent<Humanoid>>(toy::Application*, const Vector3&, toy::kit::Prefab*)>;
+using CompanionFactory = std::function<std::unique_ptr<Agent<Humanoid>>(toy::Application*, const Vector3&, Prefab&)>;
 CompanionFactory MakeCompanionFactory(std::filesystem::path path);
 NPCFactory MakeNPCFactory(std::filesystem::path path);
 enum class EnemyTargeting { Fixed, PlayerTeam };
@@ -36,13 +36,12 @@ EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeti
 // 身体と戦闘能力を反映する。所属チーム、索敵・ロックオンの有効化は呼び出し側で決める。
 toy::kit::HumanoidDesc MakeHumanoidDesc(const Character& c);
 
-using Player = toy::kit::Agent<toy::kit::Humanoid>;
 // 生成前に足音などの身体設定を調整できる。引数への参照は呼び出し中だけ有効。
 using PlayerBehaviorFactory = std::function<std::unique_ptr<toy::kit::IBehavior>(
     const PlayerControlDesc&, toy::kit::HumanoidDesc&)>;
 
 toy::kit::HumanoidDesc MakePlayerDesc(const Character& c);
-std::unique_ptr<Player> CreatePlayer(const Character& c, toy::Application* app, const Vector3& pos,
+std::unique_ptr<Agent<Humanoid>> CreatePlayer(const Character& c, toy::Application* app, const Vector3& pos,
                                      const PlayerBehaviorFactory& factory = {});
 
 // 独自AIは生成時にtargetを設定する。descは呼び出し中だけ有効。
@@ -50,17 +49,17 @@ using EnemyBehaviorFactory = std::function<std::unique_ptr<toy::kit::IBehavior>(
     const SkirmisherBehaviorDesc&, toy::kit::Prefab*)>;
 
 // Roleに応じた生成関数の選択は呼び出し側で行う。
-std::unique_ptr<Enemy> CreateEnemy(const Character& c, toy::Application* app,
+std::unique_ptr<Agent<Humanoid>> CreateEnemy(const Character& c, toy::Application* app,
                                    const Vector3& pos, toy::kit::Prefab* target,
                                    const EnemyBehaviorFactory& factory = {});
-std::unique_ptr<NPC> CreateNPC(const Character& c, toy::Application* app,
+std::unique_ptr<IAgent> CreateNPC(const Character& c, toy::Application* app,
                                const Vector3& pos, toy::kit::Prefab* target);
 
 // ファイルの数値と、コードで選んだ動き方を組み合わせて生成する。
-std::unique_ptr<Skirmisher> CreateEnemy(const Character& c, const EnemyBehavior& behavior, toy::Application* app,
+std::unique_ptr<Agent<Humanoid>> CreateEnemy(const Character& c, const EnemyBehavior& behavior, toy::Application* app,
                                         const Vector3& pos, toy::kit::Prefab* target);
 // routine が Flee なら逃走し、それ以外は待機する。
-std::unique_ptr<NPC> CreateNPC(const Character& c, Routine routine, toy::Application* app,
+std::unique_ptr<IAgent> CreateNPC(const Character& c, Routine routine, toy::Application* app,
                                const Vector3& pos, toy::kit::Prefab* target);
 
 } // namespace toy::kit::character

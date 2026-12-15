@@ -21,9 +21,9 @@ public:
 private:
     toy::CameraManager& mCameras;
     toy::CameraComponent* mPrevious;
-    std::unique_ptr<toy::kit::character::Player> mPlayer;
+    std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> mPlayer;
     std::vector<std::unique_ptr<toy::kit::Humanoid>> mDummies;
-    std::unique_ptr<toy::kit::character::Enemy> mEnemy;
+    std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> mEnemy;
     int mHits = 0;
 };
 

@@ -25,8 +25,8 @@ public:
 private:
     std::unique_ptr<toy::kit::Humanoid> mTarget;
     std::unique_ptr<toy::kit::Humanoid> mDummy;
-    std::unique_ptr<toy::kit::character::Skirmisher> mFighter;
-    std::unique_ptr<toy::kit::character::NPC> mNPC;
+    std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> mFighter;
+    std::unique_ptr<toy::kit::IAgent> mNPC;
     int mHits = 0;
     int mDamage = 1;
 };

@@ -4,7 +4,7 @@
 namespace onitaiji {
 
 // 素早く踏み込み、攻撃後はすぐ離れることが多い。
-std::unique_ptr<toy::kit::character::Skirmisher> MakeDino(
+std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeDino(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Dino.json");
@@ -36,7 +36,7 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeDino(
 }
 
 // 遅いが退きにくく、踏みとどまって戦う。
-std::unique_ptr<toy::kit::character::Skirmisher> MakeOrc(
+std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeOrc(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Orc.json");

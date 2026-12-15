@@ -5,9 +5,7 @@
 
 namespace toy::kit::character {
 
-using Companion = Agent<Humanoid>;
-
-std::unique_ptr<Companion> CreateCompanion(const Character& character, toy::Application* app,
+std::unique_ptr<Agent<Humanoid>> CreateCompanion(const Character& character, toy::Application* app,
                                            const Vector3& position, Prefab& leader);
 
 } // namespace toy::kit::character

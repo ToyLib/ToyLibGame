@@ -93,6 +93,6 @@ private:
     std::unique_ptr<PlayerHud> mHud;
 };
 
-std::unique_ptr<toy::kit::character::Player> MakeOnitaijiPlayer(toy::Application* app);
+std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeOnitaijiPlayer(toy::Application* app);
 
 } // namespace onitaiji

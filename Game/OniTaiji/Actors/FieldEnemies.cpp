@@ -3,7 +3,7 @@
 
 namespace onitaiji {
 
-std::unique_ptr<toy::kit::character::Skirmisher> MakeCactoro(
+std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Cactoro.json");
@@ -31,7 +31,7 @@ std::unique_ptr<toy::kit::character::Skirmisher> MakeCactoro(
     return CreateEnemy(c, app, pos, target);
 }
 
-std::unique_ptr<toy::kit::character::Skirmisher> MakeBunny(
+std::unique_ptr<toy::kit::Agent<toy::kit::Humanoid>> MakeBunny(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Bunny.json");
