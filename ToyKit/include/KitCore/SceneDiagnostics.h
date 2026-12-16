@@ -15,6 +15,12 @@ struct SceneDiagnostics
     std::vector<std::string> issues;
 
     void Report(const std::string& file, const std::string& id, const std::string& reason);
+    bool layoutBlocked = false;
+    void BlockLayout(const std::string& id, const std::string& reason)
+    {
+        layoutBlocked = true;
+        Report(layoutFile, id, reason);
+    }
     void Asset(const std::string& file, const std::string& id, const std::string& path);
     void CheckLayout(const SceneDesc& scene);
     void CheckHud(const HudLayout& hud, const HudBindings& bindings);

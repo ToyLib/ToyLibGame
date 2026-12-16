@@ -399,3 +399,7 @@ if (auto* env = GetEnvironment()) env->SetPostEffectOverride(std::nullopt);
 5. **Save JSON + restart** で配置を保存し、ステージを再起動します。追加・削除や出現設定は再起動後に反映します。外部変更があると上書きを中止します。ボタンにカーソルを置くと保存パスが分かります。実行用コピーに保存した場合は再ビルド前にソース側にも反映してください。
 
 **Reset** は選択行、**Reset All** は全配置を編集前に戻します。F10 で閉じると未保存の変更を破棄してゲームを再開します。**Reload** はディスクの設定でステージを再起動します。繰り返し配置は、各要素を個別に保存します。
+
+起動時は地形・静的配置とキャラクター定義の読込後、`OnLayoutLoaded` とキャラクター生成の前に `ValidateLayout` を呼びます。開始できない条件には `report.BlockLayout(id, reason)` を使い、ゲーム側の入力・進行処理で `LayoutBlocked()` を確認します。編集やエラー表示のため、シーンの初期化は続行します。Player の既定値と戦闘要件は `SpawnLayoutPlayer` で検査し、失敗時は nullptr を返します。
+
+`ReloadHud()` は HUD だけを再検査します。エディタの `CheckScene` は両方を検査し、下書きのエラーはプレイ中の判定に影響しません。

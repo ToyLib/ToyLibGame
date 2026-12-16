@@ -471,11 +471,15 @@ void IScene::InitScene()
     {
         ReadLayout(dir);
     }
+    RefreshCharacters();
+    SceneDiagnostics report{*mApp->GetAssetManager()};
+    InspectLayout(report, nullptr);
+    mLayoutBlocked = report.layoutBlocked;
+    for (const auto& issue : report.issues) SDL_Log("[Scene] %s", issue.c_str());
     if (mLayout)
     {
         OnLayoutLoaded();
     }
-    RefreshCharacters();
     SpawnCharacters();
     FollowBoundaryPlayer();
     if (mLayout)
@@ -743,7 +747,7 @@ void IScene::UpdateHud()
     mHud.MarkImagesApplied();
 }
 
-HudLayout IScene::InspectScene(SceneDiagnostics& report, const std::string* layoutDraft, const HudLayout* hudDraft) const
+void IScene::InspectLayout(SceneDiagnostics& report, const std::string* layoutDraft) const
 {
     const std::string id = GetSceneID();
     report.layoutFile = mLayout ? mLayout->sourcePath : mLayoutPath;
@@ -755,7 +759,7 @@ HudLayout IScene::InspectScene(SceneDiagnostics& report, const std::string* layo
         draft = ParseSceneLayout(report.layoutFile, *layoutDraft, error);
         layout = draft ? &*draft : nullptr;
     }
-    if (!error.empty()) report.Report(report.layoutFile, id, error);
+    if (!error.empty()) report.BlockLayout(id, error);
     if (layout)
     {
         report.CheckLayout(*layout);
@@ -779,7 +783,11 @@ HudLayout IScene::InspectScene(SceneDiagnostics& report, const std::string* layo
             if (!Particles().contains(p.type)) missing(p.type, "Particle");
         ValidateLayout(*layout, report);
     }
+}
 
+HudLayout IScene::InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft) const
+{
+    const std::string id = GetSceneID();
     if (!StudioPaths::ValidId(id)) return {};
     const auto base = StudioPaths::Base(report.assets);
     const StudioPaths paths(base);
@@ -810,14 +818,15 @@ HudLayout IScene::InspectScene(SceneDiagnostics& report, const std::string* layo
 std::vector<std::string> IScene::CheckScene(const std::string* layoutDraft, const HudLayout* hudDraft) const
 {
     SceneDiagnostics report{*mApp->GetAssetManager()};
-    InspectScene(report, layoutDraft, hudDraft);
+    InspectLayout(report, layoutDraft);
+    InspectHud(report, hudDraft);
     return std::move(report.issues);
 }
 
 void IScene::ReloadHud()
 {
     SceneDiagnostics report{*mApp->GetAssetManager()};
-    auto layout = InspectScene(report, nullptr, nullptr);
+    auto layout = InspectHud(report, nullptr);
     for (const auto& issue : report.issues) SDL_Log("[Scene] %s", issue.c_str());
     mHud.SetLayout(std::move(layout), GetUIRootRect(mApp->GetRenderer()));
 }

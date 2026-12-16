@@ -93,6 +93,8 @@ public:
 
     // 更新処理（必要な Scene のみ override）
     HudBindings& Hud() { return mHud; }
+    // 起動時の検査結果。下書きの検査でプレイ中の状態は変更しない。
+    bool LayoutBlocked() const { return mLayoutBlocked; }
     void ReloadHud();
     // 未保存の変更があるときだけ下書きを渡す。
     std::vector<std::string> CheckScene(const std::string* layoutDraft = nullptr,
@@ -372,7 +374,9 @@ private:
 
     std::optional<PlayArea> PlaceGrounds(std::span<const GroundDesc> grounds);
     bool ReadLayout(const std::string& dir);
-    HudLayout InspectScene(SceneDiagnostics& report, const std::string* layoutDraft, const HudLayout* hudDraft) const;
+    bool mLayoutBlocked = false;
+    void InspectLayout(SceneDiagnostics& report, const std::string* layoutDraft) const;
+    HudLayout InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft) const;
     std::string mLayoutPath, mLayoutError;
     std::optional<SceneDesc> mLayout;
     std::optional<std::string> mLayoutPlayerDefault;

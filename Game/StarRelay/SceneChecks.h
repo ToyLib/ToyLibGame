@@ -25,7 +25,7 @@ inline void CheckRunLayout(const toy::kit::SceneDesc& scene, const std::optional
         master = true;
         checkPosition(npc.type, npc.position);
     }
-    if (!master) report.Report(file, "Master", "missing delivery NPC");
+    if (!master) report.BlockLayout("Master", "missing delivery NPC");
     const auto markers = scene.Markers();
     for (const auto& marker : markers.Group("Stars"))
     {
@@ -44,7 +44,7 @@ inline void CheckRunLayout(const toy::kit::SceneDesc& scene, const std::optional
                 report.Report(file, marker.id, "same X/Z as " + end->id);
         }
     }
-    if (!stars) report.Report(file, "Stars", "no stars to collect");
+    if (!stars) report.BlockLayout("Stars", "no stars to collect");
     const auto* eye = markers.Find("CameraEye");
     const auto* target = markers.Find("CameraTarget");
     if ((eye || target) && (!eye || !target || (eye->position - target->position).IsZero()))

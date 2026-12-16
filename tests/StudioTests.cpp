@@ -51,7 +51,7 @@ void SceneChecks()
     report.CheckHud(hud, bindings);
     CheckRunLayout(*scene, {}, report);
     CheckRunHud(hud, report);
-    CHECK(report.issues.empty());
+    CHECK(!report.layoutBlocked && report.issues.empty());
 
     auto has = [&](const std::string& file, const std::string& id, const std::string& text) {
         return std::ranges::any_of(report.issues, [&](const std::string& issue) {
@@ -67,6 +67,7 @@ void SceneChecks()
     scene->markers.push_back(start);
     report.CheckLayout(*scene);
     CheckRunLayout(*scene, {}, report);
+    CHECK(report.layoutBlocked);
     CHECK(has("Layout.json", "ground[0]", "Missing.glb"));
     CHECK(has("Layout.json", "Master", "missing") && has("Layout.json", "Stars", "no stars"));
     CHECK(has("Layout.json", "Spike", "outside") && has("Layout.json", "Spike", "destination"));
@@ -1648,8 +1649,11 @@ void SceneSettingsPaths()
             CHECK(Markers().Routes("Spikes").empty());
             RegisterStaticObject("Tree", [this](const ScenePlacement&) { CHECK(phase++ == 0); });
         }
+        mutable int checks = 0;
+        void ValidateLayout(const SceneDesc&, SceneDiagnostics&) const override { ++checks; }
         void OnLayoutLoaded() override
         {
+            CHECK(checks == 1);
             CHECK(GetSceneDesc());
             CHECK(phase == (GetSceneDesc()->newLayout ? 0 : 1));
             phase = 2;
@@ -1667,6 +1671,8 @@ void SceneSettingsPaths()
     const auto* draft = first.GetSceneDesc();
     CHECK(draft && draft->newLayout && !fs::exists(path));
     CHECK(first.phase == 3);
+    first.ReloadHud();
+    CHECK(first.checks == 1 && !first.LayoutBlocked());
     CHECK(!first.FindMarker("Eye"));
     LayoutDraft markers(*draft);
     CHECK(!markers.Serialize().contains("markers"));

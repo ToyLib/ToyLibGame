@@ -71,6 +71,7 @@ struct Relay : IScene
     void ValidateLayout(const SceneDesc& scene, SceneDiagnostics& report) const override
     {
         CheckRunLayout(scene, GetTerrainArea(), report);
+        if (!NPCs().contains("Master")) report.BlockLayout("Master", "delivery NPC definition required");
         report.Asset("StarRelay/GameApp.cpp", "Menu", StandardUI::FontPath);
         report.Asset("StarRelay/GameApp.cpp", "Pulse", PulseSound);
         report.Asset("StarRelay/GameApp.cpp", "Hit", HitSound);
@@ -153,7 +154,7 @@ struct Relay : IScene
 
     void ProcessInput(const toy::InputState& input) override
     {
-        if (finished || !hero) return;
+        if (LayoutBlocked() || finished || !hero) return;
         IScene::ProcessInput(input);
         if (!finished && input.IsButtonPressed(toy::GameButton::Y) && pulseCooldown.IsReady())
         {
@@ -176,6 +177,7 @@ struct Relay : IScene
         }
         if (!hero) goal.SetText("Layout の Player 設定を確認してください");
         else if (stars.empty()) goal.SetText("Layout の Stars 設定を確認してください");
+        else if (LayoutBlocked()) goal.SetText("Layout と Master の設定を確認してください");
         else if (!running) goal.SetText("移動でスタート！　金色の星を集めよう");
         else if (protection.IsActive()) goal.SetText("トゲに接触！　－3 秒");
         else if (CanDeliver()) goal.SetText("師匠に届けよう！　" + ButtonLabel(toy::GameButton::A));
@@ -185,7 +187,7 @@ struct Relay : IScene
 
     void Update(float dt) override
     {
-        if (finished || !hero) return;
+        if (LayoutBlocked() || finished || !hero) return;
         running = running || hero->IsMoving();
         if (!running) return;
         elapsed += dt;
