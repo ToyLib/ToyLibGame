@@ -39,6 +39,12 @@ struct SceneViewer::Session
     std::unordered_map<const Vector3*, IScene::PreviewTransform> originals;
     Matrix4 view   { Matrix4::Identity };
     LayoutOverview overview;
+    struct PlacementDrag
+    {
+        size_t group, index;
+        Vector3 start;
+    };
+    std::optional<PlacementDrag> placementDrag;
     bool overhead { false };
     bool fit { true };
     float panelShift {};
@@ -54,6 +60,7 @@ struct SceneViewer::Session
 
     void RestoreOverview(IRenderer& renderer)
     {
+        placementDrag.reset();
         if (!savedProjection) return;
         renderer.SetProjectionMatrix(*savedProjection);
         if (auto lighting = renderer.GetLightingManager()) lighting->SetAtmosphereEnabled(savedAtmosphere);

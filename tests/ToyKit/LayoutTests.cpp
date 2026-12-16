@@ -395,6 +395,19 @@ void RunLayoutTests()
                 CHECK(std::abs(q.x + shift) < 1 - std::abs(shift));
                 CHECK(std::abs(q.y) < 1 && q.z > 0 && q.z < 1);
             }
+            for (float zoom : {.5f, 1.f, 4.f})
+            {
+                camera.zoom = zoom;
+                const auto matrix = camera.View(1.6f, shift) * camera.Projection(1.6f);
+                const auto start = draft.Current().Position();
+                CHECK(camera.DragPosition(start, Vector2::Zero, 500) == start);
+                const auto moved = camera.DragPosition(start, Vector2(40, -25), 500);
+                CHECK(moved.y == start.y);
+                const auto a = Vector3::TransformWithPerspDiv(start, matrix, 1);
+                const auto b = Vector3::TransformWithPerspDiv(moved, matrix, 1);
+                CHECK(std::abs((b.x - a.x) * 400 - 40) < .001f);
+                CHECK(std::abs((a.y - b.y) * 250 + 25) < .001f);
+            }
         }
     }
     SceneCharacterLifecycle();

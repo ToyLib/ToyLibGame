@@ -4,7 +4,13 @@ namespace toy::kit {
 
 void SceneViewer::DrawMarker()
 {
-    if (!mSession || !HasFocus()) return;
+    if (!mSession) return;
+    auto& drag = mSession->placementDrag;
+    if (!HasFocus())
+    {
+        drag.reset();
+        return;
+    }
     if (mTab == SceneEditorTab::HUD)
     {
         mSession->hud->DrawOverlay(*GetApp());
@@ -12,13 +18,18 @@ void SceneViewer::DrawMarker()
         return;
     }
     // HUD はパネルが隠れても枠とハンドルの描画・編集を続ける。
-    if (mTab != SceneEditorTab::Layout || ImGuiSystem::Get(*GetApp())->IsEditorHidden()) return;
+    if (mTab != SceneEditorTab::Layout || ImGuiSystem::Get(*GetApp())->IsEditorHidden())
+    {
+        drag.reset();
+        return;
+    }
     auto& session = *mSession;
     auto* renderer = GetApp()->GetRenderer();
     auto* draw = ImGui::GetBackgroundDrawList();
     const auto* viewport = ImGui::GetMainViewport();
     if (viewport->Size.x <= 0 || viewport->Size.y <= 0) return;
-    const bool interactive = session.overhead && !ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow)
+    const bool interactive = session.overhead && SDL_GetKeyboardFocus() == GetApp()->GetSDLWindow()
+        && ImGui::IsMousePosValid() && !ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow)
         && !ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId);
     if (session.overhead)
     {
@@ -38,7 +49,25 @@ void SceneViewer::DrawMarker()
             map.Fit(session.draft, session.PreviewArea(), aspect, 1 - std::abs(session.panelShift));
             session.fit = false;
         }
-        if (interactive)
+        auto& draft = session.draft;
+        if (drag && (!interactive || !draft.selected || drag->group != draft.group || drag->index != draft.index ||
+                     (!ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsMouseReleased(ImGuiMouseButton_Left))))
+            drag.reset();
+        if (drag)
+        {
+            // 閾値未満のクリックは選択のみ。解放フレームの移動量も反映する。
+            const auto delta = ImGui::GetMouseDragDelta(ImGuiMouseButton_Left);
+            const auto next = map.DragPosition(drag->start, Vector2(delta.x, delta.y), viewport->Size.y);
+            auto& row = draft.Current();
+            if (next != row.Position())
+            {
+                row.Move(next);
+                session.dirty = true;
+                session.Preview(row);
+            }
+            if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) drag.reset();
+        }
+        else if (interactive)
         {
             const auto& io = ImGui::GetIO();
             map.zoom = std::clamp(map.zoom * std::pow(1.15f, io.MouseWheel), .25f, 10.f);
@@ -95,6 +124,7 @@ void SceneViewer::DrawMarker()
         }
 
         const auto mouse = ImGui::GetMousePos();
+        const bool picking = interactive && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
         float closest = 14;
         for (size_t i = 0; i < draft.groups.size(); ++i)
         {
@@ -110,17 +140,23 @@ void SceneViewer::DrawMarker()
                     draw->AddCircleFilled(p, 6, IM_COL32(20, 30, 40, 220));
                     draw->AddCircleFilled(p, 4, IM_COL32(235, 245, 255, 255));
                 }
-                if (draft.selected && draft.group == i && draft.index == j)
-                    draw->AddCircle(p, 12, IM_COL32(255, 212, 70, 255), 0, 3);
+                const bool selected = draft.selected && draft.group == i && draft.index == j;
+                if (selected) draw->AddCircle(p, 12, IM_COL32(255, 212, 70, 255), 0, 3);
+                if (!picking) continue;
                 const float distance = std::hypot(mouse.x - p.x, mouse.y - p.y);
-                if (interactive && distance < closest && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+                // 重なった点では一覧から選んだ配置を優先する。
+                if (distance < closest || (selected && distance == closest))
                 {
                     closest = distance;
-                    draft.group = i;
-                    draft.index = j;
-                    draft.selected = session.reveal = true;
+                    drag = Session::PlacementDrag{i, j, row.Position()};
                 }
             }
+        }
+        if (picking && drag)
+        {
+            draft.group = drag->group;
+            draft.index = drag->index;
+            draft.selected = session.reveal = true;
         }
     }
     constexpr auto color = IM_COL32(70, 240, 220, 255);

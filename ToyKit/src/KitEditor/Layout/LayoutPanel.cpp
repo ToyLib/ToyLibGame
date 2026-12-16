@@ -121,7 +121,7 @@ void SceneViewer::Session::Rows()
 void SceneViewer::Session::Placements(Application& app, float scale)
 {
     if (ImGui::Checkbox("Top View", &overhead)) fit = true;
-    ImGui::SetItemTooltip("真上から配置を確認します。クリックで選択、右ドラッグで移動、ホイールで拡大縮小。");
+    ImGui::SetItemTooltip("真上から配置を確認します。点を左クリックで選択、左ドラッグで配置を移動。右ドラッグで視点を移動、ホイールで拡大縮小。");
     if (overhead)
     {
         ImGui::SameLine();

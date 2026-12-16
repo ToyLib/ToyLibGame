@@ -15,6 +15,13 @@ struct LayoutOverview
     float altitude { 100.f };
     float depth { 200.f };
 
+    // 押下時の配置からの差分で計算し、点の端をつかんでも中心をカーソルに飛ばさない。
+    Vector3 DragPosition(Vector3 start, Vector2 delta, float viewportHeight) const
+    {
+        const float units = height / zoom / viewportHeight;
+        return start + Vector3(delta.x * units, 0, -delta.y * units);
+    }
+
     void Fit(const LayoutDraft& draft, const std::optional<PlayArea>& area, float aspect, float available)
     {
         std::optional<PlayArea> bounds = area;
