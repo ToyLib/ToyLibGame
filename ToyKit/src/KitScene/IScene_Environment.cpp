@@ -1,5 +1,5 @@
 #include "KitScene/IScene.h"
-#include "KitEditor/LightingEditor.h"
+#include "KitEditor/Environment/LightingEditor.h"
 #include "Asset/AssetManager.h"
 
 namespace toy::kit {

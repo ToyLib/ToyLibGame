@@ -112,7 +112,7 @@ private:
 
 ## Environment Editor
 
-開発者モードが有効な ToyKit の全シーンで [LightingEditor](../../../ToyKit/include/KitEditor/LightingEditor.h) が使えます。OniTaiji では **F10 → Environment** で開きます。単独の環境エディタを使うアプリの標準キーは F9 です。シーン終了時にパネルは自動で閉じます。`IScene::GetLightingEditor()` は開発者モード無効時に `nullptr` を返します。
+開発者モードが有効な ToyKit の全シーンで [LightingEditor](../../../ToyKit/include/KitEditor/Environment/LightingEditor.h) が使えます。OniTaiji では **F10 → Environment** で開きます。単独の環境エディタを使うアプリの標準キーは F9 です。シーン終了時にパネルは自動で閉じます。`IScene::GetLightingEditor()` は開発者モード無効時に `nullptr` を返します。
 
 ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.h) は BGM を含む環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`Studio/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Studio/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Studio/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
 

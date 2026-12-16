@@ -4,7 +4,7 @@
 #include "KitUI/HUD/HudLayout.h"
 #include "../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"
 #include <imgui.h>
-#include "../ToyKit/src/KitEditor/HudEditor.h"
+#include "../ToyKit/src/KitEditor/HUD/HudEditor.h"
 #include "../tools/ScenarioDesigner/Document.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "../ToyKit/src/KitScene/EnvironmentJson.h"
@@ -19,8 +19,8 @@
 #include "KitScene/IScene.h"
 #include "KitCore/GameFlow.h"
 #include "KitObject/ObjectData.h"
-#include "../ToyKit/src/KitEditor/LayoutDraft.h"
-#include "../ToyKit/src/KitEditor/LayoutOverview.h"
+#include "../ToyKit/src/KitEditor/Layout/LayoutDraft.h"
+#include "../ToyKit/src/KitEditor/Layout/LayoutOverview.h"
 #include <filesystem>
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"

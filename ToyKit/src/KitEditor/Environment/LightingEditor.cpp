@@ -1,7 +1,7 @@
 #include "KitEditor/EditorPanel.h"
 #include "Engine/Developer/EditorUI.h"
 #include "KitStudio/StudioPaths.h"
-#include "KitEditor/LightingEditor.h"
+#include "KitEditor/Environment/LightingEditor.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
 #include "Graphics/Light/PointLightComponent.h"

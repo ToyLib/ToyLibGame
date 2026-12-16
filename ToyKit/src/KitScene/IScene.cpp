@@ -6,7 +6,7 @@
 #include "KitCore/GameFlow.h"
 #include "KitScenario/DialogueController.h"
 #include "UI/UIStack.h"
-#include "KitEditor/LightingEditor.h"
+#include "KitEditor/Environment/LightingEditor.h"
 #include "Asset/AssetManager.h"
 #include "KitPrefab/Prefab.h"
 #include "Physics/PhysWorld.h"
