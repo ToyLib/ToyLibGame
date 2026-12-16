@@ -32,6 +32,8 @@ public:
     bool  IsGrounded() const;
     float GetVerticalVelocity() const;
     bool  IsMoving() const;
+    // NPC の水平歩行。壁や移動制限で進めない場合は未到着を返す。
+    bool WalkToward(const Vector3& destination, float speed, float dt);
 
     // 操作の許可を切り替える。許可しても撃破・ヒットストップ・ノックバック中は IsMovable() が false になる。
     void SetMovable(bool movable) { mMovable = movable; }

@@ -2,6 +2,7 @@
 #include "KitCore/StudioPaths.h"
 #include "KitEditor/SceneViewer.h"
 #include "LayoutDraft.h"
+#include "LayoutOverview.h"
 #include "HudEditor.h"
 #include "StagePanel.h"
 #include "SceneFileControls.h"
@@ -11,6 +12,7 @@
 #include "KitCore/IScene.h"
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
+#include "Render/LightingManager.h"
 #include "Asset/AssetManager.h"
 #include "Audio/SoundMixer.h"
 #include <imgui.h>
@@ -18,6 +20,7 @@
 #include <filesystem>
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <cstdio>
 #include <limits>
 
@@ -35,6 +38,21 @@ struct SceneViewer::Session
     std::unique_ptr<HudEditor> hud;
     std::unordered_map<const Vector3*, IScene::PreviewTransform> originals;
     Matrix4 view   { Matrix4::Identity };
+    LayoutOverview overview;
+    bool overhead { false };
+    bool fit { true };
+    float panelShift {};
+    std::optional<Matrix4> savedProjection;
+    bool savedAtmosphere { true };
+
+    void RestoreOverview(IRenderer& renderer)
+    {
+        if (!savedProjection) return;
+        renderer.SetProjectionMatrix(*savedProjection);
+        if (auto lighting = renderer.GetLightingManager()) lighting->SetAtmosphereEnabled(savedAtmosphere);
+        savedProjection.reset();
+    }
+
     float angle    { 0 };
     float distance { 18 };
     bool failed    { false };
@@ -277,6 +295,35 @@ struct SceneViewer::Session
             ImGui::SameLine();
             ImGui::TextDisabled("再起動後に反映");
         }
+        if (group.kind == LayoutDraft::NPC)
+        {
+            const auto current = data.value("patrolGroup", std::string{});
+            ImGui::SetNextItemWidth(170 * scale);
+            if (ImGui::BeginCombo("Patrol group", current.empty() ? "(None)" : current.c_str()))
+            {
+                if (ImGui::Selectable("(None)", current.empty()))
+                {
+                    data.erase("patrolGroup");
+                    data.erase("patrolSpeed");
+                }
+                std::map<std::string, int> counts;
+                for (const auto& g : draft.groups)
+                    if (g.kind == LayoutDraft::Marker)
+                        for (const auto& point : g.rows)
+                            if (point.data.contains("group")) ++counts[point.data.at("group").get<std::string>()];
+                for (const auto& [name, count] : counts)
+                    if (count >= 2 && ImGui::Selectable(name.c_str(), name == current)) data["patrolGroup"] = name;
+                ImGui::EndCombo();
+            }
+            ImGui::SetItemTooltip("自動生成 NPC 用。マーカーが 2 個以上あるグループを配置順に巡回します。");
+            if (data.contains("patrolGroup"))
+            {
+                float speed = data.value("patrolSpeed", ScenePlacement{}.patrolSpeed);
+                ImGui::SetNextItemWidth(100 * scale);
+                if (ImGui::InputFloat("Patrol speed", &speed) && speed > 0 && std::isfinite(speed))
+                    data["patrolSpeed"] = speed;
+            }
+        }
         if (group.kind == LayoutDraft::Marker)
         {
             auto& id = data.at("id").get_ref<std::string&>();
@@ -294,6 +341,13 @@ struct SceneViewer::Session
             {
                 if (name.empty()) data.erase("group");
                 else data["group"] = name;
+            }
+            float wait = data.value("wait", 0.f);
+            ImGui::SetNextItemWidth(110 * scale);
+            if (ImGui::InputFloat("Patrol wait (s)", &wait) && wait >= 0 && std::isfinite(wait))
+            {
+                if (wait == 0) data.erase("wait");
+                else data["wait"] = wait;
             }
             const auto target = data.contains("route") ? data.at("route").at("to").get<std::string>() : std::string{};
             ImGui::SetNextItemWidth(200 * scale);
@@ -445,6 +499,7 @@ struct SceneViewer::Session
             dirty = true;
             Preview(row);
         }
+        ImGui::BeginDisabled(overhead);
         ImGui::SetNextItemWidth(150 * scale);
         ImGui::SliderFloat("Orbit", &angle, -180, 180, "%.0f");
         ImGui::SetItemTooltip("選択した配置を中心にプレビューカメラを回します。");
@@ -452,6 +507,7 @@ struct SceneViewer::Session
         ImGui::SetNextItemWidth(150 * scale);
         ImGui::SliderFloat("Distance", &distance, 3, 100, "%.1f");
         ImGui::SetItemTooltip("プレビューカメラと選択した配置の距離を調整します。");
+        ImGui::EndDisabled();
         if (group.kind != LayoutDraft::Player)
         {
             const bool copy = ImGui::Button("Duplicate");
@@ -483,6 +539,34 @@ struct SceneViewer::Session
 
     void Placements(Application& app, float scale)
     {
+        if (ImGui::Checkbox("Top View", &overhead)) fit = true;
+        ImGui::SetItemTooltip("真上から配置を確認します。クリックで選択、右ドラッグで移動、ホイールで拡大縮小。");
+        if (overhead)
+        {
+            ImGui::SameLine();
+            if (ImGui::Button("Fit All")) fit = true;
+            ImGui::SameLine();
+            ImGui::BeginDisabled(!draft.selected);
+            if (ImGui::Button("Center Selected") && draft.selected)
+            {
+                overview.center = draft.Current().Position();
+                fit = false;
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(105 * scale);
+            ImGui::SliderFloat("Zoom", &overview.zoom, .25f, 10.f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
+            const auto width = ImGui::GetIO().DisplaySize.x;
+            float shift = 0;
+            if (!app.GetImGuiSystem()->HasEditorWindow() && width > 0)
+            {
+                const auto left = ImGui::GetWindowPos().x;
+                const auto right = left + ImGui::GetWindowWidth();
+                shift = std::clamp(left > width - right ? 1 - left / width : -right / width, -.75f, .75f);
+            }
+            if (panelShift != shift) fit = true;
+            panelShift = shift;
+        }
         AddMenu("+ Static", LayoutDraft::Static, owner->StaticObjects());
         ImGui::SameLine();
         AddMenu("+ NPC", LayoutDraft::NPC, owner->NPCs());
@@ -534,7 +618,8 @@ struct SceneViewer::Session
         ImGui::TextDisabled("     Source layout          X        Y        Z");
         const bool marker = draft.selected && draft.groups[draft.group].kind == LayoutDraft::Marker;
         const bool player = draft.selected && draft.groups[draft.group].kind == LayoutDraft::Player;
-        const float inspectorHeight = (marker ? 380.f : player ? 284.f : 254.f) * scale;
+        const bool npc = draft.selected && draft.groups[draft.group].kind == LayoutDraft::NPC;
+        const float inspectorHeight = (marker ? 416.f : npc ? 330.f : player ? 284.f : 254.f) * scale;
         ImGui::BeginChild("Layout", {0, std::max(80.0f, ImGui::GetContentRegionAvail().y - inspectorHeight)});
         Rows();
         ImGui::EndChild();
@@ -687,6 +772,7 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
     }
     if (tab != mTab)
     {
+        mSession->RestoreOverview(*GetApp()->GetRenderer());
         GetApp()->GetSoundMixer()->StopBGMPreview();
         if (mTab == SceneEditorTab::HUD)
         {
@@ -729,6 +815,7 @@ void SceneViewer::SetPaused(bool paused)
     {
         // 再生中は配置プレビューを実体から外し、下書きだけを保持する。
         mMarker.reset();
+        mSession->RestoreOverview(*GetApp()->GetRenderer());
         mSession->Restore();
         GetApp()->GetRenderer()->SetViewMatrix(mSession->view);
         RemoveFromUIStack();
@@ -863,7 +950,8 @@ void SceneViewer::DrawPanel()
     {
         return;
     }
-    if (mTab != SceneEditorTab::HUD && (mTab != SceneEditorTab::Layout || !session.draft.selected))
+    if (!session.overhead) session.RestoreOverview(*GetApp()->GetRenderer());
+    if (mTab != SceneEditorTab::HUD && (mTab != SceneEditorTab::Layout || (!session.overhead && !session.draft.selected)))
     {
         if (mMarker)
         {
@@ -895,7 +983,38 @@ void SceneViewer::DrawMarker()
     auto* renderer = GetApp()->GetRenderer();
     auto* draw = ImGui::GetBackgroundDrawList();
     const auto* viewport = ImGui::GetMainViewport();
-    if (session.draft.selected)
+    if (viewport->Size.x <= 0 || viewport->Size.y <= 0) return;
+    const bool interactive = session.overhead && !ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow)
+        && !ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId);
+    if (session.overhead)
+    {
+        auto& map = session.overview;
+        const float aspect = viewport->Size.x / viewport->Size.y;
+        if (!session.savedProjection)
+        {
+            session.savedProjection = renderer->GetProjectionMatrix();
+            if (auto lighting = renderer->GetLightingManager())
+            {
+                session.savedAtmosphere = lighting->IsAtmosphereEnabled();
+                lighting->SetAtmosphereEnabled(false);
+            }
+        }
+        if (session.fit)
+        {
+            map.Fit(session.draft, session.owner->GetPlayArea(), aspect, 1 - std::abs(session.panelShift));
+            session.fit = false;
+        }
+        if (interactive)
+        {
+            const auto& io = ImGui::GetIO();
+            map.zoom = std::clamp(map.zoom * std::pow(1.15f, io.MouseWheel), .25f, 10.f);
+            if (ImGui::IsMouseDragging(ImGuiMouseButton_Right))
+                map.center += Vector3(-io.MouseDelta.x, 0, io.MouseDelta.y) * (map.height / map.zoom / viewport->Size.y);
+        }
+        renderer->SetViewMatrix(map.View(aspect, session.panelShift));
+        renderer->SetProjectionMatrix(map.Projection(aspect));
+    }
+    else if (session.draft.selected)
     {
         const auto target = session.PlacementPosition(session.draft.Current());
         const float a = Math::ToRadians(session.angle);
@@ -912,6 +1031,75 @@ void SceneViewer::DrawMarker()
         return ImVec2(viewport->Pos.x + p.x * viewport->Size.x / renderer->GetScreenWidth(),
                       viewport->Pos.y + p.y * viewport->Size.y / renderer->GetScreenHeight());
     };
+    if (session.overhead)
+    {
+        auto& draft = session.draft;
+        auto project = [&](Vector3 p) { return screen(renderer->WorldToScreen(p).screen); };
+        if (const auto& area = session.owner->GetPlayArea())
+        {
+            const auto a = project(area->min), b = project(area->max);
+            if (renderer->WorldToScreen(area->min).visible && renderer->WorldToScreen(area->max).visible)
+                draw->AddRect({a.x, b.y}, {b.x, a.y}, IM_COL32(120, 220, 255, 200), 0.f, 2.f);
+        }
+        std::map<std::string, std::vector<Vector3>> patrols;
+        for (const auto& group : draft.groups)
+            if (group.kind == LayoutDraft::NPC)
+                for (const auto& row : group.rows)
+                    if (row.data.contains("patrolGroup"))
+                        patrols.try_emplace(row.data.at("patrolGroup").get<std::string>());
+        for (const auto& group : draft.groups)
+            if (group.kind == LayoutDraft::Marker)
+                for (const auto& row : group.rows)
+                    if (auto it = patrols.find(row.data.value("group", std::string{})); it != patrols.end())
+                        it->second.push_back(row.Position());
+        constexpr auto pathColor = IM_COL32(255, 190, 75, 230);
+        for (const auto& [name, points] : patrols)
+        {
+            for (size_t i = 0; i < points.size(); ++i)
+            {
+                const auto& from = points[i];
+                const auto& to = points[(i + 1) % points.size()];
+                if (!renderer->WorldToScreen(from).visible || !renderer->WorldToScreen(to).visible) continue;
+                auto a = project(from), b = project(to);
+                const float length = std::hypot(b.x - a.x, b.y - a.y);
+                if (length < 20) continue;
+                const float x = (b.x - a.x) / length, y = (b.y - a.y) / length;
+                draw->AddLine(a, b, pathColor, 2);
+                const ImVec2 tip{b.x - x * 10, b.y - y * 10};
+                draw->AddTriangleFilled(tip, {tip.x - x*9 + y*5, tip.y - y*9 - x*5},
+                    {tip.x - x*9 - y*5, tip.y - y*9 + x*5}, pathColor);
+            }
+        }
+
+        const auto mouse = ImGui::GetMousePos();
+        float closest = 14;
+        for (size_t i = 0; i < draft.groups.size(); ++i)
+        {
+            const auto& group = draft.groups[i];
+            for (size_t j = 0; j < group.rows.size(); ++j)
+            {
+                const auto& row = group.rows[j];
+                const auto point = renderer->WorldToScreen(row.Position());
+                if (!point.visible) continue;
+                const auto p = screen(point.screen);
+                if (group.kind != LayoutDraft::Marker)
+                {
+                    draw->AddCircleFilled(p, 6, IM_COL32(20, 30, 40, 220));
+                    draw->AddCircleFilled(p, 4, IM_COL32(235, 245, 255, 255));
+                }
+                if (draft.selected && draft.group == i && draft.index == j)
+                    draw->AddCircle(p, 12, IM_COL32(255, 212, 70, 255), 0, 3);
+                const float distance = std::hypot(mouse.x - p.x, mouse.y - p.y);
+                if (interactive && distance < closest && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+                {
+                    closest = distance;
+                    draft.group = i;
+                    draft.index = j;
+                    draft.selected = session.reveal = true;
+                }
+            }
+        }
+    }
     constexpr auto color = IM_COL32(70, 240, 220, 255);
     for (const auto& group : session.draft.groups)
     {

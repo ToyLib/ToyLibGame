@@ -63,6 +63,7 @@
 #include "KitBehavior/Spawner.h"
 #include "KitBehavior/MakeAgent.h"
 #include "KitBehavior/MovementUtil.h"
+#include "KitBehavior/PatrolBehavior.h"
 #include "KitBehavior/ChaseBehaviorDesc.h"
 #include "KitBehavior/ChaseBehavior.h"
 #include "KitBehavior/FleeBehaviorDesc.h"

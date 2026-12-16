@@ -194,6 +194,13 @@ std::vector<ScenePlacement> ReadPlacements(const Json& root, const char* key, st
         location = std::string(key) + "[" + std::to_string(i) + "]";
         const auto& entry = entries[i];
         auto item = ReadPlacement(entry, true);
+        if (std::string_view(key) == "npcs" && entry.contains("patrolGroup"))
+        {
+            item.patrolGroup = entry.at("patrolGroup").get<std::string>();
+            if (item.patrolGroup.empty()) throw std::invalid_argument("empty patrolGroup");
+            if (entry.contains("patrolSpeed")) item.patrolSpeed = ReadNonNegative(entry, "patrolSpeed");
+            if (item.patrolSpeed == 0) throw std::invalid_argument("patrolSpeed must be positive");
+        }
         size_t count = 1;
         Vector3 offset = Vector3::Zero;
         if (entry.contains("repeat"))
@@ -281,6 +288,7 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
                         marker.group.find('\0') != std::string::npos)
                         throw std::invalid_argument("invalid marker group");
                 }
+                if (item.contains("wait")) marker.wait = ReadNonNegative(item, "wait");
                 if (item.contains("route"))
                 {
                     const auto& route = item.at("route");
@@ -320,6 +328,15 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
         scene.staticObjects = ReadPlacements(root, "staticObjects", location);
         scene.companions = ReadPlacements(root, "companions", location);
         scene.npcs = ReadPlacements(root, "npcs", location);
+        for (const auto& npc : scene.npcs)
+        {
+            if (npc.patrolGroup.empty()) continue;
+            location = "npcs (" + npc.type + ").patrolGroup";
+            if (std::ranges::count_if(scene.markers, [&](const auto& marker) {
+                return marker.group == npc.patrolGroup;
+            }) < 2)
+                throw std::invalid_argument("patrol requires two or more markers: " + npc.patrolGroup);
+        }
         if (root.contains("spawners"))
         {
             scene.spawners = ReadSpawners(root, location);

@@ -111,6 +111,17 @@ float Character::GetVerticalVelocity() const
     return mGravity ? mGravity->GetVelocityY() : 0.0f;
 }
 
+bool Character::WalkToward(const Vector3& destination, float speed, float dt)
+{
+    constexpr float tolerance = .05f;
+    const float distance = GetDistanceXZ(*this, destination);
+    if (distance <= tolerance) return true;
+    if (!IsMovable() || !mCollider || !(dt > 0 && speed > 0)) return false;
+    FaceTowardPointXZ(*this, destination);
+    MoveUntilWall(DirectionTowardPointXZ(*this, destination) * std::min(distance, speed * dt));
+    return GetDistanceXZ(*this, destination) <= tolerance;
+}
+
 bool Character::IsMoving() const
 {
     return mActiveMove &&

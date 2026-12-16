@@ -54,8 +54,8 @@ SceneLightData LightingManager::BuildLightData(const Matrix4& viewMatrix) const
     d.numPointLights = num;
 
     // Fog
-    d.fogMaxDist = mFog.MaxDist;
-    d.fogMinDist = mFog.MinDist;
+    d.fogMaxDist = mAtmosphereEnabled ? mFog.MaxDist : 1.e9f;
+    d.fogMinDist = mAtmosphereEnabled ? mFog.MinDist : 1.e8f;
     d.fogColor   = mFog.Color;
 
     return d;

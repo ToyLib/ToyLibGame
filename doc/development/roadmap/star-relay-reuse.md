@@ -51,6 +51,8 @@ Star Relay の HUD 7 枠を [Studio 定義からの生成](../../toykit/ui.md#st
 
 Star Relay は星を `Stars`、トゲの始点を `Spikes` グループから取得する。巡回経路と周期、開始位相は Layout で指定する。検証用の配置に `StartPoint` と 4 本目の経路を追加し、星 8 個、トゲ 4 個でクリアと再挑戦を確認した。
 
+NPC には [グループ巡回](scene-markers.md#npc-のグループ巡回) を追加した。Studio は巡回設定を保存し、ToyKit の PatrolBehavior が目的地と待機を管理する。歩行と到着判定は Character に任せる。検証用の Star Relay で師匠の 3 地点巡回と待機を確認した。
+
 ## 改修と完了条件
 
 前回レビューの番号を維持する。P12 の診断処理は標準パスの導入時に始め、各段階で検証項目を追加する。

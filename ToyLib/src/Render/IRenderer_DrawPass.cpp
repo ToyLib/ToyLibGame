@@ -6,6 +6,7 @@
 #include "BucketTraversal.h"
 #include "FrameQueueBuilder.h"
 #include "Render/IRenderer.h"
+#include "Render/LightingManager.h"
 #include "Engine/Developer/ImGuiSystem.h"
 #include <utility>
 
@@ -72,7 +73,7 @@ void IRenderer::Draw(ImGuiSystem* gui)
     }
     RestoreAfterShadowPass();
 
-    DrawSkyPass();
+    if (!mLightingManager || mLightingManager->IsAtmosphereEnabled()) DrawSkyPass();
     DrawWorldPass();
     DrawOverlayScreenPass();
 

@@ -108,6 +108,10 @@ public:
     void SetDirectionalLight(const DirectionalLight& light) { mDirLight = light; }
     const DirectionalLight& GetDirectionalLight() const { return mDirLight; }
     
+    // 表示中の空と距離霧だけを切り替える。保存対象の FogInfo は変更しない。
+    bool IsAtmosphereEnabled() const { return mAtmosphereEnabled; }
+    void SetAtmosphereEnabled(bool enabled) { mAtmosphereEnabled = enabled; }
+
     void SetFogInfo(const FogInfo& fog) { mFog = fog; }
     const FogInfo& GetFogInfo() const { return mFog; }
     
@@ -191,6 +195,7 @@ private:
     unsigned int mWeatherDomeCount { 0 };
 
     DirectionalLight mDirLight      { Vector3::Zero };
+    bool mAtmosphereEnabled { true };
     FogInfo          mFog           {};
     Vector3          mAmbientColor  { 0.8f, 0.8f, 0.8f };
     

@@ -62,6 +62,7 @@ public:
 
 private:
     void RemoveAutomatic(const std::string& id);
+    void AddNPC(const ScenePlacement& item, std::unique_ptr<IAgent> npc);
     void PlaceCharacter(Prefab& body, const ScenePlacement& item);
     void SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create);
 

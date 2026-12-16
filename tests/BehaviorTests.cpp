@@ -1,6 +1,8 @@
 #include "../tools/CharacterDesigner/Project.h"
 #include "TestSupport.h"
 #include "TestBody.h"
+#include "KitCore/SceneDesc.h"
+#include "KitBehavior/PatrolBehavior.h"
 #include "KitBehavior/Cooldown.h"
 #include "KitBehavior/ResourcePool.h"
 #include "KitPrefab/ProjectileMotion.h"
@@ -21,6 +23,35 @@ static_assert(std::is_convertible_v<std::unique_ptr<toy::kit::Agent<toy::kit::Ch
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+void PatrolDestinations()
+{
+    toy::Application app;
+    Body body(app);
+    SceneDesc scene;
+    scene.markers = {{"Z", Vector3(1,0,0)}, {"Other", Vector3(9,0,9)}, {"A", Vector3(2,0,0)}};
+    scene.markers[0].group = scene.markers[2].group = "Town";
+    scene.markers[0].wait = 1.f;
+    bool arrived = false;
+    std::vector<float> targets;
+    PatrolBehavior patrol(scene, "Town", [&](Prefab&, const Vector3& goal, float) {
+        targets.push_back(goal.x);
+        return arrived;
+    }, 3, 1);
+    const auto initial = body.GetPosition();
+    patrol.OnUpdate(body, .1f);
+    patrol.OnUpdate(body, 60.f); // 移動側が到着を通知しなければ同じ地点を維持
+    CHECK(targets.size() == 2 && targets.back() == 1);
+    arrived = true;
+    patrol.OnUpdate(body, .1f);
+    CHECK(patrol.Waiting() && body.blends.back() == 1);
+    patrol.OnUpdate(body, .5f);
+    CHECK(targets.size() == 3);
+    patrol.OnUpdate(body, .6f);
+    CHECK(targets.size() == 4 && targets.back() == 2 && body.blends.back() == 3);
+    patrol.OnUpdate(body, .1f);
+    CHECK(targets.back() == 1 && body.GetPosition() == initial);
+}
 
 void MagicResources()
 {
@@ -321,6 +352,7 @@ void FixedTargetFlee()
 
 void RunBehaviorTests()
 {
+    PatrolDestinations();
     MagicResources();
     ProjectileFlight();
     ConfirmedMenu();

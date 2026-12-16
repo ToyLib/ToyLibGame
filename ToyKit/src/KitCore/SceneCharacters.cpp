@@ -1,4 +1,6 @@
 #include "KitCore/StudioPaths.h"
+#include "KitBehavior/PatrolBehavior.h"
+#include "KitBehavior/MakeAgent.h"
 #include "KitCore/SceneCharacters.h"
 #include "KitCore/IScene.h"
 #include "KitCharacter/CharacterCatalog.h"
@@ -106,18 +108,19 @@ void SceneCharacters::RegisterEnemy(std::string type, EnemyFactory fn)
 void SceneCharacters::RegisterNPC(std::string type, character::NPCFactory create)
 {
     RegisterNPC(std::move(type), [this, create = std::move(create)](const ScenePlacement& item) {
-        auto npc = create(mScene.GetApp(), item.position, Player());
-        if (!npc)
-        {
-            return;
-        }
-        PlaceCharacter(npc->GetBody(), item);
-        npc->GetBody().EnableSensorDebugLines();
-        auto& body = npc->GetBody();
-        mActive->npcs.push_back(std::move(npc));
-        if (auto it = mNPCSpawned.find(item.type); it != mNPCSpawned.end() && it->second)
-            it->second(body);
+        AddNPC(item, create(mScene.GetApp(), item.position, Player()));
     });
+}
+
+void SceneCharacters::AddNPC(const ScenePlacement& item, std::unique_ptr<IAgent> npc)
+{
+    if (!npc) return;
+    auto& body = npc->GetBody();
+    PlaceCharacter(body, item);
+    body.EnableSensorDebugLines();
+    mActive->npcs.push_back(std::move(npc));
+    if (auto it = mNPCSpawned.find(item.type); it != mNPCSpawned.end() && it->second)
+        it->second(body);
 }
 
 void SceneCharacters::RegisterCompanion(std::string type, character::CompanionFactory create)
@@ -183,7 +186,25 @@ void SceneCharacters::Refresh()
         switch (entry.role)
         {
         case character::CharacterRole::NPC:
-            RegisterNPC(id, character::MakeNPCFactory(entry.path));
+            RegisterNPC(id, [this, path = entry.path](const ScenePlacement& item) {
+                auto* app = mScene.GetApp();
+                const auto c = character::LoadForRole(*app, path, character::CharacterRole::NPC);
+                if (!c) return;
+                if (item.patrolGroup.empty())
+                {
+                    AddNPC(item, character::CreateNPC(*c, app, item.position, Player()));
+                    return;
+                }
+                const auto* scene = mScene.GetSceneDesc();
+                if (!scene) return;
+                auto patrol = std::make_unique<PatrolBehavior>(*scene, item.patrolGroup,
+                    [speed = item.patrolSpeed](Prefab& body, const Vector3& target, float dt) {
+                        return static_cast<Character&>(body).WalkToward(target, speed, dt);
+                    }, c->motions.wander, c->motions.idle);
+                auto npc = MakeAgent(app, character::MakeNPCDesc(*c), std::move(patrol), item.position);
+                npc->GetBody().PlayAnimation(c->motions.idle);
+                AddNPC(item, std::move(npc));
+            });
             break;
         case character::CharacterRole::Companion:
             RegisterCompanion(id, character::MakeCompanionFactory(entry.path));

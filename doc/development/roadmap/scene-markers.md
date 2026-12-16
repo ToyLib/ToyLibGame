@@ -36,6 +36,27 @@
 
 `period` は正の往復秒数（既定 6）、`phase` は開始位相（度、既定 0）。ToyKit が保存時・読み込み時に参照先と数値を検証する。移動方法はゲーム側で決める。[Star Relay](../../../Game/StarRelay/GameApp.cpp) では `marker.route` の終点を `FindMarker` で取得し、正弦波で往復させる。
 
+### NPC のグループ巡回
+
+Studio で扱うのは ToyKit の配置データまで。F10 → Layout で 2 個以上のマーカーに同じ **Group** を指定し、NPC の **Patrol group** から選ぶ。**Patrol speed** は毎秒の移動距離（既定 2）、各地点の **Patrol wait (s)** は到着後の待機秒数。**Save JSON + restart** で反映する。
+
+```json
+{
+  "npcs": [
+    { "type": "Master", "position": [0, 0, 0], "patrolGroup": "Town", "patrolSpeed": 2 }
+  ],
+  "markers": [
+    { "id": "Gate", "group": "Town", "position": [4, 0, 0], "wait": 1 },
+    { "id": "Inn", "group": "Town", "position": [4, 0, 3] },
+    { "id": "Well", "group": "Town", "position": [0, 0, 3] }
+  ]
+}
+```
+
+自動生成 NPC は配置位置から Gate → Inn → Well → Gate の順に巡回する。順序は Layout の配列順。マーカーの `route` は不要。**(None)** に戻すと通常の NPC 行動を使う。独自の `RegisterNPC` は引き続きゲーム側の生成処理を優先する。
+
+[PatrolBehavior](../../../ToyKit/include/KitBehavior/PatrolBehavior.h) は移動関数に目的地を渡し、到着が返るまで維持する。標準の Character は `WalkToward` で XZ 平面を歩き、壁の手前で止まる。迂回経路の探索は行わないため、連続する地点同士を歩いて行ける位置に置く。独自の本体では移動関数を差し替えられる。
+
 ## 2. Scene Designer での配置と保存
 
 - `LayoutDraft` に Markers グループを追加する。追加時に重複しない仮 ID を付け、ID 編集、移動、向きの変更、削除に対応する。キャラクターの種類やモデルの選択は不要。

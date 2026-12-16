@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "Render/LightingManager.h"
 #include "../ToyLib/src/Render/VK/Pipeline/VKPipelineResolver.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
 #include <string_view>
@@ -222,6 +223,17 @@ static void TestFrameQueueBuilder()
 
 void RunRenderTests()
 {
+    toy::LightingManager lights;
+    lights.SetFogMinDist(10);
+    lights.SetFogMaxDist(200);
+    CHECK(lights.IsAtmosphereEnabled());
+    lights.SetAtmosphereEnabled(false);
+    const auto clear = lights.BuildLightData(Matrix4::Identity);
+    CHECK(clear.fogMinDist > 10000 && clear.fogMaxDist > clear.fogMinDist);
+    CHECK(lights.GetFogMaxDist() == 200);
+    lights.SetAtmosphereEnabled(true);
+    const auto restored = lights.BuildLightData(Matrix4::Identity);
+    CHECK(restored.fogMinDist == 10 && restored.fogMaxDist == 200);
     TestRendererSettings();
     TestVKPipelineResolver();
     TestShadowCamera();

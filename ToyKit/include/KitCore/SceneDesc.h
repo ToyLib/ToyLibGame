@@ -12,6 +12,8 @@ struct ScenePlacement
     Quaternion rotation { Quaternion::Identity };
     std::optional<float> scale;
     bool onTop { false };
+    std::string patrolGroup; // 自動生成 NPC の巡回先
+    float patrolSpeed { 2.f };
 };
 
 // 始点マーカーから終点までの往復。周期は秒、開始位相は度。
@@ -30,6 +32,7 @@ struct SceneMarker
     float yaw { 0.f }; // Y 軸周りの角度（度）
     std::string group;
     std::optional<MarkerRoute> route;
+    float wait { 0.f }; // NPC の到着後の待機秒数
 };
 
 // ID を持たないシーンや不正な ID では空文字列を返す。

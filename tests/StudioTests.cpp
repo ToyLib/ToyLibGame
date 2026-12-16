@@ -19,6 +19,7 @@
 #include "KitCore/GameFlow.h"
 #include "KitObject/ObjectData.h"
 #include "../ToyKit/src/KitEditor/LayoutDraft.h"
+#include "../ToyKit/src/KitEditor/LayoutOverview.h"
 #include <filesystem>
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
@@ -1529,6 +1530,10 @@ void SceneSettingsPaths()
     route["period"] = 4;
     route["phase"] = true;
     CHECK(!SaveSceneLayout(*draft, invalidRoute.dump()));
+    json["npcs"] = {{{"type", "Guide"}, {"position", {0,0,0}}, {"patrolGroup", "Town"}, {"patrolSpeed", 3}}};
+    points.push_back({{"id", "Gate"}, {"group", "Town"}, {"position", {3,0,1}}, {"wait", .5}});
+    CHECK(!SaveSceneLayout(*draft, json.dump()));
+    points.push_back({{"id", "House"}, {"group", "Town"}, {"position", {1,0,1}}});
     json["player"] = {{"position", {1,2,3}}};
     json["staticObjects"] = {{{"type", "Tree"}, {"position", {0,0,0}}}};
     CHECK(SaveSceneLayout(*draft, json.dump()));
@@ -1553,6 +1558,8 @@ void SceneSettingsPaths()
     CHECK(eye->route->period == 4.5f && eye->route->phase == 90);
     const auto* start = second.FindMarker("StartPoint");
     CHECK(start && start->group.empty() && !start->route);
+    CHECK(loaded->npcs.size() == 1 && loaded->npcs[0].patrolGroup == "Town" && loaded->npcs[0].patrolSpeed == 3);
+    CHECK(second.FindMarker("Gate")->wait == .5f);
     CHECK(!second.FindMarker("Missing"));
     LayoutDraft reloaded(*loaded);
     CHECK(reloaded.Serialize() == json);
@@ -1603,6 +1610,24 @@ void SceneSettingsPaths()
 
 void RunStudioTests()
 {
+    {
+        LayoutDraft draft(SceneDesc{.sourceJson = "{}"});
+        draft.Add(LayoutDraft::Marker, {});
+        draft.Current().Move(Vector3(80, 25, 30));
+        LayoutOverview camera;
+        const PlayArea area{Vector3(-16,0,-9), Vector3(16,0,9)};
+        for (float shift : {0.f, .4f, -.4f})
+        {
+            camera.Fit(draft, area, 1.6f, 1 - std::abs(shift));
+            const auto vp = camera.View(1.6f, shift) * camera.Projection(1.6f);
+            for (auto p : {area.min, area.max, draft.Current().Position()})
+            {
+                const auto q = Vector3::TransformWithPerspDiv(p, vp, 1);
+                CHECK(std::abs(q.x + shift) < 1 - std::abs(shift));
+                CHECK(std::abs(q.y) < 1 && q.z > 0 && q.z < 1);
+            }
+        }
+    }
     Scenarios();
     ScenarioEvents();
     ScenarioCameraEditing();

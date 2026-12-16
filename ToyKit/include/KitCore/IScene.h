@@ -115,6 +115,7 @@ public:
     {
         return mLayout ? mLayout->FindMarker(id) : nullptr;
     }
+    const std::optional<PlayArea>& GetPlayArea() const { return mPlayArea; }
     const SceneDesc* GetSceneDesc() const { return mLayout ? &*mLayout : nullptr; }
     using PlacementFactory = detail::SceneCharacters::PlacementFactory;
     using EnemyFactory = detail::SceneCharacters::EnemyFactory;
