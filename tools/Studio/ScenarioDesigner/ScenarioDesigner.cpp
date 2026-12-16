@@ -1,7 +1,7 @@
 #include "Entry.h"
 #include "Document.h"
 #include "Common/Project.h"
-#include "Engine/Developer/ImGuiSystem.h"
+#include "KitDeveloper/ImGuiSystem.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <algorithm>
@@ -55,7 +55,7 @@ struct ScenarioDesigner::Workspace
 
     explicit Workspace(ScenarioDesigner& app)
     {
-        panel = app.GetImGuiSystem()->RegisterPanel([this] { Draw(); });
+        panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
         if (!games.empty()) Try([&] {
             auto it = std::find_if(games.begin(), games.end(), [](const auto& path) {
                 return fs::is_directory(studio::Project{path}.Scenarios());

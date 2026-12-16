@@ -42,7 +42,7 @@ void IScene::ReleaseEnvironment()
 void IScene::BindEnvironment()
 {
     mApp->SetNameBoardDistance(&mEnvironment->Settings().nameBoard);
-    if (!mApp->IsDeveloperMode() || !StudioPaths::IsManaged(*mApp->GetAssetManager()))
+    if (!ImGuiSystem::Get(*mApp) || !mApp->IsDeveloperMode() || !StudioPaths::IsManaged(*mApp->GetAssetManager()))
     {
         return;
     }

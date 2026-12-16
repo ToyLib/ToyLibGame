@@ -13,9 +13,7 @@
 #include "Camera/CameraManager.h"
 #include "UI/UIStack.h"
 #include "UI/UIScreen.h"
-#include "Engine/Developer/DebugMonitor.h"
-#include "Engine/Developer/ImGuiSystem.h"
-#include "../ImeOverlay.h"
+#include <stdexcept>
 #include "Utils/MathUtil.h"
 #include "Engine/Developer/DebugDrawActor.h"
 #include "Engine/Developer/DebugDraw.h"
@@ -43,7 +41,6 @@ Application::Application()
     mSoundMixer    = std::make_unique<SoundMixer>(mAssetManager.get());
     mTimeOfDaySys  = std::make_unique<TimeOfDaySystem>();
     mCameraManager = std::make_unique<CameraManager>();
-    mImGuiSystem   = std::make_unique<ImGuiSystem>(*this);
     mUIStack       = std::make_unique<UIStack>();
 }
 
@@ -58,10 +55,17 @@ Application::~Application()
 // 初期化／メインループ／終了処理
 //=============================================================
 
+void Application::InstallUI(std::unique_ptr<IApplicationUI> ui)
+{
+    if (!ui || mApplicationUI || mWindow)
+        throw std::logic_error("Install one application UI before initialization");
+    mApplicationUI = std::move(ui);
+}
+
 bool Application::Initialize()
 {
     //SDL_SetHint(SDL_HINT_VIDEO_WAYLAND_ALLOW_LIBDECOR, "0");
-    ImeOverlay::SetHint();
+    if (mApplicationUI) mApplicationUI->BeforeSDLInit();
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
     {
         std::cerr << "[Application] SDL_Init failed: "
@@ -204,13 +208,8 @@ bool Application::Initialize()
 
     // 共通アセットはゲームの切り替え後も保持する。
     mAssetManager->Mount("System", mSystemAssetPath);
-    const auto panelFont = mAssetManager->ResolvePath("System/rounded-mplus-1c-bold.ttf").string();
-    SDL_PathInfo info{};
-    if (SDL_GetPathInfo(panelFont.c_str(), &info) && info.type == SDL_PATHTYPE_FILE)
-    {
-        mImGuiSystem->SetPanelFallbackFont(panelFont);
-    }
-    
+    if (mApplicationUI) mApplicationUI->Initialize();
+
     // OpenAL 初期化（デバイス + コンテキスト）
     // ※ InitGame() 内でシーンの InitScene() が同期的に走り、
     //   その中で BGM/SE を再生するケースがあるため、必ず InitGame() より前に済ませる
@@ -218,6 +217,7 @@ bool Application::Initialize()
 
     LoadData();
     InitGame();
+    if (mApplicationUI) mApplicationUI->OnGameStarted();
 
     mIsActive   = true;
     mIsPause    = false;
@@ -225,7 +225,6 @@ bool Application::Initialize()
     
     if (mDeveloperMode)
     {
-        mDebugMonitor = std::make_unique<DebugMonitor>(*this);
         mActorManager->Create<toy::DebugDrawActor>();
         DebugDraw::Initialize();
 
@@ -239,7 +238,7 @@ void Application::RunLoop()
     {
         ProcessInput();
         UpdateFrame();
-        mImGuiSystem->Render();
+        if (mApplicationUI) mApplicationUI->Render();
         {
             // 描画時間の計測開始
             Uint64 renderBegin = SDL_GetPerformanceCounter();
@@ -268,7 +267,7 @@ void Application::RunLoop()
 
 void Application::Draw()
 {
-    mRenderer->Draw(mImGuiSystem.get());
+    mRenderer->Draw(mApplicationUI.get());
 }
 
 void Application::Shutdown()
@@ -279,8 +278,7 @@ void Application::Shutdown()
     }
     
     ShutdownGame();
-    mDebugMonitor.reset();
-    mImGuiSystem->Shutdown();
+    if (mApplicationUI) mApplicationUI->Shutdown();
     UnloadData();
     DebugDraw::Shutdown();
 
@@ -313,7 +311,7 @@ void Application::Shutdown()
 
 void Application::ProcessInput()
 {
-    mImGuiSystem->PrepareInput();
+    if (mApplicationUI) mApplicationUI->PrepareInput();
     mInputSys->PrepareForUpdate();
     
     SDL_Event event;
@@ -325,7 +323,7 @@ void Application::ProcessInput()
             continue;
         }
 
-        if (mImGuiSystem->ProcessEvent(event))
+        if (mApplicationUI && mApplicationUI->ProcessEvent(event))
         {
             continue;
         }
@@ -441,7 +439,7 @@ void Application::ProcessInput()
         }
     }
     
-    mInputSys->Update(mImGuiSystem->HasEditorWindow() && SDL_GetKeyboardFocus() != mWindow);
+    mInputSys->Update(mApplicationUI && mApplicationUI->HasEditorWindow() && SDL_GetKeyboardFocus() != mWindow);
     const InputState& state = mInputSys->GetState();
     
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_P) == EHeld)
@@ -457,9 +455,9 @@ void Application::ProcessInput()
     // Modal な UI が開いていれば、通常 Actor には入力を流さない
     const bool uiCaptured = mUIStack->ProcessInput(state);
     // モーダル画面の表示中もデバッグキーを受け付ける。
-    if (mDebugMonitor)
+    if (mApplicationUI)
     {
-        mDebugMonitor->ProcessInput(state);
+        mApplicationUI->ProcessInput(state);
     }
     mActorManager->ProcessInput(state, uiCaptured);
 
@@ -645,9 +643,9 @@ void Application::UpdateFrame()
     mDebugStats.UpdateTotalTimeMs = ToMs(updateBegin, updateEnd);
 
     // 当フレームの集計が完了してから、UI ポーズ中も履歴を更新する。
-    if (mDebugMonitor)
+    if (mApplicationUI)
     {
-        mDebugMonitor->Update();
+        mApplicationUI->Update();
     }
 }
 

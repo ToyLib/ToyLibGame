@@ -16,7 +16,7 @@ void GameFlow::ToggleSceneSelector()
         CloseSceneSelector();
         return;
     }
-    if (!mApp->IsDeveloperMode() || !mCurrentScene || mState != FlowState::Running || mPendingScene ||
+    if (!ImGuiSystem::Get(*mApp) || !mApp->IsDeveloperMode() || !mCurrentScene || mState != FlowState::Running || mPendingScene ||
         !StudioPaths::IsManaged(*mApp->GetAssetManager()))
     {
         return;
@@ -28,7 +28,7 @@ void GameFlow::ToggleSceneSelector()
         mSelector->SetPausesGame(true);
     }
     mSelector->PushToUIStack();
-    mSelectorPanel = mApp->GetImGuiSystem()->RegisterPanel([this] { DrawSceneSelector(); });
+    mSelectorPanel = toy::ImGuiSystem::Get(*mApp)->RegisterPanel([this] { DrawSceneSelector(); });
 }
 
 void GameFlow::CloseSceneSelector()

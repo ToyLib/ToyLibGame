@@ -181,10 +181,10 @@ set_target_properties(
 # macOS: ランチャーのタイトルバーの設定 (Objective-C++)
 if(APPLE)
     enable_language(OBJCXX)
-    set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Launcher/MacWindow.mm")
-    target_sources(ToyLib PRIVATE "${MAC_WINDOW_SOURCE}")
+    set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/src/KitLauncher/MacWindow.mm")
+    target_sources(ToyKit PRIVATE "${MAC_WINDOW_SOURCE}")
     set_source_files_properties("${MAC_WINDOW_SOURCE}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc" SKIP_PRECOMPILE_HEADERS ON)
-    target_link_libraries(ToyLib PRIVATE "-framework AppKit")
+    target_link_libraries(ToyKit PRIVATE "-framework AppKit")
 endif()
 
 # ============================================================

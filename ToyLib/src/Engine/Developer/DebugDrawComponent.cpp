@@ -1,5 +1,4 @@
 #include "Engine/Developer/DebugDrawComponent.h"
-#include "Engine/Developer/DebugMonitor.h"
 
 #include "Engine/Developer/DebugDraw.h"
 #include "Engine/Developer/DebugDrawSystem.h"
@@ -118,8 +117,7 @@ void DebugDrawComponent::GatherRenderItems(RenderQueue& q)
         return;
     }
 
-    const auto* monitor = app->GetDebugMonitor();
-    if (!monitor || !monitor->AreDebugLinesVisible())
+    if (!app->AreDebugLinesVisible())
     {
         return;
     }

@@ -2,6 +2,7 @@
 
 #include "Engine/Developer/DebugStats.h"
 #include "Engine/Core/ActorManager.h"
+#include "Engine/Core/IApplicationUI.h"
 
 #include <SDL3/SDL.h>
 #include <memory>
@@ -43,8 +44,9 @@ public:
     class CameraManager*   GetCameraManager()   const { return mCameraManager.get(); }
     void SetNameBoardDistance(const struct NameBoardDistance* distance) { mNameBoardDistance = distance; }
     const NameBoardDistance* GetNameBoardDistance() const { return mNameBoardDistance; }
-    class DebugMonitor*    GetDebugMonitor()   const { return mDebugMonitor.get(); }
-    class ImGuiSystem*     GetImGuiSystem()    const { return mImGuiSystem.get(); }
+    // Initialize 前に一度だけ登録する。UI を使わないアプリでは nullptr。
+    void InstallUI(std::unique_ptr<IApplicationUI> ui);
+    IApplicationUI* GetApplicationUI() const { return mApplicationUI.get(); }
     class UIStack*         GetUIStack()         const { return mUIStack.get(); }
     
     float GetTimeSconds() const { return SDL_GetTicks() * 0.001f; }
@@ -64,6 +66,8 @@ public:
     bool UsesEditorWindow() const { return mDeveloperMode && mEditorWindow; }
     bool IsDeveloperMode()             const { return mDeveloperMode; }
     void SetDeveloperMode(bool enabled)      { mDeveloperMode = enabled; }
+    bool AreDebugLinesVisible() const { return mDebugLinesVisible; }
+    void SetDebugLinesVisible(bool visible) { mDebugLinesVisible = visible; }
     bool GetVisibleDebugWire()         const { return mVisibleDebugWire; }
     void SetVisibleDebuWire(const bool b)    { mVisibleDebugWire = b; }
     
@@ -144,9 +148,8 @@ private:
     std::unique_ptr<class TimeOfDaySystem> mTimeOfDaySys;
     std::unique_ptr<class CameraManager>   mCameraManager;
     // UIScreen のデストラクタから参照されるため、mActorManager より先に宣言する（後に破棄される）
-    std::unique_ptr<class ImGuiSystem>     mImGuiSystem;
+    std::unique_ptr<IApplicationUI> mApplicationUI;
     const NameBoardDistance* mNameBoardDistance { nullptr };
-    std::unique_ptr<class DebugMonitor>    mDebugMonitor;
     std::unique_ptr<class UIStack>         mUIStack;
 
     
@@ -161,6 +164,7 @@ private:
     DebugStats mDebugStats {};
     bool mEditorWindow { false };
     bool mDeveloperMode      { false };
+    bool mDebugLinesVisible { false };
     bool mVisibleDebugWire { false };
     
     //-----------------------------------------

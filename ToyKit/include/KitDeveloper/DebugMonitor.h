@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Engine/Developer/DebugStats.h"
-#include "Engine/Developer/ImGuiSystem.h"
+#include "KitDeveloper/ImGuiSystem.h"
 #include "Utils/MathUtil.h"
 #include <array>
 #include <string>
@@ -12,7 +12,7 @@ class Application;
 
 //=============================================================================
 // DebugMonitor
-//  開発者モードで Application が所有する監視パネル。
+//  開発者モードで ImGuiSystem が所有する監視パネル。
 //  Actor として登録しないため、計測対象の個体数や更新順に影響しない。
 //=============================================================================
 class DebugMonitor
@@ -30,7 +30,7 @@ public:
 
     void SetWireVisible(bool visible);
     bool IsWireVisible() const;
-    bool AreDebugLinesVisible() const { return mDebugLines; }
+    bool AreDebugLinesVisible() const;
 
     void SetTextColor(const Vector3& color) { mTextColor = color; }
 
@@ -41,7 +41,6 @@ private:
     void DrawRendererSettings();
 
     Application& mApp;
-    bool mDebugLines { false };
     DebugStats mSnapshot;
     static constexpr int HistorySize { 180 };
     std::array<float, HistorySize> mFPSHistory{};

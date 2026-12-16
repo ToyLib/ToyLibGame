@@ -139,7 +139,7 @@ void SceneViewer::Session::Placements(Application& app, float scale)
         ImGui::SliderFloat("Zoom", &overview.zoom, .25f, 10.f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
         const auto width = ImGui::GetIO().DisplaySize.x;
         float shift = 0;
-        if (!app.GetImGuiSystem()->HasEditorWindow() && width > 0)
+        if (!toy::ImGuiSystem::Get(app)->HasEditorWindow() && width > 0)
         {
             const auto left = ImGui::GetWindowPos().x;
             const auto right = left + ImGui::GetWindowWidth();

@@ -1,5 +1,6 @@
-#include "Engine/Launcher/Launcher.h"
+#include "KitLauncher/Launcher.h"
 #include "LauncherWindow.h"
+#include "KitDeveloper/ImGuiSystem.h"
 #include "Render/RenderBackendState.h"
 #include "Utils/JsonHelper.h"
 
@@ -83,7 +84,9 @@ std::unique_ptr<Application> CreateGameApplication(const GameRegistration& game)
 {
     // 前のゲームで決まった値が残るので、起動のたびに設定ファイルから読み直す
     RenderBackendState::Get().Set(ReadPreferredBackend());
-    return game.create();
+    auto app = game.create();
+    if (app) ImGuiSystem::Attach(*app);
+    return app;
 }
 
 } // namespace

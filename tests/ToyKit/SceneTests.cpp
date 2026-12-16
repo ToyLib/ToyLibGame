@@ -131,6 +131,12 @@ void SceneSelection()
     CHECK(!std::filesystem::exists(studio));
     std::filesystem::create_directory(studio);
     flow.ToggleSceneSelector();
+    CHECK(!flow.IsSceneSelectorOpen());
+    toy::ImGuiSystem::Attach(app);
+    auto* ui = app.GetApplicationUI();
+    toy::ImGuiSystem::Attach(app);
+    CHECK(ui && ui == app.GetApplicationUI());
+    flow.ToggleSceneSelector();
     CHECK(flow.IsSceneSelectorOpen() && app.GetUIStack()->IsGamePaused());
     CHECK(!room->Go("Unknown") && flow.IsSceneSelectorOpen());
     CHECK(!room->EmitSignal("Missing"));

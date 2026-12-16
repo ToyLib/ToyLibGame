@@ -1,5 +1,5 @@
 #include "KitEditor/EditorPanel.h"
-#include "Engine/Developer/EditorUI.h"
+#include "KitDeveloper/EditorUI.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitEditor/Environment/LightingEditor.h"
 #include "Engine/Core/Application.h"
@@ -299,7 +299,7 @@ void LightingEditor::SetEnabled(bool enabled)
     }
     if (enabled)
     {
-        mPanel = toy::kit::RegisterStudioPanel(*mApp.GetImGuiSystem(), "Environment",
+        mPanel = toy::kit::RegisterStudioPanel(*toy::ImGuiSystem::Get(mApp), "Environment",
             [this] { DrawPanel(); }, [this] { SetEnabled(false); });
     }
     else
@@ -312,7 +312,7 @@ void LightingEditor::SetEnabled(bool enabled)
 void LightingEditor::DrawPanel()
 {
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoSavedSettings;
-    if (mApp.GetImGuiSystem()->HasEditorWindow())
+    if (toy::ImGuiSystem::Get(mApp)->HasEditorWindow())
     {
         flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse;
     }

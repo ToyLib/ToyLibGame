@@ -1,5 +1,5 @@
 #include "Entry.h"
-#include "Engine/Developer/ImGuiSystem.h"
+#include "KitDeveloper/ImGuiSystem.h"
 #include "KitStudio/StudioSettings.h"
 #include "Projects.h"
 #include "StandardAssets.h"
@@ -27,7 +27,7 @@ struct StudioConfig::Workspace
     explicit Workspace(StudioConfig& app)
     {
         if (!games.empty()) Open(games.front());
-        panel = app.GetImGuiSystem()->RegisterPanel([this] { Draw(); });
+        panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
     }
 
     void Open(fs::path next)

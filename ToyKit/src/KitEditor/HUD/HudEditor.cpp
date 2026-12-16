@@ -1,7 +1,7 @@
 #include "HudEditor.h"
 #include "KitStudio/StudioPaths.h"
 #include "Engine/Core/Application.h"
-#include "Engine/Developer/EditorUI.h"
+#include "KitDeveloper/EditorUI.h"
 #include "Utils/JsonHelper.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>

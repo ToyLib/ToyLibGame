@@ -1,4 +1,4 @@
-#include "Engine/Developer/DebugMonitor.h"
+#include "KitDeveloper/DebugMonitor.h"
 #include "Engine/Core/Application.h"
 #include "Input/InputSystem.h"
 #include "Render/RenderBackendState.h"
@@ -33,7 +33,7 @@ void DebugMonitor::SetEnabled(bool enabled)
     mNextSample = mSampleCount = 0;
     mSmoothedFPS = mApp.GetDebugStats().FPS;
     SampleStats();
-    mPanel = mApp.GetImGuiSystem()->RegisterPanel([this] { DrawPanel(); });
+    mPanel = toy::ImGuiSystem::Get(mApp)->RegisterPanel([this] { DrawPanel(); });
 }
 
 void DebugMonitor::SetWireVisible(bool visible)
@@ -44,6 +44,11 @@ void DebugMonitor::SetWireVisible(bool visible)
 bool DebugMonitor::IsWireVisible() const
 {
     return mApp.GetVisibleDebugWire();
+}
+
+bool DebugMonitor::AreDebugLinesVisible() const
+{
+    return mApp.AreDebugLinesVisible();
 }
 
 void DebugMonitor::SampleStats()
@@ -112,7 +117,8 @@ void DebugMonitor::DrawRendererSettings()
     {
         SetWireVisible(wire);
     }
-    ImGui::Checkbox("Lines (F5)", &mDebugLines);
+    bool lines = AreDebugLinesVisible();
+    if (ImGui::Checkbox("Lines (F5)", &lines)) mApp.SetDebugLinesVisible(lines);
     ImGui::SameLine(147);
     if (ImGui::Checkbox("Shadows (F6)", &shadows))
     {
@@ -205,7 +211,7 @@ void DebugMonitor::ProcessInput(const InputState& state)
 
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F5) == EPressed)
     {
-        mDebugLines = !mDebugLines;
+        mApp.SetDebugLinesVisible(!AreDebugLinesVisible());
     }
 
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F6) == EPressed)

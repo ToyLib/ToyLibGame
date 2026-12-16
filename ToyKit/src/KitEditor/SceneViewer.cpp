@@ -19,7 +19,7 @@ void SceneViewer::Open(IScene& owner)
     owner.RefreshStudioObjects();
     owner.RefreshCharacters();
     mSession = std::make_unique<Session>(owner, *GetApp());
-    mPanel = toy::kit::RegisterStudioPanel(*GetApp()->GetImGuiSystem(), "Scene Editor",
+    mPanel = toy::kit::RegisterStudioPanel(*toy::ImGuiSystem::Get(*GetApp()), "Scene Editor",
         [this] { DrawPanel(); }, [this] { Close(); });
     mTab = SceneEditorTab::Environment;
     SelectTab(SceneEditorTab::Layout);
@@ -111,7 +111,7 @@ void SceneViewer::DrawPanel()
         return;
     }
     auto& session = *mSession;
-    const bool separate = GetApp()->GetImGuiSystem()->HasEditorWindow();
+    const bool separate = toy::ImGuiSystem::Get(*GetApp())->HasEditorWindow();
     auto* lighting = session.owner->GetLightingEditor();
     // 共通フレームのウィンドウ座標を使う。縮小時も中央の注視点を隠さず、
     // 左側の F3 パネルにはフォントや余白の変更を持ち越さない。
@@ -252,7 +252,7 @@ void SceneViewer::DrawPanel()
     }
     if (!mMarker)
     {
-        mMarker = GetApp()->GetImGuiSystem()->RegisterPanel([this] { DrawMarker(); });
+        mMarker = toy::ImGuiSystem::Get(*GetApp())->RegisterPanel([this] { DrawMarker(); });
     }
 }
 

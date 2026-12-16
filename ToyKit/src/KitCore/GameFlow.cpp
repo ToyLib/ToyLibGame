@@ -268,7 +268,7 @@ void GameFlow::UnloadCurrentScene()
 
 void GameFlow::EnableSceneEditor()
 {
-    if (!mViewer && mState != FlowState::Stopped && StudioPaths::IsManaged(*mApp->GetAssetManager()))
+    if (!mViewer && mState != FlowState::Stopped && ImGuiSystem::Get(*mApp) && StudioPaths::IsManaged(*mApp->GetAssetManager()))
     {
         mViewer = mApp->GetActorManager()->Create<SceneViewer>();
     }

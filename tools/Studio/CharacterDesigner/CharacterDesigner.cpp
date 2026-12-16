@@ -12,8 +12,8 @@
 #include "ToyLib.h"
 #include <assimp/scene.h>
 #include "Render/LightingManager.h"
-#include "Engine/Developer/ImGuiSystem.h"
-#include "Engine/Developer/EditorUI.h"
+#include "KitDeveloper/ImGuiSystem.h"
+#include "KitDeveloper/EditorUI.h"
 #include "Animation/AnimationPlayer.h"
 #include "Asset/Animation/AnimationClip.h"
 #include <SDL3/SDL.h>
@@ -101,7 +101,7 @@ struct CharacterDesigner::Workspace
             if (skin->GetMesh()) break;
         }
         OpenControls();
-        panel = app.GetImGuiSystem()->RegisterPanel([this] { Draw(); });
+        panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
     }
 
     std::vector<std::string> ClipNames(const std::string& model)
@@ -809,7 +809,7 @@ struct CharacterDesigner::Workspace
 
     void OpenControls()
     {
-        controls = toy::kit::RegisterStudioPanel(*app.GetImGuiSystem(), "ToyKit Character Designer",
+        controls = toy::kit::RegisterStudioPanel(*toy::ImGuiSystem::Get(app), "ToyKit Character Designer",
             [this] { DrawControls(); }, [this] { controls.reset(); });
     }
 
@@ -851,7 +851,7 @@ struct CharacterDesigner::Workspace
     void DrawControls()
     {
         // 別ウィンドウでは共通エディタがツールバー下の描画領域を指定する。
-        if (!app.GetImGuiSystem()->HasEditorWindow())
+        if (!toy::ImGuiSystem::Get(app)->HasEditorWindow())
         {
             const auto size = ImGui::GetIO().DisplaySize;
             const float w = PanelWidth(size.x);
@@ -1000,7 +1000,7 @@ struct CharacterDesigner::Workspace
     {
         const auto size = ImGui::GetIO().DisplaySize;
         if (size.x <= 0 || size.y <= 0) return;
-        const float width = controls && !app.GetImGuiSystem()->HasEditorWindow() ? PanelWidth(size.x) : 0;
+        const float width = controls && !toy::ImGuiSystem::Get(app)->HasEditorWindow() ? PanelWidth(size.x) : 0;
         constexpr auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground;
         ImGui::SetNextWindowPos({0, 0});
@@ -1035,7 +1035,7 @@ void CharacterDesigner::Open(const fs::path& game)
 
 void CharacterDesigner::ShowGameList()
 {
-    mGameList->panel = GetImGuiSystem()->RegisterPanel([this]
+    mGameList->panel = toy::ImGuiSystem::Get(*this)->RegisterPanel([this]
     {
         ImGui::SetNextWindowPos({24, 24}, ImGuiCond_Appearing);
         if (ImGui::Begin("Select game", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
@@ -1075,7 +1075,7 @@ void CharacterDesigner::InitGame()
 void CharacterDesigner::ProcessInput(const toy::InputState& input)
 {
     if (!mWorkspace || !mWorkspace->playerTest) return;
-    if (SDL_GetKeyboardFocus() != GetSDLWindow() || GetImGuiSystem()->WantsKeyboard()) return;
+    if (SDL_GetKeyboardFocus() != GetSDLWindow() || toy::ImGuiSystem::Get(*this)->WantsKeyboard()) return;
     mWorkspace->playerTest->ProcessInput(input);
 }
 

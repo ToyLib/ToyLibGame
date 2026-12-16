@@ -1,5 +1,7 @@
-#include "Engine/Developer/ImGuiSystem.h"
-#include "../ImeOverlay.h"
+#include "KitDeveloper/ImGuiSystem.h"
+#include "ImeOverlay.h"
+#include "KitDeveloper/DebugMonitor.h"
+#include "Asset/AssetManager.h"
 #include "Engine/Core/Application.h"
 #include "Audio/SoundMixer.h"
 #include "Render/IRenderer.h"
@@ -231,6 +233,45 @@ struct ImGuiSystem::EditorWindow
         }
     }
 };
+
+void ImGuiSystem::Attach(Application& app)
+{
+    if (!Get(app))
+        app.InstallUI(std::unique_ptr<ImGuiSystem>(new ImGuiSystem(app)));
+}
+
+ImGuiSystem* ImGuiSystem::Get(const Application& app)
+{
+    return dynamic_cast<ImGuiSystem*>(app.GetApplicationUI());
+}
+
+void ImGuiSystem::BeforeSDLInit()
+{
+    ImeOverlay::SetHint();
+}
+
+void ImGuiSystem::Initialize()
+{
+    const auto font = mApp.GetAssetManager()->ResolvePath("System/rounded-mplus-1c-bold.ttf").string();
+    SDL_PathInfo info{};
+    if (SDL_GetPathInfo(font.c_str(), &info) && info.type == SDL_PATHTYPE_FILE)
+        SetPanelFallbackFont(font);
+}
+
+void ImGuiSystem::OnGameStarted()
+{
+    if (mApp.IsDeveloperMode()) mMonitor = std::make_unique<DebugMonitor>(mApp);
+}
+
+void ImGuiSystem::ProcessInput(const InputState& input)
+{
+    if (mMonitor) mMonitor->ProcessInput(input);
+}
+
+void ImGuiSystem::Update()
+{
+    if (mMonitor) mMonitor->Update();
+}
 
 ImGuiSystem::ImGuiSystem(Application& app) : mApp(app) {}
 ImGuiSystem::~ImGuiSystem() = default;
@@ -594,6 +635,7 @@ bool ImGuiSystem::WantsKeyboard() const { return mBackend && mBackend->keyboard;
 
 void ImGuiSystem::Shutdown()
 {
+    mMonitor.reset();
     mTools.clear();
     mEditor.reset();
     mPanels.clear();

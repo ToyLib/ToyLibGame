@@ -5,8 +5,8 @@
 #include "Common/PreviewGuides.h"
 #include "KitParticle/ParticleDefinition.h"
 #include "ToyLib.h"
-#include "Engine/Developer/ImGuiSystem.h"
-#include "Engine/Developer/EditorUI.h"
+#include "KitDeveloper/ImGuiSystem.h"
+#include "KitDeveloper/EditorUI.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Render/LightingManager.h"
 #include <imgui.h>
@@ -42,12 +42,12 @@ struct ParticleDesigner::Workspace
     {
         if (games.size() == 1) nextGame = games.front();
         ShowControls();
-        panel = app.GetImGuiSystem()->RegisterPanel([this] { Viewport(); });
+        panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Viewport(); });
     }
 
     void ShowControls()
     {
-        controls = toy::kit::RegisterStudioPanel(*app.GetImGuiSystem(), "ToyKit Particle Designer",
+        controls = toy::kit::RegisterStudioPanel(*toy::ImGuiSystem::Get(app), "ToyKit Particle Designer",
             [this] { Controls(); }, [this] { controls.reset(); });
     }
 
@@ -325,7 +325,7 @@ struct ParticleDesigner::Workspace
 
     void Controls()
     {
-        if (!app.GetImGuiSystem()->HasEditorWindow())
+        if (!toy::ImGuiSystem::Get(app)->HasEditorWindow())
         {
             const auto size = ImGui::GetIO().DisplaySize;
             ImGui::SetNextWindowPos({size.x - Width(), 0});
@@ -353,7 +353,7 @@ struct ParticleDesigner::Workspace
         const auto& io = ImGui::GetIO();
         const auto size = io.DisplaySize;
         if (size.x <= 0 || size.y <= 0) return;
-        const float width = controls && !app.GetImGuiSystem()->HasEditorWindow() ? Width() : 0;
+        const float width = controls && !toy::ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
         ImGui::SetNextWindowPos({0,0});
         ImGui::SetNextWindowSize({size.x - width, size.y});
         if (ImGui::Begin("Particle preview", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |

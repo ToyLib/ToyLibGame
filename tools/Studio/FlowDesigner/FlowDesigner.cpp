@@ -1,6 +1,6 @@
 #include "Entry.h"
 #include "SceneFolders.h"
-#include "Engine/Developer/ImGuiSystem.h"
+#include "KitDeveloper/ImGuiSystem.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <optional>
@@ -27,7 +27,7 @@ struct FlowDesigner::Workspace
 
     explicit Workspace(FlowDesigner& app)
     {
-        panel = app.GetImGuiSystem()->RegisterPanel([this] { Draw(); });
+        panel = toy::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
         if (games.empty()) { status = "No Studio projects found."; return; }
         for (const auto& path : games)
             if (fs::exists(path / "Studio/GameFlow.json")) { Open(path); return; }

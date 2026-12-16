@@ -1,7 +1,6 @@
 #include "KitPrefab/Prefab.h"
 
 #include "Engine/Core/Actor.h"
-#include "Engine/Developer/DebugMonitor.h"
 #include "Engine/Developer/SensorGuide.h"
 #include "Graphics/Mesh/WireframeComponent.h"
 #include "Engine/Core/Application.h"
@@ -63,8 +62,7 @@ public:
 
     void GatherRenderItems(toy::RenderQueue& queue) override
     {
-        const auto* monitor = GetOwner()->GetApp()->GetDebugMonitor();
-        if (!monitor || !monitor->AreDebugLinesVisible())
+        if (!GetOwner()->GetApp()->AreDebugLinesVisible())
         {
             return;
         }

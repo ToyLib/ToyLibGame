@@ -1,6 +1,6 @@
 #include "Input/Shortcuts.h"
 #include "LauncherWindow.h"
-#include "../ImeOverlay.h"
+#include "../KitDeveloper/ImeOverlay.h"
 #include "SettingsPanel.h"
 
 #if defined(__APPLE__)
