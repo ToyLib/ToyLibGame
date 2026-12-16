@@ -212,7 +212,7 @@ struct LauncherState
     bool exitRequest  { false };
 };
 
-void HandleListKeys(std::span<const char* const> labels, LauncherState& state)
+void HandleListKeys(std::span<const GameRow> labels, LauncherState& state)
 {
     const int count = static_cast<int>(labels.size());
     if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
@@ -240,20 +240,38 @@ void HandleListKeys(std::span<const char* const> labels, LauncherState& state)
     }
 }
 
-void DrawGameList(std::span<const char* const> labels, LauncherState& state)
+void DrawGameList(std::span<const GameRow> labels, LauncherState& state)
 {
     ImGui::BeginChild("games", ImVec2(0.0f, -ImGui::GetTextLineHeightWithSpacing()),
                       ImGuiChildFlags_Borders);
     const float rowHeight = ImGui::GetFrameHeight() * 1.2f;
-    ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.02f, 0.5f));
     for (int row = 0; row < static_cast<int>(labels.size()); ++row)
     {
         ImGui::PushID(row);
-        if (ImGui::Selectable(labels[row], row == state.selected, 0, ImVec2(0.0f, rowHeight)))
+        const auto& game = labels[row];
+        const auto pos = ImGui::GetCursorScreenPos();
+        const float width = ImGui::GetContentRegionAvail().x;
+        if (ImGui::Selectable("##game", row == state.selected, 0, ImVec2(0.0f, rowHeight)))
         {
             state.selected = row;
             state.launchRequest = row;
         }
+        // 行全体を一つの選択項目に保ち、長いタイトルはバッジの手前で切る。
+        auto* draw = ImGui::GetWindowDrawList();
+        const float pad = ImGui::GetStyle().FramePadding.x * 2;
+        const float y = pos.y + (rowHeight - ImGui::GetTextLineHeight()) * .5f;
+        float right = pos.x + width - pad;
+        if (game.badge)
+        {
+            const float left = right - ImGui::CalcTextSize(game.badge).x - pad * 2;
+            draw->AddRectFilled({left, y - 2}, {right, y + ImGui::GetTextLineHeight() + 2},
+                                IM_COL32(25, 72, 66, 255), rowHeight * .2f);
+            draw->AddText({left + pad, y}, IM_COL32(139, 239, 208, 255), game.badge);
+            right = left - pad;
+        }
+        draw->PushClipRect(pos, {right, pos.y + rowHeight}, true);
+        draw->AddText({pos.x + pad, y}, ImGui::GetColorU32(ImGuiCol_Text), game.label);
+        draw->PopClipRect();
         if (row == state.selected && state.scrollToSelected)
         {
             ImGui::SetScrollHereY();
@@ -261,7 +279,6 @@ void DrawGameList(std::span<const char* const> labels, LauncherState& state)
         }
         ImGui::PopID();
     }
-    ImGui::PopStyleVar();
     ImGui::EndChild();
     ImGui::TextDisabled("クリックで起動   上下: 選択   Enter: 起動   Esc: 終了");
 }
@@ -388,7 +405,7 @@ bool ConfirmUnsaved(LauncherState& state, SettingsPanel& settings)
     return proceed;
 }
 
-void DrawLauncher(std::span<const char* const> labels, std::span<const char* const> tools,
+void DrawLauncher(std::span<const GameRow> labels, std::span<const char* const> tools,
                   LauncherState& state, SettingsPanel& settings, float topInset)
 {
     // 確認を出している間と、入力欄やコンボを操作している間は、キー操作を横取りしない
@@ -430,7 +447,7 @@ void DrawLauncher(std::span<const char* const> labels, std::span<const char* con
 
 } // namespace
 
-int RunLauncherWindow(std::span<const char* const> labels, std::span<const char* const> tools,
+int RunLauncherWindow(std::span<const GameRow> labels, std::span<const char* const> tools,
                       int selected, bool& cancelled, const char* title)
 {
     GuiWindow window;

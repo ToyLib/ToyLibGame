@@ -20,16 +20,19 @@ struct GameRegistration
     bool isTool { false };         // ゲーム一覧ではなく、メニューの「ToyLib Studio」に出す
 };
 
+// 一覧を開くたびにゲーム ID から行末のラベルを取得する。表示しない場合は nullptr。
+using GameBadge = const char* (*)(std::string_view id);
+
 // 起動画面でゲームを選んで生成する。ゲームの終了後は起動画面に戻る
 // --game <id> が指定されていれば、起動画面を出さずに生成し、終了したらアプリも終わる
 std::unique_ptr<Application> CreateLauncherApplication(
     std::span<const GameRegistration> games, LaunchMode& mode,
-    const char* title = "ToyLib Game Launcher");
+    const char* title = "ToyLib Game Launcher", GameBadge badge = nullptr);
 
 } // namespace toy
 
 //-------------------------------------------------------------
-// TOYLIB_REGISTER_LAUNCHER(games) または TOYLIB_REGISTER_LAUNCHER(games, title)
+// TOYLIB_REGISTER_LAUNCHER(games [, title [, badge]])
 // ・起動画面つきのアプリを登録するマクロ (TOYLIB_REGISTER_APP の代わりに使う)
 // ・games は toy::GameRegistration の配列
 //-------------------------------------------------------------

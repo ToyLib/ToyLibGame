@@ -1,4 +1,14 @@
 #include "Engine/Launcher/Launcher.h"
+#include "KitCore/StudioPaths.h"
 #include "GameFactories.h" // ビルド時に Game/*/Entry.h と tools/*/Entry.h から生成する一覧
 
-TOYLIB_REGISTER_LAUNCHER(games, "ToyLib Game Launcher")
+namespace {
+const char* StudioBadge(std::string_view id)
+{
+    std::error_code ec;
+    const auto root = std::filesystem::path("Game") / id / toy::kit::StudioPaths::Root;
+    return std::filesystem::is_directory(root, ec) ? "Studio" : nullptr;
+}
+}
+
+TOYLIB_REGISTER_LAUNCHER(games, "ToyLib Game Launcher", StudioBadge)

@@ -46,11 +46,11 @@ const GameRegistration* FindGame(std::span<const GameRegistration> games, std::s
 }
 
 const GameRegistration* SelectGame(std::span<const GameRegistration> games,
-                                   const GameRegistration* initialGame, bool& cancelled, const char* title)
+                                   const GameRegistration* initialGame, bool& cancelled, const char* title, GameBadge badge)
 {
     // ゲーム、ツールの順に並べる
     std::vector<const GameRegistration*> rows;
-    std::vector<const char*> labels;
+    std::vector<launcher::GameRow> labels;
     std::vector<const char*> toolLabels;
     int selected = 0;
     for (const auto& game : games)
@@ -64,7 +64,7 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
             selected = static_cast<int>(rows.size());
         }
         rows.push_back(&game);
-        labels.push_back(game.label.data());
+        labels.push_back({game.label.data(), badge ? badge(game.id) : nullptr});
     }
     for (const auto& game : games)
     {
@@ -89,7 +89,7 @@ std::unique_ptr<Application> CreateGameApplication(const GameRegistration& game)
 } // namespace
 
 std::unique_ptr<Application> CreateLauncherApplication(
-    std::span<const GameRegistration> games, LaunchMode& mode, const char* title)
+    std::span<const GameRegistration> games, LaunchMode& mode, const char* title, GameBadge badge)
 {
     if (games.empty())
     {
@@ -110,7 +110,7 @@ std::unique_ptr<Application> CreateLauncherApplication(
 
     static const GameRegistration* lastGame = nullptr;
     bool cancelled = false;
-    const GameRegistration* choice = SelectGame(games, lastGame, cancelled, title);
+    const GameRegistration* choice = SelectGame(games, lastGame, cancelled, title, badge);
     if (cancelled)
     {
         mode = LaunchMode::Cancelled;

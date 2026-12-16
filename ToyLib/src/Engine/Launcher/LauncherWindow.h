@@ -4,6 +4,11 @@
 
 namespace toy::launcher
 {
+struct GameRow
+{
+    const char* label;
+    const char* badge;
+};
 
 //=============================================================================
 // RunLauncherWindow
@@ -11,7 +16,7 @@ namespace toy::launcher
 //  selected は初期選択行。メニューの tools にはゲーム一覧に続く番号を割り当てる。
 //  選択がなければ -1 を返し、ユーザーが閉じた場合は cancelled を true にする。
 //=============================================================================
-int RunLauncherWindow(std::span<const char* const> labels, std::span<const char* const> tools,
+int RunLauncherWindow(std::span<const GameRow> labels, std::span<const char* const> tools,
                       int selected, bool& cancelled, const char* title);
 
 } // namespace toy::launcher
