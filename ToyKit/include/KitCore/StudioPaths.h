@@ -20,8 +20,10 @@ class StudioPaths
 {
     using Path = std::filesystem::path;
 public:
+    static constexpr const char* Standard   { "ToyKit" };
     static constexpr const char* Root       { "Studio" };
     static constexpr const char* Characters { "Characters" };
+    static constexpr const char* Font       { "Font" };
     static constexpr const char* Models     { "Models" };
     static constexpr const char* Terrain    { "Terrain" };
     static constexpr const char* Particles  { "Particles" };
@@ -42,6 +44,7 @@ public:
     static void MountProject(AssetManager& assets, const Path& game)
     {
         assets.Mount(game / "Assets");
+        assets.Mount(Standard, StandardRoot(game));
         assets.Mount(Root, game / Root, StudioPaths(game).mStudio.directories);
     }
 
@@ -75,9 +78,22 @@ public:
         });
     }
 
+    // Game/<project> と同じ配布先の ToyKit/Assets。絶対パスで開いた Designer でも共通。
+    static Path StandardRoot(const Path& game)
+    {
+        return game.parent_path().parent_path() / "ToyKit" / "Assets";
+    }
+
     explicit StudioPaths(const Path& assets);
     Path Resolve(const Path& logical) const
     {
+        if (!logical.empty() && *logical.begin() == Standard)
+        {
+            const auto relative = logical.lexically_relative(Standard);
+            if (logical == Standard) return StandardRoot(mAssets);
+            if (std::find(relative.begin(), relative.end(), "..") != relative.end()) return {};
+            return StandardRoot(mAssets) / relative;
+        }
         if (logical.empty() || *logical.begin() != Root) return mAssets / logical;
         if (logical == Root) return mStudio.root;
         return mStudio.Resolve(logical.lexically_relative(Root));
@@ -140,9 +156,23 @@ public:
         return result;
     }
 
+    // 定義ファイルの探索と分け、素材選択時だけ標準セットも列挙する。
+    std::vector<std::string> AssetFiles(const char* folder, std::initializer_list<std::string_view> extensions) const
+    {
+        // ゲーム独自のフォントは従来どおり Assets 以下を探索する。
+        const bool font = folder && std::string_view(folder) == Font;
+        auto result = font ? StudioPaths(mAssets / "Assets").Files(nullptr, extensions) : Files(folder, extensions);
+        if (!mEnabled || !folder) return result;
+        const StudioPaths standard(StandardRoot(mAssets));
+        for (const auto& file : standard.Files(folder, extensions))
+            result.emplace_back(std::string(Standard) + "/" + file);
+        std::sort(result.begin(), result.end());
+        return result;
+    }
+
     std::vector<std::string> Meshes(const char* folder) const
     {
-        return Files(folder, {".glb", ".gltf", ".obj", ".fbx", ".dae", ".x"});
+        return AssetFiles(folder, {".glb", ".gltf", ".obj", ".fbx", ".dae", ".x"});
     }
 
 private:

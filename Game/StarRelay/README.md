@@ -13,4 +13,4 @@ Studio のプロジェクトは `StarRelay`、シーンと HUD の ID は `Run`�
 - `Scenes/Run/Environment.json` で時刻や照明を、`HUDs/Run.json` で表示位置を調整する。Header と Footer の子要素は親からの相対位置で指定する。
 
 制限時間、トゲの速度、磁石の効果、固定カメラは GameApp.cpp で設定する。
-素材は OniTaiji から使用分だけ複製してあり、実行時は StarRelay 内を参照する。
+モデル・地形・効果音・フォントは [ToyKit 標準アセット](../../doc/toykit/standard-assets.md) を参照する。キャラクター設定とシーンは Star Relay 専用。

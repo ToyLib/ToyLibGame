@@ -61,7 +61,7 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
     {
         if (ball->Update(deltaTime, mBody->GetLockedTarget()))
         {
-            mApp->GetSoundMixer()->PlaySoundEffect2D(toy::kit::StudioPaths::SEPath("Hit.wav"));
+            mApp->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/Hit.wav");
         }
     }
     std::erase_if(mFireBalls, [](const auto& ball) { return ball->IsFinished(); });
@@ -124,7 +124,7 @@ void PlayerControlBehavior::Attack(PlayerAction action)
         FaceTowardPointXZ(*mBody, target->GetCenterPosition());
         mSpells.Begin(Spell::Fire);
         mBody->PlayAttack(SpellRequests::FireClip, mMotions.idle, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false }, toy::AnimFlags::Trail);
-        mApp->GetSoundMixer()->PlaySoundEffect2D(toy::kit::StudioPaths::SEPath("FireCast.wav"), 0.5f);
+        mApp->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/FireCast.wav", 0.5f);
     }
 }
 
@@ -160,7 +160,7 @@ void PlayerControlBehavior::CastHeal()
     // 近接判定は出さず、hitStart の時点で OnAttackActive を受けて回復する。
     mSpells.Begin(Spell::Heal);
     mBody->PlayAttack(SpellRequests::HealClip, mMotions.idle, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false });
-    mApp->GetSoundMixer()->PlaySoundEffect2D(toy::kit::StudioPaths::SEPath("Cast.wav"), 0.5f);
+    mApp->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/Cast.wav", 0.5f);
 }
 
 //-----------------------------------------------------------------------------
@@ -191,9 +191,9 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(toy::Ap
     c.id = "Toby";
     c.name = "Toby";
     c.role = toy::kit::character::CharacterRole::Player;
-    c.model = toy::kit::StudioPaths::Model("Hero/hero_f.gltf");
+    c.model = "ToyKit/Models/Hero/hero_f.gltf";
     c.scale = 0.1f;
-    c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
+    c.appearance.font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
     c.appearance.nameHeight = 3.5f;
     c.appearance.showHpOnNameBoard = false;
     c.appearance.toon = true;

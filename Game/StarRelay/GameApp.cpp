@@ -154,7 +154,7 @@ struct Relay : IScene
     void DefineUI() override
     {
         auto& owner = *CreateActor<toy::Actor>();
-        auto font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 22);
+        auto font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 22);
         const Vector3 navy(.035f, .055f, .14f);
         CreateHudPanel(owner, Hud(), "Header", {Vector2(0, 0), Vector2(1280, 68)}, navy, .92f);
         CreateHudPanel(owner, Hud(), "Footer", {Vector2(0, 650), Vector2(1280, 70)}, navy, .92f);
@@ -182,7 +182,7 @@ struct Relay : IScene
         {
             running = true;
             pulse = 1.5f;
-            GetApp()->GetSoundMixer()->PlaySoundEffect2D(StudioPaths::SEPath("FireCast.wav"), .5f);
+            GetApp()->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/FireCast.wav", .5f);
         }
     }
 
@@ -218,7 +218,7 @@ struct Relay : IScene
             if (pulse > 0 || protection > 0 || !Near(pos, spike.actor->GetPosition(), 1.45f)) continue;
             penalty += 3;
             protection = 1.3f;
-            GetApp()->GetSoundMixer()->PlaySoundEffect2D(StudioPaths::SEPath("Hit.wav"), .6f);
+            GetApp()->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/Hit.wav", .6f);
         }
         if (Remaining() <= 0) return Finish(false);
         for (auto& star : stars)
@@ -233,7 +233,7 @@ struct Relay : IScene
             star.actor->DestroyActor();
             star.actor = nullptr;
             ++collected;
-            GetApp()->GetSoundMixer()->PlaySoundEffect2D(StudioPaths::SEPath("Cast.wav"), .4f);
+            GetApp()->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/Cast.wav", .4f);
         }
         RefreshHud();
     }
@@ -254,7 +254,7 @@ std::string Application::ConfigureGame(GameFlow& flow)
 {
     flow.RegisterScene<Relay>("Run");
     PauseMenuDesc pause;
-    pause.list.font = GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 22);
+    pause.list.font = GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 22);
     pause.items = {{"やり直す", [&flow] { flow.RequestRestart(); }}};
     flow.EnablePauseMenu(pause);
     return "Run";

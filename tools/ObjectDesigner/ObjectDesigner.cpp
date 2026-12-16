@@ -62,7 +62,7 @@ struct ObjectDesigner::Workspace
         models = paths.Meshes(StudioPaths::Objects);
         auto shared = paths.Meshes(StudioPaths::Models);
         models.insert(models.end(), shared.begin(), shared.end());
-        sounds = paths.Files(StudioPaths::SE, {".wav"});
+        sounds = paths.AssetFiles(StudioPaths::SE, {".wav"});
     }
 
     void Message(std::string message = {}, bool error = false)

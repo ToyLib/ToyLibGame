@@ -51,7 +51,7 @@ void PrologueScene::DefineUI()
 
     // ナレーションと会話で共用するメッセージボックスを作る。
     toy::MessageBoxActor::Desc box;
-    box.font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
+    box.font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 24);
     mDialogue = CreateDialogue("MessageBox", box);
 }
 

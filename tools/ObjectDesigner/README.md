@@ -34,12 +34,12 @@ Layout の `staticObjects` に保存される例です。
 
 | 項目 | 操作 |
 |---|---|
-| Model | Studio/Objects と Studio/Models 以下のメッシュを選択。モデルだけを変更すると他の設定は残ります |
+| Model | Studio/Objects、Studio/Models、ToyKit/Models 以下のメッシュを選択。モデルだけを変更すると他の設定は残ります |
 | Rotation / Mesh offset | 回転は XYZ の度数。オフセットでモデルと箱をまとめて原点からずらします |
 | Toon / Shadow | トゥーン描画と影の描画を切り替えます |
 | Box offset / Box scale | モデルのローカル座標で箱の中心と各軸の倍率を調整。Fit to mesh でモデルの外接箱に戻します |
 | Outline | Factor が 1 なら輪郭なし。Cycle (sec) が 0 なら開始色を固定し、正なら開始色から終了色まで繰り返し変化します。[OniTaiji のロゴ](../../Game/OniTaiji/Studio/Objects/Logo.json) は緑から赤まで 1 秒で変化します |
-| Spatial sound | Studio/SE の WAV を試聴し、音量とループを指定。ゲームでは配置地点から再生します |
+| Spatial sound | Studio/SE または ToyKit/SE の WAV を試聴し、音量とループを指定。ゲームでは配置地点から再生します |
 | Gravity | ゲーム内で重力を適用し、箱の底を地面に合わせます。Designer では原点でプレビューします |
 | Particles | [Particle Designer](../ParticleDesigner/README.md) の定義を + Particle で追加します。Offset はモデル倍率に依存しないワールド単位です。Scale で粒の大きさを調整し、Remove で解除します |
 

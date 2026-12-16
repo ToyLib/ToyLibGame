@@ -165,10 +165,9 @@ private:
 
     void Scan()
     {
-        const auto base = assets.GetAssetsPath();
         const toy::kit::StudioPaths paths(toy::kit::StudioPaths::Base(assets));
-        fonts = toy::kit::StudioPaths(base).Files(nullptr, {".ttf", ".otf", ".ttc"});
-        sounds = paths.Files(toy::kit::StudioPaths::SE, {".wav"});
+        fonts = paths.AssetFiles(toy::kit::StudioPaths::Font, {".ttf", ".otf", ".ttc"});
+        sounds = paths.AssetFiles(toy::kit::StudioPaths::SE, {".wav"});
         images = paths.Files(toy::kit::StudioPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
         dirty = true;
     }

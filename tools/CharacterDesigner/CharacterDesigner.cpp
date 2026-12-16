@@ -297,7 +297,7 @@ struct CharacterDesigner::Workspace
         if (ImGui::BeginPopup("New model"))
         {
             if (ImGui::IsWindowAppearing())
-                models = project.Paths().Files(toy::kit::StudioPaths::Models, {".gltf", ".glb", ".fbx", ".dae"});
+                models = project.Paths().AssetFiles(toy::kit::StudioPaths::Models, {".gltf", ".glb", ".fbx", ".dae"});
             auto choose = [&](const fs::path& path) {
                 pending.clear();
                 pendingModel = path;

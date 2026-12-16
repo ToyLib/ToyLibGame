@@ -7,7 +7,7 @@ namespace onitaiji {
 
 toy::TextSpriteComponent* FieldSceneBase::CreateHudText(const std::string& id, const toy::UIRect& fallback, toy::kit::HudBindings::Visible visible)
 {
-    auto font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
+    auto font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 24);
     return toy::kit::CreateHudText(*CreateActor<toy::Actor>(), Hud(), id, fallback, font, std::move(visible));
 }
 
@@ -50,7 +50,7 @@ void FieldSceneBase::RegisterMaster(const std::string& eventID)
 //-----------------------------------------------------------------------------
 void FieldSceneBase::DefineUI()
 {
-    auto fnt = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
+    auto fnt = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 24);
     mTextComp = CreateClock();
 
     CreateInteractionHint("InteractionHint", {Vector2(470, 590), Vector2(340, 32)}, fnt);
@@ -66,7 +66,7 @@ void FieldSceneBase::DefineUI()
 
     // シーン移動の確認ダイアログ（ポーズメニューの「移動」から開く）
     toy::ConfirmDialogActor::Desc confirmDesc;
-    confirmDesc.font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 22);
+    confirmDesc.font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 22);
     confirmDesc.pauseGame = true;   // 確認中はキャラや時間を止める
     mConfirm = CreateActor<toy::ConfirmDialogActor>(confirmDesc);
 }

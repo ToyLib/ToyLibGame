@@ -2,7 +2,7 @@
 
 [ドキュメント総合目次](../README.md)
 
-[環境構築](../setup/README.md)
+[環境構築](../setup/README.md) ・ [ToyKit 標準アセット](standard-assets.md)
 
 最初の作品は、合図に合わせてキーを押す **Signal Tap** です。画像やモデルの準備は不要です。まず遊べるところまで作り、次に制限時間や勝敗の条件を変えてみましょう。
 

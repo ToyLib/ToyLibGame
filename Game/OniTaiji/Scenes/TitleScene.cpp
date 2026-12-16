@@ -20,7 +20,7 @@ void TitleScene::DefineWorld()
 */
     // 開始確認メニュー（A / Start で開く）
     toy::ChoiceListActor::Desc menuDesc;
-    menuDesc.font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 22);
+    menuDesc.font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 22);
     menuDesc.layout.anchor = toy::UIAnchor::Bottom;
     menuDesc.layout.offset = Vector2(0.0f, -80.0f);
     menuDesc.layout.size   = Vector2(240.0f, 0.0f);   // 高さは項目数から自動

@@ -36,11 +36,20 @@ std::vector<CharacterEntry> ListCharacters(const fs::path& directory)
 std::string ModelPath(const fs::path& game, const fs::path& file)
 {
     const toy::kit::StudioPaths paths(game);
-    const auto root = paths.Directory(toy::kit::StudioPaths::Models);
-    const auto relative = fs::canonical(file).lexically_relative(fs::canonical(root));
-    if (relative.empty() || *relative.begin() == ".." || !fs::is_regular_file(file))
-        throw std::runtime_error("選択したゲームのモデルフォルダー内にあるモデルを指定してください。");
-    return Utf8(toy::kit::StudioPaths::Folder(toy::kit::StudioPaths::Models) / relative);
+    using toy::kit::StudioPaths;
+    const auto model = fs::canonical(file);
+    if (fs::is_regular_file(model))
+    {
+        for (const auto* mount : {StudioPaths::Root, StudioPaths::Standard})
+        {
+            const auto prefix = fs::path(mount) / StudioPaths::Models;
+            const auto root = paths.Resolve(prefix);
+            if (!fs::is_directory(root)) continue;
+            const auto relative = model.lexically_relative(fs::canonical(root));
+            if (!relative.empty() && *relative.begin() != "..") return Utf8(prefix / relative);
+        }
+    }
+    throw std::runtime_error("ゲームまたは ToyKit の Models 内にあるモデルを指定してください。");
 }
 
 int FindClip(const std::vector<std::string>& clips, const std::string& name)

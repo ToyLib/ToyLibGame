@@ -20,7 +20,7 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
     c.hasCombat = false;
     c.enableGroundPose = true;
     c.scale = 3.0f;
-    c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
+    c.appearance.font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
     c.appearance.nameHeight = 3.0f;
     c.appearance.rootBone = "Hip";
     c.body.scale = {0.7f, 1.0f, 0.7f};

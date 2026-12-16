@@ -13,6 +13,7 @@
 #include "KitCharacter/CharacterCatalog.h"
 #include "../tools/CharacterDesigner/Project.h"
 #include "../tools/StudioConfig/Projects.h"
+#include "../tools/StudioConfig/StandardAssets.h"
 #include <fstream>
 #include "KitCore/IScene.h"
 #include "KitCore/GameFlow.h"
@@ -973,6 +974,66 @@ void StudioConfigSaving()
     fs::remove_all(game);
 }
 
+void StandardAssets()
+{
+    namespace fs = std::filesystem;
+    using namespace studio::config;
+    const auto root = fs::temp_directory_path() / ("StandardAssets_" + std::to_string(SDL_GetTicksNS()));
+    const auto game = root / "Game/Example";
+    const auto standard = root / "ToyKit/Assets";
+    fs::create_directories(game / "Studio");
+    fs::create_directories(standard);
+    fs::copy(fs::path(__FILE__).parent_path().parent_path() / "ToyKit/Assets",
+             standard, fs::copy_options::recursive);
+    std::ofstream(game / "Studio/Settings.json") << R"({"directories":{"models":"Art/Models"}})";
+    const StudioPaths paths(game);
+    toy::AssetManager assets;
+    StudioPaths::MountProject(assets, game);
+    const std::string hero = "ToyKit/Models/Hero/hero_f.gltf";
+    const auto mesh = standard / "Models/Hero/hero_f.gltf";
+    CHECK(paths.Resolve(hero) == mesh && assets.ResolvePath(hero) == mesh);
+    CHECK(character_designer::ModelPath(game, mesh) == hero);
+    CHECK(paths.Resolve("ToyKit/../escape").empty());
+    CHECK(paths.Meshes(StudioPaths::Terrain) == std::vector<std::string>{"ToyKit/Terrain/Field.glb"});
+    CHECK(paths.AssetFiles(StudioPaths::SE, {".wav"}).size() == 4);
+    const std::string font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
+    CHECK(paths.AssetFiles(StudioPaths::Font, {".ttf"}) == std::vector<std::string>{font});
+    CHECK(assets.ResolvePath(font) == standard / "Font/rounded-mplus-1c-bold.ttf");
+    CHECK(fs::is_regular_file(assets.ResolvePath(font)));
+    CHECK(character::ScanCharacters(game).empty());
+
+    for (size_t i = 0; i < std::size(StandardGroups); ++i)
+        CopyStandardGroup(game, i);
+    CHECK(character::ScanCharacters(game).size() == 2);
+    CHECK(paths.AssetFiles(StudioPaths::Font, {".ttf"}).size() == 2);
+    CHECK(character::ReadCharacterAsset(game, StudioPaths::Character("Toby")).appearance.font == font);
+    CHECK(character::ReadCharacterAsset(game, StudioPaths::Character("Toby")).model == hero);
+    const auto local = game / "Studio/Art/Models/Hero/hero_f.gltf";
+    CHECK(character_designer::ModelPath(game, local) == "Studio/Models/Hero/hero_f.gltf");
+    CHECK(paths.Resolve(hero) == mesh && fs::exists(local.parent_path() / "hero_f.bin"));
+    CHECK(paths.Meshes(StudioPaths::Terrain).size() == 2);
+    std::ofstream(local) << "edited";
+    fs::remove(local.parent_path() / "hero_f.bin");
+    bool rejected = false;
+    try
+    {
+        for (size_t i = 0; i < std::size(StandardGroups); ++i)
+            if (StandardGroups[i].files.front() == "Hero/hero_f.gltf") CopyStandardGroup(game, i);
+    }
+    catch (const std::runtime_error&) { rejected = true; }
+    CHECK(rejected && fs::file_size(local) == 6 && fs::file_size(mesh) > 6);
+    CHECK(!fs::exists(local.parent_path() / "hero_f.bin"));
+
+    ObjectData object;
+    object.id = "Shared";
+    object.model = hero;
+    object.sound = "ToyKit/SE/Hit.wav";
+    const auto file = game / "Studio/Objects/Shared.json";
+    SaveObject(file, object, {});
+    CHECK(ReadObject(file).model == hero && ReadObject(file).sound == object.sound);
+    fs::remove_all(root);
+}
+
 void StudioDirectorySettings()
 {
     namespace fs = std::filesystem;
@@ -1483,6 +1544,7 @@ void RunStudioTests()
     AssetMounts();
     StudioProjectInitialization();
     StudioConfigSaving();
+    StandardAssets();
     StudioDirectorySettings();
     StudioAssetPaths();
     SceneCharacterLifecycle();

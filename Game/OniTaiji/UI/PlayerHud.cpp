@@ -19,7 +19,7 @@ PlayerHud::PlayerHud(toy::Application* app, toy::kit::HudBindings& hud)
     using namespace toy::kit;
     CreateHudPanel(*mActor, hud, "PlayerStatus", {Vector2(920,602), Vector2(340,98)},
                    Vector3(0.05f, 0.05f, 0.08f), 0.6f);
-    auto font = app->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 18);
+    auto font = app->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 18);
     auto gauge = [&](const char* id, float y, const char* label, const Vector3& color) {
         return mActor->CreateComponent<HudGauge>(hud, id, HudGaugeDesc{
             .fallback = {Vector2(932,y), Vector2(316,26)}, .font = font, .label = label, .color = color});

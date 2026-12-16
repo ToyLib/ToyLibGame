@@ -105,7 +105,7 @@ struct Room : IScene
 
     void DefineUI() override
     {
-        auto font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 18);
+        auto font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 18);
         CHECK(font && font->IsValid());
         gauge = CreateActor<toy::Actor>()->CreateComponent<HudGauge>(Hud(), "MP", HudGaugeDesc{
             .fallback = {Vector2(20, 20), Vector2(316, 26)}, .font = font, .label = "MP"});

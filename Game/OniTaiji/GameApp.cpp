@@ -18,7 +18,7 @@ std::string GameApp::ConfigureGame(toy::kit::GameFlow& flow)
 
     // ポーズメニュー（Start で開閉。Scene ごとの項目は IScene::GetPauseMenuItems）
     toy::kit::PauseMenuDesc pause;
-    pause.list.font = GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 22);
+    pause.list.font = GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 22);
     pause.items = {
         { "タイトルへ", [&flow] { flow.RequestChange("Title"); } },
     };

@@ -2,7 +2,7 @@
   "appearance": {
     "candidateTexture": "",
     "contour": 1.0099999904632568,
-    "font": "Font/rounded-mplus-1c-bold.ttf",
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
     "lockedTexture": "",
     "nameColor": [
@@ -85,13 +85,13 @@
     "resumeFleeDistance": 10.0,
     "stopRange": 4.0
   },
-  "footstepSound": "Studio/SE/Walk.wav",
+  "footstepSound": "ToyKit/SE/Walk.wav",
   "footstepVolume": 1.0,
   "id": "Toby",
   "markers": [
     { "id": "Camera", "position": [0, 2.3, 0] }
   ],
-  "model": "Studio/Models/Hero/hero_f.gltf",
+  "model": "ToyKit/Models/Hero/hero_f.gltf",
   "motions": {
     "alert": 17,
     "attack": 13,

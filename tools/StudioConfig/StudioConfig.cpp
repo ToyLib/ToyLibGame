@@ -2,6 +2,7 @@
 #include "Engine/Developer/ImGuiSystem.h"
 #include "KitCore/StudioSettings.h"
 #include "Projects.h"
+#include "StandardAssets.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <optional>
@@ -73,6 +74,34 @@ struct StudioConfig::Workspace
             status = e.what();
             error = true;
         }
+    }
+
+    void StandardAssets()
+    {
+        ImGui::BeginDisabled(settings->Dirty());
+        if (ImGui::Button("標準素材を複製")) ImGui::OpenPopup("ToyKit Assets");
+        ImGui::EndDisabled();
+        if (!ImGui::BeginPopup("ToyKit Assets")) return;
+        ImGui::TextUnformatted("ゲーム側に複製します。同名ファイルは上書きしません。");
+        ImGui::TextUnformatted("既存の参照は変わりません。各エディタで複製先を選んでください。");
+        ImGui::Separator();
+        for (size_t i = 0; i < std::size(config::StandardGroups); ++i)
+        {
+            const auto& group = config::StandardGroups[i];
+            if (!ImGui::Selectable(group.label)) continue;
+            try
+            {
+                config::CopyStandardGroup(game, i);
+                status = std::string(group.label) + " を複製しました。";
+                error = false;
+            }
+            catch (const std::exception& e)
+            {
+                status = e.what();
+                error = true;
+            }
+        }
+        ImGui::EndPopup();
     }
 
     void InitializePanel()
@@ -208,6 +237,8 @@ struct StudioConfig::Workspace
             ImGui::EndDisabled();
             ImGui::SameLine();
             if (ImGui::Button("すべて標準に戻す")) { settings->Reset(); status.clear(); }
+            ImGui::SameLine();
+            StandardAssets();
             if (settings->Dirty()) { ImGui::SameLine(); ImGui::TextColored(warning, "未保存"); }
         }
         ImGui::PushStyleColor(ImGuiCol_Text, error ? warning : accent);

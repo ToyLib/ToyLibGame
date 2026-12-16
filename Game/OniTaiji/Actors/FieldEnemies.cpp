@@ -17,7 +17,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeCactoro(
     c.name = "サボテンくん";
     c.role = toy::kit::character::CharacterRole::Enemy;
     c.model = toy::kit::StudioPaths::Model("Monsters/Big/Cactoro.gltf");
-    c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
+    c.appearance.font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
     c.appearance.candidateTexture = toy::kit::StudioPaths::Texture("UI/candidate.png");
     c.appearance.lockedTexture = toy::kit::StudioPaths::Texture("UI/lockon.png");
     c.body.offset = {0.0f, 0.0f, 0.3237f};
@@ -45,7 +45,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeBunny(
     c.name = "ウサギ団";
     c.role = toy::kit::character::CharacterRole::Enemy;
     c.model = toy::kit::StudioPaths::Model("Monsters/Big/Bunny.gltf");
-    c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
+    c.appearance.font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
     c.appearance.candidateTexture = toy::kit::StudioPaths::Texture("UI/candidate.png");
     c.appearance.lockedTexture = toy::kit::StudioPaths::Texture("UI/lockon.png");
     c.appearance.toon = true;

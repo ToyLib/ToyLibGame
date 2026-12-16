@@ -1,0 +1,31 @@
+# ToyKit 標準アセット
+
+[GameApplication](architecture.md) はゲームと同じ配布先の `ToyKit/Assets` を `ToyKit` という名前でマウントする。
+独自の Application では `StudioPaths::MountProject(*GetAssetManager(), "Game/Example")` で同じ構成になる。
+ゲーム固有の `Studio/...` と `Assets` からの相対パスは引き続き使用できる。同名ファイルを置いても参照先は自動で切り替わらない。
+
+| 論理パス | 用途 |
+|---|---|
+| `ToyKit/Font/rounded-mplus-1c-bold.ttf` | HUD、メニュー、名前表示 |
+| `ToyKit/Models/Hero/hero_f.gltf`、`ToyKit/Models/Hero/hero_m.fbx` | 主人公 |
+| `ToyKit/Models/Field/Wizard.gltf` | 師匠 |
+| `ToyKit/Terrain/Field.glb` | 地形 |
+| `ToyKit/SE/Walk.wav`、`Cast.wav`、`FireCast.wav`、`Hit.wav` | 足音、魔法、被弾。いずれも ToyKit/SE 配下 |
+
+## 新規ゲームで使う
+
+1. Studio Config で対象ゲームを選ぶ。未導入の場合は Studio を作成する。
+2. **標準素材を複製** から Toby と Master のひな形を選ぶ。ゲームの Characters に JSON が作成される。ひな形の Toby は Star Relay と同じ非戦闘用で、OniTaiji の戦闘用設定は独立している。
+3. Character Designer の一覧を更新して編集する。**New** から直接モデルを選ぶ場合も、ToyKit と Studio の両方が候補になる。フォントと足音も同様に選択できる。
+4. ゲームの F10 → Layout で地形を選び、保存して再読み込みする。Object Designer でも標準モデルと効果音を選べる。
+
+## ゲーム専用に加工する
+
+共有素材をそのまま使う場合はコピー不要。編集する場合は Studio Config でフォルダー設定を保存し、**標準素材を複製** から対象を選ぶ。主人公はモデル・BIN・画像を一緒にコピーする。既存のファイルは上書きしない。
+フォントはゲームの `Assets/Font`、他の素材は Studio の各フォルダーに保存する。各エディタで使いたい箇所だけ複製先を選び直す。例えば足音は `ToyKit/SE/Walk.wav` から `Studio/SE/Walk.wav` に変更する。
+
+## 配布と由来
+
+CMake のリソースコピーは標準セット全体を含む。以前のビルド先では削除済みの素材が残ることがあるため、配布確認には新しい出力先を使う。
+標準素材は移行前の [OniTaiji](https://github.com/ToyLib/ToyLibStudio/tree/78c89883/Game/OniTaiji) の Studio と Assets/Font、ひな形は同時点の Star Relay の Characters に由来する。
+フォントは ToyLib の System 用と同じ内容の独立したファイルで、ToyKit から ToyLib 側のフォントへの参照は不要。

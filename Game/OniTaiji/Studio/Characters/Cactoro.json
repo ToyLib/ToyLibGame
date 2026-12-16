@@ -2,7 +2,7 @@
   "appearance": {
     "candidateTexture": "Studio/Textures/UI/candidate.png",
     "contour": 1.0,
-    "font": "Font/rounded-mplus-1c-bold.ttf",
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
     "lockedTexture": "Studio/Textures/UI/lockon.png",
     "nameColor": [

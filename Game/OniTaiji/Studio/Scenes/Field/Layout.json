@@ -13,7 +13,7 @@
   ],
   "ground": {
     "collision": true,
-    "model": "Studio/Terrain/Field.glb",
+    "model": "ToyKit/Terrain/Field.glb",
     "playArea": "Auto",
     "position": [
       0,
