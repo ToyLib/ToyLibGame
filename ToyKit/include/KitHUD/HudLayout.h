@@ -7,15 +7,19 @@
 #include <string>
 #include <vector>
 
+namespace toy { class MessageBoxActor; }
+
 namespace toy::kit {
 
 enum class HudSlotType { Panel, Gauge, Text, MessageBox, Image };
 
 struct HudMessageStyle
 {
-    bool showFrame = true;
+    bool showBackground = true;
+    bool showBorder = true;
     Vector2 start{16,16}, end{16,16}; // 左上、右下の余白
     Vector2 textOffset = Vector2::Zero;
+    void ApplyTo(MessageBoxActor& box, const UIRect& rect) const;
 };
 
 struct HudNineSlice
@@ -92,6 +96,8 @@ public:
     using Show = std::function<void(bool)>;
     void Bind(std::string id, HudSlotType type, UIRect fallback, Apply apply,
               Visible visible = {}, Show show = {});
+    // 登録時の矩形を、HUD に対応するスロットがない場合の配置に使う。
+    void BindMessageBox(std::string id, MessageBoxActor* box);
     using ApplyMessageBox = std::function<void(const UIRect&, const HudMessageStyle&)>;
     void BindMessageBox(std::string id, UIRect fallback, ApplyMessageBox apply, Visible visible);
     void UpdateVisibility();

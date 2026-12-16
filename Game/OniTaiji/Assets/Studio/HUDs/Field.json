@@ -104,24 +104,23 @@
           "layout": {
             "anchor": "Center",
             "offset": [
-              4.2578125,
-              2.791015625
+              1.041259765625,
+              1.675537109375
             ],
             "size": [
-              763.5546875,
-              184.19921875
+              749.388671875,
+              221.3330078125
             ]
           },
-          "texture": "Studio/Textures/UI/messagebox.png",
+          "texture": "Studio/Textures/UI/messageframe.png",
           "type": "Image"
         }
       ],
       "id": "DialogueBox",
-      "showFrame": false,
       "layout": {
         "anchor": "Bottom",
         "offset": [
-          -110.0,
+          -4.11279296875,
           -24.0
         ],
         "size": [
@@ -129,6 +128,22 @@
           160.0
         ]
       },
+      "padding": {
+        "bottomRight": [
+          16.0,
+          16.0
+        ],
+        "topLeft": [
+          16.0,
+          16.0
+        ]
+      },
+      "showBackground": true,
+      "showBorder": false,
+      "textOffset": [
+        0.0,
+        0.0
+      ],
       "type": "MessageBox"
     }
   ],

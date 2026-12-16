@@ -30,7 +30,9 @@ HUD の保存は Stage と Layout から独立しています。シーン再起�
 
 ## 会話枠を画像でデザインする
 
-MessageBox を選び、Inspector の **Default Background & Border** をオフにして保存します。JSON では `"showFrame": false` に対応します。省略時はオンです。Field の `DialogueBox` では標準の背景と枠線を消し、子画像 `MboxPics` を背景にしています。本文、送りマーク、選択肢はそのまま表示されます。
+MessageBox を選び、Inspector の **Default Background**（標準背景）と **Default Border**（標準枠線）を個別に切り替えます。例えば子画像で枠を描く場合は背景だけをオンにします。どちらをオフにしても本文、送りマーク、選択肢、子画像はそのまま表示されます。
+
+JSON には `showBackground` と `showBorder` を保存します。旧形式の `showFrame` は各項目の省略時に使い、すべて省略すると両方オンになります。
 
 ### 本文のプレビュー
 
@@ -40,7 +42,9 @@ HUD タブで MessageBox を選ぶと **Sample Text** の先頭ページをゲ�
 - **Text Offset X/Y** は折り返し幅を保ったまま本文を移動します。右と下が正方向です。黄色のガイドが本文領域です。大きくずらすと枠外にも移動できます。
 - **Save HUD** で余白を `padding.topLeft` と `padding.bottomRight`、位置の補正を `textOffset` に保存します。
 
-シーン側では `Hud().BindMessageBox` のコールバックで矩形と `HudMessageStyle` を受け取り、`MessageBoxActor::SetFrameVisible` と `SetTextInsets` に渡します。
+シーンで新しく生成するときは `mBox = CreateHudMessageBox("MessageBox", box);` と書きます。第1引数はHUDのプレースホルダーID、第2引数は省略可能な `MessageBoxActor::Desc` です。既存のActorを使う場合は `Hud().BindMessageBox("MessageBox", mBox);` で紐付けます。
+
+どちらもHUDの位置、サイズ、背景、枠、文字の余白を反映します。対応するIDがない場合は紐付け時の矩形を使います。子画像はMessageBoxが開いていて有効な間だけ表示されます。独自の表示条件や配置処理が必要な場合は、コールバックを渡す形式の `BindMessageBox` も使えます。
 
 ## 画像を重ねる
 

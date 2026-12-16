@@ -458,6 +458,13 @@ void IScene::InitScene()
     UpdateHud();
 }
 
+MessageBoxActor* IScene::CreateHudMessageBox(std::string id, const MessageBoxActor::Desc& desc)
+{
+    auto* box = CreateActor<MessageBoxActor>(desc);
+    Hud().BindMessageBox(std::move(id), box);
+    return box;
+}
+
 // 編集パネルでの変更は描画中に届くため、テクスチャのロードと部品の生成は次の更新で行う。
 void IScene::UpdateHud()
 {
@@ -479,13 +486,7 @@ void IScene::UpdateHud()
                 desc.font = mApp->GetAssetManager()->GetFont(desc.defaultFontPath, 24);
                 mHudSample = CreateActor<MessageBoxActor>(desc);
             }
-            UILayout layout;
-            layout.offset = sample.rect.pos - GetUIRootRect(mApp->GetRenderer()).pos;
-            layout.size = sample.rect.size;
-            mHudSample->SetLayout(layout);
-            const auto& style = sample.style;
-            mHudSample->SetFrameVisible(style.showFrame);
-            mHudSample->SetTextInsets(style.start, style.end, style.textOffset);
+            sample.style.ApplyTo(*mHudSample, sample.rect);
             sample.pages = mHudSample->PreviewMessage(sample.text);
         }
     }

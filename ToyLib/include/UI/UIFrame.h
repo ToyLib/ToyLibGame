@@ -52,6 +52,7 @@ public:
     void SetRect(const UIRect& localRect);
 
     void SetVisible(bool visible);
+    void SetPartsVisible(bool background, bool border);
 
 private:
     Actor* mOwner { nullptr };
@@ -60,6 +61,8 @@ private:
 
     UIFrameStyle mStyle;
     bool mVisible { true };
+    bool mBackground { true };
+    bool mBorder { true };
 };
 
 } // namespace toy

@@ -49,6 +49,8 @@ void PrologueScene::DefineUI()
     GetApp()->GetCameraManager()->SetActiveCamera(camera);
 
     mShot = CreateActor<toy::kit::DialogueShot>();
+
+    // ナレーションと会話で共用するメッセージボックスを作る。
     toy::MessageBoxActor::Desc box;
     box.font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
     box.layout.anchor = toy::UIAnchor::Bottom;
@@ -56,7 +58,7 @@ void PrologueScene::DefineUI()
     box.layout.size = Vector2(800, 152);
     box.pauseGame = true;
     box.enableBToClose = false;
-    mBox = CreateActor<toy::MessageBoxActor>(box);
+    mBox = CreateHudMessageBox("MessageBox", box);
 }
 
 void PrologueScene::Update(float dt)

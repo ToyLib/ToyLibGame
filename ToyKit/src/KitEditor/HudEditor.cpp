@@ -51,6 +51,7 @@ void MergeSlots(Json& edited, const std::map<std::string, Json>& index)
             for (auto key : {"anchor", "pivot", "offset", "size", "stretch", "stretchMargin"})
                 layout.erase(key);
             if (!item.contains("nineSlice") && item.at("type") == "Image") target.erase("nineSlice");
+            if (item.at("type") == "MessageBox") target.erase("showFrame");
             target.merge_patch(item);
             item = std::move(target);
         }
@@ -588,8 +589,10 @@ void HudEditor::DrawPanel(const UIRect& screen)
     if (slot->type == HudSlotType::MessageBox)
     {
         auto& style = slot->message;
-        if (ImGui::Checkbox("Default Background & Border", &style.showFrame)) Changed();
-        ImGui::SetItemTooltip("標準の背景と枠線を表示します。オフにしても本文と子画像は表示されます。");
+        if (ImGui::Checkbox("Default Background", &style.showBackground)) Changed();
+        ImGui::SetItemTooltip("標準の背景を表示します。本文と子画像には影響しません。");
+        if (ImGui::Checkbox("Default Border", &style.showBorder)) Changed();
+        ImGui::SetItemTooltip("標準の枠線を表示します。本文と子画像には影響しません。");
         ImGui::Checkbox("Sample Text", &showSample);
         ImGui::SetItemTooltip("先頭ページを表示します。サンプル文は保存されません。");
         if (showSample)

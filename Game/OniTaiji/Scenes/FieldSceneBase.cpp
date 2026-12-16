@@ -71,17 +71,7 @@ void FieldSceneBase::DefineUI()
     box.pauseGame = true;
     box.enableBToClose = false;
     mDialogueShot = CreateActor<toy::kit::DialogueShot>();
-    mDialogue = CreateActor<toy::MessageBoxActor>(box);
-
-    Hud().BindMessageBox("DialogueBox", {Vector2(280, 536), Vector2(720, 160)},
-        [this](const toy::UIRect& rect, const toy::kit::HudMessageStyle& style) {
-            mDialogue->SetFrameVisible(style.showFrame);
-            mDialogue->SetTextInsets(style.start, style.end, style.textOffset);
-            toy::UILayout layout;
-            layout.offset = rect.pos - toy::GetUIRootRect(GetApp()->GetRenderer()).pos;
-            layout.size = rect.size;
-            mDialogue->SetLayout(layout);
-        }, [this] { return mDialogue->IsOpen() && mDialogue->IsEnabled(); });
+    mDialogue = CreateHudMessageBox("DialogueBox", box);
 
     toy::ChoiceListActor::Desc choices;
     choices.font = fnt;

@@ -72,16 +72,23 @@ void UIFrame::SetRect(const UIRect& localRect)
     mLine->SetSize(localRect.size);
 }
 
+void UIFrame::SetPartsVisible(bool background, bool border)
+{
+    mBackground = background;
+    mBorder = border;
+    SetVisible(mVisible);
+}
+
 void UIFrame::SetVisible(bool visible)
 {
     mVisible = visible;
     if (mBg)
     {
-        mBg->SetVisible(visible);
+        mBg->SetVisible(visible && mBackground);
     }
     if (mLine)
     {
-        mLine->SetVisible(visible && mStyle.lineWidth > 0);
+        mLine->SetVisible(visible && mBorder && mStyle.lineWidth > 0);
     }
 }
 

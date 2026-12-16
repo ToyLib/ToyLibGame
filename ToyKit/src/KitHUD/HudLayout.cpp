@@ -1,4 +1,6 @@
 #include "KitHUD/HudLayout.h"
+#include "Engine/Core/Application.h"
+#include "UI/MessageBoxActor.h"
 #include "Asset/StudioPaths.h"
 #include "json.hpp"
 #include <algorithm>
@@ -103,7 +105,9 @@ std::vector<HudSlot> ReadSlots(const Json& items, std::set<std::string>& ids)
         if (slot.type == HudSlotType::MessageBox)
         {
             auto& style = slot.message;
-            style.showFrame = item.value("showFrame", true);
+            const bool legacy = item.value("showFrame", true);
+            style.showBackground = item.value("showBackground", legacy);
+            style.showBorder = item.value("showBorder", legacy);
             if (item.contains("padding"))
             {
                 const auto& pad = item.at("padding");
@@ -153,7 +157,8 @@ Json WriteSlots(const std::vector<HudSlot>& slots)
         if (slot.type == HudSlotType::MessageBox)
         {
             const auto& style = slot.message;
-            entry["showFrame"] = style.showFrame;
+            entry["showBackground"] = style.showBackground;
+            entry["showBorder"] = style.showBorder;
             entry["padding"] = {{"topLeft", {style.start.x, style.start.y}},
                                 {"bottomRight", {style.end.x, style.end.y}}};
             entry["textOffset"] = {style.textOffset.x, style.textOffset.y};
@@ -236,6 +241,32 @@ void HudBindings::Bind(std::string id, HudSlotType type, UIRect fallback, Apply 
     };
     bindings.insert_or_assign(std::move(id), Binding{type, fallback, std::move(place), std::move(visible), std::move(show)});
     visibilityDirty = true;
+}
+
+void HudMessageStyle::ApplyTo(MessageBoxActor& box, const UIRect& rect) const
+{
+    box.SetFrameVisible(showBackground, showBorder);
+    box.SetTextInsets(start, end, textOffset);
+    UILayout layout;
+    layout.offset = rect.pos - GetUIRootRect(box.GetApp()->GetRenderer()).pos;
+    layout.size = rect.size;
+    box.SetLayout(layout);
+}
+
+void HudBindings::BindMessageBox(std::string id, MessageBoxActor* box)
+{
+    if (!box) throw std::invalid_argument("BindMessageBox requires a MessageBoxActor");
+    const auto resolve = [handle = box->GetHandle()] {
+        return static_cast<MessageBoxActor*>(handle.Resolve());
+    };
+    BindMessageBox(std::move(id), box->GetRect(),
+        [resolve](const UIRect& rect, const HudMessageStyle& style) {
+            if (auto* current = resolve()) style.ApplyTo(*current, rect);
+        },
+        [resolve] {
+            auto* current = resolve();
+            return current && current->IsOpen() && current->IsEnabled();
+        });
 }
 
 void HudBindings::BindMessageBox(std::string id, UIRect fallback, ApplyMessageBox apply, Visible visible)

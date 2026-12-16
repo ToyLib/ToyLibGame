@@ -9,6 +9,7 @@
 
 #include "KitCore/SceneDesc.h"
 #include "KitHUD/HudLayout.h"
+#include "UI/MessageBoxActor.h"
 #include "KitCore/SceneCharacters.h"
 #include <map>
 #include <span>
@@ -20,7 +21,7 @@
 #include <functional>
 #include <type_traits>
 
-namespace toy { class UnlitMeshComponent; class NineSliceSpriteComponent; class MessageBoxActor; }
+namespace toy { class UnlitMeshComponent; class NineSliceSpriteComponent; }
 
 namespace toy::kit {
 
@@ -230,6 +231,8 @@ protected:
         mActors.push_back(actor->GetHandle());
         return actor;
     }
+
+    MessageBoxActor* CreateHudMessageBox(std::string id, const MessageBoxActor::Desc& desc = {});
 
     // 地面を描画し、メッシュのポリゴンで物理ワールドの地形を置き換える。
     // 登録した地形はシーン終了時に解除する。

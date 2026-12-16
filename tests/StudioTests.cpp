@@ -456,10 +456,24 @@ void HudHierarchy()
     CHECK(!editor.Reparent("dialog", "picture", root));
     CHECK(!editor.Reparent("dialog", "dialog", root));
     CHECK(!editor.Reparent("picture", "missing", root));
-    CHECK(editor.hud.slots.at(0).message.showFrame);
+    CHECK(editor.hud.slots.at(0).message.showBackground && editor.hud.slots.at(0).message.showBorder);
+    auto legacy = nlohmann::json::parse(std::ifstream(path));
+    legacy["slots"][1]["showFrame"] = false;
+    const auto oldStyle = ParseHudLayout(legacy.dump()).slots.at(1).message;
+    CHECK(!oldStyle.showBackground && !oldStyle.showBorder);
+    for (bool background : {false, true})
+        for (bool border : {false, true})
+        {
+            auto& message = editor.hud.slots.at(0).message;
+            message.showBackground = background;
+            message.showBorder = border;
+            const auto loaded = ParseHudLayout(HudLayoutJson(editor.hud)).slots.at(0).message;
+            CHECK(loaded.showBackground == background && loaded.showBorder == border);
+        }
     auto& style = editor.hud.slots.at(0).message;
     CHECK(style.start.x == 16 && style.end.y == 16);
-    style.showFrame = false;
+    style.showBackground = false;
+    style.showBorder = true;
     style.start = Vector2(32, 12);
     style.end = Vector2(28, 20);
     style.textOffset = Vector2(-4, 3);
@@ -469,16 +483,14 @@ void HudHierarchy()
     bool open = false, captionAllowed = true, captionVisible = true;
     HudBindings hud;
     auto place = [](const toy::UIRect&, const std::string&) {};
-    bool frame = true;
     HudMessageStyle applied;
     hud.BindMessageBox("dialog", root, [&](const toy::UIRect&, const HudMessageStyle& style) {
-        frame = style.showFrame;
         applied = style;
     }, [&] { return open; });
     hud.Bind("caption", HudSlotType::Text, root, place, [&] { return captionAllowed; },
              [&](bool visible) { captionVisible = visible; });
     hud.SetLayout(editor.hud, root);
-    CHECK(!frame && !hud.Images().at(0).visible && !captionVisible);
+    CHECK(!applied.showBackground && applied.showBorder && !hud.Images().at(0).visible && !captionVisible);
     CHECK(applied.start.x == 32 && applied.start.y == 12 && applied.end.x == 28 && applied.end.y == 20);
     CHECK(applied.textOffset.x == -4 && applied.textOffset.y == 3);
     hud.MarkImagesApplied();
@@ -492,7 +504,7 @@ void HudHierarchy()
     hud.MarkImagesApplied();
     open = true;
     hud.UpdateVisibility();
-    CHECK(!frame && hud.ImagesChanged() && hud.Images().at(0).visible && captionVisible);
+    CHECK(!applied.showBackground && applied.showBorder && hud.ImagesChanged() && hud.Images().at(0).visible && captionVisible);
     hud.MarkImagesApplied();
     captionAllowed = false;
     hud.UpdateVisibility();
@@ -510,16 +522,18 @@ void HudHierarchy()
     CHECK(editor.hud.Resolve(root).at("caption").Left() == before.at("caption").Left() + 25);
     CHECK(editor.Reparent("picture", "", root));
     hud.SetLayout(editor.hud, root);
-    CHECK(!frame && hud.Images().at(0).visible && captionVisible);
+    CHECK(!applied.showBackground && applied.showBorder && hud.Images().at(0).visible && captionVisible);
     hud.SetLayout({}, root);
-    CHECK(frame && applied.start.x == 16 && applied.textOffset.y == 0);
-    editor.hud.slots.at(0).message.showFrame = true;
+    CHECK(applied.showBackground && applied.showBorder && applied.start.x == 16 && applied.textOffset.y == 0);
+    editor.hud.slots.at(0).message.showBackground = true;
+    editor.hud.slots.at(0).message.showBorder = false;
     CHECK(!editor.Reparent("dialog", "caption", root));
     CHECK(editor.Reparent("dialog", "picture", root));
     editor.Save();
     editor.Reload();
     CHECK(editor.hud.slots.at(0).children.size() == 2);
-    CHECK(editor.hud.slots.at(0).children.at(1).message.showFrame);
+    CHECK(editor.hud.slots.at(0).children.at(1).message.showBackground);
+    CHECK(!editor.hud.slots.at(0).children.at(1).message.showBorder);
     CHECK(editor.hud.slots.at(0).drawOrder == 80);
     CHECK(editor.hud.Resolve(root).at("caption").Left() == before.at("caption").Left() + 25);
     fs::remove_all(assets);

@@ -109,16 +109,15 @@ int MessageBoxActor::PreviewMessage(const std::string& text)
     return mText->GetPageCount();
 }
 
-void MessageBoxActor::SetFrameVisible(bool visible)
+void MessageBoxActor::SetFrameVisible(bool background, bool border)
 {
-    mShowFrame = visible;
-    mFrame.SetVisible(mEnabled && mShowFrame);
+    mFrame.SetPartsVisible(background, border);
 }
 
 void MessageBoxActor::SetEnabled(bool enabled)
 {
     mEnabled = enabled;
-    mFrame.SetVisible(enabled && mShowFrame);
+    mFrame.SetVisible(enabled);
     if (mText)
     {
         mText->SetVisible(enabled);

@@ -116,7 +116,8 @@ public:
     
     bool IsOpen() const { return mOpen; }
     
-    void SetFrameVisible(bool visible);
+    void SetFrameVisible(bool visible) { SetFrameVisible(visible, visible); }
+    void SetFrameVisible(bool background, bool border);
     void SetTextInsets(Vector2 start, Vector2 end, Vector2 offset);
     // 専用のプレビュー用 Actor で、入力や UI スタックに触れず先頭ページを表示する。
     int PreviewMessage(const std::string& text);
@@ -152,7 +153,6 @@ private:
     
     bool mOpen      { false };
     bool mEnabled   { false };
-    bool mShowFrame { true };
 
     std::function<void()> mOnClose;
 
