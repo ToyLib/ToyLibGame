@@ -92,7 +92,8 @@ std::vector<HudSlot> ReadSlots(const Json& items, std::set<std::string>& ids)
         auto& slot = slots.emplace_back();
         slot.id = Id(item);
         if (!ids.insert(slot.id).second) throw std::runtime_error("Duplicate HUD slot: " + slot.id);
-        slot.type = Decode<HudSlotType>(item.at("type").get<std::string>(), types);
+        try { slot.type = Decode<HudSlotType>(item.at("type").get<std::string>(), types); }
+        catch (const std::exception& e) { throw std::runtime_error(slot.id + ": " + e.what()); }
         auto& layout = slot.layout;
         const auto& source = item.at("layout");
         layout.anchor = Decode<UIAnchor>(source.value("anchor", "TopLeft"), anchors);
@@ -241,6 +242,8 @@ std::map<std::string, UIRect> HudLayout::Resolve(const UIRect& root) const
     Place(slots, root, result);
     return result;
 }
+
+const char* HudSlotTypeName(HudSlotType type) { return types.at(static_cast<size_t>(type)); }
 
 HudLayout ParseHudLayout(const std::string& json)
 {

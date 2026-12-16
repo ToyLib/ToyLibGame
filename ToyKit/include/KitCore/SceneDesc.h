@@ -87,6 +87,7 @@ struct SceneDesc
 // 読み込み時と同じ検証を行い、外部で変更されていない場合だけ置き換える。
 bool SaveSceneLayout(const SceneDesc& scene, const std::string& json);
 
-std::optional<SceneDesc> LoadSceneDesc(const std::string& path);
+std::optional<SceneDesc> ParseSceneLayout(const std::string& path, const std::string& json, std::string& error);
+std::optional<SceneDesc> LoadSceneDesc(const std::string& path, std::string* error = nullptr);
 
 } // namespace toy::kit

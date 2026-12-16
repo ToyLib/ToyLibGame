@@ -15,6 +15,8 @@ namespace toy::kit {
 
 enum class HudSlotType { Panel, Gauge, Text, MessageBox, Image };
 
+const char* HudSlotTypeName(HudSlotType type);
+
 struct HudMessageStyle
 {
     bool showBackground = true;
@@ -140,6 +142,13 @@ public:
     const std::vector<HudImage>& Images() const { return images; }
     bool ImagesChanged() const { return imagesChanged; }
     void MarkImagesApplied() { imagesChanged = false; }
+    // 自動生成した部品は下書きの型と比較しない。
+    std::optional<HudSlotType> ManualType(const std::string& id) const
+    {
+        const auto it = bindings.find(id);
+        if (it == bindings.end() || widgets.contains(id)) return {};
+        return it->second.type;
+    }
     void SetLayout(HudLayout layout, const UIRect& root);
     void Resize(const UIRect& root);
 

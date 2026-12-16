@@ -13,6 +13,10 @@ Studio のプロジェクトは `StarRelay`、シーンと HUD の ID は `Run`�
 - 固定カメラを変えるときは **Layout → + Marker** で `CameraEye`（視点）と `CameraTarget`（注視点）を追加する。Group は空欄でよい。片方がない場合や同じ座標の場合は地形の原点付近を見下ろす既定の構図を使う。
 - `Scenes/Run/Environment.json` で時刻や照明を、`HUDs/Run.json` で表示位置や色、フォントを調整する。Controls の操作説明は F10 → HUD の Fixed text で編集できる。Score、Goal、Pulse の値と Deliver の表示条件はゲーム側で更新する。Header と Footer の子要素は親からの相対位置で指定する。
 
+## シーンの検査
+
+**F10 → Check** で保存前の配置と HUD を確認できる。師匠がいない、星がゼロ、プレイヤー・師匠・星・トゲの巡回端点が範囲外、トゲに終点がない、カメラの指定が不完全、といった場合はファイル名と対象 ID を表示する。HUD は 7 枠の ID・型と Create widget を確認する。ゲーム固有の条件は [SceneChecks.h](SceneChecks.h) にまとめている。
+
 ## 時間の調整
 
 [GameApp.cpp](GameApp.cpp) の `PulseCooldownSec` は発動から再使用までの秒数（5 秒）、`PulseDurationSec` は磁石と無敵の持続時間（1.5 秒）、`HitProtectionSec` は被弾後の無敵時間（1.3 秒）。磁石はゲージが 100% になると再使用できる。ポーズ中は制限時間と各タイマーが止まる。

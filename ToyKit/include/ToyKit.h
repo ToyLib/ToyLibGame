@@ -13,6 +13,7 @@
 #include "KitCore/GameApplication.h"
 #include "KitCore/IScene.h"
 #include "KitCore/SceneDesc.h"
+#include "KitCore/SceneDiagnostics.h"
 #include "KitCore/KitStateMachine.h"
 
 #include "KitHUD/HudWidgets.h"

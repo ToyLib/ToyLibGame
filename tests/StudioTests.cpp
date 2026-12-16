@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "../Game/StarRelay/SceneChecks.h"
 #include "Asset/Font/TextFont.h"
 #include "KitHUD/HudLayout.h"
 #include "../ToyKit/src/KitHUD/HudWidgetBinding.h"
@@ -28,6 +29,55 @@
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+void SceneChecks()
+{
+    namespace fs = std::filesystem;
+    using namespace game_entry::StarRelay;
+    const auto game = fs::path(__FILE__).parent_path().parent_path() / "Game/StarRelay";
+    toy::Application app;
+    StudioPaths::MountProject(*app.GetAssetManager(), game);
+    auto scene = LoadSceneDesc((game / "Studio/Scenes/Run/Layout.json").string());
+    CHECK(scene && scene->playArea);
+    auto hud = LoadSceneHud(game, "Run");
+    SceneDiagnostics report{*app.GetAssetManager(), scene->sourcePath, "HUDs/Run.json"};
+    report.CheckLayout(*scene);
+    report.CheckHud(hud, {});
+    CheckRunLayout(*scene, {}, report);
+    CheckRunHud(hud, report);
+    CHECK(report.issues.empty());
+
+    auto has = [&](const std::string& file, const std::string& id, const std::string& text) {
+        return std::ranges::any_of(report.issues, [&](const std::string& issue) {
+            return issue.find(file) != std::string::npos && issue.find("[" + id + "]") != std::string::npos &&
+                   issue.find(text) != std::string::npos;
+        });
+    };
+    scene->grounds.front().model = "ToyKit/Terrain/Missing.glb";
+    scene->npcs.clear();
+    scene->markers.clear();
+    SceneMarker start{"Spike", Vector3(30,0,0)};
+    start.group = "Spikes";
+    scene->markers.push_back(start);
+    report.CheckLayout(*scene);
+    CheckRunLayout(*scene, {}, report);
+    CHECK(has("Layout.json", "ground[0]", "Missing.glb"));
+    CHECK(has("Layout.json", "Master", "missing") && has("Layout.json", "Stars", "no stars"));
+    CHECK(has("Layout.json", "Spike", "outside") && has("Layout.json", "Spike", "destination"));
+    auto& score = hud.slots.front().children.front();
+    CHECK(score.id == "Score" && score.widget);
+    score.type = HudSlotType::Gauge;
+    score.widget->font = "ToyKit/Font/Missing.ttf";
+    report.CheckHud(hud, {});
+    CheckRunHud(hud, report);
+    CHECK(has("Run.json", "Score", "expected Text, got Gauge"));
+    CHECK(has("Run.json", "Score", "Missing.ttf"));
+
+    std::string error;
+    CHECK(!ParseSceneLayout("Layout.json", R"({"markers":[{"id":"RouteA","position":[0,0,0],
+          "route":{"to":"Gone"}}]})", error));
+    CHECK(error.find("RouteA") != std::string::npos && error.find("Gone") != std::string::npos);
+}
 
 void Scenarios()
 {
@@ -1053,6 +1103,31 @@ void StandardAssets()
     for (size_t i = 0; i < std::size(StandardGroups); ++i)
         CopyStandardGroup(game, i);
     CHECK(character::ScanCharacters(game).size() == 2);
+
+    // 空のプロジェクトに標準のプレイヤー、NPC、地形、ゲージを追加する。
+    LayoutDraft example(*loaded);
+    example.Add(LayoutDraft::NPC, "Master");
+    example.Current().Move(Vector3(3,0,0));
+    example.grounds.push_back({{"model", "ToyKit/Terrain/Field.glb"}});
+    CHECK(SaveSceneLayout(*loaded, example.Serialize().dump()));
+    loaded = LoadSceneDesc(blank.sourcePath);
+    CHECK(loaded && loaded->grounds.size() == 1 && loaded->npcs.size() == 1);
+    fs::create_directories(game / "Studio/HUDs");
+    HudEditor editor(game, "Run");
+    editor.hud = ParseHudLayout(R"({"version":1,"id":"Run","slots":[
+        {"id":"Energy","type":"Gauge","widget":{},"layout":{"size":[200,24]}}]})");
+    editor.Save();
+    const auto hud = LoadSceneHud(game, "Run");
+    SceneDiagnostics check{assets, loaded->sourcePath, "HUDs/Run.json"};
+    check.CheckLayout(*loaded);
+    check.CheckHud(hud, {});
+    check.RequireWidget(hud, "Energy", HudSlotType::Gauge);
+    CHECK(check.issues.empty());
+    fs::rename(mesh, standard / "Models/Hero/temp.gltf");
+    check.CheckLayout(*loaded);
+    CHECK(check.issues.size() == 1 && check.issues[0].find("Toby.json [Toby]") != std::string::npos &&
+          check.issues[0].find(hero) != std::string::npos);
+    fs::rename(standard / "Models/Hero/temp.gltf", mesh);
     CHECK(paths.AssetFiles(StudioPaths::Font, {".ttf"}).size() == 2);
     CHECK(character::ReadCharacterAsset(game, StudioPaths::Character("Toby")).appearance.font == font);
     CHECK(character::ReadCharacterAsset(game, StudioPaths::Character("Toby")).model == hero);
@@ -1539,6 +1614,15 @@ void SceneSettingsPaths()
     points[0]["group"] = "Spikes";
     points[0]["route"] = {{"to", "StartPoint"}, {"period", 4.5}, {"phase", 90}};
     CHECK(!SaveSceneLayout(*draft, json.dump())); // missing destination
+    const auto invalidDraft = json.dump();
+    first.Hud().Bind("Life", HudSlotType::Gauge, {}, [](const auto&, const auto&) {});
+    auto hudDraft = ParseHudLayout(R"({"version":1,"id":"Stage","slots":[
+        {"id":"Life","type":"Text","layout":{"size":[100,20]}}]})");
+    const auto issues = first.CheckScene(&invalidDraft, &hudDraft);
+    CHECK(issues.size() == 2);
+    CHECK(issues[0].find("Layout.json") != std::string::npos && issues[0].find("Eye") != std::string::npos);
+    CHECK(issues[1].find("Stage.json [Life] expected Gauge, got Text") != std::string::npos);
+    CHECK(first.CheckScene().empty() && !fs::exists(path));
     points.push_back({{"id", "StartPoint"}, {"position", {0,0,0}}});
     auto invalidRoute = json;
     auto& route = invalidRoute["markers"][0]["route"];
@@ -1648,6 +1732,7 @@ void RunStudioTests()
             }
         }
     }
+    SceneChecks();
     Scenarios();
     ScenarioEvents();
     ScenarioCameraEditing();

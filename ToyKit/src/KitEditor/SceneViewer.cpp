@@ -70,6 +70,7 @@ struct SceneViewer::Session
     SceneFileControls files;
     StagePanel stagePanel;
     std::string layoutStatus;
+    std::vector<std::string> diagnostics;
 
     // ID のないシーンや読込失敗時も空の下書きから別名保存できる。
     static const SceneDesc& LayoutSource(IScene& owner)
@@ -886,16 +887,38 @@ void SceneViewer::DrawPanel()
         ImGui::SameLine(150 * scale);
     }
     ImGui::TextDisabled(IsOnUIStack() ? "PAUSED" : "LIVE");
+    ImGui::SameLine();
+    if (ImGui::Button("Check"))
+    {
+        const auto layout = session.dirty ? session.draft.Serialize().dump() : std::string{};
+        session.diagnostics = session.owner->CheckScene(session.dirty ? &layout : nullptr,
+            session.hud && session.hud->Dirty() ? &session.hud->hud : nullptr);
+        ImGui::OpenPopup("Scene Check");
+    }
+    ImGui::SetItemTooltip("現在のシーンを検査します。Stage、Layout、HUD の下書きも含みます。保存は行いません。");
+    ImGui::SetNextWindowSizeConstraints({0,0}, {size.x * .9f, size.y * .75f});
+    if (ImGui::BeginPopup("Scene Check"))
+    {
+        ImGui::PushTextWrapPos(std::min(580.f * scale, size.x * .8f));
+        if (session.diagnostics.empty()) ImGui::TextUnformatted("No issues found.");
+        for (const auto& issue : session.diagnostics)
+        {
+            ImGui::TextUnformatted(issue.c_str());
+            ImGui::Separator();
+        }
+        ImGui::PopTextWrapPos();
+        ImGui::EndPopup();
+    }
     if (mTab == SceneEditorTab::Environment)
     {
-        ImGui::SameLine(235 * scale);
+        ImGui::SameLine();
         if (ImGui::Button(IsOnUIStack() ? "Play" : "Pause"))
         {
             SetPaused(!IsOnUIStack());
         }
         ImGui::SetItemTooltip("環境をプレビューしながらゲームの進行を再開・一時停止します。");
     }
-    ImGui::SameLine(330 * scale);
+    ImGui::SameLine();
     const bool hudDirty = session.hud && session.hud->Dirty();
     bool close = ImGui::Button((session.dirty || hudDirty) ? "Discard & close" : "Close");
     ImGui::SetItemTooltip("エディタを閉じます。Stage、Layout、HUD の未保存の変更は破棄されます。");

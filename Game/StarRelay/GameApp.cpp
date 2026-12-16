@@ -1,4 +1,5 @@
 #include "Entry.h"
+#include "SceneChecks.h"
 #include "ToyKit.h"
 #include "ToyLib.h"
 #include "Graphics/Mesh/UnlitMeshComponent.h"
@@ -74,6 +75,20 @@ struct Relay : IScene
     bool running = false;
     bool finished = false;
 
+    void ValidateLayout(const SceneDesc& scene, SceneDiagnostics& report) const override
+    {
+        CheckRunLayout(scene, GetTerrainArea(), report);
+        report.Asset("StarRelay/GameApp.cpp", "Menu", MenuFont);
+        report.Asset("StarRelay/GameApp.cpp", "Pulse", PulseSound);
+        report.Asset("StarRelay/GameApp.cpp", "Hit", HitSound);
+        report.Asset("StarRelay/GameApp.cpp", "Collect", CollectSound);
+    }
+
+    void ValidateHud(const HudLayout& hud, SceneDiagnostics& report) const override
+    {
+        CheckRunHud(hud, report);
+    }
+
     void OnLayoutLoaded() override
     {
         for (const auto& marker : GetSceneDesc()->markers)
@@ -137,7 +152,7 @@ struct Relay : IScene
             RefreshHud();
         });
         toy::ChoiceListActor::Desc menu;
-        menu.font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 22);
+        menu.font = GetApp()->GetAssetManager()->GetFont(MenuFont, 22);
         menu.pauseGame = true;
         menu.allowCancel = false;
         retry = CreateActor<toy::ChoiceListActor>(menu);
@@ -152,7 +167,7 @@ struct Relay : IScene
             running = true;
             pulseCooldown.Start(PulseCooldownSec);
             pulse.Start(PulseDurationSec);
-            GetApp()->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/FireCast.wav", .5f);
+            GetApp()->GetSoundMixer()->PlaySoundEffect2D(PulseSound, .5f);
         }
     }
 
@@ -204,7 +219,7 @@ struct Relay : IScene
             if (pulse.IsActive() || protection.IsActive() || !Near(pos, spike.actor->GetPosition(), 1.45f)) continue;
             penalty += 3;
             protection.Start(HitProtectionSec);
-            GetApp()->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/Hit.wav", .6f);
+            GetApp()->GetSoundMixer()->PlaySoundEffect2D(HitSound, .6f);
         }
         if (Remaining() <= 0) return Finish();
         for (auto& star : stars)
@@ -219,7 +234,7 @@ struct Relay : IScene
             star.actor->DestroyActor();
             star.actor = nullptr;
             ++collected;
-            GetApp()->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/Cast.wav", .4f);
+            GetApp()->GetSoundMixer()->PlaySoundEffect2D(CollectSound, .4f);
         }
         RefreshHud();
     }
@@ -237,7 +252,7 @@ std::string Application::ConfigureGame(GameFlow& flow)
 {
     flow.RegisterScene<Relay>("Run");
     PauseMenuDesc pause;
-    pause.list.font = GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 22);
+    pause.list.font = GetAssetManager()->GetFont(MenuFont, 22);
     pause.items = {{"やり直す", [&flow] { flow.RequestRestart(); }}};
     flow.EnablePauseMenu(pause);
     return "Run";

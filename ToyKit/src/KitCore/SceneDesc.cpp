@@ -238,7 +238,7 @@ const SceneMarker* SceneDesc::FindMarker(const std::string& id) const
     return nullptr;
 }
 
-static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& root)
+static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& root, std::string* error = nullptr)
 {
     std::string location = "root";
     try
@@ -360,7 +360,9 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
     }
     catch (const std::exception& e)
     {
-        std::cerr << "[Scene] " << path << " " << location << ": " << e.what() << '\n';
+        const auto reason = location + ": " + e.what();
+        if (error) *error = reason;
+        else std::cerr << "[Scene] " << path << " " << reason << '\n';
         return std::nullopt;
     }
 }
@@ -378,14 +380,23 @@ std::string SceneDirectory(const std::string& id, const std::string& assets)
     return (studio ? StudioPaths::Prefix(StudioPaths::Scenes) : std::string(StudioPaths::Scenes) + "/") + id + "/";
 }
 
-std::optional<SceneDesc> LoadSceneDesc(const std::string& path)
+std::optional<SceneDesc> ParseSceneLayout(const std::string& path, const std::string& json, std::string& error)
 {
-    Json root;
-    if (!JsonHelper::LoadFromFile(path, root))
-    {
-        return std::nullopt;
-    }
-    return ParseScene(path, root);
+    error.clear();
+    try { return ParseScene(path, Json::parse(json), &error); }
+    catch (const std::exception& e) { error = e.what(); return {}; }
+}
+
+std::optional<SceneDesc> LoadSceneDesc(const std::string& path, std::string* error)
+{
+    std::string reason;
+    std::ifstream input(path);
+    std::optional<SceneDesc> result;
+    if (input) result = ParseSceneLayout(path, std::string(std::istreambuf_iterator<char>(input), {}), reason);
+    else reason = "Cannot open layout";
+    if (error) *error = reason;
+    else if (!result) std::cerr << "[Scene] " << path << " " << reason << '\n';
+    return result;
 }
 
 bool SaveSceneLayout(const SceneDesc& scene, const std::string& json)

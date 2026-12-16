@@ -1,4 +1,5 @@
 #include "PlaceRegistered.h"
+#include "KitCore/SceneDiagnostics.h"
 #include "Camera/FixedCameraComponent.h"
 #include "Camera/CameraManager.h"
 #include "KitCore/StudioPaths.h"
@@ -385,7 +386,8 @@ bool IScene::ReadLayout(const std::string& file)
             return true;
         }
     }
-    mLayout = LoadSceneDesc(path.string());
+    mLayoutPath = path.string();
+    mLayout = LoadSceneDesc(mLayoutPath, &mLayoutError);
     if (!mLayout)
     {
         return false;
@@ -637,16 +639,82 @@ void IScene::UpdateHud()
     mHud.MarkImagesApplied();
 }
 
+HudLayout IScene::InspectScene(SceneDiagnostics& report, const std::string* layoutDraft, const HudLayout* hudDraft) const
+{
+    const std::string id = GetSceneID();
+    report.layoutFile = mLayout ? mLayout->sourcePath : mLayoutPath;
+    std::string error = mLayoutError;
+    std::optional<SceneDesc> draft;
+    const auto* layout = GetSceneDesc();
+    if (layoutDraft)
+    {
+        draft = ParseSceneLayout(report.layoutFile, *layoutDraft, error);
+        layout = draft ? &*draft : nullptr;
+    }
+    if (!error.empty()) report.Report(report.layoutFile, id, error);
+    if (layout)
+    {
+        report.CheckLayout(*layout);
+        auto missing = [&](const std::string& type, const char* kind) {
+            report.Report(report.layoutFile, type, std::string("missing ") + kind + " definition");
+        };
+        if (mLayoutPlayerDefault)
+        {
+            const auto& type = layout->player && !layout->player->type.empty() ? layout->player->type : *mLayoutPlayerDefault;
+            if (!Players().contains(type)) missing(type, "Player");
+        }
+        for (const auto& p : layout->npcs)
+            if (!NPCs().contains(p.type) && !Companions().contains(p.type)) missing(p.type, "NPC");
+        for (const auto& p : layout->companions)
+            if (!Companions().contains(p.type)) missing(p.type, "Companion");
+        for (const auto& p : layout->spawners)
+            if (!Enemies().contains(p.type)) missing(p.type, "Enemy");
+        for (const auto& p : layout->staticObjects)
+            if (!StaticObjects().contains(p.type)) missing(p.type, "Object");
+        for (const auto& p : layout->particles)
+            if (!Particles().contains(p.type)) missing(p.type, "Particle");
+        ValidateLayout(*layout, report);
+    }
+
+    if (!StudioPaths::ValidId(id)) return {};
+    const auto base = StudioPaths::Base(report.assets);
+    const StudioPaths paths(base);
+    report.hudFile = (paths.Resolve(StudioPaths::Scene(id)) / "HUD.json").string();
+    HudLayout hud;
+    try
+    {
+        const auto assignment = LoadHudAssignment(base, id);
+        report.hudFile = paths.Resolve(StudioPaths::HUD(assignment.hudID)).string();
+        if (hudDraft)
+        {
+            HudLayoutJson(*hudDraft); // 保存時と同じ形式検査
+            hud = *hudDraft;
+        }
+        else if (assignment.hudID != id || std::filesystem::exists(report.hudFile))
+            hud = LoadHudLayout(report.hudFile);
+    }
+    catch (const std::exception& e)
+    {
+        report.Report(report.hudFile, id, e.what());
+        return {};
+    }
+    report.CheckHud(hud, mHud);
+    ValidateHud(hud, report);
+    return hud;
+}
+
+std::vector<std::string> IScene::CheckScene(const std::string* layoutDraft, const HudLayout* hudDraft) const
+{
+    SceneDiagnostics report{*mApp->GetAssetManager()};
+    InspectScene(report, layoutDraft, hudDraft);
+    return std::move(report.issues);
+}
+
 void IScene::ReloadHud()
 {
-    HudLayout layout;
-    const std::string id = GetSceneID();
-    if (StudioPaths::ValidId(id))
-    {
-        const std::filesystem::path assets(StudioPaths::Base(*mApp->GetAssetManager()));
-        try { layout = LoadSceneHud(assets, id); }
-        catch (const std::exception& e) { SDL_Log("HUD %s: %s", id.c_str(), e.what()); }
-    }
+    SceneDiagnostics report{*mApp->GetAssetManager()};
+    auto layout = InspectScene(report, nullptr, nullptr);
+    for (const auto& issue : report.issues) SDL_Log("[Scene] %s", issue.c_str());
     mHud.SetLayout(std::move(layout), GetUIRootRect(mApp->GetRenderer()));
 }
 

@@ -29,6 +29,7 @@ namespace toy::kit {
 class Prefab;
 class LightingEditor;
 class DialogueController;
+struct SceneDiagnostics;
 
 
 //============================================================
@@ -73,6 +74,9 @@ public:
     // 更新処理（必要な Scene のみ override）
     HudBindings& Hud() { return mHud; }
     void ReloadHud();
+    // 未保存の変更があるときだけ下書きを渡す。
+    std::vector<std::string> CheckScene(const std::string* layoutDraft = nullptr,
+                                        const HudLayout* hudDraft = nullptr) const;
     void Tick(float deltaTime)
     {
         if (mEnvironment)
@@ -322,6 +326,8 @@ protected:
     // 地形と静的オブジェクトの構築後、キャラクター生成前に境界線などを設定する。
     // 配置データがない場合はこのフックを省略し、SpawnCharacters に進む。
     virtual void OnLayoutLoaded() {}
+    virtual void ValidateLayout(const SceneDesc&, SceneDiagnostics&) const {}
+    virtual void ValidateHud(const HudLayout&, SceneDiagnostics&) const {}
     virtual void SpawnCharacters() {}
     virtual void DefineUI() {}
 
@@ -351,6 +357,8 @@ private:
 
     std::optional<PlayArea> PlaceGrounds(std::span<const GroundDesc> grounds);
     bool ReadLayout(const std::string& file);
+    HudLayout InspectScene(SceneDiagnostics& report, const std::string* layoutDraft, const HudLayout* hudDraft) const;
+    std::string mLayoutPath, mLayoutError;
     std::optional<SceneDesc> mLayout;
     std::optional<std::string> mLayoutPlayerDefault;
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;

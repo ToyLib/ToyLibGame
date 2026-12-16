@@ -1,0 +1,24 @@
+#pragma once
+
+#include "KitCore/SceneDesc.h"
+#include "KitHUD/HudLayout.h"
+
+namespace toy { class AssetManager; }
+
+namespace toy::kit {
+
+// 起動時とエディタの下書きで同じ検査を使う。素材のロードや Actor 生成は行わない。
+struct SceneDiagnostics
+{
+    const AssetManager& assets;
+    std::string layoutFile, hudFile;
+    std::vector<std::string> issues;
+
+    void Report(const std::string& file, const std::string& id, const std::string& reason);
+    void Asset(const std::string& file, const std::string& id, const std::string& path);
+    void CheckLayout(const SceneDesc& scene);
+    void CheckHud(const HudLayout& hud, const HudBindings& bindings);
+    void RequireWidget(const HudLayout& hud, const std::string& id, HudSlotType type);
+};
+
+} // namespace toy::kit
