@@ -5,8 +5,6 @@
 
 #include <SDL3/SDL.h>
 #include <memory>
-#include <functional>
-#include <utility>
 #include <string>
 
 namespace toy {
@@ -45,7 +43,6 @@ public:
     class CameraManager*   GetCameraManager()   const { return mCameraManager.get(); }
     void SetNameBoardDistance(const struct NameBoardDistance* distance) { mNameBoardDistance = distance; }
     const NameBoardDistance* GetNameBoardDistance() const { return mNameBoardDistance; }
-    void SetEditorShortcut(std::function<void()> action) { mEditorShortcut = std::move(action); }
     class DebugMonitor*    GetDebugMonitor()   const { return mDebugMonitor.get(); }
     class ImGuiSystem*     GetImGuiSystem()    const { return mImGuiSystem.get(); }
     class UIStack*         GetUIStack()         const { return mUIStack.get(); }
@@ -64,8 +61,6 @@ public:
     //-----------------------------------------
     DebugStats&       GetDebugStats()        { return mDebugStats; }
     const DebugStats& GetDebugStats()  const { return mDebugStats; }
-    // ProcessInput 内で扱ったキーは、このフレームの標準処理に渡さない。
-    void ConsumeEnvironmentShortcut() { mEnvironmentShortcutConsumed = true; }
     bool UsesEditorWindow() const { return mDeveloperMode && mEditorWindow; }
     bool IsDeveloperMode()             const { return mDeveloperMode; }
     void SetDeveloperMode(bool enabled)      { mDeveloperMode = enabled; }
@@ -82,7 +77,6 @@ protected:
     virtual void UpdateGame(float deltaTime) { }
     // nullptr の場合は "ToyLib Game" を使用する。
     virtual const char* GetGameWindowTitle() const { return nullptr; }
-    virtual bool UsesEnvironmentShortcut() const { return true; }
     virtual void InitGame() {}
     virtual void ShutdownGame() {}
     virtual void ProcessInput(const struct InputState& input) {}
@@ -152,7 +146,6 @@ private:
     // UIScreen のデストラクタから参照されるため、mActorManager より先に宣言する（後に破棄される）
     std::unique_ptr<class ImGuiSystem>     mImGuiSystem;
     const NameBoardDistance* mNameBoardDistance { nullptr };
-    std::function<void()> mEditorShortcut;
     std::unique_ptr<class DebugMonitor>    mDebugMonitor;
     std::unique_ptr<class UIStack>         mUIStack;
 
@@ -167,7 +160,6 @@ private:
     //-----------------------------------------
     DebugStats mDebugStats {};
     bool mEditorWindow { false };
-    bool mEnvironmentShortcutConsumed { false };
     bool mDeveloperMode      { false };
     bool mVisibleDebugWire { false };
     

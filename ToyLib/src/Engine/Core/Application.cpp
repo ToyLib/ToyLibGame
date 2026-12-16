@@ -444,8 +444,6 @@ void Application::ProcessInput()
     mInputSys->Update(mImGuiSystem->HasEditorWindow() && SDL_GetKeyboardFocus() != mWindow);
     const InputState& state = mInputSys->GetState();
     
-    mEnvironmentShortcutConsumed = false;
-
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_P) == EHeld)
     {
         mIsPause = true;
@@ -467,12 +465,6 @@ void Application::ProcessInput()
 
     // ゲーム側は GetUIStack()->IsInputCaptured() でゲームプレイ入力を止める
     ProcessInput(state);
-
-    if (!mEnvironmentShortcutConsumed && mEditorShortcut && UsesEnvironmentShortcut() &&
-        state.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed)
-    {
-        mEditorShortcut();
-    }
 }
 
 

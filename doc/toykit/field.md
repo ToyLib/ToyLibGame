@@ -349,7 +349,7 @@ RegisterStaticObject("Brick", [this](const toy::kit::ScenePlacement& item) {
 
 ### シーンごとの環境プリセット
 
-開発モードで **F10 → Environment** を開きます。シーン ID があるとき、独立した Environment Editor にも同じプリセット欄が表示されます。
+Studio 管理中のゲームを開発者モードで起動し、**F10 → Environment** を開きます。シーン ID があるとプリセット欄が表示されます。
 
 1. **+ Preset** で現在の設定を複製します。例えば `Night` を入力して **Create** を押すと、編集中の変更を含めて新規保存し、そのプリセットに切り替わります。元のファイルは変わりません。
 2. 時刻・天候・照明などを調整し、**Save** で選択中のファイルを更新します。**Reload** と **Reset** も選択中の設定が対象です。**Save As...** は別シーン用の標準環境を作る既存の操作です。

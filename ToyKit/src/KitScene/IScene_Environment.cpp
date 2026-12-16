@@ -30,10 +30,6 @@ void IScene::ReleaseEnvironment()
     if (mApp->GetNameBoardDistance() == &mEnvironment->Settings().nameBoard)
     {
         mApp->SetNameBoardDistance(nullptr);
-        if (mLightingEditor)
-        {
-            mApp->SetEditorShortcut({});
-        }
     }
     if (mLightingEditor)
     {
@@ -52,9 +48,6 @@ void IScene::BindEnvironment()
     }
     mLightingEditor = std::make_unique<LightingEditor>(*mApp);
     mLightingEditor->SetEnvironment(mEnvironment.get());
-    mApp->SetEditorShortcut([this] {
-        mLightingEditor->SetEnabled(!mLightingEditor->IsEnabled());
-    });
 }
 
 bool IScene::LoadEnvironment(const std::string& file)

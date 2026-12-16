@@ -12,7 +12,6 @@ public:
 
 private:
     const char* GetGameWindowTitle() const override { return "ToyKit Scenario Designer"; }
-    bool UsesEnvironmentShortcut() const override { return false; }
     void InitGame() override;
     void UpdateGame(float) override;
     void ShutdownGame() override;

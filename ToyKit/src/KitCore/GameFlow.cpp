@@ -303,10 +303,6 @@ void GameFlow::ProcessInput(const InputState& input)
     const bool developer = mApp->IsDeveloperMode();
     const bool select = developer && input.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed &&
                         StudioPaths::IsManaged(*mApp->GetAssetManager());
-    if (select)
-    {
-        mApp->ConsumeEnvironmentShortcut();
-    }
     if (IsSceneSelectorOpen())
     {
         if (!developer || select || input.Keyboard.GetKeyState(SDL_SCANCODE_ESCAPE) == EPressed)

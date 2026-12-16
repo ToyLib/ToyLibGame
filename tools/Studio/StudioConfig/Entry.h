@@ -9,7 +9,6 @@ public:
     ~StudioConfig() override;
 private:
     const char* GetGameWindowTitle() const override { return "ToyLib Studio Config"; }
-    bool UsesEnvironmentShortcut() const override { return false; }
     void InitGame() override;
     void UpdateGame(float) override {}
     void ShutdownGame() override;
