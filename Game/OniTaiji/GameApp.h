@@ -1,21 +1,16 @@
-#include "Engine/Core/Application.h"
-#include "KitCore/GameFlow.h"
+#pragma once
+
+#include "KitCore/GameApplication.h"
 
 namespace onitaiji {
 
-class GameApp : public toy::Application
+class GameApp : public toy::kit::GameApplication
 {
 public:
-    GameApp();
-protected:
-    const char* GetGameWindowTitle() const override { return "Oni Taiji"; }
-    void InitGame() override;
-    void ProcessInput(const toy::InputState& input) override;
-    void UpdateGame(float deltaTime) override;
-    void ShutdownGame() override;
-    
+    GameApp() : GameApplication("OniTaiji", "Oni Taiji") {}
+
 private:
-    std::unique_ptr<toy::kit::GameFlow> mGameFlow;
+    std::string ConfigureGame(toy::kit::GameFlow& flow) override;
 };
 
 } // namespace onitaiji

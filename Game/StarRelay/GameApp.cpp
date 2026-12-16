@@ -245,32 +245,18 @@ struct Relay : IScene
         goal->SetColor(won ? Mint : Pink);
         if (won) goal->SetFormat("お届け成功！　記録  {:.2f} 秒", elapsed + penalty);
         else goal->SetText("時間切れ！　もう一度挑戦しよう");
-        retry->Open({"再挑戦   Z / A"}, [this](int) { RequestChange("Run"); });
+        retry->Open({"再挑戦   Z / A"}, [this](int) { RequestRestart(); });
     }
 };
 }
 
-Application::Application()
+std::string Application::ConfigureGame(GameFlow& flow)
 {
-    StudioPaths::MountProject(*GetAssetManager(), "Game/StarRelay");
-}
-
-void Application::InitGame()
-{
-    flow = std::make_unique<GameFlow>(this);
-    flow->RegisterScene<Relay>("Run");
+    flow.RegisterScene<Relay>("Run");
     PauseMenuDesc pause;
     pause.list.font = GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 22);
-    pause.items = {{"やり直す", [this] { flow->RequestChange("Run"); }}};
-    flow->EnablePauseMenu(pause);
-    flow->SetInitialScene("Run");
-}
-
-void Application::ProcessInput(const toy::InputState& input) { flow->ProcessInput(input); }
-void Application::UpdateGame(float dt) { flow->Update(dt); }
-void Application::ShutdownGame()
-{
-    if (flow) flow->Shutdown();
-    flow.reset();
+    pause.items = {{"やり直す", [&flow] { flow.RequestRestart(); }}};
+    flow.EnablePauseMenu(pause);
+    return "Run";
 }
 }

@@ -8,7 +8,7 @@
 #include <cmath>
 #include "Engine/Runtime/Shortcuts.h"
 #include "Engine/Core/ApplicationSettings.h"
-#include "KitCore/GameFlow.h"
+#include "KitCore/GameApplication.h"
 #include "KitCore/IScene.h"
 #include <optional>
 #include "KitObject/EffectActor.h"
@@ -86,6 +86,53 @@ void QuitShortcut()
     event.key.key = SDLK_ESCAPE;
     event.key.mod = SDL_KMOD_NONE;
     CHECK(!toy::IsQuitShortcut(event));
+}
+
+void GameApplicationLifecycle()
+{
+    struct Room : IScene
+    {
+        int inputs = 0;
+        void ProcessInput(const toy::InputState&) override { ++inputs; }
+        bool Restart() { return RequestRestart(); }
+    };
+    struct App : GameApplication
+    {
+        App() : GameApplication("Example", "Example Game") {}
+        using GameApplication::InitGame;
+        using GameApplication::ProcessInput;
+        using GameApplication::UpdateGame;
+        using GameApplication::ShutdownGame;
+        using GameApplication::GetGameWindowTitle;
+
+        int created = 0;
+        Room* room = nullptr;
+        std::string ConfigureGame(GameFlow& flow) override
+        {
+            CHECK(!flow.RequestRestart());
+            CHECK(flow.RegisterScene("Room", [this] {
+                ++created;
+                auto scene = std::make_unique<Room>();
+                room = scene.get();
+                return scene;
+            }));
+            return "Room";
+        }
+    };
+    App app;
+    CHECK(std::string(app.GetGameWindowTitle()) == "Example Game");
+    CHECK(std::filesystem::path(app.GetAssetManager()->GetAssetsPath()) == "Game/Example/Assets");
+    app.InitGame();
+    CHECK(app.created == 1 && !app.room->Restart());
+    app.UpdateGame(2);
+    app.ProcessInput({});
+    CHECK(app.room->inputs == 1);
+    auto* first = app.room;
+    CHECK(first->Restart() && !first->Restart());
+    for (int i = 0; i < 5; ++i) app.UpdateGame(2);
+    CHECK(app.created == 2 && app.room->inputs == 0);
+    app.ShutdownGame();
+    CHECK(!app.GetUIStack()->IsGamePaused());
 }
 
 void SceneSelection()
@@ -790,6 +837,7 @@ void RunRuntimeTests()
 {
     TweenTiming();
     QuitShortcut();
+    GameApplicationLifecycle();
     SceneSelection();
     DeveloperModeSettings();
     ActorHandleLifetime();

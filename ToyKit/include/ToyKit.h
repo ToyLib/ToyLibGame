@@ -10,6 +10,7 @@
 #include "KitCore/StudioPaths.h"
 #include "KitParticle/ParticleDefinition.h"
 #include "KitCore/GameFlow.h"
+#include "KitCore/GameApplication.h"
 #include "KitCore/IScene.h"
 #include "KitCore/SceneDesc.h"
 #include "KitCore/KitStateMachine.h"

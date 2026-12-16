@@ -51,6 +51,8 @@ public:
     // 呼び出し中にシーンを生成し、遷移を予約できれば true を返す。
     // Init は暗転後の Update で呼ぶ。予約が上書きされたシーンには Init を呼ばない。
     bool RequestChange(const std::string& id);
+    // 登録済みの現在のシーンを作り直す。遷移中や予約済みの場合は何もしない。
+    bool RequestRestart();
     void ToggleSceneSelector();
     bool IsSceneSelectorOpen() const { return bool(mSelectorPanel); }
 

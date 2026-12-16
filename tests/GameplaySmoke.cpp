@@ -128,6 +128,21 @@ struct SmokeApp : toy::Application
     void InitGame() override
     {
         CheckProjectile(*this);
+
+        // GameFlow が Application と同じ寿命でも、TTF_Quit 前にメニューのフォントを手放す。
+        GameFlow flow(this);
+        std::weak_ptr<toy::TextFont> font;
+        {
+            PauseMenuDesc pause;
+            pause.list.font = std::make_shared<toy::TextFont>();
+            font = pause.list.font;
+            flow.EnablePauseMenu(pause);
+        }
+        CHECK(!font.expired());
+        flow.Shutdown();
+        GetActorManager()->Finalize();
+        CHECK(font.expired());
+
         room.Init({this});
         room.gauge->SetValue(1, 2);
         HudLayout layout;

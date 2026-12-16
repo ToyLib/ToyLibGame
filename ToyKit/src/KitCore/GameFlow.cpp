@@ -44,6 +44,17 @@ bool IScene::RequestChange(const std::string& id)
     return mFlow && mFlow->RequestChange(id);
 }
 
+bool IScene::RequestRestart()
+{
+    return mFlow && mFlow->RequestRestart();
+}
+
+bool GameFlow::RequestRestart()
+{
+    return mState == FlowState::Running && !mPendingScene && mCurrentScene &&
+           !mCurrentScene->mRegisteredID.empty() && RequestChange(mCurrentScene->mRegisteredID);
+}
+
 bool GameFlow::RegisterScene(std::string id, IScene::ReloadFactory create)
 {
     if (id.empty() || !create || mState == FlowState::Stopped)
@@ -140,6 +151,10 @@ void GameFlow::Shutdown()
     }
 
     UnloadCurrentScene();
+
+    // Application がフォント・描画系を終了する前に、設定や生成関数の保持する資源を解放する。
+    mPauseDesc = {};
+    mScenes.clear();
 
     mFadeAlpha = 0.0f;
     if (auto* renderer = mApp->GetRenderer())

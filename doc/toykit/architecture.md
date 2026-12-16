@@ -6,6 +6,43 @@ ToyKitでの「ゲームを作る」流れの全体像をまとめる。個々�
 
 ---
 
+## シーンを使うゲームの起動
+
+`toy::kit::GameApplication` に Game 配下のプロジェクト名と任意のウィンドウタイトルを渡す。
+コンストラクタで Assets と Studio をマウントし、エンジン初期化後に `ConfigureGame` を一度呼ぶ。
+
+```cpp
+#include "KitCore/GameApplication.h"
+
+class RunScene : public toy::kit::IScene
+{
+public:
+    const char* GetSceneID() const override { return "Run"; }
+};
+
+class ExampleApp : public toy::kit::GameApplication
+{
+public:
+    ExampleApp() : GameApplication("Example", "Example Game") {}
+
+private:
+    std::string ConfigureGame(toy::kit::GameFlow& flow) override
+    {
+        flow.RegisterScene<RunScene>("Run");
+        return "Run";
+    }
+};
+```
+
+戻り値は初期シーンの登録 ID。登録に失敗した ID や生成できないシーンを指定すると起動時に例外になる。
+入力と更新は GameFlow に転送され、終了時にシーンを解放して BGM を止める。
+独自の更新ループが必要な場合は従来どおり `toy::Application` を使える。
+
+再挑戦はシーン内から `RequestRestart()`、ポーズメニューから `flow.RequestRestart()` を呼ぶ。
+現在の登録 ID に対応する生成関数を再実行し、通常のフェード遷移で切り替える。
+未登録、遷移中、予約済みの場合は false を返す。Studio 用の `GetSceneID()` と登録 ID は別々に扱う。
+実例は [Star Relay](../../Game/StarRelay/GameApp.cpp) と [OniTaiji](../../Game/OniTaiji/GameApp.cpp) を参照。
+
 ## 1. 全体の流れ
 
 [Character Designer](character-workflow.md) でキャラクターの定義を作り、Layout に NPC・仲間・敵のスポナーを配置します。プレイヤーはゲーム側で生成します。
