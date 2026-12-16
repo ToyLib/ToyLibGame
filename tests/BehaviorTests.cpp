@@ -75,6 +75,27 @@ void MagicResources()
     CHECK(timer.Progress() == .25f);
     timer.Start(0);
     CHECK(timer.Progress() == 1 && timer.IsReady());
+    for (int seconds : {2, 5, 7})
+    {
+        timer.Start(float(seconds));
+        CHECK(timer.IsActive() && timer.Progress() == 0);
+        timer.Update(0);
+        timer.Update(-1);
+        CHECK(timer.Progress() == 0);
+        for (int i = 1; i < seconds * 60; ++i)
+        {
+            timer.Update(1.f / 60);
+            CHECK(timer.IsActive() && timer.Progress() < 1);
+        }
+        timer.Update(1.f / 60);
+        CHECK(timer.IsReady() && timer.Progress() == 1);
+    }
+    timer.Start(1);
+    timer.Update(.5f);
+    timer.Update(std::nextafter(.5f, 0.f));
+    CHECK(timer.IsActive() && timer.Progress() < 1);
+    timer.Update(1);
+    CHECK(timer.IsReady() && !timer.IsActive());
 }
 
 void ProjectileFlight()

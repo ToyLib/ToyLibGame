@@ -15,6 +15,9 @@ const Vector3 Gold(1.f, .83f, .16f);
 const Vector3 Mint(.24f, 1.f, .84f);
 const Vector3 Pink(1.f, .32f, .65f);
 constexpr float TimeLimit = 25.f;
+constexpr float PulseCooldownSec = 5.f;
+constexpr float PulseDurationSec = 1.5f;
+constexpr float HitProtectionSec = 1.3f;
 
 // カメラに向いた星とトゲ。中心から交互に色を変えて稜線を出す。
 void MakeToken(toy::Actor& actor, bool hazard)
@@ -62,14 +65,12 @@ struct Relay : IScene
     std::vector<Star> stars;
     std::vector<Patrol> spikes;
     Character* hero = nullptr;
-    ResourcePool charge{5};
+    Cooldown pulseCooldown, pulse, protection;
     Vector3 goalColor = Mint;
     toy::ChoiceListActor* retry = nullptr;
     size_t collected = 0;
     float elapsed = 0;
     float penalty = 0;
-    float protection = 0;
-    float pulse = 0;
     bool running = false;
     bool finished = false;
 
@@ -146,10 +147,11 @@ struct Relay : IScene
     {
         if (finished || !hero) return;
         IScene::ProcessInput(input);
-        if (!finished && input.IsButtonPressed(toy::GameButton::Y) && charge.TryConsume(charge.Max()))
+        if (!finished && input.IsButtonPressed(toy::GameButton::Y) && pulseCooldown.IsReady())
         {
             running = true;
-            pulse = 1.5f;
+            pulseCooldown.Start(PulseCooldownSec);
+            pulse.Start(PulseDurationSec);
             GetApp()->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/FireCast.wav", .5f);
         }
     }
@@ -162,10 +164,14 @@ struct Relay : IScene
             score->SetFormat("STAR RELAY     星  {} / {}     残り  {:02} 秒", collected, stars.size(),
                          static_cast<int>(std::ceil(Remaining())));
         if (auto* gauge = Hud().Gauge("Pulse"))
-            gauge->SetValue(static_cast<int>(charge.Value() / charge.Max() * 100), 100);
+        {
+            const float progress = pulseCooldown.Progress();
+            gauge->SetRatio(progress);
+            gauge->SetText(std::to_string(static_cast<int>(100 * progress)) + "%");
+        }
         auto* goal = Hud().Text("Goal");
         if (!goal) return;
-        const auto color = (finished ? Remaining() <= 0 : protection > 0) ? Pink : goalColor;
+        const auto color = (finished ? Remaining() <= 0 : protection.IsActive()) ? Pink : goalColor;
         if (goal->GetColor() != color) goal->SetColor(color);
         if (finished)
         {
@@ -175,9 +181,9 @@ struct Relay : IScene
         }
         if (!hero) goal->SetText("Layout の Player 設定を確認してください");
         else if (!running) goal->SetText("移動でスタート！　金色の星を集めよう");
-        else if (protection > 0) goal->SetText("トゲに接触！　－3 秒");
+        else if (protection.IsActive()) goal->SetText("トゲに接触！　－3 秒");
         else if (collected == stars.size()) goal->SetText("師匠に届けよう！　Z / A");
-        else if (pulse > 0) goal->SetText("磁石発動中！　トゲも無効");
+        else if (pulse.IsActive()) goal->SetText("磁石発動中！　トゲも無効");
         else goal->SetText("星を全部集めて師匠へ");
     }
 
@@ -187,17 +193,17 @@ struct Relay : IScene
         running = running || hero->IsMoving();
         if (!running) return;
         elapsed += dt;
-        charge.Restore(dt);
-        pulse = std::max(0.f, pulse - dt);
-        protection = std::max(0.f, protection - dt);
+        pulseCooldown.Update(dt);
+        pulse.Update(dt);
+        protection.Update(dt);
         MoveSpikes();
         const auto pos = hero->GetPosition();
         UpdatePlayAreaBoundary(pos);
         for (const auto& spike : spikes)
         {
-            if (pulse > 0 || protection > 0 || !Near(pos, spike.actor->GetPosition(), 1.45f)) continue;
+            if (pulse.IsActive() || protection.IsActive() || !Near(pos, spike.actor->GetPosition(), 1.45f)) continue;
             penalty += 3;
-            protection = 1.3f;
+            protection.Start(HitProtectionSec);
             GetApp()->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/Hit.wav", .6f);
         }
         if (Remaining() <= 0) return Finish();
@@ -205,7 +211,7 @@ struct Relay : IScene
         {
             if (!star.actor) continue;
             auto p = star.actor->GetPosition();
-            if (pulse > 0 && Near(pos, p, 6))
+            if (pulse.IsActive() && Near(pos, p, 6))
                 p += (pos - p) * std::min(1.f, 10 * dt);
             p.y = TerrainPoint(p.x, p.z, 1.f + .2f * std::sin(elapsed * 4 + star.x)).y;
             star.actor->SetPosition(p);

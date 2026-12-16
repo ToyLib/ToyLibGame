@@ -76,6 +76,21 @@ hint->SetText("話しかける");
 - 親パネルの表示条件は HUD データ上の子にも適用される。ゲージの値は非表示中も更新できる。
 - 部品のポインターは所有 Actor の生存中だけ使用する。実例は [PlayerHud.cpp](../../Game/OniTaiji/UI/PlayerHud.cpp) を参照。
 
+### 再使用までの進捗を表示する
+
+再使用待ちには [Cooldown](../../ToyKit/include/KitBehavior/Cooldown.h) を使う。使用時に `timer.Start(seconds)` を呼び、シーンの `Update(dt)` で `timer.Update(dt)` を一度だけ呼ぶ。GameFlow のポーズ中はこの更新が止まる。HUD の再読み込み時は表示だけを更新する。
+
+```cpp
+if (auto* gauge = Hud().Gauge("Pulse"))
+{
+    const float progress = timer.Progress();
+    gauge->SetRatio(progress);
+    gauge->SetText(std::to_string(static_cast<int>(100 * progress)) + "%");
+}
+```
+
+`IsReady()` は再使用可能、`IsActive()` は計時中を表す。効果時間と再使用時間が異なる場合は、[Star Relay](../../Game/StarRelay/GameApp.cpp) のように別々のタイマーで管理する。
+
 ## 1. 部品一覧
 
 | 部品 | 見た目 | 主な用途 |

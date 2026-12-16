@@ -1,5 +1,6 @@
 #include "TestSupport.h"
 #include "TestBody.h"
+#include "KitBehavior/Cooldown.h"
 #include "KitCutscene/DialogueShot.h"
 #include "KitScenario/DialogueController.h"
 #include "ToyLib.h"
@@ -338,6 +339,7 @@ void ManagedPlayer()
     {
         std::string log;
         TargetHandle player, npc;
+        Cooldown effect;
         bool ready = true;
         using IScene::ProcessPlayerInput;
         using IScene::CurrentInteraction;
@@ -367,7 +369,7 @@ void ManagedPlayer()
             const ScenePlacement placement{.type = "Guide", .position = Vector3(1, 0, 0)};
             NPCs().at("Guide")(placement);
         }
-        void Update(float) override { log += 'S'; }
+        void Update(float dt) override { log += 'S'; effect.Update(dt); }
         void UnloadScene() override
         {
             CHECK(!player.Resolve() && !npc.Resolve() && !CurrentInteraction());
@@ -413,13 +415,17 @@ void ManagedPlayer()
     CHECK(!room->CurrentInteraction());
     room->ProcessPlayerInput(input, true);
     CHECK(room->log == "IPSNTI");
+    room->effect.Start(1.5f);
     toy::UIScreen pause(&app);
     pause.SetPausesGame(true);
     pause.PushToUIStack();
     flow.ProcessInput(input);
-    flow.Update(.1f);
+    flow.Update(10.f);
     CHECK(room->log == "IPSNTI");
+    CHECK(room->effect.IsActive() && room->effect.Progress() == 0);
     pause.RemoveFromUIStack();
+    flow.Update(.75f);
+    CHECK(room->effect.Progress() == .5f);
 
     auto change = [&](const char* name) {
         CHECK(flow.RequestChange(name));

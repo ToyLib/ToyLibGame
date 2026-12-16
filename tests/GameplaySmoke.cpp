@@ -140,6 +140,17 @@ void CheckStudioHud(Room& room)
     auto* energy = hud.Gauge("Energy");
     CHECK(text && energy && text->GetText() == "Ready" && text->GetFont()->GetPointSize() == 20);
     CHECK(text->GetOffset() == Vector3(15,26,0));
+    Cooldown timer;
+    for (float duration : {2.5f, 7.f})
+    {
+        timer.Start(duration);
+        timer.Update(duration / 2);
+        energy->SetRatio(timer.Progress());
+        CHECK(energy->Ratio() == .5f);
+        timer.Update(duration / 2);
+        energy->SetRatio(timer.Progress());
+        CHECK(energy->Ratio() == 1.f && timer.IsReady());
+    }
     energy->SetValue(1, 4);
     auto& info = layout.slots.front().children.front();
     info.layout.offset.x = 12;
