@@ -25,7 +25,7 @@
 2. **Copy to clipboard** で `CharacterData c` の宣言と設定をコピーする。通常は ToyKit の既定値を省略する。既定値も明記したい場合は **Include defaults** をオンにする。
 3. `KitCharacter/CharacterFactory.h` をインクルードした生成関数の中で、`LoadCharacter` から `const auto& c = *loaded;` までを置き換える。後続の `CreatePlayer(c, ...)`、`CreateEnemy(c, ...)`、`CreateNPC(c, ...)` はそのまま使う。
 
-出力対象はキャラクター JSON に保存する設定。モデル・画像などは引き続き Studio から読み込む。コードに貼り付けた後の変更は自動同期されないため、再度コピーしてビルドする。手動設定例は [Cactoro と Bunny](../../Game/OniTaiji/Actors/FieldEnemies.cpp)、[Noriko](../../Game/OniTaiji/Actors/FieldNPCs.cpp)、[Dino と Orc](../../Game/OniTaiji/Actors/SnowEnemies.cpp)、[Toby](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) を参照。
+出力対象はキャラクター JSON に保存する設定。モデル・画像などは引き続き Studio から読み込む。コードに貼り付けた後の変更は自動同期されないため、再度コピーしてビルドする。手動設定例は [Cactoro と Bunny](../../doc/examples/character-factories/FieldEnemies.cpp)、[Noriko](../../doc/examples/character-factories/FieldNPCs.cpp)、[Dino と Orc](../../doc/examples/character-factories/SnowEnemies.cpp)、[Toby](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) を参照。
 
 ## 新しいモデルから作成する
 

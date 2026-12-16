@@ -7,8 +7,8 @@ Cactoro・Bunny・Dino・Orc はすべて `Agent<Character>`。見た目や当�
 |---|---|
 | 既存の敵を追加したい | [Field/Layout.json](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) の `points` |
 | 雪原の敵を追加したい | [Snow/Layout.json](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) の `points` |
-| 見つけたら攻撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeCactoro` |
-| 普段は逃げ、被弾したら反撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeBunny` |
+| 見つけたら攻撃する敵 | [FieldEnemies.cpp](character-factories/FieldEnemies.cpp) の `MakeCactoro` |
+| 普段は逃げ、被弾したら反撃する敵 | [FieldEnemies.cpp](character-factories/FieldEnemies.cpp) の `MakeBunny` |
 | 行動の順番や確率を変えたい | [Routines.cpp](../../ToyKit/src/KitCharacter/Routines.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |
 | 新しい動きを作りたい | [IAction.h](../../ToyKit/include/KitBehavior/IAction.h) と [CompositeBehavior.h](../../ToyKit/include/KitBehavior/CompositeBehavior.h) |
 
@@ -26,7 +26,7 @@ Cactoro・Bunny・Dino・Orc はすべて `Agent<Character>`。見た目や当�
 配置はシーンの JSON の `spawners` に種類別に指定する。
 
 ```json
-{ "type": "Cactoro", "respawnDelaySec": 15, "points": [{ "position": [8, 0, 18] }] }
+{ "type": "Cactoro", "respawnDelaySec": 15, "points": [{ "onTop": true, "position": [8, 0, 18] }] }
 ```
 
 [FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が難易度を適用し、[ToyKit](../../ToyKit/src/KitCore/SceneCharacters.cpp) が各地点の地面の高さを求めて登録済みの生成関数を呼ぶ。
@@ -151,7 +151,7 @@ flowchart LR
 
 - `CreateNPC` は地形用の判定だけを付ける。敵チームと被弾判定のフラグを持たないので、Player のロックオンや攻撃の対象にならない。
 - 逃走型では `CreateNPC` が [FleeBehavior](../../ToyKit/src/KitBehavior/FleeBehavior.cpp) に Player を渡してから Agent を生成する。
-- Role を NPC にして保存し、F10 の **Refresh Assets → + NPC** で追加する。独自の生成処理を登録する場合は [MakeNoriko](../../Game/OniTaiji/Actors/FieldNPCs.cpp) を参照。
+- Role を NPC にして保存し、F10 の **Refresh Assets → + NPC** で追加する。独自の生成処理を登録する場合は [MakeNoriko](character-factories/FieldNPCs.cpp) を参照。
 
 ## 5. 被弾時の更新と動作確認
 

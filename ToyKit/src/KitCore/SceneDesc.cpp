@@ -83,10 +83,7 @@ SpawnPointDesc ReadPoint(const Json& obj)
 {
     SpawnPointDesc point;
     point.position = ReadVector(obj, "position");
-    if (obj.contains("onTop"))
-    {
-        point.onTop = obj.at("onTop").get<bool>();
-    }
+    point.onTop = obj.at("onTop").get<bool>();
     if (obj.contains("maxAlive"))
     {
         const auto& count = obj.at("maxAlive");
@@ -201,26 +198,9 @@ std::vector<ScenePlacement> ReadPlacements(const Json& root, const char* key, st
             if (entry.contains("patrolSpeed")) item.patrolSpeed = ReadNonNegative(entry, "patrolSpeed");
             if (item.patrolSpeed == 0) throw std::invalid_argument("patrolSpeed must be positive");
         }
-        size_t count = 1;
-        Vector3 offset = Vector3::Zero;
         if (entry.contains("repeat"))
-        {
-            const auto& repeat = entry.at("repeat");
-            const auto& n = repeat.at("count");
-            if (!n.is_number_unsigned() || n == 0 || n > result.max_size() - result.size())
-            {
-                throw std::invalid_argument("invalid repeat.count");
-            }
-            count = n.get<size_t>();
-            offset = ReadVector(repeat, "offset");
-        }
-        // count は先頭を含む総数。配置を展開してからゲーム側に渡す。
-        const Vector3 origin = item.position;
-        for (size_t index = 0; index < count; ++index)
-        {
-            item.position = origin + offset * static_cast<float>(index);
-            result.push_back(item);
-        }
+            throw std::invalid_argument("repeat is unsupported; use individual placements");
+        result.push_back(std::move(item));
     }
     return result;
 }
@@ -265,17 +245,11 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
         {
             location = "ground";
             const auto& ground = root.at("ground");
-            if (ground.is_array())
+            if (!ground.is_array()) throw std::invalid_argument("ground must be an array");
+            for (const auto& entry : ground)
             {
-                for (const auto& entry : ground)
-                {
-                    location = "ground[" + std::to_string(scene.grounds.size()) + "]";
-                    scene.grounds.push_back(ReadGround(entry));
-                }
-            }
-            else
-            {
-                scene.grounds.push_back(ReadGround(ground));
+                location = "ground[" + std::to_string(scene.grounds.size()) + "]";
+                scene.grounds.push_back(ReadGround(entry));
             }
         }
         if (root.contains("markers"))

@@ -52,7 +52,7 @@ public:
     IScene();
     virtual ~IScene();
 
-    // 空なら自動読込を行わず、コード設定や従来の明示パスを使う。
+    // 空なら自動読込を行わず、コード設定を使う。
     virtual const char* GetSceneID() const { return ""; }
     LightingEditor* GetLightingEditor() const { return mLightingEditor.get(); }
     SceneEnvironment* GetEnvironment() const { return mEnvironment.get(); }
@@ -241,20 +241,6 @@ protected:
     void RegisterEnemy(std::string type, EnemyFactory fn)
     { mCharacters.RegisterEnemy(std::move(type), std::move(fn)); }
 
-    template<class Scene>
-    bool LoadLayout(const std::string& file = {})
-    {
-        if (!ReadLayout(file))
-        {
-            return false;
-        }
-        if (!mReload)
-        {
-            mReload = [] { return std::make_unique<Scene>(); };
-        }
-        return true;
-    }
-
     // 空と天候演出を作る。2回目以降は同じ空の天候を切り替える。
     bool LoadEnvironment(const std::string& file);
     void SetSkyWeather(WeatherType weather);
@@ -356,7 +342,7 @@ private:
     }
 
     std::optional<PlayArea> PlaceGrounds(std::span<const GroundDesc> grounds);
-    bool ReadLayout(const std::string& file);
+    bool ReadLayout(const std::string& dir);
     HudLayout InspectScene(SceneDiagnostics& report, const std::string* layoutDraft, const HudLayout* hudDraft) const;
     std::string mLayoutPath, mLayoutError;
     std::optional<SceneDesc> mLayout;
@@ -366,7 +352,6 @@ private:
     detail::SceneCharacters mCharacters { *this };
     InteractionList mInteractions;
     ReloadFactory mReload;
-    bool mLayoutRequested { false };
     WeatherManager mWeather;
     void BindEnvironment();
     void ReleaseEnvironment();

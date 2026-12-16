@@ -1,5 +1,4 @@
 #include "Engine/Core/Application.h"
-#include "Engine/Core/ApplicationSettings.h"
 #include "Utils/JsonHelper.h"
 #include "Render/RenderBackendState.h"
 #include "Audio/SoundMixer.h"
@@ -18,18 +17,18 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
     // userPath が無ければデフォルト値で新規生成する。
     //---------------------------------------------------------
     nlohmann::json data;
-    // 既定設定とユーザー設定の両方で旧キーを移行し、形式の違いが上書き順に影響しないようにする。
-    if (!JsonHelper::LoadWithUserOverride(defaultPath, userPath, data, true, NormalizeApplicationSettings))
+    if (!JsonHelper::LoadWithUserOverride(defaultPath, userPath, data))
     {
         std::cerr << "Failed to open Application settings file: "
                   << defaultPath.c_str() << std::endl;
         return false;
     }
 
-    //---------------------------------------------------------
-    // アセットパス
-    //   "asset_path": "ToyLib/Assets/"
-    //---------------------------------------------------------
+    if (data.contains("debug"))
+    {
+        std::cerr << defaultPath << " / " << userPath << ": replace debug with developerMode.\n";
+        return false;
+    }
     JsonHelper::GetString(data, "asset_path", mSystemAssetPath);
     
     //---------------------------------------------------------

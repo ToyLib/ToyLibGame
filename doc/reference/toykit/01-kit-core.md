@@ -36,7 +36,7 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 | `IScene::CreateActor<T>(args...)` | `ActorManager` に生成を依頼し、シーンの終了処理に `ActorHandle` を登録します。 |
 | `IScene::UnloadScene()` | シーン独自の終了処理を行います。続いて、登録された Actor の破棄が予約されます。 |
 
-`GameFlow::Init()` の現行実装は空です。通常の遷移では、暗転中に旧シーンを終了し、次の更新で新シーンを構築します。ゲーム終了時は `Application::ShutdownGame()` から `GameFlow::Shutdown()` を呼び、その後でフローを破棄します。Prefab と Agent はシーンメンバーなどで所有します。
+通常の遷移では、暗転中に旧シーンを終了し、次の更新で新シーンを構築します。ゲーム終了時は `Application::ShutdownGame()` から `GameFlow::Shutdown()` を呼び、その後でフローを破棄します。Prefab と Agent はシーンメンバーなどで所有します。
 
 [GameFlow.h](../../../ToyKit/include/KitCore/GameFlow.h) · [IScene.h](../../../ToyKit/include/KitCore/IScene.h)
 

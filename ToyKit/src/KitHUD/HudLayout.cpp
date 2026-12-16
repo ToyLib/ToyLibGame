@@ -146,9 +146,10 @@ std::vector<HudSlot> ReadSlots(const Json& items, std::set<std::string>& ids)
         if (slot.type == HudSlotType::MessageBox)
         {
             auto& style = slot.message;
-            const bool legacy = item.value("showFrame", true);
-            style.showBackground = item.value("showBackground", legacy);
-            style.showBorder = item.value("showBorder", legacy);
+            if (item.contains("showFrame"))
+                throw std::invalid_argument("showFrame is unsupported; use showBackground and showBorder");
+            style.showBackground = item.value("showBackground", true);
+            style.showBorder = item.value("showBorder", true);
             if (item.contains("padding"))
             {
                 const auto& pad = item.at("padding");

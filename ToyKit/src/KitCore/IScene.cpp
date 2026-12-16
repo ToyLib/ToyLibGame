@@ -359,32 +359,18 @@ bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
     return true;
 }
 
-bool IScene::ReadLayout(const std::string& file)
+bool IScene::ReadLayout(const std::string& dir)
 {
-    mLayoutRequested = true;
-    if (mLayout)
+    const auto path = mApp->GetAssetManager()->ResolvePath(dir) / "Layout.json";
+    std::error_code ec;
+    if (!std::filesystem::exists(path, ec) && !ec)
     {
-        return false; // プレビューが参照している配置配列を差し替えない。
-    }
-    auto path = mApp->GetAssetManager()->ResolvePath(file);
-    if (file.empty())
-    {
-        const auto dir = SceneDirectory(GetSceneID(), StudioPaths::Base(*mApp->GetAssetManager()).string());
-        if (dir.empty())
-        {
-            return false;
-        }
-        path = mApp->GetAssetManager()->ResolvePath(dir) / "Layout.json";
-        std::error_code ec;
-        if (!std::filesystem::exists(path, ec) && !ec)
-        {
-            // 宣言だけで編集を開始できる。初回保存まではファイルを作らない。
-            mLayout.emplace();
-            mLayout->sourcePath = path.string();
-            mLayout->sourceJson = "{}";
-            mLayout->newLayout = true;
-            return true;
-        }
+        // 初回保存まではファイルを作らない。
+        mLayout.emplace();
+        mLayout->sourcePath = path.string();
+        mLayout->sourceJson = "{}";
+        mLayout->newLayout = true;
+        return true;
     }
     mLayoutPath = path.string();
     mLayout = LoadSceneDesc(mLayoutPath, &mLayoutError);
@@ -480,9 +466,9 @@ void IScene::InitScene()
     }
     DefineEnvironment();
     DefineWorld();
-    if (!mLayoutRequested && !dir.empty())
+    if (!dir.empty())
     {
-        ReadLayout({});
+        ReadLayout(dir);
     }
     if (mLayout)
     {
@@ -664,7 +650,7 @@ HudLayout IScene::InspectScene(SceneDiagnostics& report, const std::string* layo
             if (!Players().contains(type)) missing(type, "Player");
         }
         for (const auto& p : layout->npcs)
-            if (!NPCs().contains(p.type) && !Companions().contains(p.type)) missing(p.type, "NPC");
+            if (!NPCs().contains(p.type)) missing(p.type, "NPC");
         for (const auto& p : layout->companions)
             if (!Companions().contains(p.type)) missing(p.type, "Companion");
         for (const auto& p : layout->spawners)

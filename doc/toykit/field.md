@@ -54,7 +54,7 @@ protected:
 3. **Play Area** を **Auto** にしたメッシュ全体の XZ 外接矩形が移動範囲になります。離れた地面の間も矩形に含まれます。見えるだけの遠景は Collision をオフ、Play Area を **None** にします。
 4. **+ Ground** で追加し、**Remove ground** で取り除きます。**Save JSON + restart** で地形を作り直します。編集中の描画、当たり判定、Ground Snap は再起動前の地形を使います。
 
-`Studio/Scenes/Meadow/Layout.json` の例です。1 件なら `ground` にオブジェクトを直接指定できます。省略した位置と回転はゼロ、倍率は 1、Collision はオン、Play Area は Auto です。
+`Studio/Scenes/Meadow/Layout.json` の例です。`ground` は 1 件でも配列で指定します。省略した位置と回転はゼロ、倍率は 1、Collision はオン、Play Area は Auto です。
 
 ```json
 {
@@ -299,7 +299,7 @@ const char* GetSceneID() const override { return "Meadow"; }
 
 - **Save** はシーン ID から保存先を決めます。JSON がない場合、Environment は最初にエディタを開いた時点の設定、Layout は空の配置から始めます。保存すると次回から読み込まれます。既存ファイルの上書き前にはバックアップを作成します。
 - **Save As...** は対象の JSON（Stage と Layout は共通）を別の ID に新規保存します。たとえば `MeadowNight` なら `Studio/Scenes/MeadowNight/` に保存します。既存ファイルは上書きしません。元のシーン ID は変わりません。
-- ID を指定しないシーンは従来どおりコードで設定できます。Environment を別名保存しても次回はコードの設定で開始します。従来の明示パス付き `LoadEnvironment(file)` と `LoadLayout<Scene>(file)` も使えます。
+- ID を指定しないシーンは従来どおりコードで設定できます。Environment を別名保存しても次回はコードの設定で開始します。環境は `LoadEnvironment(file)` で指定できます。
 - 起動時に実行用の Assets コピーを参照している場合、再ビルド前に編集した JSON をソース側にも反映してください。
 
 OniTaiji では **F9** で [Scene Selector](../reference/toykit/01-kit-core.md) を開き、移動後に **F10** で編集できます。[Scene Editor のタブ操作](../reference/toylib/12-engine-developer.md)も参照してください。
@@ -323,7 +323,6 @@ RegisterStaticObject("Brick", [this](const toy::kit::ScenePlacement& item) {
 - `RegisterNPC` は `const ScenePlacement&`、`RegisterEnemy` は `const SpawnerDesc&` を受け取る生成関数を登録します。名前は配置 JSON の `type` と一致させます。未登録の種類はログを出して生成をスキップします。
 - 静的オブジェクトは読み込み時に生成します。`SpawnCharacters()` で Player を作った後に NPC、仲間、敵の順で生成します。既存の個体をその場でプレビューするには、生成時に `BindPreview(item.position, object)` を呼びます。参照先はシーン終了まで保持します。
 - `SetInitialScene(std::make_unique<MeadowScene>())` や `RequestChange(std::make_unique<MeadowScene>())` のように具体型で渡すと、引数なしで構築できるシーンの再起動方法が自動登録されます。引数が必要なシーンや、渡す前に `unique_ptr<IScene>` に変換する場合は `SetEditorReloadFactory([id] { return std::make_unique<StageScene>(id); });` のように再生成方法を指定します。再起動方法や保存先がない場合も **Save As...** が使えます。
-- 既存の `DefineWorld()` で明示的に `LoadLayout<Scene>(file)` を呼ぶ場合は、その読み込みを優先し、標準パスからの二重読み込みを防ぎます。
 
 ### シーンごとの環境プリセット
 
@@ -376,4 +375,4 @@ if (auto* env = GetEnvironment()) env->SetPostEffectOverride(std::nullopt);
 4. 敵は難易度補正前の出現地点を編集します。Radius は複数体の配置半径、Max alive は同時出現数です。**Use group delay** で地点固有の待ち時間を解除します。新しい種類の初期再出現時間は 10 秒です。
 5. **Save JSON + restart** で配置を保存し、ステージを再起動します。追加・削除や出現設定は再起動後に反映します。外部変更があると上書きを中止します。ボタンにカーソルを置くと保存パスが分かります。実行用コピーに保存した場合は再ビルド前にソース側にも反映してください。
 
-**Reset** は選択行、**Reset All** は全配置を編集前に戻します。F10 で閉じると未保存の変更を破棄してゲームを再開します。**Reload** はディスクの設定でステージを再起動します。旧形式の `repeat` は読み込めますが、保存時は個別の配置に展開されます。
+**Reset** は選択行、**Reset All** は全配置を編集前に戻します。F10 で閉じると未保存の変更を破棄してゲームを再開します。**Reload** はディスクの設定でステージを再起動します。繰り返し配置は、各要素を個別に保存します。

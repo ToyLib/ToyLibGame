@@ -60,15 +60,7 @@ public:
     {
         if (root.contains("ground"))
         {
-            const auto& ground = root.at("ground");
-            if (ground.is_array())
-            {
-                ground.get_to(grounds);
-            }
-            else
-            {
-                grounds.push_back(ground);
-            }
+            root.at("ground").get_to(grounds);
         }
         groups.push_back({Player, "Player", {}, {}});
         if (scene.player)
@@ -83,25 +75,9 @@ public:
                 return;
             }
             auto& rows = groups.back().rows;
-            for (auto entry : root.at(key))
+            for (const auto& entry : root.at(key))
             {
-                // 旧形式も読み込み、最初の保存で独立した配置に変換する。
-                const bool repeat = entry.contains("repeat");
-                size_t count = repeat ? entry.at("repeat").at("count").get<size_t>() : 1;
-                const auto stepY = repeat ? entry.at("repeat").at("offset")[1].get<float>() : 0.f;
-                entry.erase("repeat");
-                for (size_t i = 0; i < count; ++i)
-                {
-                    const auto& p = items.at(rows.size()).position;
-                    auto& row = rows.emplace_back(Row{entry, entry, &p});
-                    if (repeat)
-                    {
-                        auto manual = p;
-                        manual.y = row.Position().y + stepY * static_cast<float>(i);
-                        row.Move(manual);
-                        row.initial = row.data;
-                    }
-                }
+                rows.push_back({entry, entry, &items.at(rows.size()).position});
             }
         };
         placements(NPC, "npcs", "NPCs", scene.npcs);
@@ -183,10 +159,6 @@ public:
         if (grounds.empty())
         {
             out.erase("ground");
-        }
-        else if (grounds.size() == 1)
-        {
-            out["ground"] = grounds.front();
         }
         else
         {

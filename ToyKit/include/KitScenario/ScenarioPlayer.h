@@ -24,7 +24,7 @@ struct ScenarioCamera
     std::string position; // SceneMarker ID
     std::string actor;    // シーンが割り当てる演者 ID
     std::string marker;   // CharacterMarker ID（省略時は演者の原点）
-    std::array<float, 3> offset {0.f, 1.4f, 0.f};
+    std::array<float, 3> offset {};
     float duration = 0.f;
 };
 

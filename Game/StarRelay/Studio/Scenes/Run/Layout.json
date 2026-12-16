@@ -1,28 +1,36 @@
 {
   "playArea": {
-    "min": [-16, -9],
-    "max": [16, 9]
-  },
-  "ground": {
-    "collision": true,
-    "model": "ToyKit/Terrain/Field.glb",
-    "playArea": "Auto",
-    "position": [
-      0,
-      0,
-      0
+    "min": [
+      -16,
+      -9
     ],
-    "rotation": [
-      0,
-      0,
-      0
-    ],
-    "scale": [
-      1,
-      1,
-      1
+    "max": [
+      16,
+      9
     ]
   },
+  "ground": [
+    {
+      "collision": true,
+      "model": "ToyKit/Terrain/Field.glb",
+      "playArea": "Auto",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  ],
   "player": {
     "type": "Toby",
     "position": [

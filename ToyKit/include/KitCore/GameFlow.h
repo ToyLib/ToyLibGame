@@ -31,7 +31,6 @@ class GameFlow
 public:
     explicit GameFlow(class toy::Application* app);
 
-    void Init(); // 既存の呼び出しとの互換性のために残す。
 
     // Application::ShutdownGame() から呼ぶ。終了したフローは再利用しない。
     void Shutdown();

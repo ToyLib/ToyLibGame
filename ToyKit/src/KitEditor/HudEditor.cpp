@@ -51,7 +51,6 @@ void MergeSlots(Json& edited, const std::map<std::string, Json>& index)
             for (auto key : {"anchor", "pivot", "offset", "size", "stretch", "stretchMargin"})
                 layout.erase(key);
             if (!item.contains("nineSlice") && item.at("type") == "Image") target.erase("nineSlice");
-            if (item.at("type") == "MessageBox") target.erase("showFrame");
             target.erase("label");
             if (item.contains("widget") && target.contains("widget"))
             {

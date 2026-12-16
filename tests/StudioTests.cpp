@@ -99,9 +99,9 @@ void Scenarios()
     const auto& master = intro.lines.at("share").camera;
     CHECK(master && master->actor == "Master" && master->marker == "Camera");
     CHECK(intro.lines.at("farewell").camera->offset[1] == -.55f);
-    const auto legacy = ParseScenario(R"({"eventID":"Old","start":"a","nodes":[
+    const auto atOrigin = ParseScenario(R"({"eventID":"Old","start":"a","nodes":[
         {"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":"A"}}}]})");
-    CHECK(legacy.lines.at("a").camera->offset[1] == 1.4f);
+    CHECK(atOrigin.lines.at("a").camera->offset[1] == 0.f);
     const auto& talk = catalog.Get("MasterTalk");
     const auto& greeting = talk.lines.at(talk.start);
     CHECK(greeting.Message().starts_with("師匠「"));
@@ -601,8 +601,10 @@ void HudHierarchy()
     CHECK(editor.hud.slots.at(0).message.showBackground && editor.hud.slots.at(0).message.showBorder);
     auto legacy = nlohmann::json::parse(std::ifstream(path));
     legacy["slots"][1]["showFrame"] = false;
-    const auto oldStyle = ParseHudLayout(legacy.dump()).slots.at(1).message;
-    CHECK(!oldStyle.showBackground && !oldStyle.showBorder);
+    bool rejected = false;
+    try { ParseHudLayout(legacy.dump()); }
+    catch (const std::exception&) { rejected = true; }
+    CHECK(rejected);
     for (bool background : {false, true})
         for (bool border : {false, true})
         {
@@ -952,6 +954,12 @@ void EnvironmentSkies()
     d.weather = toy::WeatherType::SNOW;
     auto saved = EncodeEnvironment(d);
     CHECK(saved["weather"]["dome"] == false);
+    auto incomplete = saved;
+    incomplete.erase("postEffect");
+    bool missingPostRejected = false;
+    try { DecodeEnvironment(incomplete); }
+    catch (const std::exception&) { missingPostRejected = true; }
+    CHECK(missingPostRejected);
     const auto copy = DecodeEnvironment(saved);
     CHECK(copy.sky == SkyType::Space && copy.weather == toy::WeatherType::SNOW);
     CHECK(copy.space.starDensity == 0.4f && copy.space.starBrightness == 1.5f);
@@ -1456,7 +1464,7 @@ void SceneCharacterLifecycle()
     Town scene;
     scene.Init({&app});
     CHECK(scene.guide.Resolve() && scene.guide.Resolve()->GetPosition().x == 3);
-    CHECK(scene.allies == std::vector<float>({4, 5}));
+    CHECK(scene.allies == std::vector<float>({5}));
     const auto original = scene.guide;
     scene.Tick(0.1f);
     scene.RefreshCharacters();
@@ -1669,23 +1677,17 @@ void SceneSettingsPaths()
     CHECK(reloaded.Serialize() == json);
     CHECK(!SaveSceneLayout(*loaded, R"({"markers":[{"id":"A","position":[0,1]}]})"));
     CHECK(!SaveSceneLayout(*loaded, R"({"markers":[{"id":"A","position":[0,1,2],"yaw":true}]})"));
-    struct Explicit : IScene
-    {
-        const char* GetSceneID() const override { return "Stage"; }
-        void DefineWorld() override { CHECK(LoadLayout<Explicit>("Scenes/Stage/Layout.json")); }
-    };
-    Explicit legacy;
-    legacy.Init({&app});
-    CHECK(legacy.GetSceneDesc() && legacy.CanEditorReload());
-    legacy.Unload();
+    CHECK(!SaveSceneLayout(*loaded, R"({"ground":{"model":"Terrain/A.glb"}})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"npcs":[{"type":"Guide","position":[0,0,0],"repeat":{"count":2,"offset":[1,0,0]}}]})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"spawners":[{"type":"Scout","points":[{"position":[0,0,0]}]}]})"));
     CHECK(loaded->player->position == Vector3(1, 2, 3) && loaded->player->type.empty());
     CHECK(!SaveSceneLayout(*loaded, R"({"player":{"type":"../Hero","position":[1,2,3]}})"));
     CHECK(!SaveSceneLayout(*loaded, R"({"player":{"type":"","position":[1,2,3]}})"));
     CHECK(loaded->grounds.empty());
-    CHECK(!SaveSceneLayout(*loaded, R"({"ground":{"model":"../bad.glb"}})"));
-    CHECK(!SaveSceneLayout(*loaded, R"({"ground":{"model":"x.glb","scale":[1,0,1]}})"));
-    CHECK(!SaveSceneLayout(*loaded, R"({"ground":{"model":"x.glb","playArea":"Unknown"}})"));
-    CHECK(SaveSceneLayout(*loaded, R"({"ground":{"model":"Terrain/A.glb","tag":"keep"}})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"ground":[{"model":"../bad.glb"}]})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"ground":[{"model":"x.glb","scale":[1,0,1]}]})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"ground":[{"model":"x.glb","playArea":"Unknown"}]})"));
+    CHECK(SaveSceneLayout(*loaded, R"({"ground":[{"model":"Terrain/A.glb","tag":"keep"}]})"));
     const auto single = LoadSceneDesc(path.string());
     CHECK(single && single->grounds.size() == 1);
     const auto& ground = single->grounds.front();
@@ -1703,7 +1705,7 @@ void SceneSettingsPaths()
     CHECK(std::abs(extra.rotation.y - 0.707107f) < 0.0001f);
     LayoutDraft restored(*multiple);
     restored.grounds.pop_back();
-    CHECK(restored.Serialize().at("ground").at("tag") == "keep");
+    CHECK(restored.Serialize().at("ground").at(0).at("tag") == "keep");
     restored.grounds.clear();
     CHECK(!restored.Serialize().contains("ground"));
     CHECK(fs::exists(path.string() + ".bak01"));

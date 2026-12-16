@@ -6,7 +6,6 @@
 #include "KitCharacter/CharacterCatalog.h"
 #include "PlaceRegistered.h"
 #include "Asset/AssetManager.h"
-#include "Physics/PhysWorld.h"
 
 namespace toy::kit::detail {
 
@@ -223,7 +222,7 @@ void SceneCharacters::Refresh()
 
 void SceneCharacters::PlaceLayout(const SceneDesc& layout)
 {
-    PlaceRegistered(layout.npcs, mNPCFactories, &mCompanionFactories);
+    PlaceRegistered(layout.npcs, mNPCFactories);
     PlaceRegistered(layout.companions, mCompanionFactories);
     PlaceRegistered(layout.spawners, mEnemyFactories);
 }
@@ -240,23 +239,11 @@ void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory cre
             {
                 return std::unique_ptr<Agent<Character>>{};
             }
-            if (onTop.value_or(false))
+            if (onTop)
             {
                 if (mScene.SnapToTop(pos))
                 {
                     pos.y += 0.2f;
-                }
-            }
-            else if (!onTop.has_value())
-            {
-                toy::GroundHit ground;
-                if (mScene.GetApp()->GetPhysWorld()->GetGroundHitAt(pos, ground))
-                {
-                    pos.y = ground.y + 0.2f;
-                }
-                else if (mScene.mHasGround)
-                {
-                    return std::unique_ptr<Agent<Character>>{};
                 }
             }
             auto enemy = create(mScene.GetApp(), pos, Player());

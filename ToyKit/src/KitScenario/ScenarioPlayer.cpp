@@ -33,7 +33,6 @@ ScenarioCamera ReadCamera(const Json& camera)
     if (lookAt.contains("marker"))
     {
         result.marker = Required(lookAt, "marker");
-        result.offset = {};
     }
     if (lookAt.contains("offset"))
     {

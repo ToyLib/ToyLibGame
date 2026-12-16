@@ -35,10 +35,6 @@ GameFlow::GameFlow(toy::Application* app)
     mCtx.app = app;
 }
 
-void GameFlow::Init()
-{
-}
-
 bool IScene::RequestChange(const std::string& id)
 {
     return mFlow && mFlow->RequestChange(id);

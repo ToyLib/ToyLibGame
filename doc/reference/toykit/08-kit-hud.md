@@ -32,7 +32,7 @@ HUD の保存は Stage と Layout から独立しています。シーン再起�
 
 MessageBox を選び、Inspector の **Default Background**（標準背景）と **Default Border**（標準枠線）を個別に切り替えます。例えば子画像で枠を描く場合は背景だけをオンにします。どちらをオフにしても本文、送りマーク、選択肢、子画像はそのまま表示されます。
 
-JSON には `showBackground` と `showBorder` を保存します。旧形式の `showFrame` は各項目の省略時に使い、すべて省略すると両方オンになります。
+JSON には `showBackground` と `showBorder` を保存します。各項目の既定値はオンです。
 
 ### 本文のプレビュー
 

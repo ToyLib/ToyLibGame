@@ -194,12 +194,8 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
     d.fog.MaxDist = Number(fog.at("far"));
     Require(d.fog.MaxDist > d.fog.MinDist, "fog range");
 
-    // 旧形式の環境ファイルは両段とも None として読み込む。
-    if (root.contains("postEffect"))
-    {
-        const auto& post = root.at("postEffect");
-        d.stages = {ReadStage(post.at("stage0")), ReadStage(post.at("stage1"))};
-    }
+    const auto& post = root.at("postEffect");
+    d.stages = {ReadStage(post.at("stage0")), ReadStage(post.at("stage1"))};
     const auto& lights = root.at("pointLights");
     Require(lights.is_array() && lights.size() <= kMaxScenePointLights, "pointLights");
     for (const auto& entry : lights)

@@ -89,7 +89,7 @@ NPC の `Wander` は `wanderRadius` を使い、出現位置の周囲で待機�
 
 身体（Body）と行動（Behavior）をまとめた個体が `Agent`。生成関数にはアプリケーション `app`、出現位置 `pos`、追跡や逃走の対象 `target` を渡す。OniTaiji ではプレイヤーの身体が `target` になる。
 
-**敵の例** — [FieldEnemies.cpp](../../../Game/OniTaiji/Actors/FieldEnemies.cpp) のCactoroは、徘徊中に相手を発見すると戦闘に入る。
+**敵の例** — [FieldEnemies.cpp](../../examples/character-factories/FieldEnemies.cpp) のCactoroは、徘徊中に相手を発見すると戦闘に入る。
 
 ```cpp
 std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeCactoro(
@@ -103,9 +103,9 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeCactoro(
 }
 ```
 
-同じ `Cactoro.json` を使い、`Routine::Wander` を `Routine::Idle` に替えると、持ち場で待機する見張り役になる。[雪原の Dino と Orc](../../../Game/OniTaiji/Actors/SnowEnemies.cpp) もこの組み合わせを使う。
+同じ `Cactoro.json` を使い、`Routine::Wander` を `Routine::Idle` に替えると、持ち場で待機する見張り役になる。[雪原の Dino と Orc](../../examples/character-factories/SnowEnemies.cpp) もこの組み合わせを使う。
 
-**NPC の例** — [FieldNPCs.cpp](../../../Game/OniTaiji/Actors/FieldNPCs.cpp) の Noriko は、相手を検知すると逃げる。
+**NPC の例** — [FieldNPCs.cpp](../../examples/character-factories/FieldNPCs.cpp) の Noriko は、相手を検知すると逃げる。
 
 ```cpp
 std::unique_ptr<toy::kit::IAgent> MakeNoriko(

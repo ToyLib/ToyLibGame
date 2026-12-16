@@ -61,7 +61,7 @@
 
 ```json
 {
-  "ground": { "model": "Studio/Terrain/ground.glb" },
+  "ground": [{ "model": "Studio/Terrain/ground.glb" }],
   "player": { "type": "Hero", "position": [0, 2, 0], "yaw": 0 },
   "npcs": [],
   "spawners": []
@@ -115,7 +115,7 @@ class MeadowScene final : public toy::kit::IScene
 
 `SetPlayer` は Agent を受け取り、入力、毎フレームの更新、退出時の破棄を引き受けます。Layout の初期位置、向き、倍率と移動範囲を適用し、プレイヤーを仲間の追従先や NPC の参照先にします。プレイヤーのいないシーンでも NPC と敵は配置できます。仲間は追従先がない場合に生成をスキップします。
 
-**F10 → Layout** で NPC は **+ NPC**、仲間は **+ Companion**、敵は **+ Spawn** を使います。保存先は順に `npcs`、`companions`、`spawners` です。**Place on top** で地形や床判定のある小物の上に配置できます。敵は再出現時にも判定します。旧配置で `onTop` が未指定の敵は、Y を編集するまで従来の地形追従を維持します。
+**F10 → Layout** で NPC は **+ NPC**、仲間は **+ Companion**、敵は **+ Spawn** を使います。保存先は順に `npcs`、`companions`、`spawners` です。**Place on top** で地形や床判定のある小物の上に配置できます。敵は再出現時にも判定します。敵の出現地点では `onTop` を必ず指定します。手動で高さを決める場合は `false` にします。
 
 ## 4. GameFlow で起動する
 
@@ -194,11 +194,11 @@ inline constexpr char DisplayName[] = "Meadow";
 
 ```json
 {
-  "ground": { "model": "Studio/Terrain/ground.glb" },
+  "ground": [{ "model": "Studio/Terrain/ground.glb" }],
   "player": { "type": "Hero", "position": [0, 2, 0], "yaw": 0 },
   "npcs": [{ "type": "Guide", "position": [3, 0, 0] }],
   "spawners": [
-    { "type": "Scout", "points": [{ "position": [10, 0, 5] }], "respawnDelaySec": 10 }
+    { "type": "Scout", "points": [{ "onTop": true, "position": [10, 0, 5] }], "respawnDelaySec": 10 }
   ]
 }
 ```

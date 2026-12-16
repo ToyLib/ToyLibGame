@@ -8,7 +8,6 @@
 #include "Physics/BoundingVolumeComponent.h"
 #include <cmath>
 #include "Engine/Runtime/Shortcuts.h"
-#include "Engine/Core/ApplicationSettings.h"
 #include "KitCore/GameApplication.h"
 #include "KitCore/IScene.h"
 #include <optional>
@@ -192,17 +191,12 @@ void DeveloperModeSettings()
     const auto defaults = (dir / "defaults.json").string();
     const auto user = (dir / "user.json").string();
     std::ofstream(defaults) << R"({"developerMode":{"enabled":true,"editorWindow":false}})";
-    std::ofstream(user) << R"({"debug":{"enabled":false,"editorWindow":true}})";
+    std::ofstream(user) << R"({"developerMode":{"enabled":false,"editorWindow":true}})";
     nlohmann::json data;
-    CHECK(JsonHelper::LoadWithUserOverride(defaults, user, data, true, toy::NormalizeApplicationSettings));
+    CHECK(JsonHelper::LoadWithUserOverride(defaults, user, data));
     CHECK(!data.contains("debug"));
     CHECK(data["developerMode"]["enabled"] == false);
     CHECK(data["developerMode"]["editorWindow"] == true);
-    nlohmann::ordered_json mixed = {{"debug", {{"enabled",true},{"editorWindow",true}}},
-                                    {"developerMode", {{"enabled",false}}}};
-    toy::NormalizeApplicationSettings(mixed);
-    CHECK(!mixed.contains("debug") && mixed["developerMode"]["enabled"] == false);
-    CHECK(mixed["developerMode"]["editorWindow"] == true);
     toy::Application app;
     app.SetDeveloperMode(true);
     CHECK(app.IsDeveloperMode());

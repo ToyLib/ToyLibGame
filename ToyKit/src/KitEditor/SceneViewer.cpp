@@ -208,7 +208,7 @@ struct SceneViewer::Session
                     const bool missing = (g.kind == LayoutDraft::Particle && !owner->Particles().contains(type)) ||
                                          (g.kind == LayoutDraft::Static && !owner->StaticObjects().contains(type)) ||
                                          (g.kind == LayoutDraft::Companion && !owner->Companions().contains(type)) ||
-                                         (g.kind == LayoutDraft::NPC && !owner->NPCs().contains(type) && !owner->Companions().contains(type)) ||
+                                         (g.kind == LayoutDraft::NPC && !owner->NPCs().contains(type)) ||
                                          (g.kind == LayoutDraft::Enemy && !owner->Enemies().contains(g.name));
                     char text[192];
                     std::snprintf(text, sizeof(text), "%c %02zu  %-16s %8.2f %8.2f %8.2f###row",
@@ -410,10 +410,6 @@ struct SceneViewer::Session
             {
                 ImGui::TextDisabled("No floor - using manual Y");
             }
-        }
-        else if (group.kind == LayoutDraft::Enemy && !data.contains("onTop"))
-        {
-            ImGui::TextDisabled("Terrain height until Y is edited");
         }
         else
         {

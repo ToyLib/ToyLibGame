@@ -35,7 +35,7 @@ toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/OniTaiji");
   "spawners": [
     {
       "type": "Cactoro",
-      "points": [{ "position": [-14, 0, -8] }],
+      "points": [{ "onTop": true, "position": [-14, 0, -8] }],
       "respawnDelaySec": 15
     }
   ]
@@ -89,7 +89,7 @@ Field/Layout.json の spawners[].type = "Cactoro"
 
 ### JSON から CharacterData を取得する
 
-自動登録では `EnemyTargeting::PlayerTeam` を指定して Player と Ninja を索敵し、生成のたびに Role が Enemy か確認する。既定の `EnemyTargeting::Fixed` や下記の手動生成例では、渡した対象を固定して使う。手動登録用の例として残した [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeCactoro` を簡略化すると、次の処理になる。
+自動登録では `EnemyTargeting::PlayerTeam` を指定して Player と Ninja を索敵し、生成のたびに Role が Enemy か確認する。既定の `EnemyTargeting::Fixed` や下記の手動生成例では、渡した対象を固定して使う。手動登録用の例として残した [FieldEnemies.cpp](character-factories/FieldEnemies.cpp) の `MakeCactoro` を簡略化すると、次の処理になる。
 
 ```cpp
 using namespace toy::kit::character;
@@ -132,7 +132,7 @@ std::unique_ptr<Agent<Character>> MakeCactoro(
 
 ## 4. Noriko は配置1件につき1人生成する
 
-`MakeNPCFactory` は Role が NPC か確認する。手動登録用の [MakeNoriko](../../Game/OniTaiji/Actors/FieldNPCs.cpp) も読み込み手順は同じ。最後に `CreateNPC` を呼ぶ。
+`MakeNPCFactory` は Role が NPC か確認する。手動登録用の [MakeNoriko](character-factories/FieldNPCs.cpp) も読み込み手順は同じ。最後に `CreateNPC` を呼ぶ。
 
 ```cpp
 const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Noriko.json");
@@ -230,7 +230,7 @@ OniTaiji のように入力の順序も変えるときは `OnInput` を上書き
 
 ### 特定の ID に独自の生成処理を使う
 
-対象シーンの `DefineWorld()` で、自動登録より前に手動登録する。例えば `../Actors/FieldEnemies.h` をインクルードして、次のように書く。
+対象シーンの `DefineWorld()` で、自動登録より前に手動登録する。例えば [手動生成の作例](character-factories/) の FieldEnemies.cpp と FieldEnemies.h をゲームの Actors にコピーし、`../Actors/FieldEnemies.h` をインクルードして、次のように書く。
 
 ```cpp
 RegisterEnemy("Cactoro", MakeCactoro);

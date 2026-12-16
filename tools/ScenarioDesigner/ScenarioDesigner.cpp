@@ -370,7 +370,7 @@ struct ScenarioDesigner::Workspace
         bool offset = look.contains("offset");
         if (ImGui::Checkbox("Offset", &offset))
         {
-            if (offset) look["offset"] = {0.f, look.contains("marker") ? 0.f : 1.4f, 0.f};
+            if (offset) look["offset"] = {0.f, 0.f, 0.f};
             else look.erase("offset");
         }
         if (offset)

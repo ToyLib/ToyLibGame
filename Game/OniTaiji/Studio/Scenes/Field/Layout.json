@@ -11,30 +11,36 @@
       "yaw": 180
     }
   ],
-  "ground": {
-    "collision": true,
-    "model": "ToyKit/Terrain/Field.glb",
-    "playArea": "Auto",
-    "position": [
-      0,
-      0,
-      0
-    ],
-    "rotation": [
-      0,
-      0,
-      0
-    ],
-    "scale": [
-      1,
-      1,
-      1
-    ]
-  },
+  "ground": [
+    {
+      "collision": true,
+      "model": "ToyKit/Terrain/Field.glb",
+      "playArea": "Auto",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  ],
   "npcs": [
     {
       "onTop": true,
-      "position": [-2, 0, -4],
+      "position": [
+        -2,
+        0,
+        -4
+      ],
       "type": "Master",
       "yaw": 0
     },
@@ -83,49 +89,56 @@
             -14,
             0,
             -8
-          ]
+          ],
+          "onTop": true
         },
         {
           "position": [
             50,
             0,
             32
-          ]
+          ],
+          "onTop": true
         },
         {
           "position": [
             -32,
             0,
             68
-          ]
+          ],
+          "onTop": true
         },
         {
           "position": [
             38,
             0,
             -24
-          ]
+          ],
+          "onTop": true
         },
         {
           "position": [
             -72,
             0,
             -6
-          ]
+          ],
+          "onTop": true
         },
         {
           "position": [
             -34,
             0,
             -24
-          ]
+          ],
+          "onTop": true
         },
         {
           "position": [
             56,
             0,
             -72
-          ]
+          ],
+          "onTop": true
         }
       ],
       "respawnDelaySec": 15,
@@ -138,42 +151,48 @@
             -54,
             0,
             -40
-          ]
+          ],
+          "onTop": true
         },
         {
           "position": [
             8,
             0,
             -64
-          ]
+          ],
+          "onTop": true
         },
         {
           "position": [
             36,
             0,
             76
-          ]
+          ],
+          "onTop": true
         },
         {
           "position": [
             76,
             0,
             4
-          ]
+          ],
+          "onTop": true
         },
         {
           "position": [
             22,
             0,
             -14
-          ]
+          ],
+          "onTop": true
         },
         {
           "position": [
             -26,
             0,
             -56
-          ]
+          ],
+          "onTop": true
         }
       ],
       "respawnDelaySec": 8,
