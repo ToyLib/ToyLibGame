@@ -404,7 +404,7 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
         }
         return true;
     }
-    if (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_F12 &&
+    if (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_F8 &&
         event.key.windowID == SDL_GetWindowID(mApp.GetSDLWindow()))
     {
         if (!event.key.repeat)
@@ -544,7 +544,7 @@ void ImGuiSystem::RenderVolume()
 {
     auto* mixer = mApp.GetSoundMixer();
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
-    if (ImGui::Begin("Volume (F12)", &mVolumeOpen,
+    if (ImGui::Begin("Volume (F8)", &mVolumeOpen,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
     {
         auto slider = [mixer](const char* label, float value, auto setter)

@@ -38,7 +38,7 @@ struct OverlaySmoke final : toy::Application
         SDL_Event key{};
         key.type = SDL_EVENT_KEY_DOWN;
         key.key.windowID = SDL_GetWindowID(GetSDLWindow());
-        key.key.scancode = SDL_SCANCODE_F12;
+        key.key.scancode = SDL_SCANCODE_F8;
         CHECK(SDL_PushEvent(&key));
     }
 

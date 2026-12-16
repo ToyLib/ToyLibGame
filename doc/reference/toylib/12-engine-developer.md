@@ -58,7 +58,7 @@ void DrawForward(const toy::Actor& actor)
 
 GameApp はランチャー経由と `--game` のどちらでも UI を登録します。`toy::kit::GameApplication` も自動で登録します。独自の `toy::Application` に組み込む場合は ToyKit をリンクし、コンストラクタで `toy::ImGuiSystem::Attach(*this);` を呼びます。登録は同じアプリに対して繰り返しても一度だけです。ImGui の API を直接使うターゲットには `target_link_libraries(MyGame PRIVATE ToyKit ToyKitImGui)` を指定します。
 
-ToyLib 単体では `DebugStats` の収集と `DebugDraw` は利用できます。F3 のパネルと F12 の音量操作には ToyKit の UI が必要です。開発者モードでは `app.SetDebugLinesVisible(true)` でデバッグ線を表示できます。
+ToyLib 単体では `DebugStats` の収集と `DebugDraw` は利用できます。F3 のパネルと F8 の音量操作には ToyKit の UI が必要です。開発者モードでは `app.SetDebugLinesVisible(true)` でデバッグ線を表示できます。
 
 [ImGuiSystem.h](../../../ToyKit/include/KitDeveloper/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
 
@@ -142,7 +142,7 @@ ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.
 | Stop | シーンの曲を停止 |
 | Continue | 直前の曲と音量を継続。停止中なら無音のまま |
 
-**Volume** は F12 の BGM 音量に掛ける倍率です。**Fade In (sec)** は新しく再生を始めるときに音量を上げる秒数です。0 ならすぐに指定音量になります。
+**Volume** は F8 の BGM 音量に掛ける倍率です。**Fade In (sec)** は新しく再生を始めるときに音量を上げる秒数です。0 ならすぐに指定音量になります。
 
 **Preview** で選択した曲を先頭から試聴できます。試聴中は Volume の変更をすぐに反映します。**Stop**、タブ切り替え、エディタを閉じる操作で元の曲の続きに戻ります。**Save** でシーンに反映します。
 
