@@ -14,6 +14,8 @@
 #include "KitCore/SceneDesc.h"
 #include "KitCore/KitStateMachine.h"
 
+#include "KitHUD/HudWidgets.h"
+
 // KitCutscene - 二人の会話演出
 #include "KitCutscene/DialogueShot.h"
 

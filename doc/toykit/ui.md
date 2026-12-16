@@ -1,4 +1,4 @@
-# UI 利用ガイド（ToyLib）
+# UI 利用ガイド（ToyLib / ToyKit）
 
 ゲーム作者向けに、ToyLib の UI 部品（メッセージ / 選択肢 / 確認ダイアログ）の使い方と、
 UI を開いている間の入力のルールをまとめる。画像アセットは不要で、ウィンドウの背景・枠線・カーソルは
@@ -21,6 +21,32 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
   [GameFlow.h](../../ToyKit/include/KitCore/GameFlow.h)（ToyKit の標準機能）
 
 ---
+
+## ToyKit の HUD 部品
+
+[HudWidgets.h](../../ToyKit/include/KitHUD/HudWidgets.h) の部品は、シーンの初期化時に Actor に追加する。
+HUD エディタのスロット ID と型が一致するとその配置を使い、未配置や型違いの場合はコードの既定位置に戻る。
+
+```cpp
+// IScene::DefineUI() 内。mHp は toy::kit::HudGauge* のメンバー。
+using namespace toy::kit;
+auto* owner = CreateActor<toy::Actor>();
+auto font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 18);
+CreateHudPanel(*owner, Hud(), "Status", {Vector2(10, 10), Vector2(340, 48)},
+               Vector3(0.05f, 0.05f, 0.08f), 0.6f);
+mHp = owner->CreateComponent<HudGauge>(Hud(), "HP", HudGaugeDesc{
+    .fallback = {Vector2(22, 20), Vector2(316, 26)},
+    .font = font, .label = "HP", .color = Vector3(0.25f, 0.85f, 0.35f)});
+mHp->SetValue(75, 100);
+auto* hint = toy::kit::CreateHudText(*owner, Hud(), "Hint",
+    {Vector2(22, 64), Vector2(316, 26)}, font);
+hint->SetText("話しかける");
+```
+
+- `SetValue(現在値, 最大値)` は数値とバーを更新する。最大値が 0 以下ならバーは空になる。
+- `SetRatio(割合)` はバーだけを 0〜1 の範囲で更新する。待ち時間などの表示は `SetText()` で別に指定できる。
+- 親パネルの表示条件は HUD データ上の子にも適用される。ゲージの値は非表示中も更新できる。
+- 部品のポインターは所有 Actor の生存中だけ使用する。実例は [PlayerHud.cpp](../../Game/OniTaiji/UI/PlayerHud.cpp) を参照。
 
 ## 1. 部品一覧
 

@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 #include "Asset/Font/TextFont.h"
 #include "KitHUD/HudLayout.h"
+#include "../ToyKit/src/KitHUD/HudWidgetBinding.h"
 #include <imgui.h>
 #include "../ToyKit/src/KitEditor/HudEditor.h"
 #include "../tools/ScenarioDesigner/Document.h"
@@ -437,6 +438,56 @@ void HudImages()
     data["slots"][1]["drawOrder"] = 1.25;
     CHECK(rejected(data));
     fs::remove_all(assets);
+}
+
+void HudWidgets()
+{
+    toy::Application app;
+    HudBindings hud;
+    const toy::UIRect root{Vector2::Zero, Vector2(1280, 720)};
+    const toy::UIRect fallback{Vector2(10, 20), Vector2(316, 26)};
+    auto layout = LoadHudLayout(std::filesystem::path(__FILE__).parent_path() / "fixtures/HudLayout.json");
+    int checks = 0;
+    for (int visit = 0; visit < 2; ++visit)
+    {
+        bool visible = true;
+        toy::Actor owner(&app);
+        toy::kit::detail::GaugeState hp;
+        float panelX = 0;
+        toy::kit::detail::BindWidget(owner, hud, "PlayerStatus", HudSlotType::Panel, fallback,
+            [&](const toy::UIRect& rect, const std::string&) { panelX = rect.Left(); },
+            [&] { ++checks; return visible; }, [](bool) {});
+        toy::kit::detail::BindWidget(owner, hud, "PlayerHP", HudSlotType::Gauge, fallback,
+            [&](const toy::UIRect& rect, const std::string&) { hp.Resize(rect); },
+            {}, [&](bool show) { hp.visible = show; });
+        hp.SetValue(5, 10);
+        hud.SetLayout(layout, root);
+        CHECK(panelX == 920);
+        CHECK(hp.IsFillVisible() && hp.FillWidth() == 90);
+        hp.SetValue(5, 0);
+        CHECK(!hp.IsFillVisible() && hp.ratio == 0);
+        hp.SetRatio(-1);
+        CHECK(!hp.IsFillVisible() && hp.ratio == 0);
+        visible = false;
+        hud.UpdateVisibility();
+        hp.SetValue(20, 10);
+        CHECK(!hp.IsFillVisible());
+        CHECK(hp.ratio == 1);
+        auto edited = layout;
+        edited.slots.front().children.front().layout.size.x = 416;
+        hud.SetLayout(edited, root);
+        CHECK(!hp.IsFillVisible() && hp.FillWidth() == 280);
+        visible = true;
+        hud.UpdateVisibility();
+        CHECK(hp.IsFillVisible());
+        hud.SetLayout({}, root);
+        CHECK(panelX == 10 && hp.FillWidth() == 180);
+        const int before = checks;
+        owner.DestroyActor();
+        hud.SetLayout(layout, root);
+        CHECK(checks == before);
+    }
+    hud.UpdateVisibility();
 }
 
 void HudHierarchy()
@@ -1422,6 +1473,7 @@ void RunStudioTests()
     ScenarioEditing();
     NewScenarioAndPreview();
     HudLayouts();
+    HudWidgets();
     HudHierarchy();
     HudAssignmentTests();
     HudEditing();

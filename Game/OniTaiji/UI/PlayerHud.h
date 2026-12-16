@@ -25,31 +25,10 @@ public:
     void SetMagicProgress(float ratio);
 
 private:
-    struct Gauge
-    {
-        toy::TextSpriteComponent* label = nullptr;
-        toy::SpriteComponent* track = nullptr;
-        bool visible = true;
-        float width = 0, height = 0, ratio = 0;
-        void SetRatio(float progress);
-        void Place(const toy::UIRect& rect);
-        toy::SpriteComponent*     fill  = nullptr;
-        toy::TextSpriteComponent* value = nullptr;
-        int shownValue = -1; // 文字テクスチャは値が変わったときだけ作り直す
-        int shownMax   = -1;
-    };
-
-    toy::SpriteComponent* CreateRect(int order, const Vector3& color, float alpha);
-    toy::TextSpriteComponent* CreateText();
-    void BindGauge(toy::kit::HudBindings& hud, Gauge& gauge, const char* id, float y,
-                   const std::string& label, const Vector3& color);
-    static void UpdateGauge(Gauge& gauge, int value, int max);
-
-    toy::Application* mApp   = nullptr;
-    toy::Actor*       mActor = nullptr;
-    Gauge mHp;
-    Gauge mMp;
-    Gauge mMagic;
+    toy::Actor* mActor;
+    toy::kit::HudGauge* mHp;
+    toy::kit::HudGauge* mMp;
+    toy::kit::HudGauge* mMagic;
 };
 
 } // namespace onitaiji

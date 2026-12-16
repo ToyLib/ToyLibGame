@@ -1,23 +1,15 @@
 #include "KitCore/StudioPaths.h"
 #include "FieldSceneBase.h"
 #include "KitCutscene/DialogueShot.h"
-#include <algorithm>
+#include "KitHUD/HudWidgets.h"
 #include <utility>
 
 namespace onitaiji {
 
 toy::TextSpriteComponent* FieldSceneBase::CreateHudText(const std::string& id, const toy::UIRect& fallback, toy::kit::HudBindings::Visible visible)
 {
-    auto* actor = CreateActor<toy::Actor>();
-    auto* text = actor->CreateComponent<toy::TextSpriteComponent>();
-    text->SetFont(GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24));
-    Hud().Bind(id, toy::kit::HudSlotType::Text, fallback,
-        [text, fallback](const toy::UIRect& rect, const std::string&) {
-            text->SetOffset(Vector3(rect.Left(), rect.Top(), 0));
-            const float scale = std::min(rect.size.x / fallback.size.x, rect.size.y / fallback.size.y);
-            text->SetScale(scale, scale);
-        }, std::move(visible), [text](bool show) { text->SetVisible(show); });
-    return text;
+    auto font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
+    return toy::kit::CreateHudText(*CreateActor<toy::Actor>(), Hud(), id, fallback, font, std::move(visible));
 }
 
 toy::TextSpriteComponent* FieldSceneBase::CreateClock()
