@@ -62,7 +62,7 @@ void CameraComponent::Update(float deltaTime)
         if (auto* mgr = app->GetCameraManager())
         {
             // 自分がアクティブでなければ何もしない
-            if (mgr->GetActiveCamera() != this)
+            if (mgr->HasTemporaryView() || mgr->GetActiveCamera() != this)
             {
                 return;
             }

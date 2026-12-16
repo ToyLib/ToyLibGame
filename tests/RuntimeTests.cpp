@@ -1,5 +1,6 @@
 #include "TestSupport.h"
 #include "ToyLib.h"
+#include "Render/GL/GLRenderer.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include <cmath>
 #include "Engine/Runtime/Shortcuts.h"
@@ -307,6 +308,69 @@ void CameraTransitionPath()
     }
 }
 
+void TemporaryCameraView()
+{
+    struct Camera : toy::CameraComponent
+    {
+        using CameraComponent::CameraComponent;
+        int updates = 0, activations = 0;
+        void UpdateCamera(float) override { ++updates; }
+        void OnActivated(const Vector3&, const Vector3&) override { ++activations; }
+    };
+    using State = toy::CameraManager::ViewState;
+    toy::Application app;
+    toy::GLRenderer renderer;
+    auto& manager = *app.GetCameraManager();
+    const auto start = Matrix4::CreateLookAt(Vector3(0, 1, -8), Vector3::Zero, Vector3::UnitY);
+    renderer.SetViewMatrix(start);
+    auto restored = [&] {
+        const auto view = renderer.GetViewMatrix();
+        for (int i = 0; i < 4; ++i)
+            for (int j = 0; j < 4; ++j)
+                CHECK(view.mat[i][j] == start.mat[i][j]);
+    };
+    auto begin = [&](float seconds) {
+        return manager.BeginTemporaryView(renderer, Vector3(4, 2, 0), Vector3::Zero, seconds);
+    };
+    toy::CameraManager::ViewID last;
+    {
+        toy::Actor actor(&app);
+        auto* camera = actor.CreateComponent<Camera>();
+        manager.SetActiveCamera(camera);
+        const auto id = begin(1.f);
+        CHECK(id && !begin(1.f));
+        camera->Update(.1f);
+        CHECK(camera->updates == 0 && manager.GetActiveCamera() == camera);
+        CHECK(manager.UpdateTemporaryView(renderer, id, .5f) == State::Moving);
+        CHECK(manager.TemporaryViewWeight(id) == .5f);
+        CHECK(manager.ReturnTemporaryView(id, .5f));
+        CHECK(!manager.ReturnTemporaryView(id, .5f));
+        CHECK(manager.UpdateTemporaryView(renderer, id, .25f) == State::Returning);
+        CHECK(manager.TemporaryViewWeight(id) == .25f);
+        CHECK(manager.UpdateTemporaryView(renderer, id, .25f) == State::Restored);
+        CHECK(manager.UpdateTemporaryView(renderer, id, 1.f) == State::Inactive);
+        restored();
+        camera->Update(.1f);
+        CHECK(camera->updates == 1 && camera->activations == 1);
+
+        const auto second = begin(0.f);
+        CHECK(second && second != id && !manager.CancelTemporaryView(renderer, id));
+        CHECK(manager.UpdateTemporaryView(renderer, second, 0.f) == State::Holding);
+        CHECK((renderer.GetCameraPosition() - Vector3(4, 2, 0)).Length() < .0001f);
+        CHECK(manager.ReturnTemporaryView(second, 1.f));
+        CHECK(manager.CancelTemporaryView(renderer, second));
+        CHECK(manager.UpdateTemporaryView(renderer, second, 2.f) == State::Inactive);
+        restored();
+        last = begin(.5f);
+    }
+    CHECK(!manager.GetActiveCamera());
+    CHECK(manager.UpdateTemporaryView(renderer, last, 1.f) == State::Holding);
+    CHECK(manager.ReturnTemporaryView(last, 0.f));
+    CHECK(manager.UpdateTemporaryView(renderer, last, 0.f) == State::Restored);
+    CHECK(!manager.HasTemporaryView());
+    restored();
+}
+
 void CameraWallCollision()
 {
     toy::Application app;
@@ -406,6 +470,7 @@ void RunRuntimeTests()
     ActorFrameOrder();
     SceneActorLifetime();
     CameraTransitionPath();
+    TemporaryCameraView();
     CameraWallCollision();
     StandaloneEffectActor();
 }

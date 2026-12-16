@@ -17,6 +17,17 @@
 
 [CameraManager.h](../../../ToyLib/include/Camera/CameraManager.h) · [CameraComponent.h](../../../ToyLib/include/Camera/CameraComponent.h)
 
+## 会話や演出用の一時視点
+
+`CameraManager` は同時に一つの一時視点を管理します。通常カメラの選択を保持し、その間は `CameraComponent::Update` による追従を止めます。復帰には開始時のビュー行列を使用するため、通常カメラの `OnActivated` は呼ばれません。
+
+1. `auto id = cameras.BeginTemporaryView(renderer, eye, target, 0.6f);` で開始します。既に使用中なら 0 を返すため、演出を開始せずに戻ります。
+2. 演出側で毎フレーム `cameras.UpdateTemporaryView(renderer, id, dt)` を一度呼びます。移動中は `Moving`、到着後は `Holding` です。ポーズ中も更新される呼び出し元を使います。
+3. `cameras.ReturnTemporaryView(id, seconds)` で現在の位置から復帰を開始します。復帰中は `Returning`、完了した更新で一度だけ `Restored` が返ります。0 秒を指定すると次の更新で復帰します。
+4. シーン破棄時は `cameras.CancelTemporaryView(renderer, id)` で即時に元のビューを適用します。中断後と期限切れの ID では更新結果が `Inactive` になります。
+
+`renderer` は開始から終了まで同じ `IRenderer` を参照で渡します。カメラの進み具合は `TemporaryViewWeight(id)` で取得できます。OniTaiji の師匠との会話では、早送りしたときに振り向きとカメラの復帰時間を揃えるために使います。
+
 ## カメラの種類
 
 | API | 挙動 |

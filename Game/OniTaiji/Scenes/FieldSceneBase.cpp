@@ -1,7 +1,7 @@
 #include "FieldSceneBase.h"
 #include "KitBehavior/MovementUtil.h"
 #include "Render/IRenderer.h"
-#include "Camera/CameraTransition.h"
+#include "Camera/CameraManager.h"
 #include "UI/UIScreen.h"
 #include "Utils/Tween.h"
 #include <algorithm>
@@ -21,8 +21,9 @@ public:
         SetModal(true);
     }
 
-    void Begin(toy::kit::Prefab& player, toy::kit::Prefab& master)
+    bool Begin(toy::kit::Prefab& player, toy::kit::Prefab& master)
     {
+        if (mViewID) return false;
         const auto playerPos = player.GetPosition();
         const auto masterPos = master.GetPosition();
         Vector3 towardPlayer = playerPos - masterPos;
@@ -37,54 +38,61 @@ public:
         const auto eye = center + side * 4.5f + towardPlayer * 2.2f + Vector3(0, 2.1f, 0);
         const auto target = center + Vector3(0, 1.25f, 0);
 
+        mViewID = GetApp()->GetCameraManager()->BeginTemporaryView(*GetApp()->GetRenderer(), eye, target, kDuration);
+        if (!mViewID) return false;
         mPlayerTurn = Turn(player, towardPlayer * -1.f);
         mMasterTurn = Turn(master, towardPlayer);
         mFacing = toy::Tween(kDuration * .5f, toy::Ease::SmoothStep);
 
-        mTransition.emplace(GetApp()->GetRenderer()->GetViewMatrix(), eye, target);
-        mCamera = toy::Tween(kDuration, toy::Ease::SmoothStep);
-        mReturning = false;
         PushToUIStack();
+        return true;
     }
 
     void Return(std::function<void()> done)
     {
-        if (!IsOnUIStack()) { done(); return; }
-        mDone = std::move(done);
-        mReturning = true;
+        if (!mViewID) return;
+        auto* cameras = GetApp()->GetCameraManager();
         // 早送り時は、カメラが進んだ分に応じて二人の復帰時間も短くする。
-        const float seconds = kDuration * std::sqrt(mCamera.GetValue());
-        mCamera.Retarget(0.f, seconds);
+        const float seconds = kDuration * std::sqrt(cameras->TemporaryViewWeight(mViewID));
+        if (!cameras->ReturnTemporaryView(mViewID, seconds)) return;
+        mDone = std::move(done);
         mFacing.Retarget(0.f, seconds);
     }
 
     void Cancel()
     {
-        mDone = {};
-        if (!IsOnUIStack()) return;
-        FaceEachOther(0.f);
-        GetApp()->GetRenderer()->SetViewMatrix(mTransition->ViewAt(0.f));
-        mTransition.reset();
-        RemoveFromUIStack();
+        if (!mViewID) return;
+        GetApp()->GetCameraManager()->CancelTemporaryView(*GetApp()->GetRenderer(), mViewID);
+        Finish(false);
     }
 
     void UpdateActor(float dt) override
     {
-        if (!IsOnUIStack() || (!mReturning && mCamera.IsFinished())) return;
-        mCamera.Update(dt);
-        mFacing.Update(dt);
-        if (mReturning && mCamera.IsFinished())
+        if (!mViewID) return;
+        using State = toy::CameraManager::ViewState;
+        const auto state = GetApp()->GetCameraManager()->UpdateTemporaryView(*GetApp()->GetRenderer(), mViewID, dt);
+        if (state == State::Restored || state == State::Inactive)
         {
-            auto done = std::move(mDone);
-            Cancel();
-            if (done) done();
+            Finish(state == State::Restored);
             return;
         }
-        FaceEachOther(mFacing.GetValue());
-        GetApp()->GetRenderer()->SetViewMatrix(mTransition->ViewAt(mCamera.GetValue()));
+        if (!mFacing.IsFinished())
+        {
+            mFacing.Update(dt);
+            FaceEachOther(mFacing.GetValue());
+        }
     }
 
 private:
+    void Finish(bool completed)
+    {
+        auto done = std::exchange(mDone, {});
+        mViewID = 0;
+        FaceEachOther(0.f);
+        RemoveFromUIStack();
+        if (completed && done) done();
+    }
+
     struct Turn
     {
         toy::kit::TargetHandle actor;
@@ -110,9 +118,8 @@ private:
 
     Turn mPlayerTurn, mMasterTurn;
     static constexpr float kDuration = .6f;
-    toy::Tween mCamera{0.f}, mFacing{0.f};
-    std::optional<toy::CameraTransition> mTransition;
-    bool mReturning = false;
+    toy::Tween mFacing{0.f};
+    toy::CameraManager::ViewID mViewID = 0;
     std::function<void()> mDone;
 };
 
@@ -230,7 +237,7 @@ void FieldSceneBase::PlayScenario(const std::string& eventID)
         const auto& scenario = mScenarios.Get(eventID);
         auto* master = mMaster.Resolve();
         if (!master || !mPlayer || mDialogueShot->IsOnUIStack()) return;
-        mDialogueShot->Begin(mPlayer->GetBody(), *master);
+        if (!mDialogueShot->Begin(mPlayer->GetBody(), *master)) return;
         mScenario.Play(*mDialogue, scenario, [this](const std::string& signal)
         {
             mDialogueShot->Return([this, signal] {

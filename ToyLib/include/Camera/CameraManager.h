@@ -13,13 +13,17 @@
 //======================================================================
 #pragma once
 
-#include "Utils/MathUtil.h"
+#include "Camera/CameraTransition.h"
+#include "Utils/Tween.h"
+#include <optional>
+#include <cstdint>
 #include <vector>
 #include <algorithm>
 
 namespace toy {
 
 class CameraComponent;
+class IRenderer;
 
 class CameraManager
 {
@@ -66,7 +70,28 @@ public:
     //------------------------------------------------------------------
     const std::vector<CameraComponent*>& GetAllCameras() const { return mCameras; }
 
+    // 一時視点の更新は開始した側が行う。0 は開始失敗。古い ID からの操作は無視する。
+    using ViewID = std::uint64_t;
+    enum class ViewState { Inactive, Moving, Holding, Returning, Restored };
+    [[nodiscard]] ViewID BeginTemporaryView(IRenderer& renderer, const Vector3& eye,
+                                            const Vector3& target, float seconds,
+                                            Ease ease = Ease::SmoothStep);
+    bool HasTemporaryView() const { return mView.has_value(); }
+    float TemporaryViewWeight(ViewID id) const;
+    bool ReturnTemporaryView(ViewID id, float seconds);
+    // 復帰したフレームだけ Restored を返す。中断では完了通知を行わない。
+    ViewState UpdateTemporaryView(IRenderer& renderer, ViewID id, float dt);
+    bool CancelTemporaryView(IRenderer& renderer, ViewID id);
+
 private:
+    struct TemporaryView
+    {
+        CameraTransition path;
+        Tween tween;
+        bool returning = false;
+    };
+    std::optional<TemporaryView> mView;
+    ViewID mViewID = 0;
     std::vector<CameraComponent*> mCameras{};
     CameraComponent* mActiveCamera { nullptr };
 };
