@@ -23,5 +23,7 @@ private:
 
 namespace game_entry::ScenarioDesigner {
 using Application = scenario_designer::ScenarioDesigner;
+inline constexpr int ListPriority = 40;
+inline constexpr bool SeparatorBefore = true;
 inline constexpr char DisplayName[] = "Scenario Designer";
 }

@@ -23,5 +23,6 @@ private:
 
 namespace game_entry::ParticleDesigner {
 using Application = particle_designer::ParticleDesigner;
+inline constexpr int ListPriority = 30;
 inline constexpr char DisplayName[] = "Particle Designer";
 }

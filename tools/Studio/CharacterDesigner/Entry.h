@@ -34,5 +34,6 @@ private:
 
 namespace game_entry::CharacterDesigner {
 using Application = character_designer::CharacterDesigner;
+inline constexpr int ListPriority = 10;
 inline constexpr char DisplayName[] = "Character Designer";
 }

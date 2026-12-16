@@ -51,7 +51,7 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
     // ゲーム、ツールの順に並べる
     std::vector<const GameRegistration*> rows;
     std::vector<launcher::GameRow> labels;
-    std::vector<const char*> toolLabels;
+    std::vector<launcher::ToolRow> tools;
     int selected = 0;
     for (const auto& game : games)
     {
@@ -71,11 +71,11 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
         if (game.isTool)
         {
             rows.push_back(&game);
-            toolLabels.push_back(game.label.data());
+            tools.push_back({game.label.data(), game.separatorBefore});
         }
     }
 
-    const int row = launcher::RunLauncherWindow(labels, toolLabels, selected, cancelled, title);
+    const int row = launcher::RunLauncherWindow(labels, tools, selected, cancelled, title);
     return row < 0 ? nullptr : rows[row];
 }
 

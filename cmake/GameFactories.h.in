@@ -13,6 +13,7 @@
 namespace toy::launcher_defaults
 {
 inline constexpr auto ListPriority = std::nullopt;
+inline constexpr bool SeparatorBefore = false;
 }
 
 // An Entry.h declaration takes precedence over the imported default.

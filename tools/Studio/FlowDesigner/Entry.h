@@ -23,5 +23,6 @@ private:
 
 namespace game_entry::FlowDesigner {
 using Application = flow_designer::FlowDesigner;
+inline constexpr int ListPriority = 50;
 inline constexpr char DisplayName[] = "Game Flow Designer";
 }

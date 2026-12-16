@@ -294,7 +294,7 @@ const char* PageTitle(SettingsPage page)
     return "InputConfig";
 }
 
-void DrawMenu(std::span<const char* const> tools, int firstToolRow,
+void DrawMenu(std::span<const ToolRow> tools, int firstToolRow,
               LauncherState& state, const SettingsPanel& settings)
 {
     ImGui::BeginChild("menu", ImVec2(ImGui::GetFontSize() * 11.5f, 0.0f), ImGuiChildFlags_Borders);
@@ -314,7 +314,8 @@ void DrawMenu(std::span<const char* const> tools, int firstToolRow,
         ImGui::Indent();
         for (int i = 0; i < static_cast<int>(tools.size()); ++i)
         {
-            if (ImGui::Selectable(tools[i], false, 0, ImVec2(0.0f, rowHeight)))
+            if (i > 0 && tools[i].separatorBefore) ImGui::Separator();
+            if (ImGui::Selectable(tools[i].label, false, 0, ImVec2(0.0f, rowHeight)))
             {
                 state.launchRequest = firstToolRow + i;
             }
@@ -405,7 +406,7 @@ bool ConfirmUnsaved(LauncherState& state, SettingsPanel& settings)
     return proceed;
 }
 
-void DrawLauncher(std::span<const GameRow> labels, std::span<const char* const> tools,
+void DrawLauncher(std::span<const GameRow> labels, std::span<const ToolRow> tools,
                   LauncherState& state, SettingsPanel& settings, float topInset)
 {
     // 確認を出している間と、入力欄やコンボを操作している間は、キー操作を横取りしない
@@ -447,7 +448,7 @@ void DrawLauncher(std::span<const GameRow> labels, std::span<const char* const> 
 
 } // namespace
 
-int RunLauncherWindow(std::span<const GameRow> labels, std::span<const char* const> tools,
+int RunLauncherWindow(std::span<const GameRow> labels, std::span<const ToolRow> tools,
                       int selected, bool& cancelled, const char* title)
 {
     GuiWindow window;

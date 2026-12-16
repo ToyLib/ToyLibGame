@@ -18,6 +18,7 @@ struct GameRegistration
     std::unique_ptr<Application> (*create)();
     std::optional<int> priority; // 並び順 (一覧を作る側で並べ替える)
     bool isTool { false };         // ゲーム一覧ではなく、メニューの「ToyLib Studio」に出す
+    bool separatorBefore { false }; // ツール項目の前に区切り線を表示する
 };
 
 // 一覧を開くたびにゲーム ID から行末のラベルを取得する。表示しない場合は nullptr。

@@ -23,5 +23,6 @@ private:
 
 namespace game_entry::ObjectDesigner {
 using Application = object_designer::ObjectDesigner;
+inline constexpr int ListPriority = 20;
 inline constexpr char DisplayName[] = "Object Designer";
 }
