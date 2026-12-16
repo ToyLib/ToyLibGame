@@ -113,7 +113,7 @@ private:
 - OniTaiji では **F10** で Scene Editor を開閉します。画面内表示では右上に開きます。タイトルバーをドラッグして移動でき、右下の角でサイズを変更できます。タイトル画面を含む全シーンで **Layout** が最初に開き、一時停止します。**Stage** で地形、**Layout** で配置、**Environment** で環境、**[HUD](../toykit/08-kit-hud.md)** で画面上の表示枠を編集します。JSON がない場合もその場で編集を始められます。
 - Environment に移っても注視位置と配置の下書きを保ちます。**Play** でゲームのカメラと配置に戻り、**Pause** で下書きを再表示します。
 - 閉じると未保存の配置は破棄され、環境のプレビューはゲームに残ります。Stage と Layout は同じ下書きと `Layout.json` を共有します。保存や再読み込みでシーンを再起動する前に、必要な環境変更を Environment の **Save** で保存してください。
-- 画面内表示の Scene Editor、Object Designer、Particle Designer、Character Designer では **Tab** で操作パネルとグリッド、軸、選択枠などをまとめて隠し、もう一度押すと戻せます。Scene Editor の **HUD** タブでは操作パネルだけを隠し、ガイドの設定を維持します。別ウィンドウ表示中、文字入力中、ポップアップ表示中は切り替わりません。
+- 画面内表示の Scene Editor、Object Designer、Particle Designer、Character Designer では **Tab** で操作パネルを隠し、もう一度押すと戻せます。Scene Editor の **Layout** と **HUD** ではガイドを残し、Top View の配置点や HUD の枠・ハンドルを引き続き操作できます。各 Designer ではグリッド、軸、選択枠なども一緒に隠れます。別ウィンドウ表示中、文字入力中、ポップアップ表示中は切り替わりません。
 - エディタにフォーカスがある間は F3・F9・F10 以外のキーボード入力をゲームに渡しません。エディタのマウス座標はウィンドウ内の論理座標で扱います。
 - 別ウィンドウはゲーム本体を表示しているディスプレイの DPI 設定に合わせて開きます。異なる表示倍率のディスプレイへ移動すると、移動先の倍率に合わせて UI とマウス座標を調整します。
 - `RegisterEditorPanel(title, draw, close)` で登録したツールは、別ウィンドウ時に専用の ImGui コンテキストと SDL Renderer を使用します。ゲーム側の OpenGL / Vulkan に依存しません。初期化できない場合はゲーム画面内表示に戻ります。

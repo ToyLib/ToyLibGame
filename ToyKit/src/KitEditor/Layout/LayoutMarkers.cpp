@@ -17,8 +17,8 @@ void SceneViewer::DrawMarker()
         mSession->hud->Preview(mSession->owner->Hud(), GetUIRootRect(GetApp()->GetRenderer()));
         return;
     }
-    // HUD はパネルが隠れても枠とハンドルの描画・編集を続ける。
-    if (mTab != SceneEditorTab::Layout || ImGuiSystem::Get(*GetApp())->IsEditorHidden())
+    // HUD と同様、Tab でパネルを隠しても配置点の描画とドラッグを続ける。
+    if (mTab != SceneEditorTab::Layout)
     {
         drag.reset();
         return;
