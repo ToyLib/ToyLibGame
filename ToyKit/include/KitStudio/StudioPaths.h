@@ -172,7 +172,7 @@ public:
 
     std::vector<std::string> Meshes(const char* folder) const
     {
-        return AssetFiles(folder, {".glb", ".gltf", ".obj", ".fbx", ".dae", ".x"});
+        return AssetFiles(folder, {".glb", ".gltf", ".obj", ".dae"});
     }
 
 private:

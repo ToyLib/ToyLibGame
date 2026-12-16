@@ -1,8 +1,8 @@
 {
   "format": "ToyKit.Object.1",
   "id": "Logo",
-  "model": "Studio/Objects/Logo.x",
-  "scale": 0.05,
+  "model": "Studio/Objects/Logo.gltf",
+  "scale": 1.0,
   "offset": [
     0,
     0,

@@ -10,6 +10,7 @@
 #include "Physics/PhysWorld.h"
 #include "Guides.h"
 #include "ToyLib.h"
+#include <assimp/scene.h>
 #include "Render/LightingManager.h"
 #include "Engine/Developer/ImGuiSystem.h"
 #include "Engine/Developer/EditorUI.h"
@@ -169,7 +170,7 @@ struct CharacterDesigner::Workspace
         newModel = create;
         auto reply = std::make_unique<std::promise<std::string>>();
         selection = reply->get_future();
-        static constexpr SDL_DialogFileFilter filter{"Animated model", "gltf;glb;fbx;dae"};
+        static constexpr SDL_DialogFileFilter filter{"Animated model", "gltf;glb;dae"};
         SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, Utf8(project.Paths().Directory(toy::kit::StudioPaths::Models)).c_str(), false);
     }
 
@@ -212,18 +213,33 @@ struct CharacterDesigner::Workspace
             throw std::runtime_error("アニメーション付きのモデルを選択してください。");
         auto next = newModel ? CharacterData{} : character;
         next.model = path;
-        next.appearance.rootBone.clear();
+        bool removedRoot = false;
+        if (!newModel && !next.appearance.rootBone.empty())
+        {
+            const auto mesh = app.GetAssetManager()->GetMesh(path);
+            const auto* scene = mesh ? mesh->GetScene() : nullptr;
+            if (!scene || !scene->mRootNode || !scene->mRootNode->FindNode(next.appearance.rootBone.c_str()))
+            {
+                next.appearance.rootBone.clear();
+                removedRoot = true;
+            }
+        }
         if (newModel)
         {
             next.name = Utf8(file.stem());
             if (ValidId(next.name)) next.id = next.name;
         }
         const auto oldClips = newModel ? std::vector<std::string>{} : ClipNames(character.model);
+        auto previousClip = [&](int index) {
+            if (size_t(index) >= oldClips.size()) return -1;
+            if (size_t(index) < clips.size() && clips[index] == oldClips[index]) return index;
+            return FindClip(clips, oldClips[index]);
+        };
         std::string missing;
         for (const auto& binding : toy::kit::character::MotionBindings)
         {
             const auto old = character.motions.*binding.member;
-            int index = size_t(old) < oldClips.size() ? FindClip(clips, oldClips[old]) : -1;
+            int index = previousClip(old);
             if (index < 0) index = FindClip(clips, binding.key);
             if (index < 0 && next.role != toy::kit::character::CharacterRole::Player && next.UsesMotion(binding))
                 missing += std::string(" ") + binding.label;
@@ -232,7 +248,7 @@ struct CharacterDesigner::Workspace
         for (const auto& binding : toy::kit::character::PlayerMotionBindings)
         {
             const int old = character.player.motions.*binding.member;
-            int index = size_t(old) < oldClips.size() ? FindClip(clips, oldClips[old]) : -1;
+            int index = previousClip(old);
             if (index < 0) index = FindClip(clips, binding.key);
             if (index < 0 && binding.alias) index = FindClip(clips, binding.alias);
             if (index < 0 && next.role == toy::kit::character::CharacterRole::Player) missing += std::string(" ") + binding.label;
@@ -249,6 +265,7 @@ struct CharacterDesigner::Workspace
             savedJson.clear();
         }
         if (!missing.empty()) status = "クリップ 0 を仮に割り当てました。Animation で確認してください。" + missing;
+        if (removedRoot) status += " 変更先に同名のルートボーンがないため移動の補正を解除しました。";
     }
 
     void SwitchCharacter()
@@ -261,6 +278,25 @@ struct CharacterDesigner::Workspace
             try { ApplyModel(pendingModel); }
             catch (const std::exception& e) { error = e.what(); }
         }
+    }
+
+    template<class Choose>
+    void ModelPopup(const char* id, bool replacing, Choose choose)
+    {
+        if (!ImGui::BeginPopup(id)) return;
+        if (ImGui::IsWindowAppearing())
+            models = project.Paths().AssetFiles(toy::kit::StudioPaths::Models, {".gltf", ".glb", ".dae"});
+        if (ImGui::Selectable("Browse...")) choose(fs::path{});
+        ImGui::Separator();
+        if (models.empty()) ImGui::TextDisabled("Place animated models in %s", Utf8(project.Paths().Directory(toy::kit::StudioPaths::Models)).c_str());
+        for (const auto& model : models)
+        {
+            const bool current = replacing && model == character.model;
+            if (ImGui::Selectable(model.c_str(), current) && !current)
+                choose(project.Paths().Resolve(std::u8string(model.begin(), model.end())));
+            if (current) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndPopup();
     }
 
     bool Files()
@@ -294,22 +330,11 @@ struct CharacterDesigner::Workspace
             ImGui::EndCombo();
         }
         if (toy::editor::FileButton("New", toy::editor::Action::First)) ImGui::OpenPopup("New model");
-        if (ImGui::BeginPopup("New model"))
-        {
-            if (ImGui::IsWindowAppearing())
-                models = project.Paths().AssetFiles(toy::kit::StudioPaths::Models, {".gltf", ".glb", ".fbx", ".dae"});
-            auto choose = [&](const fs::path& path) {
-                pending.clear();
-                pendingModel = path;
-                change = true;
-            };
-            if (ImGui::Selectable("Browse...")) choose({});
-            ImGui::Separator();
-            if (models.empty()) ImGui::TextDisabled("Place animated models in %s", Utf8(project.Paths().Directory(toy::kit::StudioPaths::Models)).c_str());
-            for (const auto& model : models)
-                if (ImGui::Selectable(model.c_str())) choose(project.Paths().Resolve(std::u8string(model.begin(), model.end())));
-            ImGui::EndPopup();
-        }
+        ModelPopup("New model", false, [&](const fs::path& path) {
+            pending.clear();
+            pendingModel = path;
+            change = true;
+        });
         const bool validMarkers = MarkerPanel::Valid(character.markers);
         ImGui::BeginDisabled(!skin->GetMesh() || !validMarkers);
         ImGui::BeginDisabled(!ValidId(character.id));
@@ -385,8 +410,14 @@ struct CharacterDesigner::Workspace
     {
         auto& c = character;
         ImGui::TextWrapped("Model  %s", c.model.c_str());
-        if (ImGui::Button("Open Model...")) ChooseModel(!skin->GetMesh());
+        if (ImGui::Button("Open Model...")) ImGui::OpenPopup("Replace model");
         ImGui::SetItemTooltip("モデルだけを差し替えます。名前と能力値を維持し、\nクリップは名前で照合します。");
+        ModelPopup("Replace model", !!skin->GetMesh(), [&](const fs::path& file) {
+            if (file.empty()) { ChooseModel(!skin->GetMesh()); return; }
+            newModel = !skin->GetMesh();
+            try { ApplyModel(file); }
+            catch (const std::exception& e) { error = e.what(); }
+        });
         if (!skin->GetMesh())
         {
             ImGui::TextWrapped("New でモデルフォルダー内のアニメーション付きモデルを選択してください。");

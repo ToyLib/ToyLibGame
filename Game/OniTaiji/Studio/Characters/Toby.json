@@ -1,7 +1,7 @@
 {
   "appearance": {
     "candidateTexture": "",
-    "contour": 1.0099999904632568,
+    "contour": 1.0,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
     "lockedTexture": "",
@@ -15,7 +15,7 @@
     "nameMaxDistance": 0.0,
     "rootBone": "",
     "showHpOnNameBoard": false,
-    "toon": true,
+    "toon": false,
     "useSceneNameBoard": true
   },
   "behavior": {
@@ -40,7 +40,7 @@
       "offset": [
         0.0,
         0.0,
-        10.800000190734863
+        1.0800000429153442
       ],
       "scale": [
         0.6000000238418579,
@@ -89,9 +89,16 @@
   "footstepVolume": 1.0,
   "id": "Toby",
   "markers": [
-    { "id": "Camera", "position": [0, 2.3, 0] }
+    {
+      "id": "Camera",
+      "position": [
+        0.0,
+        2.299999952316284,
+        0.0
+      ]
+    }
   ],
-  "model": "ToyKit/Models/Hero/hero_f.gltf",
+  "model": "ToyKit/Models/Hero/hero_m.gltf",
   "motions": {
     "alert": 17,
     "attack": 13,
@@ -127,7 +134,7 @@
     "orbitWallCollision": true
   },
   "role": "Player",
-  "scale": 0.10000000149011612,
+  "scale": 1.0,
   "version": 8,
   "vision": {
     "distance": 40.0,

@@ -193,9 +193,43 @@ void StandardAssets()
     CHECK(paths.AssetFiles(StudioPaths::Font, {".ttf"}).size() == 2);
     CHECK(character::ReadCharacterAsset(game, StudioPaths::Character("Toby")).appearance.font == font);
     CHECK(character::ReadCharacterAsset(game, StudioPaths::Character("Toby")).model == hero);
+    CHECK(character::ReadCharacterAsset(game, StudioPaths::Character("Toby")).scale == 1.0f);
     const auto local = game / "Studio/Art/Models/Hero/hero_f.gltf";
     CHECK(character_designer::ModelPath(game, local) == "Studio/Models/Hero/hero_f.gltf");
     CHECK(paths.Resolve(hero) == mesh && fs::exists(local.parent_path() / "hero_f.bin"));
+    // Toby のモーション ID はモデルや配色を替えても同じ動作を指す。
+    const std::vector<std::string> heroClips{
+        "dead", "guard", "hit1", "hit2", "jump", "jumpSS", "Kick", "kickSS", "PoseLib.000", "pump",
+        "pumpSS", "run", "runSS", "slash", "spin", "stab", "standing", "standSS", "walk", "walkSS"};
+    for (const std::string base : {"hero_f", "hero_m"})
+    {
+        for (const std::string suffix : {"", "_blue", "_green", "_dark", "_red", "_yellow",
+                                         base == "hero_f" ? "_original" : "_white"})
+        {
+            const auto file = local.parent_path() / (base + suffix + ".gltf");
+            CHECK(fs::is_regular_file(file));
+            const auto model = nlohmann::json::parse(std::ifstream(file));
+            const auto& clips = model.at("animations");
+            CHECK(clips.size() == heroClips.size());
+            for (size_t id = 0; id < heroClips.size(); ++id)
+                CHECK(clips.at(id).at("name") == "Armature_RPG|" + heroClips[id]);
+            // 描画時はルート変換が相殺される。正面を揃えた体の頂点範囲を確認する。
+            const auto rootIndex = model.at("scenes").at(0).at("nodes").at(0).get<size_t>();
+            const auto& rootNode = model.at("nodes").at(rootIndex);
+            CHECK(!rootNode.contains("matrix") && !rootNode.contains("rotation"));
+            const auto position = model.at("meshes").at(0).at("primitives").at(0)
+                                      .at("attributes").at("POSITION").get<size_t>();
+            const auto& bounds = model.at("accessors").at(position);
+            const float height = bounds.at("max").at(1).get<float>() - bounds.at("min").at(1).get<float>();
+            CHECK(height > 2.7f && height < 2.8f);
+            CHECK(bounds.at("min").at(2).get<float>() < -0.6f);
+            CHECK(bounds.at("max").at(2).get<float>() < 0.3f);
+            CHECK(model.at("buffers").at(0).at("uri") == base + ".bin");
+            CHECK(fs::is_regular_file(file.parent_path() / (base + ".bin")));
+            for (const auto& image : model.at("images"))
+                CHECK(fs::is_regular_file(file.parent_path() / image.at("uri").get<std::string>()));
+        }
+    }
     CHECK(paths.Meshes(StudioPaths::Terrain).size() == 2);
     std::ofstream(local) << "edited";
     fs::remove(local.parent_path() / "hero_f.bin");

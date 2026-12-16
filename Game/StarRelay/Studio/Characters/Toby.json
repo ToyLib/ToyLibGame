@@ -94,7 +94,7 @@
     "orbitWallCollision": true
   },
   "role": "Player",
-  "scale": 0.10000000149011612,
+  "scale": 1.0,
   "version": 8,
   "vision": {
     "distance": 40.0,

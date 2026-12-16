@@ -7,11 +7,27 @@
 | 論理パス | 用途 |
 |---|---|
 | `ToyKit/Font/rounded-mplus-1c-bold.ttf` | HUD、メニュー、名前表示 |
-| `ToyKit/Models/Hero/hero_f.gltf`、`ToyKit/Models/Hero/hero_m.fbx` | 主人公 |
+| `ToyKit/Models/Hero/hero_f.gltf`、`ToyKit/Models/Hero/hero_m.gltf` | 主人公（女性は白、男性は基本色） |
 | `ToyKit/Models/Field/Wizard.gltf` | 師匠 |
 | `ToyKit/Terrain/Field.glb` | 地形 |
 | `ToyKit/SE/Walk.wav`、`Cast.wav`、`FireCast.wav`、`Hit.wav` | 足音、魔法、被弾。いずれも ToyKit/SE 配下 |
 | `ToyKit/SE/MenuDecide.wav`、`ToyKit/SE/MenuCancel.wav` | 標準メニュー用に正弦波を合成した決定音とキャンセル音 |
+
+## 主人公の色を選ぶ
+
+Character Designer で `ToyKit/Models/Hero/` からモデルを選ぶ。男女とも各色で同じ20本のアニメーションを使える。Scale は男女とも 1.0 が基準で、静止メッシュの高さは約 2.7。旧モデルの倍率（女性 0.1、男性 0.001）を設定したキャラクターは 1.0 に戻し、モデル単位の判定オフセットには旧倍率を掛ける。
+
+| 配色 | 女性 | 男性 |
+|---|---|---|
+| 基本色 | `hero_f_original.gltf` | `hero_m.gltf` |
+| 白 | `hero_f.gltf` | `hero_m_white.gltf` |
+| 青 | `hero_f_blue.gltf` | `hero_m_blue.gltf` |
+| 緑 | `hero_f_green.gltf` | `hero_m_green.gltf` |
+| ダーク | `hero_f_dark.gltf` | `hero_m_dark.gltf` |
+| 赤 | `hero_f_red.gltf` | `hero_m_red.gltf` |
+| 黄 | `hero_f_yellow.gltf` | `hero_m_yellow.gltf` |
+
+女性用は `hero_f.bin`、男性用は `hero_m.bin` を全色で共有する。個別に移す場合は対応する BIN と glTF が参照する PNG も同じフォルダーに置く。
 
 ## 新規ゲームで使う
 

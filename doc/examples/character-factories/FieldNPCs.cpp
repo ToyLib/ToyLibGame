@@ -19,7 +19,7 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
     c.model = toy::kit::StudioPaths::Model("Field/noriko.glb");
     c.hasCombat = false;
     c.enableGroundPose = true;
-    c.scale = 3.0f;
+    c.scale = 1.0f;
     c.appearance.font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
     c.appearance.nameHeight = 3.0f;
     c.appearance.rootBone = "Hip";

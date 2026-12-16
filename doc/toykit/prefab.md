@@ -67,7 +67,7 @@ Behavior もラッパークラスも不要。**1体だけなら** `StaticObjectP
 void OutdoorScene::DeployHouse(const Vector3& pos)
 {
     toy::kit::StaticObjectPlacement placement;
-    placement.desc.model         = "house.x";
+    placement.desc.model         = "house.gltf";
     placement.desc.actorScale    = 0.003f;
     placement.desc.colliderFlags = toy::C_WALL | toy::C_GROUND | toy::C_FOOT;
     placement.position = pos;
@@ -88,7 +88,7 @@ void FieldScene::DeployBricks()
 {
     toy::kit::StaticObjectDesc brickDesc;
     brickDesc.model         = "Field/brick.glb";
-    brickDesc.actorScale    = 4.0f;
+    brickDesc.actorScale    = 1.0f;
     brickDesc.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_CEILING;
 
     std::vector<toy::kit::StaticObjectPlacement> placements;

@@ -49,7 +49,7 @@ protected:
 <a id="ground"></a>
 ### Stage で地形を登録する
 
-1. 移動できる地面を `Studio/Terrain/` に置きます。**F10 → Stage → Ground → Mesh** を開くと、このフォルダ以下の GLB、glTF、OBJ、FBX、DAE、X が並びます。外部テクスチャなどはモデルからの相対位置を保ちます。
+1. 移動できる地面を `Studio/Terrain/` に置きます。**F10 → Stage → Ground → Mesh** を開くと、このフォルダ以下の GLB、glTF、OBJ、DAE が並びます。外部テクスチャなどはモデルからの相対位置を保ちます。
 2. **Position** はワールド座標、**Rotation (deg)** は XYZ 軸の回転角、**Scale** は各軸の正の倍率です。**Collision** をオンにしたメッシュのポリゴンをまとめて地形として登録します。
 3. **Play Area** を **Auto** にしたメッシュ全体の XZ 外接矩形が移動範囲になります。離れた地面の間も矩形に含まれます。見えるだけの遠景は Collision をオフ、Play Area を **None** にします。
 4. **+ Ground** で追加し、**Remove ground** で取り除きます。**Save JSON + restart** で地形を作り直します。編集中の描画、当たり判定、Ground Snap は再起動前の地形を使います。
@@ -131,7 +131,7 @@ std::vector<std::unique_ptr<toy::kit::StaticObject>> mStaticObjects;
 mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {
     .desc = {
         .model = "Studio/Objects/brick.glb",
-        .actorScale = 4.0f,
+        .actorScale = 1.0f,
         .colliderFlags = toy::C_GROUND | toy::C_WALL,
     },
     .position = Vector3(10.0f, 0.0f, 20.0f),

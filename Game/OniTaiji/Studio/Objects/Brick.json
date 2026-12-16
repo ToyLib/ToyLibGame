@@ -2,7 +2,7 @@
   "format": "ToyKit.Object.1",
   "id": "Brick",
   "model": "Studio/Objects/brick.glb",
-  "scale": 4,
+  "scale": 1.0,
   "offset": [
     0,
     0,
