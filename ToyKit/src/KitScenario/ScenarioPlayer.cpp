@@ -155,8 +155,34 @@ const ScenarioDesc& ScenarioCatalog::Get(const std::string& eventID) const
 void ScenarioPlayer::Play(toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd,
                           OnCamera onCamera, OnEnvironment onEnvironment)
 {
+    Play(MessageBox(box), std::move(scenario), std::move(onEnd), std::move(onCamera), std::move(onEnvironment));
+}
+
+ScenarioPlayer::Present ScenarioPlayer::MessageBox(toy::MessageBoxActor& box)
+{
+    return [&box](const ScenarioLine& line, Decide decide) {
+        if (line.choices.empty())
+            box.Open(line.Message(), [decide = std::move(decide)] { decide(0); });
+        else
+            box.OpenWithChoices(line.Message(), line.choices, std::move(decide));
+    };
+}
+
+void ScenarioPlayer::Cancel()
+{
+    mPending.reset();
+    mPresent = {};
+    mOnEnd = {};
+    mOnCamera = {};
+    mOnEnvironment = {};
+}
+
+void ScenarioPlayer::Play(Present present, ScenarioDesc scenario, OnEnd onEnd,
+                          OnCamera onCamera, OnEnvironment onEnvironment)
+{
+    Cancel();
+    mPresent = std::move(present);
     mScenario = std::move(scenario);
-    mBox = &box;
     mOnEnd = std::move(onEnd);
     mOnCamera = std::move(onCamera);
     mOnEnvironment = std::move(onEnvironment);
@@ -170,13 +196,18 @@ void ScenarioPlayer::Show(const std::string& id)
         std::cerr << "Scenario " << mScenario.eventID << " / " << id
                   << ": cannot switch environment to " << *line.environment << '\n';
     if (line.camera && mOnCamera) mOnCamera(*line.camera);
-    if (line.choices.empty())
-        mBox->Open(line.Message(), [this, &line] { Advance(line.routes.front()); });
-    else
-        mBox->OpenWithChoices(line.Message(), line.choices, [this, &line](int index)
+    // Close() も通常の決定通知を送る。中断・再生し直し・二重決定では行を進めない。
+    mPending = std::make_shared<Decide>([this, &line](int index) {
+        mPending.reset();
+        Advance(line.routes.at(index));
+    });
+    mPresent(line, [pending = std::weak_ptr(mPending)](int index) {
+        if (auto decide = pending.lock(); decide && *decide)
         {
-            Advance(line.routes.at(index));
-        });
+            auto once = std::exchange(*decide, {});
+            once(index);
+        }
+    });
 }
 
 void ScenarioPlayer::Advance(const ScenarioRoute& route)

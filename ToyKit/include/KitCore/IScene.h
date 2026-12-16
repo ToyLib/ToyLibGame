@@ -27,6 +27,7 @@ namespace toy::kit {
 
 class Prefab;
 class LightingEditor;
+class DialogueController;
 
 
 //============================================================
@@ -232,6 +233,9 @@ protected:
         return actor;
     }
 
+    // 二人の会話と HUD をまとめて登録し、シーン退出時に自動で中断する。
+    DialogueController* CreateDialogue(std::string id, MessageBoxActor::Desc box,
+                                       std::optional<ChoiceListActor::Desc> choices = {});
     MessageBoxActor* CreateHudMessageBox(std::string id, const MessageBoxActor::Desc& desc = {});
 
     // 地面を描画し、メッシュのポリゴンで物理ワールドの地形を置き換える。
@@ -321,6 +325,7 @@ private:
     ActorHandle mSkyWeather;
     void UpdateHud();
     HudBindings mHud;
+    std::vector<std::unique_ptr<DialogueController>> mDialogues;
     toy::MessageBoxActor* mHudSample = nullptr;
     toy::Actor* mHudImageActor = nullptr;
     std::vector<toy::NineSliceSpriteComponent*> mHudSprites;

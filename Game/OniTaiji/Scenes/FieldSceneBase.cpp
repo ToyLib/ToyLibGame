@@ -1,6 +1,5 @@
 #include "KitCore/StudioPaths.h"
 #include "FieldSceneBase.h"
-#include "KitCutscene/DialogueShot.h"
 #include "KitHUD/HudWidgets.h"
 #include <utility>
 
@@ -44,15 +43,6 @@ void FieldSceneBase::DefineUI()
     auto fnt = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
     mTextComp = CreateClock();
 
-    try
-    {
-        mScenarios.Load(toy::kit::StudioPaths::Base(*GetApp()->GetAssetManager()));
-    }
-    catch (const std::exception& error)
-    {
-        SDL_Log("Scenarios: %s", error.what());
-    }
-
     mTalkHint = CreateHudText("InteractionHint", {Vector2(470, 590), Vector2(340, 32)}, [this] { return CanTalkToMaster(); });
     mTalkHint->SetText("［A ／ Z］師匠に話しかける");
 
@@ -61,17 +51,9 @@ void FieldSceneBase::DefineUI()
     box.layout.anchor = toy::UIAnchor::Bottom;
     box.layout.offset = Vector2(0, -24);
     box.layout.size = Vector2(720, 160);
-    box.pauseGame = true;
-    box.enableBToClose = false;
-    mDialogueShot = CreateActor<toy::kit::DialogueShot>();
-    mDialogue = CreateHudMessageBox("DialogueBox", box);
-
     toy::ChoiceListActor::Desc choices;
-    choices.font = fnt;
     choices.layout.size = Vector2(250, 0);
-    choices.allowCancel = false;
-    choices.pauseGame = true;
-    mDialogue->AttachChoiceList(CreateActor<toy::ChoiceListActor>(choices));
+    mDialogue = CreateDialogue("DialogueBox", box, choices);
 
     // シーン移動の確認ダイアログ（ポーズメニューの「移動」から開く）
     toy::ConfirmDialogActor::Desc confirmDesc;
@@ -83,40 +65,21 @@ void FieldSceneBase::DefineUI()
 bool FieldSceneBase::CanTalkToMaster() const
 {
     auto* master = mMaster.Resolve();
-    if (!master || !master->IsActive() || !mPlayer || !mDialogue || !mTalkTrigger || mDialogue->IsOpen() || mDialogueShot->IsPlaying()) return false;
+    if (!master || !master->IsActive() || !mPlayer || !mDialogue || !mTalkTrigger || mDialogue->IsPlaying()) return false;
     const auto& player = mPlayer->GetBody();
     constexpr float radius = 3.5f;
     return player.IsMovable() && player.IsGrounded()
         && (player.GetPosition() - master->GetPosition()).LengthSq() <= radius * radius;
 }
 
-void FieldSceneBase::UnloadScene()
-{
-    if (mDialogueShot) mDialogueShot->Cancel();
-}
-
 void FieldSceneBase::PlayScenario(const std::string& eventID)
 {
-    try
-    {
-        const auto& scenario = mScenarios.Get(eventID);
-        auto* master = mMaster.Resolve();
-        if (!master || !mPlayer || mDialogueShot->IsPlaying()) return;
-        if (!mDialogueShot->Begin(mPlayer->GetBody(), *master)) return;
-        mScenario.Play(*mDialogue, scenario, [this](const std::string& signal)
-        {
-            mDialogueShot->Return([this, signal] {
-                if (signal == "GoSnow") RequestChange("Snow");
-                else if (signal == "GoField") RequestChange("Field");
-            });
-        }, mDialogueShot->CameraHandler(*this, {{"Toby", mPlayer->GetBody().GetTargetHandle()}, {"Master", mMaster}}),
-           EnvironmentHandler());
-    }
-    catch (const std::exception& error)
-    {
-        mDialogueShot->Cancel();
-        SDL_Log("Scenario %s: %s", eventID.c_str(), error.what());
-    }
+    if (!mPlayer || !mDialogue) return;
+    mDialogue->Play(eventID, {"Toby", mPlayer->GetBody().GetTargetHandle()}, {"Master", mMaster},
+        [this](const std::string& signal) {
+            if (signal == "GoSnow") RequestChange("Snow");
+            else if (signal == "GoField") RequestChange("Field");
+        });
 }
 
 void FieldSceneBase::SpawnCharacters()
@@ -151,7 +114,7 @@ void FieldSceneBase::ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc)
 
 void FieldSceneBase::UpdatePaused(float deltaTime)
 {
-    if (!mDialogueShot || !mDialogueShot->IsPlaying()) return;
+    if (!mDialogue || !mDialogue->IsPlaying()) return;
     if (auto* environment = GetEnvironment())
     {
         environment->UpdateParticles(deltaTime, "Snow");

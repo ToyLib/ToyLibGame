@@ -3,9 +3,7 @@
 #include "../Difficulty.h"
 #include "../Actors/OnitaijiPlayer.h"
 #include "KitCore/SceneDesc.h"
-#include "KitScenario/ScenarioPlayer.h"
-
-namespace toy::kit { class DialogueShot; }
+#include "KitScenario/DialogueController.h"
 
 namespace onitaiji {
 
@@ -27,7 +25,6 @@ protected:
     void RegisterMaster(const std::string& eventID);
     void DefineUI() override;
     void UpdatePaused(float deltaTime) override;
-    void UnloadScene() override;
     void SpawnCharacters() override;
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 
@@ -43,15 +40,12 @@ protected:
 
 private:
     bool CanTalkToMaster() const;
-    toy::kit::DialogueShot* mDialogueShot = nullptr;
     void PlayScenario(const std::string& eventID);
-    toy::kit::ScenarioCatalog mScenarios;
-    toy::kit::ScenarioPlayer mScenario;
 
     toy::kit::TargetHandle mMaster;
     toy::kit::EventTriggerComponent* mTalkTrigger = nullptr;
     toy::TextSpriteComponent* mTalkHint = nullptr;
-    toy::MessageBoxActor* mDialogue = nullptr;
+    toy::kit::DialogueController* mDialogue = nullptr;
     std::optional<Difficulty> mDifficulty;
 };
 

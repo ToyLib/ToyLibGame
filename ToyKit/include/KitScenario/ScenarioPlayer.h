@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -65,9 +66,22 @@ private:
 class ScenarioPlayer
 {
 public:
+    ScenarioPlayer() = default;
+    ScenarioPlayer(const ScenarioPlayer&) = delete;
+    ScenarioPlayer& operator=(const ScenarioPlayer&) = delete;
+
     using OnEnd = std::function<void(const std::string&)>;
     using OnCamera = std::function<void(const ScenarioCamera&)>;
     using OnEnvironment = std::function<bool(const std::string&)>;
+    // 通常行は 0、選択肢は選択した行番号を返す。古い行の通知は無効になる。
+    using Decide = std::function<void(int)>;
+    using Present = std::function<void(const ScenarioLine&, Decide)>;
+    static Present MessageBox(toy::MessageBoxActor& box);
+    void Play(Present present, ScenarioDesc scenario, OnEnd onEnd,
+              OnCamera onCamera = {}, OnEnvironment onEnvironment = {});
+    // 決定通知を無効化する。画面を閉じる場合はこの後に Close() を呼ぶ。
+    void Cancel();
+    bool IsWaiting() const { return mPending != nullptr; }
     void Play(toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd,
               OnCamera onCamera = {}, OnEnvironment onEnvironment = {});
 
@@ -76,7 +90,8 @@ private:
     void Advance(const ScenarioRoute& route);
 
     ScenarioDesc mScenario;
-    toy::MessageBoxActor* mBox = nullptr;
+    Present mPresent;
+    std::shared_ptr<Decide> mPending;
     OnEnd mOnEnd;
     OnCamera mOnCamera;
     OnEnvironment mOnEnvironment;

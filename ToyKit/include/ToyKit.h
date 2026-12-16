@@ -21,6 +21,7 @@
 
 // KitScenario - セリフ、ナレーション、選択肢
 #include "KitScenario/ScenarioPlayer.h"
+#include "KitScenario/DialogueController.h"
 
 // KitSignal - イベントの定義と通知
 #include "KitSignal/Signal.h"

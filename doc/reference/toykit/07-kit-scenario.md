@@ -28,7 +28,35 @@
 - `signal` は終了時にシーンへ渡す文字列です。`next` と同時には指定できません。どちらも省略すると空文字列で終了します。
 - `choices` がある場合は最後のページで選択肢が表示されます。各選択肢に `text` を付け、分岐先や終了通知は選択肢ごとに指定します。
 
-## シーンからの利用
+## 二人の会話をシーンから再生する
+
+[DialogueController](../../../ToyKit/include/KitScenario/DialogueController.h) は、メッセージ、選択肢、会話カメラ、環境の切り替えと復帰後の通知をまとめて扱います。シーンのメンバーに `toy::kit::DialogueController* mDialogue = nullptr;` を宣言します。
+
+```cpp
+// DefineUI() で HUD に登録する。選択肢を使わない場合は第3引数を省略する。
+toy::MessageBoxActor::Desc box;
+box.font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
+toy::ChoiceListActor::Desc choices;
+choices.layout.size = Vector2(250, 0);
+mDialogue = CreateDialogue("DialogueBox", box, choices);
+```
+
+```cpp
+// mHero と mMaster は配置済みの二人の TargetHandle。
+const bool started = mDialogue->Play("MasterTalk", {"Toby", mHero}, {"Master", mMaster},
+    [this](const std::string& signal) {
+        if (signal == "GoSnow") RequestChange("Snow");
+    });
+```
+
+- 演者 ID はシナリオの `lookAt.actor` と合わせます。第5引数に [DialogueShotDesc](09-kit-cutscene.md) を渡すと構図や移動秒数を調整できます。
+- `Play` は再生中、対象やシナリオの欠落、選択肢リストの不足、カメラを取得できない場合に false を返します。開始に失敗した場合の遷移先はゲーム側で決めます。
+- カメラ復帰中も `IsPlaying()` は true です。復帰後に一度だけ終了シグナルが届きます。会話中はゲームが一時停止し、B での終了は無効です。
+- `Cancel()` とシーン退出では終了シグナルを送らず、選択肢とメッセージを閉じてカメラを戻します。シーンが所有するため、退出後はポインターを使えません。
+
+自動開始は [PrologueScene](../../../Game/OniTaiji/Scenes/PrologueScene.cpp)、話しかけでの開始は [FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) を参照してください。
+
+## ScenarioPlayer を直接使う場合
 
 シーンのメンバーに `toy::kit::ScenarioPlayer` を持たせます。再生前に `MessageBoxActor` に `ChoiceListActor` を接続します。会話中にゲームを止める場合は両方の `pauseGame` を有効にしてください。
 
@@ -47,7 +75,7 @@ trigger->OnTriggered().Connect([this](const auto& event)
 
 `ScenarioCatalog::Load` は `Studio/Scenarios/` 以下の JSON をサブフォルダも含めて読み込みます。形式が不正なファイルはログに記録して除外し、重複した ID は無効にします。`Get` は未登録または無効な ID に対して例外を投げます。Field ではシーンを読み直すと変更が反映されます。
 
-`LoadScenario` は読み込み失敗時や未定義の分岐先がある場合に例外を投げます。エラー処理と会話開始の例は [FieldScene.cpp](../../../Game/OniTaiji/Scenes/FieldScene.cpp) にあります。再生中はプレイヤーとボックスを保持し、同じプレイヤーで別の会話を開始しないでください。
+`LoadScenario` は読み込み失敗時や未定義の分岐先がある場合に例外を投げます。直接再生する例は [StoryScene.cpp](../../../Game/OniTaiji/Scenes/StoryScene.cpp) にあります。再生中はプレイヤーとボックスを保持し、同じプレイヤーで別の会話を開始しないでください。中断時は先に `ScenarioPlayer::Cancel()` で進行を止めてからボックスを閉じます。
 
 ## セリフに合わせて環境を切り替える
 
@@ -60,7 +88,7 @@ trigger->OnTriggered().Connect([this](const auto& event)
 }
 ```
 
-`ScenarioPlayer::Play` の第5引数にシーンの `EnvironmentHandler()` を渡します。カメラ指定が不要な場合は第4引数を `{}` にします。各ノードのカメラ指示と本文表示の前に、再生中のシーンの [環境プリセット](../../toykit/field.md#シーンごとの環境プリセット) を即時に適用します。未指定なら維持、`Default` なら標準環境に切り替わります。読み込みに失敗した場合はログを出し、会話を継続します。
+`CreateDialogue` では自動で接続されます。直接再生する場合は `ScenarioPlayer::Play` の第5引数にシーンの `EnvironmentHandler()` を渡します。カメラ指定が不要な場合は第4引数を `{}` にします。各ノードのカメラ指示と本文表示の前に、再生中のシーンの [環境プリセット](../../toykit/field.md#シーンごとの環境プリセット) を即時に適用します。未指定なら維持、`Default` なら標準環境に切り替わります。読み込みに失敗した場合はログを出し、会話を継続します。
 
 ## セリフに合わせてカメラを切り替える
 
@@ -87,7 +115,7 @@ trigger->OnTriggered().Connect([this](const auto& event)
 - `duration` は移動秒数です。省略または 0 なら即座に切り替えます。移動中に次の指定が来ると、その時点の構図から新しい移動を始めます。
 - `camera` のないノードは直前の演出を継続します。Marker や演者が見つからない場合はログを出し、会話は続きます。
 
-シーン側では `DialogueShot::Begin` の後、`ScenarioPlayer::Play` の第4引数に次のコールバックを渡します。シーンとショットは会話終了まで保持してください。
+`CreateDialogue` では二人の演者が自動で登録されます。直接再生する場合は `DialogueShot::Begin` の後、`ScenarioPlayer::Play` の第4引数に次のコールバックを渡します。シーンとショットは会話終了まで保持してください。
 
 ```cpp
 mShot->CameraHandler(*this, {{"Toby", mHero}, {"Master", mMaster}})

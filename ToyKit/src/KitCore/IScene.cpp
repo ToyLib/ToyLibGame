@@ -1,6 +1,7 @@
 #include "PlaceRegistered.h"
 #include "KitCore/StudioPaths.h"
 #include "KitCore/IScene.h"
+#include "KitScenario/DialogueController.h"
 #include "UI/MessageBoxActor.h"
 #include "KitEditor/LightingEditor.h"
 
@@ -457,6 +458,27 @@ void IScene::InitScene()
     UpdateHud();
 }
 
+DialogueController* IScene::CreateDialogue(std::string id, MessageBoxActor::Desc box,
+                                           std::optional<ChoiceListActor::Desc> choices)
+{
+    auto* shot = CreateActor<DialogueShot>();
+    box.pauseGame = true;
+    box.enableBToClose = false;
+    auto* message = CreateHudMessageBox(std::move(id), box);
+    if (choices)
+    {
+        if (!choices->font) choices->font = box.font;
+        choices->allowCancel = false;
+        choices->pauseGame = true;
+        message->AttachChoiceList(CreateActor<ChoiceListActor>(*choices));
+    }
+    DialogueController::Display display{
+        ScenarioPlayer::MessageBox(*message), [message] { message->Close(); }, choices.has_value()};
+    auto& controller = mDialogues.emplace_back(std::make_unique<DialogueController>(
+        *this, *shot, std::move(display), StudioPaths::Base(*mApp->GetAssetManager())));
+    return controller.get();
+}
+
 MessageBoxActor* IScene::CreateHudMessageBox(std::string id, const MessageBoxActor::Desc& desc)
 {
     auto* box = CreateActor<MessageBoxActor>(desc);
@@ -710,6 +732,7 @@ void IScene::UpdatePlayAreaBoundary(const Vector3& observerPosition)
 //============================================================
 void IScene::Unload()
 {
+    for (auto& dialogue : mDialogues) dialogue->Cancel();
     mHud = {};
     mHudSample = nullptr;
     mHudImageActor = nullptr;
@@ -717,6 +740,7 @@ void IScene::Unload()
     mCharacters.Clear();
     mPreviewTargets.clear();
     UnloadScene();
+    mDialogues.clear();
     
     if (mHasGround)
     {

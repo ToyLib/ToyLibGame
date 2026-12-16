@@ -1,0 +1,7 @@
+{
+  "eventID": "Intro",
+  "start": "intro",
+  "nodes": [
+    { "id": "intro", "text": "Start", "signal": "GoField" }
+  ]
+}

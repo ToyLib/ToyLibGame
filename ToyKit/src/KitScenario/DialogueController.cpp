@@ -1,0 +1,67 @@
+#include "KitScenario/DialogueController.h"
+#include "KitCore/IScene.h"
+#include "KitPrefab/Prefab.h"
+#include <algorithm>
+#include <utility>
+
+namespace toy::kit {
+
+DialogueController::DialogueController(IScene& scene, DialogueShot& shot, Display display,
+                                       const std::filesystem::path& assets)
+    : mScene(scene), mShot(shot), mDisplay(std::move(display))
+{
+    try
+    {
+        mCatalog.Load(assets);
+    }
+    catch (const std::exception& error)
+    {
+        SDL_Log("Scenarios: %s", error.what());
+    }
+}
+
+bool DialogueController::Play(const std::string& eventID, DialogueActor first, DialogueActor second,
+                              ScenarioPlayer::OnEnd finished, const DialogueShotDesc& desc)
+{
+    if (IsPlaying()) return false;
+    auto* a = first.target.Resolve();
+    auto* b = second.target.Resolve();
+    if (!a || !b || !a->IsActive() || !b->IsActive() || first.id == second.id) return false;
+
+    try
+    {
+        const auto& scenario = mCatalog.Get(eventID);
+        // リストなしで選択肢を開くと決定通知を受け取れず、会話が終了しない。
+        if (!mDisplay.choices && std::ranges::any_of(scenario.lines, [](const auto& entry) {
+                return !entry.second.choices.empty();
+            }))
+        {
+            SDL_Log("Scenario %s requires a choice list", eventID.c_str());
+            return false;
+        }
+        if (!mShot.Begin(*a, *b, desc)) return false;
+        mPlayer.Play(mDisplay.present, scenario,
+            [this, finished = std::move(finished)](const std::string& signal) {
+                mShot.Return([finished, signal] { if (finished) finished(signal); });
+            },
+            mShot.CameraHandler(mScene, {{first.id, first.target}, {second.id, second.target}}),
+            mScene.EnvironmentHandler());
+        return true;
+    }
+    catch (const std::exception& error)
+    {
+        Cancel();
+        SDL_Log("Scenario %s: %s", eventID.c_str(), error.what());
+        return false;
+    }
+}
+
+void DialogueController::Cancel()
+{
+    if (!IsPlaying()) return;
+    mPlayer.Cancel();
+    if (mDisplay.close) mDisplay.close();
+    mShot.Cancel();
+}
+
+} // namespace toy::kit

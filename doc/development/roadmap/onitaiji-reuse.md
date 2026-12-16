@@ -27,9 +27,11 @@
 
 ### 3. 会話の開始から終了までをまとめる
 
-- [ ] [FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) と [PrologueScene](../../../Game/OniTaiji/Scenes/PrologueScene.cpp) に共通する ScenarioPlayer、DialogueShot、環境制御の接続を KitScenario に移す。
-- [ ] 登場人物、選択肢の有無、開始タイミング、終了シグナルの解釈、失敗時の遷移先は呼び出し側に残す。
-- [ ] 自動開始と話しかけの両方で、カメラ復帰後に終了処理が一度だけ走ることを確認する。登場人物の欠落、読み込み失敗、途中退出でもカメラや停止状態が残らないようにする。
+- [x] [FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) と [PrologueScene](../../../Game/OniTaiji/Scenes/PrologueScene.cpp) に共通する ScenarioPlayer、DialogueShot、環境制御の接続を KitScenario に移す。
+- [x] 登場人物、選択肢の有無、開始タイミング、終了シグナルの解釈、失敗時の遷移先は呼び出し側に残す。
+- [x] 自動開始と話しかけの両方で、カメラ復帰後に終了処理が一度だけ走ることを確認する。登場人物の欠落、読み込み失敗、途中退出でもカメラや停止状態が残らないようにする。
+
+[会話の利用例](../../reference/toykit/07-kit-scenario.md) と [RuntimeTests](../../../tests/RuntimeTests.cpp) を参照。描画用のメッセージボックスをテスト用の表示先に差し替え、シナリオ、会話カメラ、UIStack を組み合わせて検証する。
 
 ### 4. インタラクションとプレイヤー管理を順に移す
 

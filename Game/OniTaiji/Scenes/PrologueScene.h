@@ -1,8 +1,7 @@
 #pragma once
 
 #include "KitCore/IScene.h"
-#include "KitCutscene/DialogueShot.h"
-#include "KitScenario/ScenarioPlayer.h"
+#include "KitScenario/DialogueController.h"
 
 namespace onitaiji {
 
@@ -16,15 +15,12 @@ protected:
     void DefineWorld() override;
     void DefineUI() override;
     void Update(float dt) override;
-    void UnloadScene() override;
 
 private:
     void RegisterCast(const std::string& id, toy::kit::TargetHandle& handle);
 
     toy::kit::TargetHandle mHero, mMaster;
-    toy::kit::DialogueShot* mShot = nullptr;
-    toy::MessageBoxActor* mBox = nullptr;
-    toy::kit::ScenarioPlayer mScenario;
+    toy::kit::DialogueController* mDialogue = nullptr;
     float mIntroSeconds = .8f;
 };
 

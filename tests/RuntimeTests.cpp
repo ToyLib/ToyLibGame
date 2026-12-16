@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "KitCutscene/DialogueShot.h"
+#include "KitScenario/DialogueController.h"
 #include "ToyLib.h"
 #include "Render/GL/GLRenderer.h"
 #include "Physics/BoundingVolumeComponent.h"
@@ -443,6 +444,96 @@ void DialogueShotLifecycle()
     CHECK(!app.GetUIStack()->ProcessInput(toy::InputState{}));
 }
 
+void DialoguePlayback()
+{
+    toy::Application app;
+    toy::GLRenderer renderer;
+    renderer.SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 2, -8), Vector3::Zero, Vector3::UnitY));
+    IScene scene;
+    DialogueShot shot(&app, &renderer);
+    Body hero(app), master(app);
+    hero.SetPosition(Vector3(-1, 0, 0));
+    const DialogueActor first{"Hero", hero.GetTargetHandle()}, second{"Master", master.GetTargetHandle()};
+    const auto assets = std::filesystem::path(__FILE__).parent_path() / "fixtures/Dialogue";
+
+    // 画面だけを差し替え、実際のシナリオ、カメラと UIStack を進める。
+    ScenarioPlayer::Decide decide;
+    std::vector<std::string> lines, signals;
+    bool fail = false;
+    DialogueController::Display display{
+        [&](const ScenarioLine& line, ScenarioPlayer::Decide next) {
+            lines.push_back(line.text);
+            decide = std::move(next);
+            if (fail) throw std::runtime_error("display failed");
+        },
+        [&] { if (decide) decide(0); }, // MessageBoxActor::Close も通常行を決定する
+        false};
+    auto restored = [&] {
+        CHECK(!shot.IsPlaying() && !app.GetUIStack()->IsGamePaused());
+        CHECK(!app.GetCameraManager()->HasTemporaryView());
+    };
+    auto done = [&](const std::string& signal) {
+        restored();
+        signals.push_back(signal);
+    };
+    DialogueController intro(scene, shot, display, assets);
+    CHECK(!intro.Play("Missing", first, second, done));
+    CHECK(!intro.Play("Intro", first, {"Missing", {}}, done));
+    CHECK(!intro.Play("Talk", first, second, done));
+    restored();
+    CHECK(intro.Play("Intro", first, second, done, {.duration = 1.f}));
+    CHECK(!intro.Play("Intro", first, second, done));
+    CHECK(app.GetUIStack()->IsGamePaused() && lines.back() == "Start");
+    shot.UpdateActor(1.f);
+    decide(0);
+    decide(0);
+    shot.UpdateActor(.5f);
+    CHECK(signals.empty() && intro.IsPlaying());
+    shot.UpdateActor(.5f);
+    CHECK(signals.size() == 1 && signals.back() == "GoField");
+
+    display.choices = true;
+    DialogueController field(scene, shot, display, assets);
+    CHECK(field.Play("Talk", first, second, done));
+    const auto stale = decide;
+    const auto count = lines.size();
+    field.Cancel();
+    restored();
+    CHECK(lines.size() == count);
+    CHECK(field.Play("Talk", first, second, done));
+    stale(0);
+    CHECK(lines.back() == "Hello");
+    auto advance = decide;
+    advance(0);
+    advance(0);
+    CHECK(lines.back() == "Travel?" && lines.size() == count + 2);
+    shot.UpdateActor(1.f);
+    decide(1);
+    shot.UpdateActor(1.f);
+    CHECK(signals.size() == 2 && signals.back() == "GoSnow");
+
+    CHECK(field.Play("Intro", first, second, done));
+    shot.UpdateActor(1.f);
+    decide(0);
+    field.Cancel();
+    shot.UpdateActor(1.f);
+    restored();
+    CHECK(signals.size() == 2);
+    CHECK(field.Play("Talk", first, second, done));
+    advance = decide;
+    advance(0);
+    CHECK(lines.back() == "Travel?");
+    field.Cancel();
+    decide(1);
+    restored();
+    CHECK(signals.size() == 2);
+
+    fail = true;
+    CHECK(!field.Play("Intro", first, second, done));
+    restored();
+    CHECK(signals.size() == 2);
+}
+
 void CameraWallCollision()
 {
     toy::Application app;
@@ -544,6 +635,7 @@ void RunRuntimeTests()
     CameraTransitionPath();
     TemporaryCameraView();
     DialogueShotLifecycle();
+    DialoguePlayback();
     CameraWallCollision();
     StandaloneEffectActor();
 }
