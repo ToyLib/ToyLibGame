@@ -299,7 +299,9 @@ void LightingEditor::SetEnabled(bool enabled)
     }
     if (enabled)
     {
-        mPanel = toy::kit::RegisterStudioPanel(*toy::ImGuiSystem::Get(mApp), "Environment",
+        auto* gui = ImGuiSystem::Get(mApp);
+        if (!gui) return;
+        mPanel = toy::kit::RegisterStudioPanel(*gui, "Environment",
             [this] { DrawPanel(); }, [this] { SetEnabled(false); });
     }
     else

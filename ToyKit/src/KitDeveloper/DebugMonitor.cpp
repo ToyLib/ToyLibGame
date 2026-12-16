@@ -30,10 +30,12 @@ void DebugMonitor::SetEnabled(bool enabled)
         return;
     }
 
+    auto* gui = ImGuiSystem::Get(mApp);
+    if (!gui) return;
     mNextSample = mSampleCount = 0;
     mSmoothedFPS = mApp.GetDebugStats().FPS;
     SampleStats();
-    mPanel = toy::ImGuiSystem::Get(mApp)->RegisterPanel([this] { DrawPanel(); });
+    mPanel = gui->RegisterPanel([this] { DrawPanel(); });
 }
 
 void DebugMonitor::SetWireVisible(bool visible)

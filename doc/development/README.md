@@ -10,13 +10,13 @@
 
 ## 構成と設計判断
 
+- [ToyKit への ImGui 分離と追加描画の仕組み](roadmap/toykit-imgui-overlay.md)
 - ToyLib の [Renderer リファクタリング記録（R1〜R7）](design/renderer-refactor.md)
 - ToyKit の [設計ガイドライン](design/toykit.md) と [GameFlow のレビュー](design/gameflow-review.md)
 - ToyGen の [構成と責務](architecture/toygen.md) と [設計判断](design/toygen.md)
 
 ## 検討中の変更
 
-- [追加描画を使って ImGui を ToyKit に移す計画](roadmap/toykit-imgui-overlay.md)
 - [OniTaiji から ToyKit へ共通機能を移す計画](roadmap/onitaiji-reuse.md)
 - [Star Relay から考える ToyKit 標準アセットと Studio 連携](roadmap/star-relay-reuse.md)
 - [会話演出から ToyLib へ移す機能と検証手順](roadmap/cutscene.md)

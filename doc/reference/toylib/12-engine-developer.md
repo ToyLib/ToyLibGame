@@ -2,9 +2,9 @@
 
 [API リファレンス目次](README.md)
 
-ランチャーの **設定 → Application → 開発機能 → 開発者モード (Developer Mode)** をオンにして保存し、ゲームを起動します。**F3** で Debug Monitor、Studio 管理中の ToyKit ゲームでは **F9** で [Scene Selector](../toykit/01-kit-core.md)、**F10** で Scene Editor を開けます。ビルド構成の Debug / Release とは独立した起動設定です。
+ToyKit のランチャーの **設定 → Application → 開発機能 → 開発者モード (Developer Mode)** をオンにして保存し、ゲームを起動します。**F3** で Debug Monitor、Studio 管理中の ToyKit ゲームでは **F9** で [Scene Selector](../toykit/01-kit-core.md)、**F10** で Scene Editor を開けます。ビルド構成の Debug / Release とは独立した起動設定です。
 
-開発機能のヘッダーは `Engine/Developer/` にあります。従来の `Engine/Debug/` を直接インクルードしていた場合はパスを変更してください。
+統計とデバッグ描画は ToyLib の `Engine/Developer/`、ImGui のパネルとモニターは ToyKit の `KitDeveloper/` にあります。
 
 ## デバッグ描画
 
@@ -29,7 +29,7 @@
 | `DebugMonitor::SetWireVisible(visible)` | デバッグ用ワイヤ表示の状態を設定します。 |
 | `DebugWireframeComponent` | デバッグ表示に使うワイヤフレーム Component です。 |
 
-`Application` は開発者モード有効時に `DebugMonitor` を生成します。`GetDebugMonitor()` は開発者モード無効時には `nullptr` を返します。モニターは Actor 数に含まれず、UI のポーズ中も統計を更新します。
+ToyKit の `ImGuiSystem` は開発者モード有効時に `InitGame()` の後で `DebugMonitor` を生成します。`gui->GetDebugMonitor()` は生成前と開発者モード無効時に `nullptr` を返します。モニターは Actor 数に含まれず、UI のポーズ中も統計を更新します。
 
 F3 でゲーム画面左上のパネルを開閉します。タイトルバーをドラッグして移動できます。ゲーム起動中は F3 で閉じて開き直しても位置を保持します。ゲームを止めずに統計を確認でき、各見出しはクリックで折りたためます。
 
@@ -39,7 +39,7 @@ F3 でゲーム画面左上のパネルを開閉します。タイトルバー�
 
 `DebugStats::DeltaTimeMs` と `FPS` は実際のフレーム間隔から算出します。ゲーム更新には従来どおり最大 25 ms の時間刻みを使用します。
 
-[Application.h](../../../ToyLib/include/Engine/Core/Application.h) · [DebugStats.h](../../../ToyLib/include/Engine/Developer/DebugStats.h) · [DebugMonitor.h](../../../ToyLib/include/Engine/Developer/DebugMonitor.h) · [DebugWireframeComponent.h](../../../ToyLib/include/Engine/Developer/DebugWireframeComponent.h)
+[Application.h](../../../ToyLib/include/Engine/Core/Application.h) · [DebugStats.h](../../../ToyLib/include/Engine/Developer/DebugStats.h) · [DebugMonitor.h](../../../ToyKit/include/KitDeveloper/DebugMonitor.h) · [DebugWireframeComponent.h](../../../ToyLib/include/Engine/Developer/DebugWireframeComponent.h)
 
 ## 使用例
 
@@ -56,10 +56,15 @@ void DrawForward(const toy::Actor& actor)
 
 ## ImGui の開発用パネル
 
-[ImGuiSystem.h](../../../ToyLib/include/Engine/Developer/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
+GameApp はランチャー経由と `--game` のどちらでも UI を登録します。`toy::kit::GameApplication` も自動で登録します。独自の `toy::Application` に組み込む場合は ToyKit をリンクし、コンストラクタで `toy::ImGuiSystem::Attach(*this);` を呼びます。登録は同じアプリに対して繰り返しても一度だけです。ImGui の API を直接使うターゲットには `target_link_libraries(MyGame PRIVATE ToyKit ToyKitImGui)` を指定します。
+
+ToyLib 単体では `DebugStats` の収集と `DebugDraw` は利用できます。F3 のパネルと F12 の音量操作には ToyKit の UI が必要です。開発者モードでは `app.SetDebugLinesVisible(true)` でデバッグ線を表示できます。
+
+[ImGuiSystem.h](../../../ToyKit/include/KitDeveloper/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
 
 ```cpp
 #include "ToyLib.h"
+#include "KitDeveloper/ImGuiSystem.h"
 #include <imgui.h>
 
 class StatsPanel
@@ -67,7 +72,9 @@ class StatsPanel
 public:
     void Open(toy::Application& app)
     {
-        mPanel = app.GetImGuiSystem()->RegisterPanel([&app]
+        auto* gui = toy::ImGuiSystem::Get(app);
+        if (!gui) return;
+        mPanel = gui->RegisterPanel([&app]
         {
             if (ImGui::Begin("Frame stats"))
                 ImGui::Text("%.1f FPS", app.GetDebugStats().FPS);
@@ -83,7 +90,7 @@ private:
 ```
 
 - 登録・解除はメインスレッドで行います。コールバックが参照するオブジェクトを破棄する前に登録を解除してください。
-- `Application` が入力処理の開始時に初期化し、ゲーム更新後に全パネルを登録順に描画します。描画中に追加したパネルは次のフレームから表示されます。
+- `ImGuiSystem` が入力処理の開始時に必要な描画先を初期化し、ゲーム更新後に全パネルを登録順に描画します。描画中に追加したパネルは次のフレームから表示されます。
 - パネルの登録だけではゲームを停止せず、入力も遮断しません。`WantsMouse()` と `WantsKeyboard()` は直前のフレームで ImGui が入力を必要としていたかを返します。モーダル画面の一時停止や入力制御には既存の `UIStack` を使います。
 - ゲーム画面内に表示するパネルはゲーム UI の仮想解像度（標準 1280×720）を基準に配置します。マウス位置と描画倍率は同じ `UIScaleInfo` から計算します。ゲーム内では OpenGL 3 または Vulkan 用の Dear ImGui 公式バックエンドが、通常 UI とフェードの後に直接描画します。ランチャーは引き続き SDL Renderer を使用します。
 - パネルのコールバックはゲーム更新後、シーンの描画前に実行されます。F3 の Render 時間には ImGui の描画コマンド発行が含まれます。パネルのレイアウト計算は Render の計測開始前に行います。
@@ -91,7 +98,7 @@ private:
 
 ## エディタを別ウィンドウで開く
 
-別ウィンドウが標準です。ランチャーの **設定 → Application → 開発機能** にある「エディタを別ウィンドウで開く」で切り替えるか、ゲーム起動前に `Game/Settings/System/Application_Settings.json` の `developerMode` を設定します。旧キー `debug` の値は読み込み時に引き継がれ、ランチャーで Application 設定を保存すると新しいキーに移行します。
+別ウィンドウが標準です。ToyKit のランチャーの **設定 → Application → 開発機能** にある「エディタを別ウィンドウで開く」で切り替えるか、ゲーム起動前に `Game/Settings/System/Application_Settings.json` の `developerMode` を設定します。旧キー `debug` は `developerMode` に置き換えてください。
 
 ```json
 {

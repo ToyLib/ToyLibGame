@@ -1,8 +1,8 @@
-# ImGui を ToyKit に移す計画
+# ImGui を ToyKit に移した結果
 
-計画段階。基点は `main` の `7f401cb8`、作業ブランチは `codex/toykit-imgui-overlay`。以下の型名は設計案で、現在の API は [開発機能リファレンス](../../reference/toylib/12-engine-developer.md) を参照。
+P1〜P4 実装済み。基点は `main` の `7f401cb8`、作業ブランチは `codex/toykit-imgui-overlay`。利用方法は [開発機能リファレンス](../../reference/toylib/12-engine-developer.md) を参照。
 
-## 完了条件
+## 維持する動作
 
 - ToyLib と ToyGen の単体利用では ImGui のヘッダー、実装、リンクが不要になる。ToyLib から ToyKit への依存を作らない。
 - 既存の GameApp はゲーム画面への重ね描きと別ウィンドウ表示の両方を維持する。別ウィンドウの初期化に失敗した場合も画面内で編集できる。
@@ -22,73 +22,40 @@
 
 「ToyKit に閉じ込める」範囲は ImGui の配布、ビルド、初期化、描画、終了処理とする。Studio の画面を描くコードまで ToyKit に移す必要はない。ToyLib 単体のアプリは UI 実装なしでも起動でき、その場合に F3 と F12 のパネルは提供しない。
 
-## 追加描画の契約
+## 追加描画と移行手順
 
-[IRenderer::Draw](../../../ToyLib/src/Render/IRenderer_DrawPass.cpp) の現在の `gui->Submit()` を、任意の `IRenderOverlay` への同期呼び出しに置き換える。Renderer はフレーム中だけ参照を借り、所有・保存しない。パネルの登録順や ImGui コンテキストの選択は ToyKit が管理する。
+### P1 描画順
 
-```cpp
-// ToyLib 側の概略。描画コンテキストはこの呼び出し中だけ有効。
-struct IRenderOverlay {
-    virtual ~IRenderOverlay() = default;
-    virtual void Render(const OverlayContext& context) = 0;
-};
+ゲーム画面の最終フェード後、画面を提示する前に、Renderer が任意の [IRenderOverlay](../../../ToyLib/include/Render/IRenderOverlay.h) の `Submit()` を呼ぶ。中間描画には呼び出さない。追加描画がない場合は従来どおり `Draw()` を使う。
 
-// IRenderer::Draw(IRenderOverlay* overlay = nullptr) の末尾
-DrawUIPass();
-DrawFadePass();
-if (overlay) SubmitOverlay(*overlay);
-EndFrame();
+### P2 アプリへの取り付け
+
+[Application の UI 契約](../../../ToyLib/include/Engine/Core/IApplicationUI.h) はイベント処理から終了処理までをまとめる。GameApplication とランチャー経由では自動で UI が有効になる。独自の Application に開発パネルが必要なら、Initialize 前に `toy::ImGuiSystem::Attach(app)` を呼ぶ。旧 GetImGuiSystem の呼び出しは `toy::ImGuiSystem::Get(app)` に置き換え、未装着なら nullptr を扱う。
+
+ImGuiSystem と DebugMonitor は toy 名前空間のまま、ヘッダーを KitDeveloper 配下へ移した。ランチャーもこの段階で ToyKit に移し、ToyLib から UI 実装への依存を解消した。
+
+### P3 バックエンドとビルド
+
+ImGui 本体は ToyKit/External/imgui に置く。CMake で imgui.h を直接使うターゲットは ToyKitImGui をリンクする。Renderer の ImGui 専用 API は廃止し、[ToyKit の描画実装](../../../ToyKit/src/KitDeveloper/ImGuiRenderer.cpp) がバックエンドを管理する。
+
+Submit に共通の描画コンテキストを渡す代わりに、Vulkan では GetOverlayDevice と GetOverlayFrame から Renderer 所有のハンドルを借りる。デバイス情報の世代変更に追従し、フレームのコマンドバッファはその描画中だけ使う。
+
+### P4 回帰確認
+
+リポジトリのルートで次を実行する。
+
+```sh
+cmake -S . -B build -DBUILD_TESTING=ON
+cmake --build build
+cmake --build build --target OverlaySmoke GameplaySmoke StarterSmoke
+ctest --test-dir build --output-on-failure
 ```
 
-1. [Application::RunLoop](../../../ToyLib/src/Engine/Core/Application.cpp) でゲーム更新後、ゲーム描画開始前に UI を構築する。カメラや環境の編集を同じフレームに反映し、描画時間の計測範囲も保つ。
-2. 別ウィンドウは既存の SDL Renderer と専用コンテキストで描画する。画面内のマーカーや F12 は別ウィンドウと併用できるため、両経路を排他的にしない。
-3. メイン画面の最終パスでだけ、フェードの後、Present の前に最大 1 回追加描画する。オフスクリーン、キャプチャ、フレーム開始失敗、デバイス喪失時には発行しない。空の描画データは ToyKit 側で省く。
-4. 初期化・フレーム準備・終了は ToyKit が担当する。最後のパネルを閉じたら GPU の利用完了を待ってバックエンドを解放する。アプリ終了時はゲーム側のパネル解除、UI の終了、Renderer と SDL の破棄の順を守る。初期化途中の失敗でも二重解放しない。
+[OverlaySmoke](../../../tests/Smoke/OverlaySmoke.cpp) は実ウィンドウを使う。設定やシーンフォルダが作業中のゲームに影響しないよう、ビルド先の Game データをテスト用に複製し、ToyLib のリソースも参照できる状態にする。テスト用の Game/Settings/System/Application_Settings.json で `developerMode.enabled` を true にし、`developerMode.editorWindow` が false と true の両方で、テスト用ディレクトリから次を実行する。BUILD_DIR には build の絶対パスを指定する。
 
-### バックエンドの境界
+```sh
+"$BUILD_DIR/OverlaySmoke" GL
+"$BUILD_DIR/OverlaySmoke" VK
+```
 
-| 項目 | OpenGL | Vulkan |
-|---|---|---|
-| 初期化 | 現在の GL コンテキストで既存の GLSL 設定を使用 | Instance、物理・論理デバイス、描画キューとファミリ、画像数、同時実行フレーム数、画面用レンダーパスを参照 |
-| フレーム中 | ゲーム画面のコンテキストで描画し、変更した GL 状態を復元 | 有効な画面用パス内で現在のコマンドバッファに記録。Submit、Present、同期は Renderer が担当 |
-| リサイズ | DPI、論理座標、描画先サイズを更新 | 再構築成功後に世代を更新。次の描画で世代差を検出し、必要なパイプラインや画像数依存リソースを再作成 |
-
-初期化用の情報とフレーム限定の情報を分ける。固有の型は各バックエンドのヘッダーに限定し、共通の `IRenderer.h` に Vulkan や ImGui のヘッダーを持ち込まない。GPU ハンドルの所有権は移さない。現在の [Vulkan 描画](../../../ToyLib/src/Render/VK/VKRenderer_ImGui.cpp) のガードと [再構築処理](../../../ToyLib/src/Render/VK/VKRenderer_Frame.cpp) の待機順を引き継ぐ。描画先の世代管理で `mImGuiPipelineDirty` を置き換え、エディタの編集中データは維持する。
-
-## 実装順と各段階の確認
-
-各段階をビルド可能な単位にする。移行中は旧実装と新実装から同じフレームを二重に描画しない。
-
-### 1. 現状の記録と描画境界の導入
-
-- [ImGuiSystem::Render / Submit](../../../ToyLib/src/Engine/Developer/ImGuiSystem.cpp) の呼び出し順、画面キャプチャ、入力、フルスクリーン切替を移行前に記録する。
-- 既存の ImGuiSystem を一時的に追加描画の実装として接続する。まず `IRenderer::Draw` が ImGuiSystem を直接受け取る依存を切る。
-- ToyLibTests に描画順を記録するテスト用実装を追加する。未登録時、通常時、キャプチャ併用時、BeginFrame 失敗時の回数と順序を確認する。
-
-### 2. Application から UI の所有と処理を分離
-
-- ToyLib に任意のアプリ拡張インターフェースを設ける。Application が 1 個を所有し、未設定なら通常のゲームループだけを実行する。SDL 初期化前の IME 設定、フォント設定、InitGame 前のパネル登録準備、イベント処理、入力、更新、描画準備、終了の順を保つ。
-- [ランチャー](../../../ToyLib/src/Engine/Launcher/Launcher.cpp) の共通生成処理で、アプリ生成後かつ `Initialize()` 前に接続する。`--game` 直接指定も同じ経路を使う。ランチャーを通らない GameApplication、テスト、サンプル用には ToyKit 側の明示的な接続手段を用意し、二重登録を防ぐ。
-- ToyKit 側のアクセサーに `GetImGuiSystem()` と `GetDebugMonitor()` の利用箇所を移す。拡張なしのテストやアプリでも null 参照を起こさない。F3 無効時も Designer と F12 に必要な UI は使えるようにする。
-- 別ウィンドウにフォーカスがある間のゲーム入力抑止、F3・F9・F10 の通過、IME とマウス座標の補正、閉じた直後の入力復帰を確認する。
-
-### 3. 描画実装とビルド依存を ToyKit に移す
-
-- GL と Vulkan のネイティブ情報を渡す境界を実装する。両方の ImGui バックエンドを移してから `InitImGui`、`BeginImGuiFrame`、`DrawImGui`、`ShutdownImGui` を Renderer から削除する。
-- ImGuiSystem、DebugMonitor、EditorUI、ImeOverlay、ランチャー UI と設定画面を ToyKit 側へ移す。ランチャー自身はゲーム起動前に SDL を使うため、ゲームの UI とコンテキストを共有しない。
-- ImGui 本体とライセンスを `ToyKit/External/imgui` に移す。[CMakeLists.txt](../../../CMakeLists.txt) で ToyKit 側の専用ターゲットに一度だけコンパイルし、ToyKit と StudioTools に必要な範囲でリンクする。ToyLib の公開 include、PCH、集約ヘッダーから ImGui を外す。
-- [ゲーム登録テンプレート](../../../cmake/GameFactories.h.in)、[起動コード](../../../Game/RegisterGame.cpp)、[各ターゲット](../../../cmake/ProjectTargets.cmake)、macOS の MacWindow.mm、Xcode の検索パスも更新する。GeneratedProjects に ToyKit の include パスを追加しない。
-- 新規ビルドディレクトリで ToyLib、ToyGen とその利用例を個別にビルド・リンクし、コンパイルコマンドとリンク結果に ImGui が含まれないことを確認する。静的ライブラリの生成だけで判定しない。
-
-### 4. 回帰確認とドキュメント移行
-
-| 確認項目 | 合格条件 |
-|---|---|
-| OpenGL / Vulkan × 画面内 / 別ウィンドウ | 4 通りで表示、操作、サイズ変更、最小化復帰、終了ができる。別ウィンドウ作成失敗時は画面内に戻る |
-| F3 / F9 / F10 / F12 | 各キーの利用条件、ポーズ、パネル開閉、音量操作が移行前と一致。F9 で Environment は開かない |
-| Studio 管理の有無 | 未導入ゲームでは F9・F10 が無効。Studio Config での導入、管理後の編集が可能 |
-| ゲーム描画 | フェード中もパネルが見える。キャプチャにパネルが混入せず、カメラ編集が 1 フレーム遅れない |
-| ランチャーと各 Designer | 全ツールの起動・終了、直接起動、ゲームへの切替、設定保存、日本語入力、DPI 変更が正常 |
-| Vulkan の寿命 | 連続リサイズ、パネルの開閉、ゲーム再起動で検証レイヤーのエラーや破棄済みオブジェクト参照がない |
-
-ToyLibTests、ToyKitTests、StudioTests、GameTests と既存のスモークテストを実行し、未検証の環境は明記する。開発機能、音量調整、パネル登録のコード例、構成図、移動したファイルへのリンクを更新する。公開 API の移行先と、単体利用時の機能差も記載する。
+デバッグパネル、Scene Selector、Scene Editor を API で切り替え、F12 の SDL イベントを送り、リサイズと終了を確認する。Vulkan では再作成後の世代更新も確認する。実キー操作、IME、DPI 変更、最小化、全画面切り替え、別ウィンドウ初期化失敗時の画面内表示、設定の保存は別途手動で確認する。

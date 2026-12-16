@@ -12,14 +12,15 @@ SceneViewer::~SceneViewer() = default;
 
 void SceneViewer::Open(IScene& owner)
 {
-    if (IsOpen())
+    auto* gui = ImGuiSystem::Get(*GetApp());
+    if (!gui || IsOpen())
     {
         return;
     }
     owner.RefreshStudioObjects();
     owner.RefreshCharacters();
     mSession = std::make_unique<Session>(owner, *GetApp());
-    mPanel = toy::kit::RegisterStudioPanel(*toy::ImGuiSystem::Get(*GetApp()), "Scene Editor",
+    mPanel = toy::kit::RegisterStudioPanel(*gui, "Scene Editor",
         [this] { DrawPanel(); }, [this] { Close(); });
     mTab = SceneEditorTab::Environment;
     SelectTab(SceneEditorTab::Layout);

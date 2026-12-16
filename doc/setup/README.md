@@ -17,7 +17,7 @@ git clone https://github.com/ToyLib/ToyLibStudio.git
 cd ToyLibStudio
 ```
 
-ビルドには C++20 対応コンパイラと CMake が必要です。CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、Assimp、OpenAL は以下の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。
+ビルドには C++20 対応コンパイラと CMake が必要です。CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、Assimp、OpenAL は以下の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。Dear ImGui は `ToyKit/External/imgui` にあり、ToyLib・ToyGen だけをビルドするときはコンパイルされません。
 
 以下の手順では `PrepareRun` ターゲットで `GameApp` をビルドし、実行に必要なシェーダーや設定、アセットを出力先にコピーします。起動コマンドは出力先のディレクトリで実行します。
 

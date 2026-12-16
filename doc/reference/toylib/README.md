@@ -34,6 +34,8 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 
 名前空間は原則として `toy::` です。数学型、`Math`、`Color`、`JsonHelper`、`StringUtil`、視錐台関連はグローバル名前空間にあります。OpenGL・Vulkan の実装ヘッダーも、描画基盤を調べる際の参照先として掲載しています。
 
+ランチャー、Debug Monitor、ImGui パネルは [ToyKit の開発機能](../toykit/README.md#開発機能とランチャー) にあります。
+
 ### 起動とオブジェクト
 
 [API の解説と使用例](01-engine-core.md)
@@ -42,9 +44,10 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 |---|---|---|
 | `Actor`, `Actor::State` | [`Engine/Core/Actor.h`](../../../ToyLib/include/Engine/Core/Actor.h) | 直接 |
 | `Application` | [`Engine/Core/Application.h`](../../../ToyLib/include/Engine/Core/Application.h) | 直接 |
+| `IApplicationUI` | [`Engine/Core/IApplicationUI.h`](../../../ToyLib/include/Engine/Core/IApplicationUI.h) | 間接 |
+| `IRenderOverlay` | [`Render/IRenderOverlay.h`](../../../ToyLib/include/Render/IRenderOverlay.h) | 間接 |
 | `LaunchMode`, `LaunchOptions`, `GetLaunchOptions`, `TOYLIB_REGISTER_APP` | [`Engine/Core/ApplicationEntry.h`](../../../ToyLib/include/Engine/Core/ApplicationEntry.h) | 直接 |
 | `Component` | [`Engine/Core/Component.h`](../../../ToyLib/include/Engine/Core/Component.h) | 直接 |
-| `GameRegistration`, `CreateLauncherApplication`, `TOYLIB_REGISTER_LAUNCHER` | [`Engine/Launcher/Launcher.h`](../../../ToyLib/include/Engine/Launcher/Launcher.h) | — |
 
 ### 入力とランタイム
 
@@ -241,10 +244,8 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `DebugDrawActor` | [`Engine/Developer/DebugDrawActor.h`](../../../ToyLib/include/Engine/Developer/DebugDrawActor.h) | 直接 |
 | `DebugDrawComponent` | [`Engine/Developer/DebugDrawComponent.h`](../../../ToyLib/include/Engine/Developer/DebugDrawComponent.h) | 直接 |
 | `DebugLine`, `DebugDrawSystem` | [`Engine/Developer/DebugDrawSystem.h`](../../../ToyLib/include/Engine/Developer/DebugDrawSystem.h) | 直接 |
-| `DebugMonitor` | [`Engine/Developer/DebugMonitor.h`](../../../ToyLib/include/Engine/Developer/DebugMonitor.h) | — |
 | `DebugStats` | [`Engine/Developer/DebugStats.h`](../../../ToyLib/include/Engine/Developer/DebugStats.h) | — |
 | `DebugWireframeComponent` | [`Engine/Developer/DebugWireframeComponent.h`](../../../ToyLib/include/Engine/Developer/DebugWireframeComponent.h) | — |
-| `ImGuiSystem` | [`Engine/Developer/ImGuiSystem.h`](../../../ToyLib/include/Engine/Developer/ImGuiSystem.h) | 直接 |
 
 ### ユーティリティ
 

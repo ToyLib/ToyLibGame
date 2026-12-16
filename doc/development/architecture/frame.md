@@ -11,6 +11,7 @@ sequenceDiagram
     participant M as ActorManager
     participant G as GameApp / GameFlow
     participant P as PhysWorld
+    participant D as IApplicationUI（任意）
     participant R as Renderer
     A->>U: ProcessInput(state)
     U-->>A: uiCaptured
@@ -23,8 +24,16 @@ sequenceDiagram
     A->>P: Test()
     A->>M: Update(dt, uiPaused)
     A->>M: Finalize()
-    Note over A: 音声・統計を更新し、ImGui の描画データを準備
-    A->>R: Draw()
+    Note over A: 音声・統計を更新
+    opt UI 登録時
+        A->>D: Update() → Render() で描画データを準備
+    end
+    A->>R: Draw(overlay)
+    Note over R: ゲーム描画 → UI → フェード
+    opt 追加描画あり
+        R->>D: Submit()
+    end
+    Note over R: EndFrame
 ```
 
 **物理判定はゲーム更新の後、Actor 更新の前です。** Actor の `Update` で移動した結果を調べる場合、そのフレームの `Test()` はすでに終了しています。移動前後の位置と次回の判定を照らし合わせてください。

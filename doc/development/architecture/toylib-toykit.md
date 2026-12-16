@@ -13,6 +13,10 @@ flowchart TD
     G["ゲーム固有の GameApp・シーン"] --> K["ToyKit"]
     G --> L["ToyLib"]
     K --> L
+    K --> I["ToyKitImGui"]
+    T["StudioTools"] --> K
+    T --> I
+    TG["ToyGen 製ゲーム"] --> L
     K --- C["KitCore / KitPrefab / KitBehavior など"]
     L --- E["Engine / UI / Physics / Render / Audio など"]
 ```
@@ -21,7 +25,7 @@ flowchart TD
 
 | GameApp での処理 | GameFlow での処理 |
 |---|---|
-| 起動時にシーン ID と型を登録 | `SetInitialScene("Title")` で最初のシーンを開始 |
+| 起動時にシーン ID と型を登録 | `StartFlow` で GameFlow.json の初期シーンを開始 |
 | `ProcessInput(input)` | `ProcessInput` で遷移状態に応じて入力を渡す |
 | `UpdateGame(deltaTime)` | `Update` でシーンの進行やフェードを処理 |
 | 終了時に `Shutdown()` を呼んでから GameFlow を解放 | 現在のシーンを終了 |
@@ -45,9 +49,12 @@ flowchart TD
 
 | ターゲット | 内容 |
 |---|---|
+| ToyLib | Renderer と任意の追加描画、Application と任意の UI 拡張。ImGui に依存しない |
+| ToyKitImGui | Dear ImGui 本体と SDL3、SDL Renderer、OpenGL、Vulkan バックエンド |
+| ToyKit | KitDeveloper、KitLauncher、ゲーム機能。ToyKitImGui を内部で利用 |
 | GameProjects | 新規ゲームの既定。ToyKit と ToyGen を利用可能 |
 | GeneratedProjects | ToyGen 専用の作品。ToyKit への依存を検出するため、対象のフォルダ名を `generated_projects` で指定 |
 | StudioDocuments | Character Designer と Scenario Designer のデータ処理 |
 | StudioTools | Studio の画面とプレビュー。StudioDocuments と ToyKit を利用 |
 
-[回帰テスト](../../../tests/CMakeLists.txt) は `-DBUILD_TESTING=ON` で有効になります。ToyLibTests は ToyLib、ToyKitTests と GameTests は ToyKit、StudioTests は StudioDocuments をリンクします。通常のビルド後に `ctest --test-dir build --output-on-failure` で全分類を実行できます。画面を使う GameplaySmoke と StarterSmoke は個別にビルドして、実行ファイルのあるディレクトリで起動します。
+[回帰テスト](../../../tests/CMakeLists.txt) は `-DBUILD_TESTING=ON` で有効になります。ToyLibTests は ToyLib、ToyKitTests と GameTests は ToyKit、StudioTests は StudioDocuments をリンクします。通常のビルド後に `ctest --test-dir build --output-on-failure` で全分類を実行できます。ImGui を直接使用する ToyKitTests と StudioTests は ToyKitImGui にもリンクします。画面を使う GameplaySmoke、StarterSmoke、[OverlaySmoke](../roadmap/toykit-imgui-overlay.md) は個別にビルドして、実行ファイルのあるディレクトリで起動します。

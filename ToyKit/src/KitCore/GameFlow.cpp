@@ -300,7 +300,7 @@ void GameFlow::ToggleSceneEditor()
 
 void GameFlow::ProcessInput(const InputState& input)
 {
-    const bool developer = mApp->IsDeveloperMode();
+    const bool developer = mApp->IsDeveloperMode() && ImGuiSystem::Get(*mApp);
     const bool select = developer && input.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed &&
                         StudioPaths::IsManaged(*mApp->GetAssetManager());
     if (IsSceneSelectorOpen())

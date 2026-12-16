@@ -946,6 +946,11 @@ add_custom_command(
 
 # 描画環境と OniTaiji の素材を使う任意の統合テスト。通常の CTest には含めない。
 if(BUILD_TESTING)
+    add_executable(OverlaySmoke EXCLUDE_FROM_ALL tests/Smoke/OverlaySmoke.cpp)
+    target_include_directories(OverlaySmoke PRIVATE tests/Common)
+    target_link_libraries(OverlaySmoke PRIVATE ToyKit ToyKitImGui)
+    add_dependencies(OverlaySmoke VulkanShaders CopyRuntimeResources)
+
     add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/Smoke/GameplaySmoke.cpp)
     target_include_directories(GameplaySmoke PRIVATE tests/Common)
     target_link_libraries(GameplaySmoke PRIVATE ToyKit)

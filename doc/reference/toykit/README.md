@@ -22,6 +22,18 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 
 現行APIを使う上での課題と追加機能の優先順位は [機能候補](../../development/roadmap/toykit.md) にまとめています。設計方針や Actor の寿命管理については、[ToyKit 設計方針](../../development/design/toykit.md) と [Actor ライフサイクルのルール](../../toykit/actor-lifecycle.md) を参照してください。
 
+## 開発機能とランチャー
+
+以下は ToyKit が提供します。既存の名前空間 `toy` を維持しています。利用するヘッダーを直接インクルードしてください。
+
+| 宣言 | ヘッダー |
+|---|---|
+| `GameRegistration`、`CreateLauncherApplication`、`TOYLIB_REGISTER_LAUNCHER` | [KitLauncher/Launcher.h](../../../ToyKit/include/KitLauncher/Launcher.h) |
+| `ImGuiSystem` | [KitDeveloper/ImGuiSystem.h](../../../ToyKit/include/KitDeveloper/ImGuiSystem.h) |
+| `DebugMonitor` | [KitDeveloper/DebugMonitor.h](../../../ToyKit/include/KitDeveloper/DebugMonitor.h) |
+
+[UI の有効化とパネルの登録例](../toylib/12-engine-developer.md#imgui-の開発用パネル) · [追加描画と移行手順](../../development/roadmap/toykit-imgui-overlay.md)
+
 ## ソースの配置
 
 公開ヘッダーは `ToyKit/include/<モジュール>`、実装と非公開ヘッダーは `ToyKit/src/<モジュール>` に置きます。ゲーム共通の素材は `ToyKit/Assets`、新規ゲームのひな形は `ToyKit/Templates` にあります。

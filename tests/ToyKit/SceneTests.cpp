@@ -130,6 +130,7 @@ void SceneSelection()
     CHECK(!flow.IsSceneSelectorOpen() && !flow.IsSceneEditorOpen() && !app.GetUIStack()->IsGamePaused());
     CHECK(!std::filesystem::exists(studio));
     std::filesystem::create_directory(studio);
+    flow.ProcessInput({});
     flow.ToggleSceneSelector();
     CHECK(!flow.IsSceneSelectorOpen());
     toy::ImGuiSystem::Attach(app);
