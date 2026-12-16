@@ -68,7 +68,7 @@ public:
     // Main draw
     //--------------------------------------------------------------------------
 
-    void Draw(class ImGuiSystem* gui = nullptr);
+    void Draw(class IRenderOverlay* overlay = nullptr);
 
     // ゲーム内ツール用。ImGuiSystem が対象のコンテキストを選択して呼ぶ。
     virtual bool InitImGui() { return false; }

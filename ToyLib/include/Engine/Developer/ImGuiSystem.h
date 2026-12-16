@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Render/IRenderOverlay.h"
 #include <SDL3/SDL_events.h>
 #include <functional>
 #include <memory>
@@ -15,14 +16,14 @@ class Application;
 //  ゲーム画面では登録順に全パネルを描画し、外部ウィンドウでは選択中のツールだけを描画する。
 //  登録はメインスレッドで行う。最後の PanelHandle を手放すと登録が解除される。
 //=============================================================================
-class ImGuiSystem
+class ImGuiSystem : public IRenderOverlay
 {
 public:
     using DrawPanel = std::function<void()>;
     using PanelHandle = std::shared_ptr<const DrawPanel>;
 
     explicit ImGuiSystem(Application& app);
-    ~ImGuiSystem();
+    ~ImGuiSystem() override;
 
     // 最初のパネルを描画する前に、標準フォントにない文字用のフォントを指定する。
     void SetPanelFallbackFont(const std::string& path) { mPanelFallbackFont = path; }
@@ -45,8 +46,7 @@ public:
 
 private:
     friend class Application;
-    friend class IRenderer;
-    void Submit();
+    void Submit() override;
     void PrepareInput();
     bool ProcessEvent(const SDL_Event& event);
     void Render();

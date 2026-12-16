@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "Render/IRenderOverlay.h"
 #include "Render/LightingManager.h"
 #include "../../ToyLib/src/Render/VK/Pipeline/VKPipelineResolver.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
@@ -221,6 +222,50 @@ static void TestFrameQueueBuilder()
     for (const auto& cascade : buckets.shadowCaster) CHECK(cascade.empty());
 }
 
+static void TestFinalOverlay()
+{
+    using namespace toy;
+    struct Renderer : IRenderer
+    {
+        bool ready = true;
+        std::string events;
+        void QueueCapture() { mSceneCaptureQueue.emplace_back(); }
+        PipelineHandle GetPipelineHandle(const std::string&) override { return {}; }
+        bool BeginFrame() override { return ready; }
+        void DrawToRenderTarget(const SceneCaptureRequest&) override { events += 'C'; }
+        void DrawShadowPass() override {}
+        void RestoreAfterShadowPass() override {}
+        void DrawSkyPass() override {}
+        void DrawWorldPass() override { events += 'W'; }
+        void DrawOverlayScreenPass() override {}
+        void DrawPostEffectPass() override {}
+        void DrawUIPass() override { events += 'U'; }
+        void DrawFadePass() override { events += 'F'; }
+        void EndFrame() override { events += 'E'; }
+    } renderer;
+    struct Overlay : IRenderOverlay
+    {
+        explicit Overlay(std::string& events) : log(events) {}
+        std::string& log;
+        void Submit() override { log += 'O'; }
+    } overlay(renderer.events);
+
+    renderer.Draw();
+    CHECK(renderer.events == "WUFE");
+    renderer.events.clear();
+    renderer.QueueCapture();
+    renderer.Draw(&overlay);
+    CHECK(renderer.events == "CWUFOE");
+    renderer.events.clear();
+    renderer.ready = false;
+    renderer.QueueCapture();
+    renderer.Draw(&overlay);
+    CHECK(renderer.events.empty());
+    renderer.ready = true;
+    renderer.Draw(&overlay);
+    CHECK(renderer.events == "WUFOE");
+}
+
 void RunRenderTests()
 {
     toy::LightingManager lights;
@@ -238,6 +283,7 @@ void RunRenderTests()
     TestVKPipelineResolver();
     TestShadowCamera();
     TestSceneCaptureScope();
+    TestFinalOverlay();
     TestFrameQueueBuilder();
     using namespace toy;
     RenderStats stats;

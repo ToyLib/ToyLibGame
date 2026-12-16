@@ -7,7 +7,7 @@
 #include "FrameQueueBuilder.h"
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
-#include "Engine/Developer/ImGuiSystem.h"
+#include "Render/IRenderOverlay.h"
 #include <utility>
 
 namespace toy {
@@ -42,7 +42,7 @@ void IRenderer::DrawBucket_Shadow(const std::vector<uint32_t>& bucket, int casca
 //==============================================================================
 // Main Draw
 //==============================================================================
-void IRenderer::Draw(ImGuiSystem* gui)
+void IRenderer::Draw(IRenderOverlay* overlay)
 {
     mRenderStats = {};
 
@@ -84,9 +84,9 @@ void IRenderer::Draw(ImGuiSystem* gui)
 
     DrawUIPass();
     DrawFadePass();
-    if (gui)
+    if (overlay)
     {
-        gui->Submit();
+        overlay->Submit();
     }
     EndFrame();
 }
