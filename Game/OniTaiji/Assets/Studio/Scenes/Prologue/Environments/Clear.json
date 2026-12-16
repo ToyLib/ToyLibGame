@@ -1,0 +1,124 @@
+{
+  "bgm": {
+    "fadeInSec": 1.0,
+    "file": "Studio/BGM/MusMus-BGM-161.ogg",
+    "mode": "Play",
+    "volume": 1.0
+  },
+  "fog": {
+    "color": [
+      0.4000000059604645,
+      0.4000000059604645,
+      0.4000000059604645
+    ],
+    "far": 200.0,
+    "near": 0.0010000000474974513
+  },
+  "lighting": {
+    "ambient": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "directional": {
+      "diffuse": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929
+      ],
+      "intensity": 1.0,
+      "position": [
+        0.0,
+        10.0,
+        -20.0
+      ],
+      "specular": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "target": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "nameBoard": {
+    "fadeDistance": 5.0,
+    "maxDistance": 30.0
+  },
+  "particles": [],
+  "pointLights": [
+    {
+      "attenuation": {
+        "constant": 1.0,
+        "linear": 0.09000000357627869,
+        "quadratic": 0.03200000151991844
+      },
+      "color": [
+        1.0,
+        0.5,
+        0.0
+      ],
+      "enabled": true,
+      "intensity": 3.0,
+      "name": "Campfire",
+      "position": [
+        -8.0,
+        0.0,
+        -30.0
+      ],
+      "radius": 28.0
+    },
+    {
+      "attenuation": {
+        "constant": 1.0,
+        "linear": 0.09000000357627869,
+        "quadratic": 0.03200000151991844
+      },
+      "color": [
+        0.5,
+        0.5,
+        1.0
+      ],
+      "enabled": true,
+      "intensity": 3.0,
+      "name": "WaterEffect",
+      "position": [
+        8.0,
+        4.0,
+        -30.0
+      ],
+      "radius": 28.0
+    }
+  ],
+  "postEffect": {
+    "stage0": {
+      "intensity": 0.30000001192092896,
+      "type": "Sepia"
+    },
+    "stage1": {
+      "intensity": 1.0,
+      "type": "None"
+    }
+  },
+  "sky": {
+    "nebulaStrength": 0.5,
+    "rotationSpeed": 0.009999999776482582,
+    "starBrightness": 1.2000000476837158,
+    "starDensity": 0.800000011920929,
+    "type": "Weather"
+  },
+  "time": {
+    "hour": 17,
+    "minute": 43,
+    "running": false,
+    "timeScale": 0.0
+  },
+  "weather": {
+    "dome": true,
+    "overlay": true,
+    "type": "CLEAR"
+  }
+}

@@ -54,6 +54,7 @@
     },
     {
       "id": "farewell",
+      "environment": { "id": "Clear" },
       "camera": {
         "position": "Departure",
         "lookAt": { "actor": "Toby", "marker": "Camera", "offset": [0, -0.55, -1.25] },

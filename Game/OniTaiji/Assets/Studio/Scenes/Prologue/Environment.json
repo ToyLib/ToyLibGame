@@ -119,6 +119,6 @@
   "weather": {
     "dome": true,
     "overlay": true,
-    "type": "CLEAR"
+    "type": "RAIN"
   }
 }
