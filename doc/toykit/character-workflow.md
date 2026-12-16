@@ -111,7 +111,11 @@ class MeadowScene final : public toy::kit::IScene
 
 **F10 → Layout → Player → Player character** で、Role が Player の定義を選択し、**Save JSON + restart** で反映します。配置がない場合は **+ Player** で追加します。新しい定義が表示されないときは **Refresh Assets** を押します。サブフォルダーに置いた定義もファイル名と一致する ID で選べます。
 
-`SpawnLayoutPlayer("Hero")` の引数は `player.type` を省略した場合の既定 ID です。明示した ID が未登録、別の Role、または読み込みに失敗した場合は nullptr が返ります。第 2 引数には独自の `PlayerBehaviorFactory` を渡せます。生成前に戦闘設定などを検査するときは `LoadLayoutPlayer("Hero")` で定義を取得し、生成した Agent を `SetPlayer` に渡します。
+`SpawnLayoutPlayer("Hero")` の引数は `player.type` を省略した場合の既定 ID です。明示した ID が未登録、別の Role、または読み込みに失敗した場合は nullptr が返ります。第 2 引数の `PlayerSpawnDesc` で生成条件を指定できます。
+
+- `requiresCombat = true` にすると combat のない Player は Layout の選択候補で無効になり、Check と起動時にもエラーになります。既定値は false です。
+- `fallbackPlacement` は Layout に player がない場合の配置です。配置があるときは Layout の位置・向き・倍率が Behavior の `OnStart` 前に反映されます。倍率の省略時はモデルの設定を使います。
+- `behavior` に独自の操作を生成する関数を渡せます。[Onitaiji の例](../examples/onitaiji-player.md) を参照してください。
 
 `SetPlayer` は Agent を受け取り、入力、毎フレームの更新、退出時の破棄を引き受けます。Layout の初期位置、向き、倍率と移動範囲を適用し、プレイヤーを仲間の追従先や NPC の参照先にします。プレイヤーのいないシーンでも NPC と敵は配置できます。仲間は追従先がない場合に生成をスキップします。
 

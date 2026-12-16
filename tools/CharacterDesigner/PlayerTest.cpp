@@ -8,7 +8,7 @@ namespace character_designer {
 PlayerTest::PlayerTest(toy::Application& app, const toy::kit::character::CharacterData& player,
                        PlayerTestMode mode, const toy::kit::character::CharacterData& target)
     : mCameras(*app.GetCameraManager()), mPrevious(mCameras.GetActiveCamera()),
-      mPlayer(toy::kit::character::CreatePlayer(player, &app, Vector3::Zero))
+      mPlayer(toy::kit::character::CreatePlayer(player, &app))
 {
     using namespace toy::kit::character;
     const Vector3 low(-48, 0, -48), high(48, 0, 48);

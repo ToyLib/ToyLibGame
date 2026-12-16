@@ -48,8 +48,8 @@ public:
     const auto& Companions() const { return mCompanionFactories; }
     const auto& CharacterNames() const { return mCharacterNames; }
 
-    void SetPlayer(Prefab& body);
-    bool OwnPlayer(std::unique_ptr<IAgent> player);
+    void SetPlayer(Prefab& body, bool placed = false);
+    bool OwnPlayer(std::unique_ptr<IAgent> player, bool placed = false);
     Prefab* Player() const { return mPlayer.Resolve(); }
     void ProcessPlayerInput(const InputState& input);
     void UpdatePlayer(float dt);

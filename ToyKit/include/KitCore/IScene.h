@@ -26,6 +26,13 @@ namespace toy { class FixedCameraComponent; class UnlitMeshComponent; class Nine
 
 namespace toy::kit {
 
+struct PlayerSpawnDesc
+{
+    bool requiresCombat { false };
+    AgentPlacement fallbackPlacement {};
+    character::PlayerBehaviorFactory behavior {};
+};
+
 class Prefab;
 class LightingEditor;
 class DialogueController;
@@ -122,6 +129,7 @@ public:
     const auto& StaticObjects() const { return mStaticFactories; }
     // Layout からプレイヤーを読み込むシーンだけ編集候補を表示する。
     const auto& LayoutPlayerDefault() const { return mLayoutPlayerDefault; }
+    const char* PlayerIssue(const std::string& id) const; // 選択可能なら nullptr
     const auto& Players() const { return mCharacters.Players(); }
     const auto& NPCs() const { return mCharacters.NPCs(); }
     const auto& Enemies() const { return mCharacters.Enemies(); }
@@ -195,10 +203,8 @@ protected:
     void BindPreview(const Vector3& position, Actor* actor);
     void BindPreview(const Vector3& position, Prefab* prefab);
 
-    // player.type が省略されたときだけ fallback を使う。独自の生成処理には定義だけを渡せる。
-    std::optional<character::CharacterData> LoadLayoutPlayer(const std::string& fallback = {});
-    Character* SpawnLayoutPlayer(const std::string& fallback = {},
-                                 const character::PlayerBehaviorFactory& factory = {});
+    // player.type 省略時のみ fallback を使用。配置があるときは Layout が優先。
+    Character* SpawnLayoutPlayer(const std::string& fallback = {}, const PlayerSpawnDesc& desc = {});
 
     // 自動登録・NPCFactory の生成後、配置済み本体に対して実行する。型ごとに最後の登録が有効。
     void OnNPCSpawned(std::string type, std::function<void(Prefab&)> callback)
@@ -347,6 +353,7 @@ private:
     std::string mLayoutPath, mLayoutError;
     std::optional<SceneDesc> mLayout;
     std::optional<std::string> mLayoutPlayerDefault;
+    bool mPlayerRequiresCombat { false };
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;
     std::vector<std::string> mStudioObjects;
     detail::SceneCharacters mCharacters { *this };

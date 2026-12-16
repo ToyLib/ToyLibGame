@@ -486,27 +486,40 @@ void IScene::InitScene()
     UpdateHud();
 }
 
-std::optional<character::CharacterData> IScene::LoadLayoutPlayer(const std::string& fallback)
+const char* IScene::PlayerIssue(const std::string& id) const
 {
-    mLayoutPlayerDefault = fallback;
-    const auto& id = mLayout && mLayout->player && !mLayout->player->type.empty()
-        ? mLayout->player->type : fallback;
-    auto it = Players().find(id);
-    if (it == Players().end())
-    {
-        SDL_Log("Scene %s: Player character not found: %s", GetSceneID(), id.c_str());
-        return std::nullopt;
-    }
-    return character::LoadForRole(*mApp, it->second.path, character::CharacterRole::Player);
+    const auto it = Players().find(id);
+    if (it == Players().end()) return "missing Player definition";
+    if (mPlayerRequiresCombat && !it->second.hasCombat) return "Player requires combat";
+    return nullptr;
 }
 
-Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const character::PlayerBehaviorFactory& factory)
+Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSpawnDesc& desc)
 {
     if (mCharacters.Player()) return nullptr;
-    auto data = LoadLayoutPlayer(fallback);
+    mLayoutPlayerDefault = fallback;
+    mPlayerRequiresCombat = desc.requiresCombat;
+    const auto* item = mLayout && mLayout->player ? &*mLayout->player : nullptr;
+    const auto& id = item && !item->type.empty() ? item->type : fallback;
+    if (const auto* issue = PlayerIssue(id))
+    {
+        SDL_Log("Scene %s [%s]: %s", GetSceneID(), id.c_str(), issue);
+        return nullptr;
+    }
+    auto data = character::LoadForRole(*mApp, Players().at(id).path, character::CharacterRole::Player);
     if (!data) return nullptr;
-    const auto pos = mLayout && mLayout->player ? mLayout->player->position : Vector3::Zero;
-    return SetPlayer(character::CreatePlayer(*data, mApp, pos, factory));
+    // カタログ走査後に定義が編集された場合も生成前に確認する。
+    if (desc.requiresCombat && !data->hasCombat)
+    {
+        SDL_Log("Scene %s [%s]: Player requires combat", GetSceneID(), id.c_str());
+        return nullptr;
+    }
+    const auto placement = item ? AgentPlacement{item->position, item->rotation, item->scale}
+                                : desc.fallbackPlacement;
+    auto player = character::CreatePlayer(*data, mApp, placement, desc.behavior);
+    if (!player) return nullptr;
+    auto* body = &player->GetBody();
+    return mCharacters.OwnPlayer(std::move(player), true) ? body : nullptr;
 }
 
 void IScene::ProcessPlayerInput(const InputState& input, bool interactPressed)
@@ -647,7 +660,7 @@ HudLayout IScene::InspectScene(SceneDiagnostics& report, const std::string* layo
         if (mLayoutPlayerDefault)
         {
             const auto& type = layout->player && !layout->player->type.empty() ? layout->player->type : *mLayoutPlayerDefault;
-            if (!Players().contains(type)) missing(type, "Player");
+            if (const auto* issue = PlayerIssue(type)) report.Report(report.layoutFile, type, issue);
         }
         for (const auto& p : layout->npcs)
             if (!NPCs().contains(p.type)) missing(p.type, "NPC");
@@ -884,6 +897,7 @@ void IScene::Unload()
     mInteractions.Clear();
     mCharacters.Clear();
     mLayoutPlayerDefault.reset();
+    mPlayerRequiresCombat = false;
     mPreviewTargets.clear();
     UnloadScene();
     mDialogues.clear();

@@ -164,6 +164,16 @@ struct SceneViewer::Session
         {
             for (const auto& [type, factory] : registry)
             {
+                if (kind == LayoutDraft::Player)
+                {
+                    if (const auto* issue = owner->PlayerIssue(type))
+                    {
+                        ImGui::MenuItem(type.c_str(), nullptr, false, false);
+                        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                            ImGui::SetTooltip("%s", issue);
+                        continue;
+                    }
+                }
                 const bool add = ImGui::MenuItem(type.c_str());
                 if (kind != LayoutDraft::Static && kind != LayoutDraft::Particle && ImGui::IsItemHovered())
                 {
@@ -205,7 +215,9 @@ struct SceneViewer::Session
                     const auto& r = g.rows[j];
                     const auto pos = PlacementPosition(r);
                     const auto type = r.data.value(g.kind == LayoutDraft::Marker ? "id" : "type", g.name);
-                    const bool missing = (g.kind == LayoutDraft::Particle && !owner->Particles().contains(type)) ||
+                    const bool missing = (g.kind == LayoutDraft::Player && owner->LayoutPlayerDefault() &&
+                                          owner->PlayerIssue(r.data.value("type", *owner->LayoutPlayerDefault()))) ||
+                                         (g.kind == LayoutDraft::Particle && !owner->Particles().contains(type)) ||
                                          (g.kind == LayoutDraft::Static && !owner->StaticObjects().contains(type)) ||
                                          (g.kind == LayoutDraft::Companion && !owner->Companions().contains(type)) ||
                                          (g.kind == LayoutDraft::NPC && !owner->NPCs().contains(type)) ||
@@ -290,10 +302,17 @@ struct SceneViewer::Session
             ImGui::SetNextItemWidth(240 * scale);
             if (ImGui::BeginCombo("Player character", label.c_str()))
             {
-                if (!fallback.empty() && ImGui::Selectable(("Default: " + fallback).c_str(), selected.empty()))
+                if (!fallback.empty() && !owner->PlayerIssue(fallback) && ImGui::Selectable(("Default: " + fallback).c_str(), selected.empty()))
                     data.erase("type");
                 for (const auto& [id, entry] : owner->Players())
                 {
+                    if (const auto* issue = owner->PlayerIssue(id))
+                    {
+                        ImGui::Selectable(id.c_str(), selected == id, ImGuiSelectableFlags_Disabled);
+                        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                            ImGui::SetTooltip("%s", issue);
+                        continue;
+                    }
                     if (ImGui::Selectable(id.c_str(), selected == id)) data["type"] = id;
                     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", entry.name.c_str());
                 }

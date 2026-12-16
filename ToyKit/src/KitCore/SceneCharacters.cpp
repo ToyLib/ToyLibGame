@@ -43,7 +43,7 @@ void SceneCharacters::PlaceCharacter(Prefab& body, const ScenePlacement& item)
     mScene.BindPreview(item.position, &body);
 }
 
-void SceneCharacters::SetPlayer(Prefab& body)
+void SceneCharacters::SetPlayer(Prefab& body, bool placed)
 {
     if (mOwnedPlayer && &mOwnedPlayer->GetBody() != &body) return;
     mPlayer = body.GetTargetHandle();
@@ -51,18 +51,17 @@ void SceneCharacters::SetPlayer(Prefab& body)
         if (auto* player = dynamic_cast<Character*>(&body)) player->SetAutoCamera(false);
     if (const auto* layout = mScene.GetSceneDesc(); layout && layout->player)
     {
-        PlaceCharacter(body, *layout->player);
+        if (!placed) return PlaceCharacter(body, *layout->player);
+        // OnStart の後に配置を上書きしない。
+        mScene.BindPreview(layout->player->position, &body);
     }
-    else
-    {
-        mScene.ConstrainToPlayArea(body);
-    }
+    mScene.ConstrainToPlayArea(body);
 }
 
-bool SceneCharacters::OwnPlayer(std::unique_ptr<IAgent> player)
+bool SceneCharacters::OwnPlayer(std::unique_ptr<IAgent> player, bool placed)
 {
     if (!player || mOwnedPlayer || Player()) return false;
-    SetPlayer(player->GetBody());
+    SetPlayer(player->GetBody(), placed);
     mOwnedPlayer = std::move(player);
     return true;
 }

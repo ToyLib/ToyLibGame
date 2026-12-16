@@ -163,7 +163,7 @@ auto enemy = CreateEnemy(*c, app, pos, target,
 using namespace toy::kit::character;
 auto c = LoadCharacter(*app, "Studio/Characters/Toby.json");
 if (!c) return nullptr;
-return CreatePlayer(*c, app, pos);
+return CreatePlayer(*c, app, {.position = pos});
 ```
 
 [SetPlayer で登録](../../toykit/field.md#4-キャラクターを配置して操作とaiをつなぐ)するとシーンが入力と更新を担当する。ゲーム側が Agent を所有する場合は `SetCharacterPlayer` で本体を登録し、毎フレーム `ProcessInput(input)` と `Update(dt)` を呼ぶ。標準の操作は [Designer の Player テスト](../../../tools/CharacterDesigner/README.md#player) と共通。`MakePlayerDesc` はプレイヤーチーム、移動、カメラ、ロックオン設定を組み立てる。`CreatePlayer` はロック状態の通知を受けて Orbit / Follow カメラを切り替える。

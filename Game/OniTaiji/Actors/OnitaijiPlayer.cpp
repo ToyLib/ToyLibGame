@@ -179,22 +179,4 @@ void PlayerControlBehavior::ShootFireBall()
     mFireBalls.push_back(std::make_unique<FireBall>(mApp, position, direction, target, *mBody));
 }
 
-//-----------------------------------------------------------------------------
-std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(
-    toy::Application* app, toy::kit::HudBindings& hud, const toy::kit::character::CharacterData& c)
-{
-    if (!c.hasCombat)
-    {
-        std::cerr << c.id << " に combat が必要です。\n";
-        return nullptr;
-    }
-    auto player = CreatePlayer(c, app, Vector3(0, 30, 0),
-        [app, &hud](const toy::kit::character::PlayerControlDesc& control, toy::kit::CharacterDesc&)
-        {
-            return std::make_unique<PlayerControlBehavior>(app, control.motions, hud);
-        });
-    player->GetBody().SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(180.0f)));
-    return player;
-}
-
 } // namespace onitaiji

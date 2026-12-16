@@ -1,5 +1,4 @@
 #include "KitCharacter/CharacterFactory.h"
-#include "KitBehavior/MakeAgent.h"
 #include "KitCharacter/PlayerControls.h"
 #include "KitCharacter/StandardPlayerBehavior.h"
 #include "Camera/CameraManager.h"
@@ -63,13 +62,13 @@ bool StandardPlayerBehavior::TryAction(const InputState& input)
     return true;
 }
 
-std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, Application* app, const Vector3& pos,
+std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, Application* app, const AgentPlacement& placement,
                                      const PlayerBehaviorFactory& factory)
 {
     auto desc = MakePlayerDesc(c);
     auto behavior = factory ? factory(c.player, desc)
                             : std::make_unique<StandardPlayerBehavior>(c.player.motions, c.hasCombat);
-    auto player = MakeAgent(app, desc, std::move(behavior), pos);
+    auto player = std::make_unique<Agent<Character>>(app, placement, std::move(behavior), desc);
     auto& body = player->GetBody();
     // 操作を差し替えた場合も、ロック状態に連動してカメラを切り替える。
     body.OnPlayModeChanged().Connect([app, &body](const PlayModeEvent& e)

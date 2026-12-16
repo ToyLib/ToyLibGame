@@ -1304,6 +1304,32 @@ void StudioAssetPaths()
     CHECK(town.CharacterNames().size() == 3);
     CHECK(town.Players().size() == 1 && town.Players().contains("Player"));
     CHECK(!town.Players().contains("Guide"));
+    auto peaceful = hero;
+    peaceful.id = "Peaceful";
+    peaceful.role = CharacterRole::Player;
+    peaceful.hasCombat = false;
+    SaveCharacter(paths.Directory(StudioPaths::Characters), peaceful, false);
+    town.RefreshCharacters();
+    CHECK(town.Players().contains("Peaceful") && !town.PlayerIssue("Peaceful"));
+    struct Battle : Town {
+        void SpawnCharacters() override
+        {
+            CHECK(!SpawnLayoutPlayer("Peaceful", {.requiresCombat = true}));
+        }
+    } battle;
+    battle.Init({&app});
+    CHECK(battle.PlayerIssue("Peaceful") && !battle.PlayerIssue("Player"));
+    CHECK(battle.PlayerIssue("Guide"));
+    const auto issues = battle.CheckScene();
+    CHECK(std::any_of(issues.begin(), issues.end(), [](const auto& issue) {
+        return issue.find("Peaceful") != std::string::npos && issue.find("requires combat") != std::string::npos;
+    }));
+    const std::string validPlayer = R"({"player":{"position":[0,0,0],"type":"Player"}})";
+    const auto validIssues = battle.CheckScene(&validPlayer);
+    CHECK(std::none_of(validIssues.begin(), validIssues.end(), [](const auto& issue) {
+        return issue.find("requires combat") != std::string::npos;
+    }));
+    battle.Unload();
     struct CustomTown : IScene {
         int calls = 0;
         void DefineWorld() override

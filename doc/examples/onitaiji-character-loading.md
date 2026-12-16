@@ -146,20 +146,19 @@ return toy::kit::character::CreateNPC(*loaded, app, pos, target);
 
 ## 5. Toby は専用の操作を渡して生成する
 
-[FieldSceneBase::SpawnCharacters](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は `LoadLayoutPlayer("Toby")` で Layout の `player.type` を読み、[MakeOnitaijiPlayer](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) に定義を渡す。省略時は Toby を使う。別のモデルには combat と専用技のクリップ互換性が必要になる。
+[FieldSceneBase::SpawnCharacters](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は Layout の `player.type` を読み、省略時は Toby を使う。別のモデルには combat と専用技のクリップ互換性が必要になる。
 
 ```cpp
-if (!c.hasCombat) return nullptr;
-
-auto player = CreatePlayer(c, app, Vector3(0, 30, 0),
-    [app, &hud](const toy::kit::character::PlayerControlDesc& control,
-          toy::kit::CharacterDesc&)
-    {
-        return std::make_unique<PlayerControlBehavior>(app, control.motions, hud);
+    mPlayer = SpawnLayoutPlayer("Toby", {
+        .requiresCombat = true,
+        .fallbackPlacement = {Vector3(0, 30, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f))},
+        .behavior = [this](const auto& control, toy::kit::CharacterDesc&) {
+            return std::make_unique<PlayerControlBehavior>(GetApp(), control.motions, Hud());
+        }
     });
 ```
 
-[CreatePlayer](../../ToyKit/src/KitCharacter/Player.cpp) の第4引数を省略すると Designer と同じ標準操作になる。足音は Designer の Appearance で設定し、`footstepSound` に保存する。OniTaiji はこの引数にラムダを渡し、 `player.motions` をゲーム専用の Behavior に渡す。
+`behavior` を省略すると Designer と同じ標準操作になる。足音は Designer の Appearance で設定し、`footstepSound` に保存する。
 
 | 機能 | Designer の Player テスト | OniTaiji |
 |---|---|---|
@@ -193,10 +192,11 @@ public:
 };
 
 // IScene::SpawnCharacters() で定義を選び、独自の操作を渡す。
-auto* hero = SpawnLayoutPlayer("Toby",
-    [](const auto& control, toy::kit::CharacterDesc&) {
+auto* hero = SpawnLayoutPlayer("Toby", {
+    .requiresCombat = true,
+    .behavior = [](const auto& control, toy::kit::CharacterDesc&) {
         return std::make_unique<HeroBehavior>(control.motions, true);
-    });
+    }});
 ```
 
 `TryAction` は操作可能で単発アニメーション中ではなく、ジャンプ処理後の上下速度がゼロのときに呼ばれる。
@@ -210,7 +210,7 @@ OniTaiji のように入力の順序も変えるときは `OnInput` を上書き
 
 ## 6. 生成した後の入力と更新
 
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が `SetPlayer` に Agent を渡し、ToyKit が入力と更新を担当する。
+[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が `SpawnLayoutPlayer` を呼び、ToyKit が入力と更新を担当する。
 
 - `IScene::ProcessInput(input)` は師匠との会話を開始したフレームを除き、Agent に入力を渡す。移動やカメラのコンポーネントはエンジンからも入力を受ける。
 - `IScene::Tick` はプレイヤー、シーンの `Update(dt)`、NPC、仲間、敵グループの順で更新する。

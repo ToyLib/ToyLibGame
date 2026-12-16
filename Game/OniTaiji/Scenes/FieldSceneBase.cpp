@@ -76,8 +76,13 @@ void FieldSceneBase::PlayScenario(const std::string& eventID, toy::kit::TargetHa
 
 void FieldSceneBase::SpawnCharacters()
 {
-    auto data = LoadLayoutPlayer("Toby");
-    mPlayer = data ? SetPlayer(MakeOnitaijiPlayer(GetApp(), Hud(), *data)) : nullptr;
+    mPlayer = SpawnLayoutPlayer("Toby", {
+        .requiresCombat = true,
+        .fallbackPlacement = {Vector3(0, 30, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f))},
+        .behavior = [this](const auto& control, toy::kit::CharacterDesc&) {
+            return std::make_unique<PlayerControlBehavior>(GetApp(), control.motions, Hud());
+        }
+    });
     if (!mPlayer)
     {
         RequestChange("Title");

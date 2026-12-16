@@ -67,6 +67,13 @@ struct Hero : character::StandardPlayerBehavior
     Hero(const character::PlayerMotions& motions, ResourcePool& pool)
         : StandardPlayerBehavior(motions, true), mp(pool) {}
 
+    void OnPlayerStart() override
+    {
+        CHECK(mBody->GetPosition() == Vector3(1, 0, 0));
+        CHECK(mBody->GetScale() == 1.25f);
+        CHECK(Vector3::Transform(Vector3::UnitZ, mBody->GetRotation()).z < -.99f);
+    }
+
     bool TryAction(const toy::InputState& input) override
     {
         if (mp.Value() != mp.Max() || !mp.TryConsume(5)) return StandardPlayerBehavior::TryAction(input);
@@ -89,8 +96,10 @@ struct Room : IScene
     {
         auto master = character::LoadCharacter(*GetApp(), StudioPaths::Character("Master"));
         CHECK(master && !SpawnLayoutPlayer("Master"));
-        hero = SpawnLayoutPlayer("Toby",
-            [this](const auto& control, CharacterDesc&) { return std::make_unique<Hero>(control.motions, mp); });
+        hero = SpawnLayoutPlayer("Toby", {
+            .requiresCombat = true,
+            .fallbackPlacement = {Vector3(1, 0, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f)), 1.25f},
+            .behavior = [this](const auto& control, CharacterDesc&) { return std::make_unique<Hero>(control.motions, mp); }});
         CHECK(hero && !SpawnLayoutPlayer("Toby"));
         guide = character::CreateNPC(*master, GetApp(), Vector3(2, 0, 0), hero);
         CHECK(hero && guide);

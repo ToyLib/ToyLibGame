@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CharacterFile.h"
+#include "KitBehavior/Agent.h"
 #include <functional>
 #include <optional>
 #include "Companion.h"
@@ -51,7 +52,7 @@ using PlayerBehaviorFactory = std::function<std::unique_ptr<toy::kit::IBehavior>
     const PlayerControlDesc&, toy::kit::CharacterDesc&)>;
 
 toy::kit::CharacterDesc MakePlayerDesc(const CharacterData& c);
-std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, toy::Application* app, const Vector3& pos,
+std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, toy::Application* app, const AgentPlacement& placement = {},
                                      const PlayerBehaviorFactory& factory = {});
 
 // 保存したパラメーターと今回の行動指定から、実行時の AI 設定を作る。

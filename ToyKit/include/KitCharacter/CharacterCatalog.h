@@ -14,6 +14,7 @@ struct CharacterEntry
     std::string name;
     CharacterRole role;
     std::filesystem::path path; // マウント相対
+    bool hasCombat { false };
 };
 
 // ID 順。メッシュやアニメーションの読み込みは生成時まで行わない。

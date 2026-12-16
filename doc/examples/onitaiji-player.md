@@ -138,32 +138,27 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
 
 ---
 
-## 4. 組み立てる：Factory 関数
+## 4. 独自の操作を登録する
 
-[OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
+[FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) で戦闘設定を必須にし、操作用の Behavior を指定する。
+
 ```cpp
-std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(
-    toy::Application* app, toy::kit::HudBindings& hud, const toy::kit::character::CharacterData& c)
-{
-    if (!c.hasCombat) return nullptr;
-
-    auto player = CreatePlayer(c, app, Vector3(0, 30, 0),
-        [app, &hud](const toy::kit::character::PlayerControlDesc& control, toy::kit::CharacterDesc&)
-        {
-            return std::make_unique<PlayerControlBehavior>(app, control.motions, hud);
-        });
-    player->GetBody().SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(180.0f)));
-    return player;
-}
+    mPlayer = SpawnLayoutPlayer("Toby", {
+        .requiresCombat = true,
+        .fallbackPlacement = {Vector3(0, 30, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f))},
+        .behavior = [this](const auto& control, toy::kit::CharacterDesc&) {
+            return std::make_unique<PlayerControlBehavior>(GetApp(), control.motions, Hud());
+        }
+    });
 ```
 
-生成関数が返す Behavior を `MakeAgent` に渡す。初期位置を設定した後で `OnStart` が呼ばれる。シーン側に配置情報があれば、生成後に位置と向きを上書きする。
+配置があれば Layout の位置・向き・倍率を適用してから `OnStart` を呼ぶ。配置がない場合だけ `fallbackPlacement` を使う。
 
 ---
 
 ## 5. Scene に登録する
 
-草原と雪原では [FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.h) が `SetPlayer` でプレイヤーを登録する。
+草原と雪原では [FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.h) が `SpawnLayoutPlayer` でプレイヤーを登録する。
 各シーンの `DefineWorld()` の後、ToyKit が地形と配置を自動で読み込む。
 
 - 草原は [Field/Layout.json](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json)
@@ -176,7 +171,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(
 ```
 
 [FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) の `SpawnCharacters()` は
-`LoadLayoutPlayer("Toby")` で定義を選び、`SetPlayer(MakeOnitaijiPlayer(GetApp(), Hud(), *data))` で Agent を登録し、配置と移動範囲を適用する。
+`player.type` が省略されると Toby を選ぶ。ToyKit が Agent を所有して移動範囲を設定する。
 生成に失敗した場合はタイトルへの遷移を予約する。退出時はプレイヤーを参照する NPC、仲間、敵を先に破棄する。
 
 `IScene::ProcessInput()` は会話を開始すると同じ入力をジャンプに渡さない。
@@ -197,9 +192,8 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(
    - `OnInput` でボタン割り当てを決める（アニメーションIDだけ、そのキャラのモデルに合わせて変更）
    を書く。`OnitaijiPlayer` は宣言を `.h`、実装を `.cpp` に分けている。
    Scene側からこのBehaviorの中身に触る必要がなければ、`.cpp` の無名namespace内にまとめてもよい。
-4. **Factory関数を書く**: `MakeXxx(app)` で `Agent<Character>` を組み立て、初期位置/向きを設定する。
-5. **Scene に登録する**: `unique_ptr` メンバを追加し、`SpawnCharacters()`で生成、
-   `ProcessInput()`/`Update()` で呼び出す。
+4. `SpawnCharacters()` で `SpawnLayoutPlayer` に Behavior の生成関数を渡す。
+5. シーン側から本体を参照する場合は戻り値を保持する。入力と更新は ToyKit が担当する。
 6. **ビルドして警告ゼロを確認する。**
 
 **確認ポイント（詰まりやすい箇所）:**

@@ -62,7 +62,4 @@ private:
     std::unique_ptr<PlayerHud> mHud;
 };
 
-std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(
-    toy::Application* app, toy::kit::HudBindings& hud, const toy::kit::character::CharacterData& data);
-
 } // namespace onitaiji

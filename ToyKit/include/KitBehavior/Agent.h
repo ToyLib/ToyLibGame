@@ -2,6 +2,7 @@
 
 #include "KitBehavior/IAgent.h"
 #include <memory>
+#include <optional>
 #include <utility>
 
 namespace toy::kit {
@@ -9,8 +10,9 @@ namespace toy::kit {
 // OnStart で初期位置を参照する行動には、生成時にこの配置を渡す。
 struct AgentPlacement
 {
-    Vector3 position;
+    Vector3 position { Vector3::Zero };
     Quaternion rotation { Quaternion::Identity };
+    std::optional<float> scale {};
 };
 
 //=============================================================================
@@ -41,6 +43,7 @@ public:
     {
         mBody.SetPosition(placement.position);
         mBody.SetRotation(placement.rotation);
+        if (placement.scale) mBody.SetScale(*placement.scale);
         StartBehavior();
     }
 
