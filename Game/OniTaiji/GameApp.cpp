@@ -18,7 +18,7 @@ std::string GameApp::ConfigureGame(toy::kit::GameFlow& flow)
 
     // ポーズメニュー（Start で開閉。Scene ごとの項目は IScene::GetPauseMenuItems）
     flow.EnablePauseMenu({.titleScene = TitleScene::SceneID});
-    return TitleScene::SceneID;
+    return {}; // 初期シーンと Signal の遷移先は Studio/GameFlow.json で定義。
 }
 
 } // namespace onitaiji

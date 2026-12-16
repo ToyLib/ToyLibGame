@@ -1,0 +1,63 @@
+{
+  "initial": "Title",
+  "scenes": {
+    "Field": {
+      "routes": [
+        {
+          "signal": "GoSnow",
+          "target": "Snow"
+        },
+        {
+          "signal": "Dead",
+          "target": "Title"
+        }
+      ],
+      "x": 560.0,
+      "y": 175.0
+    },
+    "Prologue": {
+      "routes": [
+        {
+          "signal": "GoField",
+          "target": "Field"
+        }
+      ],
+      "x": 300.0,
+      "y": 50.0
+    },
+    "Snow": {
+      "routes": [
+        {
+          "signal": "GoField",
+          "target": "Field"
+        },
+        {
+          "signal": "Dead",
+          "target": "Title"
+        }
+      ],
+      "x": 300.0,
+      "y": 390.0
+    },
+    "Story": {
+      "routes": [
+        {
+          "signal": "GoField",
+          "target": "Field"
+        }
+      ],
+      "x": 40.0,
+      "y": 260.0
+    },
+    "Title": {
+      "routes": [
+        {
+          "signal": "Start",
+          "target": "Prologue"
+        }
+      ],
+      "x": 52.0,
+      "y": 45.0
+    }
+  }
+}

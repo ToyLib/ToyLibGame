@@ -5,6 +5,7 @@
 #include "Engine/Developer/ImGuiSystem.h"
 #include "UI/UIScreen.h"
 #include <memory>
+#include "KitCore/FlowDefinition.h"
 
 namespace toy::kit {
 
@@ -45,6 +46,8 @@ public:
         return RegisterScene(std::move(id), [] { return std::make_unique<Scene>(); });
     }
     bool RegisterScene(std::string id, IScene::ReloadFactory create);
+    bool StartFlow(FlowDefinition definition);
+    bool EmitSignal(const std::string& signal);
     bool HasScene(const std::string& id) const;
 
     // 登録済みの ID を指定する。開始済みの場合やシーンを生成できない場合は false を返す。
@@ -114,6 +117,7 @@ private:
     class toy::Application* mApp { nullptr };
     struct SceneContext mCtx;
 
+    FlowDefinition mDefinition;
     std::unique_ptr<class IScene> mCurrentScene;
     std::unique_ptr<class IScene> mPendingScene;
 

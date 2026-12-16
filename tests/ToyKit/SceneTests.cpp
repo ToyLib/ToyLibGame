@@ -64,6 +64,33 @@ void GameApplicationLifecycle()
     CHECK(!app.GetUIStack()->IsGamePaused());
 }
 
+void FlowFiles()
+{
+    namespace fs = std::filesystem;
+    const auto sample = fs::path(__FILE__).parent_path().parent_path().parent_path()
+        / "Game/OniTaiji/Studio/GameFlow.json";
+    auto flow = FlowDefinition::Load(sample);
+    const auto dir = fs::temp_directory_path() / ("FlowTest_" + std::to_string(SDL_GetTicksNS()));
+    const auto file = dir / "GameFlow.json";
+    flow.Save(file, nullptr);
+    auto original = FlowDefinition::Load(file);
+    flow.initial = "Snow";
+    flow.Save(file, &original);
+    CHECK(FlowDefinition::Load(file).initial == "Snow");
+    auto rejects = [](auto action) {
+        try { action(); } catch (const std::runtime_error&) { return true; }
+        return false;
+    };
+    CHECK(rejects([&] { original.Save(file, &original); }));
+    auto& routes = flow.scenes.at("Snow").routes;
+    routes.push_back({"TestRoute", "Unknown"});
+    CHECK(rejects([&] { flow.Validate(); }));
+    routes.back().target = "Title";
+    routes.push_back({"TestRoute", "Field"});
+    CHECK(rejects([&] { flow.Validate(); }));
+    fs::remove_all(dir);
+}
+
 void SceneSelection()
 {
     struct Room : IScene
@@ -71,6 +98,7 @@ void SceneSelection()
         int* visits;
         explicit Room(int* count) : visits(count) {}
         void SpawnCharacters() override { ++*visits; }
+        using IScene::EmitSignal;
         bool Go(const std::string& id) { return RequestChange(id); }
     };
     int visits = 0;
@@ -86,7 +114,11 @@ void SceneSelection()
     CHECK(!flow.RegisterScene<IScene>("Room"));
     CHECK(!flow.RegisterScene<IScene>(""));
     CHECK(!flow.SetInitialScene("Unknown"));
-    CHECK(flow.SetInitialScene("Room") && visits == 1 && room->CanEditorReload());
+    FlowDefinition definition;
+    definition.initial = "Room";
+    definition.scenes["Room"].routes.push_back({"Exit", "Lobby"});
+    definition.scenes["Lobby"] = {};
+    CHECK(flow.StartFlow(definition) && visits == 1 && room->CanEditorReload());
     flow.Update(2);
     flow.ToggleSceneSelector();
     CHECK(!flow.IsSceneSelectorOpen());
@@ -94,12 +126,14 @@ void SceneSelection()
     flow.ToggleSceneSelector();
     CHECK(flow.IsSceneSelectorOpen() && app.GetUIStack()->IsGamePaused());
     CHECK(!room->Go("Unknown") && flow.IsSceneSelectorOpen());
-    CHECK(room->Go("Lobby"));
+    CHECK(!room->EmitSignal("Missing"));
+    CHECK(room->EmitSignal("Exit"));
     CHECK(!flow.IsSceneSelectorOpen() && !app.GetUIStack()->IsGamePaused());
     auto finish = [&] {
         for (int i = 0; i < 5; ++i) flow.Update(2);
     };
     finish();
+    CHECK(!flow.EmitSignal("Exit"));
     CHECK(flow.RequestChange("Room"));
     finish();
     CHECK(visits == 2);
@@ -474,6 +508,7 @@ void StandaloneEffectActor()
 void RunSceneTests()
 {
     GameApplicationLifecycle();
+    FlowFiles();
     SceneSelection();
     InteractionSelection();
     ManagedPlayer();

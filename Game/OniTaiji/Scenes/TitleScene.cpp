@@ -1,4 +1,3 @@
-#include "PrologueScene.h"
 #include "TitleScene.h"
 #include "ToyLib.h"
 
@@ -35,7 +34,9 @@ void TitleScene::ProcessInput(const toy::InputState& input)
                     {
                         if (index == 0)
                         {
-                            RequestChange(PrologueScene::SceneID);
+                            // 直接シーンを指定する場合は、下の EmitSignal を次の行に置き換える。
+                            // RequestChange("Field");
+                            EmitSignal("Start");
                         }
                     });
     }

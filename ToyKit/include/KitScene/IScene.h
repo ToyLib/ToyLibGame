@@ -327,6 +327,7 @@ protected:
         RequestChange(PrepareScene(std::move(next)));
     }
 
+    bool EmitSignal(const std::string& signal);
     bool RequestChange(const std::string& id);
     // 登録済みの現在のシーンを作り直す。遷移中や予約済みの場合は何もしない。
     bool RequestRestart();

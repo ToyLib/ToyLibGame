@@ -1,4 +1,3 @@
-#include "FieldScene.h"
 #include "TitleScene.h"
 #include "KitStudio/StudioPaths.h"
 #include "PrologueScene.h"
@@ -59,7 +58,7 @@ void PrologueScene::Update(float dt)
 
     if (!mDialogue->Play("Prologue", {"Toby", mHero}, {"Master", mMaster},
         [this](const std::string& signal) {
-            RequestChange(signal == "GoField" ? FieldScene::SceneID : TitleScene::SceneID);
+            if (!EmitSignal(signal)) RequestChange(TitleScene::SceneID);
         }, {.duration = 1.f}))
     {
         RequestChange(TitleScene::SceneID);

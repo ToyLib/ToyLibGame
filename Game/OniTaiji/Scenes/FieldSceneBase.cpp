@@ -1,5 +1,3 @@
-#include "FieldScene.h"
-#include "SnowScene.h"
 #include "TitleScene.h"
 #include "KitStudio/StudioPaths.h"
 #include "FieldSceneBase.h"
@@ -31,8 +29,7 @@ void FieldSceneBase::RegisterMaster(const std::string& eventID)
         .prompt = "［" + ButtonLabel(toy::GameButton::A) + "］師匠に話しかける",
         .available = [this] { return mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded(); },
         .onEnd = [this](const std::string& signal) {
-            if (signal == "GoSnow") RequestChange(SnowScene::SceneID);
-            else if (signal == "GoField") RequestChange(FieldScene::SceneID);
+            EmitSignal(signal);
         }
     });
 }
@@ -84,7 +81,7 @@ void FieldSceneBase::SpawnCharacters()
 
     mPlayer->OnDamaged().Connect([this](const toy::kit::DamageEvent& damage)
     {
-        if (damage.remainingHp == 0) RequestChange(TitleScene::SceneID);
+        if (damage.remainingHp == 0) EmitSignal("Dead");
     });
 }
 

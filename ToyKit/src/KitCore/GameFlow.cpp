@@ -6,6 +6,7 @@
 #include "Engine/Core/Application.h"
 #include "UI/UIStack.h"
 #include <algorithm>
+#include <stdexcept>
 
 namespace toy::kit {
 
@@ -34,6 +35,33 @@ GameFlow::GameFlow(toy::Application* app)
     , mFadeInSec(1.25f)
 {
     mCtx.app = app;
+}
+
+bool IScene::EmitSignal(const std::string& signal)
+{
+    return mFlow && mFlow->EmitSignal(signal);
+}
+
+bool GameFlow::StartFlow(FlowDefinition definition)
+{
+    if (mCurrentScene || mState != FlowState::Running) return false;
+    definition.Validate();
+    for (const auto& [id, node] : definition.scenes)
+        if (!HasScene(id)) throw std::runtime_error("Unregistered flow scene: " + id);
+    mDefinition = std::move(definition);
+    if (SetInitialScene(mDefinition.initial)) return true;
+    mDefinition = {};
+    return false;
+}
+
+bool GameFlow::EmitSignal(const std::string& signal)
+{
+    if (!mCurrentScene) return false;
+    auto it = mDefinition.scenes.find(mCurrentScene->mRegisteredID);
+    if (it == mDefinition.scenes.end()) return false;
+    for (const auto& route : it->second.routes)
+        if (route.signal == signal) return RequestChange(route.target);
+    return false;
 }
 
 bool IScene::RequestChange(const std::string& id)

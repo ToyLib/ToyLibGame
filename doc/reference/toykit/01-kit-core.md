@@ -8,26 +8,26 @@
 
 開発者モードで **F9** を押すと、ゲームを一時停止して **Scene Selector** を開きます。登録順に並んだシーンをクリックすると、通常のフェードを経て移動します。**Reload Current** は現在のシーンを作り直します。**F9** または **Esc** で閉じます。遷移中は開けません。
 
-[OniTaiji の GameApp](../../../Game/OniTaiji/GameApp.cpp) では起動時に次のように登録します。
-
-```cpp
-mGameFlow->RegisterScene<TitleScene>("Title");
-mGameFlow->RegisterScene<StoryScene>("Story");
-mGameFlow->RegisterScene<FieldScene>("Field");
-mGameFlow->RegisterScene<SnowScene>("Snow");
-mGameFlow->SetInitialScene("Title");
-```
-
-各シーンからは `RequestChange("Snow")` のように移動できます。登録と通常の遷移は開発者モードがオフでも使えます。既存の `unique_ptr` を渡す方法も使えますが、F9 の移動先には明示的に登録した ID だけが並びます。保存先を決める `GetSceneID()` と同じ ID にしておくと、配置ファイルとの対応が分かりやすくなります。
+[OniTaiji の GameApp](../../../Game/OniTaiji/GameApp.cpp) は `ConfigureGame` で各シーンを登録し、[Game Flow Designer](../../../tools/Studio/FlowDesigner/README.md) で作成した `Studio/GameFlow.json` から初期シーンと遷移先を読み込みます。登録と通常の遷移は開発者モードがオフでも使えます。既存の `unique_ptr` を渡す方法も使えますが、F9 の移動先には明示的に登録した ID だけが並びます。保存先を決める `GetSceneID()` と同じ ID にしておくと、配置ファイルとの対応が分かりやすくなります。
 
 F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄する前に確認が出ます。変更を残す場合は選択を取り消して先に F10 で保存してください。
 
 ## シーンの構築と遷移
 
+### RequestChange と EmitSignal の使い分け
+
+- `RequestChange("Field")` は **シーン ID** を直接指定します。フローの接続に関係なく、常に同じシーンへ移動したい処理に使います。
+- `EmitSignal("Start")` は **Signal 名** を指定します。現在のシーンの登録 ID と Signal 名から接続先を探し、その ID で `RequestChange` を呼びます。同じ Signal 名でもシーンごとに行き先を変えられます。
+
+どちらも `true` は遷移予約の成功を表します。実際の切り替えはその後の更新で行われます。同じシーン内でも処理ごとに使い分けられます。[タイトル画面での使用例](../../../tools/Studio/FlowDesigner/README.md#requestchange-と-emitsignal-の使い分け) も参照してください。
+
+### API 一覧
+
 | API | 挙動 |
 |---|---|
 | `RegisterScene<Scene>(id)` | シーンを ID で登録します。生成に引数が必要な場合は `RegisterScene(id, factory)` を使います。空の ID、重複、空の生成関数は拒否します。 |
 | `SetInitialScene(id)` / `RequestChange(id)` | 登録した ID で起動・遷移します。未登録の場合は false を返し、現在のシーンと予約を維持します。 |
+| `EmitSignal(signal)` | フロー未設定、接続なし、または遷移を予約できない場合は `false` を返します。 |
 | `GameFlow(app)` / `SetInitialScene(scene)` | アプリケーションにフローを結び付け、最初のシーンを初期化してフェードインします。初期シーンの設定は起動時の1回です。 |
 | `GameFlow::ProcessInput(input)` / `Update(deltaTime)` | `Application` の対応するフックから呼びます。通常状態ではシーンに処理を転送し、遷移中はフェードと切り替えを進めます。 |
 | `RequestChange(next)` | 次のシーンへのフェード付き遷移を予約します。複数の要求は最後の行き先を使い、進行中の暗転は維持します。`nullptr` は無視されます。 |

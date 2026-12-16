@@ -14,6 +14,14 @@ GameApplication::GameApplication(const std::string& project, std::string title)
 void GameApplication::InitGame()
 {
     const auto initial = ConfigureGame(mFlow);
+    const auto file = GetAssetManager()->ResolvePath("Studio/GameFlow.json");
+    if (std::filesystem::exists(file))
+    {
+        if (!mFlow.StartFlow(FlowDefinition::Load(file)))
+            throw std::runtime_error("Cannot start flow: " + file.string());
+        return;
+    }
+    if (initial.empty()) throw std::runtime_error("Missing required flow: " + file.string());
     if (!mFlow.SetInitialScene(initial))
         throw std::runtime_error("Cannot start initial scene: " + initial);
 }

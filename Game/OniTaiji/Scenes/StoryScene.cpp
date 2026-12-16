@@ -1,4 +1,3 @@
-#include "FieldScene.h"
 #include "TitleScene.h"
 #include "KitStudio/StudioPaths.h"
 #include "StoryScene.h"
@@ -43,8 +42,7 @@ void StoryScene::DefineWorld()
         scenarios.Load(toy::kit::StudioPaths::Base(*GetApp()->GetAssetManager()));
         mScenario.Play(*mMsgActor, scenarios.Get("Story"), [this](const std::string& signal)
         {
-            if (signal == "GoField") RequestChange(FieldScene::SceneID);
-            else RequestChange(TitleScene::SceneID);
+            if (!EmitSignal(signal)) RequestChange(TitleScene::SceneID);
         }, {}, EnvironmentHandler());
     }
     catch (const std::exception& error)

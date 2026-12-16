@@ -12,6 +12,7 @@ protected:
     explicit GameApplication(const std::string& project, std::string title = {});
 
     // エンジン初期化後にシーンとメニューを登録し、最初のシーンの登録 ID を返す。
+    // Studio/GameFlow.json があればそちらを優先。空文字を返すとファイル必須。
     // 例：flow.RegisterScene<RunScene>(); で登録し、RunScene::SceneID を返す。
     // 初期シーンを生成できない場合は InitGame が std::runtime_error を送出する。
     virtual std::string ConfigureGame(GameFlow& flow) = 0;

@@ -16,6 +16,7 @@
 | 地形、障害物、ゴールのあるステージ | [フィールドとクリア判定](toykit/field.md) |
 | 新作のシーンを作り、キャラクター、配置、天候、BGM を調整する | [Character Designer と Scene Editor の導入](toykit/character-workflow.md) |
 | 炎、水しぶき、雪などの演出を作って配置する | [Particle Designer](../tools/Studio/ParticleDesigner/README.md) |
+| 初期シーンと Signal によるシーン遷移を編集する | [Game Flow Designer](../tools/Studio/FlowDesigner/README.md) |
 | セリフやナレーション、選択肢の分岐を編集する | [Scenario Designer](../tools/Studio/ScenarioDesigner/README.md) |
 | 当たり判定や環境音のある小物を作って配置する | [Object Designer](../tools/Studio/ObjectDesigner/README.md) |
 | 操作キャラクターや NPC | [Prefab と行動の組み合わせ](toykit/prefab.md) |

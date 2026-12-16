@@ -1,4 +1,3 @@
-#include "FieldScene.h"
 #include "SnowScene.h"
 #include "ToyLib.h"
 
@@ -50,7 +49,7 @@ void SnowScene::DefineWorld()
 std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()
 {
     return {toy::kit::ConfirmedPauseItem(*mConfirm, "草原へ移動", "草原へ移動しますか？",
-        [this] { RequestChange(FieldScene::SceneID); })};
+        [this] { EmitSignal("GoField"); })};
 }
 
 void SnowScene::Update(float /*deltaTime*/)
