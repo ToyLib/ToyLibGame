@@ -104,6 +104,10 @@ public:
     // 初回の状態確定時とロック状態が変わったときに通知する。カメラの切り替えは購読側で行う。
     Signal<PlayModeEvent>& OnPlayModeChanged() { return mOnPlayModeChanged; }
 
+    // シーン側でカメラを管理する場合も、操作モードの通知は維持する。
+    void SetAutoCamera(bool enabled) { mAutoCamera = enabled; }
+    bool AutoCameraEnabled() const { return mAutoCamera; }
+
     // カメラの切り替えに使う参照。各コンポーネントは本体の Actor が所有する。
     toy::OrbitCameraComponent*  GetOrbitCamera()  const { return mOrbitCamera; }
     toy::FollowCameraComponent* GetFollowCamera() const { return mFollowCamera; }
@@ -152,6 +156,7 @@ private:
     detail::CharacterCombat mCombat;
     bool     mMovable  { true };
 
+    bool mAutoCamera { true };
     Signal<PlayModeEvent> mOnPlayModeChanged;
     bool                  mWasLocked            { false };
     bool                  mPlayModeEventEmitted { false }; // 初回は値に関わらず必ず1回通知する

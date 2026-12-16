@@ -48,6 +48,8 @@ void SceneCharacters::SetPlayer(Prefab& body)
 {
     if (mOwnedPlayer && &mOwnedPlayer->GetBody() != &body) return;
     mPlayer = body.GetTargetHandle();
+    if (mScene.mFixedCamera)
+        if (auto* player = dynamic_cast<Character*>(&body)) player->SetAutoCamera(false);
     if (const auto* layout = mScene.GetSceneDesc(); layout && layout->player)
     {
         PlaceCharacter(body, *layout->player);

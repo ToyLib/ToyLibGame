@@ -248,6 +248,19 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
             throw std::invalid_argument("expected object");
         }
         SceneDesc scene;
+        if (root.contains("playArea"))
+        {
+            location = "playArea";
+            const auto& area = root.at("playArea");
+            auto corner = [&](const char* key) {
+                const auto& p = area.at(key);
+                if (!p.is_array() || p.size() != 2 || !p[0].is_number() || !p[1].is_number())
+                    throw std::invalid_argument("expected [x, z]");
+                return Vector3(p[0].get<float>(), 0, p[1].get<float>());
+            };
+            scene.playArea = PlayArea{corner("min"), corner("max")};
+            if (!scene.playArea->Valid()) throw std::invalid_argument("expected finite min < max on X and Z");
+        }
         if (root.contains("ground"))
         {
             location = "ground";

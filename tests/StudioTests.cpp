@@ -1400,6 +1400,8 @@ void LayoutTopSurface()
     const auto dir = assets / "Studio/Scenes/Top";
     fs::create_directories(dir);
     std::ofstream(dir / "Layout.json") << R"({
+        "playArea":{"min":[-16,-9],"max":[16,9]},
+        "markers":[{"id":"Eye","position":[0,5,1]}, {"id":"Target","position":[1,2,3]}],
         "player":{"position":[1,-10,1],"onTop":true},
         "staticObjects":[
             {"type":"Box","position":[1,-30,1],"onTop":true},
@@ -1414,6 +1416,7 @@ void LayoutTopSurface()
     struct Scene : IScene
     {
         const char* GetSceneID() const override { return "Top"; }
+        using IScene::UseFixedCamera;
         void DefineWorld() override
         {
             auto box = [this](const ScenePlacement& item) {
@@ -1439,6 +1442,23 @@ void LayoutTopSurface()
     auto* layout = scene.GetSceneDesc();
     CHECK(layout && layout->staticObjects[0].position.y == 6);
     CHECK(layout->player->position.y == 7);
+    CHECK(scene.GetPlayArea() && scene.GetPlayArea()->min == Vector3(-16,0,-9));
+    CHECK(scene.GetPlayArea()->max == Vector3(16,0,9));
+    CHECK(scene.TerrainPoint(1,1,1) == Vector3(1,3,1));
+    auto missing = Vector3(40,8,40);
+    CHECK(!scene.SnapToTerrain(missing) && missing.y == 8);
+    CHECK(scene.TerrainPoint(40,40,1).y == 1);
+    CHECK(scene.UseFixedCamera("Eye", "Target"));
+    auto* camera = app.GetCameraManager()->GetActiveCamera();
+    CHECK(camera && camera->GetCameraPosition() == Vector3(0,5,1));
+    CHECK(!scene.UseFixedCamera("Eye", "Eye") && !scene.UseFixedCamera("Missing", "Target"));
+    CHECK(scene.UseFixedCamera(Vector3(1,2,3), Vector3::Zero));
+    CHECK(app.GetCameraManager()->GetActiveCamera() == camera && camera->GetCameraTarget() == Vector3::Zero);
+    LayoutDraft areaDraft(*layout);
+    areaDraft.playArea->min.x = 16;
+    CHECK(!SaveSceneLayout(*layout, areaDraft.Serialize().dump()));
+    areaDraft.playArea.reset();
+    CHECK(!areaDraft.Serialize().contains("playArea"));
     CHECK(layout->npcs[0].position.y == 12 && layout->npcs[1].position.y == 9 && layout->npcs[2].position.y == 2);
     auto p = layout->staticObjects[0].position;
     CHECK(scene.SnapToTop(p, &layout->staticObjects[0].position) && p.y == 6);

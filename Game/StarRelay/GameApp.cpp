@@ -1,7 +1,6 @@
 #include "Entry.h"
 #include "ToyKit.h"
 #include "ToyLib.h"
-#include "Camera/FixedCameraComponent.h"
 #include "Graphics/Mesh/UnlitMeshComponent.h"
 #include <vector>
 #include <cmath>
@@ -74,14 +73,6 @@ struct Relay : IScene
     bool running = false;
     bool finished = false;
 
-    Vector3 Ground(float x, float z, float height)
-    {
-        toy::GroundHit hit;
-        if (GetApp()->GetPhysWorld()->GetGroundHitAt(Vector3(x, 100, z), hit))
-            height += hit.y;
-        return Vector3(x, height, z);
-    }
-
     void OnLayoutLoaded() override
     {
         for (const auto& marker : GetSceneDesc()->markers)
@@ -89,13 +80,12 @@ struct Relay : IScene
             if (marker.group == "Stars")
                 stars.push_back({marker.position.x, marker.position.z});
         }
-        SetPlayArea(PlayArea{Vector3(-16, 0, -9), Vector3(16, 0, 9)});
         CreatePlayAreaBoundary(Mint);
         for (auto& star : stars)
         {
             star.actor = CreateActor<toy::Actor>();
             MakeToken(*star.actor, false);
-            star.actor->SetPosition(Ground(star.x, star.z, 1));
+            star.actor->SetPosition(TerrainPoint(star.x, star.z, 1));
         }
         for (const auto& marker : GetSceneDesc()->markers)
         {
@@ -117,7 +107,7 @@ struct Relay : IScene
         {
             const float t = .5f + .5f * std::sin(spike.speed * elapsed + spike.phase);
             const auto p = spike.start + (spike.end - spike.start) * t;
-            spike.actor->SetPosition(Ground(p.x, p.z, 1));
+            spike.actor->SetPosition(TerrainPoint(p.x, p.z, 1));
         }
     }
 
@@ -132,10 +122,9 @@ struct Relay : IScene
             });
         });
 
-        auto* camera = CreateActor<toy::Actor>()->CreateComponent<toy::FixedCameraComponent>();
-        const auto center = Ground(0, 0, 0);
-        camera->LookAt(center + Vector3(0, 26, -19), center);
-        GetApp()->GetCameraManager()->SetActiveCamera(camera);
+        const auto center = TerrainPoint(0, 0);
+        if (!UseFixedCamera("CameraEye", "CameraTarget"))
+            UseFixedCamera(center + Vector3(0, 26, -19), center);
         UpdatePlayAreaBoundary(center);
     }
 
@@ -218,7 +207,7 @@ struct Relay : IScene
             auto p = star.actor->GetPosition();
             if (pulse > 0 && Near(pos, p, 6))
                 p += (pos - p) * std::min(1.f, 10 * dt);
-            p.y = Ground(p.x, p.z, 1.f + .2f * std::sin(elapsed * 4 + star.x)).y;
+            p.y = TerrainPoint(p.x, p.z, 1.f + .2f * std::sin(elapsed * 4 + star.x)).y;
             star.actor->SetPosition(p);
             if (!Near(pos, p, 1.5f)) continue;
             star.actor->DestroyActor();

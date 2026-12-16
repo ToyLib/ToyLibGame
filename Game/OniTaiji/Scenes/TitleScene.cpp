@@ -6,10 +6,7 @@ namespace onitaiji {
 void TitleScene::DefineWorld()
 {
     // 定点カメラ（Renderer のデフォルトビューと同じアングル）
-    auto cameraActor = CreateActor<toy::Actor>();
-    auto cameraComp = cameraActor->CreateComponent<toy::FixedCameraComponent>();
-    cameraComp->LookAt(Vector3(0.0f, 0.5f, -3.0f), Vector3(0.0f, 0.0f, 10.0f));
-    GetApp()->GetCameraManager()->SetActiveCamera(cameraComp);
+    UseFixedCamera(Vector3(0.0f, 0.5f, -3.0f), Vector3(0.0f, 0.0f, 10.0f));
 
 /*
     // テスト用スプライト

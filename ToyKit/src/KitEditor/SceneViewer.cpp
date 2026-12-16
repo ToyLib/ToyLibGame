@@ -8,7 +8,6 @@
 #include "SceneFileControls.h"
 #include "KitEditor/LightingEditor.h"
 #include "UI/UIStack.h"
-#include "Physics/PhysWorld.h"
 #include "KitCore/IScene.h"
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
@@ -44,6 +43,13 @@ struct SceneViewer::Session
     float panelShift {};
     std::optional<Matrix4> savedProjection;
     bool savedAtmosphere { true };
+
+    const std::optional<PlayArea>& PreviewArea() const
+    {
+        if (draft.playArea && draft.playArea->Valid()) return draft.playArea;
+        if (!draft.playArea && scene.playArea) return owner->GetTerrainArea();
+        return owner->GetPlayArea();
+    }
 
     void RestoreOverview(IRenderer& renderer)
     {
@@ -240,7 +246,7 @@ struct SceneViewer::Session
         reveal = false;
     }
 
-    void Inspector(PhysWorld& world, float scale)
+    void Inspector(float scale)
     {
         auto& row = draft.Current();
         auto& data = row.data;
@@ -257,8 +263,8 @@ struct SceneViewer::Session
         ImGui::SetItemTooltip("選択した配置だけを編集開始時または追加時の値に戻します。");
         auto p = row.Position();
         ImGui::SameLine();
-        GroundHit ground;
-        const bool hit = world.GetGroundHitAt(p, ground);
+        auto ground = p;
+        const bool hit = owner->SnapToTerrain(ground);
         bool onTop = group.kind != LayoutDraft::Marker && data.value("onTop", false);
         ImGui::BeginDisabled(!hit || onTop);
         if (ImGui::Button("Ground Snap"))
@@ -626,7 +632,7 @@ struct SceneViewer::Session
         ImGui::Separator();
         if (draft.selected)
         {
-            Inspector(*app.GetPhysWorld(), scale);
+            Inspector(scale);
         }
         else
         {
@@ -642,8 +648,9 @@ struct SceneViewer::Session
             {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8 * scale});
         if (stage)
         {
-            if (stagePanel.Draw(draft, paths))
+            if (stagePanel.Draw(draft, paths, owner->GetPlayArea()))
             {
+                fit = true;
                 dirty = true;
             }
         }
@@ -1001,7 +1008,7 @@ void SceneViewer::DrawMarker()
         }
         if (session.fit)
         {
-            map.Fit(session.draft, session.owner->GetPlayArea(), aspect, 1 - std::abs(session.panelShift));
+            map.Fit(session.draft, session.PreviewArea(), aspect, 1 - std::abs(session.panelShift));
             session.fit = false;
         }
         if (interactive)
@@ -1035,7 +1042,7 @@ void SceneViewer::DrawMarker()
     {
         auto& draft = session.draft;
         auto project = [&](Vector3 p) { return screen(renderer->WorldToScreen(p).screen); };
-        if (const auto& area = session.owner->GetPlayArea())
+        if (const auto& area = session.PreviewArea())
         {
             const auto a = project(area->min), b = project(area->max);
             if (renderer->WorldToScreen(area->min).visible && renderer->WorldToScreen(area->max).visible)

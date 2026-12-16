@@ -40,14 +40,8 @@ void PrologueScene::DefineUI()
         return;
     }
     const auto center = (hero->GetPosition() + master->GetPosition()) * .5f;
-    auto* camera = CreateActor<toy::Actor>()->CreateComponent<toy::FixedCameraComponent>();
-    const auto* eye = FindMarker("OpeningEye");
-    const auto* target = FindMarker("OpeningTarget");
-    if (eye && target && !(eye->position - target->position).IsZero())
-        camera->LookAt(eye->position, target->position);
-    else
-        camera->LookAt(center + Vector3(7.f, 3.f, 1.f), center + Vector3(0, 1.f, 0));
-    GetApp()->GetCameraManager()->SetActiveCamera(camera);
+    if (!UseFixedCamera("OpeningEye", "OpeningTarget"))
+        UseFixedCamera(center + Vector3(7.f, 3.f, 1.f), center + Vector3(0, 1.f, 0));
 
     // ナレーションと会話で共用するメッセージボックスを作る。
     toy::MessageBoxActor::Desc box;

@@ -38,6 +38,18 @@ struct SceneMarker
 // ID を持たないシーンや不正な ID では空文字列を返す。
 std::string SceneDirectory(const std::string& id, const std::string& assets = {});
 
+// ワールド座標の XZ 矩形。移動制限と境界表示で共有し、Y は使わない。
+struct PlayArea
+{
+    Vector3 min;
+    Vector3 max;
+    bool Valid() const
+    {
+        const auto size = max - min;
+        return std::isfinite(size.x) && std::isfinite(size.z) && size.x > 0 && size.z > 0;
+    }
+};
+
 // 地形 1 件の配置設定。歩行範囲の自動計算から外したい地形は autoPlayArea を false にする。
 struct GroundDesc
 {
@@ -60,6 +72,7 @@ struct SceneDesc
     std::vector<SceneMarker> markers;
     const SceneMarker* FindMarker(const std::string& id) const;
     std::vector<GroundDesc> grounds;
+    std::optional<PlayArea> playArea; // 省略時は ground の Auto から計算
     std::optional<ScenePlacement> player; // type 省略時はゲーム指定の既定キャラクター
     std::vector<ScenePlacement> staticObjects, particles;
     std::vector<ScenePlacement> npcs, companions;

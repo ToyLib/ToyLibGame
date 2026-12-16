@@ -83,6 +83,7 @@ struct Room : IScene
     std::unique_ptr<IAgent> guide;
     DialogueController* dialogue = nullptr;
     using IScene::ProcessPlayerInput;
+    using IScene::UseFixedCamera;
 
     void SpawnCharacters() override
     {
@@ -196,9 +197,14 @@ struct SmokeApp : toy::Application
         room.Hud().SetLayout(layout, {Vector2::Zero, Vector2(1280, 720)});
         CHECK(room.gauge->Ratio() == .5f);
         CheckStudioHud(room);
+        CHECK(room.UseFixedCamera(Vector3(0,26,-19), Vector3::Zero));
+        auto* fixed = GetCameraManager()->GetActiveCamera();
+        room.hero->OnPlayModeChanged().Emit(PlayModeEvent{false});
+        CHECK(fixed && GetCameraManager()->GetActiveCamera() == fixed);
         room.Unload();
         GetActorManager()->Finalize();
         room.Init({this});
+        CHECK(room.hero->AutoCameraEnabled());
     }
     void UpdateGame(float dt) override
     {

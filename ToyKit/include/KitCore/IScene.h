@@ -22,7 +22,7 @@
 #include <functional>
 #include <type_traits>
 
-namespace toy { class UnlitMeshComponent; class NineSliceSpriteComponent; }
+namespace toy { class FixedCameraComponent; class UnlitMeshComponent; class NineSliceSpriteComponent; }
 
 namespace toy::kit {
 
@@ -38,13 +38,6 @@ class DialogueController;
 struct SceneContext
 {
     toy::Application* app   { nullptr };
-};
-
-// 地形から求めたワールド座標の XZ 矩形。移動制限と境界表示で共有し、Y は使わない。
-struct PlayArea
-{
-    Vector3 min;
-    Vector3 max;
 };
 
 //============================================================
@@ -115,6 +108,7 @@ public:
     {
         return mLayout ? mLayout->FindMarker(id) : nullptr;
     }
+    const std::optional<PlayArea>& GetTerrainArea() const { return mTerrainArea; }
     const std::optional<PlayArea>& GetPlayArea() const { return mPlayArea; }
     const SceneDesc* GetSceneDesc() const { return mLayout ? &*mLayout : nullptr; }
     using PlacementFactory = detail::SceneCharacters::PlacementFactory;
@@ -169,7 +163,12 @@ public:
         PreviewTransform get() const;
         void set(const PreviewTransform& t) const;
     };
-    // 配置時と Layout プレビューで同じ床を選択する。未検出なら入力値を維持。
+    // 地形ポリゴンだけを参照する。地形がなければ座標を維持する。
+    bool SnapToTerrain(Vector3& position, float offset = 0.f) const;
+    // 地形がない地点では Y = offset。
+    Vector3 TerrainPoint(float x, float z, float offset = 0.f) const;
+
+    // 地形と Ground 属性の配置物のうち最上面を使う。未検出なら入力値を維持。
     bool SnapToTop(Vector3& position, const Vector3* source = nullptr) const;
     const PreviewTarget* FindPreviewTarget(const Vector3& position) const
     {
@@ -287,6 +286,10 @@ protected:
     void CreatePlayAreaBoundary(const Vector3& color);
     void UpdatePlayAreaBoundary(const Vector3& observerPosition);
 
+    // 同一シーンではカメラを再利用。マーカー不足や視点と注視点の一致は false。
+    bool UseFixedCamera(const Vector3& eye, const Vector3& target);
+    bool UseFixedCamera(const std::string& eyeID, const std::string& targetID);
+
     template<class Scene>
     void RequestChange(std::unique_ptr<Scene> next)
     {
@@ -371,7 +374,8 @@ private:
     std::vector<toy::NineSliceSpriteComponent*> mHudSprites;
     toy::Application* mApp { nullptr };
     bool mHasGround        { false };
-    std::optional<PlayArea> mPlayArea;
+    toy::FixedCameraComponent* mFixedCamera { nullptr };
+    std::optional<PlayArea> mTerrainArea, mPlayArea;
 
     struct PlayAreaBoundarySection
     {

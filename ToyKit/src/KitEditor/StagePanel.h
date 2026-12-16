@@ -19,9 +19,35 @@ class StagePanel
 {
 public:
     // この描画で下書きが変更されたかを返す。ファイルへの保存は呼び出し側が行う。
-    bool Draw(LayoutDraft& draft, const StudioPaths& paths)
+    bool Draw(LayoutDraft& draft, const StudioPaths& paths, const std::optional<PlayArea>& current)
     {
         bool dirty = false;
+        ImGui::SeparatorText("Play Area");
+        bool custom = draft.playArea.has_value();
+        if (ImGui::Checkbox("Custom bounds", &custom))
+        {
+            if (custom)
+                draft.playArea = current.value_or(PlayArea{Vector3(-10,0,-10), Vector3(10,0,10)});
+            else
+                draft.playArea.reset();
+            dirty = true;
+        }
+        ImGui::SetItemTooltip("地形から計算した範囲を上書きします。Layout の Top View で確認できます。");
+        if (draft.playArea)
+        {
+            auto corner = [&](const char* label, Vector3& p) {
+                float xz[] = {p.x, p.z};
+                if (ImGui::DragFloat2(label, xz, .1f))
+                {
+                    p = Vector3(xz[0], 0, xz[1]);
+                    dirty = true;
+                }
+            };
+            corner("Min X/Z", draft.playArea->min);
+            corner("Max X/Z", draft.playArea->max);
+            if (!draft.playArea->Valid())
+                ImGui::TextColored({1,.5f,.3f,1}, "Min must be less than Max on both axes.");
+        }
         ImGui::SeparatorText("Ground");
         ImGui::TextWrapped("Save JSON + restart to apply. Ground Snap uses the current terrain.");
         for (size_t i = 0; i < draft.grounds.size(); ++i)

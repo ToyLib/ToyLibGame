@@ -75,7 +75,17 @@ OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) と [S
 
 ## 2. 移動範囲と境界表示を設定する
 
-Stage で Auto を選ぶと移動範囲が設定されます。コードで地面を置く場合は `PlaceGround()` の戻り値を `SetPlayArea()` に渡します。地面を遠景まで描きたい場合は、地面を配置してから遊べる範囲を手動で指定します。
+**F10 → Stage → Custom bounds** で **Min X/Z** と **Max X/Z** を指定できます。各軸で Min が Max より小さくなるようにします。**Layout → Top View** で下書きの枠を確認し、**Save JSON + restart** で移動制限と境界表示に反映します。例は [Star Relay](../../Game/StarRelay/Studio/Scenes/Run/Layout.json) の `Layout.json` です。
+
+```json
+{
+  "playArea": { "min": [-16, -9], "max": [16, 9] }
+}
+```
+
+Custom bounds を外すと、各地形の **Play Area** が **Auto** のものから範囲を計算します。地形自体の変更は再起動後に反映されます。
+
+コードで地面を置く場合は `PlaceGround()` の戻り値を `SetPlayArea()` に渡します。地面を遠景まで描きたい場合は、地面を配置してから遊べる範囲を手動で指定します。
 
 ```cpp
 PlaceGround({.model = "Studio/Terrain/ground.glb"});
@@ -88,6 +98,24 @@ CreatePlayAreaBoundary(Vector3(1.0f, 0.84f, 0.46f));
 
 - `SpawnCharacters()` で、制限するキャラクターのPrefabに `ConstrainToPlayArea(body)` を呼びます。Agentを使っている場合は `GetBody()` でPrefabを渡します。制限は呼び出し時の範囲を使い、キャラクターの中心をワールド座標のXZ矩形内に収めます。高さ方向はジャンプや地形に従います。
 - 点線を出す場合は、地面と範囲を設定した後に `CreatePlayAreaBoundary(color)` を呼びます。`Update()` で `UpdatePlayAreaBoundary(body.GetPosition())` を呼ぶと、プレイヤーに近い区間がフェードインします。点線のジオメトリは地形に沿って生成されます。
+
+### 地形と配置物の上面を使い分ける
+
+- `SnapToTerrain(p, offset)` は地形の高さに offset を加えて p の Y に反映します。地形がない場合は座標を維持して false を返します。Layout の **Ground Snap** も同じ地形を参照します。
+- `TerrainPoint(x, z, offset)` は地形からの高さを指定して座標を作ります。地形がない場合は Y が offset になります。
+- `SnapToTop(p)` は地形と Ground 属性を持つ配置物の最上面を使います。Layout の **Place on top** が使う処理です。
+
+### 固定カメラ
+
+`SpawnCharacters()` で視点と注視点のマーカー ID を指定します。どちらかがない場合や二点が重なる場合は false が返るので、座標で既定位置を指定できます。
+
+```cpp
+const auto center = TerrainPoint(0, 0);
+if (!UseFixedCamera("CameraEye", "CameraTarget"))
+    UseFixedCamera(center + Vector3(0, 26, -19), center);
+```
+
+同じシーン内の再指定では固定カメラを再利用します。標準プレイヤーの初回更新やロック状態の変更でも固定視点を維持します。
 
 ## 3. 静的オブジェクトとエフェクトを置く
 
@@ -242,7 +270,7 @@ F10 でゲームが一時停止し、最初に **Layout** が開きます。タ�
 
 - マーカーや白い点を左クリックすると、対応する配置が一覧で選択されます。重なった地点は一覧から選べます。
 - 右ドラッグで視点を移動し、ホイールで拡大縮小します。**Center Selected** で選択地点に移動し、**Fit All** で表示範囲を計算し直します。
-- 水色の枠は現在のプレイ範囲です。黄色の矢印は [NPC の巡回グループ](../development/roadmap/scene-markers.md#npc-のグループ巡回) の目的地の順序を示します。実際に歩けるかどうかはゲーム内で確認してください。
+- 水色の枠はプレイ範囲です。Custom bounds の編集中は有効な下書きの値を表示します。黄色の矢印は [NPC の巡回グループ](../development/roadmap/scene-markers.md#npc-のグループ巡回) の目的地の順序を示します。実際に歩けるかどうかはゲーム内で確認してください。
 
 鳥瞰の設定は編集画面だけに適用されます。チェックを外すと通常の配置編集に戻り、編集を終了するとゲームのカメラに戻ります。
 

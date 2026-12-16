@@ -74,6 +74,7 @@ std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, Applicati
     // 操作を差し替えた場合も、ロック状態に連動してカメラを切り替える。
     body.OnPlayModeChanged().Connect([app, &body](const PlayModeEvent& e)
     {
+        if (!body.AutoCameraEnabled()) return;
         auto* cameras = app->GetCameraManager();
         if (e.locked)
         {

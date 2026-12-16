@@ -1,4 +1,6 @@
 #include "PlaceRegistered.h"
+#include "Camera/FixedCameraComponent.h"
+#include "Camera/CameraManager.h"
 #include "KitCore/StudioPaths.h"
 #include "KitCore/IScene.h"
 #include "KitScenario/DialogueController.h"
@@ -294,6 +296,38 @@ void IScene::PreviewTarget::set(const PreviewTransform& t) const
     }
 }
 
+bool IScene::UseFixedCamera(const Vector3& eye, const Vector3& target)
+{
+    if ((eye - target).IsZero()) return false;
+    if (!mFixedCamera) mFixedCamera = CreateActor<Actor>()->CreateComponent<FixedCameraComponent>();
+    if (auto* player = dynamic_cast<Character*>(mCharacters.Player())) player->SetAutoCamera(false);
+    mFixedCamera->LookAt(eye, target);
+    mApp->GetCameraManager()->SetActiveCamera(mFixedCamera);
+    return true;
+}
+
+bool IScene::UseFixedCamera(const std::string& eyeID, const std::string& targetID)
+{
+    const auto* eye = FindMarker(eyeID);
+    const auto* target = FindMarker(targetID);
+    return eye && target && UseFixedCamera(eye->position, target->position);
+}
+
+bool IScene::SnapToTerrain(Vector3& position, float offset) const
+{
+    GroundHit hit;
+    if (!mApp->GetPhysWorld()->GetGroundHitAt(position, hit)) return false;
+    position.y = hit.y + offset;
+    return true;
+}
+
+Vector3 IScene::TerrainPoint(float x, float z, float offset) const
+{
+    Vector3 point(x, offset, z);
+    SnapToTerrain(point, offset);
+    return point;
+}
+
 bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
 {
     auto* target = source ? FindPreviewTarget(*source) : nullptr;
@@ -358,8 +392,10 @@ bool IScene::ReadLayout(const std::string& file)
     }
     if (!mLayout->grounds.empty())
     {
-        SetPlayArea(PlaceGrounds(mLayout->grounds));
+        mTerrainArea = PlaceGrounds(mLayout->grounds);
+        SetPlayArea(mTerrainArea);
     }
+    if (mLayout->playArea) SetPlayArea(mLayout->playArea);
     if (!mLayout->staticObjects.empty() || !mLayout->particles.empty())
     {
         RefreshStudioObjects();
@@ -712,7 +748,6 @@ void IScene::CreatePlayAreaBoundary(const Vector3& color)
     constexpr float heightOffset = 0.08f;
 
     auto* actor = CreateActor<Actor>();
-    const auto* world = mApp->GetPhysWorld();
     const auto addEdge = [&](const Vector3& start, const Vector3& along,
                              const Vector3& inward, float length)
     {
@@ -735,13 +770,11 @@ void IScene::CreatePlayAreaBoundary(const Vector3& color)
                 bool onGround = true;
                 for (auto& corner : corners)
                 {
-                    GroundHit hit;
-                    if (!world->GetGroundHitAt(corner, hit))
+                    if (!SnapToTerrain(corner, heightOffset))
                     {
                         onGround = false;
                         break;
                     }
-                    corner.y = hit.y + heightOffset;
                 }
                 if (onGround)
                 {
@@ -808,6 +841,8 @@ void IScene::Unload()
     }
 
     mPlayAreaBoundary.clear();
+    mFixedCamera = nullptr;
+    mTerrainArea.reset();
     mPlayArea.reset();
     ReleaseEnvironment();
     mWeather.SetLayers(false, false);

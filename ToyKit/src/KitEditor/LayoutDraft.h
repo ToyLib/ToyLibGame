@@ -49,13 +49,14 @@ public:
         std::vector<Row> rows;
         Json spawner;
     };
+    std::optional<PlayArea> playArea;
     std::vector<Json> grounds;
     std::vector<Group> groups;
     size_t group  { 0 };
     size_t index  { 0 };
     bool selected           { false };
 
-    explicit LayoutDraft(const SceneDesc& scene) : root(Json::parse(scene.sourceJson))
+    explicit LayoutDraft(const SceneDesc& scene) : playArea(scene.playArea), root(Json::parse(scene.sourceJson))
     {
         if (root.contains("ground"))
         {
@@ -172,6 +173,13 @@ public:
     Json Serialize() const
     {
         auto out = root;
+        if (playArea)
+        {
+            auto& area = out["playArea"];
+            area["min"] = {playArea->min.x, playArea->min.z};
+            area["max"] = {playArea->max.x, playArea->max.z};
+        }
+        else out.erase("playArea");
         if (grounds.empty())
         {
             out.erase("ground");
