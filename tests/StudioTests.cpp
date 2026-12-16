@@ -30,7 +30,13 @@ void Scenarios()
     ScenarioCatalog catalog;
     catalog.Load(dir.parent_path().parent_path());
     const auto& intro = catalog.Get("Prologue");
-    CHECK(!intro.lines.at("bundle").camera);
+    const auto& opening = intro.lines.at(intro.start);
+    CHECK(opening.speaker.empty() && opening.camera && opening.environment == "Narration");
+    CHECK(opening.camera->position == "MasterCloseUp" && opening.camera->actor == "Master");
+    CHECK(opening.camera->marker == "Camera" && opening.camera->duration == 0.f);
+    const auto& conversation = intro.lines.at("bundle");
+    CHECK(conversation.camera && conversation.camera->position == "Departure");
+    CHECK(conversation.environment == "Default");
     const auto& camera = intro.lines.at("dumplings").camera;
     CHECK(camera && camera->position == "HeroCloseUp" && camera->actor == "Toby");
     CHECK(camera->marker == "Camera" && camera->offset[1] == 0.f && camera->duration == .65f);

@@ -95,8 +95,8 @@
   ],
   "postEffect": {
     "stage0": {
-      "intensity": 0.30000001192092896,
-      "type": "Sepia"
+      "intensity": 1.0,
+      "type": "None"
     },
     "stage1": {
       "intensity": 1.0,

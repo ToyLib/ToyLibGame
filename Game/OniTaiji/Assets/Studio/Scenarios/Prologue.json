@@ -1,9 +1,66 @@
 {
   "eventID": "Prologue",
-  "start": "bundle",
+  "start": "story",
   "nodes": [
     {
+      "id": "story",
+      "environment": { "id": "Narration" },
+      "camera": {
+        "position": "MasterCloseUp",
+        "lookAt": { "actor": "Master", "marker": "Camera" },
+        "duration": 0
+      },
+      "text": "むかしむかし、あるところに、\nおじいさんとおばあさんが住んでいました。",
+      "next": "chores"
+    },
+    {
+      "id": "chores",
+      "text": "おじいさんは山へしばかりに、\nおばあさんは川へせんたくに行きました。",
+      "next": "peach"
+    },
+    {
+      "id": "peach",
+      "text": "おばあさんが川でせんたくをしていると、\nドンブラコ、ドンブラコと、大きな桃が流れてきました。",
+      "next": "gift"
+    },
+    {
+      "id": "gift",
+      "text": "「おや、これは良いおみやげになるわ」\nおばあさんは大きな桃をひろいあげて、\n家に持ち帰りました。",
+      "next": "birth"
+    },
+    {
+      "id": "birth",
+      "text": "そして、おじいさんとおばあさんが\n桃を食べようと桃を切ってみると、\nなんと中から元気の良い男の赤ちゃんが飛び出してきました。",
+      "next": "joy"
+    },
+    {
+      "id": "joy",
+      "text": "「これはきっと、神さまがくださったにちがいない」\n子どものいなかったおじいさんとおばあさんは、大喜びです。",
+      "next": "name"
+    },
+    {
+      "id": "name",
+      "text": "桃から生まれた男の子を、\nおじいさんとおばあさんは桃太郎と名付けました。",
+      "next": "growth"
+    },
+    {
+      "id": "growth",
+      "text": "桃太郎はスクスク育って、\nやがて強い男の子になりました。",
+      "next": "departure"
+    },
+    {
+      "id": "departure",
+      "text": "そしてある日、鬼ヶ島へ向かう桃太郎は、\n雨の降る草原で師匠に会いました。",
+      "next": "bundle"
+    },
+    {
       "id": "bundle",
+      "environment": { "id": "Default" },
+      "camera": {
+        "position": "Departure",
+        "lookAt": { "actor": "Toby", "marker": "Camera", "offset": [0, -0.55, -1.25] },
+        "duration": 0.85
+      },
       "speaker": "師匠",
       "text": "桃太郎。その包み、ずいぶん大きいのう。",
       "next": "dumplings"
