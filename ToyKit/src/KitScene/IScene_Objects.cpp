@@ -1,0 +1,122 @@
+#include "KitScene/IScene.h"
+#include "KitStudio/StudioPaths.h"
+#include "Asset/AssetManager.h"
+#include "Asset/Geometry/Mesh.h"
+#include "Graphics/Mesh/MeshComponent.h"
+#include "KitObject/ObjectPlacement.h"
+
+namespace toy::kit {
+
+namespace {
+void PlaceParticle(Actor& actor, ParticleDefinition definition, Vector3 position, float scale)
+{
+    actor.SetActorID(definition.id);
+    actor.SetPosition(position);
+    actor.SetScale(scale);
+    definition.desc.useActorScale = true;
+    definition.Attach(actor);
+}
+}
+
+toy::Actor* IScene::PlayParticle(const std::string& type, const Vector3& position, float scale)
+{
+    auto definition = LoadParticle(*mApp, type);
+    if (definition.id.empty())
+    {
+        return nullptr;
+    }
+    const float life = definition.desc.componentLife;
+    Actor* actor;
+    if (life > 0)
+    {
+        mTimedParticles.push_back({std::make_unique<Actor>(mApp), life});
+        actor = mTimedParticles.back().actor.get();
+    }
+    else
+    {
+        actor = CreateActor<Actor>();
+    }
+    PlaceParticle(*actor, std::move(definition), position, scale);
+    return actor;
+}
+
+void IScene::UpdateParticles(float deltaTime)
+{
+    std::erase_if(mTimedParticles, [deltaTime](TimedParticle& p) {
+        p.actor->Update(deltaTime);
+        p.remaining -= deltaTime;
+        return p.remaining <= 0;
+    });
+}
+
+void IScene::RefreshStudioObjects()
+{
+    mParticleFactories.clear();
+    for (const auto& id : ParticleIds(*mApp))
+    {
+        mParticleFactories.emplace(id, [this](const ScenePlacement& item) {
+            auto definition = LoadParticle(*mApp, item.type);
+            if (definition.id.empty())
+            {
+                return;
+            }
+            // Layout targets must remain valid even after a one-shot has finished.
+            auto* actor = CreateActor<Actor>();
+            PlaceParticle(*actor, std::move(definition), item.position, item.scale.value_or(1));
+            BindPreview(item.position, actor);
+        });
+    }
+    for (const auto& path : mStudioObjects)
+    {
+        mStaticFactories.erase(path);
+    }
+    mStudioObjects.clear();
+    const StudioPaths paths(StudioPaths::Base(*mApp->GetAssetManager()).string());
+    if (!paths.Enabled())
+    {
+        return;
+    }
+    for (const auto& file : paths.Files(StudioPaths::Objects, {".json"}))
+    {
+        try
+        {
+            auto object = ReadObject(mApp->GetAssetManager()->ResolvePath(file));
+            const auto type = "Object/" + object.id;
+            if (mStaticFactories.contains(type))
+            {
+                continue;
+            }
+            RegisterStaticObject(type, [this, object](const ScenePlacement& item) {
+                auto* actor = CreateActor<toy::Actor>();
+                PlaceObject(*actor, object, item);
+                BindPreview(item.position, actor);
+            });
+            mStudioObjects.push_back(type);
+        }
+        catch (const std::exception& e) { SDL_Log("%s: %s", file.c_str(), e.what()); }
+    }
+    for (const auto& path : paths.Meshes(StudioPaths::Objects))
+    {
+        // 相対パスを配置 ID に使う。独自動作を登録済みならそちらを優先する。
+        if (mStaticFactories.contains(path))
+        {
+            continue;
+        }
+        RegisterStaticObject(path, [this](const ScenePlacement& item) {
+            auto mesh = mApp->GetAssetManager()->GetMesh(item.type);
+            if (!mesh)
+            {
+                return;
+            }
+            auto* actor = CreateActor<toy::Actor>();
+            actor->SetPosition(item.position);
+            actor->SetRotation(item.rotation);
+            actor->SetScale(item.scale.value_or(1.f));
+            actor->CreateComponent<toy::MeshComponent>()->SetMesh(mesh);
+            BindPreview(item.position, actor);
+        });
+        mStudioObjects.push_back(path);
+    }
+}
+
+} // namespace toy::kit
