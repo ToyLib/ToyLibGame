@@ -1,10 +1,17 @@
 #pragma once
 
 #include "Utils/MathUtil.h"
+#include <cmath>
 
 namespace toy::kit {
 
 class Prefab;
+
+inline bool NearXZ(const Vector3& a, const Vector3& b, float radius)
+{
+    const auto d = a - b;
+    return radius >= 0 && std::isfinite(radius) && d.x*d.x + d.z*d.z <= radius*radius;
+}
 
 //=============================================================================
 // MovementUtil

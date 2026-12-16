@@ -17,7 +17,8 @@ ToyKitでの「ゲームを作る」流れの全体像をまとめる。個々�
 class RunScene : public toy::kit::IScene
 {
 public:
-    const char* GetSceneID() const override { return "Run"; }
+    static constexpr auto SceneID = "Run";
+    const char* GetSceneID() const override { return SceneID; }
 };
 
 class ExampleApp : public toy::kit::GameApplication
@@ -28,8 +29,8 @@ public:
 private:
     std::string ConfigureGame(toy::kit::GameFlow& flow) override
     {
-        flow.RegisterScene<RunScene>("Run");
-        return "Run";
+        flow.RegisterScene<RunScene>();
+        return RunScene::SceneID;
     }
 };
 ```
@@ -40,7 +41,7 @@ private:
 
 再挑戦はシーン内から `RequestRestart()`、ポーズメニューから `flow.RequestRestart()` を呼ぶ。
 現在の登録 ID に対応する生成関数を再実行し、通常のフェード遷移で切り替える。
-未登録、遷移中、予約済みの場合は false を返す。Studio 用の `GetSceneID()` と登録 ID は別々に扱う。
+未登録、遷移中、予約済みの場合は false を返す。引数なしの登録では SceneID を Studio と共有できる。別名登録は ID を明示する。
 実例は [Star Relay](../../Game/StarRelay/GameApp.cpp) と [OniTaiji](../../Game/OniTaiji/GameApp.cpp) を参照。
 
 ## 1. 全体の流れ

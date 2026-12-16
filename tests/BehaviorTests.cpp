@@ -4,6 +4,7 @@
 #include "KitCore/SceneDesc.h"
 #include "KitBehavior/PatrolBehavior.h"
 #include "KitBehavior/Cooldown.h"
+#include "KitBehavior/MovementUtil.h"
 #include "KitBehavior/ResourcePool.h"
 #include "KitPrefab/ProjectileMotion.h"
 #include "KitCore/PauseMenu.h"
@@ -56,6 +57,8 @@ void PatrolDestinations()
 void MagicResources()
 {
     ResourcePool mp(30);
+    CHECK(NearXZ(Vector3::Zero, Vector3(3, 99, 4), 5));
+    CHECK(!NearXZ(Vector3::Zero, Vector3::Zero, -1));
     Cooldown timer;
     auto cast = [&](float cost, float seconds) {
         if (!timer.IsReady() || !mp.TryConsume(cost)) return false;

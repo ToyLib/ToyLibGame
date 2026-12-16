@@ -8,7 +8,8 @@ namespace onitaiji {
 class TitleScene : public toy::kit::IScene
 {
 public:
-    const char* GetSceneID() const override { return "Title"; }
+    static constexpr auto SceneID = "Title";
+    const char* GetSceneID() const override { return SceneID; }
 
     void ProcessInput(const struct toy::InputState& input) override;
 

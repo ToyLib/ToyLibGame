@@ -8,7 +8,8 @@ namespace onitaiji {
 class PrologueScene final : public toy::kit::IScene
 {
 public:
-    const char* GetSceneID() const override { return "Prologue"; }
+    static constexpr auto SceneID = "Prologue";
+    const char* GetSceneID() const override { return SceneID; }
     bool AllowsPause() const override { return false; }
 
 protected:

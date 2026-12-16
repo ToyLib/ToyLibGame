@@ -12,7 +12,8 @@ namespace onitaiji {
 class StoryScene : public toy::kit::IScene
 {
 public:
-    const char* GetSceneID() const override { return "Story"; }
+    static constexpr auto SceneID = "Story";
+    const char* GetSceneID() const override { return SceneID; }
 
     // タイトル / ストーリー中はポーズメニューを開かない
     bool AllowsPause() const override { return false; }

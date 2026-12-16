@@ -42,12 +42,6 @@ void MakeToken(toy::Actor& actor, bool hazard)
     }
 }
 
-bool Near(Vector3 a, Vector3 b, float radius)
-{
-    const auto d = a - b;
-    return d.x * d.x + d.z * d.z <= radius * radius;
-}
-
 struct Relay : IScene
 {
     struct Star
@@ -55,7 +49,8 @@ struct Relay : IScene
         float x;
         toy::Actor* actor = nullptr;
     };
-    const char* GetSceneID() const override { return "Run"; }
+    static constexpr auto SceneID = "Run";
+    const char* GetSceneID() const override { return SceneID; }
 
     struct Patrol
     {
@@ -131,7 +126,6 @@ struct Relay : IScene
         const auto center = TerrainPoint(0, 0);
         if (!UseFixedCamera("CameraEye", "CameraTarget"))
             UseFixedCamera(center + Vector3(0, 26, -19), center);
-        UpdatePlayAreaBoundary(center);
     }
 
     void DefineUI() override
@@ -166,7 +160,7 @@ struct Relay : IScene
             running = true;
             pulseCooldown.Start(PulseCooldownSec);
             pulse.Start(PulseDurationSec);
-            GetApp()->GetSoundMixer()->PlaySoundEffect2D(PulseSound, .5f);
+            PlaySE(GetApp(), PulseSound, .5f);
         }
     }
 
@@ -200,28 +194,27 @@ struct Relay : IScene
         protection.Update(dt);
         MoveSpikes();
         const auto pos = hero->GetPosition();
-        UpdatePlayAreaBoundary(pos);
         for (const auto& spike : spikes)
         {
-            if (pulse.IsActive() || protection.IsActive() || !Near(pos, spike.actor->GetPosition(), 1.45f)) continue;
+            if (pulse.IsActive() || protection.IsActive() || !NearXZ(pos, spike.actor->GetPosition(), 1.45f)) continue;
             penalty += 3;
             protection.Start(HitProtectionSec);
-            GetApp()->GetSoundMixer()->PlaySoundEffect2D(HitSound, .6f);
+            PlaySE(GetApp(), HitSound, .6f);
         }
         if (Remaining() <= 0) return Finish();
         for (auto& star : stars)
         {
             if (!star.actor) continue;
             auto p = star.actor->GetPosition();
-            if (pulse.IsActive() && Near(pos, p, 6))
+            if (pulse.IsActive() && NearXZ(pos, p, 6))
                 p += (pos - p) * std::min(1.f, 10 * dt);
             p.y = TerrainPoint(p.x, p.z, 1.f + .2f * std::sin(elapsed * 4 + star.x)).y;
             star.actor->SetPosition(p);
-            if (!Near(pos, p, 1.5f)) continue;
+            if (!NearXZ(pos, p, 1.5f)) continue;
             star.actor->DestroyActor();
             star.actor = nullptr;
             ++collected;
-            GetApp()->GetSoundMixer()->PlaySoundEffect2D(CollectSound, .4f);
+            PlaySE(GetApp(), CollectSound, .4f);
         }
     }
 
@@ -235,8 +228,8 @@ struct Relay : IScene
 
 std::string Application::ConfigureGame(GameFlow& flow)
 {
-    flow.RegisterScene<Relay>("Run");
+    flow.RegisterScene<Relay>();
     flow.EnablePauseMenu({.restart = true});
-    return "Run";
+    return Relay::SceneID;
 }
 }

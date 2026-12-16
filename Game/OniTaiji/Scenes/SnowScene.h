@@ -7,7 +7,8 @@ namespace onitaiji {
 class SnowScene : public FieldSceneBase
 {
 public:
-    const char* GetSceneID() const override { return "Snow"; }
+    static constexpr auto SceneID = "Snow";
+    const char* GetSceneID() const override { return SceneID; }
     void Update(float deltaTime) override;
     std::vector<toy::kit::PauseMenuItem> GetPauseMenuItems() override;
 

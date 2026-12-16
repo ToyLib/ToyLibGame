@@ -3,7 +3,7 @@
 #include "KitCharacter/CharacterFactory.h"
 #include "FireBall.h"
 #include "HealEffect.h"
-#include "Audio/SoundMixer.h"
+#include "KitCore/Audio.h"
 #include "KitBehavior/MovementUtil.h"
 #include "Physics/ColliderComponent.h"
 
@@ -59,7 +59,7 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
     {
         if (ball->Update(deltaTime, mBody->GetLockedTarget()))
         {
-            mApp->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/Hit.wav");
+            toy::kit::PlaySE(mApp, "ToyKit/SE/Hit.wav");
         }
     }
     std::erase_if(mFireBalls, [](const auto& ball) { return ball->IsFinished(); });
@@ -79,7 +79,7 @@ void PlayerControlBehavior::OnInput(toy::kit::Prefab& /*body*/, const toy::Input
 void PlayerControlBehavior::HandleAttackHit([[maybe_unused]] const toy::kit::AttackHitEvent& hit)
 {
     mBody->StartHitStop(0.08f);
-    mApp->GetSoundMixer()->PlaySoundEffect2D(toy::kit::StudioPaths::SEPath("Attack.wav"));
+    toy::kit::PlaySE(mApp, toy::kit::StudioPaths::SEPath("Attack.wav"));
 #ifndef NDEBUG
     std::cout << "[OnitaijiPlayer] Hit: " << hit.damage
               << " damage, remaining HP: " << hit.remainingHp << '\n';
@@ -108,7 +108,7 @@ void PlayerControlBehavior::Attack(PlayerAction action)
     {
         mSpells.Begin(Spell::None);
         mBody->PlayAttack(mMotions.attack, mMotions.idle, { 0.30f, 0.55f, 3.0f, 2.5f }, toy::AnimFlags::Trail);
-        mApp->GetSoundMixer()->PlaySoundEffect2D(toy::kit::StudioPaths::SEPath("Shake.wav"), 0.5f);
+        toy::kit::PlaySE(mApp, toy::kit::StudioPaths::SEPath("Shake.wav"), 0.5f);
     }
     else if (action == PlayerAction::Fire)
     {
@@ -120,7 +120,7 @@ void PlayerControlBehavior::Attack(PlayerAction action)
         FaceTowardPointXZ(*mBody, target->GetCenterPosition());
         mSpells.Begin(Spell::Fire);
         mBody->PlayAttack(SpellRequests::FireClip, mMotions.idle, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false }, toy::AnimFlags::Trail);
-        mApp->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/FireCast.wav", 0.5f);
+        toy::kit::PlaySE(mApp, "ToyKit/SE/FireCast.wav", 0.5f);
     }
 }
 
@@ -156,7 +156,7 @@ void PlayerControlBehavior::CastHeal()
     // 近接判定は出さず、hitStart の時点で OnAttackActive を受けて回復する。
     mSpells.Begin(Spell::Heal);
     mBody->PlayAttack(SpellRequests::HealClip, mMotions.idle, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false });
-    mApp->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/Cast.wav", 0.5f);
+    toy::kit::PlaySE(mApp, "ToyKit/SE/Cast.wav", 0.5f);
 }
 
 //-----------------------------------------------------------------------------

@@ -477,6 +477,7 @@ void IScene::InitScene()
     }
     RefreshCharacters();
     SpawnCharacters();
+    FollowBoundaryPlayer();
     if (mLayout)
     {
         mCharacters.PlaceLayout(*mLayout);
@@ -898,12 +899,19 @@ void IScene::ConstrainToPlayArea(Prefab& prefab) const
     }
 }
 
-void IScene::CreatePlayAreaBoundary(const Vector3& color)
+void IScene::FollowBoundaryPlayer()
+{
+    if (mFollowPlayer && mCharacters.Player())
+        UpdatePlayAreaBoundary(mCharacters.Player()->GetPosition());
+}
+
+void IScene::CreatePlayAreaBoundary(const Vector3& color, bool followPlayer)
 {
     if (!mPlayArea || !mPlayAreaBoundary.empty())
     {
         return;
     }
+    mFollowPlayer = followPlayer;
 
     const auto& [min, max] = *mPlayArea;
     const float width = max.x - min.x;
@@ -1016,6 +1024,7 @@ void IScene::Unload()
         mHasGround = false;
     }
 
+    mFollowPlayer = false;
     mPlayAreaBoundary.clear();
     mFixedCamera = nullptr;
     mTerrainArea.reset();

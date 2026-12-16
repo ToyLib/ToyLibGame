@@ -107,6 +107,7 @@ public:
         mCharacters.UpdatePlayer(deltaTime);
         Update(deltaTime);
         mCharacters.Update(deltaTime);
+        FollowBoundaryPlayer();
         mHud.UpdateValues();
         UpdateHud();
     }
@@ -300,8 +301,8 @@ protected:
     void SetPlayArea(std::optional<PlayArea> area) { mPlayArea = area; }
     void ConstrainToPlayArea(Prefab& prefab) const;
 
-    // 地形と PlayArea の設定後に点線を生成し、視点の基準位置で表示を更新する。
-    void CreatePlayAreaBoundary(const Vector3& color);
+    // 地形と PlayArea の設定後に点線を生成し、登録した Player に追従する。
+    void CreatePlayAreaBoundary(const Vector3& color, bool followPlayer = true);
     void UpdatePlayAreaBoundary(const Vector3& observerPosition);
 
     // 同一シーンではカメラを再利用。マーカー不足や視点と注視点の一致は false。
@@ -402,6 +403,8 @@ private:
     toy::FixedCameraComponent* mFixedCamera { nullptr };
     std::optional<PlayArea> mTerrainArea, mPlayArea;
 
+    bool mFollowPlayer = false;
+    void FollowBoundaryPlayer();
     struct PlayAreaBoundarySection
     {
         UnlitMeshComponent* mesh;

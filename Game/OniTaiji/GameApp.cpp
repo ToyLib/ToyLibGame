@@ -10,15 +10,15 @@ namespace onitaiji {
 
 std::string GameApp::ConfigureGame(toy::kit::GameFlow& flow)
 {
-    flow.RegisterScene<TitleScene>("Title");
-    flow.RegisterScene<StoryScene>("Story");
-    flow.RegisterScene<PrologueScene>("Prologue");
-    flow.RegisterScene<FieldScene>("Field");
-    flow.RegisterScene<SnowScene>("Snow");
+    flow.RegisterScene<TitleScene>();
+    flow.RegisterScene<StoryScene>();
+    flow.RegisterScene<PrologueScene>();
+    flow.RegisterScene<FieldScene>();
+    flow.RegisterScene<SnowScene>();
 
     // ポーズメニュー（Start で開閉。Scene ごとの項目は IScene::GetPauseMenuItems）
-    flow.EnablePauseMenu({.titleScene = "Title"});
-    return "Title";
+    flow.EnablePauseMenu({.titleScene = TitleScene::SceneID});
+    return TitleScene::SceneID;
 }
 
 } // namespace onitaiji

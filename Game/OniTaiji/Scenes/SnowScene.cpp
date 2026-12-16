@@ -69,7 +69,6 @@ void SnowScene::Update(float /*deltaTime*/)
 
     /*
     Vector3 pos = mPlayer->GetPosition();
-    UpdatePlayAreaBoundary(pos);
     toy::DebugDraw::Sphere(pos, 5.0f, 32);
     // toy::DebugDraw::Box(min, max);
      */
