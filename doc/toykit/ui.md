@@ -30,21 +30,27 @@ F10 → HUD で Panel、Text、Gauge の枠を選び、**Create widget** をオ�
 操作説明などは Text の **Fixed text** にチェックを入れて入力する。スコアなどゲームが更新する文はオフにしておく。
 色やフォントを調整したら **Save HUD** で保存する。
 
-部品は `DefineUI` の後に生成される。初回と再読み込み時は `OnLayout` から、プレイ中は値が変わったときに同じ更新関数を呼ぶ。
+`DefineUI` で表示する値とスロット ID を結び付ける。初回表示、レイアウトの再読み込み、各 Tick の最後に ToyKit が値を取得する。
 
 ```cpp
 void DefineUI() override
 {
     CreateInteractionHint("Deliver");
-    Hud().OnLayout([this] { RefreshHud(); });
-}
-
-void RefreshHud()
-{
-    if (auto* score = Hud().Text("Score"))
-        score->SetFormat("星 {}", collected);
+    Hud().BindText("Score", [this] { return "星 " + std::to_string(collected); });
+    Hud().BindGauge("Pulse", [this] { return pulseCooldown.Progress(); });
 }
 ```
+
+`BindGauge` に返す値は 0〜1 の割合。数値や色も更新するときは部品と Studio の設定色を受け取る。例は [Onitaiji のゲージ](../../Game/OniTaiji/UI/PlayerHud.cpp) を参照。
+
+```cpp
+Hud().BindGauge("PlayerHP", [this](toy::kit::HudGauge& gauge, const Vector3& normal) {
+    gauge.SetValue(mPlayer->GetHp(), mPlayer->GetMaxHp());
+    gauge.SetColor(gauge.Ratio() <= .3f ? Vector3(.95f, .25f, .2f) : normal);
+});
+```
+
+コールバックはシーン終了時に解除される。シーンの寿命より短い変数を参照でキャプチャしない。同じ ID を再登録すると最後の設定を使う。ポーズ直前に表示を確定するときは `Hud().UpdateValues()` を呼ぶ。
 
 `Hud().Text(id)`、`Hud().Panel(id)`、`Hud().Gauge(id)` は指定した型と ID の自動生成部品がなければ `nullptr` を返す。
 編集で枠の削除や型変更ができるため、更新時に取得し直す。
@@ -74,7 +80,7 @@ hint->SetText("話しかける");
 - `SetValue(現在値, 最大値)` は数値とバーを更新する。最大値が 0 以下ならバーは空になる。
 - `SetRatio(割合)` はバーだけを 0〜1 の範囲で更新する。待ち時間などの表示は `SetText()` で別に指定できる。
 - 親パネルの表示条件は HUD データ上の子にも適用される。ゲージの値は非表示中も更新できる。
-- 部品のポインターは所有 Actor の生存中だけ使用する。実例は [PlayerHud.cpp](../../Game/OniTaiji/UI/PlayerHud.cpp) を参照。
+- 部品のポインターは所有 Actor の生存中だけ使用する。
 
 ### 再使用までの進捗を表示する
 

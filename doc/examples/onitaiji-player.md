@@ -14,7 +14,7 @@
 ```
 OnitaijiPlayer（型は toy::kit::Agent<toy::kit::Character>）
   ├─ Character … 身体、移動、判定、ロックオン候補の管理
-  └─ PlayerControlBehavior … 入力、技、死亡演出、MP、HUD
+  └─ PlayerControlBehavior … 入力、技、死亡演出、MP
 ```
 
 専用のプレイヤー型は作らず、ToyKit の Player をそのまま使う。生成は [CreatePlayer](../../ToyKit/src/KitCharacter/Player.cpp) を通し、ゲーム専用の `PlayerControlBehavior` は、クラス宣言を同じヘッダに、実装を [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) に置く。
@@ -49,14 +49,14 @@ OnitaijiPlayer は `OnStart`、`OnInput`、`OnUpdate` を使う。
 
 | フック | 呼ばれるタイミング | OnitaijiPlayerでの使い道 |
 |---|---|---|
-| `OnStart(Prefab&)` | Agent生成直後に1回 | 初期姿勢とHUDを設定し、命中・被弾のSignalを購読する |
-| `OnUpdate(Prefab&, dt)` | 毎フレーム | 魔法・回復、MP 管理、HUD 更新 |
+| `OnStart(Prefab&)` | Agent生成直後に1回 | 初期姿勢を設定し、命中・被弾のSignalを購読する |
+| `OnUpdate(Prefab&, dt)` | 毎フレーム | 魔法・回復、MP 管理 |
 | `OnInput(Prefab&, InputState&)` | 入力がある時 | ボタン入力→アニメーション選択・ロックオン操作・攻撃 |
 | `OnCollision(Prefab&, CollisionEvent&)` | 衝突検知時 | **使わない**（攻撃判定はCharacter内部の共通コードが処理） |
 
 ### 3-1. 初期化とカメラ切り替え
 
-`PlayerControlBehavior::OnStart` は待機モーションと HUD を初期化し、命中、被弾、HP 減少、攻撃判定開始の通知を購読する。カメラの切り替えは標準プレイヤーと共通。`CreatePlayer` が `OnPlayModeChanged` を購読し、ロック時は Follow、解除時は Orbit を有効にする。
+`PlayerControlBehavior::OnStart` は待機モーションを初期化し、命中、被弾、HP 減少、攻撃判定開始の通知を購読する。カメラの切り替えは標準プレイヤーと共通。`CreatePlayer` が `OnPlayModeChanged` を購読し、ロック時は Follow、解除時は Orbit を有効にする。
 
 ### 3-2. `OnInput`：ボタン入力をアニメーション・アクションに変換する
 
@@ -147,10 +147,14 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
         .requiresCombat = true,
         .fallbackPlacement = {Vector3(0, 30, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f))},
         .behavior = [this](const auto& control, toy::kit::CharacterDesc&) {
-            return std::make_unique<PlayerControlBehavior>(GetApp(), control.motions, Hud());
+            auto behavior = std::make_unique<PlayerControlBehavior>(GetApp(), control.motions);
+            mControls = behavior.get();
+            return behavior;
         }
     });
 ```
+
+`FieldSceneBase::DefineUI` で [BindPlayerHud](../../Game/OniTaiji/UI/PlayerHud.cpp) にプレイヤーと操作 Behavior を渡す。HP は本体、MP と魔法の待ち時間は Behavior から取得する。
 
 配置があれば Layout の位置・向き・倍率を適用してから `OnStart` を呼ぶ。配置がない場合だけ `fallbackPlacement` を使う。
 

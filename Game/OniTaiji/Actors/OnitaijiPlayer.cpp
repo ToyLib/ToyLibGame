@@ -3,7 +3,6 @@
 #include "KitCharacter/CharacterFactory.h"
 #include "FireBall.h"
 #include "HealEffect.h"
-#include "../UI/PlayerHud.h"
 #include "Audio/SoundMixer.h"
 #include "KitBehavior/MovementUtil.h"
 #include "Physics/ColliderComponent.h"
@@ -15,9 +14,8 @@
 namespace onitaiji {
 
 //-----------------------------------------------------------------------------
-PlayerControlBehavior::PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions,
-                          toy::kit::HudBindings& hud)
-    : StandardPlayerBehavior(motions, false), mApp(app), mHud(std::make_unique<PlayerHud>(app, hud)) {}
+PlayerControlBehavior::PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions)
+    : StandardPlayerBehavior(motions, false), mApp(app) {}
 
 //-----------------------------------------------------------------------------
 PlayerControlBehavior::~PlayerControlBehavior() = default;
@@ -68,8 +66,6 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
 
     // MP は時間で回復する。倒れている間は回復しない。
     if (!mBody->IsDefeated()) mMp.Restore(kMpRegenPerSec * deltaTime);
-    mHud->SetValues(mBody->GetHp(), mBody->GetMaxHp(), static_cast<int>(mMp.Value()), static_cast<int>(mMp.Max()));
-    mHud->SetMagicProgress(mMagicCooldown.Progress());
 }
 
 //-----------------------------------------------------------------------------

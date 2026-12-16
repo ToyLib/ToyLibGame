@@ -39,6 +39,7 @@ private:
     void PlayScenario(const std::string& eventID, toy::kit::TargetHandle master);
 
     toy::kit::DialogueController* mDialogue = nullptr;
+    PlayerControlBehavior* mControls = nullptr; // プレイヤーの Agent が所有
     std::optional<Difficulty> mDifficulty;
 };
 

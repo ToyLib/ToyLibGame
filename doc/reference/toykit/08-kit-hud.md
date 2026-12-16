@@ -2,6 +2,10 @@
 
 HUD Designer とゲームが共有する配置データです。1 ファイルは 1 レイアウトで、保存先は `Game/<ゲーム名>/Studio/HUDs/<ID>.json` です。実例は [OniTaiji の Field.json](../../../Game/OniTaiji/Studio/HUDs/Field.json) にあります。F10 の HUD タブで表示枠を編集できます。OniTaiji の Field と Snow ではステータスパネル、HP、MP、魔法ゲージ、時計が枠に追従します。Field の操作案内と会話ボックスも同じ配置を使い、それぞれ通常の表示条件を満たしたときに確認できます。
 
+## ゲームの値を表示する
+
+`Hud().BindText(id, ...)` と `Hud().BindGauge(id, ...)` は、それぞれ Text と Gauge の自動生成部品を要求します。起動時と Check で ID、型、Create widget を確認します。編集で部品が消えたり別の型になったりすると更新を休止し、部品が戻ると現在の値を表示します。[登録例](../../toykit/ui.md) を参照してください。
+
 ## F10 → HUD の使い方
 
 1. 開発者モードでゲームを起動して **F10 → HUD** を選びます。操作パネルは標準では別ウィンドウに表示され、ゲームは一時停止します。OniTaiji の **Field** では画面右下のステータス枠などを確認できます。

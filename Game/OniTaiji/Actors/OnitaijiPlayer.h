@@ -11,15 +11,15 @@ namespace onitaiji {
 
 class FireBall;
 class HealEffect;
-class PlayerHud;
 
-// 移動と初期姿勢を ToyKit に任せ、L2 を使う攻撃、魔法と HUD を管理する。
+// 移動と初期姿勢を ToyKit に任せ、L2 を使う攻撃、魔法 を管理する。
 class PlayerControlBehavior : public toy::kit::character::StandardPlayerBehavior
 {
 public:
-    PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions,
-                          toy::kit::HudBindings& hud);
+    PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions);
     ~PlayerControlBehavior() override;
+    const auto& Mp() const { return mMp; }
+    float MagicProgress() const { return mMagicCooldown.Progress(); }
 
     void OnUpdate(toy::kit::Prefab& body, float deltaTime) override;
     void OnInput(toy::kit::Prefab& body, const toy::InputState& state) override;
@@ -59,7 +59,6 @@ private:
 
     toy::kit::ResourcePool mMp{kMaxMp};
     toy::kit::Cooldown mMagicCooldown;
-    std::unique_ptr<PlayerHud> mHud;
 };
 
 } // namespace onitaiji

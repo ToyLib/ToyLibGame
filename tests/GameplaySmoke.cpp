@@ -85,6 +85,8 @@ struct Hero : character::StandardPlayerBehavior
 struct Room : IScene
 {
     ResourcePool mp{20};
+    int reads = 0;
+    float ratio = .25f;
     HudGauge* gauge = nullptr;
     Character* hero = nullptr;
     std::unique_ptr<IAgent> guide;
@@ -180,8 +182,41 @@ void CheckStudioHud(Room& room)
     info.widget.emplace();
     hud.SetLayout(layout, root);
     CHECK(!hud.Text("Info") && hud.Panel("Info"));
+    // 型違い・削除中の値は評価せず、復元時は現在の値と色を使う。
+    hud.BindText("Info", [&room] { return std::to_string(++room.reads); });
+    hud.BindGauge("Energy", [&room] { return room.ratio; });
+    hud.UpdateValues();
+    CHECK(room.reads == 0 && energy->Ratio() == .25f);
+    info.type = HudSlotType::Text;
+    info.widget->color = Vector3(0,1,0);
+    hud.SetLayout(layout, root);
+    CHECK(hud.Text("Info")->GetText() == "1");
+    room.ratio = .75f;
+    room.Tick(0.f);
+    CHECK(hud.Text("Info")->GetText() == "2" && energy->Ratio() == .75f);
+    hud.SetLayout({}, root);
+    hud.UpdateValues();
+    CHECK(room.reads == 2);
+    hud.BindText("Info", [](auto& label, const Vector3& normal) {
+        label.SetText("Restored");
+        CHECK(normal == Vector3(0,1,0));
+    });
+    hud.SetLayout(layout, root);
+    CHECK(hud.Text("Info")->GetText() == "Restored" && hud.Gauge("Energy")->Ratio() == .75f);
     hud.SetLayout({}, root);
     CHECK(!hud.Panel("Info") && !hud.Gauge("Energy"));
+
+    hud.BindGauge("PlayerHP", [](HudGauge& gauge, const Vector3& normal) {
+        CHECK(normal == Vector3(.25f,.85f,.35f));
+        gauge.SetValue(30, 100);
+    });
+    for (const auto* scene : {"Field", "Snow"})
+    {
+        hud.SetLayout(LoadSceneHud("Game/OniTaiji", scene), root);
+        CHECK(hud.Panel("PlayerStatus") && hud.Panel("PlayerStatus")->GetAlpha() == .6f);
+        CHECK(hud.Gauge("PlayerHP") && hud.Gauge("PlayerHP")->Ratio() == .3f);
+        CHECK(hud.Gauge("PlayerMP") && hud.Gauge("MagicCooldown"));
+    }
 }
 
 struct SmokeApp : toy::Application

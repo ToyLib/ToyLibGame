@@ -94,6 +94,7 @@ public:
         mCharacters.UpdatePlayer(deltaTime);
         Update(deltaTime);
         mCharacters.Update(deltaTime);
+        mHud.UpdateValues();
         UpdateHud();
     }
     virtual void Update(float deltaTime) {}

@@ -1,5 +1,6 @@
 #include "KitCore/StudioPaths.h"
 #include "FieldSceneBase.h"
+#include "../UI/PlayerHud.h"
 #include "KitHUD/HudWidgets.h"
 #include <utility>
 
@@ -43,6 +44,7 @@ void FieldSceneBase::RegisterMaster(const std::string& eventID)
 //-----------------------------------------------------------------------------
 void FieldSceneBase::DefineUI()
 {
+    if (mPlayer && mControls) BindPlayerHud(Hud(), *mPlayer, *mControls);
     auto fnt = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 24);
     mTextComp = CreateClock();
 
@@ -80,7 +82,9 @@ void FieldSceneBase::SpawnCharacters()
         .requiresCombat = true,
         .fallbackPlacement = {Vector3(0, 30, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f))},
         .behavior = [this](const auto& control, toy::kit::CharacterDesc&) {
-            return std::make_unique<PlayerControlBehavior>(GetApp(), control.motions, Hud());
+            auto behavior = std::make_unique<PlayerControlBehavior>(GetApp(), control.motions);
+            mControls = behavior.get();
+            return behavior;
         }
     });
     if (!mPlayer)

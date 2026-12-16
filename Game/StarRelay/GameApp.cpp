@@ -67,7 +67,6 @@ struct Relay : IScene
     std::vector<Patrol> spikes;
     Character* hero = nullptr;
     Cooldown pulseCooldown, pulse, protection;
-    Vector3 goalColor = Mint;
     toy::ChoiceListActor* retry = nullptr;
     size_t collected = 0;
     float elapsed = 0;
@@ -147,9 +146,19 @@ struct Relay : IScene
     void DefineUI() override
     {
         CreateInteractionHint("Deliver");
-        Hud().OnLayout([this] {
-            if (auto* goal = Hud().Text("Goal")) goalColor = goal->GetColor();
-            RefreshHud();
+        Hud().BindText("Score", [this](auto& score, const Vector3&) {
+            score.SetFormat("STAR RELAY     星  {} / {}     残り  {:02} 秒", collected, stars.size(),
+                            static_cast<int>(std::ceil(Remaining())));
+        });
+        Hud().BindGauge("Pulse", [this](HudGauge& gauge, const Vector3&) {
+            const float progress = pulseCooldown.Progress();
+            gauge.SetRatio(progress);
+            gauge.SetText(std::to_string(static_cast<int>(100 * progress)) + "%");
+        });
+        Hud().BindText("Goal", [this](auto& goal, const Vector3& normal) {
+            const auto color = (finished ? Remaining() <= 0 : protection.IsActive()) ? Pink : normal;
+            if (goal.GetColor() != color) goal.SetColor(color);
+            UpdateGoal(goal);
         });
         toy::ChoiceListActor::Desc menu;
         menu.font = GetApp()->GetAssetManager()->GetFont(MenuFont, 22);
@@ -173,33 +182,20 @@ struct Relay : IScene
 
     float Remaining() const { return std::max(0.f, TimeLimit - elapsed - penalty); }
 
-    void RefreshHud()
+    void UpdateGoal(toy::TextSpriteComponent& goal) const
     {
-        if (auto* score = Hud().Text("Score"))
-            score->SetFormat("STAR RELAY     星  {} / {}     残り  {:02} 秒", collected, stars.size(),
-                         static_cast<int>(std::ceil(Remaining())));
-        if (auto* gauge = Hud().Gauge("Pulse"))
-        {
-            const float progress = pulseCooldown.Progress();
-            gauge->SetRatio(progress);
-            gauge->SetText(std::to_string(static_cast<int>(100 * progress)) + "%");
-        }
-        auto* goal = Hud().Text("Goal");
-        if (!goal) return;
-        const auto color = (finished ? Remaining() <= 0 : protection.IsActive()) ? Pink : goalColor;
-        if (goal->GetColor() != color) goal->SetColor(color);
         if (finished)
         {
-            if (Remaining() > 0) goal->SetFormat("お届け成功！　記録  {:.2f} 秒", elapsed + penalty);
-            else goal->SetText("時間切れ！　もう一度挑戦しよう");
+            if (Remaining() > 0) goal.SetFormat("お届け成功！　記録  {:.2f} 秒", elapsed + penalty);
+            else goal.SetText("時間切れ！　もう一度挑戦しよう");
             return;
         }
-        if (!hero) goal->SetText("Layout の Player 設定を確認してください");
-        else if (!running) goal->SetText("移動でスタート！　金色の星を集めよう");
-        else if (protection.IsActive()) goal->SetText("トゲに接触！　－3 秒");
-        else if (collected == stars.size()) goal->SetText("師匠に届けよう！　Z / A");
-        else if (pulse.IsActive()) goal->SetText("磁石発動中！　トゲも無効");
-        else goal->SetText("星を全部集めて師匠へ");
+        if (!hero) goal.SetText("Layout の Player 設定を確認してください");
+        else if (!running) goal.SetText("移動でスタート！　金色の星を集めよう");
+        else if (protection.IsActive()) goal.SetText("トゲに接触！　－3 秒");
+        else if (collected == stars.size()) goal.SetText("師匠に届けよう！　Z / A");
+        else if (pulse.IsActive()) goal.SetText("磁石発動中！　トゲも無効");
+        else goal.SetText("星を全部集めて師匠へ");
     }
 
     void Update(float dt) override
@@ -236,13 +232,12 @@ struct Relay : IScene
             ++collected;
             GetApp()->GetSoundMixer()->PlaySoundEffect2D(CollectSound, .4f);
         }
-        RefreshHud();
     }
 
     void Finish()
     {
         finished = true;
-        RefreshHud();
+        Hud().UpdateValues(); // 入力から直接ポーズに入る場合にも結果を表示する。
         retry->Open({"再挑戦   Z / A"}, [this](int) { RequestRestart(); });
     }
 };

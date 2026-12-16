@@ -116,7 +116,15 @@ public:
     SpriteComponent* Panel(const std::string& id) const;
     HudGauge* Gauge(const std::string& id) const;
     void SetWidgetFactory(std::function<Actor*()> create) { createWidget = std::move(create); }
-    void OnLayout(std::function<void()> callback) { onLayout = std::move(callback); }
+    // DefineUI で登録。初回、再読込、各 Tick の最後に現在の部品へ適用する。
+    // 第2引数の色は Layout の設定値。部品の参照はコールバック内だけで使用する。
+    using TextUpdate = std::function<void(TextSpriteComponent&, const Vector3&)>;
+    using GaugeUpdate = std::function<void(HudGauge&, const Vector3&)>;
+    void BindText(std::string id, TextUpdate update);
+    void BindText(std::string id, std::function<std::string()> text);
+    void BindGauge(std::string id, GaugeUpdate update);
+    void BindGauge(std::string id, std::function<float()> ratio);
+    void UpdateValues();
     void ShowTextWhen(std::string id, std::function<bool(TextSpriteComponent&)> condition)
     { textConditions.insert_or_assign(std::move(id), std::move(condition)); }
 
@@ -171,10 +179,17 @@ private:
         SpriteComponent* panel = nullptr;
         HudGauge* gauge = nullptr;
         bool fixedText = false;
+        Vector3 color{1, 1, 1};
     };
     std::map<std::string, Widget> widgets;
     std::function<Actor*()> createWidget;
-    std::function<void()> onLayout;
+    friend struct SceneDiagnostics;
+    struct ValueBinding
+    {
+        HudSlotType type;
+        std::function<void(const Widget&)> update;
+    };
+    std::map<std::string, ValueBinding> values;
     std::map<std::string, std::function<bool(TextSpriteComponent&)>> textConditions;
     const Widget* FindWidget(const std::string& id) const;
     void SyncWidgets();

@@ -55,9 +55,8 @@ inline void CheckRunLayout(const toy::kit::SceneDesc& scene, const std::optional
 inline void CheckRunHud(const toy::kit::HudLayout& hud, toy::kit::SceneDiagnostics& report)
 {
     using toy::kit::HudSlotType;
-    for (auto id : {"Score", "Goal", "Controls", "Deliver"}) report.RequireWidget(hud, id, HudSlotType::Text);
+    report.RequireWidget(hud, "Controls", HudSlotType::Text);
     for (auto id : {"Header", "Footer"}) report.RequireWidget(hud, id, HudSlotType::Panel);
-    report.RequireWidget(hud, "Pulse", HudSlotType::Gauge);
 }
 
 } // namespace game_entry::StarRelay

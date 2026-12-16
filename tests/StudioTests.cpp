@@ -42,7 +42,12 @@ void SceneChecks()
     auto hud = LoadSceneHud(game, "Run");
     SceneDiagnostics report{*app.GetAssetManager(), scene->sourcePath, "HUDs/Run.json"};
     report.CheckLayout(*scene);
-    report.CheckHud(hud, {});
+    HudBindings bindings;
+    bindings.BindText("Score", [] { return "Score"; });
+    bindings.BindText("Goal", [] { return "Goal"; });
+    bindings.BindGauge("Pulse", [] { return .5f; });
+    bindings.ShowTextWhen("Deliver", [](auto&) { return true; });
+    report.CheckHud(hud, bindings);
     CheckRunLayout(*scene, {}, report);
     CheckRunHud(hud, report);
     CHECK(report.issues.empty());
@@ -68,10 +73,16 @@ void SceneChecks()
     CHECK(score.id == "Score" && score.widget);
     score.type = HudSlotType::Gauge;
     score.widget->font = "ToyKit/Font/Missing.ttf";
-    report.CheckHud(hud, {});
+    report.CheckHud(hud, bindings);
     CheckRunHud(hud, report);
     CHECK(has("Run.json", "Score", "expected Text, got Gauge"));
     CHECK(has("Run.json", "Score", "Missing.ttf"));
+    score.type = HudSlotType::Text;
+    score.widget.reset();
+    bindings.BindGauge("Missing", [] { return 1.f; });
+    report.CheckHud(hud, bindings);
+    CHECK(has("Run.json", "Score", "enable Create widget"));
+    CHECK(has("Run.json", "Missing", "missing HUD slot"));
 
     std::string error;
     CHECK(!ParseSceneLayout("Layout.json", R"({"markers":[{"id":"RouteA","position":[0,0,0],

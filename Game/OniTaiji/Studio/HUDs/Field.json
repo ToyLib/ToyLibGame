@@ -5,6 +5,7 @@
       "children": [
         {
           "id": "PlayerHP",
+          "widget": {"fontSize": 18, "color": [0.25, 0.85, 0.35]},
           "label": "HP",
           "layout": {
             "anchor": "TopLeft",
@@ -21,6 +22,7 @@
         },
         {
           "id": "PlayerMP",
+          "widget": {"fontSize": 18, "color": [0.3, 0.55, 1]},
           "label": "MP",
           "layout": {
             "anchor": "TopLeft",
@@ -37,6 +39,7 @@
         },
         {
           "id": "MagicCooldown",
+          "widget": {"fontSize": 18, "color": [1, 0.8, 0.2]},
           "label": "魔法",
           "layout": {
             "anchor": "TopLeft",
@@ -53,6 +56,7 @@
         }
       ],
       "id": "PlayerStatus",
+      "widget": {"color": [0.05, 0.05, 0.08], "alpha": 0.6},
       "layout": {
         "anchor": "BottomRight",
         "offset": [

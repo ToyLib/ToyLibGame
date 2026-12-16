@@ -100,6 +100,10 @@ void SceneDiagnostics::CheckHud(const HudLayout& hud, const HudBindings& binding
         }
     };
     visit(visit, hud.slots);
+    for (const auto& [id, binding] : bindings.values)
+        RequireWidget(hud, id, binding.type);
+    for (const auto& [id, condition] : bindings.textConditions)
+        RequireWidget(hud, id, HudSlotType::Text);
 }
 
 void SceneDiagnostics::RequireWidget(const HudLayout& hud, const std::string& id, HudSlotType type)

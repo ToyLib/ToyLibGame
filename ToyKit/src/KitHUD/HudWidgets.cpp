@@ -167,6 +167,41 @@ HudGauge* HudBindings::Gauge(const std::string& id) const
     return w ? w->gauge : nullptr;
 }
 
+void HudBindings::BindText(std::string id, TextUpdate update)
+{
+    values.insert_or_assign(std::move(id), ValueBinding{HudSlotType::Text,
+        [update = std::move(update)](const Widget& w) { update(*w.text, w.color); }});
+}
+
+void HudBindings::BindText(std::string id, std::function<std::string()> text)
+{
+    BindText(std::move(id), [text = std::move(text)](TextSpriteComponent& label, const Vector3&) {
+        label.SetText(text());
+    });
+}
+
+void HudBindings::BindGauge(std::string id, GaugeUpdate update)
+{
+    values.insert_or_assign(std::move(id), ValueBinding{HudSlotType::Gauge,
+        [update = std::move(update)](const Widget& w) { update(*w.gauge, w.color); }});
+}
+
+void HudBindings::BindGauge(std::string id, std::function<float()> ratio)
+{
+    BindGauge(std::move(id), [ratio = std::move(ratio)](HudGauge& gauge, const Vector3&) {
+        gauge.SetRatio(ratio());
+    });
+}
+
+void HudBindings::UpdateValues()
+{
+    for (const auto& [id, binding] : values)
+    {
+        const auto* w = FindWidget(id);
+        if (w && w->type == binding.type) binding.update(*w);
+    }
+}
+
 void HudBindings::SyncWidgets()
 {
     std::map<std::string, const HudSlot*> requested;
@@ -200,6 +235,7 @@ void HudBindings::SyncWidgets()
         if (!widgets.contains(id) && bindings.contains(id)) continue;
         auto& w = widgets[id];
         const auto& style = *slot->widget;
+        w.color = style.color;
         auto* owner = w.owner.Resolve();
         if (!owner)
         {

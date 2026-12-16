@@ -341,7 +341,7 @@ void HudBindings::SetLayout(HudLayout layout, const UIRect& root)
     current = std::move(layout);
     if (createWidget) SyncWidgets();
     Refresh(root);
-    if (onLayout) onLayout();
+    UpdateValues();
 }
 
 void HudBindings::Resize(const UIRect& root)
