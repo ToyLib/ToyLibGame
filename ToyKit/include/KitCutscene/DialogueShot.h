@@ -2,6 +2,7 @@
 
 #include "Camera/CameraManager.h"
 #include "KitPrefab/TargetHandle.h"
+#include "KitScenario/ScenarioPlayer.h"
 #include "UI/UIScreen.h"
 #include "Utils/Tween.h"
 #include <functional>
@@ -27,6 +28,7 @@ public:
 
     // 会話 UI を開く前に呼ぶ。一時視点が使用中なら何も変更しない。
     bool Begin(Prefab& first, Prefab& second, const DialogueShotDesc& desc = {});
+    ScenarioPlayer::OnCamera CameraHandler(const class IScene& scene, std::map<std::string, TargetHandle> cast);
     bool IsPlaying() const { return mViewID != 0; }
     void Return(std::function<void()> done = {});
     void Cancel(); // 完了通知を破棄し、元の向きとビューを即時復元する。
@@ -44,6 +46,12 @@ private:
 
     IRenderer* mRenderer;
     Turn mFirst, mSecond;
+    struct Focus
+    {
+        TargetHandle actor;
+        Vector3 eye, offset, target;
+    };
+    std::optional<Focus> mFocus;
     float mDuration = 0.f;
     Tween mFacing{0.f};
     CameraManager::ViewID mViewID = 0;

@@ -29,6 +29,11 @@ void Scenarios()
         / "Game/OniTaiji/Assets/Studio/Scenarios";
     ScenarioCatalog catalog;
     catalog.Load(dir.parent_path().parent_path());
+    const auto& intro = catalog.Get("Prologue");
+    CHECK(!intro.lines.at("bundle").camera);
+    const auto& camera = intro.lines.at("dumplings").camera;
+    CHECK(camera && camera->position == "HeroCloseUp" && camera->actor == "Toby");
+    CHECK(camera->offset[1] == 1.32f && camera->duration == .65f);
     const auto& talk = catalog.Get("MasterTalk");
     const auto& greeting = talk.lines.at(talk.start);
     CHECK(greeting.Message().starts_with("師匠「"));
@@ -54,6 +59,9 @@ void Scenarios()
     CHECK(narration.routes.at(1).next == story.start);
 
     for (auto nodes : {
+        R"([{"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":"A"},"duration":-1}}])",
+        R"([{"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":"A","offset":[1,2]}}}])",
+        R"([{"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":""}}}])",
         R"([{"id":"a","text":"x","next":"missing"}])",
         R"([{"id":"a","text":"x"},{"id":"a","text":"y"}])",
         R"([{"id":"a","text":"x","choices":[]}])",

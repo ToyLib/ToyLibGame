@@ -363,6 +363,21 @@ void TemporaryCameraView()
         CHECK(manager.CancelTemporaryView(renderer, second));
         CHECK(manager.UpdateTemporaryView(renderer, second, 2.f) == State::Inactive);
         restored();
+        const auto cut = begin(1.f);
+        const Vector3 eye(2, 3, -2);
+        CHECK(!manager.RetargetTemporaryView(renderer, second, eye, Vector3::Zero, 0.f));
+        CHECK(manager.RetargetTemporaryView(renderer, cut, eye, Vector3::Zero, 0.f));
+        CHECK((renderer.GetCameraPosition() - eye).Length() < .0001f);
+        CHECK(manager.RetargetTemporaryView(renderer, cut, Vector3(4, 1, 2), Vector3::Zero, 1.f));
+        CHECK(manager.UpdateTemporaryView(renderer, cut, .5f) == State::Moving);
+        const auto midway = renderer.GetCameraPosition();
+        CHECK((midway - eye).Length() > .1f);
+        CHECK(manager.ReturnTemporaryView(cut, .5f));
+        CHECK(!manager.RetargetTemporaryView(renderer, cut, eye, Vector3::Zero, 0.f));
+        CHECK(manager.UpdateTemporaryView(renderer, cut, 0.f) == State::Returning);
+        CHECK((renderer.GetCameraPosition() - midway).Length() < .0001f);
+        CHECK(manager.UpdateTemporaryView(renderer, cut, .5f) == State::Restored);
+        restored();
         last = begin(.5f);
     }
     CHECK(!manager.GetActiveCamera());

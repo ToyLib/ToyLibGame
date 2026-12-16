@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <optional>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -16,6 +18,14 @@ struct ScenarioRoute
     std::string signal;
 };
 
+struct ScenarioCamera
+{
+    std::string position; // SceneMarker ID
+    std::string actor;    // シーンが割り当てる演者 ID
+    std::array<float, 3> offset {0.f, 1.4f, 0.f};
+    float duration = 0.f;
+};
+
 struct ScenarioLine
 {
     std::string speaker;
@@ -24,6 +34,7 @@ struct ScenarioLine
     // 通常行は 1 件、選択肢付きなら表示順に 1 件ずつ。
     std::vector<ScenarioRoute> routes;
 
+    std::optional<ScenarioCamera> camera;
     std::string Message() const;
 };
 
@@ -53,7 +64,8 @@ class ScenarioPlayer
 {
 public:
     using OnEnd = std::function<void(const std::string&)>;
-    void Play(toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd);
+    using OnCamera = std::function<void(const ScenarioCamera&)>;
+    void Play(toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd, OnCamera onCamera = {});
 
 private:
     void Show(const std::string& id);
@@ -62,6 +74,7 @@ private:
     ScenarioDesc mScenario;
     toy::MessageBoxActor* mBox = nullptr;
     OnEnd mOnEnd;
+    OnCamera mOnCamera;
 };
 
 } // namespace toy::kit

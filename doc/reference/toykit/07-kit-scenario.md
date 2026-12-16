@@ -48,3 +48,34 @@ trigger->OnTriggered().Connect([this](const auto& event)
 `ScenarioCatalog::Load` は `Studio/Scenarios/` 以下の JSON をサブフォルダも含めて読み込みます。形式が不正なファイルはログに記録して除外し、重複した ID は無効にします。`Get` は未登録または無効な ID に対して例外を投げます。Field ではシーンを読み直すと変更が反映されます。
 
 `LoadScenario` は読み込み失敗時や未定義の分岐先がある場合に例外を投げます。エラー処理と会話開始の例は [FieldScene.cpp](../../../Game/OniTaiji/Scenes/FieldScene.cpp) にあります。再生中はプレイヤーとボックスを保持し、同じプレイヤーで別の会話を開始しないでください。
+
+## セリフに合わせてカメラを切り替える
+
+[Prologue.json](../../../Game/OniTaiji/Assets/Studio/Scenarios/Prologue.json) の会話ノードには、任意で `camera` を追加できます。
+
+```json
+{
+  "id": "dumplings",
+  "speaker": "桃太郎",
+  "text": "ばあさまのきびだんごです。",
+  "camera": {
+    "position": "HeroCloseUp",
+    "lookAt": { "actor": "Toby", "offset": [0, 1.32, 0] },
+    "duration": 0.65
+  },
+  "next": "share"
+}
+```
+
+- `position` はシーンの `Layout.json` にある Marker の ID です。向きは注視先から決まります。
+- `lookAt.actor` は演者の ID です。表示する話者名とは独立しており、別の人物の反応も映せます。`offset` は演者の位置に加えるワールド座標の差分です。省略時は `[0, 1.4, 0]` です。
+- `duration` は移動秒数です。省略または 0 なら即座に切り替えます。移動中に次の指定が来ると、その時点の構図から新しい移動を始めます。
+- `camera` のないノードは直前の演出を継続します。Marker や演者が見つからない場合はログを出し、会話は続きます。
+
+シーン側では `DialogueShot::Begin` の後、`ScenarioPlayer::Play` の第4引数に次のコールバックを渡します。シーンとショットは会話終了まで保持してください。
+
+```cpp
+mShot->CameraHandler(*this, {{"Toby", mHero}, {"Master", mMaster}})
+```
+
+演者は `TargetHandle` で登録します。移動の開始時に注視点を決め、カメラ到着後は演者の位置に追従します。終了時に `DialogueShot::Return` を呼ぶと会話開始前の視点に戻ります。

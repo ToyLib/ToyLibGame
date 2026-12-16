@@ -1,6 +1,7 @@
 #include "KitCutscene/DialogueShot.h"
 #include "Engine/Core/Application.h"
 #include "KitPrefab/Prefab.h"
+#include "KitCore/IScene.h"
 #include <cmath>
 #include <utility>
 
@@ -49,12 +50,33 @@ bool DialogueShot::Begin(Prefab& first, Prefab& second, const DialogueShotDesc& 
     return true;
 }
 
+ScenarioPlayer::OnCamera DialogueShot::CameraHandler(const IScene& scene, std::map<std::string, TargetHandle> cast)
+{
+    return [this, &scene, cast = std::move(cast)](const ScenarioCamera& cue) {
+        const auto* marker = scene.FindMarker(cue.position);
+        const auto it = cast.find(cue.actor);
+        auto* actor = it == cast.end() ? nullptr : it->second.Resolve();
+        if (marker && actor && actor->IsActive())
+        {
+            const Vector3 offset(cue.offset[0], cue.offset[1], cue.offset[2]);
+            const auto target = actor->GetPosition() + offset;
+            if (GetApp()->GetCameraManager()->RetargetTemporaryView(*mRenderer, mViewID,
+                    marker->position, target, cue.duration))
+            {
+                mFocus = Focus{it->second, marker->position, offset, target};
+                return;
+            }
+        }
+        SDL_Log("DialogueShot: cannot frame actor '%s' from marker '%s'", cue.actor.c_str(), cue.position.c_str());
+    };
+}
+
 void DialogueShot::Return(std::function<void()> done)
 {
     if (!IsPlaying()) return;
     auto* cameras = GetApp()->GetCameraManager();
     // 早送り時も二人とカメラを同時に戻す。
-    const float seconds = mDuration * std::sqrt(cameras->TemporaryViewWeight(mViewID));
+    const float seconds = mFocus ? mDuration : mDuration * std::sqrt(cameras->TemporaryViewWeight(mViewID));
     if (!cameras->ReturnTemporaryView(mViewID, seconds)) return;
     mDone = std::move(done);
     mFacing.Retarget(0.f, seconds);
@@ -77,6 +99,16 @@ void DialogueShot::UpdateActor(float dt)
         Finish(state == State::Restored);
         return;
     }
+    if (state == State::Holding && mFocus)
+    {
+        if (auto* actor = mFocus->actor.Resolve(); actor && actor->IsActive())
+        {
+            const auto target = actor->GetPosition() + mFocus->offset;
+            if (target != mFocus->target && GetApp()->GetCameraManager()->RetargetTemporaryView(
+                    *mRenderer, mViewID, mFocus->eye, target, 0.f))
+                mFocus->target = target;
+        }
+    }
     // 構図が確定した後も、選択肢の表示中を含めて二人の待機モーションを進める。
     if (auto* first = mFirst.actor.Resolve()) first->UpdatePausedIdle(dt);
     if (auto* second = mSecond.actor.Resolve()) second->UpdatePausedIdle(dt);
@@ -91,6 +123,7 @@ void DialogueShot::Finish(bool completed)
 {
     auto done = std::exchange(mDone, {});
     mViewID = 0;
+    mFocus.reset();
     FaceEachOther(0.f);
     RemoveFromUIStack();
     if (completed && done) done();

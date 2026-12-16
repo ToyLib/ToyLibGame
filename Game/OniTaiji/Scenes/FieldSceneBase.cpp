@@ -126,7 +126,7 @@ void FieldSceneBase::PlayScenario(const std::string& eventID)
                 if (signal == "GoSnow") RequestChange("Snow");
                 else if (signal == "GoField") RequestChange("Field");
             });
-        });
+        }, mDialogueShot->CameraHandler(*this, {{"Toby", mPlayer->GetBody().GetTargetHandle()}, {"Master", mMaster}}));
     }
     catch (const std::exception& error)
     {

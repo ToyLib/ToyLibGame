@@ -1,6 +1,7 @@
 #include "KitScenario/ScenarioPlayer.h"
 #include "UI/MessageBoxActor.h"
 #include "json.hpp"
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -15,6 +16,29 @@ std::string Required(const Json& item, const char* key)
     auto value = item.at(key).get<std::string>();
     if (value.empty()) throw std::runtime_error(std::string("Empty scenario field: ") + key);
     return value;
+}
+
+ScenarioCamera ReadCamera(const Json& camera)
+{
+    ScenarioCamera result;
+    result.position = Required(camera, "position");
+    const auto& lookAt = camera.at("lookAt");
+    result.actor = Required(lookAt, "actor");
+    auto number = [](const Json& value) {
+        if (!value.is_number() || !std::isfinite(value.get<float>()))
+            throw std::invalid_argument("Camera values must be finite numbers");
+        return value.get<float>();
+    };
+    if (lookAt.contains("offset"))
+    {
+        const auto& offset = lookAt.at("offset");
+        if (!offset.is_array() || offset.size() != 3)
+            throw std::invalid_argument("Camera offset must be [x,y,z]");
+        for (size_t i = 0; i < 3; ++i) result.offset[i] = number(offset[i]);
+    }
+    if (camera.contains("duration")) result.duration = number(camera.at("duration"));
+    if (result.duration < 0.f) throw std::invalid_argument("Negative camera duration");
+    return result;
 }
 
 ScenarioRoute Route(const Json& item)
@@ -47,6 +71,7 @@ ScenarioDesc ParseScenario(const std::string& json)
         auto& line = it->second;
         line.speaker = item.value("speaker", "");
         line.text = Required(item, "text");
+        if (item.contains("camera")) line.camera = ReadCamera(item.at("camera"));
         if (item.contains("choices"))
         {
             const auto& choices = item.at("choices").get_ref<const Json::array_t&>();
@@ -115,17 +140,19 @@ const ScenarioDesc& ScenarioCatalog::Get(const std::string& eventID) const
     return it->second;
 }
 
-void ScenarioPlayer::Play(toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd)
+void ScenarioPlayer::Play(toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd, OnCamera onCamera)
 {
     mScenario = std::move(scenario);
     mBox = &box;
     mOnEnd = std::move(onEnd);
+    mOnCamera = std::move(onCamera);
     Show(mScenario.start);
 }
 
 void ScenarioPlayer::Show(const std::string& id)
 {
     const auto& line = mScenario.lines.at(id);
+    if (line.camera && mOnCamera) mOnCamera(*line.camera);
     if (line.choices.empty())
         mBox->Open(line.Message(), [this, &line] { Advance(line.routes.front()); });
     else
@@ -142,6 +169,7 @@ void ScenarioPlayer::Advance(const ScenarioRoute& route)
         Show(route.next);
         return;
     }
+    mOnCamera = {};
     auto done = std::move(mOnEnd);
     const auto signal = route.signal;
     if (done) done(signal);

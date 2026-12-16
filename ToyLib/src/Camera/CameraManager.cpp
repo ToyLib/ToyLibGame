@@ -81,9 +81,22 @@ CameraManager::ViewID CameraManager::BeginTemporaryView(IRenderer& renderer, con
     if (mView) return 0;
     if (++mViewID == 0) ++mViewID;
     // 復帰用にカメラのポインタを保持せず、開始時のビューを軌道に保存する。
-    mView.emplace(TemporaryView{CameraTransition(renderer.GetViewMatrix(), eye, target), Tween(seconds, ease)});
+    const auto original = renderer.GetViewMatrix();
+    mView.emplace(TemporaryView{original, CameraTransition(original, eye, target), Tween(seconds, ease)});
     if (mView->tween.IsFinished()) renderer.SetViewMatrix(mView->path.ViewAt(1.f));
     return mViewID;
+}
+
+bool CameraManager::RetargetTemporaryView(IRenderer& renderer, ViewID id, const Vector3& eye,
+                                          const Vector3& target, float seconds)
+{
+    if (!mView || id != mViewID || mView->returning || !std::isfinite(seconds) ||
+        seconds < 0.f || (eye - target).IsZero()) return false;
+    mView->retargeted = true;
+    mView->path = CameraTransition(renderer.GetViewMatrix(), eye, target);
+    mView->tween = Tween(seconds, Ease::SmoothStep);
+    if (seconds == 0.f) renderer.SetViewMatrix(mView->path.ViewAt(1.f));
+    return true;
 }
 
 float CameraManager::TemporaryViewWeight(ViewID id) const
@@ -94,6 +107,15 @@ float CameraManager::TemporaryViewWeight(ViewID id) const
 bool CameraManager::ReturnTemporaryView(ViewID id, float seconds)
 {
     if (!mView || id != mViewID || mView->returning) return false;
+    if (mView->retargeted)
+    {
+        // 早送りで補間中に終了した場合も、最後に表示した構図から開始時のビューへ戻す。
+        auto world = mView->path.ViewAt(mView->tween.GetValue());
+        world.Invert();
+        const auto eye = world.GetTranslation();
+        mView->path = CameraTransition(mView->original, eye, eye + world.GetZAxis());
+        mView->tween = Tween(0.f, Ease::SmoothStep);
+    }
     mView->returning = true;
     mView->tween.Retarget(0.f, seconds);
     return true;
@@ -118,7 +140,7 @@ CameraManager::ViewState CameraManager::UpdateTemporaryView(IRenderer& renderer,
 bool CameraManager::CancelTemporaryView(IRenderer& renderer, ViewID id)
 {
     if (!mView || id != mViewID) return false;
-    renderer.SetViewMatrix(mView->path.ViewAt(0.f));
+    renderer.SetViewMatrix(mView->original);
     mView.reset();
     return true;
 }

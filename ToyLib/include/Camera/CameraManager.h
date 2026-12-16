@@ -76,6 +76,9 @@ public:
     [[nodiscard]] ViewID BeginTemporaryView(IRenderer& renderer, const Vector3& eye,
                                             const Vector3& target, float seconds,
                                             Ease ease = Ease::SmoothStep);
+    // 復帰先を維持したまま、現在の構図から次の構図へ切り替える。
+    bool RetargetTemporaryView(IRenderer& renderer, ViewID id, const Vector3& eye,
+                               const Vector3& target, float seconds);
     bool HasTemporaryView() const { return mView.has_value(); }
     float TemporaryViewWeight(ViewID id) const;
     bool ReturnTemporaryView(ViewID id, float seconds);
@@ -86,9 +89,11 @@ public:
 private:
     struct TemporaryView
     {
+        Matrix4 original;
         CameraTransition path;
         Tween tween;
         bool returning = false;
+        bool retargeted = false;
     };
     std::optional<TemporaryView> mView;
     ViewID mViewID = 0;

@@ -10,30 +10,55 @@
     },
     {
       "id": "dumplings",
+      "camera": {
+        "position": "HeroCloseUp",
+        "lookAt": { "actor": "Toby", "offset": [0, 1.32, 0] },
+        "duration": 0.65
+      },
       "speaker": "桃太郎",
       "text": "ばあさまのきびだんごです。\n鬼ヶ島まで歩くなら、これでも足りないって。",
       "next": "share"
     },
     {
       "id": "share",
+      "camera": {
+        "position": "MasterCloseUp",
+        "lookAt": { "actor": "Master", "offset": [0, 1.28, 0] },
+        "duration": 0
+      },
       "speaker": "師匠",
       "text": "ほう。では、わしに一つくれんか。",
       "next": "promise"
     },
     {
       "id": "promise",
+      "camera": {
+        "position": "HeroCloseUp",
+        "lookAt": { "actor": "Toby", "offset": [0, 1.32, 0] },
+        "duration": 0
+      },
       "speaker": "桃太郎",
       "text": "えっ、師匠も一緒に来てくださるんですか？",
       "next": "lesson"
     },
     {
       "id": "lesson",
+      "camera": {
+        "position": "MasterCloseUp",
+        "lookAt": { "actor": "Master", "offset": [0, 1.28, 0] },
+        "duration": 0
+      },
       "speaker": "師匠",
       "text": "一本取られたな。……よし、北の道を見てこよう。\nおぬしはこの草原で、旅の支度を整えておけ。",
       "next": "farewell"
     },
     {
       "id": "farewell",
+      "camera": {
+        "position": "Departure",
+        "lookAt": { "actor": "Toby", "offset": [0, 1.2, -1.25] },
+        "duration": 0.85
+      },
       "speaker": "桃太郎",
       "text": "はい！　じゃあ、帰りの分も、もう一つ。",
       "signal": "GoField"
