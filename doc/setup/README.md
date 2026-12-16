@@ -117,6 +117,22 @@ cmake --build build --target PrepareRun
 
 既定値は [ToyLib/Settings](../../ToyLib/Settings) にあります。環境ごとの設定は起動画面の「設定」またはリポジトリの `Game/Settings/System/Application_Settings.json` で変更できます。`renderer_backend` に `GL`（OpenGL）または `VK`（Vulkan）を指定します。
 
+### ランチャーを起動せずに設定を変更する
+
+Python 3.8 以降と Tkinter があれば、ゲームをビルドできない状態でも [Settings Editor](../../tools/Scripts/settings_editor.py) を使えます。リポジトリのルートで実行します。
+
+```sh
+python3 tools/Scripts/settings_editor.py
+```
+
+**Application** で描画 API、画面、音量、開発者モードなどを、**Renderer** で描画の詳細を、**InputConfig** でキーやゲームパッドの割り当てを変更します。各タブで **保存** を押すと、画面に表示された `Game/Settings/System` 配下のファイルに書き込みます。**デフォルトを表示** だけでは保存されません。
+
+ビルド先の設定を直接変更する場合は、次のように `ToyLib` と `Game` がある実行ディレクトリを指定します。リソースを再コピーするとビルド先の変更が上書きされる場合があります。
+
+```sh
+python3 tools/Scripts/settings_editor.py --root build
+```
+
 ## 次に進む
 
 - 自分でルールや画面遷移を書くなら [ToyKit でゲームを作る](../toykit/README.md)

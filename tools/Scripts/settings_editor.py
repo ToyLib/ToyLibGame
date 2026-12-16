@@ -8,17 +8,22 @@
 # InputConfig タブはボタン名を行とした表形式編集（keyboard/gamepadはカンマ区切り）。
 #
 # 各タブ共通の操作:
-# - Load    : System 側があれば読み込み、無ければデフォルト値をテンプレートとして表示
-# - Save    : System 側のパスに書き出す（無ければ生成）
+# - 再読み込み: System 側があれば読み込み、無ければデフォルト値をテンプレートとして表示
+# - 保存    : System 側のパスに書き出す（無ければ生成）
 # - デフォルトを表示 : デフォルト値を読み込み直す（保存はしない）
 #
 # 依存は標準ライブラリのみ（tkinter / json）。
+import argparse
 import json
 import os
+import sys
+import tempfile
+from copy import deepcopy
+from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, messagebox, colorchooser
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def get_path(data, path, default=None):
@@ -76,71 +81,93 @@ class ScrollableFrame(ttk.Frame):
         elif event.num == 5:
             self.canvas.yview_scroll(1, "units")
         else:
-            self.canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+            step = 1 if sys.platform == "darwin" else 120
+            self.canvas.yview_scroll(int(-event.delta / step), "units")
 
 
-class ButtonTableTab(ttk.Frame):
-    """InputConfig用の表形式タブ。
+def merge_patch(base, patch):
+    """ランチャーと同じ JSON Merge Patch。配列は置換、null は削除。"""
+    if not isinstance(patch, dict):
+        return patch
+    result = dict(base) if isinstance(base, dict) else {}
+    for key, value in patch.items():
+        if value is None:
+            result.pop(key, None)
+        else:
+            result[key] = merge_patch(result.get(key), value)
+    return result
 
-    "buttons": { "A": {"keyboard": [...], "gamepad": [...]}, ... } を
-    行=ボタン名、列=keyboard/gamepad（カンマ区切りテキスト）の表として編集する。
-    ボタンの一覧は読み込んだJSONから動的に組み立てるので、行の追加/削除には未対応。
-    """
 
-    def __init__(self, parent, label, default_rel_path, user_rel_path):
+def read_settings(path):
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} のルートはオブジェクトにしてください")
+    if path.name == "Application_Settings.json" and "debug" in data:
+        data["developerMode"] = {**data.pop("debug"), **data.get("developerMode", {})}
+    return data
+
+
+def save_settings(path, data):
+    text = json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False)
+    try:
+        with tmp:
+            tmp.write(text)
+        os.replace(tmp.name, path)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+
+
+class SettingsTab(ttk.Frame):
+    def __init__(self, parent, directory, filename):
         super().__init__(parent, padding=8)
-        self.label = label
-        self.default_path = os.path.join(REPO_ROOT, default_rel_path)
-        self.user_path = os.path.join(REPO_ROOT, user_rel_path)
-        self.user_rel_path = user_rel_path
-        self.data = {}
-        self.rows = []  # [(button_name, keyboard_var, gamepad_var)]
-
-        button_row = ttk.Frame(self)
-        button_row.pack(fill=tk.X, pady=(0, 6))
-        ttk.Button(button_row, text="Load", command=self.load).pack(side=tk.LEFT)
-        ttk.Button(button_row, text="Save", command=self.save).pack(side=tk.LEFT, padx=6)
-        ttk.Button(button_row, text="デフォルトを表示", command=self.show_default).pack(side=tk.LEFT)
-
+        self.default_path = directory / "ToyLib/Settings" / filename
+        self.user_path = directory / "Game/Settings/System" / filename
+        bar = ttk.Frame(self)
+        bar.pack(fill=tk.X, pady=(0, 6))
+        ttk.Button(bar, text="再読み込み", command=self.load).pack(side=tk.LEFT)
+        self.save_button = ttk.Button(bar, text="保存", command=self.save)
+        self.save_button.pack(side=tk.LEFT, padx=6)
+        ttk.Button(bar, text="デフォルトを表示", command=lambda: self.load(True)).pack(side=tk.LEFT)
         self.status_var = tk.StringVar()
-        ttk.Label(self, textvariable=self.status_var, foreground="#555").pack(
-            fill=tk.X, pady=(0, 6), anchor="w"
-        )
-
+        ttk.Label(self, textvariable=self.status_var, wraplength=840).pack(fill=tk.X, pady=(0, 6))
         self.scroll = ScrollableFrame(self)
         self.scroll.pack(fill=tk.BOTH, expand=True)
-
         self.load()
 
-    def _read_json_file(self, path):
-        with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
-
-    def load(self):
+    def load(self, defaults=False):
+        self.save_button.state(["disabled"])
         try:
-            if os.path.exists(self.user_path):
-                self.data = self._read_json_file(self.user_path)
-                self.status_var.set(f"読み込み: {self.user_rel_path}")
+            self.data = read_settings(self.default_path)
+            if not defaults and self.user_path.exists():
+                self.data = merge_patch(self.data, read_settings(self.user_path))
+                status = "読み込み済み"
             else:
-                self.data = self._read_json_file(self.default_path)
-                self.status_var.set(
-                    f"System設定が無いのでデフォルト値を表示中（未保存）: {self.user_rel_path}"
-                )
-        except Exception as e:
-            messagebox.showerror(self.label, f"読み込みに失敗しました:\n{e}")
-            self.data = {"buttons": {}}
-        self._rebuild_table()
-
-    def show_default(self):
-        try:
-            self.data = self._read_json_file(self.default_path)
-            self.status_var.set("デフォルト値を表示中（未保存）")
-        except Exception as e:
-            messagebox.showerror(self.label, f"デフォルト設定の読み込みに失敗しました:\n{e}")
+                status = "デフォルト表示中（未保存）"
+            self.rebuild()
+        except (OSError, ValueError, TypeError, AttributeError, tk.TclError) as error:
+            self.status_var.set(f"読み込み失敗（保存不可）  {error}")
             return
-        self._rebuild_table()
+        self.status_var.set(f"{status}  {self.user_path}")
+        self.save_button.state(["!disabled"])
 
-    def _rebuild_table(self):
+    def save(self):
+        if self.save_button.instate(["disabled"]):
+            return
+        try:
+            data = deepcopy(self.data)
+            self.apply_fields(data)
+            save_settings(self.user_path, data)
+        except (OSError, ValueError, TypeError, tk.TclError) as error:
+            messagebox.showerror(self.user_path.name, f"保存に失敗しました:\n{error}")
+            return
+        self.data = data
+        self.status_var.set(f"保存しました  {self.user_path}")
+
+
+class ButtonTableTab(SettingsTab):
+    def rebuild(self):
         for child in self.scroll.inner.winfo_children():
             child.destroy()
         self.rows = []
@@ -165,8 +192,12 @@ class ButtonTableTab(ttk.Frame):
 
             ttk.Label(row, text=button_name, width=12).grid(row=0, column=0, padx=(4, 8))
 
-            keyboard = binding.get("keyboard", []) if isinstance(binding, dict) else []
-            gamepad = binding.get("gamepad", []) if isinstance(binding, dict) else []
+            if not isinstance(binding, dict):
+                raise ValueError(f"{button_name} の割り当てはオブジェクトにしてください")
+            keyboard = binding.get("keyboard", [])
+            gamepad = binding.get("gamepad", [])
+            if not isinstance(keyboard, list) or not isinstance(gamepad, list):
+                raise ValueError(f"{button_name} の keyboard と gamepad は配列にしてください")
 
             kb_var = tk.StringVar(value=", ".join(keyboard))
             gp_var = tk.StringVar(value=", ".join(gamepad))
@@ -176,110 +207,26 @@ class ButtonTableTab(ttk.Frame):
 
             self.rows.append((button_name, kb_var, gp_var))
 
-    def save(self):
-        buttons = {}
-        for button_name, kb_var, gp_var in self.rows:
-            entry = {}
-            kb_list = [s.strip() for s in kb_var.get().split(",") if s.strip()]
-            gp_list = [s.strip() for s in gp_var.get().split(",") if s.strip()]
-            if kb_list:
-                entry["keyboard"] = kb_list
-            if gp_list:
-                entry["gamepad"] = gp_list
-            buttons[button_name] = entry
-
-        self.data["buttons"] = buttons
-
-        try:
-            os.makedirs(os.path.dirname(self.user_path), exist_ok=True)
-            with open(self.user_path, "w", encoding="utf-8") as f:
-                json.dump(self.data, f, indent=2, ensure_ascii=False)
-            self.status_var.set(f"保存しました: {self.user_rel_path}")
-        except Exception as e:
-            messagebox.showerror(self.label, f"保存に失敗しました:\n{e}")
+    def apply_fields(self, data):
+        for name, keyboard, gamepad in self.rows:
+            binding = data["buttons"][name]
+            for device, var in (("keyboard", keyboard), ("gamepad", gamepad)):
+                names = [item.strip() for item in var.get().split(",") if item.strip()]
+                # キーを省略すると次回の読み込みでデフォルトの割り当てが復活する。
+                if names or device in binding:
+                    binding[device] = names
 
 
-class FormTab(ttk.Frame):
-    """フィールド単位のフォームとして編集するタブ。
-
-    field_groups: [(見出し文字列 or None, [(json_path_tuple, ラベル, 種別, extra_dict), ...]), ...]
-    種別: "str" / "int" / "float" / "bool" / "choice" (extra["choices"]) / "vec3" / "color3"
-    """
-
-    def __init__(self, parent, label, default_rel_path, user_rel_path, field_groups):
-        super().__init__(parent, padding=8)
-        self.label = label
-        self.default_path = os.path.join(REPO_ROOT, default_rel_path)
-        self.user_path = os.path.join(REPO_ROOT, user_rel_path)
-        self.user_rel_path = user_rel_path
+class FormTab(SettingsTab):
+    def __init__(self, parent, directory, filename, field_groups):
         self.field_groups = field_groups
-        self.data = {}
-        self.field_readers = []  # [(json_path_tuple, () -> value)]
+        super().__init__(parent, directory, filename)
 
-        button_row = ttk.Frame(self)
-        button_row.pack(fill=tk.X, pady=(0, 6))
-        ttk.Button(button_row, text="Load", command=self.load).pack(side=tk.LEFT)
-        ttk.Button(button_row, text="Save", command=self.save).pack(side=tk.LEFT, padx=6)
-        ttk.Button(button_row, text="デフォルトを表示", command=self.show_default).pack(side=tk.LEFT)
+    def apply_fields(self, data):
+        for path, reader in self.field_readers:
+            set_path(data, path, reader())
 
-        self.status_var = tk.StringVar()
-        ttk.Label(self, textvariable=self.status_var, foreground="#555").pack(
-            fill=tk.X, pady=(0, 6), anchor="w"
-        )
-
-        self.scroll = ScrollableFrame(self)
-        self.scroll.pack(fill=tk.BOTH, expand=True)
-
-        self.load()
-
-    def _read_json_file(self, path):
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        if os.path.basename(path) == "Application_Settings.json" and "debug" in data:
-            data["developerMode"] = {**data.pop("debug"), **data.get("developerMode", {})}
-        return data
-
-    def load(self):
-        try:
-            if os.path.exists(self.user_path):
-                self.data = self._read_json_file(self.user_path)
-                self.status_var.set(f"読み込み: {self.user_rel_path}")
-            else:
-                self.data = self._read_json_file(self.default_path)
-                self.status_var.set(
-                    f"System設定が無いのでデフォルト値を表示中（未保存）: {self.user_rel_path}"
-                )
-        except Exception as e:
-            messagebox.showerror(self.label, f"読み込みに失敗しました:\n{e}")
-            self.data = {}
-        self._rebuild_form()
-
-    def show_default(self):
-        try:
-            self.data = self._read_json_file(self.default_path)
-            self.status_var.set("デフォルト値を表示中（未保存）")
-        except Exception as e:
-            messagebox.showerror(self.label, f"デフォルト設定の読み込みに失敗しました:\n{e}")
-            return
-        self._rebuild_form()
-
-    def save(self):
-        try:
-            for path, reader in self.field_readers:
-                set_path(self.data, path, reader())
-        except ValueError as e:
-            messagebox.showerror(self.label, f"入力値が不正です:\n{e}")
-            return
-
-        try:
-            os.makedirs(os.path.dirname(self.user_path), exist_ok=True)
-            with open(self.user_path, "w", encoding="utf-8") as f:
-                json.dump(self.data, f, indent=2, ensure_ascii=False)
-            self.status_var.set(f"保存しました: {self.user_rel_path}")
-        except Exception as e:
-            messagebox.showerror(self.label, f"保存に失敗しました:\n{e}")
-
-    def _rebuild_form(self):
+    def rebuild(self):
         for child in self.scroll.inner.winfo_children():
             child.destroy()
         self.field_readers = []
@@ -312,6 +259,15 @@ class FormTab(ttk.Frame):
             var = tk.StringVar(value="0.0" if value is None else str(value))
             ttk.Entry(parent, textvariable=var, width=12).grid(row=row, column=1, sticky="w", pady=2)
             self.field_readers.append((path, lambda v=var: float(v.get())))
+
+        elif kind == "volume":
+            original = 1.0 if value is None else value
+            percent = int(original * 100 + 0.5)
+            var = tk.IntVar(value=percent)
+            tk.Scale(parent, variable=var, from_=0, to=100, orient=tk.HORIZONTAL,
+                     length=240, resolution=1).grid(row=row, column=1, sticky="w")
+            # 別の設定だけを変更したときは元の音量の精度を保つ。
+            self.field_readers.append((path, lambda: original if var.get() == percent else var.get() / 100.0))
 
         elif kind == "bool":
             var = tk.BooleanVar(value=bool(value))
@@ -372,21 +328,20 @@ class FormTab(ttk.Frame):
 
 
 APPLICATION_FIELDS = [
-    (None, [
-        (("title",), "タイトル", "str", {}),
-        (("asset_path",), "アセットパス", "str", {}),
+    ("基本", [
+        (("asset_path",), "システムアセットパス", "str", {}),
         (("renderer_backend",), "レンダラー", "choice", {"choices": ["VK", "GL"]}),
-        (("target_fps",), "ターゲットFPS (0=無制限)", "int", {}),
+        (("target_fps",), "目標FPS (0=無制限)", "int", {}),
     ]),
     ("画面", [
         (("screen", "screen_width"), "幅", "int", {}),
         (("screen", "screen_height"), "高さ", "int", {}),
         (("screen", "fullscreen"), "フルスクリーン", "bool", {}),
-        (("screen", "fullscreen_use_setting_resolution"), "フルスクリーン時もこの解像度を使う", "bool", {}),
+        (("screen", "fullscreen_use_setting_resolution"), "全画面でもこの解像度", "bool", {}),
     ]),
     ("サウンド", [
-        (("sound", "master_volume"), "マスターボリューム", "float", {}),
-        (("sound", "bgm_volume"), "BGMボリューム", "float", {}),
+        (("sound", "master_volume"), "マスターボリューム (%)", "volume", {}),
+        (("sound", "bgm_volume"), "BGMボリューム (%)", "volume", {}),
     ]),
     ("開発機能", [
         (("developerMode", "enabled"), "開発者モード (Developer Mode)", "bool", {}),
@@ -395,10 +350,10 @@ APPLICATION_FIELDS = [
 ]
 
 RENDERER_FIELDS = [
-    (None, [
+    ("基本", [
         (("shader_path",), "シェーダーパス", "str", {}),
         (("vsync",), "VSync", "bool", {}),
-        (("perspectiveFOV",), "視野角(FOV)", "float", {}),
+        (("perspectiveFOV",), "視野角 (FOV)", "float", {}),
     ]),
     ("仮想解像度", [
         (("screen", "virtual_with"), "幅", "float", {}),
@@ -411,6 +366,7 @@ RENDERER_FIELDS = [
         (("clearColor",), "背景色", "color3", {}),
         (("wireColor",), "ワイヤーフレーム色", "color3", {}),
         (("obbColor",), "OBB色", "color3", {}),
+        (("attackColliderColor",), "攻撃判定の色", "color3", {}),
         (("ambient",), "アンビエント", "color3", {}),
         (("specular",), "スペキュラ", "color3", {}),
     ]),
@@ -425,51 +381,39 @@ RENDERER_FIELDS = [
         (("fog", "color"), "色", "color3", {}),
     ]),
     ("シャドウ", [
-        (("shadow", "enable"), "有効化", "bool", {}),
+        (("shadow", "enable"), "有効", "bool", {}),
         (("shadow", "near"), "Near", "float", {}),
         (("shadow", "far"), "Far", "float", {}),
         (("shadow", "bias"), "バイアス", "float", {}),
         (("shadow", "ortho_width"), "Ortho幅", "float", {}),
         (("shadow", "ortho_height"), "Ortho高さ", "float", {}),
-        (("shadow", "resolution_width"), "解像度(幅)", "int", {}),
-        (("shadow", "resolution_height"), "解像度(高さ)", "int", {}),
+        (("shadow", "resolution_width"), "解像度 (幅)", "int", {}),
+        (("shadow", "resolution_height"), "解像度 (高さ)", "int", {}),
     ]),
     ("Validation Layer (VK専用)", [
-        (("validation", "enable"), "有効化", "bool", {}),
-        (("validation", "gpu_assisted"), "GPU-Assisted Validation", "bool", {}),
+        (("validation", "enable"), "有効", "bool", {}),
+        (("validation", "gpu_assisted"), "GPU-Assisted", "bool", {}),
     ]),
 ]
 
 
 def main():
+    parser = argparse.ArgumentParser(description="ランチャーを起動せずにシステム設定を編集します。")
+    parser.add_argument("--root", type=Path, default=REPO_ROOT,
+                        help="ToyLib と Game のあるディレクトリ（既定はリポジトリのルート）")
+    directory = parser.parse_args().root.resolve()
+    if not (directory / "ToyLib/Settings").is_dir():
+        parser.error(f"{directory} に ToyLib/Settings がありません")
     root = tk.Tk()
     root.title("ToyLib Studio Settings Editor")
     root.geometry("900x700")
-
     notebook = ttk.Notebook(root)
     notebook.pack(fill=tk.BOTH, expand=True)
-
-    notebook.add(
-        FormTab(notebook, "Application",
-                "ToyLib/Settings/Application_Settings.json",
-                "Game/Settings/System/Application_Settings.json",
-                APPLICATION_FIELDS),
-        text="Application",
-    )
-    notebook.add(
-        FormTab(notebook, "Renderer",
-                "ToyLib/Settings/Renderer_Settings.json",
-                "Game/Settings/System/Renderer_Settings.json",
-                RENDERER_FIELDS),
-        text="Renderer",
-    )
-    notebook.add(
-        ButtonTableTab(notebook, "InputConfig",
-                       "ToyLib/Settings/InputConfig.json",
-                       "Game/Settings/System/InputConfig.json"),
-        text="InputConfig",
-    )
-
+    notebook.add(FormTab(notebook, directory, "Application_Settings.json", APPLICATION_FIELDS),
+                 text="Application")
+    notebook.add(FormTab(notebook, directory, "Renderer_Settings.json", RENDERER_FIELDS),
+                 text="Renderer")
+    notebook.add(ButtonTableTab(notebook, directory, "InputConfig.json"), text="InputConfig")
     root.mainloop()
 
 
