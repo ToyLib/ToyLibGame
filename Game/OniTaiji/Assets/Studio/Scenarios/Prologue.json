@@ -1,125 +1,170 @@
 {
   "eventID": "Prologue",
-  "start": "story",
   "nodes": [
     {
-      "id": "story",
-      "environment": { "id": "Narration" },
       "camera": {
-        "position": "MasterCloseUp",
-        "lookAt": { "actor": "Master", "marker": "Camera" },
-        "duration": 0
+        "duration": 0,
+        "lookAt": {
+          "actor": "Master",
+          "marker": "Camera"
+        },
+        "position": "MasterCloseUp"
       },
-      "text": "むかしむかし、あるところに、\nおじいさんとおばあさんが住んでいました。",
-      "next": "chores"
+      "environment": {
+        "id": "Narration"
+      },
+      "id": "story",
+      "next": "chores",
+      "text": "むかしむかし、あるところに、\nおじいさんとおばあさんが住んでいました。"
     },
     {
       "id": "chores",
-      "text": "おじいさんは山へしばかりに、\nおばあさんは川へせんたくに行きました。",
-      "next": "peach"
+      "next": "peach",
+      "text": "おじいさんは山へしばかりに、\nおばあさんは川へせんたくに行きました。"
     },
     {
       "id": "peach",
-      "text": "おばあさんが川でせんたくをしていると、\nドンブラコ、ドンブラコと、大きな桃が流れてきました。",
-      "next": "gift"
+      "next": "gift",
+      "text": "おばあさんが川でせんたくをしていると、\nドンブラコ、ドンブラコと、大きな桃が流れてきました。"
     },
     {
       "id": "gift",
-      "text": "「おや、これは良いおみやげになるわ」\nおばあさんは大きな桃をひろいあげて、\n家に持ち帰りました。",
-      "next": "birth"
+      "next": "birth",
+      "text": "「おや、これは良いおみやげになるわ」\nおばあさんは大きな桃をひろいあげて、\n家に持ち帰りました。"
     },
     {
       "id": "birth",
-      "text": "そして、おじいさんとおばあさんが\n桃を食べようと桃を切ってみると、\nなんと中から元気の良い男の赤ちゃんが飛び出してきました。",
-      "next": "joy"
+      "next": "joy",
+      "text": "そして、おじいさんとおばあさんが\n桃を食べようと桃を切ってみると、\nなんと中から元気の良い男の赤ちゃんが飛び出してきました。"
     },
     {
       "id": "joy",
-      "text": "「これはきっと、神さまがくださったにちがいない」\n子どものいなかったおじいさんとおばあさんは、大喜びです。",
-      "next": "name"
+      "next": "name",
+      "text": "「これはきっと、神さまがくださったにちがいない」\n子どものいなかったおじいさんとおばあさんは、大喜びです。"
     },
     {
+      "camera": {
+        "duration": 0.0,
+        "lookAt": {
+          "actor": "Toby",
+          "marker": "Camera"
+        },
+        "position": "MasterCloseUp"
+      },
       "id": "name",
-      "text": "桃から生まれた男の子を、\nおじいさんとおばあさんは桃太郎と名付けました。",
-      "next": "growth"
+      "next": "growth",
+      "text": "桃から生まれた男の子を、\nおじいさんとおばあさんは桃太郎と名付けました。"
     },
     {
       "id": "growth",
-      "text": "桃太郎はスクスク育って、\nやがて強い男の子になりました。",
-      "next": "departure"
+      "next": "departure",
+      "text": "桃太郎はスクスク育って、\nやがて強い男の子になりました。"
     },
     {
       "id": "departure",
-      "text": "そしてある日、鬼ヶ島へ向かう桃太郎は、\n雨の降る草原で師匠に会いました。",
-      "next": "bundle"
+      "next": "bundle",
+      "text": "そしてある日、鬼ヶ島へ向かう桃太郎は、\n雨の降る草原で師匠に会いました。"
     },
     {
+      "camera": {
+        "duration": 0.85,
+        "lookAt": {
+          "actor": "Toby",
+          "marker": "Camera",
+          "offset": [
+            0,
+            -0.55,
+            -1.25
+          ]
+        },
+        "position": "Departure"
+      },
+      "environment": {
+        "id": "Default"
+      },
       "id": "bundle",
-      "environment": { "id": "Default" },
-      "camera": {
-        "position": "Departure",
-        "lookAt": { "actor": "Toby", "marker": "Camera", "offset": [0, -0.55, -1.25] },
-        "duration": 0.85
-      },
+      "next": "dumplings",
       "speaker": "師匠",
-      "text": "桃太郎。その包み、ずいぶん大きいのう。",
-      "next": "dumplings"
+      "text": "桃太郎。その包み、ずいぶん大きいのう。"
     },
     {
+      "camera": {
+        "duration": 0.65,
+        "lookAt": {
+          "actor": "Toby",
+          "marker": "Camera"
+        },
+        "position": "HeroCloseUp"
+      },
       "id": "dumplings",
-      "camera": {
-        "position": "HeroCloseUp",
-        "lookAt": { "actor": "Toby", "marker": "Camera" },
-        "duration": 0.65
-      },
+      "next": "share",
       "speaker": "桃太郎",
-      "text": "ばあさまのきびだんごです。\n鬼ヶ島まで歩くなら、これでも足りないって。",
-      "next": "share"
+      "text": "ばあさまのきびだんごです。\n鬼ヶ島まで歩くなら、これでも足りないって。"
     },
     {
+      "camera": {
+        "duration": 0,
+        "lookAt": {
+          "actor": "Master",
+          "marker": "Camera"
+        },
+        "position": "MasterCloseUp"
+      },
       "id": "share",
-      "camera": {
-        "position": "MasterCloseUp",
-        "lookAt": { "actor": "Master", "marker": "Camera" },
-        "duration": 0
-      },
+      "next": "promise",
       "speaker": "師匠",
-      "text": "ほう。では、わしに一つくれんか。",
-      "next": "promise"
+      "text": "ほう。では、わしに一つくれんか。"
     },
     {
+      "camera": {
+        "duration": 0,
+        "lookAt": {
+          "actor": "Toby",
+          "marker": "Camera"
+        },
+        "position": "HeroCloseUp"
+      },
       "id": "promise",
-      "camera": {
-        "position": "HeroCloseUp",
-        "lookAt": { "actor": "Toby", "marker": "Camera" },
-        "duration": 0
-      },
+      "next": "lesson",
       "speaker": "桃太郎",
-      "text": "えっ、師匠も一緒に来てくださるんですか？",
-      "next": "lesson"
+      "text": "えっ、師匠も一緒に来てくださるんですか？"
     },
     {
+      "camera": {
+        "duration": 0,
+        "lookAt": {
+          "actor": "Master",
+          "marker": "Camera"
+        },
+        "position": "MasterCloseUp"
+      },
       "id": "lesson",
-      "camera": {
-        "position": "MasterCloseUp",
-        "lookAt": { "actor": "Master", "marker": "Camera" },
-        "duration": 0
-      },
+      "next": "farewell",
       "speaker": "師匠",
-      "text": "一本取られたな。……よし、北の道を見てこよう。\nおぬしはこの草原で、旅の支度を整えておけ。",
-      "next": "farewell"
+      "text": "一本取られたな。……よし、北の道を見てこよう。\nおぬしはこの草原で、旅の支度を整えておけ。"
     },
     {
-      "id": "farewell",
-      "environment": { "id": "Clear" },
       "camera": {
-        "position": "Departure",
-        "lookAt": { "actor": "Toby", "marker": "Camera", "offset": [0, -0.55, -1.25] },
-        "duration": 0.85
+        "duration": 0.85,
+        "lookAt": {
+          "actor": "Toby",
+          "marker": "Camera",
+          "offset": [
+            0,
+            -0.55,
+            -1.25
+          ]
+        },
+        "position": "Departure"
       },
+      "environment": {
+        "id": "Clear"
+      },
+      "id": "farewell",
+      "signal": "GoField",
       "speaker": "桃太郎",
-      "text": "はい！　じゃあ、帰りの分も、もう一つ。",
-      "signal": "GoField"
+      "text": "はい！　じゃあ、帰りの分も、もう一つ。"
     }
-  ]
+  ],
+  "start": "story"
 }
