@@ -12,6 +12,9 @@
 #include "KitCore/SceneDesc.h"
 #include "KitCore/KitStateMachine.h"
 
+// KitCutscene - 二人の会話演出
+#include "KitCutscene/DialogueShot.h"
+
 // KitScenario - セリフ、ナレーション、選択肢
 #include "KitScenario/ScenarioPlayer.h"
 

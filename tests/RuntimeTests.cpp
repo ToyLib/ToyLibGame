@@ -1,4 +1,6 @@
 #include "TestSupport.h"
+#include "TestBody.h"
+#include "KitCutscene/DialogueShot.h"
 #include "ToyLib.h"
 #include "Render/GL/GLRenderer.h"
 #include "Physics/BoundingVolumeComponent.h"
@@ -371,6 +373,55 @@ void TemporaryCameraView()
     restored();
 }
 
+void DialogueShotLifecycle()
+{
+    toy::Application app;
+    toy::GLRenderer renderer;
+    renderer.SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 2, -8), Vector3::Zero, Vector3::UnitY));
+    Body first(app);
+    first.SetPosition(Vector3(-1, 0, 0));
+    const auto original = first.GetForward();
+    DialogueShot shot(&app, &renderer);
+    int completed = 0;
+    {
+        Body second(app);
+        second.SetPosition(Vector3(1, 1, 0));
+        CHECK(!shot.Begin(first, first));
+        CHECK(shot.Begin(first, second));
+        CHECK(!shot.Begin(first, second));
+        CHECK(shot.IsPlaying() && app.GetUIStack()->IsGamePaused());
+        CHECK(app.GetUIStack()->ProcessInput(toy::InputState{}));
+        shot.UpdateActor(.3f);
+        CHECK(Vector3::Dot(first.GetForward(), Vector3::UnitX) > .999f);
+        CHECK(Vector3::Dot(second.GetForward(), Vector3::UnitX) < -.999f);
+        shot.UpdateActor(.3f);
+        shot.Return([&] {
+            CHECK(!shot.IsPlaying() && !app.GetUIStack()->IsGamePaused());
+            CHECK(!app.GetCameraManager()->HasTemporaryView());
+            ++completed;
+        });
+        shot.UpdateActor(.3f);
+        CHECK(shot.IsPlaying() && completed == 0);
+        shot.UpdateActor(.3f);
+        shot.UpdateActor(.3f);
+        CHECK(completed == 1 && first.GetForward() == original);
+
+        CHECK(shot.Begin(first, second, {.duration = 0.f}));
+        CHECK(Vector3::Dot(first.GetForward(), Vector3::UnitX) > .999f);
+        shot.Cancel();
+        CHECK(!shot.IsPlaying() && first.GetForward() == original);
+        CHECK(shot.Begin(first, second));
+        shot.UpdateActor(.1f);
+        shot.Return([&] { ++completed; });
+    }
+    // 復帰途中に片方が破棄されても、生存中の相手とカメラを戻せる。
+    shot.Cancel();
+    shot.UpdateActor(1.f);
+    CHECK(first.GetForward() == original && completed == 1);
+    CHECK(!app.GetCameraManager()->HasTemporaryView());
+    CHECK(!app.GetUIStack()->ProcessInput(toy::InputState{}));
+}
+
 void CameraWallCollision()
 {
     toy::Application app;
@@ -471,6 +522,7 @@ void RunRuntimeTests()
     SceneActorLifetime();
     CameraTransitionPath();
     TemporaryCameraView();
+    DialogueShotLifecycle();
     CameraWallCollision();
     StandaloneEffectActor();
 }

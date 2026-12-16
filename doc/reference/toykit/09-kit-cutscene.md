@@ -1,0 +1,34 @@
+# KitCutscene の会話演出
+
+[DialogueShot](../../../ToyKit/include/KitCutscene/DialogueShot.h) は、配置済みの二人の `Prefab` を向かい合わせ、両者を映す視点に移動します。会話を閉じるときに `Return` を呼ぶと、二人の向きとカメラが元に戻ります。
+
+## シーンから使う
+
+`DefineUI()` で `mShot = CreateActor<toy::kit::DialogueShot>();` としてシーンに一つ作成します。イベントの発火条件、会話の内容、終了後の移動先はシーン側で決めます。
+
+```cpp
+// first と second は会話する二人の Prefab&。
+if (!mShot->Begin(first, second)) return;
+mDialogue->Open("次の村まで一緒に行こう。", [this] {
+    mShot->Return([this] { RequestChange("Village"); });
+});
+```
+
+- `Begin` は会話 UI を開く前に呼びます。既に別の一時視点を使用中の場合や同じ対象を二人に指定した場合は失敗します。
+- `IsPlaying()` は復帰が終わるまで真です。演出は UI スタック上で入力を占有し、通常のゲーム更新を一時停止します。毎フレームの更新は ActorManager が行います。
+- その場に残る場合は `Return()` だけで復帰できます。早送り時は現在の補間位置から戻ります。
+- シーンの `UnloadScene()` やシナリオ開始失敗時には `Cancel()` で即座に復元します。中断時は完了コールバックを呼びません。
+
+## 構図を調整する
+
+`Begin(first, second, desc)` の第3引数に `toy::kit::DialogueShotDesc` を渡せます。位置は二人の中点を基準とするワールド単位です。
+
+| 項目 | 既定値 | 用途 |
+|---|---|---|
+| sideDistance | 4.5 | 二人を結ぶ線から横に離す距離。二人目の正面が見えやすい側を選択 |
+| towardFirst | 2.2 | 一人目の方向に寄せる距離 |
+| eyeHeight | 2.1 | カメラの高さ |
+| targetHeight | 1.25 | 注視点の高さ |
+| duration | 0.6 | 片道の秒数。振り向きは最初の半分で完了 |
+
+実際のシナリオとの連携は [OniTaiji の FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) を参照してください。

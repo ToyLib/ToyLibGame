@@ -1,127 +1,9 @@
 #include "FieldSceneBase.h"
-#include "KitBehavior/MovementUtil.h"
-#include "Render/IRenderer.h"
-#include "Camera/CameraManager.h"
-#include "UI/UIScreen.h"
-#include "Utils/Tween.h"
+#include "KitCutscene/DialogueShot.h"
 #include <algorithm>
-#include <cmath>
-#include <functional>
 #include <utility>
 
 namespace onitaiji {
-
-// 会話 UI の下に積み、復帰が完了するまで通常の追従カメラと操作を停止する。
-class DialogueShot final : public toy::UIScreen
-{
-public:
-    explicit DialogueShot(toy::Application* app) : UIScreen(app)
-    {
-        SetPausesGame(true);
-        SetModal(true);
-    }
-
-    bool Begin(toy::kit::Prefab& player, toy::kit::Prefab& master)
-    {
-        if (mViewID) return false;
-        const auto playerPos = player.GetPosition();
-        const auto masterPos = master.GetPosition();
-        Vector3 towardPlayer = playerPos - masterPos;
-        towardPlayer.y = 0.f;
-        if (towardPlayer.IsZero()) towardPlayer = Vector3::UnitZ;
-        towardPlayer.Normalize();
-
-        // 二人を斜め横から捉える。師匠の顔が見えやすい側を選び、足元に会話枠の余地を取る。
-        Vector3 side = Vector3::Cross(Vector3::UnitY, towardPlayer);
-        if (Vector3::Dot(side, master.GetForward()) < 0.f) side = side * -1.f;
-        const auto center = (playerPos + masterPos) * .5f;
-        const auto eye = center + side * 4.5f + towardPlayer * 2.2f + Vector3(0, 2.1f, 0);
-        const auto target = center + Vector3(0, 1.25f, 0);
-
-        mViewID = GetApp()->GetCameraManager()->BeginTemporaryView(*GetApp()->GetRenderer(), eye, target, kDuration);
-        if (!mViewID) return false;
-        mPlayerTurn = Turn(player, towardPlayer * -1.f);
-        mMasterTurn = Turn(master, towardPlayer);
-        mFacing = toy::Tween(kDuration * .5f, toy::Ease::SmoothStep);
-
-        PushToUIStack();
-        return true;
-    }
-
-    void Return(std::function<void()> done)
-    {
-        if (!mViewID) return;
-        auto* cameras = GetApp()->GetCameraManager();
-        // 早送り時は、カメラが進んだ分に応じて二人の復帰時間も短くする。
-        const float seconds = kDuration * std::sqrt(cameras->TemporaryViewWeight(mViewID));
-        if (!cameras->ReturnTemporaryView(mViewID, seconds)) return;
-        mDone = std::move(done);
-        mFacing.Retarget(0.f, seconds);
-    }
-
-    void Cancel()
-    {
-        if (!mViewID) return;
-        GetApp()->GetCameraManager()->CancelTemporaryView(*GetApp()->GetRenderer(), mViewID);
-        Finish(false);
-    }
-
-    void UpdateActor(float dt) override
-    {
-        if (!mViewID) return;
-        using State = toy::CameraManager::ViewState;
-        const auto state = GetApp()->GetCameraManager()->UpdateTemporaryView(*GetApp()->GetRenderer(), mViewID, dt);
-        if (state == State::Restored || state == State::Inactive)
-        {
-            Finish(state == State::Restored);
-            return;
-        }
-        if (!mFacing.IsFinished())
-        {
-            mFacing.Update(dt);
-            FaceEachOther(mFacing.GetValue());
-        }
-    }
-
-private:
-    void Finish(bool completed)
-    {
-        auto done = std::exchange(mDone, {});
-        mViewID = 0;
-        FaceEachOther(0.f);
-        RemoveFromUIStack();
-        if (completed && done) done();
-    }
-
-    struct Turn
-    {
-        toy::kit::TargetHandle actor;
-        Quaternion from, to;
-
-        Turn() = default;
-        Turn(toy::kit::Prefab& body, const Vector3& direction)
-            : actor(body.GetTargetHandle()), from(body.GetRotation()),
-              to(Vector3::UnitY, std::atan2(direction.x, direction.z)) {}
-
-        void Apply(float weight) const
-        {
-            if (auto* body = actor.Resolve())
-                body->SetRotation(weight == 0.f ? from : Quaternion::Slerp(from, to, weight));
-        }
-    };
-
-    void FaceEachOther(float weight)
-    {
-        mPlayerTurn.Apply(weight);
-        mMasterTurn.Apply(weight);
-    }
-
-    Turn mPlayerTurn, mMasterTurn;
-    static constexpr float kDuration = .6f;
-    toy::Tween mFacing{0.f};
-    toy::CameraManager::ViewID mViewID = 0;
-    std::function<void()> mDone;
-};
 
 toy::TextSpriteComponent* FieldSceneBase::CreateHudText(const std::string& id, const toy::UIRect& fallback, toy::kit::HudBindings::Visible visible)
 {
@@ -188,7 +70,7 @@ void FieldSceneBase::DefineUI()
     box.layout.size = Vector2(720, 160);
     box.pauseGame = true;
     box.enableBToClose = false;
-    mDialogueShot = CreateActor<DialogueShot>();
+    mDialogueShot = CreateActor<toy::kit::DialogueShot>();
     mDialogue = CreateActor<toy::MessageBoxActor>(box);
 
     Hud().BindMessageBox("DialogueBox", {Vector2(280, 536), Vector2(720, 160)},
@@ -218,7 +100,7 @@ void FieldSceneBase::DefineUI()
 bool FieldSceneBase::CanTalkToMaster() const
 {
     auto* master = mMaster.Resolve();
-    if (!master || !master->IsActive() || !mPlayer || !mDialogue || !mTalkTrigger || mDialogue->IsOpen() || mDialogueShot->IsOnUIStack()) return false;
+    if (!master || !master->IsActive() || !mPlayer || !mDialogue || !mTalkTrigger || mDialogue->IsOpen() || mDialogueShot->IsPlaying()) return false;
     const auto& player = mPlayer->GetBody();
     constexpr float radius = 3.5f;
     return player.IsMovable() && player.IsGrounded()
@@ -236,7 +118,7 @@ void FieldSceneBase::PlayScenario(const std::string& eventID)
     {
         const auto& scenario = mScenarios.Get(eventID);
         auto* master = mMaster.Resolve();
-        if (!master || !mPlayer || mDialogueShot->IsOnUIStack()) return;
+        if (!master || !mPlayer || mDialogueShot->IsPlaying()) return;
         if (!mDialogueShot->Begin(mPlayer->GetBody(), *master)) return;
         mScenario.Play(*mDialogue, scenario, [this](const std::string& signal)
         {

@@ -1,0 +1,108 @@
+#include "KitCutscene/DialogueShot.h"
+#include "Engine/Core/Application.h"
+#include "KitPrefab/Prefab.h"
+#include <cmath>
+#include <utility>
+
+namespace toy::kit {
+
+DialogueShot::DialogueShot(Application* app, IRenderer* renderer)
+    : UIScreen(app), mRenderer(renderer ? renderer : app->GetRenderer())
+{
+    SetPausesGame(true);
+    SetModal(true);
+}
+
+DialogueShot::~DialogueShot()
+{
+    Cancel();
+}
+
+bool DialogueShot::Begin(Prefab& first, Prefab& second, const DialogueShotDesc& desc)
+{
+    if (!mRenderer || IsPlaying() || &first == &second || !std::isfinite(desc.duration) || desc.duration < 0.f) return false;
+    const auto a = first.GetPosition();
+    const auto b = second.GetPosition();
+    Vector3 towardFirst = a - b;
+    towardFirst.y = 0.f;
+    if (towardFirst.IsZero()) towardFirst = Vector3::UnitZ;
+    towardFirst.Normalize();
+
+    // 二人を斜め横から捉え、二人目の顔が見えやすい側を選ぶ。
+    Vector3 side = Vector3::Cross(Vector3::UnitY, towardFirst);
+    if (Vector3::Dot(side, second.GetForward()) < 0.f) side = side * -1.f;
+    const auto center = (a + b) * .5f;
+    const auto eye = center + side * desc.sideDistance + towardFirst * desc.towardFirst
+                   + Vector3(0, desc.eyeHeight, 0);
+    const auto target = center + Vector3(0, desc.targetHeight, 0);
+    mViewID = GetApp()->GetCameraManager()->BeginTemporaryView(*mRenderer, eye, target, desc.duration);
+    if (!mViewID) return false;
+
+    mFirst = {first.GetTargetHandle(), first.GetRotation(),
+              Quaternion(Vector3::UnitY, std::atan2(-towardFirst.x, -towardFirst.z))};
+    mSecond = {second.GetTargetHandle(), second.GetRotation(),
+               Quaternion(Vector3::UnitY, std::atan2(towardFirst.x, towardFirst.z))};
+    mDuration = desc.duration;
+    mFacing = Tween(mDuration * .5f, Ease::SmoothStep);
+    if (mFacing.IsFinished()) FaceEachOther(1.f);
+    PushToUIStack();
+    return true;
+}
+
+void DialogueShot::Return(std::function<void()> done)
+{
+    if (!IsPlaying()) return;
+    auto* cameras = GetApp()->GetCameraManager();
+    // 早送り時も二人とカメラを同時に戻す。
+    const float seconds = mDuration * std::sqrt(cameras->TemporaryViewWeight(mViewID));
+    if (!cameras->ReturnTemporaryView(mViewID, seconds)) return;
+    mDone = std::move(done);
+    mFacing.Retarget(0.f, seconds);
+}
+
+void DialogueShot::Cancel()
+{
+    if (!IsPlaying()) return;
+    GetApp()->GetCameraManager()->CancelTemporaryView(*mRenderer, mViewID);
+    Finish(false);
+}
+
+void DialogueShot::UpdateActor(float dt)
+{
+    if (!IsPlaying()) return;
+    using State = CameraManager::ViewState;
+    const auto state = GetApp()->GetCameraManager()->UpdateTemporaryView(*mRenderer, mViewID, dt);
+    if (state == State::Restored || state == State::Inactive)
+    {
+        Finish(state == State::Restored);
+        return;
+    }
+    if (!mFacing.IsFinished())
+    {
+        mFacing.Update(dt);
+        FaceEachOther(mFacing.GetValue());
+    }
+}
+
+void DialogueShot::Finish(bool completed)
+{
+    auto done = std::exchange(mDone, {});
+    mViewID = 0;
+    FaceEachOther(0.f);
+    RemoveFromUIStack();
+    if (completed && done) done();
+}
+
+void DialogueShot::Turn::Apply(float weight) const
+{
+    if (auto* body = actor.Resolve())
+        body->SetRotation(weight == 0.f ? from : Quaternion::Slerp(from, to, weight));
+}
+
+void DialogueShot::FaceEachOther(float weight)
+{
+    mFirst.Apply(weight);
+    mSecond.Apply(weight);
+}
+
+} // namespace toy::kit

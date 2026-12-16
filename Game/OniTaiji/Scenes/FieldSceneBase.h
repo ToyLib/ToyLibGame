@@ -5,9 +5,9 @@
 #include "KitCore/SceneDesc.h"
 #include "KitScenario/ScenarioPlayer.h"
 
-namespace onitaiji {
+namespace toy::kit { class DialogueShot; }
 
-class DialogueShot;
+namespace onitaiji {
 
 // 各フィールドでプレイヤーの生成・入力と難易度設定を共有する。
 class FieldSceneBase : public toy::kit::IScene
@@ -42,7 +42,7 @@ protected:
 
 private:
     bool CanTalkToMaster() const;
-    DialogueShot* mDialogueShot = nullptr;
+    toy::kit::DialogueShot* mDialogueShot = nullptr;
     void PlayScenario(const std::string& eventID);
     toy::kit::ScenarioCatalog mScenarios;
     toy::kit::ScenarioPlayer mScenario;
