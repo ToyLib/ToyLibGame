@@ -51,7 +51,7 @@ GroundDesc ReadGround(const Json& obj)
         ground.model.find('\0') != std::string::npos ||
         std::find(path.begin(), path.end(), "..") != path.end())
     {
-        throw std::invalid_argument("expected a relative mesh path inside Assets");
+        throw std::invalid_argument("expected a relative mesh path within the asset mount");
     }
     if (obj.contains("position"))
     {

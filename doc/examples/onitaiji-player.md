@@ -25,7 +25,7 @@ OnitaijiPlayer（型は toy::kit::Agent<toy::kit::Character>）
 
 ## 2. Toby の JSON から身体を作る
 
-[Character Designer](../../tools/CharacterDesigner/README.md) の一覧で [Toby](../../Game/OniTaiji/Assets/Studio/Characters/Toby.json) を開く。変更後は **Save** で `Assets/Studio/Characters/Toby.json` に保存する。ファイル名と ID は `Toby` にそろえる。
+[Character Designer](../../tools/CharacterDesigner/README.md) の一覧で [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を開く。変更後は **Save** で `Studio/Characters/Toby.json` に保存する。ファイル名と ID は `Toby` にそろえる。
 
 | 設定場所 | 項目 |
 |---|---|
@@ -169,8 +169,8 @@ OnitaijiPlayer はどこかに置いておくだけでは動かない。Scene �
 草原と雪原では [FieldSceneBase.h](../../Game/OniTaiji/Scenes/FieldSceneBase.h) が Player を所有する。
 各シーンの `DefineWorld()` の後、ToyKit が地形と配置を自動で読み込む。
 
-- 草原は [Field/Layout.json](../../Game/OniTaiji/Assets/Studio/Scenes/Field/Layout.json)
-- 雪原は [Snow/Layout.json](../../Game/OniTaiji/Assets/Studio/Scenes/Snow/Layout.json)
+- 草原は [Field/Layout.json](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json)
+- 雪原は [Snow/Layout.json](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json)
 
 `player.position` はワールド座標、`player.yaw` は度数法で指定する。
 

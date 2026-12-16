@@ -1,3 +1,4 @@
+#include "KitCore/StudioPaths.h"
 #include "KitCore/SceneCharacters.h"
 #include "KitCore/IScene.h"
 #include "KitCharacter/CharacterCatalog.h"
@@ -140,7 +141,7 @@ void SceneCharacters::Refresh()
         const auto id = mCharacterNames.begin()->first;
         RemoveAutomatic(id);
     }
-    const auto catalog = character::ScanCharacters(app->GetAssetManager()->GetAssetsPath());
+    const auto catalog = character::ScanCharacters(StudioPaths::Base(*app->GetAssetManager()).string());
     for (const auto& [id, entry] : catalog)
     {
         if (mNPCFactories.contains(id) || mCompanionFactories.contains(id) || mEnemyFactories.contains(id))

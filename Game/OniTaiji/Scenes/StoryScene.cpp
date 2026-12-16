@@ -38,7 +38,7 @@ void StoryScene::DefineWorld()
     try
     {
         toy::kit::ScenarioCatalog scenarios;
-        scenarios.Load(GetApp()->GetAssetManager()->GetAssetsPath());
+        scenarios.Load(toy::kit::StudioPaths::Base(*GetApp()->GetAssetManager()));
         mScenario.Play(*mMsgActor, scenarios.Get("Story"), [this](const std::string& signal)
         {
             if (signal == "GoField") RequestChange("Field");

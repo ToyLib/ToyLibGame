@@ -204,7 +204,7 @@ struct CharacterDesigner::Workspace
 
     void ApplyModel(const fs::path& file)
     {
-        const auto path = ModelPath(project.Assets(), file);
+        const auto path = ModelPath(project.game, file);
         if (!newModel && path == character.model) { error.clear(); return; }
         const auto clips = ClipNames(path);
         if (clips.empty())
@@ -306,7 +306,7 @@ struct CharacterDesigner::Workspace
             ImGui::Separator();
             if (models.empty()) ImGui::TextDisabled("Place animated models in Studio/Models");
             for (const auto& model : models)
-                if (ImGui::Selectable(model.c_str())) choose(project.Assets() / std::u8string(model.begin(), model.end()));
+                if (ImGui::Selectable(model.c_str())) choose(project.game / std::u8string(model.begin(), model.end()));
             ImGui::EndPopup();
         }
         const bool validMarkers = MarkerPanel::Valid(character.markers);
@@ -997,7 +997,7 @@ void CharacterDesigner::Open(const fs::path& game)
         return;
     }
     mGameList->error.clear();
-    GetAssetManager()->Mount(Utf8(project.Assets()) + "/");
+    project.Mount(*GetAssetManager());
     mWorkspace = std::make_unique<Workspace>(*this, project);
 }
 
@@ -1010,7 +1010,7 @@ void CharacterDesigner::ShowGameList()
         {
             if (!mGameList->error.empty()) ImGui::TextWrapped("%s", mGameList->error.c_str());
             if (mGameList->games.empty())
-                ImGui::TextUnformatted("Game/<ゲーム名>/Assets/Studio を作成して Refresh を押してください。");
+                ImGui::TextUnformatted("Game/<ゲーム名>/Studio を作成して Refresh を押してください。");
             for (const auto& game : mGameList->games)
                 if (ImGui::Button(Utf8(game.filename()).c_str(), {240, 0})) mGameList->selected = game;
             if (ImGui::Button("Refresh")) mGameList->games = FindGames();
@@ -1065,6 +1065,7 @@ void CharacterDesigner::UpdateGame(float deltaTime)
         mWorkspace->appearance.RemoveActors();
         mWorkspace.reset();
         GetAssetManager()->UnloadData("");
+        GetAssetManager()->UnloadData(toy::kit::StudioPaths::Root);
         Open(game);
     }
     if (!mWorkspace) return;

@@ -33,11 +33,11 @@ std::vector<CharacterEntry> ListCharacters(const fs::path& directory)
     return entries;
 }
 
-std::string ModelPath(const fs::path& assets, const fs::path& file)
+std::string ModelPath(const fs::path& game, const fs::path& file)
 {
-    const auto relative = fs::canonical(file).lexically_relative(fs::canonical(assets));
-    if (relative.empty() || *relative.begin() == ".." || !fs::is_regular_file(file))
-        throw std::runtime_error("選択したゲームの Assets 内にあるモデルを指定してください。");
+    const auto relative = fs::canonical(file).lexically_relative(fs::canonical(game));
+    if (relative.empty() || *relative.begin() != toy::kit::StudioPaths::Root || !fs::is_regular_file(file))
+        throw std::runtime_error("選択したゲームの Studio 内にあるモデルを指定してください。");
     return Utf8(relative);
 }
 

@@ -5,8 +5,8 @@ Cactoro・Bunny・Dino・Orc はすべて `Agent<Character>`。見た目や当�
 
 | 作りたいもの | 最初に見る場所 |
 |---|---|
-| 既存の敵を追加したい | [Field/Layout.json](../../Game/OniTaiji/Assets/Studio/Scenes/Field/Layout.json) の `points` |
-| 雪原の敵を追加したい | [Snow/Layout.json](../../Game/OniTaiji/Assets/Studio/Scenes/Snow/Layout.json) の `points` |
+| 既存の敵を追加したい | [Field/Layout.json](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) の `points` |
+| 雪原の敵を追加したい | [Snow/Layout.json](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) の `points` |
 | 見つけたら攻撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeCactoro` |
 | 普段は逃げ、被弾したら反撃する敵 | [FieldEnemies.cpp](../../Game/OniTaiji/Actors/FieldEnemies.cpp) の `MakeBunny` |
 | 行動の順番や確率を変えたい | [Routines.cpp](../../ToyKit/src/KitCharacter/Routines.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |
@@ -41,8 +41,8 @@ Ninja は HP が 0 になると攻撃判定を閉じて死亡モーションに�
 
 ## 2. 既存の行動で新しい敵を作る
 
-1. Character Designer で [Bunny.json](../../Game/OniTaiji/Assets/Studio/Characters/Bunny.json) を選び、名前を「斥候」にする。Parameters で逃走速度などの数値を調整する。
-2. **Save As** で ID に `Scout` を指定し、`Game/OniTaiji/Assets/Studio/Characters/Scout.json` に複製する。
+1. Character Designer で [Bunny.json](../../Game/OniTaiji/Studio/Characters/Bunny.json) を選び、名前を「斥候」にする。Parameters で逃走速度などの数値を調整する。
+2. **Save As** で ID に `Scout` を指定し、`Game/OniTaiji/Studio/Characters/Scout.json` に複製する。
 3. Role が Enemy であることを確認し、ゲームの **F10 → Layout → Refresh Assets** で候補を更新する。
 4. **+ Spawn** から Scout を選び、座標を調整して **Save JSON + restart** で保存する。
 
@@ -130,7 +130,7 @@ flowchart LR
 ```
 
 離脱確率は通常55%、HPが40%以下なら90%。戦闘終了距離 `combat.disengageDistance` は Cactoro が 37.5m、Bunny が 30m。
-[戦闘設定の既定値](../../ToyKit/include/KitCharacter/CombatBehaviorDesc.h) と [Cactoro の設定](../../Game/OniTaiji/Assets/Studio/Characters/Cactoro.json) を合わせて確認する。
+[戦闘設定の既定値](../../ToyKit/include/KitCharacter/CombatBehaviorDesc.h) と [Cactoro の設定](../../Game/OniTaiji/Studio/Characters/Cactoro.json) を合わせて確認する。
 
 ### Bunny の逃走と反撃
 
@@ -147,7 +147,7 @@ flowchart LR
 
 ### 非戦闘 NPC の Noriko
 
-[Noriko.json](../../Game/OniTaiji/Assets/Studio/Characters/Noriko.json) は両ステージで共有する。Noriko は `Agent<Character>` として生成し、シーンでは [IAgent](../../ToyKit/include/KitBehavior/IAgent.h) 経由で更新する。
+[Noriko.json](../../Game/OniTaiji/Studio/Characters/Noriko.json) は両ステージで共有する。Noriko は `Agent<Character>` として生成し、シーンでは [IAgent](../../ToyKit/include/KitBehavior/IAgent.h) 経由で更新する。
 
 - `CreateNPC` は地形用の判定だけを付ける。敵チームと被弾判定のフラグを持たないので、Player のロックオンや攻撃の対象にならない。
 - 逃走型では `CreateNPC` が [FleeBehavior](../../ToyKit/src/KitBehavior/FleeBehavior.cpp) に Player を渡してから Agent を生成する。

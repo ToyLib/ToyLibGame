@@ -51,7 +51,7 @@ HUD の文字には `TextSpriteComponent`、Actor の頭上などに置く文字
 
 ## 使用例
 
-[Particle Designer](../../../tools/ParticleDesigner/README.md) で保存した定義を ID で指定します。例えば `Explosion` は `Assets/Studio/Particles/Explosion.json` に対応します。
+[Particle Designer](../../../tools/ParticleDesigner/README.md) で保存した定義を ID で指定します。例えば `Explosion` は `Studio/Particles/Explosion.json` に対応します。
 
 ```cpp
 #include "ToyLib.h"

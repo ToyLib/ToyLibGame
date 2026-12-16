@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Asset/AssetManager.h"
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
@@ -12,7 +13,7 @@ namespace toy::kit {
 
 //=============================================================================
 // StudioPaths
-//  ゲームと編集ツールが共有する Assets 相対のパスを組み立てる。
+//  ゲームと編集ツールが共有する マウント相対のパスを組み立てる。
 //  Studio の利用可否は、対象のゲームのアセット構成に従う。
 //=============================================================================
 class StudioPaths
@@ -33,7 +34,20 @@ public:
     static constexpr const char* HUDs       { "HUDs" };
     static constexpr const char* Scenarios  { "Scenarios" };
 
-    // Studio を明示して参照する場合の Assets 相対パス。
+    // ゲーム固有の Assets と Studio を兄弟ディレクトリとして登録する。
+    static void MountProject(AssetManager& assets, const Path& game)
+    {
+        assets.Mount(game / "Assets");
+        assets.Mount(Root, game / Root);
+    }
+
+    // Studio/... の論理パスを結合する基点。未マウント時は既定のアセットルート。
+    static Path Base(const AssetManager& assets)
+    {
+        return assets.ResolvePath(Root).parent_path();
+    }
+
+    // Studio を明示して参照する場合の マウント相対パス。
     // Studio のないゲームにも対応する探索には Relative / Directory を使う。
     static Path Folder(const char* name) { return Path(Root) / name; }
     static std::string Prefix(const char* name) { return Folder(name).generic_string() + "/"; }

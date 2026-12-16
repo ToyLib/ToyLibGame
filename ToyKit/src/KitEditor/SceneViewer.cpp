@@ -58,7 +58,7 @@ struct SceneViewer::Session
     }
 
     Session(IScene& owner, Application& app)
-        : owner(&owner), assetRoot(app.GetAssetManager()->GetAssetsPath()), paths(assetRoot),
+        : owner(&owner), assetRoot(StudioPaths::Base(*app.GetAssetManager()).string()), paths(assetRoot),
           scene(LayoutSource(owner)), draft(scene),
           environment(owner.EnsureEditorEnvironment()), files(assetRoot) {}
 
@@ -531,7 +531,7 @@ struct SceneViewer::Session
         }
         files.SaveAs("Layout.json", layoutStatus, [&](const std::string& path) {
             SceneDesc copy;
-            const std::filesystem::path assets(app.GetAssetManager()->GetAssetsPath());
+            const std::filesystem::path assets(StudioPaths::Base(*app.GetAssetManager()));
             if (assets.empty())
             {
                 return false;

@@ -54,7 +54,7 @@ void FieldSceneBase::DefineUI()
 
     try
     {
-        mScenarios.Load(GetApp()->GetAssetManager()->GetAssetsPath());
+        mScenarios.Load(toy::kit::StudioPaths::Base(*GetApp()->GetAssetManager()));
     }
     catch (const std::exception& error)
     {

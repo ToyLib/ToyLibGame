@@ -448,7 +448,7 @@ void SceneEnvironment::Update(float deltaTime)
 
 std::vector<std::string> SceneEnvironment::Presets() const
 {
-    return ListPresets(mApp.GetAssetManager()->GetAssetsPath(), mSceneID);
+    return ListPresets(StudioPaths::Base(*mApp.GetAssetManager()).string(), mSceneID);
 }
 
 std::vector<std::string> SceneEnvironment::ListPresets(const std::string& assets, const std::string& sceneID)
@@ -474,7 +474,7 @@ std::vector<std::string> SceneEnvironment::ListPresets(const std::string& assets
 bool SceneEnvironment::CreatePreset(const std::string& id)
 {
     if (!SupportsPresets() || id == "Default" || !StudioPaths::ValidId(id)) return false;
-    const auto dir = SceneDirectory(mSceneID, mApp.GetAssetManager()->GetAssetsPath());
+    const auto dir = SceneDirectory(mSceneID, StudioPaths::Base(*mApp.GetAssetManager()).string());
     if (!SaveAs(dir + "Environments/" + id + ".json")) return false;
     mPresetID = id;
     return true;
@@ -500,7 +500,7 @@ bool SceneEnvironment::SwitchPreset(const std::string& id)
     {
         const auto ids = Presets();
         if (std::find(ids.begin(), ids.end(), id) == ids.end()) return false;
-        const auto assets = mApp.GetAssetManager()->GetAssetsPath();
+        const auto assets = StudioPaths::Base(*mApp.GetAssetManager()).string();
         const auto path = std::filesystem::path(assets) / SceneDirectory(mSceneID, assets) / "Environments" / (id + ".json");
         if (!LoadFile(path.string())) return false;
     }
@@ -580,12 +580,13 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
         {
             return false;
         }
-        const fs::path assets(mApp.GetAssetManager()->GetAssetsPath());
+        const fs::path assets(StudioPaths::Base(*mApp.GetAssetManager()));
         if (assets.empty())
         {
             return false;
         }
-        auto path = assets;
+        auto path = *file.begin() == StudioPaths::Root
+            ? assets : fs::path(mApp.GetAssetManager()->GetAssetsPath());
         for (const auto& part : file)
         {
             if (part == ".." || part == ".")

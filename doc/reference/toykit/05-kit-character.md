@@ -42,7 +42,7 @@ OniTaiji のCactoroを例に、**定義を読む → 行動を決める → 身�
 
 ### ① キャラクターの定義を読む
 
-Character Designer で Cactoro を選んで **Save** を押すと、[Cactoro.json](../../../Game/OniTaiji/Assets/Studio/Characters/Cactoro.json) に保存される。生成関数の中で、ゲームの `Assets` からの相対パスを指定する。
+Character Designer で Cactoro を選んで **Save** を押すと、[Cactoro.json](../../../Game/OniTaiji/Studio/Characters/Cactoro.json) に保存される。生成関数の中で、`Studio/` で始まるパスを指定する。
 
 ```cpp
 auto c = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Cactoro.json");
@@ -147,7 +147,7 @@ auto enemy = CreateEnemy(*c, app, pos, target,
 
 [IScene](../../../ToyKit/src/KitCore/SceneCharacters.cpp) が `SpawnCharacters()` の直後に [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) を実行し、Studio/Characters の定義を Role 別に登録する。Player と None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
 
-[Field/Layout.json](../../../Game/OniTaiji/Assets/Studio/Scenes/Field/Layout.json) の `spawners` には Cactoro、`npcs` には Noriko、`companions` には Ninja がある。[FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がプレイヤーを生成し、`SetCharacterPlayer` で参照先を渡す。
+[Field/Layout.json](../../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) の `spawners` には Cactoro、`npcs` には Noriko、`companions` には Ninja がある。[FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がプレイヤーを生成し、`SetCharacterPlayer` で参照先を渡す。
 
 例えばCactoroをもう1体出すなら、シーン側に出現地点を追加する。すべてのCactoroの索敵距離を調整するなら、Character Designer で `Cactoro.json` を編集する。新しい種類を追加する手順は [OniTaiji の実践ガイド](../../examples/onitaiji-npc.md) を参照。
 
@@ -183,7 +183,7 @@ return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target)
 
 ## 4. 別のゲームをCharacter Designerで編集する
 
-`Game/<ゲーム名>/Assets/Studio/` を作成する。Designer でゲームを選ぶと不足している標準フォルダが作成される。一覧には `Studio/Characters/` 以下の `.json` をパス順に表示する。モデルは **New** または **Open Model...** から選び、同じモデルを複数の ID で利用できる。保存先は `Studio/Characters/<ID>.json`。操作は [Character Designer の使い方](../../../tools/CharacterDesigner/README.md) を参照。
+`Game/<ゲーム名>/Studio/` を作成する。Designer でゲームを選ぶと不足している標準フォルダが作成される。一覧には `Studio/Characters/` 以下の `.json` をパス順に表示する。モデルは **New** または **Open Model...** から選び、同じモデルを複数の ID で利用できる。保存先は `Studio/Characters/<ID>.json`。操作は [Character Designer の使い方](../../../tools/CharacterDesigner/README.md) を参照。
 
 ゲームごとの設定ファイルは不要。表示名はゲームのフォルダ名から決まり、AI テストの相手は **テスト相手** で選ぶ。見た目やモーションを引き継ぐ場合は、既存のキャラクターを **Save As** で複製する。
 
@@ -191,7 +191,7 @@ return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target)
 
 `CreateCompanion(c, app, position, leader)` に読み込み済みの定義とリーダーの Prefab 参照を渡す。ファイルから生成する場合は `MakeCompanionFactory(path)` が Role を確認する。リーダーと戦闘対象は別々の TargetHandle で保持する。
 
-JSON v8 の Companion は combat と、通常行動 Idle・戦闘開始 OnSight を使用する。以下は [Ninja.json](../../../Game/OniTaiji/Assets/Studio/Characters/Ninja.json) の抜粋。
+JSON v8 の Companion は combat と、通常行動 Idle・戦闘開始 OnSight を使用する。以下は [Ninja.json](../../../Game/OniTaiji/Studio/Characters/Ninja.json) の抜粋。
 
 ```json
 {

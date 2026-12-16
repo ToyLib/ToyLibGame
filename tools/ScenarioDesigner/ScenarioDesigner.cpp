@@ -153,8 +153,8 @@ struct ScenarioDesigner::Workspace
     void Switch(fs::path path, fs::path prefer = {})
     {
         auto list = Scan(studio::Project{path}.Scenarios());
-        cameras = CameraOptions::Scan(studio::Project{path}.Assets());
-        environments = ScanEnvironments(studio::Project{path}.Assets());
+        cameras = CameraOptions::Scan(path);
+        environments = ScanEnvironments(path);
         game = std::move(path);
         entries = std::move(list);
         doc = {};
@@ -267,7 +267,7 @@ struct ScenarioDesigner::Workspace
         if (ImGui::BeginCombo("##environment", id.empty() ? "Keep current" : id.c_str()))
         {
             if (ImGui::IsWindowAppearing())
-                Try([&] { environments = ScanEnvironments(studio::Project{game}.Assets()); });
+                Try([&] { environments = ScanEnvironments(game); });
             if (ImGui::Selectable("Keep current", id.empty())) node.erase("environment");
             if (ImGui::Selectable("Default", id == "Default")) node["environment"]["id"] = "Default";
             for (const auto& [preset, scenes] : environments)
@@ -302,7 +302,7 @@ struct ScenarioDesigner::Workspace
         if (!enabled) return;
         ImGui::SameLine();
         if (ImGui::SmallButton("Refresh markers"))
-            Try([&] { cameras = CameraOptions::Scan(studio::Project{game}.Assets()); });
+            Try([&] { cameras = CameraOptions::Scan(game); });
 
         auto& camera = node.at("camera");
         auto& look = camera.at("lookAt");

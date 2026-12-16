@@ -144,9 +144,10 @@ struct ObjectDesigner::Workspace
             audio->Stop();
             actor->DestroyActor();
             app.GetAssetManager()->UnloadData("");
+            app.GetAssetManager()->UnloadData(toy::kit::StudioPaths::Root);
         }
         project = next;
-        app.GetAssetManager()->Mount(Utf8(project.Assets()) + "/");
+        project.Mount(*app.GetAssetManager());
         actor = app.GetActorManager()->Create<Actor>();
         mesh = actor->CreateComponent<MeshComponent>();
         audio = actor->CreateComponent<SoundComponent>();
@@ -158,7 +159,7 @@ struct ObjectDesigner::Workspace
         Refresh();
         if (!definitions.empty())
         {
-            auto file = project.Assets() / definitions.front();
+            auto file = project.game / definitions.front();
             Load(ReadObject(file), file);
         }
         else if (!models.empty()) New(models.front());
@@ -172,10 +173,10 @@ struct ObjectDesigner::Workspace
         Refresh();
         auto file = copy || opened.empty() ? project.Paths().Directory(StudioPaths::Objects) / (id + ".json") : opened;
         for (const auto& path : definitions)
-            if (fs::path(path).stem() == id && (copy || project.Assets() / path != opened))
+            if (fs::path(path).stem() == id && (copy || project.game / path != opened))
                 throw std::runtime_error("ID already exists. Choose a different ID.");
         for (const auto& path : {draft.model, draft.sound})
-            if (!path.empty() && !fs::is_regular_file(project.Assets() / path))
+            if (!path.empty() && !fs::is_regular_file(project.game / path))
                 throw std::runtime_error("Missing asset: " + path);
         auto value = draft;
         value.id = id;
@@ -211,7 +212,7 @@ struct ObjectDesigner::Workspace
         }
         if (!actor)
         {
-            ImGui::TextWrapped("Create Game/<name>/Assets/Studio and reopen the Game list.");
+            ImGui::TextWrapped("Create Game/<name>/Studio and reopen the Game list.");
             return;
         }
         if (ImGui::BeginCombo("Object", opened.empty() ? "New object" : draft.id.c_str()))
@@ -220,7 +221,7 @@ struct ObjectDesigner::Workspace
             if (definitions.empty()) ImGui::TextDisabled("No saved objects");
             for (const auto& path : definitions)
             {
-                const auto file = project.Assets() / path;
+                const auto file = project.game / path;
                 if (ImGui::Selectable(path.c_str(), opened == file))
                     Change([this, file] { Load(ReadObject(file), file); });
             }

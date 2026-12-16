@@ -114,7 +114,7 @@ private:
 
 開発者モードが有効な ToyKit の全シーンで [LightingEditor](../../../ToyKit/include/KitEditor/LightingEditor.h) が使えます。OniTaiji では **F10 → Environment** で開きます。単独の環境エディタを使うアプリの標準キーは F9 です。シーン終了時にパネルは自動で閉じます。`IScene::GetLightingEditor()` は開発者モード無効時に `nullptr` を返します。
 
-ToyKit の [SceneEnvironment](../../../ToyKit/include/KitCore/SceneEnvironment.h) は BGM を含む環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`Assets/Studio/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Assets/Studio/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Assets/Studio/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
+ToyKit の [SceneEnvironment](../../../ToyKit/include/KitCore/SceneEnvironment.h) は BGM を含む環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`Studio/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Studio/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Studio/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
 
 - **Time & weather** の Start は保存する開始時刻です。操作すると現在時刻にも反映します。Now は進行中の時刻で、保存しても Start に上書きしません。Running を外すと時計だけが止まります。
 - **Sky** で空を選択します。Weather は天候と照明を連動させ、[Space](07-environment.md#宇宙の背景) は全天球に星と星雲を描きます。None は空を描画しません。Space と None では Manual lighting & fog で照明や霧を調整できます。**Overlay** は Weather と None で雨や雪などの画面効果を切り替えます。
@@ -125,7 +125,7 @@ ToyKit の [SceneEnvironment](../../../ToyKit/include/KitCore/SceneEnvironment.h
 
 ### BGM
 
-**F10 → Environment → BGM** でシーン開始時の音楽を設定します。**Music** を開くたびに、ゲームの `Assets/Studio/BGM/` 以下にある Ogg Vorbis（`.ogg`）のファイルをサブフォルダーも含めて一覧にします。
+**F10 → Environment → BGM** でシーン開始時の音楽を設定します。**Music** を開くたびに、ゲームの `Studio/BGM/` 以下にある Ogg Vorbis（`.ogg`）のファイルをサブフォルダーも含めて一覧にします。
 
 | Mode | シーン開始時の動作 |
 |---|---|
@@ -137,7 +137,7 @@ ToyKit の [SceneEnvironment](../../../ToyKit/include/KitCore/SceneEnvironment.h
 
 **Preview** で選択した曲を先頭から試聴できます。試聴中は Volume の変更をすぐに反映します。**Stop**、タブ切り替え、エディタを閉じる操作で元の曲の続きに戻ります。**Save** でシーンに反映します。
 
-以下は [Field](../../../Game/OniTaiji/Assets/Studio/Scenes/Field/Environment.json) の設定例です。`bgm` がない既存の JSON では Continue として扱います。
+以下は [Field](../../../Game/OniTaiji/Studio/Scenes/Field/Environment.json) の設定例です。`bgm` がない既存の JSON では Continue として扱います。
 
 ```json
 {
@@ -159,7 +159,7 @@ Environment の **Post Effect** で Stage 0 → Stage 1 の順に画面効果を
 - 設定を変更した段は先頭から再生します。段ごとの **Play** は先頭から再生、**Stop** は現在値で停止、**Reset** は開始値に戻して停止します。パネル上部の **Reset** は環境全体を保存済みの状態に戻します。
 - 再生はシーンの更新時間に従い、ゲーム内時計の Running や Time scale には影響されません。Save は設定だけを記録します。再生位置と停止状態は保存しません。
 
-[タイトル画面の設定](../../../Game/OniTaiji/Assets/Studio/Scenes/Title/Environment.json) では CRT をかけたまま、10 秒で白黒からカラーに戻します。
+[タイトル画面の設定](../../../Game/OniTaiji/Studio/Scenes/Title/Environment.json) では CRT をかけたまま、10 秒で白黒からカラーに戻します。
 
 ```json
 {

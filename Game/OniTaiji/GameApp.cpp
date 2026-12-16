@@ -1,4 +1,5 @@
 #include "GameApp.h"
+#include "KitCore/StudioPaths.h"
 #include "Engine/Core/ApplicationEntry.h"
 #include "ToyLib.h"
 #include "Scenes/FieldScene.h"
@@ -12,7 +13,7 @@ namespace onitaiji {
 GameApp::GameApp()
     : toy::Application()
 {
-    GetAssetManager()->Mount("Game/OniTaiji/Assets/");
+    toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/OniTaiji");
 }
 
 void GameApp::InitGame()

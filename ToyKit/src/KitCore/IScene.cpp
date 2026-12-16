@@ -86,7 +86,7 @@ void IScene::RefreshStudioObjects()
         mStaticFactories.erase(path);
     }
     mStudioObjects.clear();
-    const StudioPaths paths(mApp->GetAssetManager()->GetAssetsPath());
+    const StudioPaths paths(StudioPaths::Base(*mApp->GetAssetManager()).string());
     if (!paths.Enabled())
     {
         return;
@@ -95,7 +95,7 @@ void IScene::RefreshStudioObjects()
     {
         try
         {
-            auto object = ReadObject(std::filesystem::path(mApp->GetAssetManager()->GetAssetsPath()) / file);
+            auto object = ReadObject(mApp->GetAssetManager()->ResolvePath(file));
             const auto type = "Object/" + object.id;
             if (mStaticFactories.contains(type))
             {
@@ -195,7 +195,7 @@ void IScene::BindEnvironment()
 
 bool IScene::LoadEnvironment(const std::string& file)
 {
-    const auto path = (std::filesystem::path(mApp->GetAssetManager()->GetAssetsPath()) / file).string();
+    const auto path = (mApp->GetAssetManager()->ResolvePath(file)).string();
     if (mEnvironment)
     {
         return mEnvironment->Path() == path && mEnvironment->Reload();
@@ -327,11 +327,11 @@ bool IScene::ReadLayout(const std::string& file)
     {
         return false; // プレビューが参照している配置配列を差し替えない。
     }
-    const std::filesystem::path assets(mApp->GetAssetManager()->GetAssetsPath());
-    auto path = assets / file;
+    const std::filesystem::path assets(StudioPaths::Base(*mApp->GetAssetManager()));
+    auto path = mApp->GetAssetManager()->ResolvePath(file);
     if (file.empty())
     {
-        const auto dir = SceneDirectory(GetSceneID(), mApp->GetAssetManager()->GetAssetsPath());
+        const auto dir = SceneDirectory(GetSceneID(), StudioPaths::Base(*mApp->GetAssetManager()).string());
         if (dir.empty())
         {
             return false;
@@ -427,12 +427,12 @@ bool IScene::ReadLayout(const std::string& file)
 //=============================================================================
 void IScene::InitScene()
 {
-    const auto dir = SceneDirectory(GetSceneID(), mApp->GetAssetManager()->GetAssetsPath());
+    const auto dir = SceneDirectory(GetSceneID(), StudioPaths::Base(*mApp->GetAssetManager()).string());
     if (!dir.empty())
     {
         const auto file = dir + "Environment.json";
         std::error_code ec;
-        if (std::filesystem::exists(std::filesystem::path(mApp->GetAssetManager()->GetAssetsPath()) / file, ec))
+        if (std::filesystem::exists(mApp->GetAssetManager()->ResolvePath(file), ec))
         {
             LoadEnvironment(file);
         }
@@ -529,7 +529,7 @@ void IScene::ReloadHud()
     const std::string id = GetSceneID();
     if (StudioPaths::ValidId(id))
     {
-        const std::filesystem::path assets(mApp->GetAssetManager()->GetAssetsPath());
+        const std::filesystem::path assets(StudioPaths::Base(*mApp->GetAssetManager()));
         try { layout = LoadSceneHud(assets, id); }
         catch (const std::exception& e) { SDL_Log("HUD %s: %s", id.c_str(), e.what()); }
     }

@@ -1,4 +1,5 @@
 #pragma once
+#include <filesystem>
 
 #include "Engine/Developer/EditorUI.h"
 #include "KitCore/SceneDesc.h"
@@ -49,7 +50,7 @@ public:
         }
         else
         {
-            ImGui::Text("Assets/%s", file.c_str());
+            ImGui::Text("%s", (std::filesystem::path(assetRoot) / file).string().c_str());
         }
         ImGui::BeginDisabled(directory.empty());
         if (ImGui::Button("Create"))
@@ -119,7 +120,7 @@ public:
         }
         else if (!saved && !dir.empty())
         {
-            ImGui::TextDisabled("Assets/%s", file.c_str());
+            ImGui::TextDisabled("%s", (std::filesystem::path(assetRoot) / file).string().c_str());
         }
     }
 

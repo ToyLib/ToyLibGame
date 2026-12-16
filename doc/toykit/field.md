@@ -49,12 +49,12 @@ protected:
 <a id="ground"></a>
 ### Stage で地形を登録する
 
-1. 移動できる地面を `Assets/Studio/Terrain/` に置きます。**F10 → Stage → Ground → Mesh** を開くと、このフォルダ以下の GLB、glTF、OBJ、FBX、DAE、X が並びます。外部テクスチャなどはモデルからの相対位置を保ちます。
+1. 移動できる地面を `Studio/Terrain/` に置きます。**F10 → Stage → Ground → Mesh** を開くと、このフォルダ以下の GLB、glTF、OBJ、FBX、DAE、X が並びます。外部テクスチャなどはモデルからの相対位置を保ちます。
 2. **Position** はワールド座標、**Rotation (deg)** は XYZ 軸の回転角、**Scale** は各軸の正の倍率です。**Collision** をオンにしたメッシュのポリゴンをまとめて地形として登録します。
 3. **Play Area** を **Auto** にしたメッシュ全体の XZ 外接矩形が移動範囲になります。離れた地面の間も矩形に含まれます。見えるだけの遠景は Collision をオフ、Play Area を **None** にします。
 4. **+ Ground** で追加し、**Remove ground** で取り除きます。**Save JSON + restart** で地形を作り直します。編集中の描画、当たり判定、Ground Snap は再起動前の地形を使います。
 
-`Assets/Studio/Scenes/Meadow/Layout.json` の例です。1 件なら `ground` にオブジェクトを直接指定できます。省略した位置と回転はゼロ、倍率は 1、Collision はオン、Play Area は Auto です。
+`Studio/Scenes/Meadow/Layout.json` の例です。1 件なら `ground` にオブジェクトを直接指定できます。省略した位置と回転はゼロ、倍率は 1、Collision はオン、Play Area は Auto です。
 
 ```json
 {
@@ -67,7 +67,7 @@ protected:
 }
 ```
 
-OniTaiji の [Field](../../Game/OniTaiji/Assets/Studio/Scenes/Field/Layout.json) と [Snow](../../Game/OniTaiji/Assets/Studio/Scenes/Snow/Layout.json) はシーンごとに別の地形を指定しています。境界線を描く場合は、地形の読み込み後に呼ばれる `OnLayoutLoaded()` で `CreatePlayAreaBoundary` を呼びます。
+OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) と [Snow](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) はシーンごとに別の地形を指定しています。境界線を描く場合は、地形の読み込み後に呼ばれる `OnLayoutLoaded()` で `CreatePlayAreaBoundary` を呼びます。
 
 ### コードから地形を作る場合
 
@@ -242,7 +242,7 @@ OniTaiji では **F9** で [Scene Selector](../reference/toykit/01-kit-core.md) 
 
 当たり判定を付ける場合は、ランチャーの [Object Designer](../../tools/ObjectDesigner/README.md) でモデルと箱の大きさを調整して保存します。**F10 → Layout → Refresh Assets → + Static** で `Object/<ID>` を選びます。モデルだけを選んだ場合は定義の当たり判定や音を使いません。
 
-表示だけの小物は `Assets/Studio/Objects/` にモデルを置き、**Layout → + Static** から選択します。ファイルの Assets 相対パスが配置の `type` になります。起動中に追加したら **Refresh Assets** で更新します。自動登録したメッシュには当たり判定や演出は付きません。OniTaiji では [Object/Campfire](../../Game/OniTaiji/Assets/Studio/Objects/Campfire.json) で炎と燃焼音を含む焚き火、[Object/Brick](../../Game/OniTaiji/Assets/Studio/Objects/Brick.json) で上に乗れる煉瓦を配置できます。
+表示だけの小物は `Studio/Objects/` にモデルを置き、**Layout → + Static** から選択します。ファイルの Assets 相対パスが配置の `type` になります。起動中に追加したら **Refresh Assets** で更新します。自動登録したメッシュには当たり判定や演出は付きません。OniTaiji では [Object/Campfire](../../Game/OniTaiji/Studio/Objects/Campfire.json) で炎と燃焼音を含む焚き火、[Object/Brick](../../Game/OniTaiji/Studio/Objects/Brick.json) で上に乗れる煉瓦を配置できます。
 
 この例では `Application_Settings.json` の `developerMode.enabled` を有効にします。`DefineWorld()` で配置する種類を登録します。以下は静的オブジェクトだけを扱う例です。第 3 節の `mStaticObjects` を使い、シーン名とファイル名を自作のものに合わせます。
 
@@ -277,7 +277,7 @@ RegisterStaticObject("Brick", [this](const toy::kit::ScenePlacement& item) {
 
 シーン曲は [Environment → BGM](../reference/toylib/12-engine-developer.md#bgm) で設定します。OniTaiji の Field と Snow はそれぞれ同じ曲を指定しているため、どちらから始めても再生でき、移動時には曲の続きを再生します。タイトルでは停止し、Story は直前の状態を維持します。[演出中の一時的な曲変更](../reference/toylib/10-audio.md#bgm-と全体設定)もできます。
 
-OniTaiji の [Story](../../Game/OniTaiji/Assets/Studio/Scenes/Story/Environment.json) は、21 時の嵐と Sepia → OldFilm の初期値を JSON にまとめています。初期化時に上書きするなら `DefineEnvironment()`、途中で変更するならシーン内のイベントで次のように指定します。
+OniTaiji の [Story](../../Game/OniTaiji/Studio/Scenes/Story/Environment.json) は、21 時の嵐と Sepia → OldFilm の初期値を JSON にまとめています。初期化時に上書きするなら `DefineEnvironment()`、途中で変更するならシーン内のイベントで次のように指定します。
 
 ```cpp
 // 例：イベント開始時に夜明けの晴天へ切り替える。

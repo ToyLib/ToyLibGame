@@ -11,7 +11,7 @@ CharacterData ReadCharacterAsset(const fs::path& root, const fs::path& relativeP
     if (relativePath.has_root_path() || relativePath.extension() != ".json" ||
         *relativePath.lexically_normal().begin() == "..")
     {
-        throw std::runtime_error("Expected a JSON path relative to Assets");
+        throw std::runtime_error("Expected a relative character JSON path");
     }
     auto c = ReadCharacter(root / relativePath);
     if (relativePath.stem() != c.id || !fs::is_regular_file(root / c.model))

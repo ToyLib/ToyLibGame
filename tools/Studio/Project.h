@@ -8,9 +8,9 @@ namespace fs = std::filesystem;
 struct Project
 {
     fs::path game;
-    fs::path Assets() const { return game / "Assets"; }
-    toy::kit::StudioPaths Paths() const { return toy::kit::StudioPaths(Assets()); }
-    fs::path Scenarios() const { return Assets() / toy::kit::StudioPaths::Folder(toy::kit::StudioPaths::Scenarios); }
+    void Mount(toy::AssetManager& assets) const { toy::kit::StudioPaths::MountProject(assets, game); }
+    toy::kit::StudioPaths Paths() const { return toy::kit::StudioPaths(game); }
+    fs::path Scenarios() const { return game / toy::kit::StudioPaths::Folder(toy::kit::StudioPaths::Scenarios); }
     fs::path Characters() const { return Paths().Directory(toy::kit::StudioPaths::Characters); }
 };
 

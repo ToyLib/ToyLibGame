@@ -27,7 +27,7 @@ using namespace toy::kit;
 void Scenarios()
 {
     const auto dir = std::filesystem::path(__FILE__).parent_path().parent_path()
-        / "Game/OniTaiji/Assets/Studio/Scenarios";
+        / "Game/OniTaiji/Studio/Scenarios";
     ScenarioCatalog catalog;
     catalog.Load(dir.parent_path().parent_path());
     const auto& intro = catalog.Get("Prologue");
@@ -137,7 +137,7 @@ void ScenarioEvents()
 void ScenarioCameraEditing()
 {
     using namespace scenario_designer;
-    const auto assets = fs::path(__FILE__).parent_path().parent_path() / "Game/OniTaiji/Assets";
+    const auto assets = fs::path(__FILE__).parent_path().parent_path() / "Game/OniTaiji";
     auto options = CameraOptions::Scan(assets);
     const auto& markers = options.scenes.at("Prologue");
     CHECK(std::find(markers.begin(), markers.end(), "HeroCloseUp") != markers.end());
@@ -182,7 +182,7 @@ void ScenarioEditing()
     fs::create_directories(dir / "Field");
     const auto file = dir / "Field/renamed.json";
     const auto source = fs::path(__FILE__).parent_path().parent_path() /
-        "Game/OniTaiji/Assets/Studio/Scenarios/MasterTalk.json";
+        "Game/OniTaiji/Studio/Scenarios/MasterTalk.json";
     fs::copy_file(source, file);
     auto entries = Scan(dir);
     CHECK(entries.size() == 1 && entries[0].id == "MasterTalk" && entries[0].error.empty());
@@ -293,7 +293,7 @@ void NewScenarioAndPreview()
     fs::remove_all(assets);
 
     draft.Open(fs::path(__FILE__).parent_path().parent_path() /
-        "Game/OniTaiji/Assets/Studio/Scenarios/MasterTalk.json");
+        "Game/OniTaiji/Studio/Scenarios/MasterTalk.json");
     preview.Start(draft.data, "offer");
     preview.Advance(1);
     CHECK(preview.Node() == "later");
@@ -882,13 +882,17 @@ void StudioAssetPaths()
     CHECK(!fs::exists(assets / "Studio"));
 
     fs::create_directory(assets / "Studio");
-    const StudioPaths paths(assets);
+    CHECK(!character_designer::Project{root}.Paths().Enabled());
+    fs::remove(assets / "Studio");
+    const auto& project = root;
+    fs::create_directory(project / "Studio");
+    const StudioPaths paths(project);
     std::error_code ec;
     CHECK(paths.Enabled() && paths.EnsureDirectories(ec));
     for (const auto* folder : {"Characters","Scenes","Terrain","Objects","Particles","Textures","Models","SE","BGM","HUDs","Scenarios"})
-        CHECK(fs::is_directory(assets / "Studio" / folder));
-    CHECK(SceneDirectory("Town", assets.string()) == "Studio/Scenes/Town/");
-    CHECK(SceneDirectory("../bad", assets.string()).empty());
+        CHECK(fs::is_directory(project / "Studio" / folder));
+    CHECK(SceneDirectory("Town", project.string()) == "Studio/Scenes/Town/");
+    CHECK(SceneDirectory("../bad", project.string()).empty());
     CHECK(paths.Meshes(StudioPaths::Terrain).empty());
     fs::create_directory(paths.Directory(StudioPaths::Terrain) / "Maps");
     std::ofstream(paths.Directory(StudioPaths::Terrain) / "Maps" / "town.GLB") << "mesh";
@@ -898,17 +902,20 @@ void StudioAssetPaths()
     CharacterData hero;
     hero.id = "Hero";
     hero.model = "Studio/Models/Hero.gltf";
-    std::ofstream(assets / hero.model) << "model";
+    std::ofstream(project / hero.model) << "model";
     SaveCharacter(paths.Directory(StudioPaths::Characters) / "Party", hero, false);
     CHECK(paths.EnsureDirectories(ec));
-    const auto entries = ScanCharacters(assets);
+    const auto entries = ScanCharacters(project);
     CHECK(entries.size() == 1);
+    CHECK(character_designer::ModelPath(project, project / hero.model) == hero.model);
     CHECK(entries.at("Hero").path.generic_string() == "Studio/Characters/Party/Hero.json");
     CHECK(character_designer::ListCharacters(character_designer::Project{root}.Characters()).size() == 1);
 
     struct Town : IScene { const char* GetSceneID() const override { return "Town"; } };
     toy::Application app;
-    app.GetAssetManager()->Mount(assets.string());
+    StudioPaths::MountProject(*app.GetAssetManager(), project);
+    CHECK(app.GetAssetManager()->ResolvePath("Font/a.ttf") == assets / "Font/a.ttf");
+    CHECK(app.GetAssetManager()->ResolvePath(hero.model) == project / hero.model);
     auto saveRole = [&](const char* id, CharacterRole role) {
         auto c = hero;
         c.id = id;
@@ -945,7 +952,7 @@ void StudioAssetPaths()
     town.RefreshCharacters();
     CHECK(!town.Enemies().contains("Scout"));
     CHECK(SaveSceneLayout(*town.GetSceneDesc(), "{}"));
-    CHECK(fs::is_regular_file(assets / "Studio/Scenes/Town/Layout.json"));
+    CHECK(fs::is_regular_file(project / "Studio/Scenes/Town/Layout.json"));
     toy::kit::ParticleDefinition fx;
     fx.id = "Fire";
     fx.texture = "Studio/Textures/Fire.png";
@@ -982,17 +989,17 @@ void StudioAssetPaths()
     CHECK(placement.Serialize().at("particles").size() == 2);
     placement.Delete();
     CHECK(placement.Serialize().at("particles")[0].at("type") == "Fire");
-    const auto layoutFile = assets / "Studio/Scenes/Town/Layout.json";
+    const auto layoutFile = project / "Studio/Scenes/Town/Layout.json";
     const auto layout = LoadSceneDesc(layoutFile.string());
     CHECK(layout && SaveSceneLayout(*layout, placement.Serialize().dump()));
     const auto roundTrip = LoadSceneDesc(layoutFile.string());
     CHECK(roundTrip && roundTrip->particles.size() == 1 && roundTrip->particles[0].position == Vector3(1,2,3));
     CHECK(LayoutDraft(*roundTrip).Serialize() == placement.Serialize());
-    const auto rock = assets / "Studio/Objects/Rock.glb";
+    const auto rock = project / "Studio/Objects/Rock.glb";
     std::ofstream(rock) << "mesh";
     town.RefreshStudioObjects();
     CHECK(town.StaticObjects().contains("Studio/Objects/Rock.glb"));
-    const auto definition = assets / "Studio/Objects/Props/Rock.json";
+    const auto definition = project / "Studio/Objects/Props/Rock.json";
     ObjectData prop;
     prop.id = "Rock";
     prop.model = "Studio/Objects/Rock.glb";

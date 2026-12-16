@@ -15,9 +15,9 @@
 
 ## 1. Studio を用意する
 
-[環境構築](../setup/README.md) を済ませ、`Game/Meadow/Assets/Studio/` を作ります。ランチャーで **ツール → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の Studio でも選択でき、初回に以下の 9 フォルダが作成されます。
+[環境構築](../setup/README.md) を済ませ、`Game/Meadow/Studio/` を作ります。ランチャーで **ツール → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の Studio でも選択でき、初回に以下の 11 フォルダが作成されます。
 
-| Assets/Studio 以下 | 置くもの | 使う場所 |
+| Studio 以下 | 置くもの | 使う場所 |
 |---|---|---|
 | `Characters/` | キャラクター定義 JSON | Designer の「編集中」、Layout の NPC、仲間、敵 |
 | `Models/` | アニメーション付きモデルと関連ファイル | Designer → New |
@@ -27,13 +27,15 @@
 | `Terrain/` | 地形メッシュ | F10 → Stage → Ground |
 | `Objects/` | 背景や小物のメッシュ、[Object Designer](../../tools/ObjectDesigner/README.md) の定義 JSON | F10 → Layout → + Static |
 | `BGM/` | Ogg Vorbis | F10 → Environment → BGM |
-| `Scenes/<シーンID>/` | Layout.json と Environment.json | F10 の保存先 |
+| `Scenes/<シーンID>/` | Layout.json と Environment.json |
+| `HUDs/` | HUD の定義 | HUD Designer |
+| `Scenarios/` | イベントと会話 | Scenario Designer | F10 の保存先 |
 
 この例では地面を `Studio/Terrain/ground.glb`、キャラクターのモデルを `Studio/Models/` に置きます。音楽を使う場合は `Studio/BGM/Meadow.ogg` を用意します。モデルが参照する画像や BIN はモデルとの相対位置を保ちます。素材はサブフォルダに分けられます。候補を開き直すか、Layout の **Refresh Assets** を押すと追加した素材を選べます。
 
-**ゲーム側のアセットルートは `Game/Meadow/Assets/` のままです。** JSON やコードでは `Studio/` から始まる相対パスを使います。フォント、ゲーム専用の UI や Settings は従来どおり Assets 直下に置けます。Studio のないゲームでは従来の読み込み先を使います。既存ゲームに Studio を追加する場合は、定義とシーン設定もまとめて移し、参照パスを更新してください。
+**ゲーム直下の `Assets/` と `Studio/` を別々にマウントします。** JSON やコードでは `Studio/` から始まる相対パスを使います。フォント、ゲーム専用の UI や Settings は従来どおり Assets 直下に置けます。Studio のないゲームでは従来の読み込み先を使います。既存ゲームに Studio を追加する場合は、定義とシーン設定もまとめて移し、参照パスを更新してください。
 
-ここではゲーム名とシーン ID がどちらも `Meadow` です。前者は `Game/` 直下のフォルダー、後者は `Assets/Studio/Scenes/` 内の保存先を決めます。
+ここではゲーム名とシーン ID がどちらも `Meadow` です。前者は `Game/` 直下のフォルダー、後者は `Studio/Scenes/` 内の保存先を決めます。
 
 この例では Hero の開始地点を読むため、最初の `Studio/Scenes/Meadow/Layout.json` に以下を保存します。`Environment.json` は後でエディタから作成します。地面が原点を含む想定です。地形に合わせて player の座標を変更してください。
 
@@ -46,11 +48,11 @@
 }
 ```
 
-**Designer とゲームは同じ作業ディレクトリから起動します。** 開発中はリポジトリ直下を使うと、双方が同じ `Game/Meadow/Assets/` を参照できます。ビルド先で起動するとコピー側を編集することがあります。再ビルド前に保存先を確認してください。
+**Designer とゲームは同じ作業ディレクトリから起動します。** 開発中はリポジトリ直下を使うと、双方が同じ `Game/Meadow/Studio/` を参照できます。ビルド先で起動するとコピー側を編集することがあります。再ビルド前に保存先を確認してください。
 
 ## 2. まず 3 種類を Designer で作る
 
-ランチャーの **ツール → Character Designer** で **Meadow** を選びます。候補にない場合は `Assets/Studio/` を作成して **Refresh** を押します。**New** でモデルを開き、**Animation** でクリップを割り当て、**Test Character** で動作を確認して **Save** します。同じモデルを使う場合は **Save As** で複製できます。
+ランチャーの **ツール → Character Designer** で **Meadow** を選びます。候補にない場合は `Studio/` を作成して **Refresh** を押します。**New** でモデルを開き、**Animation** でクリップを割り当て、**Test Character** で動作を確認して **Save** します。同じモデルを使う場合は **Save As** で複製できます。
 
 **Character → Role** を選び、Guide と Scout の行動は隣の **Parameters → Standard Behavior** で設定します。
 
@@ -123,7 +125,7 @@ class App final : public toy::Application
     std::unique_ptr<toy::kit::GameFlow> flow;
 
 public:
-    App() { GetAssetManager()->SetAssetsPath("Game/Meadow/Assets/"); }
+    App() { toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/Meadow"); }
     const char* GetGameWindowTitle() const override { return "Meadow"; }
 
     void InitGame() override
@@ -159,7 +161,7 @@ inline constexpr char DisplayName[] = "Meadow";
 
 ### F10 で地形を選ぶ
 
-**F10 → Stage → Ground** を開き、**Mesh** に `Studio/Terrain/ground.glb` が表示されることを確認します。別の地形を試すには、ファイルを Assets に置き、Mesh の一覧を開き直して選択します。最初の JSON に `ground` がない場合もこの操作で追加できます。
+**F10 → Stage → Ground** を開き、**Mesh** に `Studio/Terrain/ground.glb` が表示されることを確認します。別の地形を試すには、ファイルを `Studio/Terrain/` に置き、Mesh の一覧を開き直して選択します。最初の JSON に `ground` がない場合もこの操作で追加できます。
 
 まず **Collision** をオン、**Play Area** を **Auto** にします。変更したら **Save JSON + restart** で反映し、Hero が地面に立つことを確認します。変更前の地形で **Ground Snap** しないよう、NPC の配置は再起動後に行います。[複数の地形と移動範囲の設定](field.md#ground) も参照してください。
 
@@ -172,7 +174,7 @@ inline constexpr char DisplayName[] = "Meadow";
 2. **Dome** をオンにして晴天を選びます。霧の距離を **Manual lighting & fog** で変え、遠くの地面の見え方を確認します。光の色を手動で決めたい場合は Dome をオフにします。
 3. **Name board** で **Max Distance** を 30、**Fade Distance** を 5 にします。カメラから離れると最後の 5 の範囲で名前が薄くなり、30 で消えます。常時表示は Max Distance を 0 にします。Designer で **Use Scene Settings** を外したキャラクターは個別設定を使います。
 4. 音源を用意した場合は **BGM → Play** で `Studio/BGM/Meadow.ogg` を選び、**Fade In (sec)** を 1 にします。**Preview** で聴きながら **Volume** を調整します。実際の音量は F12 の BGM 音量との掛け算です。試聴の **Stop** は元の曲に戻す操作です。
-5. **Environment → Save** を押し、`Game/Meadow/Assets/Studio/Scenes/Meadow/Environment.json` ができたことを確認します。選んだ BGM もここで適用されます。
+5. **Environment → Save** を押し、`Game/Meadow/Studio/Scenes/Meadow/Environment.json` ができたことを確認します。選んだ BGM もここで適用されます。
 
 **Environment の変更は先に保存します。** Stage と Layout は下書きを共有し、どちらから保存してもシーンが再起動し、未保存の環境調整が失われます。
 
@@ -209,7 +211,7 @@ inline constexpr char DisplayName[] = "Meadow";
 | F10 が開かない | `developerMode.enabled` と App から GameFlow への入力。シーン遷移の終了を待ってから試す |
 | 配置を追加できない | 対応する生成関数の登録、Designer の Role、Refresh Assets の実行を確認する |
 | Stage と Layout の保存・再起動ができない | シーン ID、起動ログの JSON 読み込みエラー、[再起動方法の登録](field.md#シーン-id-と保存先)を確認する |
-| 曲が一覧にない | ゲームの `Assets/Studio/BGM/` 以下に Ogg Vorbis の `.ogg` を置き、曲一覧を開き直す |
+| 曲が一覧にない | ゲームの `Studio/BGM/` 以下に Ogg Vorbis の `.ogg` を置き、曲一覧を開き直す |
 | 再ビルド後に設定が戻る | 実行先のコピーだけに保存していないか確認し、変更した JSON と素材をソース側にも反映する |
 
 ### 編集を続けるとき
@@ -232,7 +234,7 @@ Environment の **Reset** は最後に保存・読み込みした値（初回保
 2. ゲーム側で `GetSceneID()` が `MeadowNight` を返すシーンを用意し、`flow->RegisterScene<MeadowNightScene>("MeadowNight");` を追加します。ゲームを起動し、**F9 → MeadowNight** を選択します。複製直後はまだ Meadow を編集中です。夜の設定を保存する前に、保存先が `Studio/Scenes/MeadowNight/` になっていることを確認します。
 3. Start を夜に変更し、**Add point light** で Guide の近くに明かりを置いて保存します。固定光源は Layout の移動に追従しないので、Guide を移したら位置を調整します。
 
-夜の草原でも同じ曲を流すなら **Play** で同じファイルを指定します。昼から移動したときは再生位置を保ち、夜から直接起動しても曲が流れます。会話シーンで直前の曲を引き継ぐなら **Continue**、タイトルで無音にするなら **Stop** を選びます。実例は OniTaiji の [Field](../../Game/OniTaiji/Assets/Studio/Scenes/Field/Environment.json)、[Story](../../Game/OniTaiji/Assets/Studio/Scenes/Story/Environment.json)、[Title](../../Game/OniTaiji/Assets/Studio/Scenes/Title/Environment.json) です。
+夜の草原でも同じ曲を流すなら **Play** で同じファイルを指定します。昼から移動したときは再生位置を保ち、夜から直接起動しても曲が流れます。会話シーンで直前の曲を引き継ぐなら **Continue**、タイトルで無音にするなら **Stop** を選びます。実例は OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Environment.json)、[Story](../../Game/OniTaiji/Studio/Scenes/Story/Environment.json)、[Title](../../Game/OniTaiji/Studio/Scenes/Title/Environment.json) です。
 
 ## 9. ゲーム固有のルールを足す
 

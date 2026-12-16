@@ -1,6 +1,6 @@
 # Particle Designer
 
-ランチャーの **ツール → Particle Designer** でゲームを選びます。候補には `Game/<ゲーム名>/Assets/Studio/` があるゲームが並びます。
+ランチャーの **ツール → Particle Designer** でゲームを選びます。候補には `Game/<ゲーム名>/Studio/` があるゲームが並びます。
 
 ## 作成と確認
 

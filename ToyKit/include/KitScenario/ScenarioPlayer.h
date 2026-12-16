@@ -50,7 +50,7 @@ struct ScenarioDesc
 ScenarioDesc ParseScenario(const std::string& json);
 ScenarioDesc LoadScenario(const std::filesystem::path& file);
 
-// Assets/Studio/Scenarios 以下を再帰的に読み込み、ファイル名と独立した ID で参照する。
+// Studio/Scenarios 以下を再帰的に読み込み、ファイル名と独立した ID で参照する。
 class ScenarioCatalog
 {
 public:

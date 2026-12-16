@@ -116,9 +116,10 @@ struct ParticleDesigner::Workspace
             Stop();
             actor->DestroyActor();
             app.GetAssetManager()->UnloadData("");
+            app.GetAssetManager()->UnloadData(toy::kit::StudioPaths::Root);
         }
         project = next;
-        app.GetAssetManager()->Mount(Utf8(project.Assets()) + "/");
+        project.Mount(*app.GetAssetManager());
         actor = app.GetActorManager()->Create<Actor>();
         draft = {};
         opened.clear();
@@ -127,7 +128,7 @@ struct ParticleDesigner::Workspace
         Refresh();
         if (!definitions.empty())
         {
-            auto file = project.Assets() / definitions.front();
+            auto file = project.game / definitions.front();
             Load(ReadParticle(file), file);
         }
         else New();
@@ -141,9 +142,9 @@ struct ParticleDesigner::Workspace
         Refresh();
         auto file = copy || opened.empty() ? project.Paths().Directory(StudioPaths::Particles) / (id + ".json") : opened;
         for (const auto& path : definitions)
-            if (fs::path(path).stem() == id && (copy || project.Assets() / path != opened))
+            if (fs::path(path).stem() == id && (copy || project.game / path != opened))
                 throw std::runtime_error("ID already exists. Choose a different ID.");
-        if (!fs::is_regular_file(project.Assets() / draft.texture))
+        if (!fs::is_regular_file(project.game / draft.texture))
             throw std::runtime_error("Missing texture: " + draft.texture);
         auto value = draft;
         value.id = id;
@@ -179,7 +180,7 @@ struct ParticleDesigner::Workspace
         }
         if (!actor)
         {
-            ImGui::TextWrapped("Create Game/<name>/Assets/Studio and reopen the Game list.");
+            ImGui::TextWrapped("Create Game/<name>/Studio and reopen the Game list.");
             return;
         }
         if (ImGui::BeginCombo("Particle", opened.empty() ? "New particle" : draft.id.c_str()))
@@ -188,7 +189,7 @@ struct ParticleDesigner::Workspace
             if (definitions.empty()) ImGui::TextDisabled("No saved particles");
             for (const auto& path : definitions)
             {
-                const auto file = project.Assets() / path;
+                const auto file = project.game / path;
                 if (ImGui::Selectable(path.c_str(), opened == file))
                     Change([this, file] { Load(ReadParticle(file), file); });
             }

@@ -1,3 +1,4 @@
+#include "KitCore/StudioPaths.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/CombatBehavior.h"
@@ -81,7 +82,7 @@ std::optional<CharacterData> LoadCharacter(toy::Application& app, const std::fil
 {
     namespace fs = std::filesystem;
     auto* assets = app.GetAssetManager();
-    const fs::path root = assets->GetAssetsPath();
+    const fs::path root = StudioPaths::Base(*assets);
     try
     {
         auto c = ReadCharacterAsset(root, relativePath);

@@ -362,7 +362,7 @@ void LightingEditor::DrawBGM()
     {
         if (ImGui::IsWindowAppearing())
         {
-            const StudioPaths paths(mApp.GetAssetManager()->GetAssetsPath());
+            const StudioPaths paths(StudioPaths::Base(*mApp.GetAssetManager()).string());
             mTracks = paths.Files(StudioPaths::BGM, {".ogg"});
         }
         if (mTracks.empty())

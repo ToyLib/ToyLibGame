@@ -71,7 +71,7 @@ void PrologueScene::Update(float dt)
     try
     {
         toy::kit::ScenarioCatalog scenarios;
-        scenarios.Load(GetApp()->GetAssetManager()->GetAssetsPath());
+        scenarios.Load(toy::kit::StudioPaths::Base(*GetApp()->GetAssetManager()));
         const auto& scenario = scenarios.Get("Prologue");
         auto* hero = mHero.Resolve();
         auto* master = mMaster.Resolve();

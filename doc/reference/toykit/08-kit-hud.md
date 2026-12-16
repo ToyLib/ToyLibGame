@@ -1,6 +1,6 @@
 # KitHUD のレイアウト JSON（v1 案）
 
-HUD Designer とゲームが共有する配置データです。1 ファイルは 1 レイアウトで、保存先は `Game/<ゲーム名>/Assets/Studio/HUDs/<ID>.json` です。実例は [OniTaiji の Field.json](../../../Game/OniTaiji/Assets/Studio/HUDs/Field.json) にあります。F10 の HUD タブで表示枠を編集できます。OniTaiji の Field と Snow ではステータスパネル、HP、MP、魔法ゲージ、時計が枠に追従します。Field の操作案内と会話ボックスも同じ配置を使い、それぞれ通常の表示条件を満たしたときに確認できます。
+HUD Designer とゲームが共有する配置データです。1 ファイルは 1 レイアウトで、保存先は `Game/<ゲーム名>/Studio/HUDs/<ID>.json` です。実例は [OniTaiji の Field.json](../../../Game/OniTaiji/Studio/HUDs/Field.json) にあります。F10 の HUD タブで表示枠を編集できます。OniTaiji の Field と Snow ではステータスパネル、HP、MP、魔法ゲージ、時計が枠に追従します。Field の操作案内と会話ボックスも同じ配置を使い、それぞれ通常の表示条件を満たしたときに確認できます。
 
 ## F10 → HUD の使い方
 
@@ -49,7 +49,7 @@ HUD タブで MessageBox を選ぶと **Sample Text** の先頭ページをゲ�
 ## 画像を重ねる
 
 1. **Screen** または親にする枠 を選択し、種類を **Image** にして ID を入力します。**+ Slot** または **+ Child** で 128×128 の枠を作ります。
-2. **Texture** で `Assets/Studio/Textures/` 以下の PNG、JPEG、BMP を選びます。サブフォルダも対象です。ファイルを追加したら **Refresh** で候補を更新できます。**(None)** は画像だけを外し、枠は残します。
+2. **Texture** で `Studio/Textures/` 以下の PNG、JPEG、BMP を選びます。サブフォルダも対象です。ファイルを追加したら **Refresh** で候補を更新できます。**(None)** は画像だけを外し、枠は残します。
 3. **Draw Order** は大きいほど手前です。初期値は 100 です。OniTaiji のステータス背景は 90、ゲージの下地は 91、残量は 92、文字は 93 です。背景より奥なら 89、文字より手前なら 94 など、重なりを明確にしたい画像には異なる値を指定します。子の描画順も画面全体で比較します。
 4. 画像は枠の幅と高さに合わせて伸縮します。**Guides** をオフにすると編集枠を隠して確認できます。再びオンにするとドラッグ操作ができます。重なった画像は **Slots** の一覧から個別に選べます。
 5. **Save HUD** を押すと通常のゲーム画面にも反映されます。Image はシーン側で自動描画され、個別の `Hud().Bind` は不要です。

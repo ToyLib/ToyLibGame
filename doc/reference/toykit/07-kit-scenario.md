@@ -1,6 +1,6 @@
 # KitScenario でセリフとナレーションを再生する
 
-会話の例は [MasterTalk.json](../../../Game/OniTaiji/Assets/Studio/Scenarios/MasterTalk.json)、ナレーションの例は [Story.json](../../../Game/OniTaiji/Assets/Studio/Scenarios/Story.json) を参照してください。
+会話の例は [MasterTalk.json](../../../Game/OniTaiji/Studio/Scenarios/MasterTalk.json)、ナレーションの例は [Story.json](../../../Game/OniTaiji/Studio/Scenarios/Story.json) を参照してください。
 
 ```json
 {
@@ -34,7 +34,7 @@
 
 ```cpp
 // mScenarios はシーンが所有する toy::kit::ScenarioCatalog
-mScenarios.Load(GetApp()->GetAssetManager()->GetAssetsPath());
+mScenarios.Load(toy::kit::StudioPaths::Base(*GetApp()->GetAssetManager()));
 auto* trigger = master.CreateEventTrigger({.eventID = "MasterTalk"});
 trigger->OnTriggered().Connect([this](const auto& event)
 {
@@ -64,7 +64,7 @@ trigger->OnTriggered().Connect([this](const auto& event)
 
 ## セリフに合わせてカメラを切り替える
 
-[Prologue.json](../../../Game/OniTaiji/Assets/Studio/Scenarios/Prologue.json) の会話ノードには、任意で `camera` を追加できます。
+[Prologue.json](../../../Game/OniTaiji/Studio/Scenarios/Prologue.json) の会話ノードには、任意で `camera` を追加できます。
 
 ```json
 {
@@ -97,7 +97,7 @@ mShot->CameraHandler(*this, {{"Toby", mHero}, {"Master", mMaster}})
 
 ### キャラクターの固定 Marker
 
-[桃太郎の定義](../../../Game/OniTaiji/Assets/Studio/Characters/Toby.json) では、次のように顔の中心を指定しています。
+[桃太郎の定義](../../../Game/OniTaiji/Studio/Characters/Toby.json) では、次のように顔の中心を指定しています。
 
 ```json
 {
