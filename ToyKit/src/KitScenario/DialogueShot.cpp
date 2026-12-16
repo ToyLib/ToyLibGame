@@ -1,4 +1,4 @@
-#include "KitCutscene/DialogueShot.h"
+#include "KitScenario/DialogueShot.h"
 #include "Engine/Core/Application.h"
 #include "KitPrefab/Prefab.h"
 #include "KitScene/IScene.h"

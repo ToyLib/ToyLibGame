@@ -6,7 +6,7 @@
 #include "KitScene/IScene.h"
 #include "KitCore/GameFlow.h"
 #include "KitScenario/DialogueController.h"
-#include "KitHUD/HudWidgets.h"
+#include "KitUI/HUD/HudWidgets.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "UI/MessageBoxActor.h"
 #include "UI/UIStack.h"

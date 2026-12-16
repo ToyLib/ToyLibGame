@@ -1,4 +1,4 @@
-#include "KitHUD/HudWidgets.h"
+#include "KitUI/HUD/HudWidgets.h"
 #include "HudWidgetBinding.h"
 #include "Asset/AssetManager.h"
 #include "Engine/Core/Actor.h"

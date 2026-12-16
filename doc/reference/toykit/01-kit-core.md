@@ -53,7 +53,7 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 
 モーダルUIが入力を捕捉している間は、`GameFlow` はシーンへ入力を転送しません。ゲームの一時停止を要求するUIが開いている間は、通常状態のシーン更新も止まります。
 
-[PauseMenu.h](../../../ToyKit/include/KitCore/PauseMenu.h) · [KitStateMachine.h](../../../ToyKit/include/KitCore/KitStateMachine.h)
+[PauseMenu.h](../../../ToyKit/include/KitUI/PauseMenu.h) · [KitStateMachine.h](../../../ToyKit/include/KitCore/KitStateMachine.h)
 
 ## 使用例
 

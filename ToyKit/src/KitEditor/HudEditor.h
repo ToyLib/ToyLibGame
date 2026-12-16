@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitHUD/HudLayout.h"
+#include "KitUI/HUD/HudLayout.h"
 #include <optional>
 
 namespace toy { class Application; }

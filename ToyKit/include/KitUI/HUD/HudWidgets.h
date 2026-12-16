@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitHUD/HudLayout.h"
+#include "KitUI/HUD/HudLayout.h"
 #include "Engine/Core/Component.h"
 #include <memory>
 #include <optional>

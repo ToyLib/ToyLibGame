@@ -8,7 +8,7 @@
 #include "KitGameplay/MovementUtil.h"
 #include "KitGameplay/ResourcePool.h"
 #include "KitProjectile/ProjectileMotion.h"
-#include "KitCore/PauseMenu.h"
+#include "KitUI/PauseMenu.h"
 #include "KitBehavior/Actions/ChaseAction.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitScene/IScene.h"
-#include "KitCore/PauseMenu.h"
+#include "KitUI/PauseMenu.h"
 #include "Engine/Developer/ImGuiSystem.h"
 #include "UI/UIScreen.h"
 #include <memory>

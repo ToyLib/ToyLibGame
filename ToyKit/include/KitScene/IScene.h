@@ -5,10 +5,10 @@
 #include "Engine/Runtime/InputSystem.h"
 #include "Environment/WeatherManager.h"
 #include "KitScene/SceneEnvironment.h"
-#include "KitCore/PauseMenu.h"
+#include "KitUI/PauseMenu.h"
 
 #include "KitScene/SceneDesc.h"
-#include "KitHUD/HudLayout.h"
+#include "KitUI/HUD/HudLayout.h"
 #include "UI/MessageBoxActor.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitGameplay/Interaction.h"

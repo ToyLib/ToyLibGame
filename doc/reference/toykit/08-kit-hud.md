@@ -1,4 +1,4 @@
-# KitHUD のレイアウト JSON（v1 案）
+# KitUI/HUD のレイアウト JSON（v1 案）
 
 HUD Designer とゲームが共有する配置データです。1 ファイルは 1 レイアウトで、保存先は `Game/<ゲーム名>/Studio/HUDs/<ID>.json` です。実例は [OniTaiji の Field.json](../../../Game/OniTaiji/Studio/HUDs/Field.json) にあります。F10 の HUD タブで表示枠を編集できます。OniTaiji の Field と Snow ではステータスパネル、HP、MP、魔法ゲージ、時計が枠に追従します。Field の操作案内と会話ボックスも同じ配置を使い、それぞれ通常の表示条件を満たしたときに確認できます。
 
@@ -169,7 +169,7 @@ F10 の HUD で編集中の変更はゲームにプレビューされます。�
 ## 読み込みと座標の取得
 
 ```cpp
-#include "KitHUD/HudLayout.h"
+#include "KitUI/HUD/HudLayout.h"
 
 auto hud = toy::kit::LoadSceneHud(assets, "Field");
 const auto rects = hud.Resolve(toy::GetUIRootRect(renderer));

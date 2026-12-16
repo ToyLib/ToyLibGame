@@ -1,8 +1,8 @@
 #include "TestSupport.h"
 #include "../Game/StarRelay/SceneChecks.h"
 #include "Asset/Font/TextFont.h"
-#include "KitHUD/HudLayout.h"
-#include "../ToyKit/src/KitHUD/HudWidgetBinding.h"
+#include "KitUI/HUD/HudLayout.h"
+#include "../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"
 #include <imgui.h>
 #include "../ToyKit/src/KitEditor/HudEditor.h"
 #include "../tools/ScenarioDesigner/Document.h"

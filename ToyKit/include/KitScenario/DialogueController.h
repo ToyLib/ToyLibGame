@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCutscene/DialogueShot.h"
+#include "KitScenario/DialogueShot.h"
 
 namespace toy::kit {
 

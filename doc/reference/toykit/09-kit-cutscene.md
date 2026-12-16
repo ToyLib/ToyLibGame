@@ -1,6 +1,6 @@
-# KitCutscene の会話演出
+# KitScenario の会話演出
 
-[DialogueShot](../../../ToyKit/include/KitCutscene/DialogueShot.h) は、配置済みの二人の `Prefab` を向かい合わせ、両者を映す視点に移動します。会話を閉じるときに `Return` を呼ぶと、二人の向きとカメラが元に戻ります。
+[DialogueShot](../../../ToyKit/include/KitScenario/DialogueShot.h) は、配置済みの二人の `Prefab` を向かい合わせ、両者を映す視点に移動します。会話を閉じるときに `Return` を呼ぶと、二人の向きとカメラが元に戻ります。
 
 ## シーンから使う
 

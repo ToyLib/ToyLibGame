@@ -1,7 +1,7 @@
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "KitGameplay/Cooldown.h"
-#include "KitCutscene/DialogueShot.h"
+#include "KitScenario/DialogueShot.h"
 #include "KitScenario/DialogueController.h"
 #include "ToyLib.h"
 #include "Render/GL/GLRenderer.h"

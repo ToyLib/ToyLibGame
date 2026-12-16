@@ -17,7 +17,7 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
   [FieldScene.cpp](../../Game/OniTaiji/Scenes/FieldScene.cpp)・
   [SnowScene.cpp](../../Game/OniTaiji/Scenes/SnowScene.cpp)（ポーズメニューの項目 + 確認ダイアログ）/
   [GameApp.cpp](../../Game/OniTaiji/GameApp.cpp)（ポーズメニューの有効化）
-- ポーズメニュー: [PauseMenu.h](../../ToyKit/include/KitCore/PauseMenu.h) /
+- ポーズメニュー: [PauseMenu.h](../../ToyKit/include/KitUI/PauseMenu.h) /
   [GameFlow.h](../../ToyKit/include/KitCore/GameFlow.h)（ToyKit の標準機能）
 
 ---
@@ -58,7 +58,7 @@ Hud().BindGauge("PlayerHP", [this](toy::kit::HudGauge& gauge, const Vector3& nor
 
 ### C++ で部品を生成する
 
-[HudWidgets.h](../../ToyKit/include/KitHUD/HudWidgets.h) の部品は、シーンの初期化時に Actor に追加する。
+[HudWidgets.h](../../ToyKit/include/KitUI/HUD/HudWidgets.h) の部品は、シーンの初期化時に Actor に追加する。
 HUD エディタのスロット ID と型が一致するとその配置を使い、未配置や型違いの場合はコードの既定位置に戻る。
 
 ```cpp

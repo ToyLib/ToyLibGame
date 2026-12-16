@@ -4,7 +4,7 @@
 #include "KitStudio/StudioPaths.h"
 #include "FieldSceneBase.h"
 #include "../UI/PlayerHud.h"
-#include "KitHUD/HudWidgets.h"
+#include "KitUI/HUD/HudWidgets.h"
 #include <utility>
 
 namespace onitaiji {

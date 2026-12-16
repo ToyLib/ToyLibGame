@@ -1,4 +1,4 @@
-#include "KitHUD/HudLayout.h"
+#include "KitUI/HUD/HudLayout.h"
 #include "Engine/Core/Application.h"
 #include "UI/MessageBoxActor.h"
 #include "KitStudio/StudioPaths.h"

@@ -25,7 +25,7 @@
 
 ## 4. ToyKit とゲーム側の整理（実装済み）
 
-- [KitCutscene の DialogueShot](../../reference/toykit/09-kit-cutscene.md) に二人の構図、対象の寿命を確認する `TargetHandle`、振り向きと復帰の同期をまとめる。回転には既存の `Quaternion::Slerp` を使う。
+- [KitScenario（会話演出） の DialogueShot](../../reference/toykit/09-kit-cutscene.md) に二人の構図、対象の寿命を確認する `TargetHandle`、振り向きと復帰の同期をまとめる。回転には既存の `Quaternion::Slerp` を使う。
 - OniTaiji に師匠との距離判定、イベント ID、会話の開始、`GoSnow` と `GoField` の解釈を残す。ToyLib から ToyKit やゲームを参照しない。
 
 ## 5. ポーズ中の更新制御
