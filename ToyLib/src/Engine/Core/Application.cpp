@@ -45,10 +45,6 @@ Application::Application()
     mCameraManager = std::make_unique<CameraManager>();
     mImGuiSystem   = std::make_unique<ImGuiSystem>(*this);
     mUIStack       = std::make_unique<UIStack>();
-    
-    mSystemAssetManager = std::make_unique<AssetManager>();
-    
-    
 }
 
 Application::~Application()
@@ -206,9 +202,9 @@ bool Application::Initialize()
         SetFullscreen(mIsFullScreen);
     }
 
-    // システム用アセットマネージャ
-    mSystemAssetManager->SetAssetsPath(mSystemAssetPath);
-    const auto panelFont = mSystemAssetPath + "rounded-mplus-1c-bold.ttf";
+    // 共通アセットはゲームの切り替え後も保持する。
+    mAssetManager->Mount("System", mSystemAssetPath);
+    const auto panelFont = mAssetManager->ResolvePath("System/rounded-mplus-1c-bold.ttf").string();
     SDL_PathInfo info{};
     if (SDL_GetPathInfo(panelFont.c_str(), &info) && info.type == SDL_PATHTYPE_FILE)
     {
@@ -491,11 +487,6 @@ void Application::UnloadData()
         mAssetManager->UnloadData();
         mAssetManager.reset();
     }
-    if (mSystemAssetManager)
-    {
-        mSystemAssetManager->UnloadData();
-        mSystemAssetManager.reset();
-    }
     mActorManager->Clear();
     if (mRenderer)
     {
@@ -675,7 +666,7 @@ void Application::UpdateFrame()
 
 void Application::InitAssetManager(const std::string& path)
 {
-    mAssetManager->SetAssetsPath(path);
+    mAssetManager->Mount(path);
 }
 
 

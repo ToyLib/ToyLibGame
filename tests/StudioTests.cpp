@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "Asset/Font/TextFont.h"
 #include "KitHUD/HudLayout.h"
 #include <imgui.h>
 #include "../ToyKit/src/KitEditor/HudEditor.h"
@@ -825,6 +826,38 @@ void EnvironmentSkies()
     }
 }
 
+void AssetMounts()
+{
+    namespace fs = std::filesystem;
+    CHECK(TTF_Init());
+    {
+        toy::AssetManager assets;
+        const auto fonts = fs::path(__FILE__).parent_path().parent_path() / "ToyLib/Assets";
+        assets.Mount(fonts);
+        assets.Mount("System", fonts);
+        CHECK(assets.ResolvePath("System") == fonts);
+        CHECK(assets.ResolvePath("System/UI/icon.png") == fonts / "UI/icon.png");
+        CHECK(assets.ResolvePath("SystemExtra/file") == fonts / "SystemExtra/file");
+        auto common = assets.GetFont("System/Hermit-Bold.otf", 16);
+        auto local = assets.GetFont("Hermit-Bold.otf", 16);
+        CHECK(common && local);
+        assets.UnloadData("");
+        CHECK(assets.GetFont("System/Hermit-Bold.otf", 16) == common);
+        CHECK(assets.GetFont("Hermit-Bold.otf", 16) != local);
+        assets.Mount("Other");
+        CHECK(assets.ResolvePath("hero.png") == fs::path("Other/hero.png"));
+        CHECK(assets.GetFont("System/Hermit-Bold.otf", 16) == common);
+        assets.Mount("Studio", "One/Studio");
+        assets.Mount("Studio", "Two/Studio");
+        CHECK(assets.ResolvePath("Studio/file") == fs::path("Two/Studio/file"));
+        assets.Unmount("Studio");
+        CHECK(assets.ResolvePath("Studio/file") == fs::path("Other/Studio/file"));
+        assets.UnloadData("System");
+        CHECK(assets.GetFont("System/Hermit-Bold.otf", 16) != common);
+    }
+    TTF_Quit();
+}
+
 void StudioAssetPaths()
 {
     namespace fs = std::filesystem;
@@ -875,7 +908,7 @@ void StudioAssetPaths()
 
     struct Town : IScene { const char* GetSceneID() const override { return "Town"; } };
     toy::Application app;
-    app.GetAssetManager()->SetAssetsPath(assets.string());
+    app.GetAssetManager()->Mount(assets.string());
     auto saveRole = [&](const char* id, CharacterRole role) {
         auto c = hero;
         c.id = id;
@@ -1045,7 +1078,7 @@ void SceneCharacterLifecycle()
         }
     };
     toy::Application app;
-    app.GetAssetManager()->SetAssetsPath(root.string());
+    app.GetAssetManager()->Mount(root.string());
     Town scene;
     scene.Init({&app});
     CHECK(scene.guide.Resolve() && scene.guide.Resolve()->GetPosition().x == 3);
@@ -1100,7 +1133,7 @@ void LayoutTopSurface()
         }
     };
     toy::Application app;
-    app.GetAssetManager()->SetAssetsPath(assets.string());
+    app.GetAssetManager()->Mount(assets.string());
     app.GetPhysWorld()->SetGroundPolygons({toy::Polygon{Vector3(0,2,0),Vector3(0,2,10),Vector3(10,2,0)}});
     Scene scene;
     scene.Init({&app});
@@ -1160,7 +1193,7 @@ void SceneSettingsPaths()
     const auto root = fs::temp_directory_path() / ("ToyKitSceneTest_" + std::to_string(SDL_GetTicksNS()));
     CHECK(fs::create_directory(root));
     toy::Application app;
-    app.GetAssetManager()->SetAssetsPath(root.string());
+    app.GetAssetManager()->Mount(root.string());
     const auto path = root / "Scenes" / "Stage" / "Layout.json";
     Stage first;
     first.Init({&app});
@@ -1263,6 +1296,7 @@ void RunStudioTests()
     HudImages();
     EnvironmentPresets();
     EnvironmentSkies();
+    AssetMounts();
     StudioAssetPaths();
     SceneCharacterLifecycle();
     LayoutTopSurface();

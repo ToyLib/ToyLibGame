@@ -28,9 +28,9 @@ constexpr std::size_t Search = 5;
 FermatHUD::FermatHUD(toy::Application* app, const FermatFieldComponent& field)
     : toy::Actor(app)
 {
-    auto* assets = app->GetSysAssetManager();
-    const auto smallFont = assets->GetFont("Hermit-Bold.otf", 16);
-    const auto titleFont = assets->GetFont("Hermit-Bold.otf", 28);
+    auto* assets = app->GetAssetManager();
+    const auto smallFont = assets->GetFont("System/Hermit-Bold.otf", 16);
+    const auto titleFont = assets->GetFont("System/Hermit-Bold.otf", 28);
     const Vector3 color{165.0f / 255.0f, 182.0f / 255.0f, 204.0f / 255.0f};
     for (auto& text : mText)
     {

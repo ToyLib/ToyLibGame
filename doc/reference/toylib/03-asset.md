@@ -4,11 +4,27 @@
 
 `AssetManager` はゲームで使うメッシュ、テクスチャ、音源、フォントを読み込み、取得済みのアセットをキャッシュします。
 
+## マウントとキャッシュ
+
+`Application` は共通アセットを `System` に登録します。ゲームでは同じマネージャーにデフォルトの読み込み先と任意の名前付きマウントを登録できます。
+
+```cpp
+auto* assets = GetAssetManager();
+assets->Mount("Game/Example/Assets");
+assets->Mount("Shared", "Game/Common");
+auto font = assets->GetFont("System/Hermit-Bold.otf", 16);
+auto path = assets->ResolvePath("Shared/UI/frame.png");
+```
+
+先頭のディレクトリ名が登録名に一致すると、そのマウントを使います。未登録の相対パスはデフォルトから解決します。絶対パスはそのまま返します。
+
+`UnloadData("")` はデフォルト、`UnloadData("Shared")` は指定したマウント、`UnloadData()` は全体のキャッシュを解放します。登録先の変更時にも対象のキャッシュを破棄します。`Unmount("Shared")` で登録を解除すると、以降はデフォルト配下の `Shared` を参照します。
+
 ## アセットの取得
 
 | API | 挙動 |
 |---|---|
-| `Application::GetAssetManager()` | ゲーム用のアセットマネージャーを取得します。 |
+| `Application::GetAssetManager()` | ゲームとシステムで共用するアセットマネージャーを取得します。 |
 | `GetMesh(fileName, isRightHanded = false)` | モデルを `std::shared_ptr<Mesh>` で取得します。 |
 | `GetTexture(fileName)` / `GetEmbeddedTexture(nameKey, data, dataSize)` | ファイルまたは埋め込みデータからテクスチャを取得します。 |
 | `GetSoundEffect(fileName)` / `GetMusic(fileName)` | 効果音またはストリーミング再生用の音源を取得します。 |

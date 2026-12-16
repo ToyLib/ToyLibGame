@@ -85,7 +85,7 @@ bool Texture::Load(const std::string& fileName, AssetManager* assetManager)
     }
 
     // AssetsPath を基準にフルパスを組み立てる
-    std::string fullName = assetManager->GetAssetsPath() + fileName;
+    std::string fullName = assetManager->ResolvePath(fileName).string();
 
     SDL_Surface* image = IMG_Load(fullName.c_str());
     if (!image)

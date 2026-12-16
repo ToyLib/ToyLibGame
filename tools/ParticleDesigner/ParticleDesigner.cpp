@@ -115,10 +115,10 @@ struct ParticleDesigner::Workspace
             app.GetRenderer()->WaitIdle();
             Stop();
             actor->DestroyActor();
-            app.GetAssetManager()->UnloadData();
+            app.GetAssetManager()->UnloadData("");
         }
         project = next;
-        app.GetAssetManager()->SetAssetsPath(Utf8(project.Assets()) + "/");
+        app.GetAssetManager()->Mount(Utf8(project.Assets()) + "/");
         actor = app.GetActorManager()->Create<Actor>();
         draft = {};
         opened.clear();

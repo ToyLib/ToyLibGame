@@ -685,7 +685,7 @@ bool Mesh::Load(const std::string& fileName,
         ASSIMP_LOAD_FLAGS |= aiProcess_MakeLeftHanded;
     }
 
-    const std::string fullName = (std::filesystem::path(assetMamager->GetAssetsPath()) / fileName).string();
+    const std::string fullName = assetMamager->ResolvePath(fileName).string();
     mScene = mImporter.ReadFile(fullName, ASSIMP_LOAD_FLAGS);
     if (!mScene)
     {

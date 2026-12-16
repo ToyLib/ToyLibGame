@@ -997,7 +997,7 @@ void CharacterDesigner::Open(const fs::path& game)
         return;
     }
     mGameList->error.clear();
-    GetAssetManager()->SetAssetsPath(Utf8(project.Assets()) + "/");
+    GetAssetManager()->Mount(Utf8(project.Assets()) + "/");
     mWorkspace = std::make_unique<Workspace>(*this, project);
 }
 
@@ -1064,7 +1064,7 @@ void CharacterDesigner::UpdateGame(float deltaTime)
         mWorkspace->skin->GetOwner()->DestroyActor();
         mWorkspace->appearance.RemoveActors();
         mWorkspace.reset();
-        GetAssetManager()->UnloadData();
+        GetAssetManager()->UnloadData("");
         Open(game);
     }
     if (!mWorkspace) return;

@@ -1,3 +1,4 @@
+#include <stdexcept>
 #include "Asset/AssetManager.h"
 #include "Asset/Material/Texture.h"
 #include "Asset/Geometry/Mesh.h"
@@ -20,6 +21,54 @@ AssetManager::~AssetManager()
 {
     UnloadData();
 }   
+
+void AssetManager::Mount(const std::string& name, const std::filesystem::path& root)
+{
+    if (name == "." || name == ".." || name.find_first_of("/\\:") != std::string::npos)
+        throw std::invalid_argument("Invalid mount name: " + name);
+    if (auto it = mRoots.find(name); it != mRoots.end() && it->second == root)
+        return;
+
+    // 新しい名前がデフォルト配下の同名ディレクトリを隠す場合もキャッシュを破棄する。
+    mRoots[name] = root;
+    UnloadData(name);
+}
+
+void AssetManager::Unmount(const std::string& name)
+{
+    if (name.empty()) throw std::invalid_argument("Cannot remove the default mount");
+    if (!mRoots.contains(name)) return;
+    UnloadData(name);
+    mRoots.erase(name);
+}
+
+std::filesystem::path AssetManager::ResolvePath(const std::filesystem::path& path) const
+{
+    if (path.empty()) return mRoots.at("");
+    if (path.is_absolute()) return path;
+    auto part = path.begin();
+    const auto mount = mRoots.find(part->string());
+    if (mount == mRoots.end()) return mRoots.at("") / path;
+    auto result = mount->second;
+    while (++part != path.end()) result /= *part;
+    return result;
+}
+
+void AssetManager::UnloadData(const std::string& name)
+{
+    if (!mRoots.contains(name)) return;
+    auto belongs = [&](const auto& item) {
+        const std::filesystem::path key(item.first);
+        if (key.empty() || key.is_absolute()) return name.empty();
+        const auto mount = mRoots.find(key.begin()->string());
+        return mount == mRoots.end() ? name.empty() : mount->first == name;
+    };
+    std::erase_if(mTextures, belongs);
+    std::erase_if(mMeshes, belongs);
+    std::erase_if(mMusics, belongs);
+    std::erase_if(mSoundEffects, belongs);
+    std::erase_if(mTextFonts, belongs);
+}
 
 void AssetManager::UnloadData()
 {
@@ -267,7 +316,7 @@ std::shared_ptr<TextFont> AssetManager::GetFont(const std::string& fileName,
     // 新規ロード（font->Load はフルパスを想定）
     auto font = std::make_shared<TextFont>();
 
-    const std::string fullPath = mAssetsPath + fileName;
+    const std::string fullPath = ResolvePath(fileName).string();
 
     if (!font->Load(fullPath, pointSize))
     {

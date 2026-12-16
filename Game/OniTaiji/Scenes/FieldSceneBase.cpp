@@ -153,7 +153,7 @@ void FieldSceneBase::SpawnCharacters()
 void FieldSceneBase::ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc)
 {
     if (!mDifficulty)
-        mDifficulty = LoadDifficulty(GetApp()->GetAssetManager()->GetAssetsPath() + "Settings/Difficulty.json");
+        mDifficulty = LoadDifficulty(GetApp()->GetAssetManager()->ResolvePath("Settings/Difficulty.json").string());
     mDifficulty->Apply(desc);
 }
 

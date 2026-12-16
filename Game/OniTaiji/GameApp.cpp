@@ -12,7 +12,7 @@ namespace onitaiji {
 GameApp::GameApp()
     : toy::Application()
 {
-    GetAssetManager()->SetAssetsPath("Game/OniTaiji/Assets/");
+    GetAssetManager()->Mount("Game/OniTaiji/Assets/");
 }
 
 void GameApp::InitGame()

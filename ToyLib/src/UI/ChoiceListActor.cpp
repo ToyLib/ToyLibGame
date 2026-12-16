@@ -50,7 +50,7 @@ ChoiceListActor::ChoiceListActor(Application* app, const Desc& desc)
     // フォント（未指定ならシステムフォント）
     if (!mDesc.font)
     {
-        mDesc.font = app->GetSysAssetManager()->GetFont(mDesc.defaultFontPath, mDesc.defaultFontSize);
+        mDesc.font = app->GetAssetManager()->GetFont(mDesc.defaultFontPath, mDesc.defaultFontSize);
     }
 
     SetVisible(false);

@@ -17,7 +17,7 @@ bool Music::Load(const std::string& fileName, AssetManager* manager)
 {
     Unload();
 
-    mFilePath = (std::filesystem::path(manager->GetAssetsPath()) / fileName).string();
+    mFilePath = manager->ResolvePath(fileName).string();
 
     int error = 0;
     mHandle = stb_vorbis_open_filename(

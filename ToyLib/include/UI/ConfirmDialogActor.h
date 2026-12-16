@@ -63,7 +63,7 @@ public:
         // フォント（未指定ならシステムフォントを使用）
         // ----------------------------
         std::shared_ptr<TextFont> font;
-        std::string defaultFontPath { "rounded-mplus-1c-bold.ttf" };
+        std::string defaultFontPath { "System/rounded-mplus-1c-bold.ttf" };
         int defaultFontSize { 22 };
 
         // ----------------------------

@@ -41,7 +41,7 @@ MessageBoxActor::MessageBoxActor(Application* app, const Desc& desc)
     }
     else
     {
-        auto f = app->GetSysAssetManager()->GetFont(mDesc.defaultFontPath, mDesc.defaultFontSize);
+        auto f = app->GetAssetManager()->GetFont(mDesc.defaultFontPath, mDesc.defaultFontSize);
         mText->SetFont(f);
         mDesc.font = f; // 次回以降のために保持（任意）
     }

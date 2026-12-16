@@ -1,6 +1,7 @@
 #pragma once
 #include <unordered_map>
 #include <memory>
+#include <filesystem>
 #include <string>
 #include <cstdint>
 
@@ -74,11 +75,15 @@ public:
     std::shared_ptr<class TextFont> GetFont(const std::string& fileName,
                                             int pointSize);
 
-    // アセットフォルダの基準パス（GameApp 側で設定）
-    std::string GetAssetsPath() const { return mAssetsPath; }
-    void SetAssetsPath(const std::string& path) { mAssetsPath = path; }
+    // 先頭のディレクトリ名でマウントを選ぶ。未登録ならデフォルトを使用する。
+    void Mount(const std::filesystem::path& root) { Mount("", root); }
+    void Mount(const std::string& name, const std::filesystem::path& root);
+    void Unmount(const std::string& name);
+    std::filesystem::path ResolvePath(const std::filesystem::path& path) const;
+    std::string GetAssetsPath() const { return mRoots.at("").string(); }
 
-    // 登録済みアセットをすべて破棄（シーン切り替え等）
+    // 空文字はデフォルトのみ。引数なしは全マウントのキャッシュを解放する。
+    void UnloadData(const std::string& name);
     void UnloadData();
 
 private:
@@ -91,8 +96,7 @@ private:
     std::unordered_map<std::string, std::shared_ptr<class Music>>       mMusics;
     std::unordered_map<std::string, std::shared_ptr<class TextFont>>    mTextFonts;
 
-    // アセットの基準パス（GameApp 側で設定）
-    std::string mAssetsPath { "Game/Assets" };
+    std::unordered_map<std::string, std::filesystem::path> mRoots {{"", "Game/Assets"}};
 
 };
 

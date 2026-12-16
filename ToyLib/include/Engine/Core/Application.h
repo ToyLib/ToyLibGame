@@ -39,7 +39,6 @@ public:
     class IRenderer*       GetRenderer()        const { return mRenderer.get(); }
     class PhysWorld*       GetPhysWorld()       const { return mPhysWorld.get(); }
     class AssetManager*    GetAssetManager()    const { return mAssetManager.get(); }
-    class AssetManager*    GetSysAssetManager() const { return mSystemAssetManager.get(); }
     class SoundMixer*      GetSoundMixer()      const { return mSoundMixer.get(); }
     class InputSystem*     GetInputSystem()     const { return mInputSys.get(); }
     class TimeOfDaySystem* GetTimeOfDaySystem() const { return mTimeOfDaySys.get(); }
@@ -157,7 +156,6 @@ private:
     std::unique_ptr<class DebugMonitor>    mDebugMonitor;
     std::unique_ptr<class UIStack>         mUIStack;
 
-    std::unique_ptr<class AssetManager>    mSystemAssetManager; // システム用:非公開
     
     //-----------------------------------------
     // Actor 管理

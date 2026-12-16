@@ -329,7 +329,7 @@ void SpiralGalaxyApplication::InitGame()
     GetCameraManager()->SetActiveCamera(mCamera);
 
     auto* hud = GetActorManager()->Create<toy::Actor>();
-    const auto small = GetSysAssetManager()->GetFont("Hermit-Bold.otf", 15);
+    const auto small = GetAssetManager()->GetFont("System/Hermit-Bold.otf", 15);
     for (auto*& text : mHUD)
     {
         text = hud->CreateComponent<toy::TextSpriteComponent>();
@@ -337,7 +337,7 @@ void SpiralGalaxyApplication::InitGame()
         text->SetFont(small);
         text->SetColor(Vector3{0.72f, 0.81f, 0.96f});
     }
-    mHUD[0]->SetFont(GetSysAssetManager()->GetFont("Hermit-Bold.otf", 28));
+    mHUD[0]->SetFont(GetAssetManager()->GetFont("System/Hermit-Bold.otf", 28));
     mHUD[0]->SetText("SPIRAL GALAXY");
     mHUD[0]->SetOffset(Vector3{24.0f, 24.0f, 0.0f});
     mHUD[1]->SetOffset(Vector3{24.0f, 60.0f, 0.0f});
