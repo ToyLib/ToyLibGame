@@ -93,7 +93,6 @@
 
 // --- Effect 系 ---
 #include "Graphics/Effect/ParticleComponent.h"
-#include "Graphics/Effect/ParticleDefinition.h"
 #include "Graphics/Effect/PulseComponent.h"
 #include "Graphics/Effect/RenderSurfaceComponent.h"
 #include "Graphics/Effect/SceneCaptureComponent.h"

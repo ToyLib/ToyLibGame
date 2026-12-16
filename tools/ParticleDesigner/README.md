@@ -27,4 +27,4 @@
 | シーンに降らせる | **F10 → Environment → Particles → + Particle** で選びます。Follow camera をオンにするとカメラを中心に発生します。変更はその場で確認できます |
 | イベントで再生する | IScene の派生クラスから `PlayParticle("Explosion", position);` を呼びます。時間指定の演出は終了後に自動で片付きます |
 
-定義を変更すると、同じ ID を使うすべての配置に次回の読み込みから反映されます。Object Designer と Environment は **Replay** で再読み込みできます。OniTaiji の火球と回復は C++ で移動と再生タイミングを制御し、見た目は `toy::LoadParticle` で取得します。
+定義を変更すると、同じ ID を使うすべての配置に次回の読み込みから反映されます。Object Designer と Environment は **Replay** で再読み込みできます。OniTaiji の火球と回復は C++ で移動と再生タイミングを制御し、見た目は `toy::kit::LoadParticle` で取得します。

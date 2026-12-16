@@ -1,3 +1,4 @@
+#include "KitCore/StudioPaths.h"
 #include "FieldNPCs.h"
 #include "KitCharacter/CharacterFactory.h"
 
@@ -6,7 +7,7 @@ namespace onitaiji {
 std::unique_ptr<toy::kit::IAgent> MakeNoriko(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Noriko.json");
+    const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::StudioPaths::Character("Noriko"));
     if (!loaded) return nullptr;
     const auto& c = *loaded;
 
@@ -15,7 +16,7 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
     c.id = "Noriko";
     c.name = "海苔子";
     c.role = toy::kit::character::CharacterRole::NPC;
-    c.model = "Studio/Models/Field/noriko.glb";
+    c.model = toy::kit::StudioPaths::Model("Field/noriko.glb");
     c.hasCombat = false;
     c.enableGroundPose = true;
     c.scale = 3.0f;

@@ -1,3 +1,4 @@
+#include "KitCore/StudioPaths.h"
 #include "FieldEnemies.h"
 #include "KitCharacter/CharacterFactory.h"
 
@@ -6,7 +7,7 @@ namespace onitaiji {
 std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Cactoro.json");
+    const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::StudioPaths::Character("Cactoro"));
     if (!loaded) return nullptr;
     const auto& c = *loaded;
 
@@ -15,10 +16,10 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeCactoro(
     c.id = "Cactoro";
     c.name = "サボテンくん";
     c.role = toy::kit::character::CharacterRole::Enemy;
-    c.model = "Studio/Models/Monsters/Big/Cactoro.gltf";
+    c.model = toy::kit::StudioPaths::Model("Monsters/Big/Cactoro.gltf");
     c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
-    c.appearance.candidateTexture = "Studio/Textures/UI/candidate.png";
-    c.appearance.lockedTexture = "Studio/Textures/UI/lockon.png";
+    c.appearance.candidateTexture = toy::kit::StudioPaths::Texture("UI/candidate.png");
+    c.appearance.lockedTexture = toy::kit::StudioPaths::Texture("UI/lockon.png");
     c.body.offset = {0.0f, 0.0f, 0.3237f};
     c.body.scale = {0.44f, 1.0f, 0.39f};
     c.fov = 56.0f;
@@ -34,7 +35,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeCactoro(
 std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeBunny(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Bunny.json");
+    const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::StudioPaths::Character("Bunny"));
     if (!loaded) return nullptr;
     const auto& c = *loaded;
 
@@ -43,10 +44,10 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeBunny(
     c.id = "Bunny";
     c.name = "ウサギ団";
     c.role = toy::kit::character::CharacterRole::Enemy;
-    c.model = "Studio/Models/Monsters/Big/Bunny.gltf";
+    c.model = toy::kit::StudioPaths::Model("Monsters/Big/Bunny.gltf");
     c.appearance.font = "Font/rounded-mplus-1c-bold.ttf";
-    c.appearance.candidateTexture = "Studio/Textures/UI/candidate.png";
-    c.appearance.lockedTexture = "Studio/Textures/UI/lockon.png";
+    c.appearance.candidateTexture = toy::kit::StudioPaths::Texture("UI/candidate.png");
+    c.appearance.lockedTexture = toy::kit::StudioPaths::Texture("UI/lockon.png");
     c.appearance.toon = true;
     c.appearance.contour = 1.001f;
     c.body.scale = {0.34f, 0.82f, 0.89f};

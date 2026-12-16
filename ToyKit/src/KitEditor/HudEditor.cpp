@@ -1,5 +1,5 @@
 #include "HudEditor.h"
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Developer/EditorUI.h"
 #include "Utils/JsonHelper.h"
@@ -218,7 +218,7 @@ std::vector<std::string> HudEditor::AvailableHuds() const
 {
     std::vector<std::string> ids;
     std::error_code ec;
-    for (fs::directory_iterator it(assetRoot / "Studio/HUDs", ec), end; !ec && it != end; it.increment(ec))
+    for (fs::directory_iterator it(assetRoot / StudioPaths::Folder(StudioPaths::HUDs), ec), end; !ec && it != end; it.increment(ec))
     {
         const auto& path = it->path();
         const auto id = path.stem().string();
@@ -236,7 +236,7 @@ void HudEditor::Assign(const std::string& hudID)
     auto current = LoadHudAssignment(assetRoot, scene);
     if (current.source != assignment.source)
         throw std::runtime_error("Scene HUD changed on disk. Reload before assigning.");
-    const auto target = assetRoot / "Studio/HUDs" / (hudID + ".json");
+    const auto target = assetRoot / StudioPaths::HUD(hudID);
     if (hudID != scene || fs::exists(target)) LoadHudLayout(target);
     if (current.hudID != hudID)
     {
@@ -255,7 +255,7 @@ void HudEditor::Reload()
     {
         RefreshTextures();
         auto nextAssignment = LoadHudAssignment(assetRoot, scene);
-        auto nextFile = assetRoot / "Studio/HUDs" / (nextAssignment.hudID + ".json");
+        auto nextFile = assetRoot / StudioPaths::HUD(nextAssignment.hudID);
         const bool exists = fs::exists(nextFile);
         if (!ready)
         {
@@ -409,7 +409,7 @@ void HudEditor::RefreshTextures()
 void HudEditor::ImageInspector(HudSlot& slot)
 {
     const auto display = [](const std::string& path) {
-        constexpr std::string_view prefix = "Studio/Textures/";
+        static const auto prefix = StudioPaths::Prefix(StudioPaths::Textures);
         return path.starts_with(prefix) ? path.c_str() + prefix.size() : path.c_str();
     };
     ImGui::TextDisabled("Texture   /   Studio/Textures");

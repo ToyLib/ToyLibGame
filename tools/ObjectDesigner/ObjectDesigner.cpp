@@ -1,6 +1,6 @@
 #include "Entry.h"
 #include "Studio/Project.h"
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include "Studio/PreviewGuides.h"
 #include "KitObject/ObjectPlacement.h"
 #include "ToyLib.h"

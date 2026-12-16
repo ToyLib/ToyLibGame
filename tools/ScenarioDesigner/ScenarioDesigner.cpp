@@ -58,7 +58,7 @@ struct ScenarioDesigner::Workspace
         panel = app.GetImGuiSystem()->RegisterPanel([this] { Draw(); });
         if (!games.empty()) Try([&] {
             auto it = std::find_if(games.begin(), games.end(), [](const auto& path) {
-                return fs::is_directory(studio::Project{path}.Assets() / "Studio/Scenarios");
+                return fs::is_directory(studio::Project{path}.Scenarios());
             });
             Switch(it == games.end() ? games.front() : *it);
         });
@@ -152,7 +152,7 @@ struct ScenarioDesigner::Workspace
 
     void Switch(fs::path path, fs::path prefer = {})
     {
-        auto list = Scan(studio::Project{path}.Assets() / "Studio/Scenarios");
+        auto list = Scan(studio::Project{path}.Scenarios());
         cameras = CameraOptions::Scan(studio::Project{path}.Assets());
         environments = ScanEnvironments(studio::Project{path}.Assets());
         game = std::move(path);
@@ -654,7 +654,7 @@ struct ScenarioDesigner::Workspace
             try
             {
                 Document draft;
-                draft.New(studio::Project{game}.Assets() / "Studio/Scenarios", eventID);
+                draft.New(studio::Project{game}.Scenarios(), eventID);
                 Request([this, draft = std::move(draft)]() mutable {
                     doc = std::move(draft);
                     filter.clear();

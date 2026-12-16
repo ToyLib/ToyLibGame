@@ -1,8 +1,8 @@
 #include "Entry.h"
 #include "Studio/Project.h"
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include "Studio/PreviewGuides.h"
-#include "Graphics/Effect/ParticleDefinition.h"
+#include "KitParticle/ParticleDefinition.h"
 #include "ToyLib.h"
 #include "Engine/Developer/ImGuiSystem.h"
 #include "Engine/Developer/EditorUI.h"
@@ -15,6 +15,7 @@
 namespace particle_designer {
 namespace fs = std::filesystem;
 using namespace toy;
+using namespace toy::kit;
 using studio::Utf8;
 using studio::FindGames;
 using studio::Project;

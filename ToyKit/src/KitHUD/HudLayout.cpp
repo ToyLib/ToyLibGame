@@ -1,7 +1,7 @@
 #include "KitHUD/HudLayout.h"
 #include "Engine/Core/Application.h"
 #include "UI/MessageBoxActor.h"
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include "json.hpp"
 #include <algorithm>
 #include <array>
@@ -69,7 +69,7 @@ std::vector<HudSlot> ReadSlots(const Json& items, std::set<std::string>& ids)
             if (!slot.texture.empty())
             {
                 const auto& path = slot.texture;
-                if (!path.starts_with("Studio/Textures/") || path.ends_with('/') ||
+                if (!path.starts_with(StudioPaths::Prefix(StudioPaths::Textures)) || path.ends_with('/') ||
                     path.find_first_of("\\:") != std::string::npos || path.find('\0') != std::string::npos ||
                     path.find("/../") != std::string::npos || path.ends_with("/.."))
                     throw std::runtime_error("Invalid HUD texture: " + slot.id);
@@ -199,7 +199,7 @@ HudLayout ParseHudLayout(const std::string& json)
 HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::string& sceneID)
 {
     if (!StudioPaths::ValidId(sceneID)) throw std::runtime_error("Invalid HUD scene ID");
-    HudAssignment result{assets / "Studio/Scenes" / sceneID / "HUD.json", sceneID, {}};
+    HudAssignment result{assets / StudioPaths::Scene(sceneID) / "HUD.json", sceneID, {}};
     if (!std::filesystem::exists(result.path)) return result;
     std::ifstream input(result.path, std::ios::binary);
     if (!input) throw std::runtime_error("Cannot open scene HUD assignment");
@@ -214,7 +214,7 @@ HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::
 HudLayout LoadSceneHud(const std::filesystem::path& assets, const std::string& sceneID)
 {
     const auto assignment = LoadHudAssignment(assets, sceneID);
-    const auto path = assets / "Studio/HUDs" / (assignment.hudID + ".json");
+    const auto path = assets / StudioPaths::HUD(assignment.hudID);
     if (assignment.hudID == sceneID && !std::filesystem::exists(path)) return {};
     return LoadHudLayout(path);
 }

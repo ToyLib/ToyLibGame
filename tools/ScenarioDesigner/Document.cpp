@@ -2,7 +2,7 @@
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCore/SceneDesc.h"
 #include "KitCore/SceneEnvironment.h"
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <fstream>
@@ -13,8 +13,8 @@ namespace scenario_designer {
 EnvironmentOptions ScanEnvironments(const fs::path& assets)
 {
     EnvironmentOptions options;
-    const toy::StudioPaths paths(assets);
-    const auto root = paths.Directory(toy::StudioPaths::Scenes);
+    const toy::kit::StudioPaths paths(assets);
+    const auto root = paths.Directory(toy::kit::StudioPaths::Scenes);
     std::error_code ec;
     for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
     {
@@ -30,8 +30,8 @@ EnvironmentOptions ScanEnvironments(const fs::path& assets)
 CameraOptions CameraOptions::Scan(const fs::path& assets)
 {
     CameraOptions options;
-    const toy::StudioPaths paths(assets);
-    for (const auto& file : paths.Files(toy::StudioPaths::Scenes, {".json"}))
+    const toy::kit::StudioPaths paths(assets);
+    for (const auto& file : paths.Files(toy::kit::StudioPaths::Scenes, {".json"}))
     {
         const fs::path path(std::u8string(file.begin(), file.end()));
         if (path.filename() != "Layout.json") continue;
@@ -108,7 +108,7 @@ std::vector<Entry> Scan(const fs::path& root)
 namespace {
 void CheckNew(const fs::path& root, const std::string& id)
 {
-    if (!toy::StudioPaths::ValidId(id))
+    if (!toy::kit::StudioPaths::ValidId(id))
         throw std::runtime_error("Start with a letter. Use A-Z, a-z, 0-9 and single underscores.");
     if (fs::exists(root / (id + ".json")))
         throw std::runtime_error("A file with that name already exists.");

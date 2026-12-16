@@ -169,7 +169,7 @@ struct CharacterDesigner::Workspace
         auto reply = std::make_unique<std::promise<std::string>>();
         selection = reply->get_future();
         static constexpr SDL_DialogFileFilter filter{"Animated model", "gltf;glb;fbx;dae"};
-        SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, Utf8(project.Paths().Directory(toy::StudioPaths::Models)).c_str(), false);
+        SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, Utf8(project.Paths().Directory(toy::kit::StudioPaths::Models)).c_str(), false);
     }
 
     void Refresh()
@@ -296,7 +296,7 @@ struct CharacterDesigner::Workspace
         if (ImGui::BeginPopup("New model"))
         {
             if (ImGui::IsWindowAppearing())
-                models = project.Paths().Files(toy::StudioPaths::Models, {".gltf", ".glb", ".fbx", ".dae"});
+                models = project.Paths().Files(toy::kit::StudioPaths::Models, {".gltf", ".glb", ".fbx", ".dae"});
             auto choose = [&](const fs::path& path) {
                 pending.clear();
                 pendingModel = path;

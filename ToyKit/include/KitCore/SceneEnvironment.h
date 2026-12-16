@@ -1,6 +1,6 @@
 #pragma once
 #include "Graphics/Billboard/NameBoardDistance.h"
-#include "Graphics/Effect/ParticleDefinition.h"
+#include "KitParticle/ParticleDefinition.h"
 
 #include "Environment/WeatherTypes.h"
 #include "Environment/SpaceDomeComponent.h"

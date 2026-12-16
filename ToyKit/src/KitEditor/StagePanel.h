@@ -1,7 +1,7 @@
 #pragma once
 
 #include "LayoutDraft.h"
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include <imgui.h>
 #include <algorithm>
 #include <array>

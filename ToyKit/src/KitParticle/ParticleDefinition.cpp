@@ -1,13 +1,13 @@
-#include "Graphics/Effect/ParticleJson.h"
+#include "KitParticle/ParticleJson.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Asset/AssetManager.h"
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
 #include <fstream>
 #include <cmath>
 
-namespace toy {
+namespace toy::kit {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 
@@ -47,7 +47,7 @@ ParticleDefinition Decode(const Json& j)
     ValidateId(p.id);
     p.texture = j.at("texture").get<std::string>();
     const fs::path path(p.texture);
-    Check(p.texture.starts_with("Studio/Textures/") && path.has_filename() &&
+    Check(p.texture.starts_with(StudioPaths::Prefix(StudioPaths::Textures)) && path.has_filename() &&
           path.lexically_normal() == path && p.texture.find_first_of("\\:") == std::string::npos &&
           p.texture.find('\0') == std::string::npos, "Invalid particle texture");
     auto& d = p.desc;

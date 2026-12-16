@@ -1,5 +1,5 @@
 #include "PlaceRegistered.h"
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include "KitCore/IScene.h"
 #include "UI/MessageBoxActor.h"
 #include "KitEditor/LightingEditor.h"

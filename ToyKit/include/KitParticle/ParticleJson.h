@@ -1,8 +1,8 @@
 #pragma once
-#include "Graphics/Effect/ParticleDefinition.h"
+#include "KitParticle/ParticleDefinition.h"
 #include "Utils/JsonHelper.h"
 
-namespace toy {
+namespace toy::kit {
 // シーンや配置物の JSON に埋め込む参照を変換する。粒子本体の設定は ParticleDefinition が持つ。
 void to_json(nlohmann::json& j, const ParticleRef& ref);
 void from_json(const nlohmann::json& j, ParticleRef& ref);

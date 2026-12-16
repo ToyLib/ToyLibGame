@@ -1,4 +1,4 @@
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include <iostream>
 

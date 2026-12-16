@@ -1,5 +1,5 @@
 #include "Engine/Developer/EditorUI.h"
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include "KitEditor/LightingEditor.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"

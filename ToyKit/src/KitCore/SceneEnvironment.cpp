@@ -1,6 +1,6 @@
-#include "Graphics/Effect/ParticleJson.h"
+#include "KitParticle/ParticleJson.h"
 #include "Graphics/Effect/ParticleComponent.h"
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include "EnvironmentJson.h"
 #include "KitCore/SceneDesc.h"
 #include "Environment/WeatherManager.h"
@@ -112,7 +112,7 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
         {
             const std::filesystem::path path(d.bgm.file);
             const auto folder = std::filesystem::path(StudioPaths::BGM);
-            const auto studio = std::filesystem::path(StudioPaths::Root) / folder;
+            const auto studio = StudioPaths::Folder(StudioPaths::BGM);
             Require((d.bgm.file.starts_with(folder.generic_string() + "/") ||
                      d.bgm.file.starts_with(studio.generic_string() + "/")) && path.has_filename() &&
                     path.lexically_normal().generic_string() == d.bgm.file &&

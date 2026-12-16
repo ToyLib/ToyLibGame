@@ -1,4 +1,4 @@
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include "KitCore/SceneDesc.h"
 #include "Utils/JsonHelper.h"
 

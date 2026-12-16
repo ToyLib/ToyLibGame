@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace toy {
+namespace toy::kit {
 
 //=============================================================================
 // StudioPaths
@@ -30,6 +30,20 @@ public:
     static constexpr const char* SE         { "SE" };
     static constexpr const char* Scenes     { "Scenes" };
 
+    static constexpr const char* HUDs       { "HUDs" };
+    static constexpr const char* Scenarios  { "Scenarios" };
+
+    // Studio を明示して参照する場合の Assets 相対パス。
+    // Studio のないゲームにも対応する探索には Relative / Directory を使う。
+    static Path Folder(const char* name) { return Path(Root) / name; }
+    static std::string Prefix(const char* name) { return Folder(name).generic_string() + "/"; }
+    static Path Character(const std::string& id) { return Folder(Characters) / (id + ".json"); }
+    static Path HUD(const std::string& id) { return Folder(HUDs) / (id + ".json"); }
+    static Path Scene(const std::string& id) { return Folder(Scenes) / id; }
+    static std::string Model(const Path& file) { return (Folder(Models) / file).generic_string(); }
+    static std::string Texture(const Path& file) { return (Folder(Textures) / file).generic_string(); }
+    static std::string SEPath(const Path& file) { return (Folder(SE) / file).generic_string(); }
+
     // Studio の定義ファイル名に使える ID。先頭は英字、連続する _ は予約済み。
     static constexpr bool ValidId(std::string_view id)
     {
@@ -50,7 +64,7 @@ public:
     }
 
     bool Enabled() const { return mEnabled; }
-    Path Relative(const char* folder) const { return mEnabled ? Path(Root) / folder : Path(folder); }
+    Path Relative(const char* folder) const { return mEnabled ? Folder(folder) : Path(folder); }
     Path Directory(const char* folder) const { return mAssets / Relative(folder); }
 
     // ゲーム選択時だけ作成する。参照するだけの実行環境では書き込まない。
@@ -61,7 +75,7 @@ public:
             ec = std::make_error_code(std::errc::no_such_file_or_directory);
             return false;
         }
-        for (auto name : {Characters, Models, Terrain, Objects, Particles, Textures, BGM, SE, Scenes})
+        for (auto name : {Characters, Models, Terrain, Objects, Particles, Textures, BGM, SE, Scenes, HUDs, Scenarios})
         {
             std::filesystem::create_directories(Directory(name), ec);
             if (ec)
@@ -115,4 +129,4 @@ private:
     bool mEnabled { false };
 };
 
-} // namespace toy
+} // namespace toy::kit

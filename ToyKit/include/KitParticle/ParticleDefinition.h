@@ -7,6 +7,9 @@ namespace toy {
 class Application;
 class Actor;
 class ParticleComponent;
+}
+
+namespace toy::kit {
 
 inline constexpr const char* ParticleModes[] = {"Spark", "Water", "Smoke", "SnowField"};
 

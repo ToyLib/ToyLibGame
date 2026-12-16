@@ -1,5 +1,5 @@
 #include "FireBall.h"
-#include "Graphics/Effect/ParticleDefinition.h"
+#include "KitParticle/ParticleDefinition.h"
 #include "Physics/ColliderComponent.h"
 
 #include <algorithm>
@@ -18,7 +18,7 @@ constexpr float kExplodeSec = 0.35f; // 爆発の長さ（kBurnSec より短く�
 toy::kit::ProjectileDesc MakeFireBallDesc(toy::Application* app, toy::Knockback knockback)
 {
     toy::kit::ProjectileDesc desc;
-    const auto p = toy::LoadParticle(*app, "FireBall");
+    const auto p = toy::kit::LoadParticle(*app, "FireBall");
     desc.particleTexture = p.texture;
     if (!p.id.empty()) desc.particle = p.desc;
     desc.lightColor         = Vector3(1.0f, 0.8f, 0.1f);
@@ -34,7 +34,7 @@ toy::kit::ProjectileDesc MakeFireBallDesc(toy::Application* app, toy::Knockback 
 toy::kit::ProjectileDesc MakeExplosionDesc(toy::Application* app)
 {
     toy::kit::ProjectileDesc desc;
-    const auto p = toy::LoadParticle(*app, "Explosion");
+    const auto p = toy::kit::LoadParticle(*app, "Explosion");
     desc.particleTexture = p.texture;
     if (!p.id.empty()) desc.particle = p.desc;
     desc.lightColor      = Vector3(1.0f, 0.5f, 0.1f);

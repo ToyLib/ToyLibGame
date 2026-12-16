@@ -38,8 +38,8 @@ HUD の文字には `TextSpriteComponent`、Actor の頭上などに置く文字
 
 | API | 挙動 |
 |---|---|
-| `LoadParticle(app, id)` | Studio/Particles から ID に対応する定義を読み込みます。 |
-| `ParticleDefinition::Attach(actor)` | テクスチャと設定を適用し、再生を開始します。 |
+| `toy::kit::LoadParticle(app, id)` | Studio/Particles から ID に対応する定義を読み込みます。 |
+| `toy::kit::ParticleDefinition::Attach(actor)` | テクスチャと設定を適用し、再生を開始します。 |
 | `ParticleComponent::Init(desc)` | C++ で指定した ParticleDesc を適用します。 |
 | `ParticleComponent::Start()` / `Stop()` / `Reset()` | 放出の開始、停止、状態のリセットを行います。 |
 | `SceneCaptureComponent::Capture()` / `RenderSurfaceComponent` | シーンを描画先へキャプチャし、サーフェスで結果を表示できます。 |
@@ -55,9 +55,10 @@ HUD の文字には `TextSpriteComponent`、Actor の頭上などに置く文字
 
 ```cpp
 #include "ToyLib.h"
+#include "KitParticle/ParticleDefinition.h"
 
 bool StartParticles(toy::Actor& actor, const std::string& id)
 {
-    return toy::LoadParticle(*actor.GetApp(), id).Attach(actor) != nullptr;
+    return toy::kit::LoadParticle(*actor.GetApp(), id).Attach(actor) != nullptr;
 }
 ```

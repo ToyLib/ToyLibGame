@@ -1,7 +1,7 @@
-#include "Graphics/Effect/ParticleDefinition.h"
+#include "KitParticle/ParticleDefinition.h"
 #include <imgui.h>
 
-namespace toy {
+namespace toy::kit {
 //=============================================================================
 // パーティクルの配置編集
 //  共有定義を参照する配置の一覧を編集する。環境に追加した粒子はカメラ追従を既定とする。

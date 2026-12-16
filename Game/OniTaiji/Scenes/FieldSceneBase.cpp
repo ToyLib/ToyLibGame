@@ -1,3 +1,4 @@
+#include "KitCore/StudioPaths.h"
 #include "FieldSceneBase.h"
 #include "KitCutscene/DialogueShot.h"
 #include <algorithm>
@@ -28,7 +29,7 @@ toy::TextSpriteComponent* FieldSceneBase::CreateClock()
 
 void FieldSceneBase::RegisterMaster(const std::string& eventID)
 {
-    auto create = toy::kit::character::MakeNPCFactory("Studio/Characters/Master.json");
+    auto create = toy::kit::character::MakeNPCFactory(toy::kit::StudioPaths::Character("Master"));
     RegisterNPC("Master", [this, create, eventID](toy::Application* app, const Vector3& pos, toy::kit::Prefab* player)
     {
         auto npc = create(app, pos, player);
@@ -187,7 +188,7 @@ void FieldSceneBase::PlaceTree(const toy::kit::ScenePlacement& item)
     treeActor->SetRotation(item.rotation);
     treeActor->SetScale(item.scale.value_or(0.02f));
     auto treeBillboard = treeActor->CreateComponent<toy::BillboardComponent>();
-    treeBillboard->SetTexture(GetApp()->GetAssetManager()->GetTexture("Studio/Textures/Field/tree.png"));
+    treeBillboard->SetTexture(GetApp()->GetAssetManager()->GetTexture(toy::kit::StudioPaths::Texture("Field/tree.png")));
     treeBillboard->SetVisible(true);
     treeActor->CreateComponent<toy::GravityComponent>();
     auto treeCollider = treeActor->CreateComponent<toy::ColliderComponent>();

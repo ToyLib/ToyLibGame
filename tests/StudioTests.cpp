@@ -6,7 +6,7 @@
 #include "KitScenario/ScenarioPlayer.h"
 #include "../ToyKit/src/KitCore/EnvironmentJson.h"
 #include "TestBody.h"
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "../tools/CharacterDesigner/Project.h"
 #include <fstream>
@@ -828,7 +828,7 @@ void EnvironmentSkies()
 void StudioAssetPaths()
 {
     namespace fs = std::filesystem;
-    using toy::StudioPaths;
+    using toy::kit::StudioPaths;
     using namespace toy::kit::character;
     const auto root = fs::temp_directory_path() / ("ToyKitStudio_" + std::to_string(SDL_GetTicksNS()));
     const auto assets = root / "Assets";
@@ -838,6 +838,13 @@ void StudioAssetPaths()
     for (const auto* id : {"", "_Rock", "2Rock", "Rock__2", "Rock/2", "Rock-2"})
         CHECK(!StudioPaths::ValidId(id) && !ValidId(id));
     CHECK(!StudioPaths(assets).Enabled());
+    CHECK(StudioPaths(assets).Directory(StudioPaths::Particles) == assets / "Particles");
+    CHECK(StudioPaths::Character("Master").generic_string() == "Studio/Characters/Master.json");
+    CHECK(StudioPaths::HUD("Field").generic_string() == "Studio/HUDs/Field.json");
+    CHECK(StudioPaths::Scene("Town").generic_string() == "Studio/Scenes/Town");
+    CHECK(StudioPaths::Texture("UI/frame.png") == "Studio/Textures/UI/frame.png");
+    CHECK(StudioPaths::Model("Hero/model.glb") == "Studio/Models/Hero/model.glb");
+    CHECK(StudioPaths::SEPath("Hit.wav") == "Studio/SE/Hit.wav");
     CHECK(SceneDirectory("Town", assets.string()) == "Scenes/Town/");
     CHECK(!fs::exists(assets / "Studio"));
 
@@ -845,7 +852,7 @@ void StudioAssetPaths()
     const StudioPaths paths(assets);
     std::error_code ec;
     CHECK(paths.Enabled() && paths.EnsureDirectories(ec));
-    for (const auto* folder : {"Characters","Scenes","Terrain","Objects","Particles","Textures","Models","SE","BGM"})
+    for (const auto* folder : {"Characters","Scenes","Terrain","Objects","Particles","Textures","Models","SE","BGM","HUDs","Scenarios"})
         CHECK(fs::is_directory(assets / "Studio" / folder));
     CHECK(SceneDirectory("Town", assets.string()) == "Studio/Scenes/Town/");
     CHECK(SceneDirectory("../bad", assets.string()).empty());
@@ -906,7 +913,7 @@ void StudioAssetPaths()
     CHECK(!town.Enemies().contains("Scout"));
     CHECK(SaveSceneLayout(*town.GetSceneDesc(), "{}"));
     CHECK(fs::is_regular_file(assets / "Studio/Scenes/Town/Layout.json"));
-    toy::ParticleDefinition fx;
+    toy::kit::ParticleDefinition fx;
     fx.id = "Fire";
     fx.texture = "Studio/Textures/Fire.png";
     fx.desc.mode = toy::ParticleMode::Smoke;
@@ -915,7 +922,7 @@ void StudioAssetPaths()
     const auto file = paths.Directory(StudioPaths::Particles) / "Fire.json";
     SaveParticle(file,fx,{});
     const auto initial = ParticleJson(fx);
-    CHECK(ParticleJson(toy::LoadParticle(app,"Fire")) == initial);
+    CHECK(ParticleJson(toy::kit::LoadParticle(app,"Fire")) == initial);
     fx.desc.size = 3;
     SaveParticle(file,fx,initial);
     CHECK(fs::exists(file.string()+".bak01"));

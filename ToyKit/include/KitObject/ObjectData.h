@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Asset/Geometry/Polygon.h"
-#include "Graphics/Effect/ParticleDefinition.h"
+#include "KitParticle/ParticleDefinition.h"
 
 #include <filesystem>
 #include <string>

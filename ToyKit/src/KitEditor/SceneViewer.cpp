@@ -1,4 +1,4 @@
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include "KitEditor/SceneViewer.h"
 #include "LayoutDraft.h"
 #include "HudEditor.h"

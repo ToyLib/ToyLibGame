@@ -1,6 +1,6 @@
-#include "Graphics/Effect/ParticleJson.h"
+#include "KitParticle/ParticleJson.h"
 #include "KitObject/ObjectData.h"
-#include "Asset/StudioPaths.h"
+#include "KitCore/StudioPaths.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include "Utils/JsonHelper.h"
 #include <fstream>
@@ -25,10 +25,9 @@ ObjectData Decode(const Json& j)
     Check(j.at("format") == "ToyKit.Object.1", "Unsupported object format");
     o.id = j.at("id").get<std::string>();
     Check(StudioPaths::ValidId(o.id), "Invalid object ID");
-    auto prefix = [](const char* folder) { return std::string(StudioPaths::Root) + "/" + folder + "/"; };
     auto asset = [&](const std::string& file, const char* folder) {
         const fs::path path(file);
-        Check(file.starts_with(prefix(folder)) && path.has_filename() && path.lexically_normal() == path &&
+        Check(file.starts_with(StudioPaths::Prefix(folder)) && path.has_filename() && path.lexically_normal() == path &&
               file.find_first_of("\\:") == std::string::npos && file.find('\0') == std::string::npos, folder);
     };
     auto number = [](const Json& value) {
@@ -40,7 +39,7 @@ ObjectData Decode(const Json& j)
         return Vector3(number(v[0]), number(v[1]), number(v[2]));
     };
     o.model = j.at("model").get<std::string>();
-    asset(o.model, o.model.starts_with(prefix(StudioPaths::Models)) ? StudioPaths::Models : StudioPaths::Objects);
+    asset(o.model, o.model.starts_with(StudioPaths::Prefix(StudioPaths::Models)) ? StudioPaths::Models : StudioPaths::Objects);
     o.scale = number(j.at("scale"));
     Check(o.scale > 0, "Invalid scale");
     o.offset = xyz(j.at("offset"));

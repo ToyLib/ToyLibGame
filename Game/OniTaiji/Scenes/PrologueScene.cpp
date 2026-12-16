@@ -1,3 +1,4 @@
+#include "KitCore/StudioPaths.h"
 #include "PrologueScene.h"
 #include "KitBehavior/MakeAgent.h"
 #include "KitCharacter/CharacterFactory.h"
@@ -11,7 +12,7 @@ void PrologueScene::RegisterCast(const std::string& id, toy::kit::TargetHandle& 
     RegisterNPC(id, [id, &handle](toy::Application* app, const Vector3& pos, toy::kit::Prefab*)
         -> std::unique_ptr<toy::kit::IAgent>
     {
-        auto data = toy::kit::character::LoadCharacter(*app, "Studio/Characters/" + id + ".json");
+        auto data = toy::kit::character::LoadCharacter(*app, toy::kit::StudioPaths::Character(id));
         if (!data) return nullptr;
         auto desc = toy::kit::character::MakeNPCDesc(*data);
         desc.displayName.clear();
@@ -53,9 +54,9 @@ void PrologueScene::DefineUI()
     // ナレーションと会話で共用するメッセージボックスを作る。
     toy::MessageBoxActor::Desc box;
     box.font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
-    box.layout.anchor = toy::UIAnchor::Bottom;
-    box.layout.offset = Vector2(0, -24);
-    box.layout.size = Vector2(800, 152);
+    //box.layout.anchor = toy::UIAnchor::Bottom;
+    //box.layout.offset = Vector2(0, -24);
+    //box.layout.size = Vector2(800, 152);
     box.pauseGame = true;
     box.enableBToClose = false;
     mBox = CreateHudMessageBox("MessageBox", box);
