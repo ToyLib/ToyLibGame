@@ -664,13 +664,18 @@ target_link_libraries(GameObjects PUBLIC ToyGen ToyKit)
 
 if(BUILD_TESTING)
     enable_testing()
-    set(test_suites Runtime Render Studio Character Behavior Sensor LockOn)
-    add_executable(SensorTests tests/TestMain.cpp)
+    add_executable(SensorTests tests/Common/TestMain.cpp)
+    target_include_directories(SensorTests PRIVATE tests/Common)
     target_link_libraries(SensorTests PRIVATE GameObjects)
     use_toylib_pch(SensorTests)
-    foreach(suite IN LISTS test_suites)
+    foreach(suite IN ITEMS
+            ToyLib/Runtime ToyLib/Render
+            ToyKit/Scene ToyKit/Character ToyKit/Behavior ToyKit/Sensor ToyKit/LockOn ToyKit/Layout ToyKit/Hud
+            Studio/StudioConfig Studio/CharacterDesigner Studio/Scenario Studio/Environment
+            Game/OniTaiji Game/StarRelay)
+        get_filename_component(name "${suite}" NAME)
         target_sources(SensorTests PRIVATE tests/${suite}Tests.cpp)
-        add_test(NAME ${suite}Tests COMMAND SensorTests ${suite})
+        add_test(NAME ${name}Tests COMMAND SensorTests ${name})
     endforeach()
 endif()
 
@@ -957,7 +962,8 @@ add_custom_command(
 
 # 描画環境と OniTaiji の素材を使う任意の統合テスト。通常の CTest には含めない。
 if(BUILD_TESTING)
-    add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/GameplaySmoke.cpp)
+    add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/Smoke/GameplaySmoke.cpp)
+    target_include_directories(GameplaySmoke PRIVATE tests/Common)
     target_link_libraries(GameplaySmoke PRIVATE ToyKit)
     add_dependencies(GameplaySmoke VulkanShaders CopyRuntimeResources)
 endif()
@@ -967,8 +973,8 @@ if(BUILD_TESTING)
     include(cmake/NewGame.cmake)
     set(starter_fixture "${CMAKE_BINARY_DIR}/Fixtures/StarterFixture")
     toykit_starter(StarterFixture "${starter_fixture}")
-    add_executable(StarterSmoke EXCLUDE_FROM_ALL tests/StarterSmoke.cpp "${starter_fixture}/GameApp.cpp")
-    target_include_directories(StarterSmoke PRIVATE "${starter_fixture}")
+    add_executable(StarterSmoke EXCLUDE_FROM_ALL tests/Smoke/StarterSmoke.cpp "${starter_fixture}/GameApp.cpp")
+    target_include_directories(StarterSmoke PRIVATE tests/Common "${starter_fixture}")
     target_link_libraries(StarterSmoke PRIVATE ToyKit)
     add_dependencies(StarterSmoke VulkanShaders CopyRuntimeResources)
 endif()

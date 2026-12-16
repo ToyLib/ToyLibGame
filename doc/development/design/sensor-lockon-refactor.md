@@ -41,7 +41,7 @@ TestRPG はビルドが通る間は残す。ToyLib / ToyKit の改修で TestRPG
 
 #### Phase 1 の実行記録
 
-リポジトリ直下から実行する。通常構成では BUILD_TESTING は OFF。ON では GameApp と [SensorTests](../../../tests/SensorTests.cpp) が main を除く C++ オブジェクトを共有する。ビルドにはゲームと同じ依存ライブラリが必要。テストはウィンドウを開かず、アセットも読み込まない。
+リポジトリ直下から実行する。通常構成では BUILD_TESTING は OFF。ON では GameApp と [SensorTests](../../../tests/ToyKit/SensorTests.cpp) が main を除く C++ オブジェクトを共有する。ビルドにはゲームと同じ依存ライブラリが必要。テストはウィンドウを開かず、アセットも読み込まない。
 
 ```sh
 cmake -S . -B build -DBUILD_TESTING=ON

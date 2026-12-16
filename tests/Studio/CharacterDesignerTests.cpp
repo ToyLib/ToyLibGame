@@ -1,0 +1,229 @@
+#include "KitBehavior/FleeBehavior.h"
+#include "TestSupport.h"
+#include "../../tools/Studio/CharacterDesigner/Project.h"
+#include "../../tools/Studio/CharacterDesigner/MarkerPanel.h"
+#include "TestBody.h"
+#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/Behavior/CombatBehavior.h"
+#include "KitCharacter/Character.h"
+#include "KitCharacter/CharacterCombat.h"
+#include "Utils/JsonHelper.h"
+
+namespace tests {
+namespace {
+using namespace toy::kit;
+
+void MarkerEditing()
+{
+    character_designer::MarkerPanel panel;
+    character_designer::MarkerPanel::Markers markers;
+    panel.Add(markers, {0, 2.3f, 0});
+    panel.Add(markers, markers.front().position);
+    CHECK(panel.selected == 1 && markers.size() == 2 && panel.Valid(markers));
+    CHECK(markers[1].position == markers[0].position);
+    markers[1].id = markers[0].id;
+    CHECK(!panel.Valid(markers));
+    markers[1].id = "  ";
+    CHECK(!panel.Valid(markers));
+    markers[1].id = "Head";
+    markers[1].position[1] = 2.5f;
+    CHECK(panel.Valid(markers) && markers[0].position[1] == 2.3f);
+    panel.Remove(markers);
+    CHECK(panel.selected == 0 && markers.size() == 1);
+    panel.Remove(markers);
+    CHECK(markers.empty() && panel.selected == 0);
+}
+
+void CharacterFileFormat()
+{
+    using namespace toy::kit::character;
+    CharacterData c;
+    c.id = "Guide";
+    c.model = "Guide.gltf";
+    c.role = CharacterRole::NPC;
+    c.hasCombat = false;
+    c.appearance.toon = true;
+    c.appearance.contour = 1.001f;
+    CHECK(!nlohmann::json::parse(CharacterJson(c)).contains("markers"));
+    c.markers.push_back({"Head", {0, 2.5f, 1}});
+    const auto saved = nlohmann::json::parse(CharacterJson(c));
+    const auto body = MakeCharacterDesc(ParseCharacter(saved.dump()));
+    CHECK(body.toonRender && body.contourFactor == 1.001f);
+    CHECK(body.markers.size() == 1 && body.markers.front().id == "Head");
+    CHECK(body.markers.front().position[1] == 2.5f);
+    CHECK(character_designer::CharacterCpp(c).find("c.markers.push_back") != std::string::npos);
+    toy::Application app;
+    Body actor(app);
+    actor.SetScale(2.f);
+    actor.SetPosition(Vector3(5, 1, 0));
+    actor.SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
+    CHECK((actor.LocalToWorldPoint(Vector3(0, 2.5f, 1)) - Vector3(5, 6, -2)).Length() < .001f);
+    CHECK(saved.at("version") == 8);
+    CHECK(CharacterJson(ParseCharacter(saved.dump())) == CharacterJson(c));
+
+    auto rejected = [](const nlohmann::json& data) {
+        try { ParseCharacter(data.dump()); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    auto bad = saved;
+    bad["markers"].push_back(saved.at("markers").at(0));
+    CHECK(rejected(bad));
+    bad = saved;
+    bad["markers"][0]["id"] = " ";
+    CHECK(rejected(bad));
+    bad = saved;
+    bad["markers"][0]["position"] = {0, 1};
+    CHECK(rejected(bad));
+    for (int version : {1, 2, 3, 4, 5, 6, 7, 9})
+    {
+        auto data = saved;
+        data["version"] = version;
+        CHECK(rejected(data));
+    }
+    for (const auto* key : {"version", "enableGroundPose", "chase", "footstepVolume", "footstepSound"})
+    {
+        auto data = saved;
+        data.erase(key);
+        CHECK(rejected(data));
+    }
+    auto data = saved;
+    data["motions"].erase("wander");
+    CHECK(rejected(data));
+
+    c.hasCombat = true;
+    for (const auto* key : {"knockback", "approachOnAttack", "maxApproach", "despawnOnDeath"})
+    {
+        auto combat = nlohmann::json::parse(CharacterJson(c));
+        combat["combat"].erase(key);
+        CHECK(rejected(combat));
+    }
+}
+
+void PlayerCameraSettings()
+{
+    using namespace toy::kit::character;
+    CharacterData player;
+    player.id = "Hero";
+    player.model = "Hero.gltf";
+    player.role = CharacterRole::Player;
+    auto json = nlohmann::json::parse(CharacterJson(player));
+    json["player"].erase("orbitWallCollision");
+    json["player"].erase("followWallCollision");
+    const auto defaults = MakePlayerDesc(ParseCharacter(json.dump()));
+    CHECK(defaults.orbitWallCollision && !defaults.followWallCollision);
+    for (bool orbit : {false, true})
+        for (bool follow : {false, true})
+        {
+            player.player.orbitWallCollision = orbit;
+            player.player.followWallCollision = follow;
+            const auto loaded = ParseCharacter(CharacterJson(player));
+            const auto desc = MakePlayerDesc(loaded);
+            CHECK(desc.orbitWallCollision == orbit && desc.followWallCollision == follow);
+            const auto code = character_designer::CharacterCpp(loaded);
+            CHECK((code.find("player.orbitWallCollision") != std::string::npos) == !orbit);
+            CHECK((code.find("player.followWallCollision") != std::string::npos) == follow);
+        }
+}
+
+void BehaviorDataRoundTrip()
+{
+    using namespace toy::kit::character;
+    CharacterData c;
+    c.id = "Scout";
+    c.model = "Scout.gltf";
+    c.role = CharacterRole::Enemy;
+    c.behavior.standard = {Routine::Flee, CombatTrigger::OnDamage};
+    c.behavior.wanderRadius = 7;
+    c.behavior.disengageDistance = 42;
+    const auto json = nlohmann::json::parse(CharacterJson(c));
+    CHECK(json.at("wanderRadius") == 7 && json.at("combat").at("disengage") == 42);
+    const auto loaded = ParseCharacter(json.dump());
+    const auto ai = MakeCombatBehaviorDesc(loaded, loaded.behavior.standard);
+    CHECK(ai.roaming && ai.wanderRadius == 7 && ai.disengageDistance == 42);
+    CHECK(ai.trigger == CombatTrigger::OnDamage);
+    const auto idle = MakeCombatBehaviorDesc(loaded, {Routine::Idle, CombatTrigger::OnSight});
+    CHECK(!idle.roaming && idle.wanderRadius == 0 && idle.trigger == CombatTrigger::OnSight);
+    CHECK(loaded.behavior.standard.routine == Routine::Flee);
+    const auto code = character_designer::CharacterCpp(loaded);
+    CHECK(code.find("c.behavior.wanderRadius = ") != std::string::npos);
+    CHECK(code.find("c.behavior.disengageDistance = ") != std::string::npos);
+
+    c.hasCombat = false;
+    CHECK(MakeCombatBehaviorDesc(c, c.behavior.standard).trigger == CombatTrigger::None);
+}
+
+void NPCRoutines()
+{
+    using namespace toy::kit::character;
+    CharacterData c;
+    c.id = "Villager";
+    c.model = "Villager.gltf";
+    c.role = CharacterRole::NPC;
+    c.hasCombat = false;
+    c.motions.idle = 0;
+    c.motions.flee = 1;
+    c.motions.wander = 2;
+    c.motions.chase = 3;
+    c.behavior.wanderRadius = 3;
+    c.behavior.chase.moveSpeed = 2;
+    c.behavior.chase.stopRange = 1;
+    CHECK(!BuildNPCBehavior(c, Routine::Idle, nullptr));
+    CHECK(dynamic_cast<FleeBehavior*>(BuildNPCBehavior(c, Routine::Flee, nullptr).get()));
+
+    toy::Application app;
+    Body walker(app);
+    const Vector3 home(12, 0, 9);
+    walker.SetPosition(home);
+    c.behavior.standard.routine = Routine::Wander;
+    auto data = ParseCharacter(CharacterJson(c));
+    auto wander = BuildNPCBehavior(data, data.behavior.standard.routine, nullptr);
+    CHECK(wander);
+    wander->OnStart(walker);
+    wander->OnUpdate(walker, 2.0f);
+    wander->OnUpdate(walker, 3.0f);
+    CHECK(std::abs(GetDistanceXZ(walker, home) - 3.0f) < 0.001f);
+    wander->OnUpdate(walker, 0.1f);
+    CHECK(walker.blends == std::vector<int>({0, 2, 0}));
+
+    Body follower(app), target(app);
+    follower.SetupSensor(90, 10, EnemyVisionFilter(EnemyTargeting::Fixed), false, 2);
+    target.SetPosition(Vector3(0, 0, 5));
+    target.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 5);
+    c.behavior.standard.routine = Routine::Chase;
+    auto json = nlohmann::json::parse(CharacterJson(c));
+    data = ParseCharacter(json.dump());
+    CHECK(ValidMotions(data, 4) && !ValidMotions(data, 3));
+    auto chase = BuildNPCBehavior(data, data.behavior.standard.routine, &target);
+    CHECK(chase);
+    chase->OnStart(follower);
+    follower.Scan();
+    chase->OnUpdate(follower, 0.1f);
+    chase->OnUpdate(follower, 1.0f);
+    CHECK(follower.GetPosition().z == 2 && follower.blends.back() == 3);
+    CHECK(!MakeNPCDesc(data).enableAttackCollider);
+    const auto code = character_designer::CharacterCpp(data);
+    CHECK(code.find("Routine::Chase") != std::string::npos);
+    CHECK(code.find("c.behavior.chase.moveSpeed") != std::string::npos);
+    CHECK(code.find("c.motions.wander") != std::string::npos);
+    CHECK(code.find("c.motions.chase") != std::string::npos);
+
+    json["role"] = "Enemy";
+    json["behavior"]["routine"] = "Chase";
+    bool rejected = false;
+    try { ParseCharacter(json.dump()); }
+    catch (const std::runtime_error&) { rejected = true; }
+    CHECK(rejected);
+}
+} // namespace
+
+void RunCharacterDesignerTests()
+{
+    MarkerEditing();
+    CharacterFileFormat();
+    PlayerCameraSettings();
+    BehaviorDataRoundTrip();
+    NPCRoutines();
+}
+} // namespace tests

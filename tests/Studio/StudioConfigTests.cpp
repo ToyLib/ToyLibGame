@@ -1,0 +1,501 @@
+#include "../../ToyKit/src/KitEditor/HUD/HudEditor.h"
+#include "KitScene/SceneDiagnostics.h"
+#include "../../tools/Studio/ScenarioDesigner/Document.h"
+#include "KitScenario/ScenarioPlayer.h"
+#include "TestSupport.h"
+#include "Asset/Font/TextFont.h"
+#include "KitUI/HUD/HudLayout.h"
+#include "TestBody.h"
+#include "KitStudio/StudioPaths.h"
+#include "KitStudio/StudioSettings.h"
+#include "KitCharacter/CharacterCatalog.h"
+#include "../../tools/Studio/CharacterDesigner/Project.h"
+#include "../../tools/Studio/StudioConfig/Projects.h"
+#include "../../tools/Studio/StudioConfig/StandardAssets.h"
+#include "KitScene/IScene.h"
+#include "KitCore/GameFlow.h"
+#include "KitObject/ObjectData.h"
+#include "../../ToyKit/src/KitEditor/Layout/LayoutDraft.h"
+#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/CharacterFactory.h"
+#include <fstream>
+#include <filesystem>
+#include "Utils/JsonHelper.h"
+
+namespace tests {
+namespace {
+using namespace toy::kit;
+
+void AssetMounts()
+{
+    namespace fs = std::filesystem;
+    CHECK(TTF_Init());
+    {
+        toy::AssetManager assets;
+        const auto fonts = fs::path(__FILE__).parent_path().parent_path().parent_path() / "ToyLib/Assets";
+        assets.Mount(fonts);
+        assets.Mount("System", fonts);
+        CHECK(assets.ResolvePath("System") == fonts);
+        CHECK(assets.ResolvePath("System/UI/icon.png") == fonts / "UI/icon.png");
+        CHECK(assets.ResolvePath("SystemExtra/file") == fonts / "SystemExtra/file");
+        auto common = assets.GetFont("System/Hermit-Bold.otf", 16);
+        auto local = assets.GetFont("Hermit-Bold.otf", 16);
+        CHECK(common && local);
+        assets.UnloadData("");
+        CHECK(assets.GetFont("System/Hermit-Bold.otf", 16) == common);
+        CHECK(assets.GetFont("Hermit-Bold.otf", 16) != local);
+        assets.Mount("Other");
+        CHECK(assets.ResolvePath("hero.png") == fs::path("Other/hero.png"));
+        CHECK(assets.GetFont("System/Hermit-Bold.otf", 16) == common);
+        assets.Mount("Studio", "One/Studio");
+        assets.Mount("Studio", "Two/Studio");
+        CHECK(assets.ResolvePath("Studio/file") == fs::path("Two/Studio/file"));
+        assets.Unmount("Studio");
+        CHECK(assets.ResolvePath("Studio/file") == fs::path("Other/Studio/file"));
+        assets.UnloadData("System");
+        CHECK(assets.GetFont("System/Hermit-Bold.otf", 16) != common);
+    }
+    TTF_Quit();
+}
+
+void StudioProjectInitialization()
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("StudioInit_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(root / "Settings/System");
+    fs::create_directories(root / "Managed/Studio");
+    fs::create_directories(root / "Runtime/Assets");
+    const auto game = root / "Example";
+    fs::create_directory(game);
+    std::ofstream(game / "Entry.h") << "original";
+    const auto list = studio::config::Projects(root);
+    CHECK(list.size() == 3 && list.front() == root / "Managed");
+    CHECK(!fs::exists(game / "Studio"));
+    studio::config::Initialize(game);
+    CHECK(studio::Project{game}.Paths().Enabled());
+    CHECK(fs::is_regular_file(game / "Studio/Settings.json"));
+    for (auto folder : StudioPaths::Folders)
+        CHECK(fs::is_directory(game / "Studio" / folder));
+    StudioSettings config(game);
+    config.Set(StudioPaths::Models, "Art");
+    config.Save();
+    bool rejected = false;
+    try { studio::config::Initialize(game); } catch (const std::exception&) { rejected = true; }
+    CHECK(rejected && StudioSettings(game).Value(StudioPaths::Models) == "Art");
+    CHECK(fs::file_size(game / "Entry.h") == 8);
+    CHECK(!fs::exists(root / "Runtime/Studio"));
+    fs::remove_all(root);
+}
+
+void StudioConfigSaving()
+{
+    namespace fs = std::filesystem;
+    const auto game = fs::temp_directory_path() / ("StudioConfig_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(game / "Studio");
+    StudioSettings config(game);
+    const auto file = game / "Studio/Settings.json";
+    CHECK(config.File() == file && !fs::exists(file) && !config.Dirty());
+    CHECK(config.Value(StudioPaths::SE) == "SE");
+    config.Set(StudioPaths::Models, "Art/Meshes");
+    CHECK(config.Dirty());
+    config.Save();
+    CHECK(!config.Dirty() && StudioPaths(game).Directory(StudioPaths::Models) == game / "Studio/Art/Meshes");
+    CHECK(!fs::exists(game / "Studio/Art"));
+    config.Set(StudioPaths::Models, "../outside");
+    bool rejected = false;
+    try { config.Save(); } catch (const std::invalid_argument&) { rejected = true; }
+    CHECK(rejected && StudioSettings(game).Value(StudioPaths::Models) == "Art/Meshes");
+    config.Reset();
+    std::ofstream(file) << R"({"other":42,"directories":{"se":"SFX","future":"Extra"}})";
+    rejected = false;
+    try { config.Save(); } catch (const std::runtime_error&) { rejected = true; }
+    CHECK(rejected);
+    StudioSettings reload(game);
+    reload.Reset();
+    reload.Save();
+    CHECK(fs::exists(game / "Studio/Settings.json.bak01"));
+    const auto saved = nlohmann::json::parse(std::ifstream(file));
+    CHECK(saved.at("other") == 42 && saved.at("directories").at("future") == "Extra");
+    CHECK(!saved.at("directories").contains("se"));
+    fs::remove_all(game);
+}
+
+void StandardAssets()
+{
+    namespace fs = std::filesystem;
+    using namespace studio::config;
+    const auto root = fs::temp_directory_path() / ("StandardAssets_" + std::to_string(SDL_GetTicksNS()));
+    const auto game = root / "Game/Example";
+    const auto standard = root / "ToyKit/Assets";
+    fs::create_directories(game / "Studio");
+    fs::create_directories(standard);
+    fs::copy(fs::path(__FILE__).parent_path().parent_path().parent_path() / "ToyKit/Assets",
+             standard, fs::copy_options::recursive);
+    std::ofstream(game / "Studio/Settings.json") << R"({"directories":{"models":"Art/Models"}})";
+    const StudioPaths paths(game);
+    toy::AssetManager assets;
+    StudioPaths::MountProject(assets, game);
+    const std::string hero = "ToyKit/Models/Hero/hero_f.gltf";
+    const auto mesh = standard / "Models/Hero/hero_f.gltf";
+    CHECK(paths.Resolve(hero) == mesh && assets.ResolvePath(hero) == mesh);
+    CHECK(character_designer::ModelPath(game, mesh) == hero);
+    CHECK(paths.Resolve("ToyKit/../escape").empty());
+    CHECK(paths.Meshes(StudioPaths::Terrain) == std::vector<std::string>{"ToyKit/Terrain/Field.glb"});
+    const auto sounds = paths.AssetFiles(StudioPaths::SE, {".wav"});
+    for (const auto* sound : {StandardUI::DecideSound, StandardUI::CancelSound, "ToyKit/SE/Walk.wav",
+                              "ToyKit/SE/Cast.wav", "ToyKit/SE/FireCast.wav", "ToyKit/SE/Hit.wav"})
+        CHECK(std::ranges::find(sounds, sound) != sounds.end());
+    const std::string font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
+    CHECK(paths.AssetFiles(StudioPaths::Font, {".ttf"}) == std::vector<std::string>{font});
+    CHECK(assets.ResolvePath(font) == standard / "Font/rounded-mplus-1c-bold.ttf");
+    CHECK(fs::is_regular_file(assets.ResolvePath(font)));
+    CHECK(character::ScanCharacters(game).empty());
+    SceneDesc blank;
+    blank.sourceJson = "{}";
+    blank.sourcePath = (game / "Studio/Scenes/Run/Layout.json").string();
+    blank.newLayout = true;
+    fs::create_directories(fs::path(blank.sourcePath).parent_path());
+    LayoutDraft draft(blank);
+    draft.Add(LayoutDraft::Player, "Toby");
+    CHECK(SaveSceneLayout(blank, draft.Serialize().dump()));
+    auto loaded = LoadSceneDesc(blank.sourcePath);
+    CHECK(loaded && loaded->player && loaded->player->type == "Toby");
+    CHECK(LayoutDraft(*loaded).Serialize()["player"]["type"] == "Toby");
+
+    for (size_t i = 0; i < std::size(StandardGroups); ++i)
+        CopyStandardGroup(game, i);
+    CHECK(character::ScanCharacters(game).size() == 2);
+
+    // 空のプロジェクトに標準のプレイヤー、NPC、地形、ゲージを追加する。
+    LayoutDraft example(*loaded);
+    example.Add(LayoutDraft::NPC, "Master");
+    example.Current().Move(Vector3(3,0,0));
+    example.grounds.push_back({{"model", "ToyKit/Terrain/Field.glb"}});
+    CHECK(SaveSceneLayout(*loaded, example.Serialize().dump()));
+    loaded = LoadSceneDesc(blank.sourcePath);
+    CHECK(loaded && loaded->grounds.size() == 1 && loaded->npcs.size() == 1);
+    fs::create_directories(game / "Studio/HUDs");
+    HudEditor editor(game, "Run");
+    editor.hud = ParseHudLayout(R"({"version":1,"id":"Run","slots":[
+        {"id":"Energy","type":"Gauge","widget":{},"layout":{"size":[200,24]}}]})");
+    editor.Save();
+    const auto hud = LoadSceneHud(game, "Run");
+    SceneDiagnostics check{assets, loaded->sourcePath, "HUDs/Run.json"};
+    check.CheckLayout(*loaded);
+    check.CheckHud(hud, {});
+    check.RequireWidget(hud, "Energy", HudSlotType::Gauge);
+    CHECK(check.issues.empty());
+    fs::rename(mesh, standard / "Models/Hero/temp.gltf");
+    check.CheckLayout(*loaded);
+    CHECK(check.issues.size() == 1 && check.issues[0].find("Toby.json [Toby]") != std::string::npos &&
+          check.issues[0].find(hero) != std::string::npos);
+    fs::rename(standard / "Models/Hero/temp.gltf", mesh);
+    CHECK(paths.AssetFiles(StudioPaths::Font, {".ttf"}).size() == 2);
+    CHECK(character::ReadCharacterAsset(game, StudioPaths::Character("Toby")).appearance.font == font);
+    CHECK(character::ReadCharacterAsset(game, StudioPaths::Character("Toby")).model == hero);
+    const auto local = game / "Studio/Art/Models/Hero/hero_f.gltf";
+    CHECK(character_designer::ModelPath(game, local) == "Studio/Models/Hero/hero_f.gltf");
+    CHECK(paths.Resolve(hero) == mesh && fs::exists(local.parent_path() / "hero_f.bin"));
+    CHECK(paths.Meshes(StudioPaths::Terrain).size() == 2);
+    std::ofstream(local) << "edited";
+    fs::remove(local.parent_path() / "hero_f.bin");
+    bool rejected = false;
+    try
+    {
+        for (size_t i = 0; i < std::size(StandardGroups); ++i)
+            if (StandardGroups[i].files.front() == "Hero/hero_f.gltf") CopyStandardGroup(game, i);
+    }
+    catch (const std::runtime_error&) { rejected = true; }
+    CHECK(rejected && fs::file_size(local) == 6 && fs::file_size(mesh) > 6);
+    CHECK(!fs::exists(local.parent_path() / "hero_f.bin"));
+
+    ObjectData object;
+    object.id = "Shared";
+    object.model = hero;
+    object.sound = "ToyKit/SE/Hit.wav";
+    const auto file = game / "Studio/Objects/Shared.json";
+    SaveObject(file, object, {});
+    CHECK(ReadObject(file).model == hero && ReadObject(file).sound == object.sound);
+    fs::remove_all(root);
+}
+
+void StudioDirectorySettings()
+{
+    namespace fs = std::filesystem;
+    using namespace toy::kit::character;
+    const auto game = fs::temp_directory_path() / ("StudioDirs_" + std::to_string(SDL_GetTicksNS()));
+    const auto studio = game / "Studio";
+    fs::create_directories(studio);
+    const auto file = studio / "Settings.json";
+    std::ofstream(file) << R"({"directories":{
+        "characters":"Actors","models":"Art/Models","textures":"Art/Images","scenes":"Maps",
+        "scenarios":"Story","huds":"UI","particles":"FX","bgm":"Audio/Music","se":"Audio/Effects"
+    }})";
+    const character_designer::Project project{game};
+    const auto& paths = project.Paths();
+    std::error_code ec;
+    CHECK(paths.EnsureDirectories(ec));
+    CHECK(!fs::exists(studio / "Models") && fs::is_directory(studio / "Terrain"));
+    CHECK(paths.Directory(StudioPaths::BGM) == studio / "Audio/Music");
+    CHECK(paths.Directory(StudioPaths::SE) == studio / "Audio/Effects");
+    CHECK(project.Characters() == studio / "Actors");
+    CHECK(project.Scenarios() == studio / "Story");
+    toy::AssetManager assets;
+    project.Mount(assets);
+    CHECK(assets.ResolvePath("Studio/Textures/UI/a.png") == studio / "Art/Images/UI/a.png");
+    CHECK(assets.ResolvePath("Studio/Particles/Fire.json") == studio / "FX/Fire.json");
+    CHECK(assets.ResolvePath("Font/main.ttf") == game / "Assets/Font/main.ttf");
+
+    CharacterData hero;
+    hero.id = "Hero";
+    hero.model = "Studio/Models/Hero.gltf";
+    const auto mesh = studio / "Art/Models/Hero.gltf";
+    std::ofstream(mesh) << "mesh";
+    CHECK(assets.ResolvePath(hero.model) == mesh);
+    CHECK(character_designer::ModelPath(game, mesh) == hero.model);
+    CHECK(paths.Meshes(StudioPaths::Models) == std::vector<std::string>{hero.model});
+    SaveCharacter(project.Characters(), hero, false);
+    CHECK(ScanCharacters(game).at("Hero").path == StudioPaths::Character("Hero"));
+    CHECK(scenario_designer::CameraOptions::Scan(game).actors.contains("Hero"));
+
+    std::ofstream(studio / "Story/Talk.json") << R"({"eventID":"Talk","start":"a","nodes":[{"id":"a","text":"Hello"}]})";
+    ScenarioCatalog catalog;
+    catalog.Load(game);
+    CHECK(catalog.Get("Talk").start == "a");
+    std::ofstream(studio / "UI/Field.json") << R"({"version":1,"id":"Field","slots":[]})";
+    HudEditor editor(game, "Snow");
+    editor.Assign("Field");
+    CHECK(fs::is_regular_file(studio / "Maps/Snow/HUD.json"));
+    CHECK(LoadSceneHud(game, "Snow").id == "Field");
+
+    const auto other = game / "Other";
+    fs::create_directories(other / "Studio");
+    StudioPaths::MountProject(assets, other);
+    CHECK(assets.ResolvePath(hero.model) == other / hero.model);
+    for (const char* bad : {"../escape", "/absolute", "bad/../path", "C:/outside", ""})
+    {
+        std::ofstream(file) << R"({"directories":{"models":")" << bad << R"("}})";
+        CHECK(StudioPaths(game).Resolve(hero.model) == game / hero.model);
+    }
+    fs::remove_all(game);
+}
+
+void StudioAssetPaths()
+{
+    namespace fs = std::filesystem;
+    using toy::kit::StudioPaths;
+    using namespace toy::kit::character;
+    const auto root = fs::temp_directory_path() / ("ToyKitStudio_" + std::to_string(SDL_GetTicksNS()));
+    const auto assets = root / "Assets";
+    fs::create_directories(assets / "Terrain");
+    std::ofstream(assets / "Terrain" / "old.glb") << "legacy";
+    CHECK(StudioPaths::ValidId("Rock_2") && ValidId("Rock_2"));
+    for (const auto* id : {"", "_Rock", "2Rock", "Rock__2", "Rock/2", "Rock-2"})
+        CHECK(!StudioPaths::ValidId(id) && !ValidId(id));
+    CHECK(!StudioPaths(assets).Enabled());
+    CHECK(StudioPaths(assets).Directory(StudioPaths::Particles) == assets / "Particles");
+    CHECK(StudioPaths::Character("Master").generic_string() == "Studio/Characters/Master.json");
+    CHECK(StudioPaths::HUD("Field").generic_string() == "Studio/HUDs/Field.json");
+    CHECK(StudioPaths::Scene("Town").generic_string() == "Studio/Scenes/Town");
+    CHECK(StudioPaths::Texture("UI/frame.png") == "Studio/Textures/UI/frame.png");
+    CHECK(StudioPaths::Model("Hero/model.glb") == "Studio/Models/Hero/model.glb");
+    CHECK(StudioPaths::SEPath("Hit.wav") == "Studio/SE/Hit.wav");
+    CHECK(SceneDirectory("Town", assets.string()) == "Scenes/Town/");
+    CHECK(!fs::exists(assets / "Studio"));
+
+    fs::create_directory(assets / "Studio");
+    CHECK(!character_designer::Project{root}.Paths().Enabled());
+    fs::remove(assets / "Studio");
+    const auto& project = root;
+    fs::create_directory(project / "Studio");
+    const StudioPaths paths(project);
+    std::error_code ec;
+    CHECK(paths.Enabled() && paths.EnsureDirectories(ec));
+    for (const auto* folder : {"Characters","Scenes","Terrain","Objects","Particles","Textures","Models","SE","BGM","HUDs","Scenarios"})
+        CHECK(fs::is_directory(project / "Studio" / folder));
+    CHECK(SceneDirectory("Town", project.string()) == "Studio/Scenes/Town/");
+    CHECK(SceneDirectory("../bad", project.string()).empty());
+    CHECK(paths.Meshes(StudioPaths::Terrain).empty());
+    fs::create_directory(paths.Directory(StudioPaths::Terrain) / "Maps");
+    std::ofstream(paths.Directory(StudioPaths::Terrain) / "Maps" / "town.GLB") << "mesh";
+    std::ofstream(paths.Directory(StudioPaths::Terrain) / "Maps" / "town.bin") << "data";
+    CHECK(paths.Meshes(StudioPaths::Terrain) == std::vector<std::string>{"Studio/Terrain/Maps/town.GLB"});
+
+    CharacterData hero;
+    hero.id = "Hero";
+    hero.model = "Studio/Models/Hero.gltf";
+    std::ofstream(project / hero.model) << "model";
+    SaveCharacter(paths.Directory(StudioPaths::Characters) / "Party", hero, false);
+    CHECK(paths.EnsureDirectories(ec));
+    const auto entries = ScanCharacters(project);
+    CHECK(entries.size() == 1);
+    CHECK(character_designer::ModelPath(project, project / hero.model) == hero.model);
+    CHECK(entries.at("Hero").path.generic_string() == "Studio/Characters/Party/Hero.json");
+    CHECK(character_designer::ListCharacters(character_designer::Project{root}.Characters()).size() == 1);
+
+    struct Town : IScene { const char* GetSceneID() const override { return "Town"; } };
+    toy::Application app;
+    StudioPaths::MountProject(*app.GetAssetManager(), project);
+    CHECK(app.GetAssetManager()->ResolvePath("Font/a.ttf") == assets / "Font/a.ttf");
+    CHECK(app.GetAssetManager()->ResolvePath(hero.model) == project / hero.model);
+    auto saveRole = [&](const char* id, CharacterRole role) {
+        auto c = hero;
+        c.id = id;
+        c.role = role;
+        c.behavior.standard.routine = Routine::Idle;
+        c.behavior.standard.trigger = CombatTrigger::OnSight;
+        SaveCharacter(paths.Directory(StudioPaths::Characters), c, false);
+    };
+    saveRole("Guide", CharacterRole::NPC);
+    saveRole("Ally", CharacterRole::Companion);
+    saveRole("Scout", CharacterRole::Enemy);
+    saveRole("Player", CharacterRole::Player);
+    Town town;
+    town.Init({&app});
+    CHECK(town.GetSceneDesc() && town.GetSceneDesc()->newLayout);
+    CHECK(town.NPCs().contains("Guide") && town.Enemies().contains("Scout"));
+    CHECK(town.Companions().contains("Ally") && !town.NPCs().contains("Ally"));
+    CHECK(town.CharacterNames().size() == 3);
+    CHECK(town.Players().size() == 1 && town.Players().contains("Player"));
+    CHECK(!town.Players().contains("Guide"));
+    auto peaceful = hero;
+    peaceful.id = "Peaceful";
+    peaceful.role = CharacterRole::Player;
+    peaceful.hasCombat = false;
+    SaveCharacter(paths.Directory(StudioPaths::Characters), peaceful, false);
+    town.RefreshCharacters();
+    CHECK(town.Players().contains("Peaceful") && !town.PlayerIssue("Peaceful"));
+    struct Battle : Town {
+        void SpawnCharacters() override
+        {
+            CHECK(!SpawnLayoutPlayer("Peaceful", {.requiresCombat = true}));
+        }
+    } battle;
+    battle.Init({&app});
+    CHECK(battle.PlayerIssue("Peaceful") && !battle.PlayerIssue("Player"));
+    CHECK(battle.PlayerIssue("Guide"));
+    const auto issues = battle.CheckScene();
+    CHECK(std::any_of(issues.begin(), issues.end(), [](const auto& issue) {
+        return issue.find("Peaceful") != std::string::npos && issue.find("requires combat") != std::string::npos;
+    }));
+    const std::string validPlayer = R"({"player":{"position":[0,0,0],"type":"Player"}})";
+    const auto validIssues = battle.CheckScene(&validPlayer);
+    CHECK(std::none_of(validIssues.begin(), validIssues.end(), [](const auto& issue) {
+        return issue.find("requires combat") != std::string::npos;
+    }));
+    battle.Unload();
+    struct CustomTown : IScene {
+        int calls = 0;
+        void DefineWorld() override
+        {
+            RegisterNPC("Guide", [this](const ScenePlacement&) { ++calls; });
+        }
+    } custom;
+    custom.Init({&app});
+    fs::remove(paths.Directory(StudioPaths::Characters) / "Scout.json");
+    custom.RefreshCharacters();
+    CHECK(!custom.Enemies().contains("Scout"));
+    CHECK(!custom.CharacterNames().contains("Guide"));
+    custom.NPCs().at("Guide")(ScenePlacement{});
+    CHECK(custom.calls == 1);
+    custom.Unload();
+    town.RefreshCharacters();
+    CHECK(!town.Enemies().contains("Scout"));
+    CHECK(SaveSceneLayout(*town.GetSceneDesc(), "{}"));
+    CHECK(fs::is_regular_file(project / "Studio/Scenes/Town/Layout.json"));
+    toy::kit::ParticleDefinition fx;
+    fx.id = "Fire";
+    fx.texture = "Studio/Textures/Fire.png";
+    fx.desc.mode = toy::ParticleMode::Smoke;
+    fx.desc.tint = Vector3(1,.5f,.25f);
+    fx.desc.opacity = .7f;
+    const auto file = paths.Directory(StudioPaths::Particles) / "Fire.json";
+    SaveParticle(file,fx,{});
+    const auto initial = ParticleJson(fx);
+    CHECK(ParticleJson(toy::kit::LoadParticle(app,"Fire")) == initial);
+    fx.desc.size = 3;
+    SaveParticle(file,fx,initial);
+    CHECK(fs::exists(file.string()+".bak01"));
+    auto invalid = [&](const std::string& before) {
+        try { SaveParticle(file,fx,before); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    CHECK(invalid(initial));
+    auto savedFx = ParticleJson(fx);
+    fx.desc.maxParticles = 0;
+    CHECK(invalid(savedFx));
+    fx.desc.maxParticles = 20;
+    fx.texture = "Studio/Textures/../../escape.png";
+    CHECK(invalid(savedFx));
+    town.RefreshStudioObjects();
+    CHECK(town.Particles().contains("Fire"));
+    LayoutDraft placement(*town.GetSceneDesc());
+    placement.Add(LayoutDraft::Companion,"Ally");
+    CHECK(placement.Serialize().at("companions")[0].at("type") == "Ally");
+    placement.Add(LayoutDraft::Particle,"Fire");
+    placement.Current().Move(Vector3(1,2,3));
+    placement.Duplicate();
+    CHECK(placement.Serialize().at("particles").size() == 2);
+    placement.Delete();
+    CHECK(placement.Serialize().at("particles")[0].at("type") == "Fire");
+    const auto layoutFile = project / "Studio/Scenes/Town/Layout.json";
+    const auto layout = LoadSceneDesc(layoutFile.string());
+    CHECK(layout && SaveSceneLayout(*layout, placement.Serialize().dump()));
+    const auto roundTrip = LoadSceneDesc(layoutFile.string());
+    CHECK(roundTrip && roundTrip->particles.size() == 1 && roundTrip->particles[0].position == Vector3(1,2,3));
+    CHECK(LayoutDraft(*roundTrip).Serialize() == placement.Serialize());
+    const auto rock = project / "Studio/Objects/Rock.glb";
+    std::ofstream(rock) << "mesh";
+    town.RefreshStudioObjects();
+    CHECK(town.StaticObjects().contains("Studio/Objects/Rock.glb"));
+    const auto definition = project / "Studio/Objects/Props/Rock.json";
+    ObjectData prop;
+    prop.id = "Rock";
+    prop.model = "Studio/Objects/Rock.glb";
+    prop.scale = 2;
+    prop.wall = true;
+    prop.gravity = true;
+    prop.boxScale = Vector3(2, 1, 1);
+    prop.sound = "Studio/SE/Rock.wav";
+    prop.particles.push_back({"Fire",Vector3(0,-1,0),2});
+    SaveObject(definition, prop, {});
+    const auto objectJson = nlohmann::json::parse(ObjectJson(prop));
+    CHECK(objectJson.at("format") == "ToyKit.Object.1" && !objectJson.contains("smoke"));
+    CHECK(ObjectJson(ReadObject(definition)) == ObjectJson(prop));
+    CHECK(prop.Bounds({Vector3(1, 0, 0), Vector3(3, 2, 2)}).min == Vector3(0, 0, 0));
+    town.RefreshStudioObjects();
+    CHECK(town.StaticObjects().contains("Object/Rock"));
+    const auto original = ObjectJson(prop);
+    prop.scale = 3;
+    SaveObject(definition, prop, original);
+    CHECK(fs::exists(definition.string() + ".bak01"));
+    auto rejected = [&](const std::string& previous) {
+        try { SaveObject(definition, prop, previous); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    CHECK(rejected({}) && rejected(original));
+    const auto saved = ObjectJson(prop);
+    prop.model = "Studio/Objects/../../outside.glb";
+    CHECK(rejected(saved));
+    CHECK(ObjectJson(ReadObject(definition)) == saved);
+    fs::remove(definition);
+    fs::remove(rock);
+    town.RefreshStudioObjects();
+    CHECK(town.StaticObjects().empty());
+    town.Unload();
+    fs::remove_all(root);
+}
+} // namespace
+
+void RunStudioConfigTests()
+{
+    AssetMounts();
+    StudioProjectInitialization();
+    StudioConfigSaving();
+    StandardAssets();
+    StudioDirectorySettings();
+    StudioAssetPaths();
+}
+} // namespace tests

@@ -43,7 +43,7 @@ VKRenderer の型別 `DrawItem_*` は非公開にした。独自バックエン�
 
 ## 検証結果と範囲
 
-各フェーズで macOS の Debug ビルドと CTest 全7件が成功した。[RenderTests](../../../tests/RenderTests.cpp) に統計、キュー復元、分類・安定ソート、連続キャプチャ、シャドウ行列、パイプライン選択、設定 API の回帰テストを追加した。
+各フェーズで macOS の Debug ビルドと CTest 全7件が成功した。[RenderTests](../../../tests/ToyLib/RenderTests.cpp) に統計、キュー復元、分類・安定ソート、連続キャプチャ、シャドウ行列、パイプライン選択、設定 API の回帰テストを追加した。
 
 以下は一時的な確認用ビルドでの結果。通常の CTest には含まれない。
 

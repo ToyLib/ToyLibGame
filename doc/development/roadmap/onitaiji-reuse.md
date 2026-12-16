@@ -23,7 +23,7 @@
 - [x] 初期姿勢、移動アニメーション、ターゲット操作を個別に呼べるようにする。既存の CreatePlayer の既定動作と Behavior 全体の差し替えを維持する。
 - [x] OniTaiji で魔法と近接攻撃の入力、発動予約、死亡時の予約取消をゲーム側に残す。ヒットストップ中の解除と、発動前に倒れた場合に魔法が出ないことを確認する。
 
-[独自技の追加例](../../examples/onitaiji-character-loading.md) と [CharacterTests](../../../tests/CharacterTests.cpp) を参照。入力と発動予約のテストでは描画を伴わない代替の本体と入力を使用する。
+[独自技の追加例](../../examples/onitaiji-character-loading.md) と [OniTaijiTests](../../../tests/Game/OniTaijiTests.cpp) を参照。入力と発動予約のテストでは描画を伴わない代替の本体と入力を使用する。
 
 ### 3. 会話の開始から終了までをまとめる
 
@@ -31,7 +31,7 @@
 - [x] 登場人物、選択肢の有無、開始タイミング、終了シグナルの解釈、失敗時の遷移先は呼び出し側に残す。
 - [x] 自動開始と話しかけの両方で、カメラ復帰後に終了処理が一度だけ走ることを確認する。登場人物の欠落、読み込み失敗、途中退出でもカメラや停止状態が残らないようにする。
 
-[会話の利用例](../../reference/toykit/07-kit-scenario.md) と [RuntimeTests](../../../tests/RuntimeTests.cpp) を参照。描画用のメッセージボックスをテスト用の表示先に差し替え、シナリオ、会話カメラ、UIStack を組み合わせて検証する。
+[会話の利用例](../../reference/toykit/07-kit-scenario.md) と [SceneTests](../../../tests/ToyKit/SceneTests.cpp) を参照。描画用のメッセージボックスをテスト用の表示先に差し替え、シナリオ、会話カメラ、UIStack を組み合わせて検証する。
 
 ### 4. インタラクションとプレイヤー管理を順に移す
 
@@ -39,7 +39,7 @@
 - [x] 次に [SceneCharacters](../../../ToyKit/src/KitScene/SceneCharacters.cpp) に Agent の所有を任せる方法を追加する。既存の SetCharacterPlayer は非所有のまま維持する。移行したシーンから手動の更新と入力転送を同時に外す。
 - [x] [IScene::Tick](../../../ToyKit/include/KitScene/IScene.h) の更新順を確認し、プレイヤーを NPC・仲間・敵より先に一度だけ更新する。ポーズ中の入力遮断、生成失敗、Field と Snow の往復、死亡後の再入場を検証する。
 
-[フィールドでの利用例](../../toykit/field.md) と [RuntimeTests](../../../tests/RuntimeTests.cpp) を参照。往復と再入場はテスト用のシーンと Agent で検証する。
+[フィールドでの利用例](../../toykit/field.md) と [SceneTests](../../../tests/ToyKit/SceneTests.cpp) を参照。往復と再入場はテスト用のシーンと Agent で検証する。
 
 ### 5. 飛翔体と小さな共通処理を個別に評価する
 
@@ -62,7 +62,7 @@ ctest --test-dir build --output-on-failure
 
 ### 描画環境を使う統合テスト
 
-[GameplaySmoke](../../../tests/GameplaySmoke.cpp) は ToyKit にリンクし、OniTaiji の既存素材から Toby と Master を生成する。独自技で MP を消費し、ゲージの割合、HUD の再配置、再入場、NPC 会話の開始・行送り・退出時のカメラ復元を検証する。飛翔体の衝突通知はテスト内で発行し、発射待ち・壁・敵・寿命切れの判定を確認する。
+[GameplaySmoke](../../../tests/Smoke/GameplaySmoke.cpp) は ToyKit にリンクし、OniTaiji の既存素材から Toby と Master を生成する。独自技で MP を消費し、ゲージの割合、HUD の再配置、再入場、NPC 会話の開始・行送り・退出時のカメラ復元を検証する。飛翔体の衝突通知はテスト内で発行し、発射待ち・壁・敵・寿命切れの判定を確認する。
 
 ```sh
 cmake --build build --target GameplaySmoke

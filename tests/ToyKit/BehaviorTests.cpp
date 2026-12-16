@@ -1,4 +1,3 @@
-#include "../tools/Studio/CharacterDesigner/Project.h"
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "KitScene/SceneDesc.h"
@@ -175,33 +174,6 @@ void ConfirmedMenu()
     CHECK(moves == 1);
 }
 
-void BehaviorDataRoundTrip()
-{
-    using namespace toy::kit::character;
-    CharacterData c;
-    c.id = "Scout";
-    c.model = "Scout.gltf";
-    c.role = CharacterRole::Enemy;
-    c.behavior.standard = {Routine::Flee, CombatTrigger::OnDamage};
-    c.behavior.wanderRadius = 7;
-    c.behavior.disengageDistance = 42;
-    const auto json = nlohmann::json::parse(CharacterJson(c));
-    CHECK(json.at("wanderRadius") == 7 && json.at("combat").at("disengage") == 42);
-    const auto loaded = ParseCharacter(json.dump());
-    const auto ai = MakeCombatBehaviorDesc(loaded, loaded.behavior.standard);
-    CHECK(ai.roaming && ai.wanderRadius == 7 && ai.disengageDistance == 42);
-    CHECK(ai.trigger == CombatTrigger::OnDamage);
-    const auto idle = MakeCombatBehaviorDesc(loaded, {Routine::Idle, CombatTrigger::OnSight});
-    CHECK(!idle.roaming && idle.wanderRadius == 0 && idle.trigger == CombatTrigger::OnSight);
-    CHECK(loaded.behavior.standard.routine == Routine::Flee);
-    const auto code = character_designer::CharacterCpp(loaded);
-    CHECK(code.find("c.behavior.wanderRadius = ") != std::string::npos);
-    CHECK(code.find("c.behavior.disengageDistance = ") != std::string::npos);
-
-    c.hasCombat = false;
-    CHECK(MakeCombatBehaviorDesc(c, c.behavior.standard).trigger == CombatTrigger::None);
-}
-
 void CombatRoutines()
 {
     using namespace toy::kit::character;
@@ -233,69 +205,6 @@ void CombatRoutines()
     lines = describe();
     CHECK(std::any_of(lines.begin(), lines.end(), [](const auto& line) { return line.starts_with("Flee ("); }));
     CHECK(std::none_of(lines.begin(), lines.end(), [](const auto& line) { return line.ends_with(" : sight"); }));
-}
-
-void NPCRoutines()
-{
-    using namespace toy::kit::character;
-    CharacterData c;
-    c.id = "Villager";
-    c.model = "Villager.gltf";
-    c.role = CharacterRole::NPC;
-    c.hasCombat = false;
-    c.motions.idle = 0;
-    c.motions.flee = 1;
-    c.motions.wander = 2;
-    c.motions.chase = 3;
-    c.behavior.wanderRadius = 3;
-    c.behavior.chase.moveSpeed = 2;
-    c.behavior.chase.stopRange = 1;
-    CHECK(!BuildNPCBehavior(c, Routine::Idle, nullptr));
-    CHECK(dynamic_cast<FleeBehavior*>(BuildNPCBehavior(c, Routine::Flee, nullptr).get()));
-
-    toy::Application app;
-    Body walker(app);
-    const Vector3 home(12, 0, 9);
-    walker.SetPosition(home);
-    c.behavior.standard.routine = Routine::Wander;
-    auto data = ParseCharacter(CharacterJson(c));
-    auto wander = BuildNPCBehavior(data, data.behavior.standard.routine, nullptr);
-    CHECK(wander);
-    wander->OnStart(walker);
-    wander->OnUpdate(walker, 2.0f);
-    wander->OnUpdate(walker, 3.0f);
-    CHECK(std::abs(GetDistanceXZ(walker, home) - 3.0f) < 0.001f);
-    wander->OnUpdate(walker, 0.1f);
-    CHECK(walker.blends == std::vector<int>({0, 2, 0}));
-
-    Body follower(app), target(app);
-    follower.SetupSensor(90, 10, EnemyVisionFilter(EnemyTargeting::Fixed), false, 2);
-    target.SetPosition(Vector3(0, 0, 5));
-    target.AddCollider(0, toy::C_BODY | toy::C_PLAYER_TEAM, 5);
-    c.behavior.standard.routine = Routine::Chase;
-    auto json = nlohmann::json::parse(CharacterJson(c));
-    data = ParseCharacter(json.dump());
-    CHECK(ValidMotions(data, 4) && !ValidMotions(data, 3));
-    auto chase = BuildNPCBehavior(data, data.behavior.standard.routine, &target);
-    CHECK(chase);
-    chase->OnStart(follower);
-    follower.Scan();
-    chase->OnUpdate(follower, 0.1f);
-    chase->OnUpdate(follower, 1.0f);
-    CHECK(follower.GetPosition().z == 2 && follower.blends.back() == 3);
-    CHECK(!MakeNPCDesc(data).enableAttackCollider);
-    const auto code = character_designer::CharacterCpp(data);
-    CHECK(code.find("Routine::Chase") != std::string::npos);
-    CHECK(code.find("c.behavior.chase.moveSpeed") != std::string::npos);
-    CHECK(code.find("c.motions.wander") != std::string::npos);
-    CHECK(code.find("c.motions.chase") != std::string::npos);
-
-    json["role"] = "Enemy";
-    json["behavior"]["routine"] = "Chase";
-    bool rejected = false;
-    try { ParseCharacter(json.dump()); }
-    catch (const std::runtime_error&) { rejected = true; }
-    CHECK(rejected);
 }
 
 void ChaseStopsAtRange()
@@ -410,9 +319,7 @@ void RunBehaviorTests()
     MagicResources();
     ProjectileFlight();
     ConfirmedMenu();
-    BehaviorDataRoundTrip();
     CombatRoutines();
-    NPCRoutines();
     ChaseStopsAtRange();
     TimedFlee();
     FixedTargetFlee();

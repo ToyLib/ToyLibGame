@@ -1,13 +1,13 @@
 #include "TestSupport.h"
 #include "Render/LightingManager.h"
-#include "../ToyLib/src/Render/VK/Pipeline/VKPipelineResolver.h"
+#include "../../ToyLib/src/Render/VK/Pipeline/VKPipelineResolver.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
 #include <string_view>
 #include <type_traits>
-#include "../ToyLib/src/Render/ShadowCamera.h"
+#include "../../ToyLib/src/Render/ShadowCamera.h"
 #include "Render/GL/GLRenderer.h"
-#include "../ToyLib/src/Render/FrameQueueBuilder.h"
-#include "../ToyLib/src/Render/BucketTraversal.h"
+#include "../../ToyLib/src/Render/FrameQueueBuilder.h"
+#include "../../ToyLib/src/Render/BucketTraversal.h"
 
 namespace tests {
 

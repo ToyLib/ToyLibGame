@@ -1,0 +1,405 @@
+#include "TestSupport.h"
+#include "TestBody.h"
+#include "KitStudio/StudioPaths.h"
+#include "KitScene/IScene.h"
+#include "KitCore/GameFlow.h"
+#include "../../ToyKit/src/KitEditor/Layout/LayoutDraft.h"
+#include "../../ToyKit/src/KitEditor/Layout/LayoutOverview.h"
+#include "KitCharacter/CharacterFactory.h"
+#include <fstream>
+#include <filesystem>
+#include "Utils/JsonHelper.h"
+
+namespace tests {
+namespace {
+using namespace toy::kit;
+
+void SceneCharacterLifecycle()
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("SceneCharacters_" + std::to_string(SDL_GetTicksNS()));
+    const auto dir = root / "Studio/Scenes/Town";
+    fs::create_directories(dir);
+    std::ofstream(dir / "Layout.json") << R"({
+        "npcs":[{"type":"Guide","position":[-3,0,0]}, {"type":"Guide","position":[3,0,0]},
+                {"type":"Ally","position":[4,0,0]}],
+        "companions":[{"type":"Ally","position":[5,0,0]}]
+    })";
+
+    struct Counter : IBehavior
+    {
+        int updates = 0;
+        void OnUpdate(Prefab&, float) override { ++updates; }
+    };
+    struct Town : IScene
+    {
+        std::unique_ptr<Body> player;
+        TargetHandle guide;
+        int spawned = 0;
+        int visits = 0;
+        bool ready = false;
+        using IScene::CurrentInteraction;
+        using IScene::ProcessPlayerInput;
+        Counter* counter = nullptr;
+        std::vector<float> allies;
+        const char* GetSceneID() const override { return "Town"; }
+        void DefineWorld() override
+        {
+            RegisterNPC("Guide", [this](toy::Application* app, const Vector3&, Prefab* target) {
+                CHECK(target && target == player.get());
+                auto behavior = std::make_unique<Counter>();
+                counter = behavior.get();
+                auto agent = std::make_unique<Agent<Body>>(app, std::move(behavior));
+                guide = agent->GetBody().GetTargetHandle();
+                return agent;
+            });
+            RegisterCompanion("Ally", [this](const ScenePlacement& item) { allies.push_back(item.position.x); });
+            RegisterNPCInteraction("Guide", {
+                .radius = 1.f, .prompt = "Visit",
+                .available = [this] { return ready; },
+                .onInteract = [this] { ++visits; }
+            });
+        }
+        void SpawnCharacters() override
+        {
+            player = std::make_unique<Body>(*GetApp());
+            SetCharacterPlayer(*player);
+            OnNPCSpawned("Guide", [this](Prefab& body) {
+                CHECK(&body == guide.Resolve() && std::abs(body.GetPosition().x) == 3);
+                ++spawned;
+            });
+        }
+        void UnloadScene() override
+        {
+            CHECK(!guide.Resolve());
+            player.reset();
+        }
+    };
+    toy::Application app;
+    app.GetAssetManager()->Mount(root.string());
+    Town scene;
+    scene.Init({&app});
+    CHECK(scene.guide.Resolve() && scene.guide.Resolve()->GetPosition().x == 3);
+    CHECK(scene.allies == std::vector<float>({5}));
+    const auto original = scene.guide;
+    scene.Tick(0.1f);
+    scene.RefreshCharacters();
+    scene.Tick(0.1f);
+    CHECK(original.Resolve() && original.Resolve() == scene.guide.Resolve());
+    CHECK(scene.counter->updates == 2 && scene.spawned == 2);
+    CHECK(!scene.CurrentInteraction());
+    scene.player->SetPosition(Vector3(-3,0,0));
+    scene.ProcessPlayerInput({}, true);
+    CHECK(scene.visits == 0 && !scene.CurrentInteraction());
+    scene.ready = true;
+    CHECK(scene.CurrentInteraction() && scene.CurrentInteraction()->prompt == "Visit");
+    scene.ProcessPlayerInput({}, true);
+    scene.player->SetPosition(Vector3(3,0,0));
+    scene.ProcessPlayerInput({}, true);
+    CHECK(scene.visits == 2);
+    scene.guide.Resolve()->Despawn();
+    CHECK(!scene.CurrentInteraction());
+    scene.Unload();
+    CHECK(!original.Resolve());
+    fs::remove_all(root);
+}
+
+void LayoutTopSurface()
+{
+    namespace fs = std::filesystem;
+    const auto assets = fs::temp_directory_path() / ("ToyKitTop_" + std::to_string(SDL_GetTicksNS()));
+    const auto dir = assets / "Studio/Scenes/Top";
+    fs::create_directories(dir);
+    std::ofstream(dir / "Layout.json") << R"({
+        "playArea":{"min":[-16,-9],"max":[16,9]},
+        "markers":[{"id":"Eye","position":[0,5,1]}, {"id":"Target","position":[1,2,3]}],
+        "player":{"position":[1,-10,1],"onTop":true},
+        "staticObjects":[
+            {"type":"Box","position":[1,-30,1],"onTop":true},
+            {"type":"Box","position":[1,4,1]},
+            {"type":"Wall","position":[1,20,1]}
+        ],
+        "npcs":[{"type":"Guide","position":[1,12,1]},
+                {"type":"Guide","position":[40,9,40],"onTop":true},
+                {"type":"Guide","position":[4,-3,1],"onTop":true}],
+        "spawners":[{"type":"Scout","respawnDelaySec":1,"points":[{"position":[1,0,1],"onTop":true}]}]
+    })";
+    struct Scene : IScene
+    {
+        const char* GetSceneID() const override { return "Top"; }
+        using IScene::UseFixedCamera;
+        void DefineWorld() override
+        {
+            auto box = [this](const ScenePlacement& item) {
+                auto* actor = CreateActor<toy::Actor>();
+                actor->SetPosition(item.position);
+                auto* c = actor->CreateComponent<toy::ColliderComponent>();
+                c->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-1,-1,-1), Vector3(1,1,1));
+                c->SetFlags(item.type == "Box" ? toy::C_GROUND : toy::C_WALL);
+                c->SetEnabled(true);
+                BindPreview(item.position, actor);
+            };
+            RegisterStaticObject("Box", box);
+            RegisterStaticObject("Wall", box);
+            RegisterNPC("Guide", [](const ScenePlacement&) {});
+            RegisterEnemy("Scout", [](const SpawnerDesc& d) { CHECK(d.points.front().onTop == true); });
+        }
+    };
+    toy::Application app;
+    app.GetAssetManager()->Mount(assets.string());
+    app.GetPhysWorld()->SetGroundPolygons({toy::Polygon{Vector3(0,2,0),Vector3(0,2,10),Vector3(10,2,0)}});
+    Scene scene;
+    scene.Init({&app});
+    auto* layout = scene.GetSceneDesc();
+    CHECK(layout && layout->staticObjects[0].position.y == 6);
+    CHECK(layout->player->position.y == 7);
+    CHECK(scene.GetPlayArea() && scene.GetPlayArea()->min == Vector3(-16,0,-9));
+    CHECK(scene.GetPlayArea()->max == Vector3(16,0,9));
+    CHECK(scene.TerrainPoint(1,1,1) == Vector3(1,3,1));
+    auto missing = Vector3(40,8,40);
+    CHECK(!scene.SnapToTerrain(missing) && missing.y == 8);
+    CHECK(scene.TerrainPoint(40,40,1).y == 1);
+    CHECK(scene.UseFixedCamera("Eye", "Target"));
+    auto* camera = app.GetCameraManager()->GetActiveCamera();
+    CHECK(camera && camera->GetCameraPosition() == Vector3(0,5,1));
+    CHECK(!scene.UseFixedCamera("Eye", "Eye") && !scene.UseFixedCamera("Missing", "Target"));
+    CHECK(scene.UseFixedCamera(Vector3(1,2,3), Vector3::Zero));
+    CHECK(app.GetCameraManager()->GetActiveCamera() == camera && camera->GetCameraTarget() == Vector3::Zero);
+    LayoutDraft areaDraft(*layout);
+    areaDraft.playArea->min.x = 16;
+    CHECK(!SaveSceneLayout(*layout, areaDraft.Serialize().dump()));
+    areaDraft.playArea.reset();
+    CHECK(!areaDraft.Serialize().contains("playArea"));
+    CHECK(layout->npcs[0].position.y == 12 && layout->npcs[1].position.y == 9 && layout->npcs[2].position.y == 2);
+    auto p = layout->staticObjects[0].position;
+    CHECK(scene.SnapToTop(p, &layout->staticObjects[0].position) && p.y == 6);
+    auto saved = LayoutDraft(*layout).Serialize();
+    CHECK(saved["player"]["position"][1] == -10 && saved["player"]["onTop"] == true);
+    CHECK(saved["staticObjects"][0]["position"][1] == -30);
+    scene.Unload();
+    fs::remove_all(assets);
+}
+
+void DistantTerrain()
+{
+    toy::PhysWorld world;
+    const auto patch = [](float origin, float y) {
+        return toy::Polygon{Vector3(origin, y, origin), Vector3(origin, y, origin + 10),
+                            Vector3(origin + 10, y, origin)};
+    };
+    world.SetGroundPolygons({patch(0, 1), patch(1000000, 2)});
+    toy::GroundHit hit;
+    CHECK(world.GetGroundHitAt(Vector3(1, 10, 1), hit) && hit.y == 1);
+    CHECK(!world.GetGroundHitAt(Vector3(500000, 10, 500000), hit));
+    CHECK(world.GetGroundHitAt(Vector3(1000001, 10, 1000001), hit) && hit.y == 2);
+}
+
+void SceneSettingsPaths()
+{
+    namespace fs = std::filesystem;
+    CHECK(SceneDirectory("Snow_2") == "Scenes/Snow_2/");
+    CHECK(SceneDirectory("").empty());
+    CHECK(SceneDirectory("../Field").empty());
+    CHECK(SceneDirectory("A/B").empty());
+
+    struct Stage final : IScene
+    {
+        const char* GetSceneID() const override { return "Stage"; }
+        int phase = 0;
+        void DefineWorld() override
+        {
+            CHECK(!GetSceneDesc());
+            CHECK(!Markers().Find("Eye") && Markers().Group("Town").empty());
+            CHECK(Markers().Routes("Spikes").empty());
+            RegisterStaticObject("Tree", [this](const ScenePlacement&) { CHECK(phase++ == 0); });
+        }
+        mutable int checks = 0;
+        void ValidateLayout(const SceneDesc&, SceneDiagnostics&) const override { ++checks; }
+        void OnLayoutLoaded() override
+        {
+            CHECK(checks == 1);
+            CHECK(GetSceneDesc());
+            CHECK(phase == (GetSceneDesc()->newLayout ? 0 : 1));
+            phase = 2;
+        }
+        void SpawnCharacters() override { CHECK(phase++ == 2); }
+        void Restart() { RequestChange(std::make_unique<Stage>()); }
+    };
+    const auto root = fs::temp_directory_path() / ("ToyKitSceneTest_" + std::to_string(SDL_GetTicksNS()));
+    CHECK(fs::create_directory(root));
+    toy::Application app;
+    app.GetAssetManager()->Mount(root.string());
+    const auto path = root / "Scenes" / "Stage" / "Layout.json";
+    Stage first;
+    first.Init({&app});
+    const auto* draft = first.GetSceneDesc();
+    CHECK(draft && draft->newLayout && !fs::exists(path));
+    CHECK(first.phase == 3);
+    first.ReloadHud();
+    CHECK(first.checks == 1 && !first.LayoutBlocked());
+    CHECK(!first.FindMarker("Eye"));
+    LayoutDraft markers(*draft);
+    CHECK(!markers.Serialize().contains("markers"));
+    markers.Add(LayoutDraft::Marker, {});
+    markers.Current().Move(Vector3(1, 4.5f, -3));
+    markers.Current().data["id"] = "Eye";
+    markers.Current().data["yaw"] = 90;
+    markers.Duplicate();
+    CHECK(markers.Current().data.at("id") != "Eye");
+    markers.Current().data["id"] = "Eye";
+    CHECK(!SaveSceneLayout(*draft, markers.Serialize().dump()));
+    markers.Current().data["id"] = "  ";
+    CHECK(!SaveSceneLayout(*draft, markers.Serialize().dump()));
+    markers.Delete();
+    auto json = markers.Serialize();
+    CHECK(json.at("markers").size() == 1);
+    auto& points = json["markers"];
+    points[0]["group"] = "Spikes";
+    points[0]["route"] = {{"to", "StartPoint"}, {"period", 4.5}, {"phase", 90}};
+    CHECK(!SaveSceneLayout(*draft, json.dump())); // missing destination
+    const auto invalidDraft = json.dump();
+    first.Hud().Bind("Life", HudSlotType::Gauge, {}, [](const auto&, const auto&) {});
+    auto hudDraft = ParseHudLayout(R"({"version":1,"id":"Stage","slots":[
+        {"id":"Life","type":"Text","layout":{"size":[100,20]}}]})");
+    const auto issues = first.CheckScene(&invalidDraft, &hudDraft);
+    CHECK(issues.size() == 2);
+    CHECK(issues[0].find("Layout.json") != std::string::npos && issues[0].find("Eye") != std::string::npos);
+    CHECK(issues[1].find("Stage.json [Life] expected Gauge, got Text") != std::string::npos);
+    CHECK(first.CheckScene().empty() && !fs::exists(path));
+    points.push_back({{"id", "StartPoint"}, {"position", {0,0,0}}});
+    auto invalidRoute = json;
+    auto& route = invalidRoute["markers"][0]["route"];
+    route["to"] = "Eye";
+    CHECK(!SaveSceneLayout(*draft, invalidRoute.dump()));
+    route["to"] = "StartPoint";
+    route["period"] = 0;
+    CHECK(!SaveSceneLayout(*draft, invalidRoute.dump()));
+    route["period"] = 4;
+    route["phase"] = true;
+    CHECK(!SaveSceneLayout(*draft, invalidRoute.dump()));
+    json["npcs"] = {{{"type", "Guide"}, {"position", {0,0,0}}, {"patrolGroup", "Town"}, {"patrolSpeed", 3}}};
+    points.push_back({{"id", "Gate"}, {"group", "Town"}, {"position", {3,0,1}}, {"wait", .5}});
+    CHECK(!SaveSceneLayout(*draft, json.dump()));
+    points.push_back({{"id", "House"}, {"group", "Town"}, {"position", {1,0,1}}});
+    json["player"] = {{"position", {1,2,3}}};
+    json["staticObjects"] = {{{"type", "Tree"}, {"position", {0,0,0}}}};
+    CHECK(SaveSceneLayout(*draft, json.dump()));
+    CHECK(!SaveSceneLayout(*draft, "{}"));
+    std::unique_ptr<IScene> next;
+    first.SetRequestChange([&](std::unique_ptr<IScene> scene) { next = std::move(scene); });
+    first.Restart();
+    CHECK(next && next->CanEditorReload());
+    auto again = next->CreateEditorReload();
+    CHECK(again && again->CanEditorReload());
+    CHECK(dynamic_cast<Stage*>(again->CreateEditorReload().get()));
+    first.Unload();
+
+    Stage second;
+    second.Init({&app});
+    const auto* loaded = second.GetSceneDesc();
+    CHECK(loaded && !loaded->newLayout && loaded->player);
+    CHECK(second.phase == 3);
+    const auto* eye = second.FindMarker("Eye");
+    CHECK(eye && eye->position == Vector3(1, 4.5f, -3) && eye->yaw == 90);
+    CHECK(eye->group == "Spikes" && eye->route && eye->route->to == "StartPoint");
+    CHECK(eye->route->period == 4.5f && eye->route->phase == 90);
+    const auto* start = second.FindMarker("StartPoint");
+    CHECK(start && start->group.empty() && !start->route);
+    const auto markerView = second.Markers();
+    CHECK(markerView.Find("Eye") == eye && markerView.Destination(*eye) == start);
+    CHECK(!markerView.Destination(*start) && markerView.Group("").empty());
+    CHECK(markerView.Group("town").empty() && markerView.Routes("Town").empty());
+    const auto routes = markerView.Routes("Spikes");
+    CHECK(routes.size() == 1 && routes.front().start == eye->position && routes.front().end == start->position);
+    CHECK(routes.front().period == 4.5f && routes.front().phase == 90.f);
+    std::vector<std::string> order;
+    for (const auto& marker : second.Markers().Group("Town")) order.push_back(marker.id);
+    CHECK(order == std::vector<std::string>({"Gate", "House"}));
+    SceneDesc edited;
+    edited.markers = {*eye, *start};
+    edited.markers.front().route->to = "Missing";
+    CHECK(edited.Markers().Routes("Spikes").empty());
+    edited.markers.front().route->to = "Eye";
+    CHECK(!edited.Markers().Destination(edited.markers.front()));
+    CHECK(loaded->npcs.size() == 1 && loaded->npcs[0].patrolGroup == "Town" && loaded->npcs[0].patrolSpeed == 3);
+    CHECK(second.FindMarker("Gate")->wait == .5f);
+    CHECK(!second.FindMarker("Missing"));
+    LayoutDraft reloaded(*loaded);
+    CHECK(reloaded.Serialize() == json);
+    const auto patrols = reloaded.PatrolGroups(LayoutDraft::PatrolFilter::Assigned);
+    CHECK(patrols.size() == 1 && patrols.at("Town") == std::vector<Vector3>({Vector3(3,0,1), Vector3(1,0,1)}));
+    for (auto& group : reloaded.groups)
+    {
+        if (group.kind != LayoutDraft::Marker) continue;
+        group.rows.back().Move(Vector3(7,0,1));
+        CHECK(reloaded.PatrolGroups().at("Town").back() == Vector3(7,0,1));
+        group.rows.back().data["group"] = "Spikes";
+        CHECK(reloaded.PatrolGroups().contains("Spikes"));
+        CHECK(reloaded.PatrolGroups(LayoutDraft::PatrolFilter::Assigned).empty());
+    }
+    CHECK(second.FindMarker("House")->position == Vector3(1,0,1));
+    CHECK(!SaveSceneLayout(*loaded, R"({"markers":[{"id":"A","position":[0,1]}]})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"markers":[{"id":"A","position":[0,1,2],"yaw":true}]})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"ground":{"model":"Terrain/A.glb"}})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"npcs":[{"type":"Guide","position":[0,0,0],"repeat":{"count":2,"offset":[1,0,0]}}]})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"spawners":[{"type":"Scout","points":[{"position":[0,0,0]}]}]})"));
+    CHECK(loaded->player->position == Vector3(1, 2, 3) && loaded->player->type.empty());
+    CHECK(!SaveSceneLayout(*loaded, R"({"player":{"type":"../Hero","position":[1,2,3]}})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"player":{"type":"","position":[1,2,3]}})"));
+    CHECK(loaded->grounds.empty());
+    CHECK(!SaveSceneLayout(*loaded, R"({"ground":[{"model":"../bad.glb"}]})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"ground":[{"model":"x.glb","scale":[1,0,1]}]})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"ground":[{"model":"x.glb","playArea":"Unknown"}]})"));
+    CHECK(SaveSceneLayout(*loaded, R"({"ground":[{"model":"Terrain/A.glb","tag":"keep"}]})"));
+    const auto single = LoadSceneDesc(path.string());
+    CHECK(single && single->grounds.size() == 1);
+    const auto& ground = single->grounds.front();
+    CHECK(ground.collision && ground.autoPlayArea && ground.axisScale == Vector3(1, 1, 1));
+    LayoutDraft edit(*single);
+    edit.grounds.push_back({{"model", "Terrain/B.glb"}, {"position", {1, 2, 3}},
+                            {"rotation", {0, 90, 0}}, {"scale", {2, 3, 4}},
+                            {"collision", false}, {"playArea", "None"}});
+    CHECK(SaveSceneLayout(*single, edit.Serialize().dump()));
+    const auto multiple = LoadSceneDesc(path.string());
+    CHECK(multiple && multiple->grounds.size() == 2);
+    const auto& extra = multiple->grounds.back();
+    CHECK(!extra.collision && !extra.autoPlayArea);
+    CHECK(extra.position == Vector3(1, 2, 3) && extra.axisScale == Vector3(2, 3, 4));
+    CHECK(std::abs(extra.rotation.y - 0.707107f) < 0.0001f);
+    LayoutDraft restored(*multiple);
+    restored.grounds.pop_back();
+    CHECK(restored.Serialize().at("ground").at(0).at("tag") == "keep");
+    restored.grounds.clear();
+    CHECK(!restored.Serialize().contains("ground"));
+    CHECK(fs::exists(path.string() + ".bak01"));
+    second.Unload();
+    fs::remove_all(root);
+}
+} // namespace
+
+void RunLayoutTests()
+{
+    {
+        LayoutDraft draft(SceneDesc{.sourceJson = "{}"});
+        draft.Add(LayoutDraft::Marker, {});
+        draft.Current().Move(Vector3(80, 25, 30));
+        LayoutOverview camera;
+        const PlayArea area{Vector3(-16,0,-9), Vector3(16,0,9)};
+        for (float shift : {0.f, .4f, -.4f})
+        {
+            camera.Fit(draft, area, 1.6f, 1 - std::abs(shift));
+            const auto vp = camera.View(1.6f, shift) * camera.Projection(1.6f);
+            for (auto p : {area.min, area.max, draft.Current().Position()})
+            {
+                const auto q = Vector3::TransformWithPerspDiv(p, vp, 1);
+                CHECK(std::abs(q.x + shift) < 1 - std::abs(shift));
+                CHECK(std::abs(q.y) < 1 && q.z > 0 && q.z < 1);
+            }
+        }
+    }
+    SceneCharacterLifecycle();
+    LayoutTopSurface();
+    DistantTerrain();
+    SceneSettingsPaths();
+}
+} // namespace tests

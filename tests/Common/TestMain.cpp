@@ -5,11 +5,19 @@
 namespace tests {
 void RunRuntimeTests();
 void RunRenderTests();
-void RunStudioTests();
+void RunSceneTests();
 void RunCharacterTests();
 void RunBehaviorTests();
 void RunSensorTests();
 void RunLockOnTests();
+void RunLayoutTests();
+void RunHudTests();
+void RunStudioConfigTests();
+void RunCharacterDesignerTests();
+void RunScenarioTests();
+void RunEnvironmentTests();
+void RunOniTaijiTests();
+void RunStarRelayTests();
 }
 
 int main(int argc, char** argv)
@@ -27,11 +35,19 @@ int main(int argc, char** argv)
     {
         run("Runtime", tests::RunRuntimeTests);
         run("Render", tests::RunRenderTests);
-        run("Studio", tests::RunStudioTests);
+        run("Scene", tests::RunSceneTests);
         run("Character", tests::RunCharacterTests);
         run("Behavior", tests::RunBehaviorTests);
         run("Sensor", tests::RunSensorTests);
         run("LockOn", tests::RunLockOnTests);
+        run("Layout", tests::RunLayoutTests);
+        run("Hud", tests::RunHudTests);
+        run("StudioConfig", tests::RunStudioConfigTests);
+        run("CharacterDesigner", tests::RunCharacterDesignerTests);
+        run("Scenario", tests::RunScenarioTests);
+        run("Environment", tests::RunEnvironmentTests);
+        run("OniTaiji", tests::RunOniTaijiTests);
+        run("StarRelay", tests::RunStarRelayTests);
     }
     catch (const std::exception& error)
     {
