@@ -280,7 +280,7 @@ const char* PageTitle(SettingsPage page)
 void DrawMenu(std::span<const char* const> tools, int firstToolRow,
               LauncherState& state, const SettingsPanel& settings)
 {
-    ImGui::BeginChild("menu", ImVec2(ImGui::GetFontSize() * 9.5f, 0.0f), ImGuiChildFlags_Borders);
+    ImGui::BeginChild("menu", ImVec2(ImGui::GetFontSize() * 11.5f, 0.0f), ImGuiChildFlags_Borders);
     const float rowHeight = ImGui::GetFrameHeight();
     ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.0f, 0.5f));
 
@@ -293,7 +293,7 @@ void DrawMenu(std::span<const char* const> tools, int firstToolRow,
     if (!tools.empty())
     {
         ImGui::Spacing();
-        ImGui::TextDisabled("ツール");
+        ImGui::TextDisabled("ToyLib Studio");
         ImGui::Indent();
         for (int i = 0; i < static_cast<int>(tools.size()); ++i)
         {

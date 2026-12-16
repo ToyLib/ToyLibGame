@@ -15,7 +15,7 @@
 
 ## 1. Studio を用意する
 
-[環境構築](../setup/README.md) を済ませ、`Game/Meadow/Studio/` を作ります。ランチャーで **ツール → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の Studio でも選択でき、初回に以下の 11 フォルダが作成されます。
+[環境構築](../setup/README.md) を済ませ、**ToyLib Game Launcher → ToyLib Studio → Studio Config** で未導入の **Meadow** を選びます。**Studio 管理を開始…** で作成先を確認して **作成** を押すと、`Game/Meadow/Studio/` に標準フォルダーと `Settings.json` ができます。ビルド先から起動するとコピー側に作成されるため、開発中はリポジトリ直下で起動してください。ランチャーで **ToyLib Studio → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の Studio でも選択でき、初回に以下の 11 フォルダが作成されます。
 
 | Studio 以下 | 置くもの | 使う場所 |
 |---|---|---|
@@ -36,6 +36,8 @@
 **ゲーム直下の `Assets/` と `Studio/` を別々にマウントします。** JSON やコードでは `Studio/` から始まる相対パスを使います。フォント、ゲーム専用の UI や Settings は従来どおり Assets 直下に置けます。Studio のないゲームでは従来の読み込み先を使います。既存ゲームに Studio を追加する場合は、定義とシーン設定もまとめて移し、参照パスを更新してください。
 
 ### ゲームごとに保存先を変える場合
+
+**ToyLib Game Launcher → ToyLib Studio → Studio Config** でゲームを選択します。各行に保存先を入力し、**保存** を押します。既存ファイルを更新する場合は同じ場所にバックアップを残します。**標準に戻す** はその行だけ、**すべて標準に戻す** は全項目の変更を取り消す操作です。標準構成への変更も保存するまで反映されません。
 
 `Game/Meadow/Studio/Settings.json` は任意です。変更するフォルダーだけを `Studio/` からの相対パスで指定します。
 
@@ -70,7 +72,7 @@
 
 ## 2. まず 3 種類を Designer で作る
 
-ランチャーの **ツール → Character Designer** で **Meadow** を選びます。候補にない場合は `Studio/` を作成して **Refresh** を押します。**New** でモデルを開き、**Animation** でクリップを割り当て、**Test Character** で動作を確認して **Save** します。同じモデルを使う場合は **Save As** で複製できます。
+ランチャーの **ToyLib Studio → Character Designer** で **Meadow** を選びます。候補にない場合は `Studio/` を作成して **Refresh** を押します。**New** でモデルを開き、**Animation** でクリップを割り当て、**Test Character** で動作を確認して **Save** します。同じモデルを使う場合は **Save As** で複製できます。
 
 **Character → Role** を選び、Guide と Scout の行動は隣の **Parameters → Standard Behavior** で設定します。
 

@@ -34,6 +34,10 @@ public:
     static constexpr const char* HUDs       { "HUDs" };
     static constexpr const char* Scenarios  { "Scenarios" };
 
+    static constexpr const char* Folders[] = {
+        Characters, Models, Terrain, Particles, Objects, Textures, BGM, SE, Scenes, HUDs, Scenarios
+    };
+
     // ゲーム固有の Assets と Studio を兄弟ディレクトリとして登録する。
     static void MountProject(AssetManager& assets, const Path& game)
     {
@@ -91,7 +95,7 @@ public:
             ec = std::make_error_code(std::errc::no_such_file_or_directory);
             return false;
         }
-        for (auto name : {Characters, Models, Terrain, Objects, Particles, Textures, BGM, SE, Scenes, HUDs, Scenarios})
+        for (auto name : Folders)
         {
             std::filesystem::create_directories(Directory(name), ec);
             if (ec)

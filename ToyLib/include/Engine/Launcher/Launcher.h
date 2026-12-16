@@ -17,7 +17,7 @@ struct GameRegistration
     std::string_view label; // 一覧の表示名 (終端のある文字列を指すこと)
     std::unique_ptr<Application> (*create)();
     std::optional<int> priority; // 並び順 (一覧を作る側で並べ替える)
-    bool isTool { false };         // ゲーム一覧ではなく、メニューの「ツール」に出す
+    bool isTool { false };         // ゲーム一覧ではなく、メニューの「ToyLib Studio」に出す
 };
 
 // 起動画面でゲームを選んで生成する。ゲームの終了後は起動画面に戻る

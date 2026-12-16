@@ -2,7 +2,7 @@
 
 [制作ガイド](../../doc/toykit/README.md) · [Studio の準備](../../doc/toykit/character-workflow.md) · [地形と配置](../../doc/toykit/field.md)
 
-ランチャーの **ツール → Object Designer** を開きます。Character Designer と同じくゲームとは独立したツールです。ここでは OniTaiji のモデルを使い、上に乗れるレンガを作ります。
+ランチャーの **ToyLib Studio → Object Designer** を開きます。Character Designer と同じくゲームとは独立したツールです。ここでは OniTaiji のモデルを使い、上に乗れるレンガを作ります。
 
 ## レンガを作る
 

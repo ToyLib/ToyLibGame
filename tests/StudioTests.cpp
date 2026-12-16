@@ -8,8 +8,10 @@
 #include "../ToyKit/src/KitCore/EnvironmentJson.h"
 #include "TestBody.h"
 #include "KitCore/StudioPaths.h"
+#include "KitCore/StudioSettings.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "../tools/CharacterDesigner/Project.h"
+#include "../tools/StudioConfig/Projects.h"
 #include <fstream>
 #include "KitCore/IScene.h"
 #include "KitCore/GameFlow.h"
@@ -858,6 +860,68 @@ void AssetMounts()
     TTF_Quit();
 }
 
+void StudioProjectInitialization()
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("StudioInit_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(root / "Settings/System");
+    fs::create_directories(root / "Managed/Studio");
+    fs::create_directories(root / "Runtime/Assets");
+    const auto game = root / "Example";
+    fs::create_directory(game);
+    std::ofstream(game / "Entry.h") << "original";
+    const auto list = studio::config::Projects(root);
+    CHECK(list.size() == 3 && list.front() == root / "Managed");
+    CHECK(!fs::exists(game / "Studio"));
+    studio::config::Initialize(game);
+    CHECK(studio::Project{game}.Paths().Enabled());
+    CHECK(fs::is_regular_file(game / "Studio/Settings.json"));
+    for (auto folder : StudioPaths::Folders)
+        CHECK(fs::is_directory(game / "Studio" / folder));
+    StudioSettings config(game);
+    config.Set(StudioPaths::Models, "Art");
+    config.Save();
+    bool rejected = false;
+    try { studio::config::Initialize(game); } catch (const std::exception&) { rejected = true; }
+    CHECK(rejected && StudioSettings(game).Value(StudioPaths::Models) == "Art");
+    CHECK(fs::file_size(game / "Entry.h") == 8);
+    CHECK(!fs::exists(root / "Runtime/Studio"));
+    fs::remove_all(root);
+}
+
+void StudioConfigSaving()
+{
+    namespace fs = std::filesystem;
+    const auto game = fs::temp_directory_path() / ("StudioConfig_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(game / "Studio");
+    StudioSettings config(game);
+    const auto file = game / "Studio/Settings.json";
+    CHECK(config.File() == file && !fs::exists(file) && !config.Dirty());
+    CHECK(config.Value(StudioPaths::SE) == "SE");
+    config.Set(StudioPaths::Models, "Art/Meshes");
+    CHECK(config.Dirty());
+    config.Save();
+    CHECK(!config.Dirty() && StudioPaths(game).Directory(StudioPaths::Models) == game / "Studio/Art/Meshes");
+    CHECK(!fs::exists(game / "Studio/Art"));
+    config.Set(StudioPaths::Models, "../outside");
+    bool rejected = false;
+    try { config.Save(); } catch (const std::invalid_argument&) { rejected = true; }
+    CHECK(rejected && StudioSettings(game).Value(StudioPaths::Models) == "Art/Meshes");
+    config.Reset();
+    std::ofstream(file) << R"({"other":42,"directories":{"se":"SFX","future":"Extra"}})";
+    rejected = false;
+    try { config.Save(); } catch (const std::runtime_error&) { rejected = true; }
+    CHECK(rejected);
+    StudioSettings reload(game);
+    reload.Reset();
+    reload.Save();
+    CHECK(fs::exists(game / "Studio/Settings.json.bak01"));
+    const auto saved = nlohmann::json::parse(std::ifstream(file));
+    CHECK(saved.at("other") == 42 && saved.at("directories").at("future") == "Extra");
+    CHECK(!saved.at("directories").contains("se"));
+    fs::remove_all(game);
+}
+
 void StudioDirectorySettings()
 {
     namespace fs = std::filesystem;
@@ -1365,6 +1429,8 @@ void RunStudioTests()
     EnvironmentPresets();
     EnvironmentSkies();
     AssetMounts();
+    StudioProjectInitialization();
+    StudioConfigSaving();
     StudioDirectorySettings();
     StudioAssetPaths();
     SceneCharacterLifecycle();

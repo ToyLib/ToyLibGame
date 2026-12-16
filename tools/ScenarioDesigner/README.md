@@ -1,6 +1,6 @@
 # Scenario Designer
 
-ランチャーの **ツール → Scenario Designer** を選びます。リポジトリ直下からは `./build/GameApp --game ScenarioDesigner` でも起動できます。
+ランチャーの **ToyLib Studio → Scenario Designer** を選びます。リポジトリ直下からは `./build/GameApp --game ScenarioDesigner` でも起動できます。
 
 ## 新規イベントを作る
 
