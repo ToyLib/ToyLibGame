@@ -44,6 +44,46 @@ Vector2 Pair(const Json& value)
     return v;
 }
 
+HudWidgetStyle ReadWidget(const Json& data, const HudSlot& slot)
+{
+    auto invalid = [&] { throw std::runtime_error("Invalid HUD widget: " + slot.id); };
+    if (!data.is_object() || slot.type == HudSlotType::Image || slot.type == HudSlotType::MessageBox) invalid();
+    HudWidgetStyle style;
+    if (data.contains("color"))
+    {
+        const auto& rgb = data.at("color");
+        if (!rgb.is_array() || rgb.size() != 3) invalid();
+        for (const auto& v : rgb)
+            if (!v.is_number() || !(v.get<double>() >= 0 && v.get<double>() <= 1)) invalid();
+        style.color = Vector3(rgb[0], rgb[1], rgb[2]);
+    }
+    if (data.contains("alpha"))
+    {
+        style.alpha = data.at("alpha").get<float>();
+        if (slot.type != HudSlotType::Panel || !(style.alpha >= 0 && style.alpha <= 1)) invalid();
+    }
+    if (data.contains("text"))
+    {
+        if (slot.type != HudSlotType::Text) invalid();
+        style.text = data.at("text").get<std::string>();
+    }
+    if (slot.type == HudSlotType::Panel && (data.contains("font") || data.contains("fontSize"))) invalid();
+    if (data.contains("fontSize"))
+    {
+        const auto& size = data.at("fontSize");
+        if (!size.is_number_integer() || size.get<double>() < 1 || size.get<double>() > 256) invalid();
+        style.fontSize = size.get<int>();
+    }
+    if (data.contains("font"))
+    {
+        style.font = data.at("font").get<std::string>();
+        const std::filesystem::path path(style.font);
+        if (path.has_root_path() || !path.has_filename() || style.font.find_first_of("\\:") != std::string::npos ||
+            style.font.find('\0') != std::string::npos || std::find(path.begin(), path.end(), "..") != path.end()) invalid();
+    }
+    return style;
+}
+
 std::vector<HudSlot> ReadSlots(const Json& items, std::set<std::string>& ids)
 {
     std::vector<HudSlot> slots;
@@ -118,6 +158,7 @@ std::vector<HudSlot> ReadSlots(const Json& items, std::set<std::string>& ids)
             }
             if (item.contains("textOffset")) style.textOffset = Pair(item.at("textOffset"));
         }
+        if (item.contains("widget")) slot.widget = ReadWidget(item.at("widget"), slot);
         if (item.contains("label"))
         {
             if (slot.type != HudSlotType::Gauge) throw std::runtime_error("Only gauges have labels: " + slot.id);
@@ -162,6 +203,19 @@ Json WriteSlots(const std::vector<HudSlot>& slots)
             entry["padding"] = {{"topLeft", {style.start.x, style.start.y}},
                                 {"bottomRight", {style.end.x, style.end.y}}};
             entry["textOffset"] = {style.textOffset.x, style.textOffset.y};
+        }
+        if (slot.widget)
+        {
+            const auto& w = *slot.widget;
+            auto& data = entry["widget"];
+            data["color"] = {w.color.x, w.color.y, w.color.z};
+            if (slot.type == HudSlotType::Panel) data["alpha"] = w.alpha;
+            else
+            {
+                data["font"] = w.font;
+                data["fontSize"] = w.fontSize;
+            }
+            if (w.text) data["text"] = *w.text;
         }
         if (!slot.label.empty()) entry["label"] = slot.label;
         if (!slot.children.empty()) entry["children"] = WriteSlots(slot.children);
@@ -281,7 +335,9 @@ void HudBindings::BindMessageBox(std::string id, UIRect fallback, ApplyMessageBo
 void HudBindings::SetLayout(HudLayout layout, const UIRect& root)
 {
     current = std::move(layout);
+    if (createWidget) SyncWidgets();
     Refresh(root);
+    if (onLayout) onLayout();
 }
 
 void HudBindings::Resize(const UIRect& root)

@@ -40,6 +40,7 @@ public:
              HudBindings::Visible visible = {});
     void SetValue(int value, int maximum);
     void SetRatio(float ratio);
+    void SetFont(const std::shared_ptr<TextFont>& font);
     void SetText(const std::string& text);
     void SetColor(const Vector3& color);
     ~HudGauge() override;

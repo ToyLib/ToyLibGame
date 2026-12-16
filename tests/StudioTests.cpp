@@ -491,6 +491,42 @@ void HudWidgets()
     hud.UpdateVisibility();
 }
 
+void StudioHudWidgets()
+{
+    namespace fs = std::filesystem;
+    const auto game = fs::temp_directory_path() / ("StudioHud_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(game / "Studio/HUDs");
+    const auto file = game / "Studio/HUDs/Run.json";
+    fs::copy_file(fs::path(__FILE__).parent_path().parent_path() / "Game/StarRelay/Studio/HUDs/Run.json", file);
+    HudEditor editor(game, "Run");
+    auto& controls = editor.hud.slots.at(1).children.at(0);
+    CHECK(controls.widget && controls.widget->text && !controls.widget->text->empty());
+    controls.widget->fontSize = 28;
+    controls.widget->text = "Play";
+    editor.Save();
+    auto saved = LoadHudLayout(file);
+    const auto& style = *saved.slots.at(1).children.at(0).widget;
+    CHECK(style.fontSize == 28 && style.text == "Play");
+    CHECK(HudLayoutJson(saved) == HudLayoutJson(editor.hud));
+    controls.widget->text.reset();
+    editor.Save();
+    CHECK(!LoadHudLayout(file).slots.at(1).children.at(0).widget->text);
+    controls.widget.reset();
+    editor.Save();
+    CHECK(!LoadHudLayout(file).slots.at(1).children.at(0).widget);
+    for (const auto* invalid : {R"({"fontSize":0})", R"({"fontSize":257})", R"({"font":"../x.ttf"})",
+                                R"({"color":[0,1,2]})", R"({"alpha":0.5})"})
+    {
+        auto data = nlohmann::json::parse(HudLayoutJson(saved));
+        data["slots"][1]["children"][0]["widget"] = nlohmann::json::parse(invalid);
+        bool rejected = false;
+        try { ParseHudLayout(data.dump()); }
+        catch (const std::exception&) { rejected = true; }
+        CHECK(rejected);
+    }
+    fs::remove_all(game);
+}
+
 void HudHierarchy()
 {
     namespace fs = std::filesystem;
@@ -1555,6 +1591,7 @@ void RunStudioTests()
     NewScenarioAndPreview();
     HudLayouts();
     HudWidgets();
+    StudioHudWidgets();
     HudHierarchy();
     HudAssignmentTests();
     HudEditing();

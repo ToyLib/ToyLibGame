@@ -119,6 +119,50 @@ struct Room : IScene
     void UnloadScene() override { guide.reset(); }
 };
 
+void CheckStudioHud(Room& room)
+{
+    auto& hud = room.Hud();
+    auto layout = ParseHudLayout(R"({
+        "version":1, "id":"Test", "slots":[
+            {"id":"Bar","type":"Panel","widget":{"alpha":0.5},"layout":{"offset":[10,20],"size":[600,80]},
+             "children":[
+                {"id":"Info","type":"Text","widget":{"text":"Ready","fontSize":20},"layout":{"offset":[5,6],"size":[180,32]}},
+                {"id":"Energy","type":"Gauge","widget":{},"label":"MP","layout":{"size":[300,26]}}
+             ]},
+            {"id":"MP","type":"Gauge","widget":{},"layout":{"size":[200,26]}}
+        ]})");
+    const toy::UIRect root{Vector2::Zero, Vector2(1280,720)};
+    hud.SetLayout(layout, root);
+    CHECK(hud.Panel("Bar") && hud.Panel("Bar")->GetAlpha() == .5f);
+    CHECK(!hud.Text("Bar") && !hud.Gauge("MP") && room.gauge->Ratio() == .5f);
+    auto* text = hud.Text("Info");
+    auto* energy = hud.Gauge("Energy");
+    CHECK(text && energy && text->GetText() == "Ready" && text->GetFont()->GetPointSize() == 20);
+    CHECK(text->GetOffset() == Vector3(15,26,0));
+    energy->SetValue(1, 4);
+    auto& info = layout.slots.front().children.front();
+    info.layout.offset.x = 12;
+    info.widget->text = "Start";
+    info.widget->fontSize = 24;
+    info.widget->color = Vector3(1,0,0);
+    hud.SetLayout(layout, root);
+    CHECK(hud.Text("Info") == text && text->GetOffset().x == 22);
+    CHECK(text->GetText() == "Start" && text->GetColor() == Vector3(1,0,0));
+    CHECK(text->GetFont()->GetPointSize() == 24 && energy->Ratio() == .25f);
+    info.widget->text.reset();
+    hud.SetLayout(layout, root);
+    CHECK(text->GetText().empty());
+    text->SetText("runtime");
+    hud.SetLayout(layout, root);
+    CHECK(text->GetText() == "runtime");
+    info.type = HudSlotType::Panel;
+    info.widget.emplace();
+    hud.SetLayout(layout, root);
+    CHECK(!hud.Text("Info") && hud.Panel("Info"));
+    hud.SetLayout({}, root);
+    CHECK(!hud.Panel("Info") && !hud.Gauge("Energy"));
+}
+
 struct SmokeApp : toy::Application
 {
     Room room;
@@ -151,6 +195,7 @@ struct SmokeApp : toy::Application
         layout.slots.push_back(slot);
         room.Hud().SetLayout(layout, {Vector2::Zero, Vector2(1280, 720)});
         CHECK(room.gauge->Ratio() == .5f);
+        CheckStudioHud(room);
         room.Unload();
         GetActorManager()->Finalize();
         room.Init({this});

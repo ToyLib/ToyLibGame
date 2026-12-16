@@ -52,6 +52,13 @@ void MergeSlots(Json& edited, const std::map<std::string, Json>& index)
                 layout.erase(key);
             if (!item.contains("nineSlice") && item.at("type") == "Image") target.erase("nineSlice");
             if (item.at("type") == "MessageBox") target.erase("showFrame");
+            target.erase("label");
+            if (item.contains("widget") && target.contains("widget"))
+            {
+                for (auto key : {"color", "alpha", "font", "fontSize", "text"})
+                    target["widget"].erase(key);
+            }
+            else target.erase("widget");
             target.merge_patch(item);
             item = std::move(target);
         }
@@ -399,6 +406,51 @@ void HudEditor::AddSlot()
     Changed();
 }
 
+void HudEditor::WidgetInspector(HudSlot& slot)
+{
+    if (slot.type == HudSlotType::Gauge && ImGui::InputText("Label", &slot.label)) Changed();
+    bool enabled = slot.widget.has_value();
+    if (ImGui::Checkbox("Create widget", &enabled))
+    {
+        if (enabled) slot.widget.emplace();
+        else slot.widget.reset();
+        Changed();
+    }
+    ImGui::SetItemTooltip("有効にすると HUD から部品を生成します。同じ ID の C++ 部品があればそちらを優先します。");
+    if (!enabled) return;
+
+    auto& w = *slot.widget;
+    float rgb[] = {w.color.x, w.color.y, w.color.z};
+    if (ImGui::ColorEdit3("Color", rgb))
+    {
+        w.color = Vector3(rgb[0], rgb[1], rgb[2]);
+        Changed();
+    }
+    if (slot.type == HudSlotType::Panel)
+    {
+        if (ImGui::SliderFloat("Opacity", &w.alpha, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp)) Changed();
+        return;
+    }
+    if (ImGui::BeginCombo("Font", w.font.c_str()))
+    {
+        if (ImGui::IsWindowAppearing())
+            fonts = StudioPaths(assetRoot).AssetFiles(StudioPaths::Font, {".ttf", ".otf", ".ttc"});
+        for (const auto& font : fonts)
+            if (ImGui::Selectable(font.c_str(), font == w.font)) { w.font = font; Changed(); }
+        ImGui::EndCombo();
+    }
+    if (ImGui::DragInt("Font size", &w.fontSize, 1, 1, 256, "%d", ImGuiSliderFlags_AlwaysClamp)) Changed();
+    if (slot.type != HudSlotType::Text) return;
+    bool fixed = w.text.has_value();
+    if (ImGui::Checkbox("Fixed text", &fixed))
+    {
+        if (fixed) w.text.emplace();
+        else w.text.reset();
+        Changed();
+    }
+    if (w.text && ImGui::InputTextMultiline("Text", &*w.text, {-1, ImGui::GetTextLineHeight() * 3})) Changed();
+}
+
 void HudEditor::RefreshTextures()
 {
     measuredTexture.clear();
@@ -615,7 +667,8 @@ void HudEditor::DrawPanel(const UIRect& screen)
         pair("Padding R/B", style.end, 0);
         ImGui::Separator();
     }
-    if (!slot->label.empty()) ImGui::TextDisabled("%s", slot->label.c_str());
+    if (slot->type == HudSlotType::Panel || slot->type == HudSlotType::Text || slot->type == HudSlotType::Gauge)
+        WidgetInspector(*slot);
     auto& l = slot->layout;
     int anchor = static_cast<int>(l.anchor);
     if (ImGui::Combo("Anchor", &anchor, anchors, IM_ARRAYSIZE(anchors)))

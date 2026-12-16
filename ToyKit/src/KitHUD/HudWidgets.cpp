@@ -136,4 +136,111 @@ void HudGauge::SetValue(int value, int maximum)
     mValue->SetText(std::to_string(value) + "/" + std::to_string(maximum));
 }
 
+void HudGauge::SetFont(const std::shared_ptr<TextFont>& font)
+{
+    if (mLabel->GetFont() == font) return;
+    mLabel->SetFont(font);
+    mValue->SetFont(font);
+}
+
+const HudBindings::Widget* HudBindings::FindWidget(const std::string& id) const
+{
+    auto it = widgets.find(id);
+    return it != widgets.end() && it->second.owner.Resolve() ? &it->second : nullptr;
+}
+
+TextSpriteComponent* HudBindings::Text(const std::string& id) const
+{
+    auto* w = FindWidget(id);
+    return w ? w->text : nullptr;
+}
+
+SpriteComponent* HudBindings::Panel(const std::string& id) const
+{
+    auto* w = FindWidget(id);
+    return w ? w->panel : nullptr;
+}
+
+HudGauge* HudBindings::Gauge(const std::string& id) const
+{
+    auto* w = FindWidget(id);
+    return w ? w->gauge : nullptr;
+}
+
+void HudBindings::SyncWidgets()
+{
+    std::map<std::string, const HudSlot*> requested;
+    auto collect = [&](auto& self, const std::vector<HudSlot>& slots) -> void {
+        for (const auto& slot : slots)
+        {
+            if (slot.widget) requested.emplace(slot.id, &slot);
+            self(self, slot.children);
+        }
+    };
+    collect(collect, current.slots);
+
+    // 同じ ID・型ならプレビュー中も値を保持する。削除と型変更では自動生成分だけを外す。
+    std::erase_if(widgets, [&](const auto& pair) {
+        const auto& [id, w] = pair;
+        auto it = requested.find(id);
+        auto* owner = w.owner.Resolve();
+        if (owner && it != requested.end() && it->second->type == w.type) return false;
+        if (owner)
+        {
+            bindings.at(id).show(false);
+            owner->DestroyActor();
+        }
+        bindings.erase(id);
+        return true;
+    });
+
+    for (const auto& [id, slot] : requested)
+    {
+        // 同じ ID の手動登録があれば既存の C++ 部品を優先する。
+        if (!widgets.contains(id) && bindings.contains(id)) continue;
+        auto& w = widgets[id];
+        const auto& style = *slot->widget;
+        auto* owner = w.owner.Resolve();
+        if (!owner)
+        {
+            owner = createWidget();
+            w.owner = owner->GetHandle();
+            w.type = slot->type;
+        }
+        if (slot->type == HudSlotType::Panel)
+        {
+            if (!w.panel) w.panel = CreateHudPanel(*owner, *this, id, {}, style.color, style.alpha);
+            w.panel->SetColor(style.color);
+            w.panel->SetAlpha(style.alpha);
+            continue;
+        }
+
+        auto* assets = owner->GetApp()->GetAssetManager();
+        auto font = assets->GetFont(style.font, style.fontSize);
+        if (!font) font = assets->GetFont(HudWidgetStyle{}.font, style.fontSize);
+        if (slot->type == HudSlotType::Text)
+        {
+            if (!w.text)
+            {
+                w.text = CreateHudText(*owner, *this, id, {}, font, [this, id] {
+                    auto it = textConditions.find(id);
+                    return it == textConditions.end() || it->second(*Text(id));
+                });
+            }
+            if (w.text->GetFont() != font) w.text->SetFont(font);
+            if (w.text->GetColor() != style.color) w.text->SetColor(style.color);
+            if (style.text) w.text->SetText(*style.text);
+            else if (w.fixedText) w.text->SetText({});
+            w.fixedText = style.text.has_value();
+        }
+        else if (slot->type == HudSlotType::Gauge)
+        {
+            if (!w.gauge)
+                w.gauge = owner->CreateComponent<HudGauge>(*this, id, HudGaugeDesc{.font = font, .color = style.color});
+            w.gauge->SetFont(font);
+            w.gauge->SetColor(style.color);
+        }
+    }
+}
+
 } // namespace toy::kit

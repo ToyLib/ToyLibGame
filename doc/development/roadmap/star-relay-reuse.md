@@ -43,6 +43,10 @@ RuntimeTests で起動と再挑戦の二重予約防止、GameplaySmoke で終�
 
 [プレイヤーの選択](../../toykit/character-workflow.md) を Run、Field、Snow に導入した。Star Relay は標準生成、OniTaiji は戦闘設定を検査して独自操作を適用する。師匠には両ゲームで `OnNPCSpawned` からインタラクションを追加する。
 
+## P8 の実装結果
+
+Star Relay の HUD 7 枠を [Studio 定義からの生成](../../toykit/ui.md#studio-の定義から生成する) に移行した。操作説明は固定文として保存し、スコアや結果は再読み込み時にもゲームの状態から復元する。OniTaiji は既存の C++ 生成を維持した。
+
 ## 改修と完了条件
 
 前回レビューの番号を維持する。P12 の診断処理は標準パスの導入時に始め、各段階で検証項目を追加する。
@@ -51,7 +55,7 @@ RuntimeTests で起動と再挑戦の二重予約防止、GameplaySmoke で終�
 |---|---|---|
 | P6（実装済み） | GameApplication にマウント、GameFlow の寿命、入力・更新転送、再挑戦を集約 | Star Relay で転送コードを削除し、再挑戦と終了時に UI が残らない |
 | P7（実装済み） | Layout の player.type と NPC 生成後のフックを追加 | Studio で別の Player 定義に変更できる。type のない既存シーンと独自 Behavior も動く |
-| P8 | HUD JSON から部品を生成し、型と ID で取得 | 固定文、位置、色、フォントの変更が再読み込みで反映される。既存の C++ 生成も維持する |
+| P8（実装済み） | HUD JSON から部品を生成し、型と ID で取得 | 固定文、位置、色、フォントの変更が再読み込みで反映される。既存の C++ 生成も維持する |
 | P9 | [マーカー](scene-markers.md) にグループと経路を追加 | StartPoint が星に混ざらず、4 本目の巡回経路を C++ 変更なしで作れる |
 | P10 | 固定カメラ、プレイ範囲、地形への接地を整備 | Studio と実行時で境界が一致し、地形と配置物上面を区別できる |
 | P11 | 既存の Cooldown と HudGauge を優先利用 | 再使用時間を変更しても満充電で 100% になる。停止中に効果時間が進まない |

@@ -30,6 +30,15 @@
               470,
               34
             ]
+          },
+          "widget": {
+            "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+            "fontSize": 22,
+            "color": [
+              1,
+              0.83,
+              0.16
+            ]
           }
         },
         {
@@ -44,6 +53,15 @@
             "size": [
               455,
               34
+            ]
+          },
+          "widget": {
+            "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+            "fontSize": 22,
+            "color": [
+              0.24,
+              1,
+              0.84
             ]
           }
         },
@@ -61,9 +79,26 @@
               285,
               32
             ]
+          },
+          "widget": {
+            "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+            "fontSize": 22,
+            "color": [
+              0.24,
+              1,
+              0.84
+            ]
           }
         }
-      ]
+      ],
+      "widget": {
+        "color": [
+          0.035,
+          0.055,
+          0.14
+        ],
+        "alpha": 0.92
+      }
     },
     {
       "id": "Footer",
@@ -93,9 +128,27 @@
               1220,
               34
             ]
+          },
+          "widget": {
+            "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+            "fontSize": 22,
+            "color": [
+              1,
+              1,
+              1
+            ],
+            "text": "矢印 / 左スティック  移動     V / Y  磁石＋無敵     Z / A  ジャンプ・渡す     Enter / Start  ポーズ     トゲに触れると －3秒"
           }
         }
-      ]
+      ],
+      "widget": {
+        "color": [
+          0.035,
+          0.055,
+          0.14
+        ],
+        "alpha": 0.92
+      }
     },
     {
       "id": "Deliver",
@@ -109,6 +162,15 @@
         "size": [
           360,
           40
+        ]
+      },
+      "widget": {
+        "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+        "fontSize": 22,
+        "color": [
+          1,
+          1,
+          1
         ]
       }
     }

@@ -64,9 +64,7 @@ struct Relay : IScene
     std::vector<Patrol> spikes;
     Character* hero = nullptr;
     ResourcePool charge{5};
-    HudGauge* gauge = nullptr;
-    toy::TextSpriteComponent* score = nullptr;
-    toy::TextSpriteComponent* goal = nullptr;
+    Vector3 goalColor = Mint;
     toy::ChoiceListActor* retry = nullptr;
     size_t collected = 0;
     float elapsed = 0;
@@ -130,7 +128,7 @@ struct Relay : IScene
             RegisterInteraction(master, {
                 .radius = 3.5f, .prompt = "Z / A   師匠に星を渡す",
                 .available = [this] { return !finished && collected == stars.size(); },
-                .onInteract = [this] { Finish(true); }
+                .onInteract = [this] { Finish(); }
             });
         });
 
@@ -143,25 +141,16 @@ struct Relay : IScene
 
     void DefineUI() override
     {
-        auto& owner = *CreateActor<toy::Actor>();
-        auto font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 22);
-        const Vector3 navy(.035f, .055f, .14f);
-        CreateHudPanel(owner, Hud(), "Header", {Vector2(0, 0), Vector2(1280, 68)}, navy, .92f);
-        CreateHudPanel(owner, Hud(), "Footer", {Vector2(0, 650), Vector2(1280, 70)}, navy, .92f);
-        score = CreateHudText(owner, Hud(), "Score", {Vector2(28, 18), Vector2(470, 34)}, font);
-        score->SetColor(Gold);
-        goal = CreateHudText(owner, Hud(), "Goal", {Vector2(500, 18), Vector2(455, 34)}, font);
-        gauge = owner.CreateComponent<HudGauge>(Hud(), "Pulse", HudGaugeDesc{
-            .fallback = {Vector2(968, 18), Vector2(285, 32)}, .font = font, .label = "磁石", .color = Mint});
-        auto* keys = CreateHudText(owner, Hud(), "Controls", {Vector2(28, 669), Vector2(1220, 34)}, font);
-        keys->SetText("矢印 / 左スティック  移動     V / Y  磁石＋無敵     Z / A  ジャンプ・渡す     Enter / Start  ポーズ     トゲに触れると －3秒");
-        CreateInteractionHint("Deliver", {Vector2(515, 570), Vector2(360, 40)}, font);
+        CreateInteractionHint("Deliver");
+        Hud().OnLayout([this] {
+            if (auto* goal = Hud().Text("Goal")) goalColor = goal->GetColor();
+            RefreshHud();
+        });
         toy::ChoiceListActor::Desc menu;
-        menu.font = font;
+        menu.font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 22);
         menu.pauseGame = true;
         menu.allowCancel = false;
         retry = CreateActor<toy::ChoiceListActor>(menu);
-        RefreshHud();
     }
 
     void ProcessInput(const toy::InputState& input) override
@@ -180,10 +169,21 @@ struct Relay : IScene
 
     void RefreshHud()
     {
-        score->SetFormat("STAR RELAY     星  {} / {}     残り  {:02} 秒", collected, stars.size(),
+        if (auto* score = Hud().Text("Score"))
+            score->SetFormat("STAR RELAY     星  {} / {}     残り  {:02} 秒", collected, stars.size(),
                          static_cast<int>(std::ceil(Remaining())));
-        gauge->SetValue(static_cast<int>(charge.Value() * 20), 100);
-        goal->SetColor(protection > 0 ? Pink : Mint);
+        if (auto* gauge = Hud().Gauge("Pulse"))
+            gauge->SetValue(static_cast<int>(charge.Value() / charge.Max() * 100), 100);
+        auto* goal = Hud().Text("Goal");
+        if (!goal) return;
+        const auto color = (finished ? Remaining() <= 0 : protection > 0) ? Pink : goalColor;
+        if (goal->GetColor() != color) goal->SetColor(color);
+        if (finished)
+        {
+            if (Remaining() > 0) goal->SetFormat("お届け成功！　記録  {:.2f} 秒", elapsed + penalty);
+            else goal->SetText("時間切れ！　もう一度挑戦しよう");
+            return;
+        }
         if (!hero) goal->SetText("Layout の Player 設定を確認してください");
         else if (!running) goal->SetText("移動でスタート！　金色の星を集めよう");
         else if (protection > 0) goal->SetText("トゲに接触！　－3 秒");
@@ -211,7 +211,7 @@ struct Relay : IScene
             protection = 1.3f;
             GetApp()->GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/Hit.wav", .6f);
         }
-        if (Remaining() <= 0) return Finish(false);
+        if (Remaining() <= 0) return Finish();
         for (auto& star : stars)
         {
             if (!star.actor) continue;
@@ -229,13 +229,10 @@ struct Relay : IScene
         RefreshHud();
     }
 
-    void Finish(bool won)
+    void Finish()
     {
         finished = true;
         RefreshHud();
-        goal->SetColor(won ? Mint : Pink);
-        if (won) goal->SetFormat("お届け成功！　記録  {:.2f} 秒", elapsed + penalty);
-        else goal->SetText("時間切れ！　もう一度挑戦しよう");
         retry->Open({"再挑戦   Z / A"}, [this](int) { RequestRestart(); });
     }
 };

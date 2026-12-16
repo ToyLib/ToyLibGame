@@ -214,6 +214,7 @@ protected:
     {
         mInteractions.Add(target, std::move(desc));
     }
+    void CreateInteractionHint(std::string id);
     TextSpriteComponent* CreateInteractionHint(std::string id, UIRect fallback, std::shared_ptr<TextFont> font);
     // 次の登録やシーン退出をまたいで保持しない。
     const InteractionDesc* CurrentInteraction() const { return mInteractions.Find(mCharacters.Player()); }

@@ -56,6 +56,8 @@ private:
     void AddSlot();
     void RefreshTextures();
     void ImageInspector(HudSlot& slot);
+    void WidgetInspector(HudSlot& slot);
+    std::vector<std::string> fonts;
     std::vector<std::string> textures;
     std::string measuredTexture;
     int sourceWidth = 0, sourceHeight = 0;

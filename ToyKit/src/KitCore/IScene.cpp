@@ -456,6 +456,7 @@ void IScene::InitScene()
     {
         mCharacters.PlaceLayout(*mLayout);
     }
+    mHud.SetWidgetFactory([this] { return CreateActor<Actor>(); });
     DefineUI();
     ReloadHud();
     UpdateHud();
@@ -491,6 +492,16 @@ void IScene::ProcessPlayerInput(const InputState& input, bool interactPressed)
     // 決定したフレームの入力をジャンプなどへ重ねて渡さない。
     if (interactPressed && mInteractions.TryInteract(mCharacters.Player())) return;
     mCharacters.ProcessPlayerInput(input);
+}
+
+void IScene::CreateInteractionHint(std::string id)
+{
+    Hud().ShowTextWhen(std::move(id), [this](TextSpriteComponent& text) {
+        const auto* interaction = CurrentInteraction();
+        if (!interaction || interaction->prompt.empty()) return false;
+        text.SetText(interaction->prompt);
+        return true;
+    });
 }
 
 TextSpriteComponent* IScene::CreateInteractionHint(std::string id, UIRect fallback, std::shared_ptr<TextFont> font)

@@ -1,13 +1,15 @@
 #pragma once
 
 #include "UI/UILayout.h"
+#include "Engine/Core/Actor.h"
+#include <optional>
 #include <filesystem>
 #include <functional>
 #include <map>
 #include <string>
 #include <vector>
 
-namespace toy { class MessageBoxActor; }
+namespace toy { class MessageBoxActor; class SpriteComponent; class TextSpriteComponent; }
 
 namespace toy::kit {
 
@@ -35,6 +37,18 @@ struct HudNineSlice
     }
 };
 
+class HudGauge;
+
+// widget がある場合だけ実体を自動生成する。text 省略時はゲームが表示内容を更新する。
+struct HudWidgetStyle
+{
+    std::string font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
+    int fontSize = 22;
+    Vector3 color{1, 1, 1};
+    float alpha = 1.f;
+    std::optional<std::string> text;
+};
+
 struct HudSlot
 {
     std::string id;
@@ -46,6 +60,7 @@ struct HudSlot
     int drawOrder = 100;
     HudMessageStyle message;
     HudNineSlice nineSlice;
+    std::optional<HudWidgetStyle> widget;
 
     bool CanParent() const
     {
@@ -94,6 +109,15 @@ public:
     using Apply = std::function<void(const UIRect&, const std::string&)>;
     using Visible = std::function<bool()>;
     using Show = std::function<void(bool)>;
+    // SetLayout 後に取得する。削除・型変更後は再取得が必要。未定義または型違いは nullptr。
+    TextSpriteComponent* Text(const std::string& id) const;
+    SpriteComponent* Panel(const std::string& id) const;
+    HudGauge* Gauge(const std::string& id) const;
+    void SetWidgetFactory(std::function<Actor*()> create) { createWidget = std::move(create); }
+    void OnLayout(std::function<void()> callback) { onLayout = std::move(callback); }
+    void ShowTextWhen(std::string id, std::function<bool(TextSpriteComponent&)> condition)
+    { textConditions.insert_or_assign(std::move(id), std::move(condition)); }
+
     void Bind(std::string id, HudSlotType type, UIRect fallback, Apply apply,
               Visible visible = {}, Show show = {});
     // 登録時の矩形を、HUD に対応するスロットがない場合の配置に使う。
@@ -130,6 +154,21 @@ private:
         bool local = true;
         bool effective = true;
     };
+    struct Widget
+    {
+        ActorHandle owner;
+        HudSlotType type;
+        TextSpriteComponent* text = nullptr;
+        SpriteComponent* panel = nullptr;
+        HudGauge* gauge = nullptr;
+        bool fixedText = false;
+    };
+    std::map<std::string, Widget> widgets;
+    std::function<Actor*()> createWidget;
+    std::function<void()> onLayout;
+    std::map<std::string, std::function<bool(TextSpriteComponent&)>> textConditions;
+    const Widget* FindWidget(const std::string& id) const;
+    void SyncWidgets();
     std::map<std::string, Binding> bindings;
     std::vector<HudImage> images;
     bool imagesChanged = false;

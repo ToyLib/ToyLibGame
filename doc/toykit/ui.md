@@ -24,6 +24,34 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
 
 ## ToyKit の HUD 部品
 
+### Studio の定義から生成する
+
+F10 → HUD で Panel、Text、Gauge の枠を選び、**Create widget** をオンにする。
+操作説明などは Text の **Fixed text** にチェックを入れて入力する。スコアなどゲームが更新する文はオフにしておく。
+色やフォントを調整したら **Save HUD** で保存する。
+
+部品は `DefineUI` の後に生成される。初回と再読み込み時は `OnLayout` から、プレイ中は値が変わったときに同じ更新関数を呼ぶ。
+
+```cpp
+void DefineUI() override
+{
+    CreateInteractionHint("Deliver");
+    Hud().OnLayout([this] { RefreshHud(); });
+}
+
+void RefreshHud()
+{
+    if (auto* score = Hud().Text("Score"))
+        score->SetFormat("星 {}", collected);
+}
+```
+
+`Hud().Text(id)`、`Hud().Panel(id)`、`Hud().Gauge(id)` は指定した型と ID の自動生成部品がなければ `nullptr` を返す。
+編集で枠の削除や型変更ができるため、更新時に取得し直す。
+実例は [Star Relay の HUD](../../Game/StarRelay/Studio/HUDs/Run.json) と [シーン](../../Game/StarRelay/GameApp.cpp) を参照。
+
+### C++ で部品を生成する
+
 [HudWidgets.h](../../ToyKit/include/KitHUD/HudWidgets.h) の部品は、シーンの初期化時に Actor に追加する。
 HUD エディタのスロット ID と型が一致するとその配置を使い、未配置や型違いの場合はコードの既定位置に戻る。
 
