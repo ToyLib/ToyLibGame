@@ -97,14 +97,6 @@ generate_game_factories(
     "${GAME_GENERATED_DIR}/GameFactories.h"
 )
 
-set(
-    SOURCES
-    ${TOYLIB_SOURCES}
-    ${TOYKIT_SOURCES}
-    ${GAME_SOURCES}
-    ${TOOL_SOURCES}
-)
-
 # ============================================================
 # GLAD
 # ============================================================
@@ -150,26 +142,28 @@ set(
 )
 
 # ============================================================
-# Game executable
+# エンジンとキットの公開ヘッダーは依存先から利用側へだけ伝える。
 # ============================================================
 
 option(BUILD_TESTING "Build regression tests" OFF)
-if(BUILD_TESTING)
-    enable_testing()
-    set(GAME_MAIN "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Core/main.cpp")
-    list(REMOVE_ITEM SOURCES "${GAME_MAIN}")
-    add_library(GameObjects OBJECT ${SOURCES} ${IMGUI_SOURCES})
-    add_executable(${GAME_TARGET} "${GAME_MAIN}" $<TARGET_OBJECTS:GameObjects>)
-else()
-    add_executable(${GAME_TARGET} ${SOURCES} ${IMGUI_SOURCES})
-endif()
+set(GAME_MAIN "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Core/main.cpp")
+list(REMOVE_ITEM TOYLIB_SOURCES "${GAME_MAIN}")
+add_library(ToyLib STATIC ${TOYLIB_SOURCES} ${IMGUI_SOURCES})
+add_library(ToyKit STATIC ${TOYKIT_SOURCES})
+target_include_directories(ToyKit PUBLIC "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include")
+target_link_libraries(ToyKit PUBLIC ToyLib)
 
-# ToyLib.h の解析を 1 回にまとめてビルドを短縮する (プリコンパイル済みヘッダー)
-target_precompile_headers(
-    ${GAME_TARGET}
-    PRIVATE
-    "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/include/ToyLib.h"
-)
+# 登録用の翻訳単位も必ずリンクし、テストとゲームで共有する。
+add_library(GameObjects OBJECT ${GAME_SOURCES} ${TOOL_SOURCES})
+add_executable(${GAME_TARGET} "${GAME_MAIN}")
+target_link_libraries(${GAME_TARGET} PRIVATE GameObjects)
+
+function(use_toylib_pch target)
+    target_precompile_headers(${target} PRIVATE "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/include/ToyLib.h")
+endfunction()
+use_toylib_pch(ToyLib)
+use_toylib_pch(ToyKit)
+use_toylib_pch(GameObjects)
 
 # ImGui は ToyLib に依存しないので対象外
 set_source_files_properties(
@@ -189,9 +183,9 @@ set_target_properties(
 if(APPLE)
     enable_language(OBJCXX)
     set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Launcher/MacWindow.mm")
-    target_sources(${GAME_TARGET} PRIVATE "${MAC_WINDOW_SOURCE}")
+    target_sources(ToyLib PRIVATE "${MAC_WINDOW_SOURCE}")
     set_source_files_properties("${MAC_WINDOW_SOURCE}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc" SKIP_PRECOMPILE_HEADERS ON)
-    target_link_libraries(${GAME_TARGET} PRIVATE "-framework AppKit")
+    target_link_libraries(ToyLib PRIVATE "-framework AppKit")
 endif()
 
 # ============================================================
@@ -199,14 +193,17 @@ endif()
 # ============================================================
 
 target_include_directories(
-    ${GAME_TARGET}
-    PRIVATE
+    ToyLib
+    PUBLIC
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/include"
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/External"
     "${IMGUI_DIR}"
     "${IMGUI_DIR}/backends"
     "${IMGUI_DIR}/misc/cpp"
-    "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include"
+)
+target_include_directories(
+    GameObjects
+    PUBLIC
     "${CMAKE_SOURCE_DIR}/${GAME_PATH}"
     "${CMAKE_SOURCE_DIR}/${TOOLS_PATH}"
     "${GAME_GENERATED_DIR}"
@@ -445,14 +442,14 @@ if(WIN32)
     find_package(OpenAL CONFIG REQUIRED)
 
     target_include_directories(
-        ${GAME_TARGET}
-        PRIVATE
+        ToyLib
+        PUBLIC
         "${VCPKG_INC_DIR}"
     )
 
     target_link_libraries(
-        ${GAME_TARGET}
-        PRIVATE
+        ToyLib
+        PUBLIC
         OpenGL32
         Vulkan::Vulkan
         SDL3::SDL3
@@ -465,16 +462,16 @@ if(WIN32)
     )
 
     target_compile_definitions(
-        ${GAME_TARGET}
-        PRIVATE
+        ToyLib
+        PUBLIC
         SDL_MAIN_HANDLED
     )
 
     if(MSVC)
 
         target_compile_options(
-            ${GAME_TARGET}
-            PRIVATE
+            ToyLib
+            PUBLIC
             /utf-8
             /Zc:preprocessor
             /MP
@@ -552,8 +549,8 @@ elseif(UNIX AND NOT APPLE)
     find_package(OpenAL REQUIRED)
 
     target_link_libraries(
-        ${GAME_TARGET}
-        PRIVATE
+        ToyLib
+        PUBLIC
         OpenGL::GL
         Vulkan::Vulkan
         SDL3::SDL3
@@ -566,8 +563,8 @@ elseif(UNIX AND NOT APPLE)
     )
 
     target_compile_definitions(
-        ${GAME_TARGET}
-        PRIVATE
+        ToyLib
+        PUBLIC
         SDL_MAIN_HANDLED
     )
 
@@ -623,8 +620,8 @@ elseif(APPLE)
     )
 
     target_include_directories(
-        ${GAME_TARGET}
-        PRIVATE
+        ToyLib
+        PUBLIC
 
         /opt/homebrew/include
         /usr/local/include
@@ -635,8 +632,8 @@ elseif(APPLE)
     )
 
     target_link_libraries(
-        ${GAME_TARGET}
-        PRIVATE
+        ToyLib
+        PUBLIC
 
         OpenGL::GL
         Vulkan::Vulkan
@@ -663,19 +660,17 @@ elseif(APPLE)
 endif()
 
 add_subdirectory(ToyGen)
-target_link_libraries(${GAME_TARGET} PRIVATE ToyGen)
+target_link_libraries(GameObjects PUBLIC ToyGen ToyKit)
 
 if(BUILD_TESTING)
+    enable_testing()
     set(test_suites Runtime Render Studio Character Behavior Sensor LockOn)
-    add_executable(SensorTests tests/TestMain.cpp ${MAC_WINDOW_SOURCE} $<TARGET_OBJECTS:GameObjects>)
+    add_executable(SensorTests tests/TestMain.cpp)
+    target_link_libraries(SensorTests PRIVATE GameObjects)
+    use_toylib_pch(SensorTests)
     foreach(suite IN LISTS test_suites)
         target_sources(SensorTests PRIVATE tests/${suite}Tests.cpp)
         add_test(NAME ${suite}Tests COMMAND SensorTests ${suite})
-    endforeach()
-    # 両方の main と共通オブジェクトでコンパイル条件を揃える。
-    foreach(prop INCLUDE_DIRECTORIES COMPILE_DEFINITIONS COMPILE_OPTIONS LINK_LIBRARIES PRECOMPILE_HEADERS)
-        get_property(settings TARGET ${GAME_TARGET} PROPERTY ${prop})
-        set_property(TARGET GameObjects SensorTests PROPERTY ${prop} "${settings}")
     endforeach()
 endif()
 
