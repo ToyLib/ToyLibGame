@@ -145,6 +145,8 @@ void SceneViewer::DrawPanel()
         ImGui::SameLine(150 * scale);
     }
     ImGui::TextDisabled(IsOnUIStack() ? "PAUSED" : "LIVE");
+    if (!separate)
+        ImGui::SetItemTooltip("Tab で操作パネルを非表示・再表示します。HUD の枠とハンドルは引き続き操作できます。");
     ImGui::SameLine();
     if (ImGui::Button("Check"))
     {

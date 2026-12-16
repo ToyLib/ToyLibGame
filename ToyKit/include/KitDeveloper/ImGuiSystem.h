@@ -39,6 +39,8 @@ public:
     // draw と close は両方必須。外部ウィンドウの終了要求時に登録中の各ツールの close を呼ぶ。
     // ゲーム画面に表示する場合は draw のみを使う。ハンドルの破棄では close は呼ばれない。
     [[nodiscard]] PanelHandle RegisterEditorPanel(std::string title, DrawPanel draw, DrawPanel close);
+    // 画面内の編集パネルだけを隠す。HUD の直接操作など、独立したパネルは継続する。
+    bool IsEditorHidden() const { return mEditorHidden; }
     bool HasEditorWindow() const override { return bool(mEditor); }
 
     // 直前のフレームで ImGui が必要とした入力。ゲームの停止・入力制御は呼び出し側が決める。
@@ -73,6 +75,7 @@ private:
     std::unique_ptr<EditorWindow> mEditor;
     std::vector<EditorPanel> mTools;
     std::weak_ptr<const DrawPanel> mActiveTool;
+    bool mEditorHidden { false };
     bool mFallback { false };
     void RenderEditor();
     bool mVolumeOpen { false };

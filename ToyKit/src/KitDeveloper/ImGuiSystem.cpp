@@ -304,12 +304,13 @@ ImGuiSystem::PanelHandle ImGuiSystem::RegisterEditorPanel(std::string title, Dra
     {
         return {};
     }
-    if (!mApp.UsesEditorWindow() || mFallback)
-    {
-        return RegisterPanel(std::move(draw));
-    }
     auto handle = std::make_shared<const DrawPanel>(std::move(draw));
     mTools.push_back({std::move(title), handle, std::move(close)});
+    if (!mApp.UsesEditorWindow() || mFallback)
+    {
+        mPanels.emplace_back(handle);
+        return handle;
+    }
     mActiveTool = handle;
     if (mEditor)
     {
@@ -328,8 +329,9 @@ void ImGuiSystem::PrepareInput()
             SDL_RaiseWindow(mApp.GetSDLWindow());
         }
         mEditor.reset();
+        mEditorHidden = false;
     }
-    else if (!mEditor)
+    else if (!mEditor && mApp.UsesEditorWindow() && !mFallback)
     {
         mEditor = std::make_unique<EditorWindow>(mApp.GetSDLWindow(), mEditorWindowTitle, mPanelFallbackFont);
         if (!mEditor->ready)
@@ -341,7 +343,6 @@ void ImGuiSystem::PrepareInput()
             {
                 mPanels.push_back(tool.draw);
             }
-            mTools.clear();
         }
     }
     std::erase_if(mPanels, [](const auto& panel) { return panel.expired(); });
@@ -596,12 +597,22 @@ void ImGuiSystem::Render()
     }
     ImGui::NewFrame();
 
+    // Tab の長押しでは繰り返さず、入力欄やダイアログ内のフォーカス移動を優先する。
+    if (!mEditor && !mTools.empty() && !io.WantTextInput && !io.KeyMods &&
+        ImGui::IsKeyPressed(ImGuiKey_Tab, false) && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup))
+    {
+        mEditorHidden = !mEditorHidden;
+    }
+
     // コールバック中に追加されたパネルは次フレームから。解除済みのものは呼ばない。
     const auto panels = mPanels;
     for (const auto& panel : panels)
     {
         if (auto draw = panel.lock())
         {
+            if (mEditorHidden && std::any_of(mTools.begin(), mTools.end(),
+                [&](const auto& tool) { return tool.draw.lock() == draw; }))
+                continue;
             (*draw)();
         }
     }

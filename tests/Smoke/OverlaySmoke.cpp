@@ -15,6 +15,7 @@ struct OverlaySmoke final : toy::Application
     toy::ImGuiSystem::PanelHandle panel;
     int frame = 0;
     int draws = 0;
+    int hiddenDraws = 0;
     uint64_t generation = 0;
 
     OverlaySmoke()
@@ -26,11 +27,27 @@ struct OverlaySmoke final : toy::Application
     void InitGame() override
     {
         CHECK(IsDeveloperMode());
+        // macOS で画面がスリープ中でも GL のフレーム提示待ちで停止しないようにする。
+        if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
         CHECK(flow.RegisterScene<toy::kit::IScene>("Room"));
         CHECK(flow.SetInitialScene("Room"));
         flow.Update(2.f);
         if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
             generation = vk->GetOverlayDevice().generation;
+    }
+
+    void PressTab()
+    {
+        SDL_Event key{};
+        key.key.windowID = SDL_GetWindowID(GetSDLWindow());
+        key.key.scancode = SDL_SCANCODE_TAB;
+        key.key.key = SDLK_TAB;
+        key.type = SDL_EVENT_KEY_DOWN;
+        key.key.down = true;
+        CHECK(SDL_PushEvent(&key));
+        key.type = SDL_EVENT_KEY_UP;
+        key.key.down = false;
+        CHECK(SDL_PushEvent(&key));
     }
 
     void ToggleVolume()
@@ -58,6 +75,7 @@ struct OverlaySmoke final : toy::Application
                 ImGui::Text("Frame %d", frame);
                 ImGui::End();
                 ++draws;
+                if (toy::ImGuiSystem::Get(*this)->IsEditorHidden()) ++hiddenDraws;
             });
             flow.ToggleSceneSelector();
             CHECK(flow.IsSceneSelectorOpen());
@@ -71,12 +89,22 @@ struct OverlaySmoke final : toy::Application
             break;
         case 6:
             CHECK(gui->HasEditorWindow() == UsesEditorWindow());
+            PressTab();
             CHECK(SDL_SetWindowSize(GetSDLWindow(), 960, 540));
             break;
         case 10:
+            CHECK(gui->IsEditorHidden() == !UsesEditorWindow());
+            CHECK(flow.IsSceneEditorOpen());
+            PressTab();
             CHECK(SDL_SetWindowSize(GetSDLWindow(), 1024, 576));
             break;
+        case 14:
+            CHECK(!gui->IsEditorHidden());
+            CHECK((hiddenDraws > 0) == !UsesEditorWindow());
+            PressTab();
+            break;
         case 18:
+            CHECK(gui->IsEditorHidden() == !UsesEditorWindow());
             if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
                 CHECK(vk->GetOverlayDevice().generation > generation);
             flow.ToggleSceneEditor();
@@ -86,7 +114,7 @@ struct OverlaySmoke final : toy::Application
             ToggleVolume();
             break;
         case 22:
-            CHECK(!gui->HasEditorWindow());
+            CHECK(!gui->HasEditorWindow() && !gui->IsEditorHidden());
             monitor->SetEnabled(true);
             break;
         case 26:

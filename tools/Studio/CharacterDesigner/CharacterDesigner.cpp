@@ -998,6 +998,7 @@ struct CharacterDesigner::Workspace
 
     void Draw()
     {
+        if (toy::ImGuiSystem::Get(app)->IsEditorHidden()) return;
         const auto size = ImGui::GetIO().DisplaySize;
         if (size.x <= 0 || size.y <= 0) return;
         const float width = controls && !toy::ImGuiSystem::Get(app)->HasEditorWindow() ? PanelWidth(size.x) : 0;

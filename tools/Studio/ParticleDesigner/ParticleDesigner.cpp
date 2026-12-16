@@ -350,6 +350,7 @@ struct ParticleDesigner::Workspace
 
     void Viewport()
     {
+        if (toy::ImGuiSystem::Get(app)->IsEditorHidden()) return;
         const auto& io = ImGui::GetIO();
         const auto size = io.DisplaySize;
         if (size.x <= 0 || size.y <= 0) return;
