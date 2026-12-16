@@ -1,4 +1,6 @@
 #include "Document.h"
+#include "KitCharacter/CharacterCatalog.h"
+#include "KitCore/SceneDesc.h"
 #include "Asset/StudioPaths.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
@@ -7,6 +9,40 @@
 #include <stdexcept>
 
 namespace scenario_designer {
+CameraOptions CameraOptions::Scan(const fs::path& assets)
+{
+    CameraOptions options;
+    const toy::StudioPaths paths(assets);
+    for (const auto& file : paths.Files(toy::StudioPaths::Scenes, {".json"}))
+    {
+        const fs::path path(std::u8string(file.begin(), file.end()));
+        if (path.filename() != "Layout.json") continue;
+        if (const auto scene = toy::kit::LoadSceneDesc((assets / path).string()))
+            for (const auto& marker : scene->markers)
+                options.scenes[path.parent_path().filename().string()].push_back(marker.id);
+    }
+    for (const auto& [id, entry] : toy::kit::character::ScanCharacters(assets))
+    {
+        const auto data = toy::kit::character::ReadCharacter(assets / entry.path);
+        auto& actor = options.actors[id];
+        actor.name = entry.name;
+        for (const auto& marker : data.markers) actor.markers.push_back(marker.id);
+    }
+    return options;
+}
+
+void CameraOptions::ChangeActor(Json& lookAt, const std::string& id) const
+{
+    lookAt["actor"] = id;
+    const auto it = actors.find(id);
+    if (it != actors.end() && lookAt.contains("marker"))
+    {
+        const auto& markers = it->second.markers;
+        if (std::ranges::find(markers, lookAt.at("marker").get<std::string>()) == markers.end())
+            lookAt.erase("marker");
+    }
+}
+
 namespace {
 Json Read(const fs::path& file)
 {

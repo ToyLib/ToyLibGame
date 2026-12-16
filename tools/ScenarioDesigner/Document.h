@@ -3,12 +3,26 @@
 #include "json.hpp"
 #include "KitScenario/ScenarioPlayer.h"
 #include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
 namespace scenario_designer {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
+
+struct CameraOptions
+{
+    struct Actor
+    {
+        std::string name;
+        std::vector<std::string> markers;
+    };
+    std::map<std::string, std::vector<std::string>> scenes;
+    std::map<std::string, Actor> actors;
+    static CameraOptions Scan(const fs::path& assets);
+    void ChangeActor(Json& lookAt, const std::string& id) const;
+};
 
 struct Entry
 {

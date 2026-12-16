@@ -125,6 +125,46 @@ void ScenarioEvents()
     }
 }
 
+void ScenarioCameraEditing()
+{
+    using namespace scenario_designer;
+    const auto assets = fs::path(__FILE__).parent_path().parent_path() / "Game/OniTaiji/Assets";
+    auto options = CameraOptions::Scan(assets);
+    const auto& markers = options.scenes.at("Prologue");
+    CHECK(std::find(markers.begin(), markers.end(), "HeroCloseUp") != markers.end());
+    CHECK(options.actors.at("Toby").markers.front() == "Head");
+    CHECK(options.actors.at("Master").markers.front() == "Head");
+
+    const auto dir = fs::temp_directory_path() / ("CameraEdit_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(dir);
+    const auto file = dir / "Prologue.json";
+    fs::copy_file(assets / "Studio/Scenarios/Prologue.json", file);
+    Document draft;
+    draft.Open(file);
+    CHECK(!draft.Dirty());
+    auto& node = draft.data["nodes"][draft.Find("dumplings")];
+    auto& camera = node["camera"];
+    camera["position"] = "MasterCloseUp";
+    auto& look = camera["lookAt"];
+    options.ChangeActor(look, "Master");
+    CHECK(look.at("marker") == "Head");
+    camera["duration"] = 0.25;
+    look["offset"] = {0, .2, 0};
+    draft.Save();
+    const auto saved = LoadScenario(file);
+    const auto& cue = saved.lines.at("dumplings").camera;
+    CHECK(cue && cue->actor == "Master" && cue->position == "MasterCloseUp");
+    CHECK(cue->marker == "Head" && cue->duration == .25f && cue->offset[1] == .2f);
+    CHECK(saved.lines.at("farewell").camera->actor == "Toby");
+    options.actors["Other"] = {};
+    options.ChangeActor(look, "Other");
+    CHECK(!look.contains("marker"));
+    node.erase("camera");
+    draft.Save();
+    CHECK(!LoadScenario(file).lines.at("dumplings").camera);
+    fs::remove_all(dir);
+}
+
 void ScenarioEditing()
 {
     namespace fs = std::filesystem;
@@ -1144,6 +1184,7 @@ void RunStudioTests()
 {
     Scenarios();
     ScenarioEvents();
+    ScenarioCameraEditing();
     ScenarioEditing();
     NewScenarioAndPreview();
     HudLayouts();

@@ -43,6 +43,7 @@ struct ScenarioDesigner::Workspace
     fs::path game;
     std::vector<Entry> entries;
     Document doc;
+    CameraOptions cameras;
     std::string status, rename, filter;
     bool error = false;
     int selected = 0;
@@ -151,6 +152,7 @@ struct ScenarioDesigner::Workspace
     void Switch(fs::path path, fs::path prefer = {})
     {
         auto list = Scan(studio::Project{path}.Assets() / "Studio/Scenarios");
+        cameras = CameraOptions::Scan(studio::Project{path}.Assets());
         game = std::move(path);
         entries = std::move(list);
         doc = {};
@@ -255,6 +257,100 @@ struct ScenarioDesigner::Workspace
         }
     }
 
+    void Camera(Json& node)
+    {
+        ImGui::Separator();
+        bool enabled = node.contains("camera");
+        if (ImGui::Checkbox("Camera", &enabled))
+        {
+            if (enabled)
+                node["camera"] = {{"position", ""}, {"lookAt", {{"actor", ""}}}, {"duration", 0.f}};
+            else node.erase("camera");
+        }
+        ImGui::SetItemTooltip("オフの行では前の構図を継続します。");
+        if (!enabled) return;
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Refresh markers"))
+            Try([&] { cameras = CameraOptions::Scan(studio::Project{game}.Assets()); });
+
+        auto& camera = node.at("camera");
+        auto& look = camera.at("lookAt");
+        auto& position = String(camera, "position");
+        const auto actor = look.value("actor", "");
+        ImGui::TextDisabled("POSITION  /  Scene Marker");
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##position", position.empty() ? "Scene Marker..." : position.c_str()))
+        {
+            for (const auto& [scene, ids] : cameras.scenes)
+            {
+                ImGui::SeparatorText(scene.c_str());
+                ImGui::PushID(scene.c_str());
+                for (const auto& id : ids)
+                    if (ImGui::Selectable(id.c_str(), position == id)) position = id;
+                ImGui::PopID();
+            }
+            if (cameras.scenes.empty()) ImGui::TextDisabled("No scene markers");
+            ImGui::EndCombo();
+        }
+        ImGui::TextDisabled("LOOK AT  /  Actor");
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##actor", actor.empty() ? "Look at actor..." : actor.c_str()))
+        {
+            for (const auto& [id, data] : cameras.actors)
+                if (ImGui::Selectable((id + "  /  " + data.name).c_str(), id == actor) && id != actor)
+                    cameras.ChangeActor(look, id);
+            ImGui::EndCombo();
+        }
+        const auto it = cameras.actors.find(String(look, "actor"));
+        ImGui::TextDisabled("TARGET  /  Character Marker");
+        const auto marker = look.value("marker", "");
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##characterMarker", marker.empty() ? "No Character Marker" : marker.c_str()))
+        {
+            if (ImGui::Selectable("No Character Marker", marker.empty())) look.erase("marker");
+            if (it != cameras.actors.end())
+                for (const auto& id : it->second.markers)
+                    if (ImGui::Selectable(id.c_str(), marker == id)) look["marker"] = id;
+            ImGui::EndCombo();
+        }
+        if (ImGui::TreeNode("Manual IDs"))
+        {
+            ImGui::InputText("Position", &position);
+            ImGui::InputText("Actor", &String(look, "actor"));
+            OptionalText(look, "marker", "Marker");
+            ImGui::TreePop();
+        }
+        if (position.empty() || String(look, "actor").empty())
+            ImGui::TextWrapped("撮影位置と演者を選択してください。");
+        else if (!std::ranges::any_of(cameras.scenes, [&](const auto& pair) {
+                     return std::ranges::find(pair.second, position) != pair.second.end(); }))
+            ImGui::TextWrapped("撮影位置が一覧にありません。");
+        else if (it == cameras.actors.end())
+            ImGui::TextWrapped("演者 ID がキャラクター一覧にありません。");
+        else if (!marker.empty() && std::ranges::find(it->second.markers, marker) == it->second.markers.end())
+            ImGui::TextWrapped("このキャラクターに指定の Marker がありません。");
+
+        float duration = camera.value("duration", 0.f);
+        if (ImGui::DragFloat("Seconds", &duration, .01f, 0, 0, "%.2f") && std::isfinite(duration))
+            camera["duration"] = std::max(0.f, duration);
+        ImGui::SetItemTooltip("0 秒で即時切り替え。正の値で補間します。");
+        bool offset = look.contains("offset");
+        if (ImGui::Checkbox("Offset", &offset))
+        {
+            if (offset) look["offset"] = {0.f, look.contains("marker") ? 0.f : 1.4f, 0.f};
+            else look.erase("offset");
+        }
+        if (offset)
+        {
+            auto values = look.at("offset").get<std::array<float, 3>>();
+            ImGui::SetNextItemWidth(-1);
+            if (ImGui::DragFloat3("##offset", values.data(), .01f, 0, 0, "%.3f") &&
+                std::ranges::all_of(values, [](float v) { return std::isfinite(v); }))
+                look["offset"] = values;
+        }
+        ImGui::Separator();
+    }
+
     void Inspector()
     {
         auto& node = Nodes()[selected];
@@ -272,6 +368,7 @@ struct ScenarioDesigner::Workspace
         OptionalText(node, "speaker", "##speaker");
         ImGui::TextDisabled("TEXT");
         ImGui::InputTextMultiline("##text", &String(node, "text"), {-1, ImGui::GetTextLineHeight() * 6});
+        Camera(node);
         if (!node.contains("choices"))
         {
             ImGui::TextDisabled("NEXT");
@@ -466,7 +563,8 @@ struct ScenarioDesigner::Workspace
         draw->PopClipRect();
             };
             text(8,start ? mint : blue,(start ? "START   " : "") + String(node,"id"));
-            text(34,white,node.value("speaker","Narration"));
+            text(34,white,node.value("speaker","Narration") +
+                (node.contains("camera") ? "   /   " + node.at("camera").value("position", "") : ""));
             text(59,IM_COL32(188,202,220,255),String(node,"text"));
             draw->AddLine(at(10,85),at(width-10,85),IM_COL32(67,84,106,255));
             auto row = [&](Json& route, int n, const std::string& title) {
