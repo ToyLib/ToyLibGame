@@ -1044,8 +1044,25 @@ void SceneSettingsPaths()
     const auto* draft = first.GetSceneDesc();
     CHECK(draft && draft->newLayout && !fs::exists(path));
     CHECK(first.phase == 3);
-    CHECK(SaveSceneLayout(*draft, R"({"player":{"position":[1,2,3]},
-        "staticObjects":[{"type":"Tree","position":[0,0,0]}]})"));
+    CHECK(!first.FindMarker("Eye"));
+    LayoutDraft markers(*draft);
+    CHECK(!markers.Serialize().contains("markers"));
+    markers.Add(LayoutDraft::Marker, {});
+    markers.Current().Move(Vector3(1, 4.5f, -3));
+    markers.Current().data["id"] = "Eye";
+    markers.Current().data["yaw"] = 90;
+    markers.Duplicate();
+    CHECK(markers.Current().data.at("id") != "Eye");
+    markers.Current().data["id"] = "Eye";
+    CHECK(!SaveSceneLayout(*draft, markers.Serialize().dump()));
+    markers.Current().data["id"] = "  ";
+    CHECK(!SaveSceneLayout(*draft, markers.Serialize().dump()));
+    markers.Delete();
+    auto json = markers.Serialize();
+    CHECK(json.at("markers").size() == 1);
+    json["player"] = {{"position", {1,2,3}}};
+    json["staticObjects"] = {{{"type", "Tree"}, {"position", {0,0,0}}}};
+    CHECK(SaveSceneLayout(*draft, json.dump()));
     CHECK(!SaveSceneLayout(*draft, "{}"));
     std::unique_ptr<IScene> next;
     first.SetRequestChange([&](std::unique_ptr<IScene> scene) { next = std::move(scene); });
@@ -1061,6 +1078,13 @@ void SceneSettingsPaths()
     const auto* loaded = second.GetSceneDesc();
     CHECK(loaded && !loaded->newLayout && loaded->player);
     CHECK(second.phase == 3);
+    const auto* eye = second.FindMarker("Eye");
+    CHECK(eye && eye->position == Vector3(1, 4.5f, -3) && eye->yaw == 90);
+    CHECK(!second.FindMarker("Missing"));
+    LayoutDraft reloaded(*loaded);
+    CHECK(reloaded.Serialize() == json);
+    CHECK(!SaveSceneLayout(*loaded, R"({"markers":[{"id":"A","position":[0,1]}]})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"markers":[{"id":"A","position":[0,1,2],"yaw":true}]})"));
     struct Explicit : IScene
     {
         const char* GetSceneID() const override { return "Stage"; }

@@ -19,6 +19,10 @@
       1
     ]
   },
+  "markers": [
+    { "id": "OpeningEye", "position": [5, -0.419219, -1.75] },
+    { "id": "OpeningTarget", "position": [-2, -2.419219, -2.75] }
+  ],
   "npcs": [
     {
       "type": "Toby",

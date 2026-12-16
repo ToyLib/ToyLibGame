@@ -14,6 +14,14 @@ struct ScenePlacement
     bool onTop { false };
 };
 
+// ワールド座標上の名前付き地点。用途は参照側が決める。
+struct SceneMarker
+{
+    std::string id;
+    Vector3 position { Vector3::Zero };
+    float yaw { 0.f }; // Y 軸周りの角度（度）
+};
+
 // ID を持たないシーンや不正な ID では空文字列を返す。
 std::string SceneDirectory(const std::string& id, const std::string& assets = {});
 
@@ -36,6 +44,8 @@ struct GroundDesc
 //=============================================================================
 struct SceneDesc
 {
+    std::vector<SceneMarker> markers;
+    const SceneMarker* FindMarker(const std::string& id) const;
     std::vector<GroundDesc> grounds;
     std::optional<ScenePlacement> player;
     std::vector<ScenePlacement> staticObjects, particles;

@@ -2,6 +2,7 @@
 
 #include "KitCore/SceneDesc.h"
 #include "Utils/JsonHelper.h"
+#include <algorithm>
 
 namespace toy::kit {
 
@@ -14,7 +15,7 @@ class LayoutDraft
 {
 public:
     using Json = nlohmann::json;
-    enum Kind { Player, NPC, Companion, Static, Particle, Enemy };
+    enum Kind { Player, NPC, Companion, Static, Particle, Enemy, Marker };
     struct Row
     {
         Json data;
@@ -106,6 +107,12 @@ public:
         placements(Particle, "particles", "Particles", scene.particles);
         placements(Companion, "companions", "Companions", scene.companions);
         placements(Static, "staticObjects", "Static objects", scene.staticObjects);
+        groups.push_back({Marker, "Markers", {}, {}});
+        for (size_t i = 0; i < scene.markers.size(); ++i)
+        {
+            const auto& item = root.at("markers").at(i);
+            groups.back().rows.push_back({item, item, &scene.markers[i].position});
+        }
         for (size_t i = 0; i < scene.spawners.size(); ++i)
         {
             const auto& src = scene.spawners[i];
@@ -137,11 +144,11 @@ public:
             groups.push_back({Enemy, type, {}, {{"type", type}, {"respawnDelaySec", 10.0}}});
         }
         Json data = Json::object();
-        if (kind != Enemy)
+        if (kind != Enemy && kind != Marker)
         {
             data["type"] = type;
         }
-        else
+        else if (kind == Enemy)
         {
             data["onTop"] = false;
         }
@@ -202,7 +209,7 @@ public:
             else
             {
                 const char* key = g.kind == NPC ? "npcs" : g.kind == Companion ? "companions" :
-                                  g.kind == Particle ? "particles" : "staticObjects";
+                                  g.kind == Particle ? "particles" : g.kind == Marker ? "markers" : "staticObjects";
                 if (!items.empty() || out.contains(key))
                 {
                     out[key] = std::move(items);
@@ -222,6 +229,16 @@ private:
     {
         group = dest;
         auto& rows = groups[group].rows;
+        if (groups[group].kind == Marker)
+        {
+            size_t n = 1;
+            std::string id;
+            do
+            {
+                id = "Marker" + std::to_string(n++);
+            } while (std::ranges::any_of(rows, [&](const Row& row) { return row.data.at("id") == id; }));
+            data["id"] = id;
+        }
         index = rows.size();
         rows.push_back({std::move(data), {}, nullptr});
         Current().Move(pos);

@@ -98,6 +98,11 @@ public:
     // JSON がない場合は、初めてエディタを開く時点の環境を使う。
     SceneEnvironment& EnsureEditorEnvironment();
     // 標準パスの配置は DefineWorld の直後に読み込む。
+    // レイアウトの再読み込み後は ID から取得し直す。
+    const SceneMarker* FindMarker(const std::string& id) const
+    {
+        return mLayout ? mLayout->FindMarker(id) : nullptr;
+    }
     const SceneDesc* GetSceneDesc() const { return mLayout ? &*mLayout : nullptr; }
     using PlacementFactory = detail::SceneCharacters::PlacementFactory;
     using EnemyFactory = detail::SceneCharacters::EnemyFactory;

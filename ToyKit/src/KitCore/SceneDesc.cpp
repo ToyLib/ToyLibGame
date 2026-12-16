@@ -7,6 +7,7 @@
 #include <fstream>
 #include <filesystem>
 #include <stdexcept>
+#include <unordered_set>
 
 namespace toy::kit {
 namespace {
@@ -223,6 +224,13 @@ std::vector<ScenePlacement> ReadPlacements(const Json& root, const char* key, st
 // シーン定義の読み込み
 //  エラー時にファイル名と該当箇所を報告できるよう、読み込み中の項目を location に記録する。
 //=============================================================================
+const SceneMarker* SceneDesc::FindMarker(const std::string& id) const
+{
+    for (const auto& marker : markers)
+        if (marker.id == id) return &marker;
+    return nullptr;
+}
+
 static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& root)
 {
     std::string location = "root";
@@ -248,6 +256,23 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
             else
             {
                 scene.grounds.push_back(ReadGround(ground));
+            }
+        }
+        if (root.contains("markers"))
+        {
+            location = "markers";
+            std::unordered_set<std::string> ids;
+            for (const auto& item : root.at("markers").get_ref<const Json::array_t&>())
+            {
+                location = "markers[" + std::to_string(scene.markers.size()) + "]";
+                auto id = item.at("id").get<std::string>();
+                if (id.find_first_not_of(" \t\r\n\f\v") == std::string::npos || id.find('\0') != std::string::npos)
+                    throw std::invalid_argument("invalid marker ID");
+                if (!ids.insert(id).second)
+                    throw std::invalid_argument("duplicate marker ID: " + id);
+                if (item.contains("yaw") && (!item.at("yaw").is_number() || !std::isfinite(item.at("yaw").get<float>())))
+                    throw std::invalid_argument("yaw must be a finite number");
+                scene.markers.push_back({id, ReadVector(item, "position"), item.value("yaw", 0.f)});
             }
         }
         location = "player";

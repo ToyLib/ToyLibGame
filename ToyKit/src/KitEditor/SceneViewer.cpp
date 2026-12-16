@@ -13,6 +13,7 @@
 #include "Asset/AssetManager.h"
 #include "Audio/SoundMixer.h"
 #include <imgui.h>
+#include <imgui_stdlib.h>
 #include <filesystem>
 #include <algorithm>
 #include <cmath>
@@ -177,7 +178,7 @@ struct SceneViewer::Session
                 {
                     const auto& r = g.rows[j];
                     const auto pos = PlacementPosition(r);
-                    const auto type = r.data.value("type", g.name);
+                    const auto type = r.data.value(g.kind == LayoutDraft::Marker ? "id" : "type", g.name);
                     const bool missing = (g.kind == LayoutDraft::Particle && !owner->Particles().contains(type)) ||
                                          (g.kind == LayoutDraft::Static && !owner->StaticObjects().contains(type)) ||
                                          (g.kind == LayoutDraft::Companion && !owner->Companions().contains(type)) ||
@@ -239,7 +240,7 @@ struct SceneViewer::Session
         ImGui::SameLine();
         GroundHit ground;
         const bool hit = world.GetGroundHitAt(p, ground);
-        bool onTop = data.value("onTop", false);
+        bool onTop = group.kind != LayoutDraft::Marker && data.value("onTop", false);
         ImGui::BeginDisabled(!hit || onTop);
         if (ImGui::Button("Ground Snap"))
         {
@@ -255,7 +256,19 @@ struct SceneViewer::Session
             ImGui::SetTooltip("%s", onTop ? "Place on top をオフにすると手動で接地できます。" :
                 hit ? "現在の X/Z で地面の高さを Y に一度だけ反映します。" : "この位置には接地できる地面がありません。");
         }
-        if (ImGui::Checkbox("Place on top", &onTop))
+        if (group.kind == LayoutDraft::Marker)
+        {
+            auto& id = data.at("id").get_ref<std::string&>();
+            ImGui::SetNextItemWidth(200 * scale);
+            ImGui::InputText("Marker ID", &id);
+            if (id.find_first_not_of(" \t\r\n\f\v") == std::string::npos ||
+                std::ranges::any_of(group.rows, [&](const auto& r) { return &r != &row && r.data.at("id") == id; }))
+            {
+                ImGui::SameLine();
+                ImGui::TextColored({1, .5f, .3f, 1}, "Enter a unique ID");
+            }
+        }
+        else if (ImGui::Checkbox("Place on top", &onTop))
         {
             if (onTop || group.kind == LayoutDraft::Enemy)
             {
@@ -266,7 +279,8 @@ struct SceneViewer::Session
                 data.erase("onTop");
             }
         }
-        ImGui::SetItemTooltip("X/Z にある最も高い地形か Ground の上に配置します。\n床が見つからない場合は手動の Y を使います。");
+        if (group.kind != LayoutDraft::Marker)
+            ImGui::SetItemTooltip("X/Z にある最も高い地形か Ground の上に配置します。\n床が見つからない場合は手動の Y を使います。");
         const auto manualY = row.Position().y;
         ImGui::SameLine();
         if (onTop)
@@ -352,6 +366,10 @@ struct SceneViewer::Session
             }
             ImGui::SetItemTooltip("個別の復活時間を解除し、グループの設定を使います。");
         }
+        else if (group.kind == LayoutDraft::Marker)
+        {
+            number("yaw", "Yaw", 0, 0.5f, std::numeric_limits<float>::lowest());
+        }
         else
         {
             if (group.kind != LayoutDraft::Particle)
@@ -414,6 +432,13 @@ struct SceneViewer::Session
         AddMenu("+ NPC", LayoutDraft::NPC, owner->NPCs());
         ImGui::SameLine();
         AddMenu("+ Spawn", LayoutDraft::Enemy, owner->Enemies());
+        ImGui::SameLine();
+        if (ImGui::Button("+ Marker"))
+        {
+            draft.Add(LayoutDraft::Marker, {});
+            dirty = reveal = true;
+        }
+        ImGui::SetItemTooltip("選択中の配置の座標に、未選択なら原点に地点を追加します。");
         AddMenu("+ Companion", LayoutDraft::Companion, owner->Companions());
         ImGui::SameLine();
         AddMenu("+ Particle", LayoutDraft::Particle, owner->Particles());
@@ -448,7 +473,9 @@ struct SceneViewer::Session
             }
         }
         ImGui::TextDisabled("     Source layout          X        Y        Z");
-        ImGui::BeginChild("Layout", {0, std::max(80.0f, ImGui::GetContentRegionAvail().y - 254 * scale)});
+        const bool marker = draft.selected && draft.groups[draft.group].kind == LayoutDraft::Marker;
+        const float inspectorHeight = (marker ? 284.f : 254.f) * scale;
+        ImGui::BeginChild("Layout", {0, std::max(80.0f, ImGui::GetContentRegionAvail().y - inspectorHeight)});
         Rows();
         ImGui::EndChild();
         ImGui::Separator();
@@ -776,14 +803,17 @@ void SceneViewer::DrawPanel()
     {
         return;
     }
-    if (mTab != SceneEditorTab::HUD && (mTab == SceneEditorTab::Stage || !session.draft.selected))
+    if (mTab != SceneEditorTab::HUD && (mTab != SceneEditorTab::Layout || !session.draft.selected))
     {
         if (mMarker)
         {
             GetApp()->GetRenderer()->SetViewMatrix(session.view);
         }
-        mMarker.reset();
-        return;
+        if (mTab != SceneEditorTab::Layout)
+        {
+            mMarker.reset();
+            return;
+        }
     }
     if (!mMarker)
     {
@@ -800,22 +830,51 @@ void SceneViewer::DrawMarker()
         mSession->hud->Preview(mSession->owner->Hud(), GetUIRootRect(GetApp()->GetRenderer()));
         return;
     }
-    if (mTab == SceneEditorTab::Stage || !mSession->draft.selected)
-    {
-        return;
-    }
+    if (mTab != SceneEditorTab::Layout) return;
     auto& session = *mSession;
-    const auto target = session.PlacementPosition(session.draft.Current());
-    const float a = Math::ToRadians(session.angle);
-    const auto eye = target + Vector3(std::sin(a), 0.6f, std::cos(a)) * session.distance;
-    GetApp()->GetRenderer()->SetViewMatrix(Matrix4::CreateLookAt(eye, target, Vector3::UnitY));
-
-    // 注視点はシーンの手前、パネルの背面に描く。
+    auto* renderer = GetApp()->GetRenderer();
     auto* draw = ImGui::GetBackgroundDrawList();
-    const auto center = ImGui::GetMainViewport()->GetCenter();
-    constexpr auto color = IM_COL32(255, 205, 60, 255);
-    draw->AddCircle(center, 16, color, 0, 2);
-    draw->AddCircleFilled(center, 3, color);
+    const auto* viewport = ImGui::GetMainViewport();
+    if (session.draft.selected)
+    {
+        const auto target = session.PlacementPosition(session.draft.Current());
+        const float a = Math::ToRadians(session.angle);
+        const auto eye = target + Vector3(std::sin(a), 0.6f, std::cos(a)) * session.distance;
+        renderer->SetViewMatrix(Matrix4::CreateLookAt(eye, target, Vector3::UnitY));
+        const auto center = viewport->GetCenter();
+        constexpr auto color = IM_COL32(255, 205, 60, 255);
+        draw->AddCircle(center, 16, color, 0, 2);
+        draw->AddCircleFilled(center, 3, color);
+    }
+
+    if (renderer->GetScreenWidth() <= 0 || renderer->GetScreenHeight() <= 0) return;
+    auto screen = [&](Vector2 p) {
+        return ImVec2(viewport->Pos.x + p.x * viewport->Size.x / renderer->GetScreenWidth(),
+                      viewport->Pos.y + p.y * viewport->Size.y / renderer->GetScreenHeight());
+    };
+    constexpr auto color = IM_COL32(70, 240, 220, 255);
+    for (const auto& group : session.draft.groups)
+    {
+        if (group.kind != LayoutDraft::Marker) continue;
+        for (const auto& row : group.rows)
+        {
+            const auto pos = row.Position();
+            const auto point = renderer->WorldToScreen(pos);
+            if (!point.visible) continue;
+            const auto p = screen(point.screen);
+            draw->AddCircle(p, 7, color, 0, 2);
+            const float yaw = Math::ToRadians(row.data.value("yaw", 0.f));
+            const auto tip = renderer->WorldToScreen(pos + Vector3(std::sin(yaw), 0, std::cos(yaw)));
+            if (tip.visible)
+            {
+                draw->AddLine(p, screen(tip.screen), color, 2);
+                draw->AddCircleFilled(screen(tip.screen), 3, color);
+            }
+            const auto& id = row.data.at("id").get_ref<const std::string&>();
+            draw->AddText({p.x + 11, p.y - 21}, IM_COL32_BLACK, id.c_str());
+            draw->AddText({p.x + 10, p.y - 22}, color, id.c_str());
+        }
+    }
 }
 
 } // namespace toy::kit

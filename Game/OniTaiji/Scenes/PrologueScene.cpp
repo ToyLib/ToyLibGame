@@ -40,7 +40,12 @@ void PrologueScene::DefineUI()
     }
     const auto center = (hero->GetPosition() + master->GetPosition()) * .5f;
     auto* camera = CreateActor<toy::Actor>()->CreateComponent<toy::FixedCameraComponent>();
-    camera->LookAt(center + Vector3(7.f, 3.f, 1.f), center + Vector3(0, 1.f, 0));
+    const auto* eye = FindMarker("OpeningEye");
+    const auto* target = FindMarker("OpeningTarget");
+    if (eye && target && !(eye->position - target->position).IsZero())
+        camera->LookAt(eye->position, target->position);
+    else
+        camera->LookAt(center + Vector3(7.f, 3.f, 1.f), center + Vector3(0, 1.f, 0));
     GetApp()->GetCameraManager()->SetActiveCamera(camera);
 
     mShot = CreateActor<toy::kit::DialogueShot>();
