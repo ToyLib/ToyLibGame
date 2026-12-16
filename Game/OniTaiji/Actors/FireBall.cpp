@@ -1,8 +1,5 @@
 #include "FireBall.h"
 #include "KitParticle/ParticleDefinition.h"
-#include "Physics/ColliderComponent.h"
-
-#include <algorithm>
 
 namespace onitaiji {
 
@@ -49,14 +46,11 @@ FireBall::FireBall(toy::Application* app, const Vector3& position, const Vector3
                    const toy::ColliderComponent* homingTarget, const toy::kit::Character& shooter)
     : mApp(app)
     , mBody(app, MakeFireBallDesc(app, shooter.GetAttackKnockback()))
-    , mDirection(direction)
-    , mHomingTargetId(toy::kit::Prefab::TargetId(homingTarget))
-    , mChargeRemaining(kChargeSec)
 {
     mBody.SetShooter(shooter);
     mBody.SetPosition(position);
     mBody.SetVisible(true);
-    mBody.SetCollisionEnabled(false); // タメの間は当たらない
+    mBody.StartMotion(direction, {.speed = kSpeed, .chargeSec = kChargeSec, .homingRate = kHomingRate}, homingTarget);
 }
 
 //-----------------------------------------------------------------------------
@@ -76,30 +70,7 @@ bool FireBall::Update(float deltaTime, const toy::ColliderComponent* lockedTarge
         return mBody.HasHitCharacter();
     }
 
-    if (mHomingTargetId && toy::kit::Prefab::TargetId(lockedTarget) == mHomingTargetId)
-    {
-        Vector3 desired = lockedTarget->GetCenterPosition() - mBody.GetPosition();
-        if (desired.LengthSq() > Math::NearZeroEpsilon)
-        {
-            desired.Normalize();
-            // タメの間は相手をまっすぐ狙い直し、飛び始めたらゆるく追う。
-            const float t = mChargeRemaining > 0.0f ? 1.0f : std::min(1.0f, kHomingRate * deltaTime);
-            Vector3 direction = mDirection * (1.0f - t) + desired * t;
-            if (direction.LengthSq() > Math::NearZeroEpsilon)
-            {
-                direction.Normalize();
-                mDirection = direction;
-            }
-        }
-    }
-
-    if (mChargeRemaining > 0.0f)
-    {
-        mChargeRemaining -= deltaTime;
-        if (mChargeRemaining <= 0.0f) mBody.SetCollisionEnabled(true);
-        return false;
-    }
-    mBody.SetPosition(mBody.GetPosition() + mDirection * (kSpeed * deltaTime));
+    mBody.UpdateMotion(deltaTime, lockedTarget);
     return false;
 }
 

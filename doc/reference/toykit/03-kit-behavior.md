@@ -65,3 +65,27 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeChaser(
         &app, std::move(behavior), body);
 }
 ```
+
+## MP と再使用までの待ち時間
+
+[ResourcePool](../../../ToyKit/include/KitBehavior/ResourcePool.h) は最大値から開始します。残量不足や負の消費量では `TryConsume` が false を返し、残量は変わりません。`Restore` は最大値を超えません。
+
+```cpp
+toy::kit::ResourcePool mp{100.f};
+toy::kit::Cooldown cooldown;
+
+bool TryCast(float cost, float seconds)
+{
+    if (!cooldown.IsReady() || !mp.TryConsume(cost)) return false;
+    cooldown.Start(seconds);
+    return true;
+}
+
+void UpdateMagic(float dt)
+{
+    cooldown.Update(dt);
+    mp.Restore(4.f * dt);
+}
+```
+
+[Cooldown](../../../ToyKit/include/KitBehavior/Cooldown.h) の `Progress()` は開始時に 0、使用可能時に 1 です。未使用時や待ち時間ゼロでも 1 を返します。[OniTaiji](../../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) では火球と回復で同じタイマーを使い、死亡中は MP の回復を止めます。

@@ -1,0 +1,33 @@
+#pragma once
+
+#include "Utils/MathUtil.h"
+#include <cstdint>
+
+namespace toy { class ColliderComponent; }
+
+namespace toy::kit {
+
+struct ProjectileMotionDesc
+{
+    float speed = 0.f;
+    float chargeSec = 0.f;
+    float homingRate = 0.f; // 0 で直進。正なら発射前は対象を向き、発射後は徐々に旋回する。
+};
+
+// 初期対象の個体 ID だけを保持する。ロック解除・対象変更中は直前の向きに直進する。
+class ProjectileMotion
+{
+public:
+    ProjectileMotion(Vector3 direction, ProjectileMotionDesc desc, const ColliderComponent* target = nullptr);
+    bool IsCharging() const { return mChargeRemaining > 0.f; }
+    Vector3 Advance(const Vector3& position, float dt, const ColliderComponent* lockedTarget = nullptr);
+
+private:
+    Vector3 mDirection;
+    float mSpeed;
+    float mChargeRemaining;
+    float mHomingRate;
+    uint64_t mTargetId;
+};
+
+} // namespace toy::kit

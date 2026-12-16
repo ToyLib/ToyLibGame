@@ -46,6 +46,8 @@
 // KitBehavior - 個体の行動、状態遷移、出現管理
 #include "KitBehavior/IBehavior.h"
 #include "KitBehavior/Interaction.h"
+#include "KitBehavior/Cooldown.h"
+#include "KitBehavior/ResourcePool.h"
 #include "KitBehavior/CompositeBehavior.h"
 #include "KitBehavior/TargetSelector.h"
 #include "KitBehavior/Actions/ChaseAction.h"

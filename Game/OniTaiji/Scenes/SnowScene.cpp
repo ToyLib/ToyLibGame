@@ -46,25 +46,10 @@ void SnowScene::DefineWorld()
 */
 }
 
-// ポーズメニューの「草原へ移動」→ 確認ダイアログ（メニューの上に重ねる）
-// ・「いいえ」ならポーズメニューに戻る
 std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()
 {
-    toy::kit::PauseMenuItem move;
-    move.label     = "草原へ移動";
-    move.closeMenu = false;   // 確認中もメニューを開いたままにする
-    move.onSelect  = [this]()
-    {
-        mConfirm->Open("草原へ移動しますか？",
-                       [this](bool yes)
-                       {
-                           if (yes)
-                           {
-                               RequestChange("Field");
-                           }
-                       });
-    };
-    return { move };
+    return {toy::kit::ConfirmedPauseItem(*mConfirm, "草原へ移動", "草原へ移動しますか？",
+        [this] { RequestChange("Field"); })};
 }
 
 void SnowScene::Update(float /*deltaTime*/)

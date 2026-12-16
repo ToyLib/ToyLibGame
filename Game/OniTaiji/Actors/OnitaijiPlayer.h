@@ -57,9 +57,8 @@ private:
 
     std::unique_ptr<HealEffect> mHealEffect;
 
-    float mMp = kMaxMp;
-    float mMagicCooldown         = 0.0f;
-    float mMagicCooldownDuration = kFireCooldownSec;
+    toy::kit::ResourcePool mMp{kMaxMp};
+    toy::kit::Cooldown mMagicCooldown;
     std::unique_ptr<PlayerHud> mHud;
 };
 

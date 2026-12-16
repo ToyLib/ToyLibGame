@@ -287,16 +287,16 @@ mGameFlow->EnablePauseMenu(pause);
 // このシーンの間だけ出す項目（「再開」の次に並ぶ）
 std::vector<toy::kit::PauseMenuItem> GetPauseMenuItems() override
 {
-    toy::kit::PauseMenuItem move;
-    move.label     = "雪原へ移動";
-    move.closeMenu = false;   // 確認中もメニューを開いたままにする
-    move.onSelect  = [this]() { mConfirm->Open("雪原へ移動しますか？", ...); };
-    return { move };
+    // mConfirm は DefineUI で生成した ConfirmDialogActor*。
+    return {toy::kit::ConfirmedPauseItem(*mConfirm, "雪原へ移動", "雪原へ移動しますか？",
+        [this] { RequestChange("Snow"); })};
 }
 
 // タイトル / ムービー等、ポーズさせないシーン
 bool AllowsPause() const override { return false; }
 ```
+
+`ConfirmedPauseItem` は確認中もメニューの選択位置を維持し、「はい」の場合だけ渡した処理を実行します。ダイアログはシーンが保持してください。
 
 並び順は **再開 → シーンの項目 → ゲーム全体の項目**。
 

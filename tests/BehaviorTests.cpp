@@ -1,6 +1,10 @@
 #include "../tools/CharacterDesigner/Project.h"
 #include "TestSupport.h"
 #include "TestBody.h"
+#include "KitBehavior/Cooldown.h"
+#include "KitBehavior/ResourcePool.h"
+#include "KitPrefab/ProjectileMotion.h"
+#include "KitCore/PauseMenu.h"
 #include "KitBehavior/Actions/ChaseAction.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
@@ -17,6 +21,75 @@ static_assert(std::is_convertible_v<std::unique_ptr<toy::kit::Agent<toy::kit::Ch
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+void MagicResources()
+{
+    ResourcePool mp(30);
+    Cooldown timer;
+    auto cast = [&](float cost, float seconds) {
+        if (!timer.IsReady() || !mp.TryConsume(cost)) return false;
+        timer.Start(seconds);
+        return true;
+    };
+    CHECK(timer.Progress() == 1.f && !mp.TryConsume(-1));
+    CHECK(cast(10, 2) && timer.Progress() == 0.f);
+    CHECK(!cast(5, 4) && mp.Value() == 20);
+    timer.Update(1);
+    CHECK(timer.Progress() == .5f && !timer.IsReady());
+    timer.Update(2);
+    CHECK(!cast(25, 4) && timer.IsReady() && mp.Value() == 20);
+    mp.Restore(100);
+    CHECK(mp.Value() == mp.Max() && cast(30, 4) && mp.Value() == 0);
+    timer.Update(1);
+    CHECK(timer.Progress() == .25f);
+    timer.Start(0);
+    CHECK(timer.Progress() == 1 && timer.IsReady());
+}
+
+void ProjectileFlight()
+{
+    toy::Application app;
+    Body target(app), other(app);
+    auto* locked = target.AddCollider(10, toy::C_ENEMY_TEAM);
+    auto* swapped = other.AddCollider(-10, toy::C_ENEMY_TEAM);
+    ProjectileMotion straight(Vector3(0, 0, 2), {.speed = 10}, locked);
+    CHECK(straight.Advance(Vector3::Zero, .5f, locked) == Vector3(0, 0, 5));
+    ProjectileMotion motion(Vector3::UnitZ, {.speed = 4, .chargeSec = .5f, .homingRate = 2}, locked);
+    Vector3 pos = motion.Advance(Vector3::Zero, .25f, locked);
+    CHECK(motion.IsCharging() && pos == Vector3::Zero);
+    pos = motion.Advance(pos, .25f, swapped);
+    CHECK(!motion.IsCharging() && pos == Vector3::Zero);
+    // 発射待ちの間に向き直った方向を、対象変更と解除でも維持する。
+    pos = motion.Advance(pos, .5f, swapped);
+    CHECK(pos == Vector3(2, 0, 0));
+    pos = motion.Advance(pos, .5f);
+    CHECK(pos == Vector3(4, 0, 0));
+    locked->GetBoundingVolume()->GetOBB()->pos = Vector3(4, 0, 10);
+    const auto step = motion.Advance(pos, .25f, locked) - pos;
+    CHECK(step.x > 0 && step.z > 0 && std::abs(step.LengthSq() - 1.f) < .0001f);
+}
+
+void ConfirmedMenu()
+{
+    struct Dialog
+    {
+        std::function<void(bool)> result;
+        void Open(const std::string& question, std::function<void(bool)> callback)
+        {
+            CHECK(question == "Move?");
+            result = std::move(callback);
+        }
+    } dialog;
+    int moves = 0;
+    auto item = ConfirmedPauseItem(dialog, "Move", "Move?", [&] { ++moves; });
+    CHECK(item.label == "Move" && !item.closeMenu);
+    item.onSelect();
+    dialog.result(false);
+    CHECK(moves == 0);
+    item.onSelect();
+    dialog.result(true);
+    CHECK(moves == 1);
+}
 
 void BehaviorDataRoundTrip()
 {
@@ -248,6 +321,9 @@ void FixedTargetFlee()
 
 void RunBehaviorTests()
 {
+    MagicResources();
+    ProjectileFlight();
+    ConfirmedMenu();
     BehaviorDataRoundTrip();
     CombatRoutines();
     NPCRoutines();

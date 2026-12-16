@@ -1,0 +1,184 @@
+// ビルド先で GameplaySmoke を実行する。OniTaiji の素材だけを借り、ゲーム側の実装はリンクしない。
+#include "TestSupport.h"
+#include "ToyKit.h"
+#include "ToyLib.h"
+#include <iostream>
+
+namespace {
+using namespace toy::kit;
+
+struct TestProjectile : Projectile
+{
+    using Projectile::Projectile;
+    using Projectile::GetActor;
+    using Projectile::OnUpdate;
+};
+
+void CheckProjectile(toy::Application& app)
+{
+    ProjectileDesc desc;
+    desc.colliderHalfSize = .5f;
+    desc.colliderFlags = toy::C_PLAYER_TEAM | toy::C_HITBOX;
+    desc.lifeTime = 1.f;
+    toy::Actor wall(&app);
+    auto* obstacle = wall.CreateComponent<toy::ColliderComponent>();
+    obstacle->SetFlags(toy::C_WALL);
+
+    TestProjectile ball(&app, desc);
+    auto* collider = ball.GetActor()->GetComponent<toy::ColliderComponent>();
+    ball.StartMotion(Vector3::UnitZ, {.speed = 4, .chargeSec = .5f});
+    ball.UpdateMotion(.25f);
+    ball.OnUpdate(.25f);
+    ball.OnCollision().Emit({obstacle});
+    CHECK(!ball.HasHit() && !collider->GetEnabled() && ball.GetPosition() == Vector3::Zero);
+    ball.UpdateMotion(.25f);
+    ball.OnUpdate(.25f);
+    CHECK(collider->GetEnabled() && ball.GetPosition() == Vector3::Zero);
+    ball.UpdateMotion(.25f);
+    CHECK(ball.GetPosition() == Vector3::UnitZ);
+
+    ball.OnCollision().Emit({obstacle});
+    ball.UpdateMotion(.25f);
+    CHECK(ball.HasHit() && !ball.HasHitCharacter() && !collider->GetEnabled());
+    CHECK(ball.GetPosition() == Vector3::UnitZ);
+
+    TestProjectile hit(&app, desc);
+    hit.StartMotion(Vector3::UnitX, {.speed = 1});
+    hit.OnUpdate(.1f);
+    toy::Actor enemy(&app);
+    auto* hurt = enemy.CreateComponent<toy::ColliderComponent>();
+    hurt->SetFlags(toy::C_ENEMY_TEAM | toy::C_HURTBOX);
+    hit.OnCollision().Emit({hurt});
+    CHECK(hit.HasHitCharacter() && !hit.GetActor()->GetComponent<toy::ColliderComponent>()->GetEnabled());
+
+    TestProjectile expired(&app, desc);
+    expired.StartMotion(Vector3::UnitX, {.speed = 1});
+    expired.OnUpdate(1.f);
+    expired.UpdateMotion(.1f);
+    CHECK(!expired.GetActor()->GetComponent<toy::ColliderComponent>()->GetEnabled());
+    expired.OnCollision().Emit({hurt});
+    CHECK(expired.IsExpired() && !expired.HasHit() && expired.GetPosition() == Vector3::Zero);
+}
+
+// 初回の操作可能フレームで一度だけ、MP を消費して踏み込む。
+struct Hero : character::StandardPlayerBehavior
+{
+    ResourcePool& mp;
+    Hero(const character::PlayerMotions& motions, ResourcePool& pool)
+        : StandardPlayerBehavior(motions, true), mp(pool) {}
+
+    bool TryAction(const toy::InputState& input) override
+    {
+        if (mp.Value() != mp.Max() || !mp.TryConsume(5)) return StandardPlayerBehavior::TryAction(input);
+        mBody->PlayAttack(mMotions.attack, mMotions.idle, {.3f, .55f, 3.f, 2.f});
+        return true;
+    }
+};
+
+struct Room : IScene
+{
+    ResourcePool mp{20};
+    HudGauge* gauge = nullptr;
+    Character* hero = nullptr;
+    std::unique_ptr<IAgent> guide;
+    DialogueController* dialogue = nullptr;
+    using IScene::ProcessPlayerInput;
+
+    void SpawnCharacters() override
+    {
+        auto toby = character::LoadCharacter(*GetApp(), StudioPaths::Character("Toby"));
+        auto master = character::LoadCharacter(*GetApp(), StudioPaths::Character("Master"));
+        CHECK(toby && master);
+        hero = SetPlayer(character::CreatePlayer(*toby, GetApp(), Vector3::Zero,
+            [this](const auto& control, CharacterDesc&) { return std::make_unique<Hero>(control.motions, mp); }));
+        guide = character::CreateNPC(*master, GetApp(), Vector3(2, 0, 0), hero);
+        CHECK(hero && guide);
+        RegisterInteraction(guide->GetBody(), {
+            .radius = 4.f, .prompt = "話しかける",
+            .available = [this] { return !dialogue->IsPlaying(); },
+            .onInteract = [this] {
+                CHECK(dialogue->Play("MasterTalk", {"Toby", hero->GetTargetHandle()},
+                                     {"Master", guide->GetBody().GetTargetHandle()}));
+            }
+        });
+    }
+
+    void DefineUI() override
+    {
+        auto font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 18);
+        CHECK(font && font->IsValid());
+        gauge = CreateActor<toy::Actor>()->CreateComponent<HudGauge>(Hud(), "MP", HudGaugeDesc{
+            .fallback = {Vector2(20, 20), Vector2(316, 26)}, .font = font, .label = "MP"});
+        toy::MessageBoxActor::Desc box;
+        box.font = font;
+        dialogue = CreateDialogue("DialogueBox", box, toy::ChoiceListActor::Desc{});
+        CreateInteractionHint("Hint", {Vector2(20, 60), Vector2(316, 26)}, font);
+    }
+
+    void Update(float) override { gauge->SetValue(static_cast<int>(mp.Value()), static_cast<int>(mp.Max())); }
+    void UnloadScene() override { guide.reset(); }
+};
+
+struct SmokeApp : toy::Application
+{
+    Room room;
+    int frame = 0;
+    SmokeApp() { StudioPaths::MountProject(*GetAssetManager(), "Game/OniTaiji"); }
+
+    void InitGame() override
+    {
+        CheckProjectile(*this);
+        room.Init({this});
+        room.gauge->SetValue(1, 2);
+        HudLayout layout;
+        HudSlot slot{.id = "MP", .type = HudSlotType::Gauge};
+        slot.layout.size = Vector2(400, 32);
+        layout.slots.push_back(slot);
+        room.Hud().SetLayout(layout, {Vector2::Zero, Vector2(1280, 720)});
+        CHECK(room.gauge->Ratio() == .5f);
+        room.Unload();
+        GetActorManager()->Finalize();
+        room.Init({this});
+    }
+    void UpdateGame(float dt) override
+    {
+        if (frame == 0)
+        {
+            room.ProcessInput({});
+            room.Tick(dt);
+            CHECK(room.gauge->Ratio() == .75f);
+        }
+        if (frame == 1)
+        {
+            room.ProcessPlayerInput({}, true);
+            CHECK(room.dialogue->IsPlaying() && GetUIStack()->IsGamePaused());
+        }
+        if (frame == 2)
+        {
+            auto* box = dynamic_cast<toy::MessageBoxActor*>(GetUIStack()->GetTop());
+            CHECK(box && box->IsOpen());
+            box->Close();
+            CHECK(box->IsOpen());
+            SDL_Event quit{};
+            quit.type = SDL_EVENT_QUIT;
+            CHECK(SDL_PushEvent(&quit));
+        }
+        ++frame;
+    }
+    void ShutdownGame() override
+    {
+        room.Unload();
+        CHECK(!GetUIStack()->IsGamePaused() && !GetCameraManager()->HasTemporaryView());
+    }
+};
+} // namespace
+
+int main()
+{
+    SmokeApp app;
+    if (!app.Initialize()) return 1;
+    app.RunLoop();
+    app.Shutdown();
+    CHECK(app.frame >= 3);
+    std::cout << "GameplaySmoke passed\n";
+}

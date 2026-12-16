@@ -2,6 +2,7 @@
 
 #include "KitPrefab/Prefab.h"
 #include "KitPrefab/ProjectileDesc.h"
+#include "KitPrefab/ProjectileMotion.h"
 #include "ToyLib.h"
 
 namespace toy::kit {
@@ -9,13 +10,17 @@ namespace toy::kit {
 //=============================================================================
 // Projectile
 //  パーティクルと点光源の表示、経過時間、任意の当たり判定を管理する。
-//  軌道はゲーム側から SetPosition() で指定し、IsExpired() を確認して回収する。
+//  軌道は UpdateMotion() または独自の SetPosition() で指定し、IsExpired() を確認して回収する。
 //=============================================================================
 class Projectile : public Prefab
 {
 public:
     Projectile(toy::Application* app, const ProjectileDesc& desc);
     ~Projectile() override = default;
+
+    // 標準軌道を使う場合だけ生成直後に設定し、所有者が毎フレーム UpdateMotion を呼ぶ。
+    void StartMotion(Vector3 direction, ProjectileMotionDesc desc, const ColliderComponent* target = nullptr);
+    void UpdateMotion(float dt, const ColliderComponent* lockedTarget = nullptr);
 
     // 発射者をダメージの発生元として記録する。発射者の寿命は延長しない。
     void SetShooter(const Prefab& shooter) { mShooter = shooter.GetTargetHandle(); }
@@ -50,6 +55,7 @@ protected:
     void OnUpdate(float deltaTime) override;
 
 private:
+    std::optional<ProjectileMotion> mMotion;
     TargetHandle mShooter;
     void HandleCollision(const CollisionEvent& event);
 

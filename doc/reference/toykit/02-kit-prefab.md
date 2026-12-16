@@ -14,7 +14,7 @@ Prefab は Actor と Component の組み合わせをカプセル化します。�
 | `HasSensorHit()` | 設定された視界条件に一致する対象がいるかを返します。 |
 | `Character(app, desc)` | 人間・動物・モンスターに共通の身体です。ジャンプ、アニメーション、ロックオン、設定に応じたHPと攻撃コライダーを扱えます。 |
 | `StaticObject(app, desc)` | 建物や小物などの静的オブジェクトを作ります。 |
-| `Projectile(app, desc)` / `IsExpired()` | パーティクルやライトを使う一時エフェクトと、その寿命を扱います。移動と寿命切れの回収は呼び出し側が行います。 |
+| `Projectile(app, desc)` / `IsExpired()` | パーティクルやライトを使う一時エフェクトと、その寿命を扱います。移動の更新と寿命切れの回収は呼び出し側が行います。 |
 | `MakeStaticObject(app, placement)` / `MakeStaticObjects(app, placements)` | `StaticObjectPlacement` の構成、位置、回転を使い、静的オブジェクトを単体または一括で作ります。 |
 
 Prefab の実体は呼び出し側で所有します。Prefab の破棄時には内部 Actor の破棄が予約されるため、Prefab は内部 Actor を管理する `Application` が Actor を解放する前に破棄します。
@@ -24,6 +24,24 @@ Prefab の実体は呼び出し側で所有します。Prefab の破棄時には
 [Prefab.h](../../../ToyKit/include/KitPrefab/Prefab.h) · [Character.h](../../../ToyKit/include/KitPrefab/Character.h) · [StaticObject.h](../../../ToyKit/include/KitPrefab/StaticObject.h) · [Projectile.h](../../../ToyKit/include/KitPrefab/Projectile.h) · [StaticObjectPlacement.h](../../../ToyKit/include/KitPrefab/StaticObjectPlacement.h)
 
 構成の詳細は [CharacterDesc.h](../../../ToyKit/include/KitPrefab/CharacterDesc.h)、[StaticObjectDesc.h](../../../ToyKit/include/KitPrefab/StaticObjectDesc.h)、[ProjectileDesc.h](../../../ToyKit/include/KitPrefab/ProjectileDesc.h) を参照してください。
+
+## 飛翔体の直進と追尾
+
+[ProjectileMotion](../../../ToyKit/include/KitPrefab/ProjectileMotion.h) を使う場合は、発射時に一度だけ軌道を設定します。既存の `SetPosition()` で独自の軌道を与える使い方も維持しています。
+
+```cpp
+// 生成時。direction は飛ぶ向き、target は最初の ColliderComponent*。
+ball.SetPosition(position);
+ball.StartMotion(direction, {.speed = 25.f, .chargeSec = .3f, .homingRate = 3.f}, target);
+
+// 所有者の更新時。現在の対象がない場合は nullptr を渡す。
+ball.UpdateMotion(dt, shooter.GetLockedTarget());
+```
+
+- 直進だけなら `ball.StartMotion(direction, {.speed = 25.f});` と `ball.UpdateMotion(dt);` で使えます。
+- `chargeSec` は発射待ちの秒数で、寿命に含まれます。発射待ちの間は当たり判定を止め、待ち時間が終わった次の更新から移動します。
+- `homingRate` が正なら、発射待ちの間は対象を向き、移動中は徐々に旋回します。初期対象の個体 ID だけを保持し、ロック解除中や別の対象を選んでいる間は直進します。
+- 命中後と寿命切れには移動と当たり判定が止まります。回収と命中時の演出は [FireBall.cpp](../../../Game/OniTaiji/Actors/FireBall.cpp) のようにゲーム側で行います。
 
 ## 使用例
 

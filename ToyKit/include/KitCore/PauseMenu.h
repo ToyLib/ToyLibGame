@@ -6,6 +6,7 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include <utility>
 
 namespace toy::kit {
 
@@ -21,6 +22,18 @@ struct PauseMenuItem
     std::function<void()> onSelect;
     bool                  closeMenu { true };
 };
+
+// ConfirmDialogActor を重ねる。キャンセル時は元の選択位置に戻る。
+// dialog はメニューの項目が使われる間、シーンが保持する。
+inline PauseMenuItem ConfirmedPauseItem(auto& dialog, std::string label, std::string question,
+                                        std::function<void()> confirmed)
+{
+    return {std::move(label), [&dialog, question = std::move(question), confirmed = std::move(confirmed)] {
+        dialog.Open(question, [confirmed](bool yes) {
+            if (yes && confirmed) confirmed();
+        });
+    }, false};
+}
 
 //============================================================
 // PauseMenuDesc

@@ -40,7 +40,7 @@ void PlayerControlBehavior::OnPlayerStart()
 //-----------------------------------------------------------------------------
 void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime)
 {
-    mMagicCooldown = std::max(0.0f, mMagicCooldown - deltaTime);
+    mMagicCooldown.Update(deltaTime);
 
     if (mSpells.TakeHeal())
     {
@@ -67,9 +67,9 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
     std::erase_if(mFireBalls, [](const auto& ball) { return ball->IsFinished(); });
 
     // MP は時間で回復する。倒れている間は回復しない。
-    if (!mBody->IsDefeated()) mMp = std::min(kMaxMp, mMp + kMpRegenPerSec * deltaTime);
-    mHud->SetValues(mBody->GetHp(), mBody->GetMaxHp(), static_cast<int>(mMp), static_cast<int>(kMaxMp));
-    mHud->SetMagicProgress(1.0f - mMagicCooldown / mMagicCooldownDuration);
+    if (!mBody->IsDefeated()) mMp.Restore(kMpRegenPerSec * deltaTime);
+    mHud->SetValues(mBody->GetHp(), mBody->GetMaxHp(), static_cast<int>(mMp.Value()), static_cast<int>(mMp.Max()));
+    mHud->SetMagicProgress(mMagicCooldown.Progress());
 }
 
 //-----------------------------------------------------------------------------
@@ -147,10 +147,8 @@ void PlayerControlBehavior::CastHealNow(int amount)
 // 待ち時間は全魔法で共通。長さは直前に使った魔法で決まる。
 bool PlayerControlBehavior::TryUseMagic(float mpCost, float cooldownSec)
 {
-    if (mMagicCooldown > 0.0f || mMp < mpCost) return false;
-    mMp -= mpCost;
-    mMagicCooldown         = cooldownSec;
-    mMagicCooldownDuration = cooldownSec;
+    if (!mMagicCooldown.IsReady() || !mMp.TryConsume(mpCost)) return false;
+    mMagicCooldown.Start(cooldownSec);
     return true;
 }
 

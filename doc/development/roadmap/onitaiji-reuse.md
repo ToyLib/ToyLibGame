@@ -43,9 +43,11 @@
 
 ### 5. 飛翔体と小さな共通処理を個別に評価する
 
-- [ ] [FireBall](../../../Game/OniTaiji/Actors/FireBall.cpp) の直進・追尾・発射待ちを KitPrefab で試す。対象変更時の直進、待機中の衝突無効、命中と寿命切れを確認する。爆発や効果音はゲーム側に残す。
-- [ ] Cooldown と ResourcePool は魔法で試し、消費失敗、回復上限、待ち時間の終了をテストする。魔法間での待ち時間共有は OniTaiji が決める。
-- [ ] Field と Snow の確認付き移動を一つの関数にまとめる。キャンセルでメニューに戻り、承認時だけ一度遷移することを確認する。移動先と文言は各シーンに残す。
+- [x] [FireBall](../../../Game/OniTaiji/Actors/FireBall.cpp) の直進・追尾・発射待ちを KitPrefab で試す。対象変更時の直進、待機中の衝突無効、命中と寿命切れを確認する。爆発や効果音はゲーム側に残す。
+- [x] Cooldown と ResourcePool は魔法で試し、消費失敗、回復上限、待ち時間の終了をテストする。魔法間での待ち時間共有は OniTaiji が決める。
+- [x] Field と Snow の確認付き移動を一つの関数にまとめる。キャンセルでメニューに戻り、承認時だけ一度遷移することを確認する。移動先と文言は各シーンに残す。
+
+[飛翔体](../../reference/toykit/02-kit-prefab.md)、[MP と待ち時間](../../reference/toykit/03-kit-behavior.md)、[確認付きメニュー](../../toykit/ui.md) に使用例を掲載。メニューはテスト用のダイアログでキャンセルと承認を確認する。
 
 ## 検証と完了条件
 
@@ -57,5 +59,16 @@ ctest --test-dir build --output-on-failure
 ```
 
 最後に既存素材を使った最小シーンで、標準操作に独自アクションを一つ追加し、ゲージ一つと NPC 会話一つを組み込む。OniTaiji の FieldSceneBase や PlayerHud に依存せず、移動処理、ゲージの描画計算、会話カメラの復帰処理を新作側にコピーせずに動けば完了とする。
+
+### 描画環境を使う統合テスト
+
+[GameplaySmoke](../../../tests/GameplaySmoke.cpp) は ToyKit にリンクし、OniTaiji の既存素材から Toby と Master を生成する。独自技で MP を消費し、ゲージの割合、HUD の再配置、再入場、NPC 会話の開始・行送り・退出時のカメラ復元を検証する。飛翔体の衝突通知はテスト内で発行し、発射待ち・壁・敵・寿命切れの判定を確認する。
+
+```sh
+cmake --build build --target GameplaySmoke
+(cd build && ./GameplaySmoke)
+```
+
+上記は macOS での例。描画ウィンドウを数フレーム開いて自動終了するため、通常の CTest には含めていない。HUD エディタでの目視確認は別途行う。
 
 関連資料は [ToyKit 設計方針](../design/toykit.md)、[既存の機能候補と購読の寿命](toykit.md)、[フレーム処理順](../architecture/frame.md) を参照。

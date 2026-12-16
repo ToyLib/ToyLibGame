@@ -33,10 +33,6 @@ private:
     toy::Application*             mApp = nullptr;
     toy::kit::Projectile          mBody;
     std::unique_ptr<toy::kit::Projectile> mExplosion; // 命中した瞬間の爆発
-    Vector3                       mDirection;
-    uint64_t mHomingTargetId = 0;
-
-    float mChargeRemaining = 0.0f; // 発射までのタメ
     float mBurnRemaining   = 0.0f; // 命中後に燃え続ける時間
     bool  mBurning         = false;
 };

@@ -953,3 +953,10 @@ add_custom_command(
 
     VERBATIM
 )
+
+# 描画環境と OniTaiji の素材を使う任意の統合テスト。通常の CTest には含めない。
+if(BUILD_TESTING)
+    add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/GameplaySmoke.cpp)
+    target_link_libraries(GameplaySmoke PRIVATE ToyKit)
+    add_dependencies(GameplaySmoke VulkanShaders CopyRuntimeResources)
+endif()

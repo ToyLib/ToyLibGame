@@ -21,25 +21,10 @@ void FieldScene::DefineWorld()
     RegisterMaster("MasterTalk");
 }
 
-// ポーズメニューの「雪原へ移動」→ 確認ダイアログ（メニューの上に重ねる）
-// ・「いいえ」ならポーズメニューに戻る
 std::vector<toy::kit::PauseMenuItem> FieldScene::GetPauseMenuItems()
 {
-    toy::kit::PauseMenuItem move;
-    move.label     = "雪原へ移動";
-    move.closeMenu = false;   // 確認中もメニューを開いたままにする
-    move.onSelect  = [this]()
-    {
-        mConfirm->Open("雪原へ移動しますか？",
-                       [this](bool yes)
-                       {
-                           if (yes)
-                           {
-                               RequestChange("Snow");
-                           }
-                       });
-    };
-    return { move };
+    return {toy::kit::ConfirmedPauseItem(*mConfirm, "雪原へ移動", "雪原へ移動しますか？",
+        [this] { RequestChange("Snow"); })};
 }
 
 void FieldScene::Update(float /*deltaTime*/)
