@@ -1514,6 +1514,21 @@ void SceneSettingsPaths()
     markers.Delete();
     auto json = markers.Serialize();
     CHECK(json.at("markers").size() == 1);
+    auto& points = json["markers"];
+    points[0]["group"] = "Spikes";
+    points[0]["route"] = {{"to", "StartPoint"}, {"period", 4.5}, {"phase", 90}};
+    CHECK(!SaveSceneLayout(*draft, json.dump())); // missing destination
+    points.push_back({{"id", "StartPoint"}, {"position", {0,0,0}}});
+    auto invalidRoute = json;
+    auto& route = invalidRoute["markers"][0]["route"];
+    route["to"] = "Eye";
+    CHECK(!SaveSceneLayout(*draft, invalidRoute.dump()));
+    route["to"] = "StartPoint";
+    route["period"] = 0;
+    CHECK(!SaveSceneLayout(*draft, invalidRoute.dump()));
+    route["period"] = 4;
+    route["phase"] = true;
+    CHECK(!SaveSceneLayout(*draft, invalidRoute.dump()));
     json["player"] = {{"position", {1,2,3}}};
     json["staticObjects"] = {{{"type", "Tree"}, {"position", {0,0,0}}}};
     CHECK(SaveSceneLayout(*draft, json.dump()));
@@ -1534,6 +1549,10 @@ void SceneSettingsPaths()
     CHECK(second.phase == 3);
     const auto* eye = second.FindMarker("Eye");
     CHECK(eye && eye->position == Vector3(1, 4.5f, -3) && eye->yaw == 90);
+    CHECK(eye->group == "Spikes" && eye->route && eye->route->to == "StartPoint");
+    CHECK(eye->route->period == 4.5f && eye->route->phase == 90);
+    const auto* start = second.FindMarker("StartPoint");
+    CHECK(start && start->group.empty() && !start->route);
     CHECK(!second.FindMarker("Missing"));
     LayoutDraft reloaded(*loaded);
     CHECK(reloaded.Serialize() == json);

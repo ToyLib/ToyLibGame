@@ -14,12 +14,22 @@ struct ScenePlacement
     bool onTop { false };
 };
 
+// 始点マーカーから終点までの往復。周期は秒、開始位相は度。
+struct MarkerRoute
+{
+    std::string to;
+    float period { 6.f };
+    float phase { 0.f };
+};
+
 // ワールド座標上の名前付き地点。用途は参照側が決める。
 struct SceneMarker
 {
     std::string id;
     Vector3 position { Vector3::Zero };
     float yaw { 0.f }; // Y 軸周りの角度（度）
+    std::string group;
+    std::optional<MarkerRoute> route;
 };
 
 // ID を持たないシーンや不正な ID では空文字列を返す。

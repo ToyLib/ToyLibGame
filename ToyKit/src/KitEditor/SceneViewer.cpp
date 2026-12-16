@@ -288,6 +288,41 @@ struct SceneViewer::Session
                 ImGui::SameLine();
                 ImGui::TextColored({1, .5f, .3f, 1}, "Enter a unique ID");
             }
+            auto name = data.value("group", std::string{});
+            ImGui::SetNextItemWidth(200 * scale);
+            if (ImGui::InputText("Group", &name))
+            {
+                if (name.empty()) data.erase("group");
+                else data["group"] = name;
+            }
+            const auto target = data.contains("route") ? data.at("route").at("to").get<std::string>() : std::string{};
+            ImGui::SetNextItemWidth(200 * scale);
+            if (ImGui::BeginCombo("Route to", target.empty() ? "(None)" : target.c_str()))
+            {
+                if (ImGui::Selectable("(None)", target.empty())) data.erase("route");
+                for (const auto& candidate : group.rows)
+                {
+                    const auto& dest = candidate.data.at("id").get_ref<const std::string&>();
+                    if (&candidate == &row || dest.empty()) continue;
+                    ImGui::PushID(&candidate);
+                    if (ImGui::Selectable(dest.c_str(), target == dest)) data["route"]["to"] = dest;
+                    ImGui::PopID();
+                }
+                ImGui::EndCombo();
+            }
+            if (data.contains("route"))
+            {
+                auto& route = data["route"];
+                float period = route.value("period", MarkerRoute{}.period);
+                float phase = route.value("phase", 0.f);
+                ImGui::SetNextItemWidth(110 * scale);
+                if (ImGui::InputFloat("Period (s)", &period) && period > 0 && std::isfinite(period))
+                    route["period"] = period;
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(90 * scale);
+                if (ImGui::InputFloat("Phase (deg)", &phase) && std::isfinite(phase))
+                    route["phase"] = phase;
+            }
         }
         else if (ImGui::Checkbox("Place on top", &onTop))
         {
@@ -499,7 +534,7 @@ struct SceneViewer::Session
         ImGui::TextDisabled("     Source layout          X        Y        Z");
         const bool marker = draft.selected && draft.groups[draft.group].kind == LayoutDraft::Marker;
         const bool player = draft.selected && draft.groups[draft.group].kind == LayoutDraft::Player;
-        const float inspectorHeight = (marker || player ? 284.f : 254.f) * scale;
+        const float inspectorHeight = (marker ? 380.f : player ? 284.f : 254.f) * scale;
         ImGui::BeginChild("Layout", {0, std::max(80.0f, ImGui::GetContentRegionAvail().y - inspectorHeight)});
         Rows();
         ImGui::EndChild();

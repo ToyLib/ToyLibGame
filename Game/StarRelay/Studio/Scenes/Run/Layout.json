@@ -44,6 +44,7 @@
   "markers": [
     {
       "id": "Star01",
+      "group": "Stars",
       "position": [
         -13,
         0,
@@ -52,6 +53,7 @@
     },
     {
       "id": "Star02",
+      "group": "Stars",
       "position": [
         -4,
         0,
@@ -60,6 +62,7 @@
     },
     {
       "id": "Star03",
+      "group": "Stars",
       "position": [
         6,
         0,
@@ -68,6 +71,7 @@
     },
     {
       "id": "Star04",
+      "group": "Stars",
       "position": [
         13,
         0,
@@ -76,6 +80,7 @@
     },
     {
       "id": "Star05",
+      "group": "Stars",
       "position": [
         11,
         0,
@@ -84,6 +89,7 @@
     },
     {
       "id": "Star06",
+      "group": "Stars",
       "position": [
         3,
         0,
@@ -92,6 +98,7 @@
     },
     {
       "id": "Star07",
+      "group": "Stars",
       "position": [
         -7,
         0,
@@ -100,6 +107,7 @@
     },
     {
       "id": "Star08",
+      "group": "Stars",
       "position": [
         -13,
         0,
@@ -108,6 +116,12 @@
     },
     {
       "id": "Spike1A",
+      "group": "Spikes",
+      "route": {
+        "to": "Spike1B",
+        "period": 5.235988,
+        "phase": 0
+      },
       "position": [
         -9,
         0,
@@ -124,6 +138,12 @@
     },
     {
       "id": "Spike2A",
+      "group": "Spikes",
+      "route": {
+        "to": "Spike2B",
+        "period": 4.18879,
+        "phase": 90
+      },
       "position": [
         9,
         0,
@@ -140,6 +160,12 @@
     },
     {
       "id": "Spike3A",
+      "group": "Spikes",
+      "route": {
+        "to": "Spike3B",
+        "period": 6.283185,
+        "phase": 0
+      },
       "position": [
         -13,
         0,

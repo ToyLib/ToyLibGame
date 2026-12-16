@@ -19,6 +19,23 @@
 - ID はシーン内で一意とする。空白だけの ID、重複、不正な座標は `ParseScene` で検出し、保存時にも同じ検証を使う。
 - `IScene::FindMarker(id)` は未配置なら `nullptr` を返す。レイアウト再読み込みをまたいで戻り値を保持しない。実行用 Actor は生成しない。
 
+### グループと往復経路（P9）
+
+`group` と `route` は省略できる。グループは文字列の完全一致で判定する。経路は始点に定義し、`to` に同じシーン内の別のマーカー ID を指定する。終点を改名・削除した場合は保存前に **Route to** を選び直すか **(None)** で解除する。
+
+```json
+{
+  "markers": [
+    { "id": "Pickup", "group": "Stars", "position": [1, 0, 2] },
+    { "id": "West", "group": "Spikes", "position": [-5, 0, 0],
+      "route": { "to": "East", "period": 6, "phase": 0 } },
+    { "id": "East", "position": [5, 0, 0] }
+  ]
+}
+```
+
+`period` は正の往復秒数（既定 6）、`phase` は開始位相（度、既定 0）。ToyKit が保存時・読み込み時に参照先と数値を検証する。移動方法はゲーム側で決める。[Star Relay](../../../Game/StarRelay/GameApp.cpp) では `marker.route` の終点を `FindMarker` で取得し、正弦波で往復させる。
+
 ## 2. Scene Designer での配置と保存
 
 - `LayoutDraft` に Markers グループを追加する。追加時に重複しない仮 ID を付け、ID 編集、移動、向きの変更、削除に対応する。キャラクターの種類やモデルの選択は不要。

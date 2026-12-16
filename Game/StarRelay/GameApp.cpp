@@ -86,7 +86,7 @@ struct Relay : IScene
     {
         for (const auto& marker : GetSceneDesc()->markers)
         {
-            if (marker.id.starts_with("Star"))
+            if (marker.group == "Stars")
                 stars.push_back({marker.position.x, marker.position.z});
         }
         SetPlayArea(PlayArea{Vector3(-16, 0, -9), Vector3(16, 0, 9)});
@@ -97,17 +97,17 @@ struct Relay : IScene
             MakeToken(*star.actor, false);
             star.actor->SetPosition(Ground(star.x, star.z, 1));
         }
-        auto patrol = [this](const std::string& id, float speed, float phase) {
-            const auto* a = FindMarker(id + "A");
-            const auto* b = FindMarker(id + "B");
-            if (!a || !b) return;
+        for (const auto& marker : GetSceneDesc()->markers)
+        {
+            if (marker.group != "Spikes" || !marker.route) continue;
+            const auto& route = *marker.route;
+            const auto* end = FindMarker(route.to);
+            if (!end) continue;
             auto* actor = CreateActor<toy::Actor>();
             MakeToken(*actor, true);
-            spikes.push_back({actor, a->position, b->position, speed, phase});
-        };
-        patrol("Spike1", 1.2f, 0);
-        patrol("Spike2", 1.5f, Math::Pi / 2);
-        patrol("Spike3", 1.f, 0);
+            spikes.push_back({actor, marker.position, end->position,
+                              2.f * Math::Pi / route.period, route.phase * Math::Pi / 180.f});
+        }
         MoveSpikes();
     }
 

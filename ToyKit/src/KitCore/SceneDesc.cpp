@@ -272,7 +272,40 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
                     throw std::invalid_argument("duplicate marker ID: " + id);
                 if (item.contains("yaw") && (!item.at("yaw").is_number() || !std::isfinite(item.at("yaw").get<float>())))
                     throw std::invalid_argument("yaw must be a finite number");
-                scene.markers.push_back({id, ReadVector(item, "position"), item.value("yaw", 0.f)});
+                location += " (" + id + ")";
+                SceneMarker marker{id, ReadVector(item, "position"), item.value("yaw", 0.f)};
+                if (item.contains("group"))
+                {
+                    marker.group = item.at("group").get<std::string>();
+                    if (marker.group.find_first_not_of(" \t\r\n\f\v") == std::string::npos ||
+                        marker.group.find('\0') != std::string::npos)
+                        throw std::invalid_argument("invalid marker group");
+                }
+                if (item.contains("route"))
+                {
+                    const auto& route = item.at("route");
+                    auto& pathDesc = marker.route.emplace();
+                    pathDesc.to = route.at("to").get<std::string>();
+                    if (route.contains("period"))
+                        pathDesc.period = ReadNonNegative(route, "period");
+                    if (pathDesc.period == 0)
+                        throw std::invalid_argument("route period must be positive");
+                    if (route.contains("phase"))
+                    {
+                        if (!route.at("phase").is_number() || !std::isfinite(route.at("phase").get<float>()))
+                            throw std::invalid_argument("route phase must be a finite number");
+                        pathDesc.phase = route.at("phase").get<float>();
+                    }
+                }
+                scene.markers.push_back(std::move(marker));
+            }
+            for (const auto& marker : scene.markers)
+            {
+                if (!marker.route) continue;
+                location = "markers (" + marker.id + ").route";
+                const auto& to = marker.route->to;
+                if (to == marker.id || !ids.contains(to))
+                    throw std::invalid_argument("invalid route destination: " + to);
             }
         }
         location = "player";
