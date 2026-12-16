@@ -86,11 +86,11 @@ struct Room : IScene
 
     void SpawnCharacters() override
     {
-        auto toby = character::LoadCharacter(*GetApp(), StudioPaths::Character("Toby"));
         auto master = character::LoadCharacter(*GetApp(), StudioPaths::Character("Master"));
-        CHECK(toby && master);
-        hero = SetPlayer(character::CreatePlayer(*toby, GetApp(), Vector3::Zero,
-            [this](const auto& control, CharacterDesc&) { return std::make_unique<Hero>(control.motions, mp); }));
+        CHECK(master && !SpawnLayoutPlayer("Master"));
+        hero = SpawnLayoutPlayer("Toby",
+            [this](const auto& control, CharacterDesc&) { return std::make_unique<Hero>(control.motions, mp); });
+        CHECK(hero && !SpawnLayoutPlayer("Toby"));
         guide = character::CreateNPC(*master, GetApp(), Vector3(2, 0, 0), hero);
         CHECK(hero && guide);
         RegisterInteraction(guide->GetBody(), {

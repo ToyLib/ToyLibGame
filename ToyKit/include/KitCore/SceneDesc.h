@@ -47,7 +47,7 @@ struct SceneDesc
     std::vector<SceneMarker> markers;
     const SceneMarker* FindMarker(const std::string& id) const;
     std::vector<GroundDesc> grounds;
-    std::optional<ScenePlacement> player;
+    std::optional<ScenePlacement> player; // type 省略時はゲーム指定の既定キャラクター
     std::vector<ScenePlacement> staticObjects, particles;
     std::vector<ScenePlacement> npcs, companions;
     std::vector<SpawnerDesc> spawners;

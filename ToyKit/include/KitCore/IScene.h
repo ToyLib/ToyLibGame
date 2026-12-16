@@ -121,6 +121,9 @@ public:
     const auto& Particles() const { return mParticleFactories; }
     toy::Actor* PlayParticle(const std::string& type, const Vector3& position, float scale = 1);
     const auto& StaticObjects() const { return mStaticFactories; }
+    // Layout からプレイヤーを読み込むシーンだけ編集候補を表示する。
+    const auto& LayoutPlayerDefault() const { return mLayoutPlayerDefault; }
+    const auto& Players() const { return mCharacters.Players(); }
     const auto& NPCs() const { return mCharacters.NPCs(); }
     const auto& Enemies() const { return mCharacters.Enemies(); }
 
@@ -187,6 +190,15 @@ public:
 protected:
     void BindPreview(const Vector3& position, Actor* actor);
     void BindPreview(const Vector3& position, Prefab* prefab);
+
+    // player.type が省略されたときだけ fallback を使う。独自の生成処理には定義だけを渡せる。
+    std::optional<character::CharacterData> LoadLayoutPlayer(const std::string& fallback = {});
+    Character* SpawnLayoutPlayer(const std::string& fallback = {},
+                                 const character::PlayerBehaviorFactory& factory = {});
+
+    // 自動登録・NPCFactory の生成後、配置済み本体に対して実行する。型ごとに最後の登録が有効。
+    void OnNPCSpawned(std::string type, std::function<void(Prefab&)> callback)
+    { mCharacters.OnNPCSpawned(std::move(type), std::move(callback)); }
 
     // SpawnCharacters で一体だけ登録。返す本体はシーン退出までの参照。生成失敗・重複時は nullptr。
     template<class T>
@@ -335,6 +347,7 @@ private:
     std::optional<PlayArea> PlaceGrounds(std::span<const GroundDesc> grounds);
     bool ReadLayout(const std::string& file);
     std::optional<SceneDesc> mLayout;
+    std::optional<std::string> mLayoutPlayerDefault;
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;
     std::vector<std::string> mStudioObjects;
     detail::SceneCharacters mCharacters { *this };

@@ -142,12 +142,12 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
 
 [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp)
 ```cpp
-std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(toy::Application* app, toy::kit::HudBindings& hud)
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(
+    toy::Application* app, toy::kit::HudBindings& hud, const toy::kit::character::CharacterData& c)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Toby.json");
-    if (!loaded || !loaded->hasCombat) return nullptr;
+    if (!c.hasCombat) return nullptr;
 
-    auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
+    auto player = CreatePlayer(c, app, Vector3(0, 30, 0),
         [app, &hud](const toy::kit::character::PlayerControlDesc& control, toy::kit::CharacterDesc&)
         {
             return std::make_unique<PlayerControlBehavior>(app, control.motions, hud);
@@ -172,11 +172,11 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(toy::Ap
 `player.position` はワールド座標、`player.yaw` は度数法で指定する。
 
 ```json
-{ "player": { "position": [0, 30, 0], "yaw": 180 } }
+{ "player": { "type": "Toby", "position": [0, 30, 0], "yaw": 180 } }
 ```
 
 [FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) の `SpawnCharacters()` は
-`mPlayer = SetPlayer(MakeOnitaijiPlayer(GetApp(), Hud()))` で Agent を登録し、配置と移動範囲を適用する。
+`LoadLayoutPlayer("Toby")` で定義を選び、`SetPlayer(MakeOnitaijiPlayer(GetApp(), Hud(), *data))` で Agent を登録し、配置と移動範囲を適用する。
 生成に失敗した場合はタイトルへの遷移を予約する。退出時はプレイヤーを参照する NPC、仲間、敵を先に破棄する。
 
 `IScene::ProcessInput()` は会話を開始すると同じ入力をジャンプに渡さない。

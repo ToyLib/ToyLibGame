@@ -101,7 +101,7 @@ std::optional<CharacterData> LoadCharacter(toy::Application& app, const std::fil
 }
 
 // 再出現までに JSON が更新される場合があるので、生成のたびに Role も確認する。
-static std::optional<CharacterData> LoadForRole(toy::Application& app, const std::filesystem::path& path,
+std::optional<CharacterData> LoadForRole(toy::Application& app, const std::filesystem::path& path,
                                             CharacterRole role)
 {
     auto c = LoadCharacter(app, path);

@@ -5,7 +5,6 @@
 #include "Graphics/Mesh/UnlitMeshComponent.h"
 #include <vector>
 #include <cmath>
-#include <stdexcept>
 
 namespace game_entry::StarRelay
 {
@@ -126,22 +125,13 @@ struct Relay : IScene
 
     void SpawnCharacters() override
     {
-        auto toby = character::LoadCharacter(*GetApp(), StudioPaths::Character("Toby"));
-        if (!toby) throw std::runtime_error("Star Relay requires Toby");
-        hero = SetPlayer(character::CreatePlayer(*toby, GetApp(), Vector3::Zero));
-        ConstrainToPlayArea(*hero);
-        auto create = character::MakeNPCFactory(StudioPaths::Character("Master"));
-        RegisterNPC("Master", [this, create](toy::Application* app, const Vector3& pos, Prefab* player) {
-            auto npc = create(app, pos, player);
-            if (npc)
-            {
-                RegisterInteraction(npc->GetBody(), {
-                    .radius = 3.5f, .prompt = "Z / A   師匠に星を渡す",
-                    .available = [this] { return !finished && collected == stars.size(); },
-                    .onInteract = [this] { Finish(true); }
-                });
-            }
-            return npc;
+        hero = SpawnLayoutPlayer("Toby");
+        OnNPCSpawned("Master", [this](Prefab& master) {
+            RegisterInteraction(master, {
+                .radius = 3.5f, .prompt = "Z / A   師匠に星を渡す",
+                .available = [this] { return !finished && collected == stars.size(); },
+                .onInteract = [this] { Finish(true); }
+            });
         });
 
         auto* camera = CreateActor<toy::Actor>()->CreateComponent<toy::FixedCameraComponent>();
@@ -176,7 +166,7 @@ struct Relay : IScene
 
     void ProcessInput(const toy::InputState& input) override
     {
-        if (finished) return;
+        if (finished || !hero) return;
         IScene::ProcessInput(input);
         if (!finished && input.IsButtonPressed(toy::GameButton::Y) && charge.TryConsume(charge.Max()))
         {
@@ -194,7 +184,8 @@ struct Relay : IScene
                          static_cast<int>(std::ceil(Remaining())));
         gauge->SetValue(static_cast<int>(charge.Value() * 20), 100);
         goal->SetColor(protection > 0 ? Pink : Mint);
-        if (!running) goal->SetText("移動でスタート！　金色の星を集めよう");
+        if (!hero) goal->SetText("Layout の Player 設定を確認してください");
+        else if (!running) goal->SetText("移動でスタート！　金色の星を集めよう");
         else if (protection > 0) goal->SetText("トゲに接触！　－3 秒");
         else if (collected == stars.size()) goal->SetText("師匠に届けよう！　Z / A");
         else if (pulse > 0) goal->SetText("磁石発動中！　トゲも無効");
@@ -203,7 +194,7 @@ struct Relay : IScene
 
     void Update(float dt) override
     {
-        if (finished) return;
+        if (finished || !hero) return;
         running = running || hero->IsMoving();
         if (!running) return;
         elapsed += dt;

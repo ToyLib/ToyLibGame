@@ -278,7 +278,10 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
         location = "player";
         if (root.contains("player"))
         {
-            scene.player = ReadPlacement(root.at("player"), false);
+            const auto& player = root.at("player");
+            scene.player = ReadPlacement(player, player.contains("type"));
+            if (player.contains("type") && !StudioPaths::ValidId(scene.player->type))
+                throw std::invalid_argument("invalid player character ID");
         }
         scene.particles = ReadPlacements(root, "particles", location);
         scene.staticObjects = ReadPlacements(root, "staticObjects", location);

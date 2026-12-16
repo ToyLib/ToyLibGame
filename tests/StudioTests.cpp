@@ -1001,6 +1001,17 @@ void StandardAssets()
     CHECK(assets.ResolvePath(font) == standard / "Font/rounded-mplus-1c-bold.ttf");
     CHECK(fs::is_regular_file(assets.ResolvePath(font)));
     CHECK(character::ScanCharacters(game).empty());
+    SceneDesc blank;
+    blank.sourceJson = "{}";
+    blank.sourcePath = (game / "Studio/Scenes/Run/Layout.json").string();
+    blank.newLayout = true;
+    fs::create_directories(fs::path(blank.sourcePath).parent_path());
+    LayoutDraft draft(blank);
+    draft.Add(LayoutDraft::Player, "Toby");
+    CHECK(SaveSceneLayout(blank, draft.Serialize().dump()));
+    auto loaded = LoadSceneDesc(blank.sourcePath);
+    CHECK(loaded && loaded->player && loaded->player->type == "Toby");
+    CHECK(LayoutDraft(*loaded).Serialize()["player"]["type"] == "Toby");
 
     for (size_t i = 0; i < std::size(StandardGroups); ++i)
         CopyStandardGroup(game, i);
@@ -1171,6 +1182,8 @@ void StudioAssetPaths()
     CHECK(town.NPCs().contains("Guide") && town.Enemies().contains("Scout"));
     CHECK(town.Companions().contains("Ally") && !town.NPCs().contains("Ally"));
     CHECK(town.CharacterNames().size() == 3);
+    CHECK(town.Players().size() == 1 && town.Players().contains("Player"));
+    CHECK(!town.Players().contains("Guide"));
     struct CustomTown : IScene {
         int calls = 0;
         void DefineWorld() override
@@ -1295,6 +1308,7 @@ void SceneCharacterLifecycle()
     {
         std::unique_ptr<Body> player;
         TargetHandle guide;
+        int spawned = 0;
         Counter* counter = nullptr;
         std::vector<float> allies;
         const char* GetSceneID() const override { return "Town"; }
@@ -1314,6 +1328,10 @@ void SceneCharacterLifecycle()
         {
             player = std::make_unique<Body>(*GetApp());
             SetCharacterPlayer(*player);
+            OnNPCSpawned("Guide", [this](Prefab& body) {
+                CHECK(&body == guide.Resolve() && body.GetPosition().x == 3);
+                ++spawned;
+            });
         }
         void UnloadScene() override
         {
@@ -1332,7 +1350,7 @@ void SceneCharacterLifecycle()
     scene.RefreshCharacters();
     scene.Tick(0.1f);
     CHECK(original.Resolve() && original.Resolve() == scene.guide.Resolve());
-    CHECK(scene.counter->updates == 2);
+    CHECK(scene.counter->updates == 2 && scene.spawned == 1);
     scene.Unload();
     CHECK(!original.Resolve());
     fs::remove_all(root);
@@ -1494,7 +1512,9 @@ void SceneSettingsPaths()
     legacy.Init({&app});
     CHECK(legacy.GetSceneDesc() && legacy.CanEditorReload());
     legacy.Unload();
-    CHECK(loaded->player->position == Vector3(1, 2, 3));
+    CHECK(loaded->player->position == Vector3(1, 2, 3) && loaded->player->type.empty());
+    CHECK(!SaveSceneLayout(*loaded, R"({"player":{"type":"../Hero","position":[1,2,3]}})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"player":{"type":"","position":[1,2,3]}})"));
     CHECK(loaded->grounds.empty());
     CHECK(!SaveSceneLayout(*loaded, R"({"ground":{"model":"../bad.glb"}})"));
     CHECK(!SaveSceneLayout(*loaded, R"({"ground":{"model":"x.glb","scale":[1,0,1]}})"));

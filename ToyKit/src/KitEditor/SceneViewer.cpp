@@ -133,7 +133,7 @@ struct SceneViewer::Session
         {
             ImGui::SetTooltip("No %s registered for this scene.",
                 kind == LayoutDraft::Particle ? "particles" : kind == LayoutDraft::Static ? "static objects" : kind == LayoutDraft::NPC ? "NPCs" :
-                kind == LayoutDraft::Companion ? "companions" : "enemy types");
+                kind == LayoutDraft::Companion ? "companions" : kind == LayoutDraft::Player ? "players" : "enemy types");
         }
         if (ImGui::BeginPopup(title))
         {
@@ -256,6 +256,26 @@ struct SceneViewer::Session
         {
             ImGui::SetTooltip("%s", onTop ? "Place on top をオフにすると手動で接地できます。" :
                 hit ? "現在の X/Z で地面の高さを Y に一度だけ反映します。" : "この位置には接地できる地面がありません。");
+        }
+        if (group.kind == LayoutDraft::Player && owner->LayoutPlayerDefault())
+        {
+            const auto& fallback = *owner->LayoutPlayerDefault();
+            const auto selected = data.value("type", std::string{});
+            const auto label = selected.empty() ? "Default: " + fallback : selected;
+            ImGui::SetNextItemWidth(240 * scale);
+            if (ImGui::BeginCombo("Player character", label.c_str()))
+            {
+                if (!fallback.empty() && ImGui::Selectable(("Default: " + fallback).c_str(), selected.empty()))
+                    data.erase("type");
+                for (const auto& [id, entry] : owner->Players())
+                {
+                    if (ImGui::Selectable(id.c_str(), selected == id)) data["type"] = id;
+                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", entry.name.c_str());
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SameLine();
+            ImGui::TextDisabled("再起動後に反映");
         }
         if (group.kind == LayoutDraft::Marker)
         {
@@ -456,6 +476,9 @@ struct SceneViewer::Session
                 ImGui::SetTooltip("配置候補を読み直します。配置済みのアクターは変わりません。");
             }
         }
+        const bool noPlayer = draft.groups.front().rows.empty();
+        if (noPlayer && owner->LayoutPlayerDefault())
+            AddMenu("+ Player", LayoutDraft::Player, owner->Players());
         if (owner->Particles().empty() && owner->StaticObjects().empty() && owner->NPCs().empty() &&
             owner->Companions().empty() && owner->Enemies().empty() &&
             std::ranges::none_of(draft.groups, [](const auto& group) { return !group.rows.empty(); }))
@@ -465,7 +488,7 @@ struct SceneViewer::Session
             ImGui::TextDisabled("Use Stage for terrain or Environment for lighting and BGM.");
             return;
         }
-        if (!scene.player)
+        if (noPlayer && !owner->LayoutPlayerDefault())
         {
             ImGui::TextDisabled("Player (not configured)");
             if (ImGui::IsItemHovered())
@@ -475,7 +498,8 @@ struct SceneViewer::Session
         }
         ImGui::TextDisabled("     Source layout          X        Y        Z");
         const bool marker = draft.selected && draft.groups[draft.group].kind == LayoutDraft::Marker;
-        const float inspectorHeight = (marker ? 284.f : 254.f) * scale;
+        const bool player = draft.selected && draft.groups[draft.group].kind == LayoutDraft::Player;
+        const float inspectorHeight = (marker || player ? 284.f : 254.f) * scale;
         ImGui::BeginChild("Layout", {0, std::max(80.0f, ImGui::GetContentRegionAvail().y - inspectorHeight)});
         Rows();
         ImGui::EndChild();

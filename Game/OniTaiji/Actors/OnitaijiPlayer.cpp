@@ -180,52 +180,12 @@ void PlayerControlBehavior::ShootFireBall()
 }
 
 //-----------------------------------------------------------------------------
-std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(toy::Application* app, toy::kit::HudBindings& hud)
+std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(
+    toy::Application* app, toy::kit::HudBindings& hud, const toy::kit::character::CharacterData& c)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::StudioPaths::Character("Toby"));
-    if (!loaded) return nullptr;
-    const auto& c = *loaded;
-
-    /* 手動設定の場合は、上の3行を次のコードに置き換える。
-    toy::kit::character::CharacterData c;
-    c.id = "Toby";
-    c.name = "Toby";
-    c.role = toy::kit::character::CharacterRole::Player;
-    c.model = "ToyKit/Models/Hero/hero_f.gltf";
-    c.scale = 0.1f;
-    c.appearance.font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
-    c.appearance.nameHeight = 3.5f;
-    c.appearance.showHpOnNameBoard = false;
-    c.appearance.toon = true;
-    c.appearance.contour = 1.01f;
-    c.body.scale = {0.5f, 1.0f, 0.4f};
-    c.sight = 40.0f;
-    c.nearDistance = 20.0f;
-    c.hp = 100;
-    c.attack.offset = {0.0f, 0.0f, 10.8f};
-    c.attack.scale = {0.6f, 1.0f, 0.9f};
-    c.motions.idle = 17;
-    c.motions.wander = 18;
-    c.motions.returnHome = 18;
-    c.motions.alert = 17;
-    c.motions.flee = 11;
-    c.motions.observe = 17;
-    c.motions.chase = 11;
-    c.motions.attack = 13;
-    c.motions.retreat = 11;
-    c.motions.combatObserve = 17;
-    c.motions.strafe = 19;
-    c.player.motions.idle = 17;
-    c.player.motions.run = 11;
-    c.player.motions.jump = 4;
-    c.player.motions.lockOnMove = 19;
-    c.player.motions.attack = 13;
-    c.player.motions.hitReact = 2;
-    */
-
     if (!c.hasCombat)
     {
-        std::cerr << toy::kit::StudioPaths::Character("Toby").generic_string() << " に combat が必要です。\n";
+        std::cerr << c.id << " に combat が必要です。\n";
         return nullptr;
     }
     auto player = CreatePlayer(c, app, Vector3(0, 30, 0),

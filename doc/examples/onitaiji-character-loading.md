@@ -146,13 +146,12 @@ return toy::kit::character::CreateNPC(*loaded, app, pos, target);
 
 ## 5. Toby は専用の操作を渡して生成する
 
-[FieldSceneBase::SpawnCharacters](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は `MakeOnitaijiPlayer(GetApp(), Hud())` を直接呼ぶ。シーンの `player` 欄は初期配置を指定し、使用するファイルは [MakeOnitaijiPlayer](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) が決める。
+[FieldSceneBase::SpawnCharacters](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) は `LoadLayoutPlayer("Toby")` で Layout の `player.type` を読み、[MakeOnitaijiPlayer](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) に定義を渡す。省略時は Toby を使う。別のモデルには combat と専用技のクリップ互換性が必要になる。
 
 ```cpp
-const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/Toby.json");
-if (!loaded || !loaded->hasCombat) return nullptr;
+if (!c.hasCombat) return nullptr;
 
-auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
+auto player = CreatePlayer(c, app, Vector3(0, 30, 0),
     [app, &hud](const toy::kit::character::PlayerControlDesc& control,
           toy::kit::CharacterDesc&)
     {
@@ -193,8 +192,8 @@ public:
     }
 };
 
-// 上の生成例と同じ loaded と app を使う。
-auto hero = toy::kit::character::CreatePlayer(*loaded, app, Vector3(0, 30, 0),
+// IScene::SpawnCharacters() で定義を選び、独自の操作を渡す。
+auto* hero = SpawnLayoutPlayer("Toby",
     [](const auto& control, toy::kit::CharacterDesc&) {
         return std::make_unique<HeroBehavior>(control.motions, true);
     });

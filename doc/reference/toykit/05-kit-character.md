@@ -145,13 +145,19 @@ auto enemy = CreateEnemy(*c, app, pos, target,
 
 ### ④ 生成関数を登録し、シーンに配置する
 
-[IScene](../../../ToyKit/src/KitCore/SceneCharacters.cpp) が `SpawnCharacters()` の直後に [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) を実行し、Studio/Characters の定義を Role 別に登録する。Player と None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
+[IScene](../../../ToyKit/src/KitCore/SceneCharacters.cpp) が `SpawnCharacters()` の直前に [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) を実行し、Studio/Characters の定義を Role 別に登録する。Player は `Players()` の選択候補になり、None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
 
 [Field/Layout.json](../../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) の `spawners` には Cactoro、`npcs` には Noriko、`companions` には Ninja がある。[FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がプレイヤーを生成し、`SetPlayer` で Agent を渡す。
 
 例えばCactoroをもう1体出すなら、シーン側に出現地点を追加する。すべてのCactoroの索敵距離を調整するなら、Character Designer で `Cactoro.json` を編集する。新しい種類を追加する手順は [OniTaiji の実践ガイド](../../examples/onitaiji-npc.md) を参照。
 
+### 配置済み NPC に処理を追加する
+
+`DefineWorld()` または `SpawnCharacters()` で `OnNPCSpawned("Master", [this](toy::kit::Prefab& body) { /* ... */ });` を登録する。自動登録または NPCFactory が返した個体ごとに位置、向き、倍率を適用してから呼ばれる。型ごとに最後の登録が有効。配置をすべて自前で処理する PlacementFactory には適用されない。[Star Relay](../../../Game/StarRelay/GameApp.cpp) はここで受け渡しを登録する。
+
 ### Player を生成する
+
+シーンでは `SpawnLayoutPlayer("Toby")` が定義の選択から所有までを行う。[Studio からの切り替え手順](../../toykit/character-workflow.md) を参照。
 
 ```cpp
 using namespace toy::kit::character;

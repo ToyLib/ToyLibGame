@@ -94,6 +94,7 @@
     }
   ],
   "player": {
+    "type": "Toby",
     "onTop": true,
     "position": [
       0.0,

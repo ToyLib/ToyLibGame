@@ -11,6 +11,9 @@ namespace toy::kit::character {
 // Assets からの相対パスで1件読み込む。検証に失敗した場合はログを出して nullopt を返す。
 std::optional<CharacterData> LoadCharacter(toy::Application& app, const std::filesystem::path& relativePath);
 
+std::optional<CharacterData> LoadForRole(toy::Application& app, const std::filesystem::path& path,
+                                        CharacterRole role);
+
 // 生成する本体の型をシーン側で固定しなくて済むよう、NPC は IAgent 経由で受け取る。
 using NPCFactory = std::function<std::unique_ptr<IAgent>(toy::Application*, const Vector3&, Prefab*)>;
 using EnemyFactory = std::function<std::unique_ptr<Agent<Character>>(toy::Application*, const Vector3&, toy::kit::Prefab*)>;

@@ -20,28 +20,21 @@ toy::TextSpriteComponent* FieldSceneBase::CreateClock()
 
 void FieldSceneBase::RegisterMaster(const std::string& eventID)
 {
-    auto create = toy::kit::character::MakeNPCFactory(toy::kit::StudioPaths::Character("Master"));
-    RegisterNPC("Master", [this, create, eventID](toy::Application* app, const Vector3& pos, toy::kit::Prefab* player)
+    OnNPCSpawned("Master", [this, eventID](toy::kit::Prefab& body)
     {
-        auto npc = create(app, pos, player);
-        if (npc)
-        {
-            auto& body = npc->GetBody();
-            auto* trigger = body.CreateEventTrigger({.eventID = eventID});
-            trigger->OnTriggered().Connect([this, master = body.GetTargetHandle()](const auto& event) {
-                PlayScenario(event.eventID, master);
-            });
-            RegisterInteraction(body, {
-                .radius = 3.5f,
-                .prompt = "［A ／ Z］師匠に話しかける",
-                .available = [this, trigger] {
-                    return trigger->CanFire() && mDialogue && !mDialogue->IsPlaying()
-                        && mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded();
-                },
-                .onInteract = [trigger] { trigger->Fire(); }
-            });
-        }
-        return npc;
+        auto* trigger = body.CreateEventTrigger({.eventID = eventID});
+        trigger->OnTriggered().Connect([this, master = body.GetTargetHandle()](const auto& event) {
+            PlayScenario(event.eventID, master);
+        });
+        RegisterInteraction(body, {
+            .radius = 3.5f,
+            .prompt = "［A ／ Z］師匠に話しかける",
+            .available = [this, trigger] {
+                return trigger->CanFire() && mDialogue && !mDialogue->IsPlaying()
+                    && mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded();
+            },
+            .onInteract = [trigger] { trigger->Fire(); }
+        });
     });
 }
 
@@ -83,7 +76,8 @@ void FieldSceneBase::PlayScenario(const std::string& eventID, toy::kit::TargetHa
 
 void FieldSceneBase::SpawnCharacters()
 {
-    mPlayer = SetPlayer(MakeOnitaijiPlayer(GetApp(), Hud()));
+    auto data = LoadLayoutPlayer("Toby");
+    mPlayer = data ? SetPlayer(MakeOnitaijiPlayer(GetApp(), Hud(), *data)) : nullptr;
     if (!mPlayer)
     {
         RequestChange("Title");

@@ -450,8 +450,8 @@ void IScene::InitScene()
     {
         OnLayoutLoaded();
     }
-    SpawnCharacters();
     RefreshCharacters();
+    SpawnCharacters();
     if (mLayout)
     {
         mCharacters.PlaceLayout(*mLayout);
@@ -459,6 +459,29 @@ void IScene::InitScene()
     DefineUI();
     ReloadHud();
     UpdateHud();
+}
+
+std::optional<character::CharacterData> IScene::LoadLayoutPlayer(const std::string& fallback)
+{
+    mLayoutPlayerDefault = fallback;
+    const auto& id = mLayout && mLayout->player && !mLayout->player->type.empty()
+        ? mLayout->player->type : fallback;
+    auto it = Players().find(id);
+    if (it == Players().end())
+    {
+        SDL_Log("Scene %s: Player character not found: %s", GetSceneID(), id.c_str());
+        return std::nullopt;
+    }
+    return character::LoadForRole(*mApp, it->second.path, character::CharacterRole::Player);
+}
+
+Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const character::PlayerBehaviorFactory& factory)
+{
+    if (mCharacters.Player()) return nullptr;
+    auto data = LoadLayoutPlayer(fallback);
+    if (!data) return nullptr;
+    const auto pos = mLayout && mLayout->player ? mLayout->player->position : Vector3::Zero;
+    return SetPlayer(character::CreatePlayer(*data, mApp, pos, factory));
 }
 
 void IScene::ProcessPlayerInput(const InputState& input, bool interactPressed)
@@ -762,6 +785,7 @@ void IScene::Unload()
     mHudSprites.clear();
     mInteractions.Clear();
     mCharacters.Clear();
+    mLayoutPlayerDefault.reset();
     mPreviewTargets.clear();
     UnloadScene();
     mDialogues.clear();

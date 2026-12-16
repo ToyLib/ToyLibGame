@@ -23,6 +23,8 @@ SceneCharacters::~SceneCharacters() = default;
 
 void SceneCharacters::Clear()
 {
+    mNPCSpawned.clear();
+    mPlayers.clear();
     mActive.reset();
     mPlayer = {};
     mOwnedPlayer.reset();
@@ -111,7 +113,10 @@ void SceneCharacters::RegisterNPC(std::string type, character::NPCFactory create
         }
         PlaceCharacter(npc->GetBody(), item);
         npc->GetBody().EnableSensorDebugLines();
+        auto& body = npc->GetBody();
         mActive->npcs.push_back(std::move(npc));
+        if (auto it = mNPCSpawned.find(item.type); it != mNPCSpawned.end() && it->second)
+            it->second(body);
     });
 }
 
@@ -162,9 +167,15 @@ void SceneCharacters::Refresh()
         const auto id = mCharacterNames.begin()->first;
         RemoveAutomatic(id);
     }
+    mPlayers.clear();
     const auto catalog = character::ScanCharacters(StudioPaths::Base(*app->GetAssetManager()).string());
     for (const auto& [id, entry] : catalog)
     {
+        if (entry.role == character::CharacterRole::Player)
+        {
+            mPlayers.emplace(id, entry);
+            continue;
+        }
         if (mNPCFactories.contains(id) || mCompanionFactories.contains(id) || mEnemyFactories.contains(id))
         {
             continue;

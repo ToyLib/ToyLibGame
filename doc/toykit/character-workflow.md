@@ -62,7 +62,7 @@
 ```json
 {
   "ground": { "model": "Studio/Terrain/ground.glb" },
-  "player": { "position": [0, 2, 0], "yaw": 0 },
+  "player": { "type": "Hero", "position": [0, 2, 0], "yaw": 0 },
   "npcs": [],
   "spawners": []
 }
@@ -78,7 +78,7 @@
 
 | ID | Role | 最初に試す設定 | 使われる場所 |
 |---|---|---|---|
-| Hero | Player | 移動、ジャンプ、攻撃のモーション | ゲームが Hero.json を指定し、初期位置を player から取得 |
+| Hero | Player | 移動、ジャンプ、攻撃のモーション | player.type で定義を選び、初期位置を player から取得 |
 | Guide | NPC | Combat stats をオフ、Routine を Idle | **+ NPC** で 1 人ずつ配置 |
 | Scout | Enemy | Combat stats をオン、Wander と OnSight | **+ Spawn** で出現地点を配置 |
 
@@ -86,7 +86,7 @@ ID はファイル名の拡張子を除いた部分と一致させます。表�
 
 ## 3. ゲームに生成と更新を組み込む
 
-以下の **2 つのコードを順番に同じ `Game/Meadow/Entry.h` に書きます**。ToyKit が各シーンでキャラクター定義を探し、Layout に配置された NPC、仲間、敵を生成・更新します。ゲーム側で Hero を作ったら `SetPlayer` に渡します。
+以下の **2 つのコードを順番に同じ `Game/Meadow/Entry.h` に書きます**。ToyKit が各シーンでキャラクター定義を探し、Layout に配置された NPC、仲間、敵を生成・更新します。プレイヤーは `SpawnLayoutPlayer` で生成・登録します。
 
 ```cpp
 #pragma once
@@ -95,7 +95,6 @@ ID はファイル名の拡張子を除いた部分と一致させます。表�
 #include <iostream>
 
 namespace meadow {
-namespace ch = toy::kit::character;
 
 class MeadowScene final : public toy::kit::IScene
 {
@@ -103,19 +102,16 @@ class MeadowScene final : public toy::kit::IScene
 
     void SpawnCharacters() override
     {
-        const auto* scene = GetSceneDesc();
-        auto c = ch::LoadCharacter(*GetApp(), "Studio/Characters/Hero.json");
-        if (!scene || !scene->player || !c || c->role != ch::CharacterRole::Player)
-        {
-            std::cerr << "Check Layout.json player and Hero.json Role\n";
-            return;
-        }
-        const auto& start = *scene->player;
-        SetPlayer(ch::CreatePlayer(*c, GetApp(), start.position));
+        if (!SpawnLayoutPlayer("Hero"))
+            std::cerr << "Check Layout.json player and Character Designer.\n";
     }
 };
 } // namespace meadow
 ```
+
+**F10 → Layout → Player → Player character** で、Role が Player の定義を選択し、**Save JSON + restart** で反映します。配置がない場合は **+ Player** で追加します。新しい定義が表示されないときは **Refresh Assets** を押します。サブフォルダーに置いた定義もファイル名と一致する ID で選べます。
+
+`SpawnLayoutPlayer("Hero")` の引数は `player.type` を省略した場合の既定 ID です。明示した ID が未登録、別の Role、または読み込みに失敗した場合は nullptr が返ります。第 2 引数には独自の `PlayerBehaviorFactory` を渡せます。生成前に戦闘設定などを検査するときは `LoadLayoutPlayer("Hero")` で定義を取得し、生成した Agent を `SetPlayer` に渡します。
 
 `SetPlayer` は Agent を受け取り、入力、毎フレームの更新、退出時の破棄を引き受けます。Layout の初期位置、向き、倍率と移動範囲を適用し、プレイヤーを仲間の追従先や NPC の参照先にします。プレイヤーのいないシーンでも NPC と敵は配置できます。仲間は追従先がない場合に生成をスキップします。
 
@@ -199,7 +195,7 @@ inline constexpr char DisplayName[] = "Meadow";
 ```json
 {
   "ground": { "model": "Studio/Terrain/ground.glb" },
-  "player": { "position": [0, 2, 0], "yaw": 0 },
+  "player": { "type": "Hero", "position": [0, 2, 0], "yaw": 0 },
   "npcs": [{ "type": "Guide", "position": [3, 0, 0] }],
   "spawners": [
     { "type": "Scout", "points": [{ "position": [10, 0, 5] }], "respawnDelaySec": 10 }

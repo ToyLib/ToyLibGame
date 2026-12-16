@@ -5,7 +5,7 @@ Studio のプロジェクトは `StarRelay`、シーンと HUD の ID は `Run`�
 
 ## Studio での編集
 
-- `Characters/Toby.json` はプレイヤー、`Characters/Master.json` は星の届け先。モデルやモーションを変更するときはこの ID を維持する。
+- `Characters/Toby.json` はプレイヤー、`Characters/Master.json` は星の届け先。プレイヤーを替えるには、Character Designer で Player 役の定義を保存し、F10 → Layout → Player → Player character で選び、Save JSON + restart を押す。未指定時は Toby を使う。
 - `Scenes/Run/Layout.json` の player で開始地点を指定する。npcs に Master を最低 1 人配置する。
 - `Star` で始まるマーカーを置くと星が増え、必要な回収数も変わる。
 - `Spike1A` と `Spike1B` はトゲの巡回区間の両端。2 と 3 も同様で、片方がない区間には出現しない。

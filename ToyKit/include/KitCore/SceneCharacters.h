@@ -2,6 +2,7 @@
 
 #include "KitCore/SceneDesc.h"
 #include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/CharacterCatalog.h"
 #include <functional>
 #include <map>
 #include <memory>
@@ -36,6 +37,12 @@ public:
     void RegisterCompanion(std::string type, PlacementFactory fn);
     void RegisterEnemy(std::string type, EnemyFactory fn);
 
+    const auto& Players() const { return mPlayers; }
+    void OnNPCSpawned(std::string type, std::function<void(Prefab&)> callback)
+    {
+        mNPCSpawned.insert_or_assign(std::move(type), std::move(callback));
+    }
+
     const auto& NPCs() const { return mNPCFactories; }
     const auto& Enemies() const { return mEnemyFactories; }
     const auto& Companions() const { return mCompanionFactories; }
@@ -59,6 +66,8 @@ private:
     void SpawnEnemies(SpawnerDesc desc, character::EnemyFactory create);
 
     IScene& mScene;
+    character::CharacterCatalog mPlayers;
+    std::map<std::string, std::function<void(Prefab&)>> mNPCSpawned;
     std::map<std::string, PlacementFactory> mNPCFactories, mCompanionFactories;
     std::map<std::string, EnemyFactory> mEnemyFactories;
     std::map<std::string, std::string> mCharacterNames; // 自動登録した ID のみ
