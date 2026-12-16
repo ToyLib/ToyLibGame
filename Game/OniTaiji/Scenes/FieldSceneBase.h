@@ -26,6 +26,7 @@ protected:
     toy::TextSpriteComponent* CreateClock();
     void RegisterMaster(const std::string& eventID);
     void DefineUI() override;
+    void UpdatePaused(float deltaTime) override;
     void UnloadScene() override;
     void SpawnCharacters() override;
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;

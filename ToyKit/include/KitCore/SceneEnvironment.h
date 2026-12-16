@@ -100,6 +100,7 @@ public:
     void Apply(bool setClock);
     void ApplyBGM();
     void RestartParticles();
+    void UpdateParticles(float deltaTime, const std::string& type = {});
     void Update(float deltaTime);
     // 演出用の一時設定。nullopt で通常の再生に戻す。保存対象には含めない。
     void SetPostEffectOverride(std::optional<PostEffectDesc> effect);

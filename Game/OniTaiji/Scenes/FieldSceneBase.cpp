@@ -165,6 +165,15 @@ void FieldSceneBase::ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc)
     mDifficulty->Apply(desc);
 }
 
+void FieldSceneBase::UpdatePaused(float deltaTime)
+{
+    if (!mDialogueShot || !mDialogueShot->IsPlaying()) return;
+    if (auto* environment = GetEnvironment())
+    {
+        environment->UpdateParticles(deltaTime, "Snow");
+    }
+}
+
 void FieldSceneBase::ProcessInput(const struct toy::InputState &input)
 {
     // 会話を始めたフレームは、同じ A ボタンでジャンプしない。

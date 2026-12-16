@@ -382,14 +382,11 @@ void SceneEnvironment::RestartParticles()
     }
 }
 
-void SceneEnvironment::Update(float deltaTime)
+void SceneEnvironment::UpdateParticles(float deltaTime, const std::string& type)
 {
-    if (mSpaceActor && mSettings.sky == SkyType::Space && deltaTime > 0)
-    {
-        mSpaceActor->Update(deltaTime);
-    }
     for (size_t i = 0; i < mParticles.size() && i < mSettings.particles.size(); ++i)
     {
+        if (!type.empty() && mSettings.particles[i].type != type) continue;
         if (mSettings.particles[i].followCamera)
         {
             mParticles[i]->SetPosition(mApp.GetRenderer()->GetInvViewMatrix().GetTranslation());
@@ -399,6 +396,15 @@ void SceneEnvironment::Update(float deltaTime)
             mParticles[i]->Update(deltaTime);
         }
     }
+}
+
+void SceneEnvironment::Update(float deltaTime)
+{
+    if (mSpaceActor && mSettings.sky == SkyType::Space && deltaTime > 0)
+    {
+        mSpaceActor->Update(deltaTime);
+    }
+    UpdateParticles(deltaTime);
     auto sample = [&](size_t index) {
         const auto& stage = mSettings.stages[index];
         auto result = stage.effect;

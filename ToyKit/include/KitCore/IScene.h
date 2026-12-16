@@ -86,6 +86,8 @@ public:
         UpdateHud();
     }
     virtual void Update(float deltaTime) {}
+    // UIによる停止中に継続する演出だけを更新する。
+    virtual void UpdatePaused(float) {}
 
     //========================================================
     // ポーズメニュー（GameFlow::EnablePauseMenu() したゲームのみ）
