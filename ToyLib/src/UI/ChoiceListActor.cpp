@@ -1,6 +1,8 @@
 #include "UI/ChoiceListActor.h"
+#include "UI/UIStack.h"
 
 #include "Engine/Core/Application.h"
+#include "Audio/SoundMixer.h"
 #include "Engine/Runtime/InputSystem.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Font/TextFont.h"
@@ -53,6 +55,13 @@ ChoiceListActor::ChoiceListActor(Application* app, const Desc& desc)
         mDesc.font = app->GetAssetManager()->GetFont(mDesc.defaultFontPath, mDesc.defaultFontSize);
     }
 
+    if (!mDesc.heading.empty())
+    {
+        mHeading = CreateComponent<TextSpriteComponent>(kTextDrawOrder, VisualLayer::UI);
+        mHeading->SetFont(mDesc.font);
+        mHeading->SetColor(mDesc.selectedTextColor);
+        mHeading->SetText(mDesc.heading);
+    }
     SetVisible(false);
 }
 
@@ -153,13 +162,14 @@ void ChoiceListActor::MoveCursor(int delta)
 
 void ChoiceListActor::Decide()
 {
-    if (mItems.empty())
+    if (!mOpen || mItems.empty() || GetApp()->GetUIStack()->GetTop() != this)
     {
         return;
     }
 
     // 閉じてから通知（コールバック内で再 Open / 次の UI を開けるように）
     const int index = mSelected;
+    if (!mDesc.decideSound.empty()) GetApp()->GetSoundMixer()->PlaySoundEffect2D(mDesc.decideSound, .6f);
     auto onDecide = mOnDecide;
     Close();
 
@@ -171,6 +181,8 @@ void ChoiceListActor::Decide()
 
 void ChoiceListActor::Cancel()
 {
+    if (!mOpen || !mDesc.allowCancel || GetApp()->GetUIStack()->GetTop() != this) return;
+    if (!mDesc.cancelSound.empty()) GetApp()->GetSoundMixer()->PlaySoundEffect2D(mDesc.cancelSound, .6f);
     auto onCancel = mOnCancel;
     Close();
 
@@ -220,7 +232,7 @@ UILayout ChoiceListActor::ComputeLayout() const
     UILayout layout = mDesc.layout;
     if (layout.size.y <= 0.0f)
     {
-        layout.size.y = mDesc.padding.y * 2.0f + mDesc.itemHeight * static_cast<float>(mItems.size());
+        layout.size.y = mDesc.padding.y * 2.0f + mDesc.itemHeight * static_cast<float>(mItems.size() + (mHeading ? 1 : 0));
     }
     return layout;
 }
@@ -238,11 +250,20 @@ void ChoiceListActor::OnLayoutChanged(const UIRect& rect)
     // カーソル帯が枠線に重ならないよう、左右も少し内側へ
     const float sideInset = static_cast<float>(mDesc.frame.lineWidth) + 4.0f;
     const UIRect inner = GetLocalRect().Inset(Vector2(sideInset, mDesc.padding.y));
+    float firstRow = inner.Top();
+    if (mHeading)
+    {
+        const auto texture = mHeading->GetTexture();
+        const float height = texture ? static_cast<float>(texture->GetHeight()) : 0.f;
+        mHeading->SetOffset(Vector3(GetLocalRect().Left() + mDesc.padding.x,
+                                    firstRow + (mDesc.itemHeight - height) * .5f, 0));
+        firstRow += mDesc.itemHeight;
+    }
 
     for (size_t i = 0; i < mItems.size(); ++i)
     {
         auto* text = mItemTexts[i];
-        const float rowTop = inner.Top() + mDesc.itemHeight * static_cast<float>(i);
+        const float rowTop = firstRow + mDesc.itemHeight * static_cast<float>(i);
 
         // 行の中で縦中央に寄せる
         float textH = 0.0f;
@@ -256,7 +277,7 @@ void ChoiceListActor::OnLayoutChanged(const UIRect& rect)
     }
 
     // カーソル帯：選択行いっぱい
-    const float cursorTop = inner.Top() + mDesc.itemHeight * static_cast<float>(mSelected);
+    const float cursorTop = firstRow + mDesc.itemHeight * static_cast<float>(mSelected);
     mCursor->SetSize(Vector2(inner.size.x, mDesc.itemHeight));
     mCursor->SetOffset(Vector3(inner.Left(), cursorTop, 0.0f));
 }
@@ -275,6 +296,7 @@ void ChoiceListActor::SetVisible(bool visible)
     const bool hasItems = !mItems.empty();
 
     mFrame.SetVisible(visible);
+    if (mHeading) mHeading->SetVisible(visible);
     if (mCursor)
     {
         mCursor->SetVisible(visible && hasItems);

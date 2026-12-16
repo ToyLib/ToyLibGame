@@ -11,6 +11,7 @@
 | `ToyKit/Models/Field/Wizard.gltf` | 師匠 |
 | `ToyKit/Terrain/Field.glb` | 地形 |
 | `ToyKit/SE/Walk.wav`、`Cast.wav`、`FireCast.wav`、`Hit.wav` | 足音、魔法、被弾。いずれも ToyKit/SE 配下 |
+| `ToyKit/SE/MenuDecide.wav`、`ToyKit/SE/MenuCancel.wav` | 標準メニュー用に正弦波を合成した決定音とキャンセル音 |
 
 ## 新規ゲームで使う
 

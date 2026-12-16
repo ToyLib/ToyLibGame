@@ -5,6 +5,7 @@
 #include "Render/IRenderer.h"
 #include "Engine/Core/Application.h"
 #include "UI/UIStack.h"
+#include <algorithm>
 
 namespace toy::kit {
 
@@ -51,19 +52,18 @@ bool GameFlow::RequestRestart()
            !mCurrentScene->mRegisteredID.empty() && RequestChange(mCurrentScene->mRegisteredID);
 }
 
+bool GameFlow::HasScene(const std::string& id) const
+{
+    return std::ranges::any_of(mScenes, [&](const auto& scene) { return scene.id == id; });
+}
+
 bool GameFlow::RegisterScene(std::string id, IScene::ReloadFactory create)
 {
     if (id.empty() || !create || mState == FlowState::Stopped)
     {
         return false;
     }
-    for (const auto& scene : mScenes)
-    {
-        if (scene.id == id)
-        {
-            return false;
-        }
-    }
+    if (HasScene(id)) return false;
     mScenes.push_back({std::move(id), std::move(create)});
     return true;
 }
@@ -296,7 +296,7 @@ void GameFlow::ProcessInput(const InputState& input)
         return;
     }
     // ポーズメニューの開閉（Scene には流さない）
-    if (HandlePauseToggle(input))
+    if (input.IsButtonPressed(mPauseDesc.toggleButton) && TogglePauseMenu())
     {
         return;
     }
@@ -426,13 +426,9 @@ void GameFlow::ClosePauseMenu()
     }
 }
 
-bool GameFlow::HandlePauseToggle(const InputState& input)
+bool GameFlow::TogglePauseMenu()
 {
-    if (!mPauseEnabled || !mPauseMenu)
-    {
-        return false;
-    }
-    if (!input.IsButtonPressed(mPauseDesc.toggleButton))
+    if (mState != FlowState::Running || mPendingScene || !mPauseEnabled || !mPauseMenu)
     {
         return false;
     }
@@ -452,7 +448,7 @@ bool GameFlow::HandlePauseToggle(const InputState& input)
     }
 
     // 他の UI が入力を占有している間（会話中など）や、ポーズ禁止の Scene では開かない
-    if (ui && ui->IsInputCaptured())
+    if (ui && (ui->IsInputCaptured() || ui->IsGamePaused()))
     {
         return false;
     }
@@ -482,6 +478,11 @@ void GameFlow::OpenPauseMenu(int initialIndex)
     {
         items.push_back(item);
     }
+
+    if (mPauseDesc.restart && mCurrentScene && !mCurrentScene->mRegisteredID.empty())
+        items.push_back({mPauseDesc.restartText, [this] { RequestRestart(); }});
+    if (!mPauseDesc.titleScene.empty() && HasScene(mPauseDesc.titleScene))
+        items.push_back({mPauseDesc.titleText, [this] { RequestChange(mPauseDesc.titleScene); }});
 
     std::vector<std::string> labels;
     labels.reserve(items.size());

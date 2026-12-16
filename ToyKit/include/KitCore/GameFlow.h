@@ -43,6 +43,7 @@ public:
         return RegisterScene(std::move(id), [] { return std::make_unique<Scene>(); });
     }
     bool RegisterScene(std::string id, IScene::ReloadFactory create);
+    bool HasScene(const std::string& id) const;
 
     // 登録済みの ID を指定する。開始済みの場合やシーンを生成できない場合は false を返す。
     bool SetInitialScene(const std::string& id);
@@ -79,10 +80,11 @@ public:
     //--------------------------------------------------------
     // ポーズメニュー（標準機能。使うゲームだけ有効にする）
     //  - toggleButton で開閉。どの Scene でも同じメニューを使い回す
-    //  - 項目：再開 → Scene::GetPauseMenuItems() → desc.items
+    //  - 項目：再開 → Scene::GetPauseMenuItems() → desc.items → やり直す → タイトルへ
     //  - Scene::AllowsPause() が false の Scene では開かない
     //--------------------------------------------------------
-    void EnablePauseMenu(const PauseMenuDesc& desc);
+    void EnablePauseMenu(const PauseMenuDesc& desc = {});
+    bool TogglePauseMenu();
     bool IsPauseMenuOpen() const;
     void ClosePauseMenu();
 
@@ -105,7 +107,6 @@ private:
     void AttachSceneHooks(class IScene* scene);
 
     void OpenPauseMenu(int initialIndex = 0);
-    bool HandlePauseToggle(const struct InputState& input);
 
 private:
     class toy::Application* mApp { nullptr };

@@ -8,6 +8,7 @@
 
 // KitCore - シーンの進行と状態管理
 #include "KitCore/StudioPaths.h"
+#include "KitCore/StandardUI.h"
 #include "KitParticle/ParticleDefinition.h"
 #include "KitCore/GameFlow.h"
 #include "KitCore/GameApplication.h"

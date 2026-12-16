@@ -1,6 +1,7 @@
 #pragma once
 
 #include "UI/UILayout.h"
+#include "KitCore/StandardUI.h"
 #include "Engine/Core/Actor.h"
 #include <optional>
 #include <filesystem>
@@ -44,8 +45,8 @@ class HudGauge;
 // widget がある場合だけ実体を自動生成する。text 省略時はゲームが表示内容を更新する。
 struct HudWidgetStyle
 {
-    std::string font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
-    int fontSize = 22;
+    std::string font = StandardUI::FontPath;
+    int fontSize = StandardUI::MenuFontSize;
     Vector3 color{1, 1, 1};
     float alpha = 1.f;
     std::optional<std::string> text;

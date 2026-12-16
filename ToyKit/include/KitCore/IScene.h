@@ -212,6 +212,11 @@ public:
     
 
 protected:
+    std::shared_ptr<TextFont> StandardFont(int size = StandardUI::MenuFontSize) const;
+    std::string ButtonLabel(GameButton button) const;
+    // 表示中、遷移先が未登録、または項目が空の場合は開かず false を返す。
+    bool ShowResult(const ResultDesc& desc = {});
+
     void BindPreview(const Vector3& position, Actor* actor);
     void BindPreview(const Vector3& position, Prefab* prefab);
 
@@ -421,6 +426,7 @@ private:
     RequestChangeFn mRequestChange;
     class GameFlow* mFlow { nullptr };
     std::string mRegisteredID;
+    ChoiceListActor* mResultMenu = nullptr;
 };
 
 } // namespace toy::kit

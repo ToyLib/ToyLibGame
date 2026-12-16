@@ -313,20 +313,24 @@ mConfirm->Open("雪原へ移動しますか？",
 
 ### 有効にする（ゲーム全体）
 
-`GameApp::InitGame()` で `EnablePauseMenu()` を呼ぶ（[GameApp.cpp](../../Game/OniTaiji/GameApp.cpp)）。
+`ConfigureGame` でシーンを登録し、次のように指定します。
 
 ```cpp
-toy::kit::PauseMenuDesc pause;
-pause.list.font = GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 22);
-pause.items = {
-    { "タイトルへ", [this]() { mGameFlow->RequestChange("Title"); } },
-};
-mGameFlow->EnablePauseMenu(pause);
+flow.EnablePauseMenu({.restart = true, .titleScene = "Title"});
 ```
 
-- 先頭の「再開」は標準で入る（表示名は `resumeText` で変えられる）。
-- `items` はどのシーンでも出る、ゲーム全体の項目。
-- 開閉ボタンは `toggleButton`（既定 `Start`）。見た目・配置は `list`（`ChoiceListActor::Desc`、既定は画面中央）。
+項目の順番は再開、シーン固有の項目、ゲーム共通の `items`、やり直す、タイトルへです。やり直すには現在のシーン、タイトルへには遷移先の ID 登録が必要です。開閉ボタンの既定値は Start です。
+
+### 標準テーマとリザルト
+
+`StandardUI::Menu()` は ToyKit のフォント、背景、選択色、決定音とキャンセル音を設定した `ChoiceListActor::Desc` を返します。色や幅は個別に変更できます。`decideSound` と `cancelSound` は空文字で無音になります。シーンでは `StandardFont(24)` で標準フォントを取得し、`ButtonLabel(toy::GameButton::A)` で入力設定の先頭のキーとパッド名を表示できます。
+
+```cpp
+// 登録済みのゲームシーンで一度だけ呼び出す。
+ShowResult({.title = "CLEAR!", .retry = true, .titleScene = "Title"});
+```
+
+`ShowResult` は HUD を更新し、選択中はゲームを止めます。B では閉じません。再挑戦だけなら `ShowResult()`、タイトルへ戻るだけなら `ShowResult({.retry = false, .titleScene = "Title"})` を使います。表示済み、項目なし、遷移先未登録の場合は false を返します。
 
 ### シーンごとの項目・ポーズ禁止（Scene）
 

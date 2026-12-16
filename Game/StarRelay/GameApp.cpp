@@ -67,7 +67,6 @@ struct Relay : IScene
     std::vector<Patrol> spikes;
     Character* hero = nullptr;
     Cooldown pulseCooldown, pulse, protection;
-    toy::ChoiceListActor* retry = nullptr;
     size_t collected = 0;
     float elapsed = 0;
     float penalty = 0;
@@ -77,7 +76,7 @@ struct Relay : IScene
     void ValidateLayout(const SceneDesc& scene, SceneDiagnostics& report) const override
     {
         CheckRunLayout(scene, GetTerrainArea(), report);
-        report.Asset("StarRelay/GameApp.cpp", "Menu", MenuFont);
+        report.Asset("StarRelay/GameApp.cpp", "Menu", StandardUI::FontPath);
         report.Asset("StarRelay/GameApp.cpp", "Pulse", PulseSound);
         report.Asset("StarRelay/GameApp.cpp", "Hit", HitSound);
         report.Asset("StarRelay/GameApp.cpp", "Collect", CollectSound);
@@ -124,7 +123,7 @@ struct Relay : IScene
     {
         hero = SpawnLayoutPlayer("Toby");
         RegisterNPCInteraction("Master", {
-            .radius = 3.5f, .prompt = "Z / A   師匠に星を渡す",
+            .radius = 3.5f, .prompt = ButtonLabel(toy::GameButton::A) + "   師匠に星を渡す",
             .available = [this] { return CanDeliver(); },
             .onInteract = [this] { Finish(); }
         });
@@ -152,11 +151,10 @@ struct Relay : IScene
             if (goal.GetColor() != color) goal.SetColor(color);
             UpdateGoal(goal);
         });
-        toy::ChoiceListActor::Desc menu;
-        menu.font = GetApp()->GetAssetManager()->GetFont(MenuFont, 22);
-        menu.pauseGame = true;
-        menu.allowCancel = false;
-        retry = CreateActor<toy::ChoiceListActor>(menu);
+        Hud().BindText("Controls", [this](auto& text, const Vector3&) {
+            text.SetFormat("矢印 / 左スティック  移動     {}  磁石＋無敵     {}  ジャンプ・渡す     {}  ポーズ     トゲに触れると －3秒",
+                           ButtonLabel(toy::GameButton::Y), ButtonLabel(toy::GameButton::A), ButtonLabel(toy::GameButton::Start));
+        });
     }
 
     void ProcessInput(const toy::InputState& input) override
@@ -186,7 +184,7 @@ struct Relay : IScene
         else if (stars.empty()) goal.SetText("Layout の Stars 設定を確認してください");
         else if (!running) goal.SetText("移動でスタート！　金色の星を集めよう");
         else if (protection.IsActive()) goal.SetText("トゲに接触！　－3 秒");
-        else if (CanDeliver()) goal.SetText("師匠に届けよう！　Z / A");
+        else if (CanDeliver()) goal.SetText("師匠に届けよう！　" + ButtonLabel(toy::GameButton::A));
         else if (pulse.IsActive()) goal.SetText("磁石発動中！　トゲも無効");
         else goal.SetText("星を全部集めて師匠へ");
     }
@@ -230,8 +228,7 @@ struct Relay : IScene
     void Finish()
     {
         finished = true;
-        Hud().UpdateValues(); // 入力から直接ポーズに入る場合にも結果を表示する。
-        retry->Open({"再挑戦   Z / A"}, [this](int) { RequestRestart(); });
+        ShowResult({.title = Remaining() > 0 ? "CLEAR!" : "TIME UP"});
     }
 };
 }
@@ -239,10 +236,7 @@ struct Relay : IScene
 std::string Application::ConfigureGame(GameFlow& flow)
 {
     flow.RegisterScene<Relay>("Run");
-    PauseMenuDesc pause;
-    pause.list.font = GetAssetManager()->GetFont(MenuFont, 22);
-    pause.items = {{"やり直す", [&flow] { flow.RequestRestart(); }}};
-    flow.EnablePauseMenu(pause);
+    flow.EnablePauseMenu({.restart = true});
     return "Run";
 }
 }

@@ -8,7 +8,7 @@ namespace onitaiji {
 
 toy::TextSpriteComponent* FieldSceneBase::CreateHudText(const std::string& id, const toy::UIRect& fallback, toy::kit::HudBindings::Visible visible)
 {
-    auto font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 24);
+    auto font = StandardFont(24);
     return toy::kit::CreateHudText(*CreateActor<toy::Actor>(), Hud(), id, fallback, font, std::move(visible));
 }
 
@@ -25,7 +25,7 @@ void FieldSceneBase::RegisterMaster(const std::string& eventID)
         .scenario = eventID,
         .playerRole = "Toby",
         .radius = 3.5f,
-        .prompt = "［A ／ Z］師匠に話しかける",
+        .prompt = "［" + ButtonLabel(toy::GameButton::A) + "］師匠に話しかける",
         .available = [this] { return mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded(); },
         .onEnd = [this](const std::string& signal) {
             if (signal == "GoSnow") RequestChange("Snow");
@@ -40,7 +40,7 @@ void FieldSceneBase::RegisterMaster(const std::string& eventID)
 void FieldSceneBase::DefineUI()
 {
     if (mPlayer && mControls) BindPlayerHud(Hud(), *mPlayer, *mControls);
-    auto fnt = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 24);
+    auto fnt = StandardFont(24);
     mTextComp = CreateClock();
 
     CreateInteractionHint("InteractionHint", {Vector2(470, 590), Vector2(340, 32)}, fnt);
@@ -50,13 +50,13 @@ void FieldSceneBase::DefineUI()
     box.layout.anchor = toy::UIAnchor::Bottom;
     box.layout.offset = Vector2(0, -24);
     box.layout.size = Vector2(720, 160);
-    toy::ChoiceListActor::Desc choices;
+    auto choices = toy::kit::StandardUI::Menu();
     choices.layout.size = Vector2(250, 0);
     mDialogue = CreateDialogue("DialogueBox", box, choices);
 
     // シーン移動の確認ダイアログ（ポーズメニューの「移動」から開く）
     toy::ConfirmDialogActor::Desc confirmDesc;
-    confirmDesc.font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 22);
+    confirmDesc.font = StandardFont();
     confirmDesc.pauseGame = true;   // 確認中はキャラや時間を止める
     mConfirm = CreateActor<toy::ConfirmDialogActor>(confirmDesc);
 }

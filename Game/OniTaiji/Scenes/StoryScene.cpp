@@ -14,7 +14,7 @@ void StoryScene::DefineWorld()
     a->SetRotation(q);
     mesh->GetAnimPlayer()->Play(17);
 
-    auto font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 20);
+    auto font = StandardFont(20);
     // メッセージボックス生成
     toy::MessageBoxActor::Desc d;
     d.layout.anchor = toy::UIAnchor::Bottom;
@@ -29,7 +29,7 @@ void StoryScene::DefineWorld()
     mMsgActor = CreateActor<toy::MessageBoxActor>(d);
 
     // メッセージに添える選択肢（位置はメッセージボックスが右上に合わせる）
-    toy::ChoiceListActor::Desc choiceDesc;
+    auto choiceDesc = toy::kit::StandardUI::Menu();
     choiceDesc.font = font;
     choiceDesc.layout.size = Vector2(220.0f, 0.0f);   // 高さは項目数から自動
     choiceDesc.allowCancel = false;                   // どちらかを必ず選ばせる

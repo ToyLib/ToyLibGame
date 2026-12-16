@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Engine/Runtime/InputSystem.h"
-#include "UI/ChoiceListActor.h"
+#include "KitCore/StandardUI.h"
 
 #include <functional>
 #include <string>
@@ -38,10 +38,15 @@ inline PauseMenuItem ConfirmedPauseItem(auto& dialog, std::string label, std::st
 //============================================================
 // PauseMenuDesc
 //  - GameFlow::EnablePauseMenu() に渡す設定
-//  - 項目は「再開 → Scene の項目 → items（ゲーム全体）」の順に並ぶ
+//  - 項目は「再開 → Scene の項目 → items → やり直す → タイトルへ」の順に並ぶ
 //============================================================
 struct PauseMenuDesc
 {
+    bool restart { false };
+    std::string titleScene;
+    std::string restartText { "やり直す" };
+    std::string titleText { "タイトルへ" };
+
     // ゲーム全体の項目（どの Scene でも出る）
     // 特定のシーンにだけ表示する項目は IScene::GetPauseMenuItems() で返す。
     std::vector<PauseMenuItem> items;
@@ -53,16 +58,7 @@ struct PauseMenuDesc
     toy::GameButton toggleButton { toy::GameButton::Start };
 
     // 見た目・配置（pauseGame は常に true として扱う）
-    toy::ChoiceListActor::Desc list { DefaultList() };
-
-    static toy::ChoiceListActor::Desc DefaultList()
-    {
-        toy::ChoiceListActor::Desc d;
-        d.layout.anchor = toy::UIAnchor::Center;
-        d.layout.size   = Vector2(280.0f, 0.0f);   // 高さは項目数から自動
-        d.frame.bgAlpha = 0.85f;
-        return d;
-    }
+    toy::ChoiceListActor::Desc list = StandardUI::Menu();
 };
 
 } // namespace toy::kit

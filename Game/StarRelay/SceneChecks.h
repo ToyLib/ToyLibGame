@@ -4,7 +4,6 @@
 
 namespace game_entry::StarRelay {
 
-inline constexpr char MenuFont[] = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
 inline constexpr char PulseSound[] = "ToyKit/SE/FireCast.wav";
 inline constexpr char HitSound[] = "ToyKit/SE/Hit.wav";
 inline constexpr char CollectSound[] = "ToyKit/SE/Cast.wav";
@@ -55,7 +54,6 @@ inline void CheckRunLayout(const toy::kit::SceneDesc& scene, const std::optional
 inline void CheckRunHud(const toy::kit::HudLayout& hud, toy::kit::SceneDiagnostics& report)
 {
     using toy::kit::HudSlotType;
-    report.RequireWidget(hud, "Controls", HudSlotType::Text);
     for (auto id : {"Header", "Footer"}) report.RequireWidget(hud, id, HudSlotType::Panel);
 }
 

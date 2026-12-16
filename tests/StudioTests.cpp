@@ -45,6 +45,7 @@ void SceneChecks()
     HudBindings bindings;
     bindings.BindText("Score", [] { return "Score"; });
     bindings.BindText("Goal", [] { return "Goal"; });
+    bindings.BindText("Controls", [] { return "Controls"; });
     bindings.BindGauge("Pulse", [] { return .5f; });
     bindings.ShowTextWhen("Deliver", [](auto&) { return true; });
     report.CheckHud(hud, bindings);
@@ -562,7 +563,7 @@ void StudioHudWidgets()
     fs::copy_file(fs::path(__FILE__).parent_path().parent_path() / "Game/StarRelay/Studio/HUDs/Run.json", file);
     HudEditor editor(game, "Run");
     auto& controls = editor.hud.slots.at(1).children.at(0);
-    CHECK(controls.widget && controls.widget->text && !controls.widget->text->empty());
+    CHECK(controls.widget && !controls.widget->text);
     controls.widget->fontSize = 28;
     controls.widget->text = "Play";
     editor.Save();
@@ -1101,7 +1102,10 @@ void StandardAssets()
     CHECK(character_designer::ModelPath(game, mesh) == hero);
     CHECK(paths.Resolve("ToyKit/../escape").empty());
     CHECK(paths.Meshes(StudioPaths::Terrain) == std::vector<std::string>{"ToyKit/Terrain/Field.glb"});
-    CHECK(paths.AssetFiles(StudioPaths::SE, {".wav"}).size() == 4);
+    const auto sounds = paths.AssetFiles(StudioPaths::SE, {".wav"});
+    for (const auto* sound : {StandardUI::DecideSound, StandardUI::CancelSound, "ToyKit/SE/Walk.wav",
+                              "ToyKit/SE/Cast.wav", "ToyKit/SE/FireCast.wav", "ToyKit/SE/Hit.wav"})
+        CHECK(std::ranges::find(sounds, sound) != sounds.end());
     const std::string font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
     CHECK(paths.AssetFiles(StudioPaths::Font, {".ttf"}) == std::vector<std::string>{font});
     CHECK(assets.ResolvePath(font) == standard / "Font/rounded-mplus-1c-bold.ttf");

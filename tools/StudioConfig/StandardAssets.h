@@ -24,7 +24,7 @@ inline const AssetGroup StandardGroups[] = {
     {"師匠モデル", StudioPaths::Models, {"Field/Wizard.gltf"}},
     {"地形  Field", StudioPaths::Terrain, {"Field.glb"}},
     {"フォント  Rounded M+ 1c Bold", StudioPaths::Font, {"rounded-mplus-1c-bold.ttf"}},
-    {"効果音一式", StudioPaths::SE, {"Cast.wav", "FireCast.wav", "Hit.wav", "Walk.wav"}},
+    {"効果音一式", StudioPaths::SE, {"Cast.wav", "FireCast.wav", "Hit.wav", "Walk.wav", "MenuDecide.wav", "MenuCancel.wav"}},
 };
 
 inline void CopyStandardGroup(const fs::path& game, size_t index)

@@ -66,6 +66,10 @@ public:
         bool wrap        { true };   // 端で反対側へ回り込む
         bool pauseGame   { false };  // 開いている間ゲームを止める
 
+        // 見出しは選択対象に含めない。効果音は空なら再生しない。
+        std::string heading;
+        std::string decideSound, cancelSound;
+
         static UIFrameStyle DefaultFrame()
         {
             UIFrameStyle f;
@@ -111,6 +115,8 @@ public:
     const UILayout& GetListLayout() const { return mDesc.layout; }   // size.y <= 0 なら高さ自動
 
     void SetSelectedIndex(int index);
+    void Decide();
+    void Cancel();
     int  GetSelectedIndex() const { return mSelected; }
     int  GetItemCount() const { return static_cast<int>(mItems.size()); }
 
@@ -119,8 +125,6 @@ protected:
     void OnHidden() override;
 
 private:
-    void Decide();
-    void Cancel();
     void MoveCursor(int delta);
 
     void SetVisible(bool visible);
@@ -131,6 +135,7 @@ private:
     Desc mDesc;
 
     UIFrame                   mFrame;
+    TextSpriteComponent* mHeading { nullptr };
     NineSliceSpriteComponent* mCursor { nullptr };
 
     // 項目テキスト（Open のたびに不足分だけ作る。余りは非表示で使い回す）

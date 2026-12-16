@@ -4,6 +4,7 @@
 #include "Camera/CameraManager.h"
 #include "KitCore/StudioPaths.h"
 #include "KitCore/IScene.h"
+#include "KitCore/GameFlow.h"
 #include "KitScenario/DialogueController.h"
 #include "KitHUD/HudWidgets.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
@@ -594,6 +595,46 @@ void IScene::BindTalks()
     mPendingTalks.clear();
 }
 
+std::shared_ptr<TextFont> IScene::StandardFont(int size) const
+{
+    return mApp->GetAssetManager()->GetFont(StandardUI::FontPath, size);
+}
+
+std::string IScene::ButtonLabel(GameButton button) const
+{
+    const auto* input = mApp->GetInputSystem();
+    return input ? input->ButtonLabel(button) : std::string{};
+}
+
+bool IScene::ShowResult(const ResultDesc& desc)
+{
+    if (!mFlow || mResultMenu || (!desc.retry && desc.titleScene.empty()) ||
+        (desc.retry && mRegisteredID.empty()) ||
+        (!desc.titleScene.empty() && !mFlow->HasScene(desc.titleScene)))
+        return false;
+
+    std::vector<std::string> labels;
+    if (desc.retry)
+    {
+        const auto key = ButtonLabel(GameButton::A);
+        labels.push_back(desc.retryText + (key.empty() ? "" : "   " + key));
+    }
+    if (!desc.titleScene.empty()) labels.push_back(desc.titleText);
+
+    // 入力から直接開いて Tick が止まる場合にも結果を反映する。
+    mHud.UpdateValues();
+    auto list = desc.list;
+    list.heading = desc.title;
+    list.pauseGame = true;
+    list.allowCancel = false;
+    mResultMenu = CreateActor<ChoiceListActor>(list);
+    mResultMenu->Open(labels, [this, retry = desc.retry, title = desc.titleScene](int index) {
+        if (retry && index == 0) RequestRestart();
+        else RequestChange(title);
+    });
+    return true;
+}
+
 void IScene::CreateInteractionHint(std::string id)
 {
     Hud().ShowTextWhen(std::move(id), [this](TextSpriteComponent& text) {
@@ -954,6 +995,8 @@ void IScene::Unload()
 {
     for (auto& [id, dialogue] : mDialogues) dialogue->Cancel();
     mPendingTalks.clear();
+    if (mResultMenu) mResultMenu->Close();
+    mResultMenu = nullptr;
     mHud = {};
     mHudSample = nullptr;
     mHudImageActor = nullptr;

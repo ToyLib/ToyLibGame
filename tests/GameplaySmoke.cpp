@@ -213,6 +213,46 @@ void CheckStudioHud(Room& room)
     }
 }
 
+void CheckMenus(toy::Application& app)
+{
+    struct Run : IScene { using IScene::ShowResult; };
+    GameFlow flow(&app);
+    Run* run = nullptr;
+    int visits = 0;
+    CHECK(flow.RegisterScene("Run", [&] {
+        auto scene = std::make_unique<Run>();
+        run = scene.get();
+        ++visits;
+        return scene;
+    }));
+    CHECK(flow.RegisterScene<IScene>("Title"));
+    flow.EnablePauseMenu({.restart = true, .titleScene = "Title"});
+    CHECK(flow.SetInitialScene("Run"));
+    flow.Update(2.f);
+    auto* ui = app.GetUIStack();
+    auto top = [&] { return dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()); };
+    CHECK(flow.TogglePauseMenu() && ui->IsGamePaused());
+    CHECK(top() && top()->GetItemCount() == 3);
+    top()->Cancel();
+    CHECK(!ui->IsGamePaused());
+    CHECK(!run->ShowResult({.retry = false}) && !run->ShowResult({.titleScene = "Unknown"}));
+    CHECK(run->ShowResult({.title = "CLEAR!", .titleScene = "Title"}));
+    CHECK(!run->ShowResult() && !flow.TogglePauseMenu());
+    CHECK(top() && top()->GetItemCount() == 2 && top()->GetLayout().size.y == 132.f);
+    top()->Cancel();
+    CHECK(ui->IsGamePaused());
+    top()->Decide();
+    CHECK(visits == 2 && !ui->IsGamePaused());
+    for (int i = 0; i < 5; ++i) flow.Update(2.f);
+    CHECK(run->ShowResult({.retry = false, .titleScene = "Title"}));
+    CHECK(top() && top()->GetItemCount() == 1);
+    top()->Decide();
+    for (int i = 0; i < 5; ++i) flow.Update(2.f);
+    CHECK(visits == 2 && !ui->IsGamePaused());
+    flow.Shutdown();
+    app.GetActorManager()->Finalize();
+}
+
 struct SmokeApp : toy::Application
 {
     Room room;
@@ -222,6 +262,7 @@ struct SmokeApp : toy::Application
     void InitGame() override
     {
         CheckProjectile(*this);
+        CheckMenus(*this);
 
         // GameFlow が Application と同じ寿命でも、TTF_Quit 前にメニューのフォントを手放す。
         GameFlow flow(this);

@@ -525,6 +525,7 @@ bool InputSystem::LoadButtonConfig(const std::string& defaultPath, const std::st
     // 既存のバインドをクリア
     for (auto& b : mButtonBindings)
     {
+        b.label.clear();
         b.Keyboard.clear();
         b.Gamepad.clear();
     }
@@ -555,6 +556,7 @@ bool InputSystem::LoadButtonConfig(const std::string& defaultPath, const std::st
                 SDL_Scancode sc = StringToScancode(keyName);
                 if (sc != SDL_SCANCODE_UNKNOWN)
                 {
+                    if (binding.Keyboard.empty()) binding.label = keyName;
                     binding.Keyboard.push_back(sc);
                 }
             }
@@ -569,6 +571,11 @@ bool InputSystem::LoadButtonConfig(const std::string& defaultPath, const std::st
                 SDL_GamepadButton b = StringToPadButton(padName);
                 if (b != SDL_GAMEPAD_BUTTON_INVALID)
                 {
+                    if (binding.Gamepad.empty())
+                    {
+                        if (!binding.label.empty()) binding.label += " / ";
+                        binding.label += padName;
+                    }
                     binding.Gamepad.push_back(b);
                 }
             }
