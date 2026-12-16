@@ -1,6 +1,6 @@
 #include "FieldScene.h"
 #include "TitleScene.h"
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "PrologueScene.h"
 #include "KitBehavior/MakeAgent.h"
 #include "KitCharacter/CharacterFactory.h"

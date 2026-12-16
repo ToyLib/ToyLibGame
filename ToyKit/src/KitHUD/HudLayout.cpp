@@ -1,7 +1,7 @@
 #include "KitHUD/HudLayout.h"
 #include "Engine/Core/Application.h"
 #include "UI/MessageBoxActor.h"
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "json.hpp"
 #include <algorithm>
 #include <array>

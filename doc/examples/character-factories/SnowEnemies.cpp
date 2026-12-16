@@ -1,4 +1,4 @@
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "SnowEnemies.h"
 #include "KitCharacter/CharacterFactory.h"
 

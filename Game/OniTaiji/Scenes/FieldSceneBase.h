@@ -2,7 +2,7 @@
 
 #include "../Difficulty.h"
 #include "../Actors/OnitaijiPlayer.h"
-#include "KitCore/SceneDesc.h"
+#include "KitScene/SceneDesc.h"
 #include "KitScenario/DialogueController.h"
 
 namespace onitaiji {

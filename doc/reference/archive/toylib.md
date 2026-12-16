@@ -985,7 +985,7 @@ void PlayerActor::ActorInput(const toy::InputState& state)
 
 ### IScene
 
-`#include "KitCore/IScene.h"`
+`#include "KitScene/IScene.h"`
 
 ゲームの1状態（タイトル / ゲームプレイ / ゲームオーバー等）を表す基底クラス。`InitScene()` で Actor を生成し、`UnloadScene()` で後片付けをする。Actor の寿命はシーンと連動し、シーン終了時に一括破棄される。
 

@@ -9,7 +9,7 @@
 #include <cmath>
 #include "Engine/Runtime/Shortcuts.h"
 #include "KitCore/GameApplication.h"
-#include "KitCore/IScene.h"
+#include "KitScene/IScene.h"
 #include <optional>
 #include "KitObject/EffectActor.h"
 

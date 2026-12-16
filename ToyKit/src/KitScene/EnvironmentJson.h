@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCore/SceneEnvironment.h"
+#include "KitScene/SceneEnvironment.h"
 #include "Utils/JsonHelper.h"
 
 namespace toy::kit::detail {

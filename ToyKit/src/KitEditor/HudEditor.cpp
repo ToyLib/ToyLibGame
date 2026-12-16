@@ -1,5 +1,5 @@
 #include "HudEditor.h"
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Developer/EditorUI.h"
 #include "Utils/JsonHelper.h"

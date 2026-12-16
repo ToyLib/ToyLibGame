@@ -4,13 +4,13 @@
 #include "Engine/Core/Actor.h"
 #include "Engine/Runtime/InputSystem.h"
 #include "Environment/WeatherManager.h"
-#include "KitCore/SceneEnvironment.h"
+#include "KitScene/SceneEnvironment.h"
 #include "KitCore/PauseMenu.h"
 
-#include "KitCore/SceneDesc.h"
+#include "KitScene/SceneDesc.h"
 #include "KitHUD/HudLayout.h"
 #include "UI/MessageBoxActor.h"
-#include "KitCore/SceneCharacters.h"
+#include "KitScene/SceneCharacters.h"
 #include "KitBehavior/Interaction.h"
 #include <map>
 #include <span>

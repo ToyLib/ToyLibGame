@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCore/SceneDiagnostics.h"
+#include "KitScene/SceneDiagnostics.h"
 
 namespace game_entry::StarRelay {
 

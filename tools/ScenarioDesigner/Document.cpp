@@ -1,8 +1,8 @@
 #include "Document.h"
 #include "KitCharacter/CharacterCatalog.h"
-#include "KitCore/SceneDesc.h"
-#include "KitCore/SceneEnvironment.h"
-#include "KitCore/StudioPaths.h"
+#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneEnvironment.h"
+#include "KitStudio/StudioPaths.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <fstream>

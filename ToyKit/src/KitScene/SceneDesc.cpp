@@ -1,5 +1,5 @@
-#include "KitCore/StudioPaths.h"
-#include "KitCore/SceneDesc.h"
+#include "KitStudio/StudioPaths.h"
+#include "KitScene/SceneDesc.h"
 #include "Utils/JsonHelper.h"
 
 #include <algorithm>

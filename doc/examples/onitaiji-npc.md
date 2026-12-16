@@ -29,7 +29,7 @@ Cactoro・Bunny・Dino・Orc はすべて `Agent<Character>`。見た目や当�
 { "type": "Cactoro", "respawnDelaySec": 15, "points": [{ "onTop": true, "position": [8, 0, 18] }] }
 ```
 
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が難易度を適用し、[ToyKit](../../ToyKit/src/KitCore/SceneCharacters.cpp) が各地点の地面の高さを求めて登録済みの生成関数を呼ぶ。
+[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が難易度を適用し、[ToyKit](../../ToyKit/src/KitScene/SceneCharacters.cpp) が各地点の地面の高さを求めて登録済みの生成関数を呼ぶ。
 
 通常フィールドと雪原では `MakeEnemyFactory(path, EnemyTargeting::PlayerTeam)` を使う。待機・徘徊・帰還中は、視界にいる Player と Ninja のうち現在の対象を優先し、対象がいなければ `targeting.policy` に従って選ぶ（既定は最寄り）。戦闘・逃走中は視界から外れても追跡や逃走を続け、撃破・退場・距離超過で通常行動に戻って再索敵する。
 

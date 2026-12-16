@@ -1,6 +1,6 @@
 #include "KitParticle/ParticleJson.h"
 #include "KitObject/ObjectData.h"
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include "Utils/JsonHelper.h"
 #include <fstream>

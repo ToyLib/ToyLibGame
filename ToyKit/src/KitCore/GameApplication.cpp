@@ -1,5 +1,5 @@
 #include "KitCore/GameApplication.h"
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "Audio/SoundMixer.h"
 #include <stdexcept>
 

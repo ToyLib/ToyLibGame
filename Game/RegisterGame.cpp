@@ -1,5 +1,5 @@
 #include "Engine/Launcher/Launcher.h"
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "GameFactories.h" // ビルド時に Game/*/Entry.h と tools/*/Entry.h から生成する一覧
 
 namespace {

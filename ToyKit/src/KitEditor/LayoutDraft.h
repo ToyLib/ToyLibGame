@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCore/SceneDesc.h"
+#include "KitScene/SceneDesc.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <map>

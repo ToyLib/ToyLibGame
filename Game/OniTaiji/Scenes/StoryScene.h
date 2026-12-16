@@ -2,7 +2,7 @@
 
 #include "KitScenario/ScenarioPlayer.h"
 
-#include "KitCore/IScene.h"
+#include "KitScene/IScene.h"
 #include "ToyLib.h"
 #include <iostream>
 #include <memory>

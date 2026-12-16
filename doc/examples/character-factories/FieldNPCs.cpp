@@ -1,4 +1,4 @@
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "FieldNPCs.h"
 #include "KitCharacter/CharacterFactory.h"
 

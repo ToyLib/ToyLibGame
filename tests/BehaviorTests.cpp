@@ -1,7 +1,7 @@
 #include "../tools/CharacterDesigner/Project.h"
 #include "TestSupport.h"
 #include "TestBody.h"
-#include "KitCore/SceneDesc.h"
+#include "KitScene/SceneDesc.h"
 #include "KitBehavior/PatrolBehavior.h"
 #include "KitBehavior/Cooldown.h"
 #include "KitBehavior/TimedRound.h"

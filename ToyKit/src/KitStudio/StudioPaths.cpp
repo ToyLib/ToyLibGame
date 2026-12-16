@@ -1,4 +1,4 @@
-#include "KitCore/StudioSettings.h"
+#include "KitStudio/StudioSettings.h"
 #include <fstream>
 #include <iostream>
 #include <stdexcept>

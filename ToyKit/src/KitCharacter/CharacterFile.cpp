@@ -1,4 +1,4 @@
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
 #include <cstdio>

@@ -1,7 +1,7 @@
 #include "KitParticle/ParticleJson.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Asset/AssetManager.h"
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
 #include <fstream>

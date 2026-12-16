@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 
 namespace studio {
 namespace fs = std::filesystem;

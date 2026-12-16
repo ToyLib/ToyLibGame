@@ -1,6 +1,6 @@
 #include "Entry.h"
 #include "Engine/Developer/ImGuiSystem.h"
-#include "KitCore/StudioSettings.h"
+#include "KitStudio/StudioSettings.h"
 #include "Projects.h"
 #include "StandardAssets.h"
 #include <imgui.h>

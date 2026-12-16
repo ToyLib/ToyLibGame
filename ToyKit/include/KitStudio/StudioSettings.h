@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "Utils/JsonHelper.h"
 
 namespace toy::kit {

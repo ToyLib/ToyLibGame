@@ -1,7 +1,7 @@
 #include "KitCutscene/DialogueShot.h"
 #include "Engine/Core/Application.h"
 #include "KitPrefab/Prefab.h"
-#include "KitCore/IScene.h"
+#include "KitScene/IScene.h"
 #include <cmath>
 #include <utility>
 

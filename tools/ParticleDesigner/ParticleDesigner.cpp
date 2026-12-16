@@ -1,7 +1,7 @@
 #include "KitEditor/EditorPanel.h"
 #include "Entry.h"
 #include "Studio/Project.h"
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "Studio/PreviewGuides.h"
 #include "KitParticle/ParticleDefinition.h"
 #include "ToyLib.h"

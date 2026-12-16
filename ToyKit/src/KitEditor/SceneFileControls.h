@@ -1,9 +1,9 @@
 #pragma once
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 
 #include "Engine/Developer/EditorUI.h"
-#include "KitCore/SceneDesc.h"
-#include "KitCore/SceneEnvironment.h"
+#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneEnvironment.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <string>

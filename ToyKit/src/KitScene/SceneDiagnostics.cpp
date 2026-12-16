@@ -1,5 +1,5 @@
-#include "KitCore/SceneDiagnostics.h"
-#include "KitCore/StudioPaths.h"
+#include "KitScene/SceneDiagnostics.h"
+#include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterFile.h"
 #include "KitObject/ObjectData.h"
 #include <algorithm>

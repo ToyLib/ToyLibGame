@@ -31,7 +31,7 @@ flowchart TD
 | 調べたいこと | 最初に読む実装 | 次に確認すること |
 |---|---|---|
 | 遷移要求がいつ反映されるか | [GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp) | `RequestChange` と `Update` の状態分岐 |
-| ステージの配置が決まる場所 | [IScene.cpp](../../../ToyKit/src/KitCore/IScene.cpp) | `ReadLayout` と [シーン構成](../../toykit/architecture.md) |
+| ステージの配置が決まる場所 | [IScene.cpp](../../../ToyKit/src/KitScene/IScene.cpp) | `ReadLayout` と [シーン構成](../../toykit/architecture.md) |
 | キャラクターの行動 | [Prefab.cpp](../../../ToyKit/src/KitPrefab/Prefab.cpp) | [KitBehavior](../../reference/toykit/03-kit-behavior.md) の更新処理 |
 | メニュー裏で操作できる理由 | [UIStack.cpp](../../../ToyLib/src/UI/UIStack.cpp) | [ActorManager.cpp](../../../ToyLib/src/Engine/Core/ActorManager.cpp) の入力と更新の条件 |
 | 衝突したフレームの位置 | [PhysWorld_Collision.cpp](../../../ToyLib/src/Physics/PhysWorld_Collision.cpp) | `Test` と Actor 更新の前後関係 |

@@ -8,14 +8,14 @@
 //=============================================================================
 
 // KitCore - シーンの進行と状態管理
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "KitCore/StandardUI.h"
 #include "KitParticle/ParticleDefinition.h"
 #include "KitCore/GameFlow.h"
 #include "KitCore/GameApplication.h"
-#include "KitCore/IScene.h"
-#include "KitCore/SceneDesc.h"
-#include "KitCore/SceneDiagnostics.h"
+#include "KitScene/IScene.h"
+#include "KitScene/SceneDesc.h"
+#include "KitScene/SceneDiagnostics.h"
 #include "KitCore/KitStateMachine.h"
 
 #include "KitHUD/HudWidgets.h"

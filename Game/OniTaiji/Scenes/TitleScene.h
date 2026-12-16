@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCore/IScene.h"
+#include "KitScene/IScene.h"
 #include "ToyLib.h"
 
 namespace onitaiji {

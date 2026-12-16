@@ -36,8 +36,8 @@
 ### 4. インタラクションとプレイヤー管理を順に移す
 
 - [x] まず師匠との会話で、距離・対象の有効性・ゲーム固有条件をヒント表示と決定入力で共有する。候補が複数なら距離順、同距離なら登録順で選ぶ。会話開始に使った A でジャンプしないことを確認する。
-- [x] 次に [SceneCharacters](../../../ToyKit/src/KitCore/SceneCharacters.cpp) に Agent の所有を任せる方法を追加する。既存の SetCharacterPlayer は非所有のまま維持する。移行したシーンから手動の更新と入力転送を同時に外す。
-- [x] [IScene::Tick](../../../ToyKit/include/KitCore/IScene.h) の更新順を確認し、プレイヤーを NPC・仲間・敵より先に一度だけ更新する。ポーズ中の入力遮断、生成失敗、Field と Snow の往復、死亡後の再入場を検証する。
+- [x] 次に [SceneCharacters](../../../ToyKit/src/KitScene/SceneCharacters.cpp) に Agent の所有を任せる方法を追加する。既存の SetCharacterPlayer は非所有のまま維持する。移行したシーンから手動の更新と入力転送を同時に外す。
+- [x] [IScene::Tick](../../../ToyKit/include/KitScene/IScene.h) の更新順を確認し、プレイヤーを NPC・仲間・敵より先に一度だけ更新する。ポーズ中の入力遮断、生成失敗、Field と Snow の往復、死亡後の再入場を検証する。
 
 [フィールドでの利用例](../../toykit/field.md) と [RuntimeTests](../../../tests/RuntimeTests.cpp) を参照。往復と再入場はテスト用のシーンと Agent で検証する。
 

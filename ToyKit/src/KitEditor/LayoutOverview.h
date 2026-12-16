@@ -1,7 +1,7 @@
 #pragma once
 
 #include "LayoutDraft.h"
-#include "KitCore/IScene.h"
+#include "KitScene/IScene.h"
 #include <algorithm>
 
 namespace toy::kit {

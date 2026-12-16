@@ -38,7 +38,7 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 
 通常の遷移では、暗転中に旧シーンを終了し、次の更新で新シーンを構築します。ゲーム終了時は `Application::ShutdownGame()` から `GameFlow::Shutdown()` を呼び、その後でフローを破棄します。Prefab と Agent はシーンメンバーなどで所有します。
 
-[GameFlow.h](../../../ToyKit/include/KitCore/GameFlow.h) · [IScene.h](../../../ToyKit/include/KitCore/IScene.h)
+[GameFlow.h](../../../ToyKit/include/KitCore/GameFlow.h) · [IScene.h](../../../ToyKit/include/KitScene/IScene.h)
 
 ## ポーズと状態遷移
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Studio/Project.h"
-#include "KitCore/StudioSettings.h"
+#include "KitStudio/StudioSettings.h"
 #include <stdexcept>
 
 namespace studio::config {

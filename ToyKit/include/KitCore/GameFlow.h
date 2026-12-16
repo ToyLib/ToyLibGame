@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCore/IScene.h"
+#include "KitScene/IScene.h"
 #include "KitCore/PauseMenu.h"
 #include "Engine/Developer/ImGuiSystem.h"
 #include "UI/UIScreen.h"

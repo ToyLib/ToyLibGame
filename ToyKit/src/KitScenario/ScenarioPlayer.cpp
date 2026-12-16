@@ -1,6 +1,6 @@
 #include "KitScenario/ScenarioPlayer.h"
 #include "UI/MessageBoxActor.h"
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "json.hpp"
 #include <cmath>
 #include <fstream>

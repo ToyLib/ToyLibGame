@@ -1,4 +1,4 @@
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "OnitaijiPlayer.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "FireBall.h"

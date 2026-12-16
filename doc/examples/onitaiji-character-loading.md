@@ -62,7 +62,7 @@ toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/OniTaiji");
 
 ## 2. シーンの初期化順を追う
 
-[IScene::InitScene](../../ToyKit/src/KitCore/IScene.cpp) は次の順で処理する。
+[IScene::InitScene](../../ToyKit/src/KitScene/IScene.cpp) は次の順で処理する。
 
 1. `DefineEnvironment()` で環境を設定する。
 2. `DefineWorld()` で種類名と生成関数を登録し、その直後に ToyKit が配置データを自動で読み込む。この段階で地形上の静的オブジェクトを配置する。
@@ -70,9 +70,9 @@ toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/OniTaiji");
 4. 読み込んだ配置の `npcs`、`companions`、`spawners` の順に、種類名に対応する登録関数を呼ぶ。
 5. `DefineUI()` でシーンの UI を作る。
 
-プレイヤーを先に作る理由は、NPC の追従・逃走先や敵の反撃先の候補として 登録済みの本体を渡すため。[SceneCharacters](../../ToyKit/src/KitCore/SceneCharacters.cpp) がこの受け渡しを担当する。
+プレイヤーを先に作る理由は、NPC の追従・逃走先や敵の反撃先の候補として 登録済みの本体を渡すため。[SceneCharacters](../../ToyKit/src/KitScene/SceneCharacters.cpp) がこの受け渡しを担当する。
 
-[ToyKit の自動登録処理](../../ToyKit/src/KitCore/SceneCharacters.cpp) は Studio/Characters を調べ、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) に分けて保存する。
+[ToyKit の自動登録処理](../../ToyKit/src/KitScene/SceneCharacters.cpp) は Studio/Characters を調べ、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) に分けて保存する。
 
 ## 3. Cactoro が1体出現するまで
 

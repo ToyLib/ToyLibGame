@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCore/IScene.h"
+#include "KitScene/IScene.h"
 #include "KitScenario/DialogueController.h"
 
 namespace onitaiji {

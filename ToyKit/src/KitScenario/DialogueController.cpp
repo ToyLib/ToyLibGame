@@ -1,5 +1,5 @@
 #include "KitScenario/DialogueController.h"
-#include "KitCore/IScene.h"
+#include "KitScene/IScene.h"
 #include "KitPrefab/Prefab.h"
 #include <algorithm>
 #include <utility>

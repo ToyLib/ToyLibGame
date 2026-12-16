@@ -1,5 +1,5 @@
 #include "KitBehavior/PatrolBehavior.h"
-#include "KitCore/SceneDesc.h"
+#include "KitScene/SceneDesc.h"
 #include "KitPrefab/Prefab.h"
 #include <cmath>
 #include <stdexcept>

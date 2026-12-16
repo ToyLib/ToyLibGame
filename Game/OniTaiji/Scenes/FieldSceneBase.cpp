@@ -1,7 +1,7 @@
 #include "FieldScene.h"
 #include "SnowScene.h"
 #include "TitleScene.h"
-#include "KitCore/StudioPaths.h"
+#include "KitStudio/StudioPaths.h"
 #include "FieldSceneBase.h"
 #include "../UI/PlayerHud.h"
 #include "KitHUD/HudWidgets.h"
