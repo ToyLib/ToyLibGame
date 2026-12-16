@@ -9,7 +9,7 @@ Cactoro・Bunny・Dino・Orc はすべて `Agent<Character>`。見た目や当�
 | 雪原の敵を追加したい | [Snow/Layout.json](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) の `points` |
 | 見つけたら攻撃する敵 | [FieldEnemies.cpp](character-factories/FieldEnemies.cpp) の `MakeCactoro` |
 | 普段は逃げ、被弾したら反撃する敵 | [FieldEnemies.cpp](character-factories/FieldEnemies.cpp) の `MakeBunny` |
-| 行動の順番や確率を変えたい | [Routines.cpp](../../ToyKit/src/KitCharacter/Routines.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |
+| 行動の順番や確率を変えたい | [Routines.cpp](../../ToyKit/src/KitCharacter/Routines.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../ToyKit/src/KitCharacter/Behavior/CombatBehavior.cpp) |
 | 新しい動きを作りたい | [IAction.h](../../ToyKit/include/KitBehavior/IAction.h) と [CompositeBehavior.h](../../ToyKit/include/KitBehavior/CompositeBehavior.h) |
 
 各生成関数のコメントに、コードだけで定義する例がある。[ToyKit Character Designer](../../tools/CharacterDesigner/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。標準の動き方は JSON の behavior で指定する。
@@ -107,7 +107,7 @@ std::unique_ptr<toy::kit::IBehavior> MakeLookout(toy::kit::Prefab* target)
 
 | 専用 Action | 主な役割 |
 |---|---|
-| [AttackAction](../../ToyKit/src/KitCharacter/CombatBehavior.cpp) | Character の攻撃モーション、移動制限、攻撃コライダーを制御する |
+| [AttackAction](../../ToyKit/src/KitCharacter/Behavior/CombatBehavior.cpp) | Character の攻撃モーション、移動制限、攻撃コライダーを制御する |
 | [FollowLeaderAction](../../ToyKit/src/KitCharacter/Companion.cpp) | リーダーとの距離に応じて追従と待機を切り替える |
 
 ## 4. Cactoro と Bunny の判断を追う
@@ -130,7 +130,7 @@ flowchart LR
 ```
 
 離脱確率は通常55%、HPが40%以下なら90%。戦闘終了距離 `combat.disengageDistance` は Cactoro が 37.5m、Bunny が 30m。
-[戦闘設定の既定値](../../ToyKit/include/KitCharacter/CombatBehaviorDesc.h) と [Cactoro の設定](../../Game/OniTaiji/Studio/Characters/Cactoro.json) を合わせて確認する。
+[戦闘設定の既定値](../../ToyKit/include/KitCharacter/Behavior/CombatBehaviorDesc.h) と [Cactoro の設定](../../Game/OniTaiji/Studio/Characters/Cactoro.json) を合わせて確認する。
 
 ### Bunny の逃走と反撃
 

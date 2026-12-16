@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCharacter/PlayerControls.h"
+#include "KitCharacter/Control/PlayerControls.h"
 #include <utility>
 
 namespace onitaiji {

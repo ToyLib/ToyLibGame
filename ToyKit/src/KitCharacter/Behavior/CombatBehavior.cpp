@@ -1,5 +1,5 @@
-#include "KitPrefab/Character.h"
-#include "KitCharacter/CombatBehavior.h"
+#include "KitCharacter/Character.h"
+#include "KitCharacter/Behavior/CombatBehavior.h"
 #include "KitBehavior/Actions/ChaseAction.h"
 #include "KitBehavior/Actions/FleeAction.h"
 #include "KitBehavior/Actions/ObserveAction.h"

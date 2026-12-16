@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitPrefab/Prefab.h"
-#include "KitPrefab/StaticObjectDesc.h"
+#include "KitObject/StaticObjectDesc.h"
 #include "ToyLib.h"
 
 namespace toy::kit {

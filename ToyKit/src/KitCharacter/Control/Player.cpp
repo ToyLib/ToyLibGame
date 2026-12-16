@@ -1,6 +1,6 @@
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/PlayerControls.h"
-#include "KitCharacter/StandardPlayerBehavior.h"
+#include "KitCharacter/Control/PlayerControls.h"
+#include "KitCharacter/Behavior/StandardPlayerBehavior.h"
 #include "Camera/CameraManager.h"
 #include "Camera/FollowCameraComponent.h"
 #include "Camera/OrbitCameraComponent.h"

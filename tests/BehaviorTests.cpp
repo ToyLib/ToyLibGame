@@ -7,17 +7,17 @@
 #include "KitGameplay/TimedRound.h"
 #include "KitGameplay/MovementUtil.h"
 #include "KitGameplay/ResourcePool.h"
-#include "KitPrefab/ProjectileMotion.h"
+#include "KitProjectile/ProjectileMotion.h"
 #include "KitCore/PauseMenu.h"
 #include "KitBehavior/Actions/ChaseAction.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/CombatBehavior.h"
+#include "KitCharacter/Behavior/CombatBehavior.h"
 #include "KitBehavior/FleeBehavior.h"
 #include "KitBehavior/ChaseBehavior.h"
 #include <type_traits>
-#include "KitPrefab/Character.h"
+#include "KitCharacter/Character.h"
 
 static_assert(std::is_convertible_v<std::unique_ptr<toy::kit::Agent<toy::kit::Character>>,
                                     toy::kit::character::NPCFactory::result_type>);

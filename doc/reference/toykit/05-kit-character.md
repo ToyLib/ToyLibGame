@@ -19,7 +19,7 @@
 | 行動パラメーターとモーションの対応 | [BehaviorData.h](../../../ToyKit/include/KitCharacter/BehaviorData.h)、[CharacterMotions.h](../../../ToyKit/include/KitCharacter/CharacterMotions.h) |
 | 敵と仲間の初期姿勢、被弾・死亡 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
 | 普段の行動（待機・徘徊・逃走・追跡） | [Routines.cpp](../../../ToyKit/src/KitCharacter/Routines.cpp) |
-| 発見、戦闘中の遷移（追跡と攻撃・離脱・横移動） | [CombatBehavior.cpp](../../../ToyKit/src/KitCharacter/CombatBehavior.cpp) |
+| 発見、戦闘中の遷移（追跡と攻撃・離脱・横移動） | [CombatBehavior.cpp](../../../ToyKit/src/KitCharacter/Behavior/CombatBehavior.cpp) |
 
 ## 1. ゲームとCharacter Designerの関係
 
@@ -131,7 +131,7 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
 `CreateEnemy(*c, app, pos, target, factory)` の最後に、`const CombatBehaviorDesc&` と `toy::kit::Prefab*` を受け取り `std::unique_ptr<toy::kit::IBehavior>` を返す関数を渡す。設定への参照は呼び出し中だけ有効。ターゲットは関数内で設定する。例として標準 AI の追跡速度だけを変更する場合は次のように書ける。
 
 ```cpp
-// KitCharacter/CombatBehavior.h をインクルードする。
+// KitCharacter/Behavior/CombatBehavior.h をインクルードする。
 auto enemy = CreateEnemy(*c, app, pos, target,
     [](CombatBehaviorDesc desc, toy::kit::Prefab* target) {
         desc.personality.moveSpeed *= 1.2f;

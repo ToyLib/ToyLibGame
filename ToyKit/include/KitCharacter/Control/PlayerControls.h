@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCharacter/PlayerControlDesc.h"
+#include "KitCharacter/Control/PlayerControlDesc.h"
 #include "Engine/Runtime/InputSystem.h"
 
 namespace toy::kit::character {

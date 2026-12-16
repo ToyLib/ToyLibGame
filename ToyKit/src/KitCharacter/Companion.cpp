@@ -1,6 +1,6 @@
 #include "KitCharacter/Companion.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/CombatBehavior.h"
+#include "KitCharacter/Behavior/CombatBehavior.h"
 
 namespace toy::kit::character {
 namespace {

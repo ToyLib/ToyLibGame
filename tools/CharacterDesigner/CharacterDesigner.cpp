@@ -5,7 +5,7 @@
 #include "PlayerTest.h"
 #include "AppearancePanel.h"
 #include "MarkerPanel.h"
-#include "KitPrefab/CharacterDesc.h"
+#include "KitCharacter/CharacterDesc.h"
 #include "ParametersPanel.h"
 #include "Physics/PhysWorld.h"
 #include "Guides.h"

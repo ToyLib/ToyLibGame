@@ -194,7 +194,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeWalker(
 
 標準の `character::CreatePlayer` は `std::unique_ptr<Agent<Character>>` を返します。[プレイヤーの生成・入力・更新例](character-workflow.md)を参照してください。
 
-[CreatePlayer の実装](../../ToyKit/src/KitCharacter/Player.cpp)では `OnPlayModeChanged` を購読し、自由移動時は Orbit、ロックオン時は Follow にカメラを切り替えます。ゲーム固有の入力処理は `IBehavior::OnInput` に実装できます。
+[CreatePlayer の実装](../../ToyKit/src/KitCharacter/Control/Player.cpp)では `OnPlayModeChanged` を購読し、自由移動時は Orbit、ロックオン時は Follow にカメラを切り替えます。ゲーム固有の入力処理は `IBehavior::OnInput` に実装できます。
 
 ## 7. Scene への組み込み
 

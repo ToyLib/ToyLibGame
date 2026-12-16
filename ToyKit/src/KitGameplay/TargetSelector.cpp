@@ -2,7 +2,7 @@
 #include "Engine/Core/Application.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/PhysWorld.h"
-#include "KitPrefab/Character.h"
+#include "KitCharacter/Character.h"
 #include <limits>
 
 namespace toy::kit {

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <optional>
 #include "KitBehavior/FleeBehaviorDesc.h"
-#include "CharacterMotions.h"
+#include "KitCharacter/CharacterMotions.h"
 #include "KitGameplay/TargetSelector.h"
 
 namespace toy::kit::character {

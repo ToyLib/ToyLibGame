@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitBehavior/IBehavior.h"
-#include "KitCharacter/PlayerControlDesc.h"
+#include "KitCharacter/Control/PlayerControlDesc.h"
 
 namespace toy::kit { class Character; }
 

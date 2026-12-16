@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Physics/Knockback.h"
-#include "KitPrefab/CharacterMarker.h"
+#include "KitCharacter/CharacterMarker.h"
 #include <vector>
 #include "Utils/MathUtil.h"
 #include "Physics/ColliderFlags.h"

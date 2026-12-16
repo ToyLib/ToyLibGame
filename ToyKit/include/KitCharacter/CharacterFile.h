@@ -1,10 +1,10 @@
 #pragma once
 
 #include "Physics/Knockback.h"
-#include "KitPrefab/CharacterMarker.h"
+#include "KitCharacter/CharacterMarker.h"
 #include <vector>
 #include "BehaviorData.h"
-#include "PlayerControlDesc.h"
+#include "KitCharacter/Control/PlayerControlDesc.h"
 
 #include <array>
 #include <string>

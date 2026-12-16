@@ -1,5 +1,5 @@
 #include "KitCharacter/LockOnController.h"
-#include "KitPrefab/CharacterDesc.h"
+#include "KitCharacter/CharacterDesc.h"
 #include "KitPrefab/Prefab.h"
 #include "Engine/Core/Application.h"
 #include "Physics/ColliderComponent.h"

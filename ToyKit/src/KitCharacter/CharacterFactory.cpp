@@ -1,7 +1,7 @@
 #include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CharacterCatalog.h"
-#include "KitCharacter/CombatBehavior.h"
+#include "KitCharacter/Behavior/CombatBehavior.h"
 #include "KitBehavior/MakeAgent.h"
 #include "Asset/Animation/AnimationClip.h"
 #include <iostream>

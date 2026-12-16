@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitBehavior/Agent.h"
-#include "KitPrefab/Character.h"
+#include "KitCharacter/Character.h"
 
 #include <memory>
 #include <utility>

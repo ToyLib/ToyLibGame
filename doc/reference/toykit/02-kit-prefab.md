@@ -19,15 +19,15 @@ Prefab は Actor と Component の組み合わせをカプセル化します。�
 
 Prefab の実体は呼び出し側で所有します。Prefab の破棄時には内部 Actor の破棄が予約されるため、Prefab は内部 Actor を管理する `Application` が Actor を解放する前に破棄します。
 
-ゲーム側は `Character::PlayAttack`、`CancelAttack`、`StartHitStop`、`StartKnockback` を呼びます。内部の [CharacterCombat](../../../ToyKit/src/KitPrefab/CharacterCombat.cpp) が攻撃判定の有効期間、踏み込みと復帰、停止時間、押し出し量を管理します。HP の増減、被弾通知、ロックオンは引き続き `Character` が取りまとめます。
+ゲーム側は `Character::PlayAttack`、`CancelAttack`、`StartHitStop`、`StartKnockback` を呼びます。内部の [CharacterCombat](../../../ToyKit/src/KitCharacter/CharacterCombat.cpp) が攻撃判定の有効期間、踏み込みと復帰、停止時間、押し出し量を管理します。HP の増減、被弾通知、ロックオンは引き続き `Character` が取りまとめます。
 
-[Prefab.h](../../../ToyKit/include/KitPrefab/Prefab.h) · [Character.h](../../../ToyKit/include/KitPrefab/Character.h) · [StaticObject.h](../../../ToyKit/include/KitPrefab/StaticObject.h) · [Projectile.h](../../../ToyKit/include/KitPrefab/Projectile.h) · [StaticObjectPlacement.h](../../../ToyKit/include/KitPrefab/StaticObjectPlacement.h)
+[Prefab.h](../../../ToyKit/include/KitPrefab/Prefab.h) · [Character.h](../../../ToyKit/include/KitCharacter/Character.h) · [StaticObject.h](../../../ToyKit/include/KitObject/StaticObject.h) · [Projectile.h](../../../ToyKit/include/KitProjectile/Projectile.h) · [StaticObjectPlacement.h](../../../ToyKit/include/KitObject/StaticObjectPlacement.h)
 
-構成の詳細は [CharacterDesc.h](../../../ToyKit/include/KitPrefab/CharacterDesc.h)、[StaticObjectDesc.h](../../../ToyKit/include/KitPrefab/StaticObjectDesc.h)、[ProjectileDesc.h](../../../ToyKit/include/KitPrefab/ProjectileDesc.h) を参照してください。
+構成の詳細は [CharacterDesc.h](../../../ToyKit/include/KitCharacter/CharacterDesc.h)、[StaticObjectDesc.h](../../../ToyKit/include/KitObject/StaticObjectDesc.h)、[ProjectileDesc.h](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) を参照してください。
 
 ## 飛翔体の直進と追尾
 
-[ProjectileMotion](../../../ToyKit/include/KitPrefab/ProjectileMotion.h) を使う場合は、発射時に一度だけ軌道を設定します。既存の `SetPosition()` で独自の軌道を与える使い方も維持しています。
+[ProjectileMotion](../../../ToyKit/include/KitProjectile/ProjectileMotion.h) を使う場合は、発射時に一度だけ軌道を設定します。既存の `SetPosition()` で独自の軌道を与える使い方も維持しています。
 
 ```cpp
 // 生成時。direction は飛ぶ向き、target は最初の ColliderComponent*。

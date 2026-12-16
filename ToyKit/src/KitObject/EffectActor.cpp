@@ -4,7 +4,7 @@
 #include "Engine/Core/Application.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Graphics/Light/PointLightComponent.h"
-#include "KitPrefab/StaticObject.h"
+#include "KitObject/StaticObject.h"
 
 namespace toy::kit {
 

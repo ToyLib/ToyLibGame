@@ -1,8 +1,8 @@
 #pragma once
 
 #include "KitPrefab/Prefab.h"
-#include "KitPrefab/ProjectileDesc.h"
-#include "KitPrefab/ProjectileMotion.h"
+#include "KitProjectile/ProjectileDesc.h"
+#include "KitProjectile/ProjectileMotion.h"
 #include "ToyLib.h"
 
 namespace toy::kit {

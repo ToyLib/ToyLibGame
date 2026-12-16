@@ -1,4 +1,4 @@
-#include "KitPrefab/StaticObject.h"
+#include "KitObject/StaticObject.h"
 
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"

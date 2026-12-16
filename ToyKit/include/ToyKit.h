@@ -34,13 +34,13 @@
 
 // KitPrefab - 本体と生成設定
 #include "KitPrefab/Prefab.h"
-#include "KitPrefab/CharacterDesc.h"
-#include "KitPrefab/Character.h"
-#include "KitPrefab/ProjectileDesc.h"
-#include "KitPrefab/Projectile.h"
-#include "KitPrefab/StaticObjectDesc.h"
-#include "KitPrefab/StaticObject.h"
-#include "KitPrefab/StaticObjectPlacement.h"
+#include "KitCharacter/CharacterDesc.h"
+#include "KitCharacter/Character.h"
+#include "KitProjectile/ProjectileDesc.h"
+#include "KitProjectile/Projectile.h"
+#include "KitObject/StaticObjectDesc.h"
+#include "KitObject/StaticObject.h"
+#include "KitObject/StaticObjectPlacement.h"
 
 // KitObject - Studio の配置物とシーン所有のエフェクト
 #include "KitObject/ObjectData.h"
@@ -76,6 +76,6 @@
 // KitCharacter - キャラクター定義の検索、生成、戦闘 AI
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/PlayerControls.h"
-#include "KitCharacter/StandardPlayerBehavior.h"
-#include "KitCharacter/CombatBehavior.h"
+#include "KitCharacter/Control/PlayerControls.h"
+#include "KitCharacter/Behavior/StandardPlayerBehavior.h"
+#include "KitCharacter/Behavior/CombatBehavior.h"

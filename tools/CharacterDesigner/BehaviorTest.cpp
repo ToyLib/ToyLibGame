@@ -1,6 +1,6 @@
 #include "BehaviorTest.h"
 #include "Physics/ColliderFlags.h"
-#include "KitCharacter/CombatBehavior.h"
+#include "KitCharacter/Behavior/CombatBehavior.h"
 #include "KitBehavior/FleeBehavior.h"
 #include "KitBehavior/ChaseBehavior.h"
 #include "KitGameplay/MovementUtil.h"

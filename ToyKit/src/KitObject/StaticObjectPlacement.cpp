@@ -1,5 +1,5 @@
-#include "KitPrefab/StaticObjectPlacement.h"
-#include "KitPrefab/StaticObject.h"
+#include "KitObject/StaticObjectPlacement.h"
+#include "KitObject/StaticObject.h"
 
 namespace toy::kit {
 

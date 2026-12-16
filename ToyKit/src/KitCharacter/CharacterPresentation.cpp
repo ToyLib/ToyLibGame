@@ -1,4 +1,4 @@
-#include "KitPrefab/Character.h"
+#include "KitCharacter/Character.h"
 #include "Asset/AssetManager.h"
 #include "Audio/SoundComponent.h"
 #include "Graphics/Billboard/TextBillboardComponent.h"

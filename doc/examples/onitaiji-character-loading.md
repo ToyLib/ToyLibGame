@@ -174,7 +174,7 @@ return toy::kit::character::CreateNPC(*loaded, app, pos, target);
 
 ### 標準操作に技を一つ追加する
 
-[StandardPlayerBehavior](../../ToyKit/include/KitCharacter/StandardPlayerBehavior.h) を継承して `TryAction` を上書きすると、移動、ジャンプ、対象選択、被弾、死亡処理がそのまま使える。
+[StandardPlayerBehavior](../../ToyKit/include/KitCharacter/Behavior/StandardPlayerBehavior.h) を継承して `TryAction` を上書きすると、移動、ジャンプ、対象選択、被弾、死亡処理がそのまま使える。
 次は戦闘設定のあるキャラクターに Y で踏み込む攻撃を追加し、X の標準攻撃も残す例。
 
 ```cpp
@@ -205,7 +205,7 @@ auto* hero = SpawnLayoutPlayer("Toby", {
 技を開始して true を返すと、そのフレームは待機・移動モーションで上書きされない。
 コンストラクタの第2引数は標準の X 攻撃を有効にするかどうかを指定する。
 
-OniTaiji のように入力の順序も変えるときは `OnInput` を上書きし、[PlayerControls.h](../../ToyKit/include/KitCharacter/PlayerControls.h) の
+OniTaiji のように入力の順序も変えるときは `OnInput` を上書きし、[PlayerControls.h](../../ToyKit/include/KitCharacter/Control/PlayerControls.h) の
 `PlayPlayerMovement` と `SelectPlayerTarget` を必要な順で呼ぶ。[PlayerActions.h](../../Game/OniTaiji/Actors/PlayerActions.h) に L2 と B の組み合わせ、詠唱と発動待ちの管理がある。
 追加の初期化は `OnPlayerStart` で行う。通常被弾時の `OnHit` と死亡時の `OnDefeated` は独立して上書きできる。
 標準の死亡演出を残す場合は派生側で予約を取り消してから `StandardPlayerBehavior::OnDefeated()` を呼ぶ。

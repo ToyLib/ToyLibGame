@@ -1,10 +1,10 @@
-#include "KitCharacter/CombatBehavior.h"
+#include "KitCharacter/Behavior/CombatBehavior.h"
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "KitGameplay/TargetSelector.h"
 #include "KitCharacter/CharacterFactory.h"
 #include <optional>
-#include "KitPrefab/Character.h"
+#include "KitCharacter/Character.h"
 
 namespace tests {
 namespace {

@@ -2,7 +2,7 @@
 
 #include "KitCharacter/CharacterFile.h"
 #include "KitBehavior/Agent.h"
-#include "KitPrefab/Character.h"
+#include "KitCharacter/Character.h"
 
 namespace toy::kit::character {
 

@@ -1,4 +1,4 @@
-#include "KitCharacter/CombatBehavior.h"
+#include "KitCharacter/Behavior/CombatBehavior.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitBehavior/ChaseBehavior.h"
 #include "KitBehavior/FleeBehavior.h"
@@ -7,7 +7,7 @@
 #include "KitBehavior/Actions/ObserveAction.h"
 #include "KitBehavior/Actions/ReturnAction.h"
 #include "KitBehavior/Actions/WanderAction.h"
-#include "KitPrefab/Character.h"
+#include "KitCharacter/Character.h"
 
 namespace toy::kit::character {
 

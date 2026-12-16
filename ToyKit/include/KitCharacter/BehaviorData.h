@@ -1,6 +1,6 @@
 #pragma once
 
-#include "CombatBehaviorDesc.h"
+#include "KitCharacter/Behavior/CombatBehaviorDesc.h"
 #include "KitBehavior/ChaseBehaviorDesc.h"
 #include "KitBehavior/FleeBehaviorDesc.h"
 

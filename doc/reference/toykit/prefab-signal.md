@@ -106,7 +106,7 @@ Character が決めて渡す）だったが、それだと Character が「カ�
 
 ### 具体 Prefab
 
-[Character の表示と音](../../../ToyKit/src/KitPrefab/CharacterPresentation.cpp) は、ネームボード、吹き出し、足音、環境音を扱う。ネームボードは本体のスケールに影響されないよう別の Actor に配置し、ActorHandle で追従と破棄を管理する。
+[Character の表示と音](../../../ToyKit/src/KitCharacter/CharacterPresentation.cpp) は、ネームボード、吹き出し、足音、環境音を扱う。ネームボードは本体のスケールに影響されないよう別の Actor に配置し、ActorHandle で追従と破棄を管理する。
 
 `Character` は人間・動物・モンスターに共通の身体。`Projectile` は寿命付きの飛翔体、`StaticObject` は建物などの静止物に使う。[生成例とカメラの切り替え](../../toykit/prefab.md)を参照。
 

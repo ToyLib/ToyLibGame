@@ -14,7 +14,7 @@ Signal は Prefab などで起きた変化を通知します。コールバッ�
 
 現行の `Connect()` は購読の解除手段を返しません。コールバックにオブジェクトを参照で捕捉する場合は、発行元と参照先の寿命を揃えます。`Emit()` 中はハンドラー一覧を走査するため、その途中で同じ Signal にハンドラーを追加しないようにします。
 
-[Signal.h](../../../ToyKit/include/KitSignal/Signal.h) · [Events.h](../../../ToyKit/include/KitSignal/Events.h) · [Prefab.h](../../../ToyKit/include/KitPrefab/Prefab.h) · [Character.h](../../../ToyKit/include/KitPrefab/Character.h)
+[Signal.h](../../../ToyKit/include/KitSignal/Signal.h) · [Events.h](../../../ToyKit/include/KitSignal/Events.h) · [Prefab.h](../../../ToyKit/include/KitPrefab/Prefab.h) · [Character.h](../../../ToyKit/include/KitCharacter/Character.h)
 
 ## 使用例
 

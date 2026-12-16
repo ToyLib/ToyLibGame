@@ -17,7 +17,7 @@ OnitaijiPlayer（型は toy::kit::Agent<toy::kit::Character>）
   └─ PlayerControlBehavior … 入力、技、死亡演出、MP
 ```
 
-専用のプレイヤー型は作らず、ToyKit の Player をそのまま使う。生成は [CreatePlayer](../../ToyKit/src/KitCharacter/Player.cpp) を通し、ゲーム専用の `PlayerControlBehavior` は、クラス宣言を同じヘッダに、実装を [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) に置く。
+専用のプレイヤー型は作らず、ToyKit の Player をそのまま使う。生成は [CreatePlayer](../../ToyKit/src/KitCharacter/Control/Player.cpp) を通し、ゲーム専用の `PlayerControlBehavior` は、クラス宣言を同じヘッダに、実装を [OnitaijiPlayer.cpp](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) に置く。
 
 移動入力は Character の MoveComponent が受け取る。PlayerControlBehavior はボタン入力に合わせてモーションを再生し、ロックオンや対象切り替えを Character に依頼する。
 
@@ -82,7 +82,7 @@ void OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state) override
 ```
 
 ここで呼んでいる `mBody->IsTargetLocked()` / `SelectPrevTarget()` / `SelectNextTarget()` /
-`ReleaseTarget()` はすべて **Character が既に持っている機能**（[Character.h:62-68](../../ToyKit/include/KitPrefab/Character.h)）。
+`ReleaseTarget()` はすべて **Character が既に持っている機能**（[Character.h:62-68](../../ToyKit/include/KitCharacter/Character.h)）。
 IBehavior はこれらを「いつ呼ぶか」（＝どのボタンに割り当てるか）を決めるだけで、
 ロックオン選択のアルゴリズム自体は書かない。
 
@@ -127,7 +127,7 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
 | 相手の攻撃が自分に触れた | `OnAttackReceived()` | `HandleAttackReceived` が攻撃者、命中位置、HP 適用前の攻撃値を受け取る |
 | 自分の HP が減った | `OnDamaged()` | 残り HP が 0 になると `PlayerControlBehavior` が死亡モーションを開始し、`FieldSceneBase` が `PlayerDeath` を発火する |
 
-**プレイヤーが Cactoro に攻撃した場合**、[Character::HandleCollision](../../ToyKit/src/KitPrefab/Character.cpp) は Cactoro の `OnAttackReceived()`、HP 減少時に Cactoro の `OnDamaged()`、続いてプレイヤーの `OnAttackHit()` の順で通知する。
+**プレイヤーが Cactoro に攻撃した場合**、[Character::HandleCollision](../../ToyKit/src/KitCharacter/Character.cpp) は Cactoro の `OnAttackReceived()`、HP 減少時に Cactoro の `OnDamaged()`、続いてプレイヤーの `OnAttackHit()` の順で通知する。
 同じ攻撃コライダーが接触し続ける間は初回だけ処理し、離れて再接触すると再び処理する。
 
 **Cactoro がプレイヤーに攻撃した場合**、プレイヤーの `OnAttackReceived()` に続いて、HP が減ると `OnDamaged()` が発火する。
@@ -213,7 +213,7 @@ mBody->OnAttackReceived().Connect(HandleAttackReceived);
 OnitaijiPlayer の理解を、同じ `Character` を使う 敵（`CombatBehavior` 適用のCactoro）と対比すると
 「Prefab（体）は共有し、IBehavior（行動）だけが違う」という設計方針がより明確になる。
 
-| 観点 | OnitaijiPlayer（`PlayerControlBehavior`） | 敵（`CombatBehavior`、[CombatBehavior.h](../../ToyKit/include/KitCharacter/CombatBehavior.h)） |
+| 観点 | OnitaijiPlayer（`PlayerControlBehavior`） | 敵（`CombatBehavior`、[CombatBehavior.h](../../ToyKit/include/KitCharacter/Behavior/CombatBehavior.h)） |
 |---|---|---|
 | 体 | `Character`（`enableLockOnCombat=true`） | `Character`（`enableLockOnCombat=false`、`enableVision=true`） |
 | 攻撃の起点 | ボタン入力（`OnInput`） | センサーが対象を検知＋距離条件（`OnUpdate`内の状態機械） |

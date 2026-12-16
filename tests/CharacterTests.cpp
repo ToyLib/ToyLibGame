@@ -1,5 +1,5 @@
 #include "TestSupport.h"
-#include "KitCharacter/PlayerControls.h"
+#include "KitCharacter/Control/PlayerControls.h"
 #include "../Game/OniTaiji/Actors/PlayerActions.h"
 #include "../tools/CharacterDesigner/Project.h"
 #include "../tools/CharacterDesigner/MarkerPanel.h"
@@ -7,9 +7,9 @@
 #include "KitBehavior/Actions/ChaseAction.h"
 #include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/CombatBehavior.h"
-#include "KitPrefab/Character.h"
-#include "KitPrefab/CharacterCombat.h"
+#include "KitCharacter/Behavior/CombatBehavior.h"
+#include "KitCharacter/Character.h"
+#include "KitCharacter/CharacterCombat.h"
 
 namespace tests {
 namespace {

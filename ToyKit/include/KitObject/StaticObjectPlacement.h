@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitPrefab/StaticObjectDesc.h"
+#include "KitObject/StaticObjectDesc.h"
 #include "Utils/MathUtil.h"
 
 #include <memory>
