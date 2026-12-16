@@ -1,0 +1,16 @@
+# Star Relay
+
+Studio のプロジェクトは `StarRelay`、シーンと HUD の ID は `Run`。
+ビルド先で `./GameApp --game StarRelay` を実行する。
+
+## Studio での編集
+
+- `Characters/Toby.json` はプレイヤー、`Characters/Master.json` は星の届け先。モデルやモーションを変更するときはこの ID を維持する。
+- `Scenes/Run/Layout.json` の player で開始地点を指定する。npcs に Master を最低 1 人配置する。
+- `Star` で始まるマーカーを置くと星が増え、必要な回収数も変わる。
+- `Spike1A` と `Spike1B` はトゲの巡回区間の両端。2 と 3 も同様で、片方がない区間には出現しない。
+- 星とトゲは地面からの高さを自動調整する。XZ 座標はプレイ範囲内（X ±16、Z ±9）に置く。配置変更はシーン再読み込みで反映する。
+- `Scenes/Run/Environment.json` で時刻や照明を、`HUDs/Run.json` で表示位置を調整する。Header と Footer の子要素は親からの相対位置で指定する。
+
+制限時間、トゲの速度、磁石の効果、固定カメラは GameApp.cpp で設定する。
+素材は OniTaiji から使用分だけ複製してあり、実行時は StarRelay 内を参照する。

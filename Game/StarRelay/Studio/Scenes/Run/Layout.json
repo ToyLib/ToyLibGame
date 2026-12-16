@@ -1,0 +1,157 @@
+{
+  "ground": {
+    "collision": true,
+    "model": "Studio/Terrain/Field.glb",
+    "playArea": "Auto",
+    "position": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ]
+  },
+  "player": {
+    "position": [
+      0,
+      0,
+      -3
+    ],
+    "onTop": true,
+    "yaw": 0
+  },
+  "npcs": [
+    {
+      "type": "Master",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "onTop": true,
+      "yaw": 180
+    }
+  ],
+  "markers": [
+    {
+      "id": "Star01",
+      "position": [
+        -13,
+        0,
+        7
+      ]
+    },
+    {
+      "id": "Star02",
+      "position": [
+        -4,
+        0,
+        7
+      ]
+    },
+    {
+      "id": "Star03",
+      "position": [
+        6,
+        0,
+        6
+      ]
+    },
+    {
+      "id": "Star04",
+      "position": [
+        13,
+        0,
+        2
+      ]
+    },
+    {
+      "id": "Star05",
+      "position": [
+        11,
+        0,
+        -6
+      ]
+    },
+    {
+      "id": "Star06",
+      "position": [
+        3,
+        0,
+        -7
+      ]
+    },
+    {
+      "id": "Star07",
+      "position": [
+        -7,
+        0,
+        -6
+      ]
+    },
+    {
+      "id": "Star08",
+      "position": [
+        -13,
+        0,
+        -1
+      ]
+    },
+    {
+      "id": "Spike1A",
+      "position": [
+        -9,
+        0,
+        -7
+      ]
+    },
+    {
+      "id": "Spike1B",
+      "position": [
+        -9,
+        0,
+        7
+      ]
+    },
+    {
+      "id": "Spike2A",
+      "position": [
+        9,
+        0,
+        -7
+      ]
+    },
+    {
+      "id": "Spike2B",
+      "position": [
+        9,
+        0,
+        7
+      ]
+    },
+    {
+      "id": "Spike3A",
+      "position": [
+        -13,
+        0,
+        4
+      ]
+    },
+    {
+      "id": "Spike3B",
+      "position": [
+        13,
+        0,
+        4
+      ]
+    }
+  ]
+}
