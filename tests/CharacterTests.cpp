@@ -151,6 +151,8 @@ void CharacterGroundPose()
     CharacterData c;
     c.id = "Slope";
     c.model = "Slope.gltf";
+    c.motions.idle = 3;
+    c.player.motions.idle = 7;
     CHECK(!c.enableGroundPose);
     for (auto role : {CharacterRole::NPC, CharacterRole::Player})
     {
@@ -162,6 +164,7 @@ void CharacterGroundPose()
             const auto loaded = ParseCharacter(json.dump());
             const auto body = role == CharacterRole::NPC ? MakeNPCDesc(loaded) : MakePlayerDesc(loaded);
             CHECK(body.enableGroundPose == enabled);
+            CHECK(body.idleClip == (role == CharacterRole::NPC ? 3 : 7));
         }
     }
 }

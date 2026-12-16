@@ -378,7 +378,7 @@ void DialogueShotLifecycle()
     toy::Application app;
     toy::GLRenderer renderer;
     renderer.SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 2, -8), Vector3::Zero, Vector3::UnitY));
-    Body first(app);
+    Body first(app), bystander(app);
     first.SetPosition(Vector3(-1, 0, 0));
     const auto original = first.GetForward();
     DialogueShot shot(&app, &renderer);
@@ -395,6 +395,10 @@ void DialogueShotLifecycle()
         CHECK(Vector3::Dot(first.GetForward(), Vector3::UnitX) > .999f);
         CHECK(Vector3::Dot(second.GetForward(), Vector3::UnitX) < -.999f);
         shot.UpdateActor(.3f);
+        const float beforeHold = first.pausedIdleTime;
+        shot.UpdateActor(.25f);
+        CHECK(beforeHold > 0.f && first.pausedIdleTime > beforeHold);
+        CHECK(second.pausedIdleTime == first.pausedIdleTime && bystander.pausedIdleTime == 0.f);
         shot.Return([&] {
             CHECK(!shot.IsPlaying() && !app.GetUIStack()->IsGamePaused());
             CHECK(!app.GetCameraManager()->HasTemporaryView());
@@ -403,7 +407,9 @@ void DialogueShotLifecycle()
         shot.UpdateActor(.3f);
         CHECK(shot.IsPlaying() && completed == 0);
         shot.UpdateActor(.3f);
+        const float afterReturn = first.pausedIdleTime;
         shot.UpdateActor(.3f);
+        CHECK(first.pausedIdleTime == afterReturn);
         CHECK(completed == 1 && first.GetForward() == original);
 
         CHECK(shot.Begin(first, second, {.duration = 0.f}));

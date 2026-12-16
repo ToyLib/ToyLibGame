@@ -119,6 +119,19 @@ bool Character::IsMoving() const
             mActiveMove->GetAngularSpeed() != 0.0f);
 }
 
+void Character::UpdatePausedIdle(float dt)
+{
+    if (!IsActive() || !mMesh || mDesc.idleClip < 0 || GetActor()->GetUpdateWhilePaused()) return;
+    auto* animation = mMesh->GetAnimPlayer();
+    if (!animation || animation->IsPaused() || !animation->IsLooping()) return;
+
+    // 走りながら話しかけた場合も、待機へ一度だけブレンドする。
+    if (animation->GetLoopAnimID() != mDesc.idleClip)
+        PlayAnimationBlend(mDesc.idleClip, .15f);
+    if (animation->GetLoopAnimID() == mDesc.idleClip)
+        animation->Update(dt);
+}
+
 void Character::PlayAnimation(int clipIndex, toy::AnimFlags flags)
 {
     if (mMesh)

@@ -28,6 +28,7 @@ struct CharacterDesc
 
     // ルートモーションを打ち消したいボーン名（空なら何もしない）
     std::string cancelRootTranslationBone;
+    int idleClip = -1; // ポーズ中の演出用。未設定なら元の姿勢を保つ。
 
     // コライダー
     // Offset は元モデルの単位（scale が掛かる）。Collider の Scale は掛からない。

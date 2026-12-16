@@ -77,6 +77,9 @@ void DialogueShot::UpdateActor(float dt)
         Finish(state == State::Restored);
         return;
     }
+    // 構図が確定した後も、選択肢の表示中を含めて二人の待機モーションを進める。
+    if (auto* first = mFirst.actor.Resolve()) first->UpdatePausedIdle(dt);
+    if (auto* second = mSecond.actor.Resolve()) second->UpdatePausedIdle(dt);
     if (!mFacing.IsFinished())
     {
         mFacing.Update(dt);

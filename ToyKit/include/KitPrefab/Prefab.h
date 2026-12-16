@@ -101,6 +101,9 @@ public:
     // アニメーションを持たない Prefab（StaticObject 等）は何もしない実装でよい。
     virtual void PlayAnimation(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None) = 0;
 
+    // 通常の Actor 更新が止まっている間、演出の参加者だけ待機姿勢を進める。
+    virtual void UpdatePausedIdle(float /*dt*/) {}
+
     // 現在再生中のクリップから clipIndex へ blendDuration 秒かけてブレンドする。
     // 「from」は Prefab 側が自分の再生中クリップから自動で拾う。
     virtual void PlayAnimationBlend(int clipIndex, float blendDuration,

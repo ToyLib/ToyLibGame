@@ -28,9 +28,11 @@
 - [KitCutscene の DialogueShot](../../reference/toykit/09-kit-cutscene.md) に二人の構図、対象の寿命を確認する `TargetHandle`、振り向きと復帰の同期をまとめる。回転には既存の `Quaternion::Slerp` を使う。
 - OniTaiji に師匠との距離判定、イベント ID、会話の開始、`GoSnow` と `GoField` の解釈を残す。ToyLib から ToyKit やゲームを参照しない。
 
-## 今後の検討
+## 5. ポーズ中の更新制御
 
-待機モーションや雪を会話中も動かす要件が出た時点で、[ポーズ中の更新順](../architecture/frame.md) と `UIScreen` への依存を再検討する。汎用タイムラインと多段カメラスタックは後続の検討事項とする。
+[DialogueShot](../../reference/toykit/09-kit-cutscene.md) に参加する二人の待機モーションを実装済み。通常の Actor 更新を止めたまま、対象の骨格アニメーションだけを進める。
+
+雪や周囲の NPC も動かす要件が出た時点で、[ポーズ中の更新順](../architecture/frame.md) と `UIScreen` への依存を再検討する。汎用タイムラインと多段カメラスタックは後続の検討事項とする。
 
 ## 各段階での確認
 

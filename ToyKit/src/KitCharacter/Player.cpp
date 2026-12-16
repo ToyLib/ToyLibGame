@@ -9,6 +9,7 @@ namespace toy::kit::character {
 CharacterDesc MakePlayerDesc(const CharacterData& c)
 {
     auto desc = MakeCharacterDesc(c);
+    desc.idleClip = c.player.motions.idle;
     desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
     desc.enablePlayerControl = true;
     desc.enableLockOnCombat = c.player.lockOn;

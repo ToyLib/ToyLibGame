@@ -18,6 +18,8 @@ struct Body final : Prefab
     void SetVisible(bool value) override { visible = value; }
     void SetCollisionEnabled(bool value) override { collisionEnabled = value; }
     void PlayAnimation(int, toy::AnimFlags) override {}
+    float pausedIdleTime = 0.f;
+    void UpdatePausedIdle(float dt) override { pausedIdleTime += dt; }
     std::vector<int> blends;
     void PlayAnimationBlend(int clip, float, toy::AnimFlags) override { blends.push_back(clip); }
     bool IsDefeated() const override { return defeated; }

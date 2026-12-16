@@ -51,6 +51,7 @@ public:
     void PlayAnimationOnce(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None);
     bool IsPlayingAnimationOnce() const;
     void SetAnimPlayRate(float rate);
+    void UpdatePausedIdle(float dt) override;
     // AnimFlags::Trail を付けて再生したときの残像の見た目
     void SetTrailStyle(const toy::TrailStyle& style);
 
