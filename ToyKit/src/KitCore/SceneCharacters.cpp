@@ -121,6 +121,8 @@ void SceneCharacters::AddNPC(const ScenePlacement& item, std::unique_ptr<IAgent>
     mActive->npcs.push_back(std::move(npc));
     if (auto it = mNPCSpawned.find(item.type); it != mNPCSpawned.end() && it->second)
         it->second(body);
+    if (auto it = mScene.mNPCInteractions.find(item.type); it != mScene.mNPCInteractions.end())
+        it->second(body);
 }
 
 void SceneCharacters::RegisterCompanion(std::string type, character::CompanionFactory create)

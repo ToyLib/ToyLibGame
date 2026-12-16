@@ -21,21 +21,16 @@ toy::TextSpriteComponent* FieldSceneBase::CreateClock()
 
 void FieldSceneBase::RegisterMaster(const std::string& eventID)
 {
-    OnNPCSpawned("Master", [this, eventID](toy::kit::Prefab& body)
-    {
-        auto* trigger = body.CreateEventTrigger({.eventID = eventID});
-        trigger->OnTriggered().Connect([this, master = body.GetTargetHandle()](const auto& event) {
-            PlayScenario(event.eventID, master);
-        });
-        RegisterInteraction(body, {
-            .radius = 3.5f,
-            .prompt = "［A ／ Z］師匠に話しかける",
-            .available = [this, trigger] {
-                return trigger->CanFire() && mDialogue && !mDialogue->IsPlaying()
-                    && mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded();
-            },
-            .onInteract = [trigger] { trigger->Fire(); }
-        });
+    RegisterNPCTalk("Master", {
+        .scenario = eventID,
+        .playerRole = "Toby",
+        .radius = 3.5f,
+        .prompt = "［A ／ Z］師匠に話しかける",
+        .available = [this] { return mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded(); },
+        .onEnd = [this](const std::string& signal) {
+            if (signal == "GoSnow") RequestChange("Snow");
+            else if (signal == "GoField") RequestChange("Field");
+        }
     });
 }
 
@@ -64,16 +59,6 @@ void FieldSceneBase::DefineUI()
     confirmDesc.font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 22);
     confirmDesc.pauseGame = true;   // 確認中はキャラや時間を止める
     mConfirm = CreateActor<toy::ConfirmDialogActor>(confirmDesc);
-}
-
-void FieldSceneBase::PlayScenario(const std::string& eventID, toy::kit::TargetHandle master)
-{
-    if (!mPlayer || !mDialogue) return;
-    mDialogue->Play(eventID, {"Toby", mPlayer->GetTargetHandle()}, {"Master", master},
-        [this](const std::string& signal) {
-            if (signal == "GoSnow") RequestChange("Snow");
-            else if (signal == "GoField") RequestChange("Field");
-        });
 }
 
 void FieldSceneBase::SpawnCharacters()

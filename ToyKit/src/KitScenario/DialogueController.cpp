@@ -20,6 +20,33 @@ DialogueController::DialogueController(IScene& scene, DialogueShot& shot, Displa
     }
 }
 
+const ScenarioDesc* DialogueController::FindPlayable(const std::string& eventID) const
+{
+    try
+    {
+        const auto& scenario = mCatalog.Get(eventID);
+        // リストなしで選択肢を開くと決定通知を受け取れず、会話が終了しない。
+        if (!mDisplay.choices && std::ranges::any_of(scenario.lines, [](const auto& entry) {
+                return !entry.second.choices.empty();
+            }))
+        {
+            SDL_Log("Scenario %s requires a choice list", eventID.c_str());
+            return nullptr;
+        }
+        return &scenario;
+    }
+    catch (const std::exception& error)
+    {
+        SDL_Log("Scenario %s: %s", eventID.c_str(), error.what());
+        return nullptr;
+    }
+}
+
+bool DialogueController::Supports(const std::string& eventID) const
+{
+    return FindPlayable(eventID) != nullptr;
+}
+
 bool DialogueController::Play(const std::string& eventID, DialogueActor first, DialogueActor second,
                               ScenarioPlayer::OnEnd finished, const DialogueShotDesc& desc)
 {
@@ -30,17 +57,10 @@ bool DialogueController::Play(const std::string& eventID, DialogueActor first, D
 
     try
     {
-        const auto& scenario = mCatalog.Get(eventID);
-        // リストなしで選択肢を開くと決定通知を受け取れず、会話が終了しない。
-        if (!mDisplay.choices && std::ranges::any_of(scenario.lines, [](const auto& entry) {
-                return !entry.second.choices.empty();
-            }))
-        {
-            SDL_Log("Scenario %s requires a choice list", eventID.c_str());
-            return false;
-        }
+        const auto* scenario = FindPlayable(eventID);
+        if (!scenario) return false;
         if (!mShot.Begin(*a, *b, desc)) return false;
-        mPlayer.Play(mDisplay.present, scenario,
+        mPlayer.Play(mDisplay.present, *scenario,
             [this, finished = std::move(finished)](const std::string& signal) {
                 mShot.Return([finished, signal] { if (finished) finished(signal); });
             },

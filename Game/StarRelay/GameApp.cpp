@@ -126,15 +126,15 @@ struct Relay : IScene
         }
     }
 
+    bool CanDeliver() const { return !finished && !stars.empty() && collected == stars.size(); }
+
     void SpawnCharacters() override
     {
         hero = SpawnLayoutPlayer("Toby");
-        OnNPCSpawned("Master", [this](Prefab& master) {
-            RegisterInteraction(master, {
-                .radius = 3.5f, .prompt = "Z / A   師匠に星を渡す",
-                .available = [this] { return !finished && collected == stars.size(); },
-                .onInteract = [this] { Finish(); }
-            });
+        RegisterNPCInteraction("Master", {
+            .radius = 3.5f, .prompt = "Z / A   師匠に星を渡す",
+            .available = [this] { return CanDeliver(); },
+            .onInteract = [this] { Finish(); }
         });
 
         const auto center = TerrainPoint(0, 0);
@@ -191,9 +191,10 @@ struct Relay : IScene
             return;
         }
         if (!hero) goal.SetText("Layout の Player 設定を確認してください");
+        else if (stars.empty()) goal.SetText("Layout の Stars 設定を確認してください");
         else if (!running) goal.SetText("移動でスタート！　金色の星を集めよう");
         else if (protection.IsActive()) goal.SetText("トゲに接触！　－3 秒");
-        else if (collected == stars.size()) goal.SetText("師匠に届けよう！　Z / A");
+        else if (CanDeliver()) goal.SetText("師匠に届けよう！　Z / A");
         else if (pulse.IsActive()) goal.SetText("磁石発動中！　トゲも無効");
         else goal.SetText("星を全部集めて師匠へ");
     }

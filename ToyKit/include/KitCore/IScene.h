@@ -33,6 +33,19 @@ struct PlayerSpawnDesc
     character::PlayerBehaviorFactory behavior {};
 };
 
+// シナリオの役名は実際のプレイヤーや NPC のモデルと独立して指定できる。
+struct NPCTalkDesc
+{
+    std::string scenario;
+    std::string playerRole;
+    std::string npcRole; // 省略時は NPC の型名
+    std::string dialogue; // CreateDialogue の ID。会話枠が一つなら省略可
+    float radius = 2.f;
+    std::string prompt;
+    std::function<bool()> available;
+    std::function<void(const std::string&)> onEnd;
+};
+
 class Prefab;
 class LightingEditor;
 class DialogueController;
@@ -225,6 +238,11 @@ protected:
     {
         mInteractions.Add(target, std::move(desc));
     }
+    // DefineWorld / SpawnCharacters で型ごとに登録。OnNPCSpawned と併用できる。
+    void RegisterNPCInteraction(std::string type, InteractionDesc desc);
+    void RegisterNPCTalk(std::string type, NPCTalkDesc desc);
+    // 手動生成の相手は DefineUI 終了までに登録。npcRole は必須。
+    void RegisterTalk(Prefab& target, NPCTalkDesc desc);
     void CreateInteractionHint(std::string id);
     TextSpriteComponent* CreateInteractionHint(std::string id, UIRect fallback, std::shared_ptr<TextFont> font);
     // 次の登録やシーン退出をまたいで保持しない。
@@ -359,6 +377,7 @@ private:
     std::vector<std::string> mStudioObjects;
     detail::SceneCharacters mCharacters { *this };
     InteractionList mInteractions;
+    std::map<std::string, std::function<void(Prefab&)>> mNPCInteractions;
     ReloadFactory mReload;
     WeatherManager mWeather;
     void BindEnvironment();
@@ -369,7 +388,9 @@ private:
     ActorHandle mSkyWeather;
     void UpdateHud();
     HudBindings mHud;
-    std::vector<std::unique_ptr<DialogueController>> mDialogues;
+    std::vector<std::pair<std::string, std::unique_ptr<DialogueController>>> mDialogues;
+    std::vector<std::pair<TargetHandle, NPCTalkDesc>> mPendingTalks;
+    void BindTalks();
     toy::MessageBoxActor* mHudSample = nullptr;
     toy::Actor* mHudImageActor = nullptr;
     std::vector<toy::NineSliceSpriteComponent*> mHudSprites;

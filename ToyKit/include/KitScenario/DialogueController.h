@@ -28,10 +28,12 @@ public:
     // false の場合は再生を開始していない。終了通知はカメラ復帰後に一度だけ届く。
     bool Play(const std::string& eventID, DialogueActor first, DialogueActor second,
               ScenarioPlayer::OnEnd finished = {}, const DialogueShotDesc& desc = {});
+    bool Supports(const std::string& eventID) const;
     bool IsPlaying() const { return mShot.IsPlaying() || mPlayer.IsWaiting(); }
     void Cancel();
 
 private:
+    const ScenarioDesc* FindPlayable(const std::string& eventID) const;
     IScene& mScene;
     DialogueShot& mShot;
     Display mDisplay;

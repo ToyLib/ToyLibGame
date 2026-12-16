@@ -1452,7 +1452,8 @@ void SceneCharacterLifecycle()
     const auto dir = root / "Studio/Scenes/Town";
     fs::create_directories(dir);
     std::ofstream(dir / "Layout.json") << R"({
-        "npcs":[{"type":"Guide","position":[3,0,0]}, {"type":"Ally","position":[4,0,0]}],
+        "npcs":[{"type":"Guide","position":[-3,0,0]}, {"type":"Guide","position":[3,0,0]},
+                {"type":"Ally","position":[4,0,0]}],
         "companions":[{"type":"Ally","position":[5,0,0]}]
     })";
 
@@ -1466,6 +1467,10 @@ void SceneCharacterLifecycle()
         std::unique_ptr<Body> player;
         TargetHandle guide;
         int spawned = 0;
+        int visits = 0;
+        bool ready = false;
+        using IScene::CurrentInteraction;
+        using IScene::ProcessPlayerInput;
         Counter* counter = nullptr;
         std::vector<float> allies;
         const char* GetSceneID() const override { return "Town"; }
@@ -1480,13 +1485,18 @@ void SceneCharacterLifecycle()
                 return agent;
             });
             RegisterCompanion("Ally", [this](const ScenePlacement& item) { allies.push_back(item.position.x); });
+            RegisterNPCInteraction("Guide", {
+                .radius = 1.f, .prompt = "Visit",
+                .available = [this] { return ready; },
+                .onInteract = [this] { ++visits; }
+            });
         }
         void SpawnCharacters() override
         {
             player = std::make_unique<Body>(*GetApp());
             SetCharacterPlayer(*player);
             OnNPCSpawned("Guide", [this](Prefab& body) {
-                CHECK(&body == guide.Resolve() && body.GetPosition().x == 3);
+                CHECK(&body == guide.Resolve() && std::abs(body.GetPosition().x) == 3);
                 ++spawned;
             });
         }
@@ -1507,7 +1517,19 @@ void SceneCharacterLifecycle()
     scene.RefreshCharacters();
     scene.Tick(0.1f);
     CHECK(original.Resolve() && original.Resolve() == scene.guide.Resolve());
-    CHECK(scene.counter->updates == 2 && scene.spawned == 1);
+    CHECK(scene.counter->updates == 2 && scene.spawned == 2);
+    CHECK(!scene.CurrentInteraction());
+    scene.player->SetPosition(Vector3(-3,0,0));
+    scene.ProcessPlayerInput({}, true);
+    CHECK(scene.visits == 0 && !scene.CurrentInteraction());
+    scene.ready = true;
+    CHECK(scene.CurrentInteraction() && scene.CurrentInteraction()->prompt == "Visit");
+    scene.ProcessPlayerInput({}, true);
+    scene.player->SetPosition(Vector3(3,0,0));
+    scene.ProcessPlayerInput({}, true);
+    CHECK(scene.visits == 2);
+    scene.guide.Resolve()->Despawn();
+    CHECK(!scene.CurrentInteraction());
     scene.Unload();
     CHECK(!original.Resolve());
     fs::remove_all(root);

@@ -28,6 +28,29 @@
 - `signal` は終了時にシーンへ渡す文字列です。`next` と同時には指定できません。どちらも省略すると空文字列で終了します。
 - `choices` がある場合は最後のページで選択肢が表示されます。各選択肢に `text` を付け、分岐先や終了通知は選択肢ごとに指定します。
 
+## 配置したNPCに話しかける
+
+`DefineWorld()` または `SpawnCharacters()` で、NPC の型とシナリオの `eventID` を指定します。
+
+```cpp
+RegisterNPCTalk("Master", {
+    .scenario = "MasterTalk",
+    .playerRole = "Toby",
+    .radius = 3.5f,
+    .prompt = "師匠に話しかける",
+    .available = [this] { return mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded(); },
+    .onEnd = [this](const std::string& signal) {
+        if (signal == "GoSnow") RequestChange("Snow");
+    }
+});
+```
+
+`DefineUI()` で下記の `CreateDialogue` と [操作ヒント](../../toykit/field.md#話しかける調べる) を用意します。会話枠を複数作る場合は `playerRole` の後に `.dialogue = "DialogueBox"` を指定してください。枠が特定できない、シナリオが見つからない、必要な選択肢リストがない場合はログを出し、操作を登録しません。
+
+`playerRole` と `npcRole` はシナリオの演者 ID です。プレイヤーを別のキャラクターに差し替えても同じ役名を使えます。`npcRole` の既定値は NPC の型名です。自前で生成した相手には `DefineUI()` の終了までに `RegisterTalk(body, desc)` を呼び、両方の役名を指定します。
+
+会話中とカメラ復帰中はその会話枠の操作が無効になります。カメラ復帰後に `onEnd` がシグナルを受け取ります。
+
 ## 二人の会話をシーンから再生する
 
 [DialogueController](../../../ToyKit/include/KitScenario/DialogueController.h) は、メッセージ、選択肢、会話カメラ、環境の切り替えと復帰後の通知をまとめて扱います。シーンのメンバーに `toy::kit::DialogueController* mDialogue = nullptr;` を宣言します。
@@ -35,7 +58,7 @@
 ```cpp
 // DefineUI() で HUD に登録する。選択肢を使わない場合は第3引数を省略する。
 toy::MessageBoxActor::Desc box;
-box.font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
+box.font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 24);
 toy::ChoiceListActor::Desc choices;
 choices.layout.size = Vector2(250, 0);
 mDialogue = CreateDialogue("DialogueBox", box, choices);

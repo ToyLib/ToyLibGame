@@ -182,17 +182,18 @@ CreateActor<toy::kit::EffectActor>(flame, base, Vector3::Zero);
 
 ### 話しかける、調べる
 
-NPC 生成時に対象の Prefab と操作を登録し、`DefineUI()` でヒント用の Text スロットを指定します。
+Layout に配置する NPC は `DefineWorld()` または `SpawnCharacters()` で型名と操作を登録します。同じ型が複数あれば、それぞれが操作対象になります。
 
 ```cpp
-// guide は配置した NPC の Prefab&。mPlayer は SetPlayer が返した Character*。
-RegisterInteraction(guide, {
+RegisterNPCInteraction("Guide", {
     .radius = 3.5f,
-    .prompt = "［A］話しかける",
+    .prompt = "［A］村へ移動する",
     .available = [this] { return mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded(); },
     .onInteract = [this] { RequestChange("Village"); }
 });
 ```
+
+会話を始める場合は [RegisterNPCTalk の例](../reference/toykit/07-kit-scenario.md#配置したnpcに話しかける) を参照してください。手動で生成した対象には `RegisterInteraction(guide, ...)` で Prefab の参照を渡せます。
 
 ```cpp
 // DefineUI() 内

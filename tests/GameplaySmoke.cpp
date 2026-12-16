@@ -89,30 +89,25 @@ struct Room : IScene
     float ratio = .25f;
     HudGauge* gauge = nullptr;
     Character* hero = nullptr;
-    std::unique_ptr<IAgent> guide;
     DialogueController* dialogue = nullptr;
     using IScene::ProcessPlayerInput;
+    using IScene::CurrentInteraction;
     using IScene::UseFixedCamera;
 
     void SpawnCharacters() override
     {
-        auto master = character::LoadCharacter(*GetApp(), StudioPaths::Character("Master"));
-        CHECK(master && !SpawnLayoutPlayer("Master"));
+        CHECK(NPCs().contains("Master") && !SpawnLayoutPlayer("Master"));
         hero = SpawnLayoutPlayer("Toby", {
             .requiresCombat = true,
             .fallbackPlacement = {Vector3(1, 0, 0), Quaternion(Vector3::UnitY, Math::ToRadians(180.f)), 1.25f},
             .behavior = [this](const auto& control, CharacterDesc&) { return std::make_unique<Hero>(control.motions, mp); }});
         CHECK(hero && !SpawnLayoutPlayer("Toby"));
-        guide = character::CreateNPC(*master, GetApp(), Vector3(2, 0, 0), hero);
-        CHECK(hero && guide);
-        RegisterInteraction(guide->GetBody(), {
-            .radius = 4.f, .prompt = "話しかける",
-            .available = [this] { return !dialogue->IsPlaying(); },
-            .onInteract = [this] {
-                CHECK(dialogue->Play("MasterTalk", {"Toby", hero->GetTargetHandle()},
-                                     {"Master", guide->GetBody().GetTargetHandle()}));
-            }
+        RegisterNPCTalk("Master", {
+            .scenario = "MasterTalk", .playerRole = "Toby",
+            .radius = 4.f, .prompt = "話しかける"
         });
+        // Layout ファイルを持たないテストシーンで、通常の配置と同じ生成関数を呼ぶ。
+        NPCs().at("Master")({.type = "Master", .position = Vector3(2, 0, 0)});
     }
 
     void DefineUI() override
@@ -128,7 +123,6 @@ struct Room : IScene
     }
 
     void Update(float) override { gauge->SetValue(static_cast<int>(mp.Value()), static_cast<int>(mp.Max())); }
-    void UnloadScene() override { guide.reset(); }
 };
 
 void CheckStudioHud(Room& room)
@@ -271,7 +265,9 @@ struct SmokeApp : toy::Application
         }
         if (frame == 1)
         {
+            CHECK(room.CurrentInteraction() && room.CurrentInteraction()->prompt == "話しかける");
             room.ProcessPlayerInput({}, true);
+            CHECK(!room.CurrentInteraction());
             CHECK(room.dialogue->IsPlaying() && GetUIStack()->IsGamePaused());
         }
         if (frame == 2)
