@@ -1,5 +1,6 @@
 #include "TestSupport.h"
 #include "../tools/CharacterDesigner/Project.h"
+#include "../tools/CharacterDesigner/MarkerPanel.h"
 #include "TestBody.h"
 #include "KitBehavior/Actions/ChaseAction.h"
 #include "KitCharacter/CharacterFile.h"
@@ -39,6 +40,27 @@ void EventTriggers()
     CHECK(!repeat->Fire());
     player.GetActor()->Update(0.5f);
     CHECK(repeat->Fire());
+}
+
+void MarkerEditing()
+{
+    character_designer::MarkerPanel panel;
+    character_designer::MarkerPanel::Markers markers;
+    panel.Add(markers, {0, 2.3f, 0});
+    panel.Add(markers, markers.front().position);
+    CHECK(panel.selected == 1 && markers.size() == 2 && panel.Valid(markers));
+    CHECK(markers[1].position == markers[0].position);
+    markers[1].id = markers[0].id;
+    CHECK(!panel.Valid(markers));
+    markers[1].id = "  ";
+    CHECK(!panel.Valid(markers));
+    markers[1].id = "Head";
+    markers[1].position[1] = 2.5f;
+    CHECK(panel.Valid(markers) && markers[0].position[1] == 2.3f);
+    panel.Remove(markers);
+    CHECK(panel.selected == 0 && markers.size() == 1);
+    panel.Remove(markers);
+    CHECK(markers.empty() && panel.selected == 0);
 }
 
 void CharacterFileFormat()
@@ -326,6 +348,7 @@ void DespawnOnDeath()
 void RunCharacterTests()
 {
     EventTriggers();
+    MarkerEditing();
     CharacterFileFormat();
     PlayerCameraSettings();
     MeleeApproach();

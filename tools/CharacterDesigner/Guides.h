@@ -34,6 +34,22 @@ inline float NearRadius(const CharacterData& c)
 
 struct Guides : studio::PreviewGuides
 {
+    void Marker(const toy::kit::CharacterMarker& marker, bool selected) const
+    {
+        const auto& p = marker.position;
+        const auto camera = Vector3::TransformWithPerspDiv(Vector3(p[0], p[1], p[2]), view, 1);
+        if (camera.z <= 0) return;
+        const auto ndc = Vector3::TransformWithPerspDiv(camera, projection, 1);
+        if (!(ndc.z >= 0 && ndc.z <= 1 && std::abs(ndc.x) <= 1 && std::abs(ndc.y) <= 1)) return;
+        const ImVec2 center((1 + ndc.x) * size.x * .5f, (1 - ndc.y) * size.y * .5f);
+        const auto color = selected ? IM_COL32(255, 210, 65, 255) : IM_COL32(70, 240, 220, 255);
+        draw->AddCircle(center, 8, IM_COL32_BLACK, 0, 4);
+        draw->AddCircle(center, 8, color, 0, 2);
+        draw->AddCircleFilled(center, 2, color);
+        draw->AddText({center.x + 13, center.y - 18}, IM_COL32_BLACK, marker.id.c_str());
+        draw->AddText({center.x + 12, center.y - 19}, color, marker.id.c_str());
+    }
+
     void Range(float radius) const
     {
         Vector3 previous(0, 0, radius);

@@ -3,6 +3,7 @@
 #include "BehaviorTest.h"
 #include "PlayerTest.h"
 #include "AppearancePanel.h"
+#include "MarkerPanel.h"
 #include "KitPrefab/CharacterDesc.h"
 #include "ParametersPanel.h"
 #include "Physics/PhysWorld.h"
@@ -58,6 +59,8 @@ struct CharacterDesigner::Workspace
     bool showAxes = true;
     CharacterData character;
     AppearancePanel appearance{app};
+    MarkerPanel markers;
+    bool markersTabActive = false;
     std::unique_ptr<BehaviorTest> test;
     std::unique_ptr<PlayerTest> playerTest;
     PlayerTestMode playerMode = PlayerTestMode::Free;
@@ -131,6 +134,7 @@ struct CharacterDesigner::Workspace
         mesh->SetCancelRootTranslation(!next.appearance.rootBone.empty());
         mesh->SetCancelNodeName(next.appearance.rootBone);
         character = next;
+        markers.selected = 0;
         // 非戦闘の JSON に省略されたクリップも、後で戦闘を有効にできるようにする。
         for (const auto& binding : toy::kit::character::MotionBindings)
             if (size_t(character.motions.*binding.member) >= mesh->GetAnimationClips().size())
@@ -305,13 +309,16 @@ struct CharacterDesigner::Workspace
                 if (ImGui::Selectable(model.c_str())) choose(project.Assets() / std::u8string(model.begin(), model.end()));
             ImGui::EndPopup();
         }
-        ImGui::BeginDisabled(!skin->GetMesh());
+        const bool validMarkers = MarkerPanel::Valid(character.markers);
+        ImGui::BeginDisabled(!skin->GetMesh() || !validMarkers);
         ImGui::BeginDisabled(!ValidId(character.id));
         if (toy::editor::FileButton("Save", toy::editor::Action::NextSave)) { saveAs = false; saveId = character.id; ImGui::OpenPopup("Save character"); }
         ImGui::EndDisabled();
         if (toy::editor::FileButton("Save As...")) { saveAs = true; saveId.clear(); ImGui::OpenPopup("Save character"); }
         ImGui::EndDisabled();
         if (toy::editor::FileButton("Refresh")) { error.clear(); Refresh(); }
+        if (!validMarkers)
+            ImGui::TextColored({1, .55f, .3f, 1}, "Markers の ID（空欄・重複）と座標を確認してください。");
         if (change)
         {
             if (skin->GetMesh() && savedJson != toy::kit::character::CharacterJson(character))
@@ -419,6 +426,8 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("モデルの向きの補正です（度）。\nモデルの正面と進む向きを合わせます。");
     }
 
+    void Markers() { markers.Draw(character.markers, height, top); }
+
     void Appearance() { appearance.Draw(character); }
 
     void Colliders()
@@ -503,6 +512,8 @@ struct CharacterDesigner::Workspace
         ImGui::Checkbox("Grid", &showGrid);
         ImGui::SameLine();
         ImGui::Checkbox("Axes", &showAxes);
+        ImGui::SameLine();
+        toggle("Markers", markers.visible, IM_COL32(255, 210, 65, 255));
         if (showSensor)
         {
             ImGui::SameLine();
@@ -749,6 +760,9 @@ struct CharacterDesigner::Workspace
     void DrawGuides(const Guides& guides, bool overhead)
     {
         const auto& c = character;
+        if (markers.visible)
+            for (size_t i = 0; i < c.markers.size(); ++i)
+                guides.Marker(c.markers[i], i == markers.selected);
         if (showSensor) guides.Sensor(c, overhead);
         if (showBody) guides.Box(ColliderBounds(meshBounds, c.scale, c.body), BodyColor);
         if (showAttack && CanShowAttack())
@@ -868,6 +882,8 @@ struct CharacterDesigner::Workspace
                 auto tab = [&](const char* title, auto method)
                 {
                     if (!ImGui::BeginTabItem(title)) return;
+                    if (method == &Workspace::Markers && !markersTabActive) markers.visible = true;
+                    markersTabActive = method == &Workspace::Markers;
                     if (ImGui::BeginChild(title, {0, 0}) && (skin->GetMesh() || method == &Workspace::Inspector))
                         (this->*method)();
                     ImGui::EndChild();
@@ -877,6 +893,7 @@ struct CharacterDesigner::Workspace
                 tab("Parameters", &Workspace::Parameters);
                 tab("Appearance", &Workspace::Appearance);
                 tab("Animation", &Workspace::Animations);
+                tab("Markers", &Workspace::Markers);
                 tab("Collider", &Workspace::Colliders);
                 tab("Sensor", &Workspace::Sensor);
                 tab("JSON", &Workspace::Json);
