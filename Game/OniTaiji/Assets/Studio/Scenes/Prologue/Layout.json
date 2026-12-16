@@ -1,0 +1,44 @@
+{
+  "ground": {
+    "collision": true,
+    "model": "Studio/Terrain/Field.glb",
+    "playArea": "Auto",
+    "position": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ]
+  },
+  "npcs": [
+    {
+      "type": "Toby",
+      "position": [
+        -2,
+        0,
+        -1.5
+      ],
+      "yaw": 150,
+      "onTop": true
+    },
+    {
+      "type": "Master",
+      "position": [
+        -2,
+        0,
+        -4
+      ],
+      "yaw": 30,
+      "onTop": true
+    }
+  ]
+}

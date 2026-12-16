@@ -4,6 +4,7 @@
 #include "Scenes/FieldScene.h"
 #include "Scenes/TitleScene.h"
 #include "Scenes/StoryScene.h"
+#include "Scenes/PrologueScene.h"
 #include "Scenes/SnowScene.h"
 
 namespace onitaiji {
@@ -20,6 +21,7 @@ void GameApp::InitGame()
 
     mGameFlow->RegisterScene<TitleScene>("Title");
     mGameFlow->RegisterScene<StoryScene>("Story");
+    mGameFlow->RegisterScene<PrologueScene>("Prologue");
     mGameFlow->RegisterScene<FieldScene>("Field");
     mGameFlow->RegisterScene<SnowScene>("Snow");
 

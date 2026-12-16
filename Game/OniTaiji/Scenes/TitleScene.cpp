@@ -38,7 +38,7 @@ void TitleScene::ProcessInput(const toy::InputState& input)
                     {
                         if (index == 0)
                         {
-                            RequestChange("Story");
+                            RequestChange("Prologue");
                         }
                     });
     }

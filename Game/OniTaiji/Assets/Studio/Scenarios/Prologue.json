@@ -1,0 +1,42 @@
+{
+  "eventID": "Prologue",
+  "start": "bundle",
+  "nodes": [
+    {
+      "id": "bundle",
+      "speaker": "師匠",
+      "text": "桃太郎。その包み、ずいぶん大きいのう。",
+      "next": "dumplings"
+    },
+    {
+      "id": "dumplings",
+      "speaker": "桃太郎",
+      "text": "ばあさまのきびだんごです。\n鬼ヶ島まで歩くなら、これでも足りないって。",
+      "next": "share"
+    },
+    {
+      "id": "share",
+      "speaker": "師匠",
+      "text": "ほう。では、わしに一つくれんか。",
+      "next": "promise"
+    },
+    {
+      "id": "promise",
+      "speaker": "桃太郎",
+      "text": "えっ、師匠も一緒に来てくださるんですか？",
+      "next": "lesson"
+    },
+    {
+      "id": "lesson",
+      "speaker": "師匠",
+      "text": "一本取られたな。……よし、北の道を見てこよう。\nおぬしはこの草原で、旅の支度を整えておけ。",
+      "next": "farewell"
+    },
+    {
+      "id": "farewell",
+      "speaker": "桃太郎",
+      "text": "はい！　じゃあ、帰りの分も、もう一つ。",
+      "signal": "GoField"
+    }
+  ]
+}
