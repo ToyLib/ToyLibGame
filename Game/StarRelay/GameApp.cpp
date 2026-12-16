@@ -63,10 +63,7 @@ struct Relay : IScene
     Character* hero = nullptr;
     Cooldown pulseCooldown, pulse, protection;
     size_t collected = 0;
-    float elapsed = 0;
-    float penalty = 0;
-    bool running = false;
-    bool finished = false;
+    TimedRound round{TimeLimit};
 
     void ValidateLayout(const SceneDesc& scene, SceneDiagnostics& report) const override
     {
@@ -107,13 +104,13 @@ struct Relay : IScene
     {
         for (const auto& spike : spikes)
         {
-            const float t = .5f + .5f * std::sin(spike.speed * elapsed + spike.phase);
+            const float t = .5f + .5f * std::sin(spike.speed * round.Elapsed() + spike.phase);
             const auto p = spike.start + (spike.end - spike.start) * t;
             spike.actor->SetPosition(TerrainPoint(p.x, p.z, 1));
         }
     }
 
-    bool CanDeliver() const { return !finished && !stars.empty() && collected == stars.size(); }
+    bool CanDeliver() const { return round.Playing() && !stars.empty() && collected == stars.size(); }
 
     void SpawnCharacters() override
     {
@@ -134,7 +131,7 @@ struct Relay : IScene
         CreateInteractionHint("Deliver");
         Hud().BindText("Score", [this](auto& score, const Vector3&) {
             score.SetFormat("STAR RELAY     星  {} / {}     残り  {:02} 秒", collected, stars.size(),
-                            static_cast<int>(std::ceil(Remaining())));
+                            static_cast<int>(std::ceil(round.Remaining())));
         });
         Hud().BindGauge("Pulse", [this](HudGauge& gauge, const Vector3&) {
             const float progress = pulseCooldown.Progress();
@@ -142,7 +139,7 @@ struct Relay : IScene
             gauge.SetText(std::to_string(static_cast<int>(100 * progress)) + "%");
         });
         Hud().BindText("Goal", [this](auto& goal, const Vector3& normal) {
-            const auto color = (finished ? Remaining() <= 0 : protection.IsActive()) ? Pink : normal;
+            const auto color = (round.Finished() ? round.Status() == TimedRound::State::TimedOut : protection.IsActive()) ? Pink : normal;
             if (goal.GetColor() != color) goal.SetColor(color);
             UpdateGoal(goal);
         });
@@ -154,31 +151,29 @@ struct Relay : IScene
 
     void ProcessInput(const toy::InputState& input) override
     {
-        if (LayoutBlocked() || finished || !hero) return;
+        if (LayoutBlocked() || round.Finished() || !hero) return;
         IScene::ProcessInput(input);
-        if (!finished && input.IsButtonPressed(toy::GameButton::Y) && pulseCooldown.IsReady())
+        if (!round.Finished() && input.IsButtonPressed(toy::GameButton::Y) && pulseCooldown.IsReady())
         {
-            running = true;
+            round.Start();
             pulseCooldown.Start(PulseCooldownSec);
             pulse.Start(PulseDurationSec);
             PlaySE(GetApp(), PulseSound, .5f);
         }
     }
 
-    float Remaining() const { return std::max(0.f, TimeLimit - elapsed - penalty); }
-
     void UpdateGoal(toy::TextSpriteComponent& goal) const
     {
-        if (finished)
+        if (round.Finished())
         {
-            if (Remaining() > 0) goal.SetFormat("お届け成功！　記録  {:.2f} 秒", elapsed + penalty);
+            if (round.Status() == TimedRound::State::Cleared) goal.SetFormat("お届け成功！　記録  {:.2f} 秒", round.ScoreTime());
             else goal.SetText("時間切れ！　もう一度挑戦しよう");
             return;
         }
         if (!hero) goal.SetText("Layout の Player 設定を確認してください");
         else if (stars.empty()) goal.SetText("Layout の Stars 設定を確認してください");
         else if (LayoutBlocked()) goal.SetText("Layout と Master の設定を確認してください");
-        else if (!running) goal.SetText("移動でスタート！　金色の星を集めよう");
+        else if (!round.Playing()) goal.SetText("移動でスタート！　金色の星を集めよう");
         else if (protection.IsActive()) goal.SetText("トゲに接触！　－3 秒");
         else if (CanDeliver()) goal.SetText("師匠に届けよう！　" + ButtonLabel(toy::GameButton::A));
         else if (pulse.IsActive()) goal.SetText("磁石発動中！　トゲも無効");
@@ -187,10 +182,11 @@ struct Relay : IScene
 
     void Update(float dt) override
     {
-        if (LayoutBlocked() || finished || !hero) return;
-        running = running || hero->IsMoving();
-        if (!running) return;
-        elapsed += dt;
+        if (LayoutBlocked() || round.Finished() || !hero) return;
+        if (hero->IsMoving()) round.Start();
+        if (!round.Playing()) return;
+        round.Update(dt);
+        if (round.Finished()) return Finish();
         pulseCooldown.Update(dt);
         pulse.Update(dt);
         protection.Update(dt);
@@ -199,18 +195,18 @@ struct Relay : IScene
         for (const auto& spike : spikes)
         {
             if (pulse.IsActive() || protection.IsActive() || !NearXZ(pos, spike.actor->GetPosition(), 1.45f)) continue;
-            penalty += 3;
+            round.Penalize(3);
             protection.Start(HitProtectionSec);
             PlaySE(GetApp(), HitSound, .6f);
         }
-        if (Remaining() <= 0) return Finish();
+        if (round.Finished()) return Finish();
         for (auto& star : stars)
         {
             if (!star.actor) continue;
             auto p = star.actor->GetPosition();
             if (pulse.IsActive() && NearXZ(pos, p, 6))
                 p += (pos - p) * std::min(1.f, 10 * dt);
-            p.y = TerrainPoint(p.x, p.z, 1.f + .2f * std::sin(elapsed * 4 + star.x)).y;
+            p.y = TerrainPoint(p.x, p.z, 1.f + .2f * std::sin(static_cast<float>(round.Elapsed()) * 4 + star.x)).y;
             star.actor->SetPosition(p);
             if (!NearXZ(pos, p, 1.5f)) continue;
             star.actor->DestroyActor();
@@ -222,8 +218,8 @@ struct Relay : IScene
 
     void Finish()
     {
-        finished = true;
-        ShowResult({.title = Remaining() > 0 ? "CLEAR!" : "TIME UP"});
+        round.Clear();
+        ShowResult({.title = round.Status() == TimedRound::State::Cleared ? "CLEAR!" : "TIME UP"});
     }
 };
 }

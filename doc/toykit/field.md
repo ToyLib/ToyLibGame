@@ -403,3 +403,7 @@ if (auto* env = GetEnvironment()) env->SetPostEffectOverride(std::nullopt);
 起動時は地形・静的配置とキャラクター定義の読込後、`OnLayoutLoaded` とキャラクター生成の前に `ValidateLayout` を呼びます。開始できない条件には `report.BlockLayout(id, reason)` を使い、ゲーム側の入力・進行処理で `LayoutBlocked()` を確認します。編集やエラー表示のため、シーンの初期化は続行します。Player の既定値と戦闘要件は `SpawnLayoutPlayer` で検査し、失敗時は nullptr を返します。
 
 `ReloadHud()` は HUD だけを再検査します。エディタの `CheckScene` は両方を検査し、下書きのエラーはプレイ中の判定に影響しません。
+
+## 時間制のミニゲーム
+
+`TimedRound round{25.f}` は開始待ちから始まります。移動や入力時に `Start()`、毎フレーム `Update(dt)`、被弾時に `Penalize(3)` を呼びます。演出には実時間 `Elapsed()`、記録にはペナルティ込みの `ScoreTime()`、HUD には `Remaining()` を使います。残りがゼロになると即座に TimedOut が確定し、同じフレームの `Clear()` では上書きされません。終了後は `Reset()` まで値が固定されます。

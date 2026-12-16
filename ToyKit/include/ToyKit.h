@@ -51,6 +51,7 @@
 #include "KitBehavior/IBehavior.h"
 #include "KitBehavior/Interaction.h"
 #include "KitBehavior/Cooldown.h"
+#include "KitBehavior/TimedRound.h"
 #include "KitBehavior/ResourcePool.h"
 #include "KitBehavior/CompositeBehavior.h"
 #include "KitBehavior/TargetSelector.h"

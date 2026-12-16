@@ -4,6 +4,7 @@
 #include "KitCore/SceneDesc.h"
 #include "KitBehavior/PatrolBehavior.h"
 #include "KitBehavior/Cooldown.h"
+#include "KitBehavior/TimedRound.h"
 #include "KitBehavior/MovementUtil.h"
 #include "KitBehavior/ResourcePool.h"
 #include "KitPrefab/ProjectileMotion.h"
@@ -52,6 +53,34 @@ void PatrolDestinations()
     CHECK(targets.size() == 4 && targets.back() == 2 && body.blends.back() == 3);
     patrol.OnUpdate(body, .1f);
     CHECK(targets.back() == 1 && body.GetPosition() == initial);
+}
+
+void RoundTiming()
+{
+    TimedRound round(5);
+    round.Update(2);
+    round.Clear();
+    CHECK(!round.Finished() && round.Remaining() == 5);
+    round.Start();
+    round.Update(2);
+    round.Start();
+    round.Penalize(-1);
+    round.Update(NAN);
+    round.Penalize(3);
+    round.Clear();
+    CHECK(round.Status() == TimedRound::State::TimedOut && round.Elapsed() == 2);
+    round.Reset();
+    round.Start();
+    round.Update(1);
+    round.Penalize(2);
+    round.Clear();
+    round.Update(5);
+    round.Penalize(4);
+    CHECK(round.Status() == TimedRound::State::Cleared && round.ScoreTime() == 3);
+    round.Reset();
+    round.Start();
+    round.Update(6);
+    CHECK(round.Finished() && round.Remaining() == 0);
 }
 
 void MagicResources()
@@ -377,6 +406,7 @@ void FixedTargetFlee()
 void RunBehaviorTests()
 {
     PatrolDestinations();
+    RoundTiming();
     MagicResources();
     ProjectileFlight();
     ConfirmedMenu();
