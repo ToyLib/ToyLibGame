@@ -295,7 +295,7 @@ F10 でゲームが一時停止し、最初に **Layout** が開きます。タ�
 - 例として `HUDs/Run.json [Score] expected Text, got Gauge` は、HUD の Score が Gauge になっていてゲームが求める Text と一致しないことを示します。共有 HUD では割り当て先のファイルを確認します。
 - 検査対象は配置・経路、登録済みの生成先、地形やキャラクター・配置物・パーティクル・HUD の直接参照素材、手動登録した HUD の型です。モデル内部の依存ファイルや実際に歩いて到達できるかは検査しません。
 
-ゲーム固有の条件は `IScene::ValidateLayout` と `ValidateHud` に追加します。[Star Relay の例](../../Game/StarRelay/SceneChecks.h) では `report.Report` で配置の不備を、`report.RequireWidget` で必要な HUD の ID・型・自動生成設定を検査します。テストからは初期化済みの `scene.CheckScene()` でメッセージ一覧を取得できます。
+ゲーム固有の条件は `IScene::ValidateLayout` と `ValidateHud` に追加します。[Star Relay の例](../../Game/StarRelay/Scenes/SceneChecks.h) では `report.Report` で配置の不備を、`report.RequireWidget` で必要な HUD の ID・型・自動生成設定を検査します。テストからは初期化済みの `scene.CheckScene()` でメッセージ一覧を取得できます。
 
 ### 鳥瞰で配置を確認する
 

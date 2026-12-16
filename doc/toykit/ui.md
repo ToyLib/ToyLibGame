@@ -54,7 +54,7 @@ Hud().BindGauge("PlayerHP", [this](toy::kit::HudGauge& gauge, const Vector3& nor
 
 `Hud().Text(id)`、`Hud().Panel(id)`、`Hud().Gauge(id)` は指定した型と ID の自動生成部品がなければ `nullptr` を返す。
 編集で枠の削除や型変更ができるため、更新時に取得し直す。
-実例は [Star Relay の HUD](../../Game/StarRelay/Studio/HUDs/Run.json) と [シーン](../../Game/StarRelay/GameApp.cpp) を参照。
+実例は [Star Relay の HUD](../../Game/StarRelay/Studio/HUDs/Run.json) と [シーン](../../Game/StarRelay/Scenes/RunScene.cpp) を参照。
 
 ### C++ で部品を生成する
 
@@ -95,7 +95,7 @@ if (auto* gauge = Hud().Gauge("Pulse"))
 }
 ```
 
-`IsReady()` は再使用可能、`IsActive()` は計時中を表す。効果時間と再使用時間が異なる場合は、[Star Relay](../../Game/StarRelay/GameApp.cpp) のように別々のタイマーで管理する。
+`IsReady()` は再使用可能、`IsActive()` は計時中を表す。効果時間と再使用時間が異なる場合は、[Star Relay](../../Game/StarRelay/Scenes/RunScene.cpp) のように別々のタイマーで管理する。
 
 ## 1. 部品一覧
 

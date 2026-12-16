@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Difficulty.h"
+#include "../Gameplay/Difficulty.h"
 #include "../Actors/OnitaijiPlayer.h"
 #include "KitScene/SceneDesc.h"
 #include "KitScenario/DialogueController.h"

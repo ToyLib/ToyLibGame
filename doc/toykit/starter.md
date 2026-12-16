@@ -16,7 +16,7 @@ cmake --build build --target GameApp
 |---|---|
 | Entry.h | 表示名 DisplayName とプロジェクトのマウント |
 | GameApp.cpp | シーン登録、開始シーン、ポーズメニュー |
-| RunScene.h | 制限時間、クリア条件、カメラ、HUD への値の設定 |
+| Scenes/RunScene.h | 制限時間、クリア条件、カメラ、HUD への値の設定 |
 | Studio/Scenes/Run/Layout.json | 地形、範囲、Player と Master の配置。F10 の Layout で変更 |
 | Studio/Scenes/Run/Environment.json | 天候、時刻、照明 |
 | Studio/HUDs/Run.json | Goal の位置・フォント・色 |

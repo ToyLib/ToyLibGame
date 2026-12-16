@@ -15,11 +15,11 @@ Studio のプロジェクトは `StarRelay`、シーンと HUD の ID は `Run`�
 
 ## シーンの検査
 
-**F10 → Check** で保存前の配置と HUD を確認できる。師匠がいない、星がゼロ、プレイヤー・師匠・星・トゲの巡回端点が範囲外、トゲに終点がない、カメラの指定が不完全、といった場合はファイル名と対象 ID を表示する。HUD は 7 枠の ID・型と Create widget を確認する。ゲーム固有の条件は [SceneChecks.h](SceneChecks.h) にまとめている。
+**F10 → Check** で保存前の配置と HUD を確認できる。師匠がいない、星がゼロ、プレイヤー・師匠・星・トゲの巡回端点が範囲外、トゲに終点がない、カメラの指定が不完全、といった場合はファイル名と対象 ID を表示する。HUD は 7 枠の ID・型と Create widget を確認する。ゲーム固有の条件は [SceneChecks.h](Scenes/SceneChecks.h) にまとめている。
 
 ## 時間の調整
 
-[GameApp.cpp](GameApp.cpp) の `PulseCooldownSec` は発動から再使用までの秒数（5 秒）、`PulseDurationSec` は磁石と無敵の持続時間（1.5 秒）、`HitProtectionSec` は被弾後の無敵時間（1.3 秒）。磁石はゲージが 100% になると再使用できる。ポーズ中は制限時間と各タイマーが止まる。
+[RunScene.cpp](Scenes/RunScene.cpp) の `PulseCooldownSec` は発動から再使用までの秒数（5 秒）、`PulseDurationSec` は磁石と無敵の持続時間（1.5 秒）、`HitProtectionSec` は被弾後の無敵時間（1.3 秒）。磁石はゲージが 100% になると再使用できる。ポーズ中は制限時間と各タイマーが止まる。
 
-制限時間と固定カメラの既定位置も GameApp.cpp で設定する。
+制限時間は [RunScene.h](Scenes/RunScene.h)、固定カメラの既定位置は RunScene.cpp で設定する。
 モデル・地形・効果音・フォントは [ToyKit 標準アセット](../../doc/toykit/standard-assets.md) を参照する。キャラクター設定とシーンは Star Relay 専用。

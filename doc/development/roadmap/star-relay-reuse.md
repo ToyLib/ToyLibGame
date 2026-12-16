@@ -65,7 +65,7 @@ Star Relay の磁石の再使用待ちと効果時間、被弾後の無敵時間
 
 ## P12 の実装結果
 
-[F10 の Check](../../toykit/field.md#保存前にシーンを検査する)、起動時ログ、テストで同じ診断を使う。ToyKit は素材・登録先・経路・HUD の検査を受け持ち、[Star Relay](../../../Game/StarRelay/SceneChecks.h) がゲーム固有の条件を追加する。下書きに師匠不在、星ゼロ、範囲外、経路未指定、HUD 型違いを同時に作り、5 件を検出した。通常の Run、Field、Snow では警告が出ないことを確認した。
+[F10 の Check](../../toykit/field.md#保存前にシーンを検査する)、起動時ログ、テストで同じ診断を使う。ToyKit は素材・登録先・経路・HUD の検査を受け持ち、[Star Relay](../../../Game/StarRelay/Scenes/SceneChecks.h) がゲーム固有の条件を追加する。下書きに師匠不在、星ゼロ、範囲外、経路未指定、HUD 型違いを同時に作り、5 件を検出した。通常の Run、Field、Snow では警告が出ないことを確認した。
 
 ## 改修と完了条件
 

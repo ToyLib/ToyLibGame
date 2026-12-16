@@ -3,7 +3,7 @@ get_filename_component(starter_root "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 
 function(toykit_starter id destination)
     set(template "${starter_root}/ToyKit/Templates/Starter")
-    foreach(name Entry.h GameApp.cpp RunScene.h)
+    foreach(name Entry.h GameApp.cpp Scenes/RunScene.h)
         configure_file("${template}/${name}.in" "${destination}/${name}" @ONLY)
     endforeach()
     set(studio "${destination}/Studio")

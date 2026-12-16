@@ -1,5 +1,5 @@
 #include "TestSupport.h"
-#include "../Game/StarRelay/SceneChecks.h"
+#include "../Game/StarRelay/Scenes/SceneChecks.h"
 #include "Asset/Font/TextFont.h"
 #include "KitUI/HUD/HudLayout.h"
 #include "../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"

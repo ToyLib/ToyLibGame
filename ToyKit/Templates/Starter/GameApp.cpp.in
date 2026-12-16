@@ -1,5 +1,5 @@
 #include "Entry.h"
-#include "RunScene.h"
+#include "Scenes/RunScene.h"
 
 namespace game_entry::@id@ {
 
