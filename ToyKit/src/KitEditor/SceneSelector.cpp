@@ -1,4 +1,5 @@
 #include "KitCore/GameFlow.h"
+#include "KitStudio/StudioPaths.h"
 #include <imgui.h>
 #include <algorithm>
 
@@ -15,7 +16,8 @@ void GameFlow::ToggleSceneSelector()
         CloseSceneSelector();
         return;
     }
-    if (!mApp->IsDeveloperMode() || !mCurrentScene || mState != FlowState::Running || mPendingScene)
+    if (!mApp->IsDeveloperMode() || !mCurrentScene || mState != FlowState::Running || mPendingScene ||
+        !StudioPaths::IsManaged(*mApp->GetAssetManager()))
     {
         return;
     }

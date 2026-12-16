@@ -48,6 +48,13 @@ public:
         assets.Mount(Root, game / Root, StudioPaths(game).mStudio.directories);
     }
 
+    // Studio Config による導入前はゲーム内の Studio ツールも無効。
+    static bool IsManaged(const AssetManager& assets)
+    {
+        std::error_code ec;
+        return std::filesystem::is_directory(assets.ResolvePath(Root), ec);
+    }
+
     // Studio/... の論理パスを結合する基点。未マウント時は既定のアセットルート。
     static Path Base(const AssetManager& assets)
     {

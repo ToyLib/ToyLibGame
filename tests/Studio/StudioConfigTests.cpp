@@ -13,7 +13,8 @@
 #include "StudioConfig/Projects.h"
 #include "StudioConfig/StandardAssets.h"
 #include "KitScene/IScene.h"
-#include "KitCore/GameFlow.h"
+#include "KitCore/GameApplication.h"
+#include "FlowDesigner/SceneFolders.h"
 #include "KitObject/ObjectData.h"
 #include "../../ToyKit/src/KitEditor/Layout/LayoutDraft.h"
 #include "KitCharacter/CharacterFile.h"
@@ -70,8 +71,10 @@ void StudioProjectInitialization()
     std::ofstream(game / "Entry.h") << "original";
     const auto list = studio::config::Projects(root);
     CHECK(list.size() == 3 && list.front() == root / "Managed");
+    CHECK(studio::FindGames(root) == std::vector<fs::path>{root / "Managed"});
     CHECK(!fs::exists(game / "Studio"));
     studio::config::Initialize(game);
+    CHECK((studio::FindGames(root) == std::vector<fs::path>{game, root / "Managed"}));
     CHECK(studio::Project{game}.Paths().Enabled());
     CHECK(fs::is_regular_file(game / "Studio/Settings.json"));
     for (auto folder : StudioPaths::Folders)
@@ -251,6 +254,65 @@ void StandardAssets()
     SaveObject(file, object, {});
     CHECK(ReadObject(file).model == hero && ReadObject(file).sound == object.sound);
     fs::remove_all(root);
+}
+
+void FlowSceneFolders()
+{
+    namespace fs = std::filesystem;
+    struct App : GameApplication
+    {
+        explicit App(const fs::path& game) : GameApplication(game.string()) {}
+        using GameApplication::InitGame;
+        using GameApplication::ShutdownGame;
+        std::string ConfigureGame(GameFlow& flow) override
+        {
+            CHECK(flow.RegisterScene<IScene>("Title"));
+            CHECK(flow.RegisterScene<IScene>("Ending"));
+            CHECK(flow.RegisterScene<IScene>("../Outside"));
+            return "Title";
+        }
+    };
+    const auto game = fs::temp_directory_path() / ("FlowDirs_" + std::to_string(SDL_GetTicksNS()));
+    const auto studio = game / "Studio";
+    const auto maps = studio / "Maps";
+    auto run = [&](bool developer) {
+        App app(game);
+        app.SetDeveloperMode(developer);
+        app.InitGame();
+        app.ShutdownGame();
+    };
+    fs::create_directories(game / "Assets");
+    run(true);
+    CHECK(!fs::exists(studio) && !fs::exists(game / "Scenes"));
+    fs::create_directories(studio);
+    std::ofstream(studio / "Settings.json") << R"({"directories":{"scenes":"Maps"}})";
+    FlowDefinition flow;
+    flow.initial = "Title";
+    flow.scenes["Title"].routes.push_back({"Retry", "Title"});
+    flow.Save(studio / "GameFlow.json", nullptr);
+    run(false);
+    CHECK(!fs::exists(maps));
+    run(true);
+    CHECK(fs::is_directory(maps / "Title") && fs::is_empty(maps / "Ending"));
+    CHECK(!fs::exists(studio / "Outside") && !fs::exists(studio / "Scenes"));
+    std::ofstream(maps / "Title/Keep.txt") << "keep";
+    run(true);
+    CHECK(fs::file_size(maps / "Title/Keep.txt") == 4);
+    fs::create_directories(maps / "Invalid ID");
+    std::ofstream(maps / "File") << "ignore";
+    flow_designer::SceneFolders folders;
+    folders.Refresh(game);
+    CHECK(std::ranges::equal(folders.Candidates(flow), std::array{"Ending"}));
+    flow.scenes["Ending"] = {};
+    CHECK(folders.Candidates(flow).empty());
+    fs::create_directories(maps / "Bonus");
+    folders.Refresh(game);
+    CHECK(std::ranges::equal(folders.Candidates(flow), std::array{"Bonus"}));
+    flow.scenes.erase("Ending");
+    CHECK(std::ranges::equal(folders.Candidates(flow), std::array{"Bonus", "Ending"}));
+    auto saved = FlowDefinition::Load(studio / "GameFlow.json");
+    CHECK(saved.scenes.size() == 1 && saved.scenes.at("Title").routes.front().signal == "Retry");
+    fs::remove_all(game);
 }
 
 void StudioDirectorySettings()
@@ -530,6 +592,7 @@ void RunStudioConfigTests()
     StudioConfigSaving();
     StandardAssets();
     StudioDirectorySettings();
+    FlowSceneFolders();
     StudioAssetPaths();
 }
 } // namespace tests

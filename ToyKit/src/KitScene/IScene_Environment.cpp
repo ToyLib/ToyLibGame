@@ -1,4 +1,5 @@
 #include "KitScene/IScene.h"
+#include "KitStudio/StudioPaths.h"
 #include "KitEditor/Environment/LightingEditor.h"
 #include "Asset/AssetManager.h"
 
@@ -45,7 +46,7 @@ void IScene::ReleaseEnvironment()
 void IScene::BindEnvironment()
 {
     mApp->SetNameBoardDistance(&mEnvironment->Settings().nameBoard);
-    if (!mApp->IsDeveloperMode())
+    if (!mApp->IsDeveloperMode() || !StudioPaths::IsManaged(*mApp->GetAssetManager()))
     {
         return;
     }

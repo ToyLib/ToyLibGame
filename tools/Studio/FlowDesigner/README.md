@@ -2,6 +2,15 @@
 
 ランチャーの **ToyLib Studio → Game Flow Designer** を選びます。リポジトリ直下からは `./build/GameApp --game FlowDesigner` で起動できます。
 
+## 登録したシーンをフローに追加する
+
+1. Studio 管理中のゲームで `ConfigureGame` に `flow.RegisterScene<EndingScene>();` などを追加し、ビルドします。
+2. 開発者モードでゲームを起動します。登録 ID が `Ending` なら、シーンに移動しなくても `Studio/Scenes/Ending/` が作られます。Studio Config で Scenes の保存先を変更した場合はその設定に従います。通常モードや `Studio/` のないゲームでは自動作成しません。
+3. Game Flow Designer で既存のフローを開き、左側の **AVAILABLE SCENES** から **+ Ending** を選びます。編集中なら **Refresh** で未保存の変更を残したまま候補を更新できます。
+4. 必要な線をつないで **Save** を押します。候補に表示されただけではフローは変わりません。
+
+候補はフォルダ名から取得します。C++ で登録を外してもフォルダは残るため、現在も登録している ID を選んでください。
+
 ## 最初の接続
 
 1. ゲームを選びます。新規作成時は Studio の Scenes ディレクトリからノードを作ります。**Add scene** で追加する場合はゲームで登録したシーン ID を入力します。

@@ -21,11 +21,12 @@ inline std::string Utf8(const fs::path& path)
     return {reinterpret_cast<const char*>(text.data()), text.size()};
 }
 
-inline std::vector<fs::path> FindGames()
+// 全 Designer は Studio 管理中のゲームだけを列挙する。導入操作は Studio Config が担当。
+inline std::vector<fs::path> FindGames(const fs::path& root = "Game")
 {
     std::vector<fs::path> games;
     std::error_code ec;
-    for (fs::directory_iterator it("Game", ec), end; !ec && it != end; it.increment(ec))
+    for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
     {
         if (Project{it->path()}.Paths().Enabled())
             games.push_back(fs::absolute(it->path()));

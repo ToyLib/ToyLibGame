@@ -1,6 +1,7 @@
 #include "KitCore/GameApplication.h"
 #include "KitStudio/StudioPaths.h"
 #include "Audio/SoundMixer.h"
+#include <iostream>
 #include <stdexcept>
 
 namespace toy::kit {
@@ -15,7 +16,20 @@ void GameApplication::InitGame()
 {
     const auto initial = ConfigureGame(mFlow);
     const auto file = GetAssetManager()->ResolvePath("Studio/GameFlow.json");
-    if (std::filesystem::exists(file))
+    const bool managed = StudioPaths::IsManaged(*GetAssetManager());
+    if (managed && IsDeveloperMode())
+    {
+        // 未訪問のシーンも Flow Designer で選択できるよう、登録 ID ごとに作成する。
+        for (const auto& id : mFlow.RegisteredSceneIDs())
+        {
+            if (!StudioPaths::ValidId(id)) continue;
+            const auto dir = GetAssetManager()->ResolvePath(StudioPaths::Scene(id));
+            std::error_code ec;
+            std::filesystem::create_directories(dir, ec);
+            if (ec) std::cerr << "Cannot create scene directory " << dir << ": " << ec.message() << '\n';
+        }
+    }
+    if (managed && std::filesystem::exists(file))
     {
         if (!mFlow.StartFlow(FlowDefinition::Load(file)))
             throw std::runtime_error("Cannot start flow: " + file.string());

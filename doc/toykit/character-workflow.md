@@ -15,6 +15,8 @@
 
 ## 1. Studio を用意する
 
+ゲーム直下に `Studio/` があると Studio 管理中です。導入前は各 Designer のゲーム一覧に表示されず、開発者モードでも F9・F10 のシーンツールは開きません。**Studio Config** のみ、未導入ゲームを選んで管理を開始できます。ゲームを選ぶだけではフォルダーは作成されません。
+
 [環境構築](../setup/README.md) を済ませ、**ToyLib Game Launcher → ToyLib Studio → Studio Config** で未導入の **Meadow** を選びます。**Studio 管理を開始…** で作成先を確認して **作成** を押すと、`Game/Meadow/Studio/` に標準フォルダーと `Settings.json` ができます。ビルド先から起動するとコピー側に作成されるため、開発中はリポジトリ直下で起動してください。ランチャーで **ToyLib Studio → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の Studio でも選択でき、初回に以下の 11 フォルダが作成されます。
 
 | Studio 以下 | 置くもの | 使う場所 |

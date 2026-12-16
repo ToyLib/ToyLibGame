@@ -1,4 +1,5 @@
 #include "KitCore/GameFlow.h"
+#include "KitStudio/StudioPaths.h"
 #include "KitEditor/SceneViewer.h"
 #include "KitScene/IScene.h"
 #include "Input/InputSystem.h"
@@ -83,6 +84,14 @@ bool GameFlow::RequestRestart()
 bool GameFlow::HasScene(const std::string& id) const
 {
     return std::ranges::any_of(mScenes, [&](const auto& scene) { return scene.id == id; });
+}
+
+std::vector<std::string> GameFlow::RegisteredSceneIDs() const
+{
+    std::vector<std::string> ids;
+    ids.reserve(mScenes.size());
+    for (const auto& scene : mScenes) ids.push_back(scene.id);
+    return ids;
 }
 
 bool GameFlow::RegisterScene(std::string id, IScene::ReloadFactory create)
@@ -259,7 +268,7 @@ void GameFlow::UnloadCurrentScene()
 
 void GameFlow::EnableSceneEditor()
 {
-    if (!mViewer && mState != FlowState::Stopped)
+    if (!mViewer && mState != FlowState::Stopped && StudioPaths::IsManaged(*mApp->GetAssetManager()))
     {
         mViewer = mApp->GetActorManager()->Create<SceneViewer>();
     }
@@ -286,13 +295,14 @@ void GameFlow::ToggleSceneEditor()
         return;
     }
     EnableSceneEditor();
-    mViewer->Open(*mCurrentScene);
+    if (mViewer) mViewer->Open(*mCurrentScene);
 }
 
 void GameFlow::ProcessInput(const InputState& input)
 {
     const bool developer = mApp->IsDeveloperMode();
-    const bool select = developer && input.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed;
+    const bool select = developer && input.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed &&
+                        StudioPaths::IsManaged(*mApp->GetAssetManager());
     if (select)
     {
         mApp->ConsumeEnvironmentShortcut();
@@ -314,7 +324,8 @@ void GameFlow::ProcessInput(const InputState& input)
         ToggleSceneSelector();
         return;
     }
-    if (developer && input.Keyboard.GetKeyState(SDL_SCANCODE_F10) == EPressed)
+    if (developer && input.Keyboard.GetKeyState(SDL_SCANCODE_F10) == EPressed &&
+        StudioPaths::IsManaged(*mApp->GetAssetManager()))
     {
         ToggleSceneEditor();
         return;

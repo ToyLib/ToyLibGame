@@ -49,6 +49,7 @@ public:
     bool StartFlow(FlowDefinition definition);
     bool EmitSignal(const std::string& signal);
     bool HasScene(const std::string& id) const;
+    std::vector<std::string> RegisteredSceneIDs() const;
 
     // 登録済みの ID を指定する。開始済みの場合やシーンを生成できない場合は false を返す。
     bool SetInitialScene(const std::string& id);

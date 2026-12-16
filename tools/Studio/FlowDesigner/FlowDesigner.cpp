@@ -1,6 +1,5 @@
 #include "Entry.h"
-#include "Common/Project.h"
-#include "KitCore/FlowDefinition.h"
+#include "SceneFolders.h"
 #include "Engine/Developer/ImGuiSystem.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -18,6 +17,7 @@ struct FlowDesigner::Workspace
     std::vector<fs::path> games = studio::FindGames();
     fs::path game, pending;
     FlowDefinition flow;
+    SceneFolders folders;
     std::optional<FlowDefinition> original;
     std::string selected, newID, status;
     bool dirty = false, loaded = false, moving = false, panning = false;
@@ -36,6 +36,12 @@ struct FlowDesigner::Workspace
 
     fs::path File() const { return game / "Studio/GameFlow.json"; }
 
+    void RefreshFolders()
+    {
+        try { folders.Refresh(game); status.clear(); }
+        catch (const std::exception& e) { status = e.what(); }
+    }
+
     void Open(const fs::path& path)
     {
         game = path;
@@ -44,7 +50,8 @@ struct FlowDesigner::Workspace
         pan = {};
         selected.clear();
         newID.clear();
-        status.clear();
+        folders = {};
+        RefreshFolders();
         loaded = dirty = moving = panning = false;
         connecting = -1;
         try
@@ -56,13 +63,7 @@ struct FlowDesigner::Workspace
             }
             else
             {
-                auto dir = StudioPaths(game).Directory(StudioPaths::Scenes);
-                if (fs::exists(dir))
-                    for (const auto& entry : fs::directory_iterator(dir))
-                    {
-                        auto id = Utf8(entry.path().filename());
-                        if (entry.is_directory() && StudioPaths::ValidId(id)) flow.scenes[id] = {};
-                    }
+                for (const auto& id : folders.ids) flow.scenes[id] = {};
                 int i = 0;
                 for (auto& [id, node] : flow.scenes)
                 {
@@ -71,7 +72,7 @@ struct FlowDesigner::Workspace
                     ++i;
                 }
                 if (!flow.scenes.empty()) flow.initial = flow.scenes.begin()->first;
-                status = "New flow. Check scene IDs and choose the start scene before saving.";
+                if (status.empty()) status = "New flow. Check scene IDs and choose the start scene before saving.";
             }
             selected = flow.initial;
             loaded = true;
@@ -87,6 +88,19 @@ struct FlowDesigner::Workspace
 
     void Changed() { dirty = true; status.clear(); }
 
+    void AddScene(std::string id)
+    {
+        float bottom = 35;
+        for (const auto& [name, node] : flow.scenes)
+            bottom = std::max(bottom, node.y + 75.f + 29.f * static_cast<float>(node.routes.size()));
+        flow.scenes[id] = {35, bottom, {}};
+        pan = {10, 60.f - bottom};
+        if (flow.initial.empty()) flow.initial = id;
+        selected = id;
+        newID.clear();
+        Changed();
+    }
+
     void Inspector()
     {
         ImGui::TextDisabled("SCENES");
@@ -96,20 +110,21 @@ struct FlowDesigner::Workspace
                 selected = id;
                 pan = {45 - node.x, 60 - node.y};
             }
+        ImGui::Separator();
+        ImGui::TextDisabled("AVAILABLE SCENES");
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Refresh")) RefreshFolders();
+        for (const auto& id : folders.Candidates(flow))
+        {
+            if (ImGui::Selectable(("+ " + id).c_str()))
+            {
+                AddScene(id);
+                break;
+            }
+        }
         ImGui::InputTextWithHint("##id", "Registered scene ID", &newID);
         ImGui::BeginDisabled(!StudioPaths::ValidId(newID) || flow.scenes.count(newID));
-        if (ImGui::Button("Add scene"))
-        {
-            selected = newID;
-            float bottom = 35;
-            for (const auto& [id, node] : flow.scenes)
-                bottom = std::max(bottom, node.y + 75.f + 29.f * static_cast<float>(node.routes.size()));
-            flow.scenes[newID] = {35, bottom, {}};
-            pan = {10, 60.f - bottom};
-            if (flow.initial.empty()) flow.initial = newID;
-            newID.clear();
-            Changed();
-        }
+        if (ImGui::Button("Add scene")) AddScene(newID);
         ImGui::EndDisabled();
         if (selected.empty()) return;
         ImGui::Separator();

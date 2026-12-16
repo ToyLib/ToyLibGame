@@ -123,6 +123,13 @@ void SceneSelection()
     flow.ToggleSceneSelector();
     CHECK(!flow.IsSceneSelectorOpen());
     app.SetDeveloperMode(true);
+    const auto studio = std::filesystem::temp_directory_path() / ("SceneTools_" + std::to_string(SDL_GetTicksNS()));
+    app.GetAssetManager()->Mount("Studio", studio);
+    flow.ToggleSceneSelector();
+    flow.ToggleSceneEditor();
+    CHECK(!flow.IsSceneSelectorOpen() && !flow.IsSceneEditorOpen() && !app.GetUIStack()->IsGamePaused());
+    CHECK(!std::filesystem::exists(studio));
+    std::filesystem::create_directory(studio);
     flow.ToggleSceneSelector();
     CHECK(flow.IsSceneSelectorOpen() && app.GetUIStack()->IsGamePaused());
     CHECK(!room->Go("Unknown") && flow.IsSceneSelectorOpen());
@@ -144,6 +151,7 @@ void SceneSelection()
     CHECK(flow.IsSceneSelectorOpen());
     flow.Shutdown();
     CHECK(!app.GetUIStack()->IsGamePaused() && !flow.RequestChange("Room"));
+    std::filesystem::remove_all(studio);
 }
 
 void InteractionSelection()
