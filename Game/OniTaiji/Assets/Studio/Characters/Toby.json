@@ -89,7 +89,7 @@
   "footstepVolume": 1.0,
   "id": "Toby",
   "markers": [
-    { "id": "Head", "position": [0, 2.3, 0] }
+    { "id": "Camera", "position": [0, 2.3, 0] }
   ],
   "model": "Studio/Models/Hero/hero_f.gltf",
   "motions": {

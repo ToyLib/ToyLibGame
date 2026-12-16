@@ -12,7 +12,7 @@
       "id": "dumplings",
       "camera": {
         "position": "HeroCloseUp",
-        "lookAt": { "actor": "Toby", "marker": "Head" },
+        "lookAt": { "actor": "Toby", "marker": "Camera" },
         "duration": 0.65
       },
       "speaker": "桃太郎",
@@ -23,7 +23,7 @@
       "id": "share",
       "camera": {
         "position": "MasterCloseUp",
-        "lookAt": { "actor": "Master", "marker": "Head" },
+        "lookAt": { "actor": "Master", "marker": "Camera" },
         "duration": 0
       },
       "speaker": "師匠",
@@ -34,7 +34,7 @@
       "id": "promise",
       "camera": {
         "position": "HeroCloseUp",
-        "lookAt": { "actor": "Toby", "marker": "Head" },
+        "lookAt": { "actor": "Toby", "marker": "Camera" },
         "duration": 0
       },
       "speaker": "桃太郎",
@@ -45,7 +45,7 @@
       "id": "lesson",
       "camera": {
         "position": "MasterCloseUp",
-        "lookAt": { "actor": "Master", "marker": "Head" },
+        "lookAt": { "actor": "Master", "marker": "Camera" },
         "duration": 0
       },
       "speaker": "師匠",
@@ -56,7 +56,7 @@
       "id": "farewell",
       "camera": {
         "position": "Departure",
-        "lookAt": { "actor": "Toby", "marker": "Head", "offset": [0, -0.55, -1.25] },
+        "lookAt": { "actor": "Toby", "marker": "Camera", "offset": [0, -0.55, -1.25] },
         "duration": 0.85
       },
       "speaker": "桃太郎",

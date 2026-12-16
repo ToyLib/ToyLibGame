@@ -33,9 +33,9 @@ void Scenarios()
     CHECK(!intro.lines.at("bundle").camera);
     const auto& camera = intro.lines.at("dumplings").camera;
     CHECK(camera && camera->position == "HeroCloseUp" && camera->actor == "Toby");
-    CHECK(camera->marker == "Head" && camera->offset[1] == 0.f && camera->duration == .65f);
+    CHECK(camera->marker == "Camera" && camera->offset[1] == 0.f && camera->duration == .65f);
     const auto& master = intro.lines.at("share").camera;
-    CHECK(master && master->actor == "Master" && master->marker == "Head");
+    CHECK(master && master->actor == "Master" && master->marker == "Camera");
     CHECK(intro.lines.at("farewell").camera->offset[1] == -.55f);
     const auto legacy = ParseScenario(R"({"eventID":"Old","start":"a","nodes":[
         {"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":"A"}}}]})");
@@ -132,8 +132,8 @@ void ScenarioCameraEditing()
     auto options = CameraOptions::Scan(assets);
     const auto& markers = options.scenes.at("Prologue");
     CHECK(std::find(markers.begin(), markers.end(), "HeroCloseUp") != markers.end());
-    CHECK(options.actors.at("Toby").markers.front() == "Head");
-    CHECK(options.actors.at("Master").markers.front() == "Head");
+    CHECK(options.actors.at("Toby").markers.front() == "Camera");
+    CHECK(options.actors.at("Master").markers.front() == "Camera");
 
     const auto dir = fs::temp_directory_path() / ("CameraEdit_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(dir);
@@ -147,14 +147,14 @@ void ScenarioCameraEditing()
     camera["position"] = "MasterCloseUp";
     auto& look = camera["lookAt"];
     options.ChangeActor(look, "Master");
-    CHECK(look.at("marker") == "Head");
+    CHECK(look.at("marker") == "Camera");
     camera["duration"] = 0.25;
     look["offset"] = {0, .2, 0};
     draft.Save();
     const auto saved = LoadScenario(file);
     const auto& cue = saved.lines.at("dumplings").camera;
     CHECK(cue && cue->actor == "Master" && cue->position == "MasterCloseUp");
-    CHECK(cue->marker == "Head" && cue->duration == .25f && cue->offset[1] == .2f);
+    CHECK(cue->marker == "Camera" && cue->duration == .25f && cue->offset[1] == .2f);
     CHECK(saved.lines.at("farewell").camera->actor == "Toby");
     options.actors["Other"] = {};
     options.ChangeActor(look, "Other");

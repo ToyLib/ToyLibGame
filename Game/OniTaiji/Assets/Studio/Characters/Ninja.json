@@ -94,6 +94,9 @@
   "footstepSound": "Studio/SE/Walk.wav",
   "footstepVolume": 0.800000011920929,
   "id": "Ninja",
+  "markers": [
+    { "id": "Camera", "position": [0, 2.45, 0] }
+  ],
   "model": "Studio/Models/Monsters/Big/Ninja.gltf",
   "motions": {
     "alert": 3,

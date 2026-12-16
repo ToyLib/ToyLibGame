@@ -88,6 +88,9 @@
   "footstepSound": "",
   "footstepVolume": 1.0,
   "id": "Dino",
+  "markers": [
+    { "id": "Camera", "position": [0, 2.45, 0] }
+  ],
   "model": "Studio/Models/Monsters/Big/Dino.gltf",
   "motions": {
     "alert": 3,

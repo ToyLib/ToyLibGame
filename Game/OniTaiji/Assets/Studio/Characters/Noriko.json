@@ -54,6 +54,9 @@
   "footstepSound": "",
   "footstepVolume": 1.0,
   "id": "Noriko",
+  "markers": [
+    { "id": "Camera", "position": [0, 1.89, 0] }
+  ],
   "model": "Studio/Models/Field/noriko.glb",
   "motions": {
     "chase": 1,

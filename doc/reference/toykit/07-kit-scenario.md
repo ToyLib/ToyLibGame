@@ -60,7 +60,7 @@ trigger->OnTriggered().Connect([this](const auto& event)
   "text": "ばあさまのきびだんごです。",
   "camera": {
     "position": "HeroCloseUp",
-    "lookAt": { "actor": "Toby", "marker": "Head" },
+    "lookAt": { "actor": "Toby", "marker": "Camera" },
     "duration": 0.65
   },
   "next": "share"
@@ -89,11 +89,13 @@ mShot->CameraHandler(*this, {{"Toby", mHero}, {"Master", mMaster}})
 ```json
 {
   "markers": [
-    { "id": "Head", "position": [0, 2.3, 0] }
+    { "id": "Camera", "position": [0, 2.3, 0] }
   ]
 }
 ```
 
+OniTaiji では会話用の注視点に `Camera` という名前を推奨します。予約名ではないため、シナリオの `lookAt.marker` で明示的に指定します。
+
 ID はキャラクターごとに一意にします。座標は Actor の原点を基準にし、メッシュの縮尺を適用した後の単位で指定します。たとえばモデル倍率 0.1 の桃太郎にも高さ 2.3 を直接設定できます。配置時の Actor の倍率・回転・移動は反映されます。ボーンの動きには追従しません。
 
-`FindMarkerWorldPosition("Head")` はワールド座標を返します。該当する地点がない場合は `std::nullopt` を返します。
+`FindMarkerWorldPosition("Camera")` はワールド座標を返します。該当する地点がない場合は `std::nullopt` を返します。
