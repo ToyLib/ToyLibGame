@@ -16,6 +16,7 @@
 
 ## 検討中の変更
 
+- [追加描画を使って ImGui を ToyKit に移す計画](roadmap/toykit-imgui-overlay.md)
 - [OniTaiji から ToyKit へ共通機能を移す計画](roadmap/onitaiji-reuse.md)
 - [Star Relay から考える ToyKit 標準アセットと Studio 連携](roadmap/star-relay-reuse.md)
 - [会話演出から ToyLib へ移す機能と検証手順](roadmap/cutscene.md)
