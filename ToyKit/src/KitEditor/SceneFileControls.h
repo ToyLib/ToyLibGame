@@ -1,5 +1,5 @@
 #pragma once
-#include <filesystem>
+#include "KitCore/StudioPaths.h"
 
 #include "Engine/Developer/EditorUI.h"
 #include "KitCore/SceneDesc.h"
@@ -50,7 +50,7 @@ public:
         }
         else
         {
-            ImGui::Text("%s", (std::filesystem::path(assetRoot) / file).string().c_str());
+            ImGui::Text("%s", paths.Resolve(file).string().c_str());
         }
         ImGui::BeginDisabled(directory.empty());
         if (ImGui::Button("Create"))
@@ -120,12 +120,13 @@ public:
         }
         else if (!saved && !dir.empty())
         {
-            ImGui::TextDisabled("%s", (std::filesystem::path(assetRoot) / file).string().c_str());
+            ImGui::TextDisabled("%s", paths.Resolve(file).string().c_str());
         }
     }
 
 private:
     const std::string assetRoot;
+    const StudioPaths paths{assetRoot};
     std::string saveID;
     bool saveFailed { false };
     std::string environmentStatus, lastPreset;

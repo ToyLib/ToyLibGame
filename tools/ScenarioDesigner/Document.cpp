@@ -35,13 +35,13 @@ CameraOptions CameraOptions::Scan(const fs::path& assets)
     {
         const fs::path path(std::u8string(file.begin(), file.end()));
         if (path.filename() != "Layout.json") continue;
-        if (const auto scene = toy::kit::LoadSceneDesc((assets / path).string()))
+        if (const auto scene = toy::kit::LoadSceneDesc((paths.Resolve(path)).string()))
             for (const auto& marker : scene->markers)
                 options.scenes[path.parent_path().filename().string()].push_back(marker.id);
     }
     for (const auto& [id, entry] : toy::kit::character::ScanCharacters(assets))
     {
-        const auto data = toy::kit::character::ReadCharacter(assets / entry.path);
+        const auto data = toy::kit::character::ReadCharacter(paths.Resolve(entry.path));
         auto& actor = options.actors[id];
         actor.name = entry.name;
         for (const auto& marker : data.markers) actor.markers.push_back(marker.id);

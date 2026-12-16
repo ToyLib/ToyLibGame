@@ -19,7 +19,7 @@ class StagePanel
 {
 public:
     // この描画で下書きが変更されたかを返す。ファイルへの保存は呼び出し側が行う。
-    bool Draw(LayoutDraft& draft, const StudioPaths& paths, const std::filesystem::path& assets)
+    bool Draw(LayoutDraft& draft, const StudioPaths& paths)
     {
         bool dirty = false;
         ImGui::SeparatorText("Ground");
@@ -35,7 +35,7 @@ public:
                 dirty = true;
             }
             std::error_code ec;
-            if (!std::filesystem::is_regular_file(assets / model, ec))
+            if (!std::filesystem::is_regular_file(paths.Resolve(model), ec))
             {
                 ImGui::TextColored({1, .5f, .4f, 1}, "Missing mesh: %s", model.c_str());
             }

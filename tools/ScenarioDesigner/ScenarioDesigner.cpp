@@ -40,7 +40,7 @@ struct ScenarioDesigner::Workspace
 {
     toy::ImGuiSystem::PanelHandle panel;
     std::vector<fs::path> games = studio::FindGames();
-    fs::path game;
+    fs::path game, scenarioDirectory;
     std::vector<Entry> entries;
     Document doc;
     CameraOptions cameras;
@@ -152,10 +152,12 @@ struct ScenarioDesigner::Workspace
 
     void Switch(fs::path path, fs::path prefer = {})
     {
-        auto list = Scan(studio::Project{path}.Scenarios());
+        auto directory = studio::Project{path}.Scenarios();
+        auto list = Scan(directory);
         cameras = CameraOptions::Scan(path);
         environments = ScanEnvironments(path);
         game = std::move(path);
+        scenarioDirectory = std::move(directory);
         entries = std::move(list);
         doc = {};
         filter.clear();
@@ -208,7 +210,7 @@ struct ScenarioDesigner::Workspace
         }
         if (!doc.file.empty() && doc.baseline.is_null())
             ImGui::TextColored({.4f,.9f,.75f,1}, "%s  *", String(doc.data, "eventID").c_str());
-        else if (entries.empty()) ImGui::TextWrapped("No JSON in Studio/Scenarios.");
+        else if (entries.empty()) ImGui::TextWrapped("No scenario JSON files found.");
         if (doc.file.empty()) return;
         ImGui::Separator();
         ImGui::TextDisabled("NODES");
@@ -637,7 +639,7 @@ struct ScenarioDesigner::Workspace
         ImGui::EndDisabled();
         ImGui::SetNextWindowSize({430, 0}, ImGuiCond_Appearing);
         if (!ImGui::BeginPopupModal("New Event", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
-        ImGui::TextDisabled("%s  /  Studio/Scenarios", Utf8(game.filename()).c_str());
+        ImGui::TextDisabled("%s", Utf8(scenarioDirectory.lexically_relative(game.parent_path())).c_str());
         ImGui::TextUnformatted("Event ID");
         if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
         ImGui::SetNextItemWidth(-1);
@@ -654,7 +656,7 @@ struct ScenarioDesigner::Workspace
             try
             {
                 Document draft;
-                draft.New(studio::Project{game}.Scenarios(), eventID);
+                draft.New(scenarioDirectory, eventID);
                 Request([this, draft = std::move(draft)]() mutable {
                     doc = std::move(draft);
                     filter.clear();

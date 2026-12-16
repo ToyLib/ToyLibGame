@@ -307,7 +307,9 @@ std::string SceneDirectory(const std::string& id, const std::string& assets)
     {
         return {};
     }
-    return StudioPaths(assets).Relative(StudioPaths::Scenes).generic_string() + "/" + id + "/";
+    std::error_code ec;
+    const bool studio = !assets.empty() && std::filesystem::is_directory(std::filesystem::path(assets) / StudioPaths::Root, ec);
+    return (studio ? StudioPaths::Prefix(StudioPaths::Scenes) : std::string(StudioPaths::Scenes) + "/") + id + "/";
 }
 
 std::optional<SceneDesc> LoadSceneDesc(const std::string& path)

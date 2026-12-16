@@ -38,7 +38,7 @@ public:
     static void MountProject(AssetManager& assets, const Path& game)
     {
         assets.Mount(game / "Assets");
-        assets.Mount(Root, game / Root);
+        assets.Mount(Root, game / Root, StudioPaths(game).mStudio.directories);
     }
 
     // Studio/... の論理パスを結合する基点。未マウント時は既定のアセットルート。
@@ -71,15 +71,17 @@ public:
         });
     }
 
-    explicit StudioPaths(const Path& assets) : mAssets(assets)
+    explicit StudioPaths(const Path& assets);
+    Path Resolve(const Path& logical) const
     {
-        std::error_code ec;
-        mEnabled = !assets.empty() && std::filesystem::is_directory(assets / Root, ec);
+        if (logical.empty() || *logical.begin() != Root) return mAssets / logical;
+        if (logical == Root) return mStudio.root;
+        return mStudio.Resolve(logical.lexically_relative(Root));
     }
 
     bool Enabled() const { return mEnabled; }
     Path Relative(const char* folder) const { return mEnabled ? Folder(folder) : Path(folder); }
-    Path Directory(const char* folder) const { return mAssets / Relative(folder); }
+    Path Directory(const char* folder) const { return Resolve(Relative(folder)); }
 
     // ゲーム選択時だけ作成する。参照するだけの実行環境では書き込まない。
     bool EnsureDirectories(std::error_code& ec) const
@@ -126,7 +128,8 @@ public:
             {
                 continue;
             }
-            const auto text = it->path().lexically_relative(mAssets).generic_u8string();
+            const auto relative = it->path().lexically_relative(dir);
+            const auto text = (folder ? Relative(folder) / relative : relative).generic_u8string();
             result.emplace_back(reinterpret_cast<const char*>(text.data()), text.size());
         }
         std::sort(result.begin(), result.end());
@@ -140,6 +143,7 @@ public:
 
 private:
     Path mAssets;
+    AssetManager::MountPoint mStudio;
     bool mEnabled { false };
 };
 

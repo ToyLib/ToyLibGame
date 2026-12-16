@@ -457,7 +457,7 @@ std::vector<std::string> SceneEnvironment::ListPresets(const std::string& assets
     const auto directory = SceneDirectory(sceneID, assets);
     if (directory.empty() || assets.empty()) return {};
     std::vector<std::string> ids{"Default"};
-    const auto dir = fs::path(assets) / directory / "Environments";
+    const auto dir = StudioPaths(assets).Resolve(directory) / "Environments";
     std::error_code ec;
     if (fs::is_symlink(dir, ec)) return ids;
     for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
@@ -501,7 +501,7 @@ bool SceneEnvironment::SwitchPreset(const std::string& id)
         const auto ids = Presets();
         if (std::find(ids.begin(), ids.end(), id) == ids.end()) return false;
         const auto assets = StudioPaths::Base(*mApp.GetAssetManager()).string();
-        const auto path = std::filesystem::path(assets) / SceneDirectory(mSceneID, assets) / "Environments" / (id + ".json");
+        const auto path = mApp.GetAssetManager()->ResolvePath(SceneDirectory(mSceneID, assets)) / "Environments" / (id + ".json");
         if (!LoadFile(path.string())) return false;
     }
     mPresetID = id;
@@ -587,7 +587,9 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
         }
         auto path = *file.begin() == StudioPaths::Root
             ? assets : fs::path(mApp.GetAssetManager()->GetAssetsPath());
-        for (const auto& part : file)
+        const auto physical = mApp.GetAssetManager()->ResolvePath(file).lexically_relative(path);
+        if (physical.empty()) return false;
+        for (const auto& part : physical)
         {
             if (part == ".." || part == ".")
             {

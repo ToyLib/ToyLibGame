@@ -497,7 +497,7 @@ struct SceneViewer::Session
             {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8 * scale});
         if (stage)
         {
-            if (stagePanel.Draw(draft, paths, assetRoot))
+            if (stagePanel.Draw(draft, paths))
             {
                 dirty = true;
             }
@@ -536,7 +536,7 @@ struct SceneViewer::Session
             {
                 return false;
             }
-            copy.sourcePath = (assets / path).string();
+            copy.sourcePath = paths.Resolve(path).string();
             copy.newLayout = true;
             return SaveSceneLayout(copy, draft.Serialize().dump());
         });

@@ -304,9 +304,9 @@ struct CharacterDesigner::Workspace
             };
             if (ImGui::Selectable("Browse...")) choose({});
             ImGui::Separator();
-            if (models.empty()) ImGui::TextDisabled("Place animated models in Studio/Models");
+            if (models.empty()) ImGui::TextDisabled("Place animated models in %s", Utf8(project.Paths().Directory(toy::kit::StudioPaths::Models)).c_str());
             for (const auto& model : models)
-                if (ImGui::Selectable(model.c_str())) choose(project.game / std::u8string(model.begin(), model.end()));
+                if (ImGui::Selectable(model.c_str())) choose(project.Paths().Resolve(std::u8string(model.begin(), model.end())));
             ImGui::EndPopup();
         }
         const bool validMarkers = MarkerPanel::Valid(character.markers);
@@ -388,7 +388,7 @@ struct CharacterDesigner::Workspace
         ImGui::SetItemTooltip("モデルだけを差し替えます。名前と能力値を維持し、\nクリップは名前で照合します。");
         if (!skin->GetMesh())
         {
-            ImGui::TextWrapped("New で Studio/Models 内のアニメーション付きモデルを選択してください。");
+            ImGui::TextWrapped("New でモデルフォルダー内のアニメーション付きモデルを選択してください。");
             return;
         }
         ImGui::InputText("ID", &c.id);

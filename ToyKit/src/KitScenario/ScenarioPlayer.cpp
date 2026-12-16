@@ -121,7 +121,7 @@ void ScenarioCatalog::Load(const std::filesystem::path& assets)
     namespace fs = std::filesystem;
     mEntries.clear();
     std::map<std::string, fs::path> sources;
-    for (const auto& file : fs::recursive_directory_iterator(assets / StudioPaths::Folder(StudioPaths::Scenarios)))
+    for (const auto& file : fs::recursive_directory_iterator(StudioPaths(assets).Resolve(StudioPaths::Folder(StudioPaths::Scenarios))))
     {
         if (!file.is_regular_file() || file.path().extension() != ".json") continue;
         try

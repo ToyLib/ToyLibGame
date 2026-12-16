@@ -218,7 +218,7 @@ std::vector<std::string> HudEditor::AvailableHuds() const
 {
     std::vector<std::string> ids;
     std::error_code ec;
-    for (fs::directory_iterator it(assetRoot / StudioPaths::Folder(StudioPaths::HUDs), ec), end; !ec && it != end; it.increment(ec))
+    for (fs::directory_iterator it(StudioPaths(assetRoot).Resolve(StudioPaths::Folder(StudioPaths::HUDs)), ec), end; !ec && it != end; it.increment(ec))
     {
         const auto& path = it->path();
         const auto id = path.stem().string();
@@ -236,7 +236,7 @@ void HudEditor::Assign(const std::string& hudID)
     auto current = LoadHudAssignment(assetRoot, scene);
     if (current.source != assignment.source)
         throw std::runtime_error("Scene HUD changed on disk. Reload before assigning.");
-    const auto target = assetRoot / StudioPaths::HUD(hudID);
+    const auto target = StudioPaths(assetRoot).Resolve(StudioPaths::HUD(hudID));
     if (hudID != scene || fs::exists(target)) LoadHudLayout(target);
     if (current.hudID != hudID)
     {
@@ -255,7 +255,7 @@ void HudEditor::Reload()
     {
         RefreshTextures();
         auto nextAssignment = LoadHudAssignment(assetRoot, scene);
-        auto nextFile = assetRoot / StudioPaths::HUD(nextAssignment.hudID);
+        auto nextFile = StudioPaths(assetRoot).Resolve(StudioPaths::HUD(nextAssignment.hudID));
         const bool exists = fs::exists(nextFile);
         if (!ready)
         {
@@ -454,7 +454,7 @@ void HudEditor::ImageInspector(HudSlot& slot)
         sourceWidth = sourceHeight = 0;
         if (!slot.texture.empty())
         {
-            if (auto* surface = IMG_Load((assetRoot / slot.texture).string().c_str()))
+            if (auto* surface = IMG_Load((StudioPaths(assetRoot).Resolve(slot.texture)).string().c_str()))
             {
                 sourceWidth = surface->w;
                 sourceHeight = surface->h;
@@ -505,7 +505,7 @@ void HudEditor::DrawPanel(const UIRect& screen)
         ImGui::EndDisabled();
         ImGui::EndDisabled();
         if (dirty) ImGui::TextDisabled("Save or reload before switching HUD.");
-        if (!file.empty()) ImGui::TextDisabled("%s  /  Studio/HUDs/%s", scene.c_str(), file.filename().string().c_str());
+        if (!file.empty()) ImGui::TextDisabled("%s  /  %s", scene.c_str(), file.lexically_relative(assetRoot).generic_string().c_str());
         if (ready && assignment.hudID != scene)
             ImGui::TextColored({1,.8f,.4f,1}, "共有中。Save HUD で参照元の HUD も更新されます。");
     }

@@ -35,6 +35,24 @@
 
 **ゲーム直下の `Assets/` と `Studio/` を別々にマウントします。** JSON やコードでは `Studio/` から始まる相対パスを使います。フォント、ゲーム専用の UI や Settings は従来どおり Assets 直下に置けます。Studio のないゲームでは従来の読み込み先を使います。既存ゲームに Studio を追加する場合は、定義とシーン設定もまとめて移し、参照パスを更新してください。
 
+### ゲームごとに保存先を変える場合
+
+`Game/Meadow/Studio/Settings.json` は任意です。変更するフォルダーだけを `Studio/` からの相対パスで指定します。
+
+```json
+{
+  "directories": {
+    "characters": "Actors",
+    "models": "Art/Models",
+    "textures": "Art/Images"
+  }
+}
+```
+
+キーは `characters`、`models`、`textures`、`particles`、`se`、`terrain`、`objects`、`bgm`、`scenes`、`huds`、`scenarios` です。未指定の項目には標準名を使います。区切りは `/` を使い、絶対パスや `..` は指定できません。設定の読み込みや検証に失敗するとログを出し、標準構成で開きます。
+
+上の例では実ファイルを `Studio/Art/Models/Guide.glb` に置き、コードや JSON は引き続き `Studio/Models/Guide.glb` を参照します。既存ファイルは自動で移動しません。ゲームと Designer を閉じてから設定とファイル配置を揃え、起動し直してください。
+
 ここではゲーム名とシーン ID がどちらも `Meadow` です。前者は `Game/` 直下のフォルダー、後者は `Studio/Scenes/` 内の保存先を決めます。
 
 この例では Hero の開始地点を読むため、最初の `Studio/Scenes/Meadow/Layout.json` に以下を保存します。`Environment.json` は後でエディタから作成します。地面が原点を含む想定です。地形に合わせて player の座標を変更してください。

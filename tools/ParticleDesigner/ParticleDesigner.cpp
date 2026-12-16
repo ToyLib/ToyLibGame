@@ -77,7 +77,7 @@ struct ParticleDesigner::Workspace
         auto* next = draft.Attach(*actor, {}, preview);
         if (!next) Stop();
         preview = next;
-        if (!preview) Message("Select a readable texture in Studio/Textures.", true);
+        if (!preview) Message("Select a readable texture in the texture directory.", true);
         else Message();
     }
 
@@ -128,7 +128,7 @@ struct ParticleDesigner::Workspace
         Refresh();
         if (!definitions.empty())
         {
-            auto file = project.game / definitions.front();
+            auto file = project.Paths().Resolve(definitions.front());
             Load(ReadParticle(file), file);
         }
         else New();
@@ -142,9 +142,9 @@ struct ParticleDesigner::Workspace
         Refresh();
         auto file = copy || opened.empty() ? project.Paths().Directory(StudioPaths::Particles) / (id + ".json") : opened;
         for (const auto& path : definitions)
-            if (fs::path(path).stem() == id && (copy || project.game / path != opened))
+            if (fs::path(path).stem() == id && (copy || project.Paths().Resolve(path) != opened))
                 throw std::runtime_error("ID already exists. Choose a different ID.");
-        if (!fs::is_regular_file(project.game / draft.texture))
+        if (!fs::is_regular_file(project.Paths().Resolve(draft.texture)))
             throw std::runtime_error("Missing texture: " + draft.texture);
         auto value = draft;
         value.id = id;
@@ -189,7 +189,7 @@ struct ParticleDesigner::Workspace
             if (definitions.empty()) ImGui::TextDisabled("No saved particles");
             for (const auto& path : definitions)
             {
-                const auto file = project.game / path;
+                const auto file = project.Paths().Resolve(path);
                 if (ImGui::Selectable(path.c_str(), opened == file))
                     Change([this, file] { Load(ReadParticle(file), file); });
             }
@@ -198,7 +198,7 @@ struct ParticleDesigner::Workspace
         if (toy::editor::FileButton("New", toy::editor::Action::First)) Change([this] { New(); });
         ImGui::BeginDisabled(draft.texture.empty());
         if (toy::editor::FileButton("Save", toy::editor::Action::NextSave)) Try([&] { Save(draft.id, false); });
-        ImGui::SetItemTooltip("新規作成時は Studio/Particles/<ID>.json に保存します。\n上書きする前にバックアップを作成します。");
+        ImGui::SetItemTooltip("新規作成時は設定したフォルダーに <ID>.json として保存します。\n上書きする前にバックアップを作成します。");
         if (toy::editor::FileButton("Save As..."))
         {
             saveId.clear();
@@ -212,7 +212,7 @@ struct ParticleDesigner::Workspace
         if (ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             ImGui::InputText("New ID", &saveId);
-            ImGui::Text("Studio/Particles/%s.json", saveId.c_str());
+            ImGui::Text("%s/%s.json", Utf8(project.Paths().Directory(StudioPaths::Particles).lexically_relative(project.game)).c_str(), saveId.c_str());
             if (failed) ImGui::TextWrapped("%s", status.c_str());
             if (ImGui::Button("Create")) Try([&] { Save(saveId, true); ImGui::CloseCurrentPopup(); });
             ImGui::SameLine();

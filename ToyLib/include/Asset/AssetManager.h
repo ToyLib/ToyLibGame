@@ -77,10 +77,18 @@ public:
 
     // 先頭のディレクトリ名でマウントを選ぶ。未登録ならデフォルトを使用する。
     void Mount(const std::filesystem::path& root) { Mount("", root); }
-    void Mount(const std::string& name, const std::filesystem::path& root);
+    // マウント直下の論理ディレクトリ名を、任意の相対ディレクトリへ対応付ける。
+    using Directories = std::unordered_map<std::string, std::filesystem::path>;
+    struct MountPoint
+    {
+        std::filesystem::path root;
+        Directories directories;
+        std::filesystem::path Resolve(const std::filesystem::path& relative) const;
+    };
+    void Mount(const std::string& name, const std::filesystem::path& root, Directories directories = {});
     void Unmount(const std::string& name);
     std::filesystem::path ResolvePath(const std::filesystem::path& path) const;
-    std::string GetAssetsPath() const { return mRoots.at("").string(); }
+    std::string GetAssetsPath() const { return mRoots.at("").root.string(); }
 
     // 空文字はデフォルトのみ。引数なしは全マウントのキャッシュを解放する。
     void UnloadData(const std::string& name);
@@ -96,7 +104,7 @@ private:
     std::unordered_map<std::string, std::shared_ptr<class Music>>       mMusics;
     std::unordered_map<std::string, std::shared_ptr<class TextFont>>    mTextFonts;
 
-    std::unordered_map<std::string, std::filesystem::path> mRoots {{"", "Game/Assets"}};
+    std::unordered_map<std::string, MountPoint> mRoots {{"", {"Game/Assets", {}}}};
 
 };
 

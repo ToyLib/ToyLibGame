@@ -19,7 +19,7 @@ bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool enviro
         auto ids = ParticleIds(app);
         if (ids.empty())
         {
-            ImGui::TextDisabled("No definitions in Studio/Particles");
+            ImGui::TextDisabled("No particle definitions found");
         }
         for (const auto& id : ids)
         {

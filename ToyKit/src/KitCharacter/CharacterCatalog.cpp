@@ -13,8 +13,9 @@ CharacterData ReadCharacterAsset(const fs::path& root, const fs::path& relativeP
     {
         throw std::runtime_error("Expected a relative character JSON path");
     }
-    auto c = ReadCharacter(root / relativePath);
-    if (relativePath.stem() != c.id || !fs::is_regular_file(root / c.model))
+    const StudioPaths paths(root);
+    auto c = ReadCharacter(paths.Resolve(relativePath));
+    if (relativePath.stem() != c.id || !fs::is_regular_file(paths.Resolve(c.model)))
     {
         throw std::runtime_error("Invalid character ID or model");
     }

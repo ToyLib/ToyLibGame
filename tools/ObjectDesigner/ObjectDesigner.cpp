@@ -159,7 +159,7 @@ struct ObjectDesigner::Workspace
         Refresh();
         if (!definitions.empty())
         {
-            auto file = project.game / definitions.front();
+            auto file = project.Paths().Resolve(definitions.front());
             Load(ReadObject(file), file);
         }
         else if (!models.empty()) New(models.front());
@@ -173,10 +173,10 @@ struct ObjectDesigner::Workspace
         Refresh();
         auto file = copy || opened.empty() ? project.Paths().Directory(StudioPaths::Objects) / (id + ".json") : opened;
         for (const auto& path : definitions)
-            if (fs::path(path).stem() == id && (copy || project.game / path != opened))
+            if (fs::path(path).stem() == id && (copy || project.Paths().Resolve(path) != opened))
                 throw std::runtime_error("ID already exists. Choose a different ID.");
         for (const auto& path : {draft.model, draft.sound})
-            if (!path.empty() && !fs::is_regular_file(project.game / path))
+            if (!path.empty() && !fs::is_regular_file(project.Paths().Resolve(path)))
                 throw std::runtime_error("Missing asset: " + path);
         auto value = draft;
         value.id = id;
@@ -221,7 +221,7 @@ struct ObjectDesigner::Workspace
             if (definitions.empty()) ImGui::TextDisabled("No saved objects");
             for (const auto& path : definitions)
             {
-                const auto file = project.game / path;
+                const auto file = project.Paths().Resolve(path);
                 if (ImGui::Selectable(path.c_str(), opened == file))
                     Change([this, file] { Load(ReadObject(file), file); });
             }
@@ -231,14 +231,14 @@ struct ObjectDesigner::Workspace
         if (ImGui::BeginPopup("Choose mesh"))
         {
             if (ImGui::IsWindowAppearing()) Refresh();
-            if (models.empty()) ImGui::TextDisabled("Add meshes to Studio/Objects or Studio/Models");
+            if (models.empty()) ImGui::TextDisabled("Add meshes to the object or model directory");
             for (const auto& path : models)
                 if (ImGui::Selectable(path.c_str())) Change([this, path] { New(path); });
             ImGui::EndPopup();
         }
         ImGui::BeginDisabled(!mesh->GetMesh());
         if (toy::editor::FileButton("Save", toy::editor::Action::NextSave)) Try([&] { Save(draft.id, false); });
-        ImGui::SetItemTooltip("新規作成時は Studio/Objects/<ID>.json に保存します。\n上書きする前にバックアップを作成します。");
+        ImGui::SetItemTooltip("新規作成時は設定したフォルダーに <ID>.json として保存します。\n上書きする前にバックアップを作成します。");
         if (toy::editor::FileButton("Save As..."))
         {
             saveId.clear();
@@ -252,7 +252,7 @@ struct ObjectDesigner::Workspace
         if (ImGui::BeginPopupModal("Save As", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             ImGui::InputText("New ID", &saveId);
-            ImGui::Text("Studio/Objects/%s.json", saveId.c_str());
+            ImGui::Text("%s/%s.json", Utf8(project.Paths().Directory(StudioPaths::Objects).lexically_relative(project.game)).c_str(), saveId.c_str());
             if (failed) ImGui::TextWrapped("%s", status.c_str());
             if (ImGui::Button("Create")) Try([&] { Save(saveId, true); ImGui::CloseCurrentPopup(); });
             ImGui::SameLine();

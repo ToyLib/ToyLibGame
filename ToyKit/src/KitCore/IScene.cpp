@@ -327,7 +327,6 @@ bool IScene::ReadLayout(const std::string& file)
     {
         return false; // プレビューが参照している配置配列を差し替えない。
     }
-    const std::filesystem::path assets(StudioPaths::Base(*mApp->GetAssetManager()));
     auto path = mApp->GetAssetManager()->ResolvePath(file);
     if (file.empty())
     {
@@ -336,7 +335,7 @@ bool IScene::ReadLayout(const std::string& file)
         {
             return false;
         }
-        path = assets / dir / "Layout.json";
+        path = mApp->GetAssetManager()->ResolvePath(dir) / "Layout.json";
         std::error_code ec;
         if (!std::filesystem::exists(path, ec) && !ec)
         {

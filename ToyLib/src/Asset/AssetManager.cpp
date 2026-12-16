@@ -22,15 +22,27 @@ AssetManager::~AssetManager()
     UnloadData();
 }   
 
-void AssetManager::Mount(const std::string& name, const std::filesystem::path& root)
+std::filesystem::path AssetManager::MountPoint::Resolve(const std::filesystem::path& relative) const
+{
+    if (relative.empty()) return root;
+    if (directories.empty()) return root / relative;
+    auto part = relative.begin();
+    const auto dir = directories.find(part->string());
+    if (dir == directories.end()) return root / relative;
+    auto result = root / dir->second;
+    while (++part != relative.end()) result /= *part;
+    return result;
+}
+
+void AssetManager::Mount(const std::string& name, const std::filesystem::path& root, Directories directories)
 {
     if (name == "." || name == ".." || name.find_first_of("/\\:") != std::string::npos)
         throw std::invalid_argument("Invalid mount name: " + name);
-    if (auto it = mRoots.find(name); it != mRoots.end() && it->second == root)
+    if (auto it = mRoots.find(name); it != mRoots.end() && it->second.root == root && it->second.directories == directories)
         return;
 
     // 新しい名前がデフォルト配下の同名ディレクトリを隠す場合もキャッシュを破棄する。
-    mRoots[name] = root;
+    mRoots[name] = {root, std::move(directories)};
     UnloadData(name);
 }
 
@@ -44,14 +56,13 @@ void AssetManager::Unmount(const std::string& name)
 
 std::filesystem::path AssetManager::ResolvePath(const std::filesystem::path& path) const
 {
-    if (path.empty()) return mRoots.at("");
+    if (path.empty()) return mRoots.at("").root;
     if (path.is_absolute()) return path;
     auto part = path.begin();
     const auto mount = mRoots.find(part->string());
-    if (mount == mRoots.end()) return mRoots.at("") / path;
-    auto result = mount->second;
-    while (++part != path.end()) result /= *part;
-    return result;
+    if (mount == mRoots.end()) return mRoots.at("").Resolve(path);
+    if (path == *part) return mount->second.root;
+    return mount->second.Resolve(path.lexically_relative(*part));
 }
 
 void AssetManager::UnloadData(const std::string& name)

@@ -154,7 +154,7 @@ std::vector<std::string> ParticleIds(Application& app)
     {
         try
         {
-            const auto id = ReadParticle(assets / file).id;
+            const auto id = ReadParticle(paths.Resolve(file)).id;
             if (std::find(ids.begin(), ids.end(), id) == ids.end())
             {
                 ids.push_back(id);
@@ -180,7 +180,7 @@ ParticleDefinition LoadParticle(Application& app, const std::string& id)
             {
                 if (fs::path(rel).stem() == id)
                 {
-                    file = assets / rel;
+                    file = paths.Resolve(rel);
                     break;
                 }
             }
