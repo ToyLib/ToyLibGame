@@ -96,7 +96,6 @@
 				include/Engine/Developer/DebugWireframeComponent.h = sourcecode.cpp.h;
 				include/Graphics/Sprite/TextSpriteComponent.h = sourcecode.c.h;
 				include/Utils/StringUtil.h = sourcecode.c.h;
-				src/Engine/Developer/DebugMonitor.cpp = sourcecode.cpp.cpp;
 				src/Render/IRenderer_DrawPass.cpp = sourcecode.cpp.cpp;
 			};
 			path = ToyLib;
@@ -417,9 +416,6 @@
 					"$(SRCROOT)/ToyLib/include",
 					"$(SRCROOT)/ToyLib/External",
 					"$(SRCROOT)/ToyLib/External/glad/include",
-					"$(SRCROOT)/ToyLib/External/imgui",
-					"$(SRCROOT)/ToyLib/External/imgui/backends",
-					"$(SRCROOT)/ToyLib/External/imgui/misc/cpp",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
@@ -484,9 +480,6 @@
 					"$(SRCROOT)/ToyLib/include",
 					"$(SRCROOT)/ToyLib/External",
 					"$(SRCROOT)/ToyLib/External/glad/include",
-					"$(SRCROOT)/ToyLib/External/imgui",
-					"$(SRCROOT)/ToyLib/External/imgui/backends",
-					"$(SRCROOT)/ToyLib/External/imgui/misc/cpp",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
@@ -508,6 +501,9 @@
 					"$(inherited)",
 					"$(SRCROOT)/ToyGen/include",
 					"$(SRCROOT)/ToyKit/include",
+					"$(SRCROOT)/ToyKit/External/imgui",
+					"$(SRCROOT)/ToyKit/External/imgui/backends",
+					"$(SRCROOT)/ToyKit/External/imgui/misc/cpp",
 					"$(SRCROOT)/Game",
 					"$(SRCROOT)/tools/Studio",
 					"$(DERIVED_FILE_DIR)",
@@ -542,6 +538,9 @@
 					"$(inherited)",
 					"$(SRCROOT)/ToyGen/include",
 					"$(SRCROOT)/ToyKit/include",
+					"$(SRCROOT)/ToyKit/External/imgui",
+					"$(SRCROOT)/ToyKit/External/imgui/backends",
+					"$(SRCROOT)/ToyKit/External/imgui/misc/cpp",
 					"$(SRCROOT)/Game",
 					"$(SRCROOT)/tools/Studio",
 					"$(DERIVED_FILE_DIR)",
@@ -588,6 +587,9 @@
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/ToyKit/include",
+					"$(SRCROOT)/ToyKit/External/imgui",
+					"$(SRCROOT)/ToyKit/External/imgui/backends",
+					"$(SRCROOT)/ToyKit/External/imgui/misc/cpp",
 				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -601,6 +603,9 @@
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/ToyKit/include",
+					"$(SRCROOT)/ToyKit/External/imgui",
+					"$(SRCROOT)/ToyKit/External/imgui/backends",
+					"$(SRCROOT)/ToyKit/External/imgui/misc/cpp",
 				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

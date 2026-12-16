@@ -127,7 +127,7 @@ add_library(
 # Dear ImGui (ランチャーと Scene Viewer 用)
 # ============================================================
 
-set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/External/imgui")
+set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/External/imgui")
 set(
     IMGUI_SOURCES
     "${IMGUI_DIR}/imgui.cpp"
@@ -148,10 +148,17 @@ set(
 option(BUILD_TESTING "Build regression tests" OFF)
 set(GAME_MAIN "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Core/main.cpp")
 list(REMOVE_ITEM TOYLIB_SOURCES "${GAME_MAIN}")
-add_library(ToyLib STATIC ${TOYLIB_SOURCES} ${IMGUI_SOURCES})
+add_library(ToyLib STATIC ${TOYLIB_SOURCES})
+add_library(ToyKitImGui STATIC ${IMGUI_SOURCES})
+target_include_directories(ToyKitImGui PUBLIC
+    "${IMGUI_DIR}" "${IMGUI_DIR}/backends" "${IMGUI_DIR}/misc/cpp")
+target_link_libraries(ToyKitImGui PRIVATE SDL3::SDL3 Vulkan::Vulkan)
+if(MSVC)
+    target_compile_options(ToyKitImGui PRIVATE /utf-8)
+endif()
 add_library(ToyKit STATIC ${TOYKIT_SOURCES})
 target_include_directories(ToyKit PUBLIC "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include")
-target_link_libraries(ToyKit PUBLIC ToyLib)
+target_link_libraries(ToyKit PUBLIC ToyLib PRIVATE ToyKitImGui)
 
 # ランチャーだけがゲームとツール両方の Entry.h を参照する。
 set(registration "${CMAKE_SOURCE_DIR}/${GAME_PATH}/RegisterGame.cpp")
@@ -163,13 +170,6 @@ function(use_toylib_pch target)
 endfunction()
 use_toylib_pch(ToyLib)
 use_toylib_pch(ToyKit)
-
-# ImGui は ToyLib に依存しないので対象外
-set_source_files_properties(
-    ${IMGUI_SOURCES}
-    PROPERTIES
-    SKIP_PRECOMPILE_HEADERS ON
-)
 
 # 開発中はソースのルートを作業ディレクトリにして起動し、設定やアセットを直接読み書きする
 set_target_properties(
@@ -196,9 +196,6 @@ target_include_directories(
     PUBLIC
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/include"
     "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/External"
-    "${IMGUI_DIR}"
-    "${IMGUI_DIR}/backends"
-    "${IMGUI_DIR}/misc/cpp"
 )
 target_include_directories(
     ${GAME_TARGET}

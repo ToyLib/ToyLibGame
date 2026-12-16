@@ -70,12 +70,6 @@ public:
 
     void Draw(class IRenderOverlay* overlay = nullptr);
 
-    // ゲーム内ツール用。ImGuiSystem が対象のコンテキストを選択して呼ぶ。
-    virtual bool InitImGui() { return false; }
-    virtual void BeginImGuiFrame() {}
-    virtual void DrawImGui() {}
-    virtual void ShutdownImGui() {}
-
     // 即時描画。通常は RequestSceneCapture() でフレーム開始時の描画を予約する。
     virtual void DrawToRenderTarget(const struct SceneCaptureRequest& req) {};
 

@@ -1,5 +1,6 @@
 #include "KitDeveloper/ImGuiSystem.h"
 #include "ImeOverlay.h"
+#include "ImGuiRenderer.h"
 #include "KitDeveloper/DebugMonitor.h"
 #include "Asset/AssetManager.h"
 #include "Engine/Core/Application.h"
@@ -70,6 +71,7 @@ void ImGuiSystem::ConfigureContext(const std::string& font)
 struct ImGuiSystem::Backend
 {
     IRenderer& renderer;
+    ImGuiRenderer overlay;
     ImeOverlay ime;
     ImGuiContext* context { nullptr };
     bool platformReady    { false };
@@ -88,7 +90,7 @@ struct ImGuiSystem::Backend
         {
             ime.Install(app.GetSDLWindow());
         }
-        ready = platformReady && renderer.InitImGui();
+        ready = platformReady && overlay.Initialize(renderer);
         if (!ready)
         {
             SDL_Log("ImGuiSystem: backend initialization failed: %s", SDL_GetError());
@@ -101,7 +103,7 @@ struct ImGuiSystem::Backend
         ImGui::SetCurrentContext(context);
         if (ready)
         {
-            renderer.ShutdownImGui();
+            overlay.Shutdown();
         }
         if (platformReady)
         {
@@ -579,7 +581,7 @@ void ImGuiSystem::Render()
 
     ContextScope scope;
     ImGui::SetCurrentContext(backend.context);
-    backend.renderer.BeginImGuiFrame();
+    backend.overlay.BeginFrame();
     BeginPlatformFrame(mApp.GetSDLWindow());
     auto& io = ImGui::GetIO();
     // SDL の論理サイズをゲーム UI の座標系に置き換える。実ピクセルとの比率には
@@ -626,7 +628,7 @@ void ImGuiSystem::Submit()
     auto* data = ImGui::GetDrawData();
     if (data && data->TotalVtxCount)
     {
-        mBackend->renderer.DrawImGui();
+        mBackend->overlay.Submit();
     }
 }
 

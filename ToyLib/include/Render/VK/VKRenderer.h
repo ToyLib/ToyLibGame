@@ -53,10 +53,29 @@ public:
 
     bool Initialize(const Application* app) override;
     void Shutdown() override;
-    bool InitImGui() override;
-    void BeginImGuiFrame() override;
-    void DrawImGui() override;
-    void ShutdownImGui() override;
+
+    // 追加描画用の借用ハンドル。デバイスと画面用パスは Renderer が所有する。
+    struct OverlayDevice
+    {
+        VkInstance instance;
+        VkPhysicalDevice physicalDevice;
+        VkDevice device;
+        uint32_t queueFamily;
+        VkQueue queue;
+        uint32_t imageCount;
+        uint32_t framesInFlight;
+        VkRenderPass renderPass;
+        uint64_t generation;
+    };
+    struct OverlayFrame
+    {
+        VkCommandBuffer commands;
+        VkRenderPass renderPass;
+        uint64_t generation;
+    };
+    OverlayDevice GetOverlayDevice() const;
+    // Submit 中だけ有効。画面に描画できない場合は commands が VK_NULL_HANDLE。
+    OverlayFrame GetOverlayFrame() const;
 
     void WaitIdle() override;
 
@@ -276,11 +295,11 @@ private:
     uint32_t mFrameIndex        { 0 };
     uint32_t mImageIndex        { 0 };
     bool mNeedRecreateSwapchain { false };
+    uint64_t mRenderPassGeneration { 0 };
 
     // vkQueueSubmit/vkWaitForFences等が致命的に失敗した場合に立てる。
     //   一度立ったら以降のBeginFrame()は即falseを返し、
     //   signalされないfenceをUINT64_MAXで待ち続けて無限フリーズするのを防ぐ。
-    bool mImGuiPipelineDirty { false };
     bool mDeviceLost         { false };
 
     float mWindowDisplayScale { 1.0f };

@@ -86,14 +86,16 @@ file(
     "${CMAKE_SOURCE_DIR}/${GAME_PATH}/*.cpp"
 )
 
-# Dear ImGui (ToyLib の起動画面・設定画面が使う)
-set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/External/imgui")
+# Dear ImGui (ToyKit の起動画面・開発ツールが使う)
+set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/External/imgui")
 set(
     IMGUI_SOURCES
     "${IMGUI_DIR}/imgui.cpp"
     "${IMGUI_DIR}/imgui_draw.cpp"
     "${IMGUI_DIR}/imgui_tables.cpp"
     "${IMGUI_DIR}/imgui_widgets.cpp"
+    "${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp"
+    "${IMGUI_DIR}/backends/imgui_impl_vulkan.cpp"
     "${IMGUI_DIR}/backends/imgui_impl_sdl3.cpp"
     "${IMGUI_DIR}/backends/imgui_impl_sdlrenderer3.cpp"
     "${IMGUI_DIR}/misc/cpp/imgui_stdlib.cpp"
@@ -152,7 +154,7 @@ set_target_properties(
 # macOS: 起動画面のタイトルバーの設定 (Objective-C++)
 if(APPLE)
     enable_language(OBJCXX)
-    set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Launcher/MacWindow.mm")
+    set(MAC_WINDOW_SOURCE "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/src/KitLauncher/MacWindow.mm")
     target_sources(${PROJECT_NAME} PRIVATE "${MAC_WINDOW_SOURCE}")
     set_source_files_properties("${MAC_WINDOW_SOURCE}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     target_link_libraries(${PROJECT_NAME} PRIVATE "-framework AppKit")

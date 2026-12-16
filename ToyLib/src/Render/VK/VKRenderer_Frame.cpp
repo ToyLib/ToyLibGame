@@ -478,9 +478,6 @@ bool VKRenderer::RecreateSwapchain()
         return false;
     }
 
-    // 新しい描画パスの最初の ImGui 描画でパイプラインを作り直す。
-    mImGuiPipelineDirty = true;
-
     // pipeline は renderpass/extent に依存
     if (!BuildDefaultPipelines())
     {
@@ -509,7 +506,21 @@ bool VKRenderer::RecreateSwapchain()
         return false;
     }
 
+    ++mRenderPassGeneration;
     return true;
+}
+
+VKRenderer::OverlayDevice VKRenderer::GetOverlayDevice() const
+{
+    return {mInstance, mPhysicalDevice, mDevice, mQueueFamilyGraphics, mQueueGraphics,
+            static_cast<uint32_t>(mSwapchainImages.size()), static_cast<uint32_t>(mFrames.size()),
+            mRenderPass, mRenderPassGeneration};
+}
+
+VKRenderer::OverlayFrame VKRenderer::GetOverlayFrame() const
+{
+    if (!mIsInRenderPass || mRenderToSceneRTThisFrame || mIsDrawingCapture || mDeviceLost) return {};
+    return {GetCurrentCommandBuffer(), mRenderPass, mRenderPassGeneration};
 }
 
 void VKRenderer::CleanupSwapchain()
