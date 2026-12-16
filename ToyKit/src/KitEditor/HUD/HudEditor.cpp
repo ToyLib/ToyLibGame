@@ -708,21 +708,27 @@ void HudEditor::DrawOverlay(Application& app)
     SDL_GetMouseState(&x, &y);
     const auto screen = ImGui::GetIO().DisplaySize;
     const bool focused = SDL_GetMouseFocus() == window && SDL_GetKeyboardFocus() == window;
-    DrawCanvas(Vector2(x * screen.x / width, y * screen.y / height), focused);
+    DrawCanvas(GetUIRootRect(app.GetRenderer()), Vector2(x * screen.x / width, y * screen.y / height), focused);
 }
 
-void HudEditor::DrawCanvas(Vector2 mouse, bool focused)
+void HudEditor::DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused)
 {
     if (!ready || !showGuides) return;
-    // ImGui は余白を含む画面左上が原点。ルートの原点を 0 に揃えて描画と判定を共有する。
+    // 配置・ドラッグはゲーム座標で処理し、描画時だけツール座標へ戻す。
+    // どちらも画面全体を等方スケールするので、余白を含むルートの幅から倍率を求められる。
     const auto screen = ImGui::GetIO().DisplaySize;
-    if (screen.x <= 0 || screen.y <= 0) return;
-    const UIRect root{Vector2::Zero, Vector2(screen.x,screen.y)};
+    if (screen.x <= 0 || screen.y <= 0 || root.size.x <= 0 || root.size.y <= 0) return;
+    const float scale = screen.x / root.size.x;
+    const Vector2 mouse = root.pos + toolMouse * (1.f / scale);
+    const auto toTool = [&](Vector2 point) {
+        const auto p = (point - root.pos) * scale;
+        return ImVec2(p.x, p.y);
+    };
     std::vector<Box> boxes;
     Collect(boxes, hud.slots, root);
     const bool canPick = focused && !ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow) &&
                          !ImGui::IsAnyItemActive();
-    constexpr float hit = 6;
+    const float hit = 6.f / scale;
     auto handles = [](auto action) {
         for (int v = -1; v <= 1; ++v)
             for (int h = -1; h <= 1; ++h)
@@ -792,7 +798,7 @@ void HudEditor::DrawCanvas(Vector2 mouse, bool focused)
     constexpr auto blue = IM_COL32(138,199,255,215);
     auto render = [&](const Box& box, bool active) {
         const auto& r = box.rect;
-        const ImVec2 a(r.Left(),r.Top()), b(r.Right(),r.Bottom());
+        const auto a = toTool(r.pos), b = toTool(r.pos + r.size);
         draw->AddRectFilled(a,b,active ? IM_COL32(39,195,159,58) : IM_COL32(57,132,202,26),3);
         draw->AddRect(a,b,active ? mint : blue,3.f,active ? 2.f : 1.f);
         const auto& slice = box.slot->nineSlice;
@@ -802,9 +808,9 @@ void HudEditor::DrawCanvas(Vector2 mouse, bool focused)
             constexpr auto gold = IM_COL32(255,206,104,220);
             const float sx = std::min(slice.cornerScale, r.size.x / std::max(1, slice.left + slice.right));
             const float sy = std::min(slice.cornerScale, r.size.y / std::max(1, slice.top + slice.bottom));
-            for (float x : {a.x + slice.left * sx, b.x - slice.right * sx})
+            for (float x : {a.x + slice.left * sx * scale, b.x - slice.right * sx * scale})
                 draw->AddLine({x,a.y}, {x,b.y}, gold);
-            for (float y : {a.y + slice.top * sy, b.y - slice.bottom * sy})
+            for (float y : {a.y + slice.top * sy * scale, b.y - slice.bottom * sy * scale})
                 draw->AddLine({a.x,y}, {b.x,y}, gold);
         }
         if (active && box.slot->type == HudSlotType::MessageBox)
@@ -813,7 +819,7 @@ void HudEditor::DrawCanvas(Vector2 mouse, bool focused)
             const auto origin = r.pos + style.start + style.textOffset;
             const auto end = r.pos + r.size - style.end + style.textOffset;
             if (end.x > origin.x && end.y > origin.y)
-                draw->AddRect({origin.x, origin.y}, {end.x, end.y}, IM_COL32(255,206,104,210));
+                draw->AddRect(toTool(origin), toTool(end), IM_COL32(255,206,104,210));
         }
         if (showNames || active)
         {
@@ -826,7 +832,7 @@ void HudEditor::DrawCanvas(Vector2 mouse, bool focused)
             draw->AddText({a.x+5,top+2},active ? mint : blue,label.c_str());
         }
         if (active) handles([&](int h, int v) {
-            auto p = Handle(r,h,v);
+            auto p = toTool(Handle(r,h,v));
             draw->AddRectFilled({p.x-5,p.y-5},{p.x+5,p.y+5},IM_COL32(12,23,34,255));
             draw->AddRectFilled({p.x-4,p.y-4},{p.x+4,p.y+4},mint);
         });

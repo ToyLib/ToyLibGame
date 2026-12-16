@@ -32,19 +32,6 @@ bool IRenderer::LoadSettings(const std::string& defaultPath, const std::string& 
     JsonHelper::GetString(data, "shader_path", mShaderPath);
     
     //---------------------------------------------------------
-    // 仮想解像度、
-    //   "screen": {
-    //       "virtual_with":    1280
-    //       "virtual_height":  768
-    //  }
-    //---------------------------------------------------------
-    if (data.contains("screen"))
-    {
-        JsonHelper::GetFloat(data["screen"], "virtual_with",    mVirtualWidth);
-        JsonHelper::GetFloat(data["screen"], "virtual_height",  mVirtualHeight);
-    }
-
-    //---------------------------------------------------------
     // VSync on/off（ture/false）
     //   "vsync": true
     //---------------------------------------------------------

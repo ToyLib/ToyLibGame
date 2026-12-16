@@ -355,10 +355,6 @@ RENDERER_FIELDS = [
         (("vsync",), "VSync", "bool", {}),
         (("perspectiveFOV",), "視野角 (FOV)", "float", {}),
     ]),
-    ("仮想解像度", [
-        (("screen", "virtual_with"), "幅", "float", {}),
-        (("screen", "virtual_height"), "高さ", "float", {}),
-    ]),
     ("カメラ", [
         (("camera", "position"), "初期位置 (x, y, z)", "vec3", {}),
     ]),

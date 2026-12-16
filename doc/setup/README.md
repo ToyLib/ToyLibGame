@@ -117,6 +117,8 @@ cmake --build build --target PrepareRun
 
 既定値は [ToyLib/Settings](../../ToyLib/Settings) にあります。環境ごとの設定は起動画面の「設定」またはリポジトリの `Game/Settings/System/Application_Settings.json` で変更できます。`renderer_backend` に `GL`（OpenGL）または `VK`（Vulkan）を指定します。
 
+実際のウィンドウサイズは **Application → 画面** で設定します。ゲーム UI の[仮想解像度](../reference/toylib/01-engine-core.md#ゲームごとの仮想解像度)は `Game/<ID>/Entry.h` で指定し、変更後に再ビルドしてください。以前の `Renderer_Settings.json` に `screen.virtual_with` と `screen.virtual_height` が残っていても読みません。独自の値を使っていたゲームでは `VirtualWidth` と `VirtualHeight` に移してください。
+
 ### ランチャーを起動せずに設定を変更する
 
 Python 3.8 以降と Tkinter があれば、ゲームをビルドできない状態でも [Settings Editor](../../tools/Scripts/settings_editor.py) を使えます。リポジトリのルートで実行します。

@@ -22,6 +22,11 @@ public:
     Application();
     virtual ~Application();
     
+    // ゲームの UI 座標系。物理ウィンドウの設定とは独立し、Initialize 前に指定する。
+    static constexpr int DefaultVirtualWidth = 1280;
+    static constexpr int DefaultVirtualHeight = 720;
+    void SetInitialVirtualResolution(int width, int height);
+
     // アプリ全体の初期化（SDL, Renderer, 各Subsystem 初期化）
     bool Initialize();
     
@@ -102,6 +107,9 @@ private:
     //-----------------------------------------
     std::string mSystemAssetPath  { "ToyLib/Assets/" };
     bool  mIsFullScreen           { false };  // フルスクリーン状態
+
+    int mVirtualWidth { DefaultVirtualWidth };
+    int mVirtualHeight { DefaultVirtualHeight };
 
     // 現在のウィンドウの「物理解像度」（描画用）
     int   mScreenWidth  { 1280 };

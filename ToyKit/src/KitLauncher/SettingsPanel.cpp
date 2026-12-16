@@ -55,8 +55,6 @@ constexpr Field RENDERER_FIELDS[] = {
     {"基本", "/shader_path", "シェーダーパス", Kind::Text},
     {nullptr, "/vsync", "VSync", Kind::Bool},
     {nullptr, "/perspectiveFOV", "視野角 (FOV)", Kind::Float},
-    {"仮想解像度", "/screen/virtual_with", "幅", Kind::Float},
-    {nullptr, "/screen/virtual_height", "高さ", Kind::Float},
     {"カメラ", "/camera/position", "初期位置 (x, y, z)", Kind::Vector3},
     {"カラー", "/clearColor", "背景色", Kind::Color3},
     {nullptr, "/wireColor", "ワイヤーフレーム色", Kind::Color3},

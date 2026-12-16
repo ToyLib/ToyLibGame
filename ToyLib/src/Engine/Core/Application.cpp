@@ -62,6 +62,14 @@ void Application::InstallUI(std::unique_ptr<IApplicationUI> ui)
     mApplicationUI = std::move(ui);
 }
 
+void Application::SetInitialVirtualResolution(int width, int height)
+{
+    if (mRenderer) throw std::logic_error("Set virtual resolution before initialization");
+    if (width <= 0 || height <= 0) throw std::invalid_argument("Virtual resolution must be positive");
+    mVirtualWidth = width;
+    mVirtualHeight = height;
+}
+
 bool Application::Initialize()
 {
     //SDL_SetHint(SDL_HINT_VIDEO_WAYLAND_ALLOW_LIBDECOR, "0");
@@ -180,7 +188,8 @@ bool Application::Initialize()
     std::cerr << "[Application] SDL_CreateWindow OK (backend="
               << (RenderBackendState::Get().IsVK() ? "VK" : "GL") << ")" << std::endl;
 
-    // Renderer 初期化（）
+    // 最初のシーンや UI が作られる前にゲーム固有の座標系を確定する。
+    mRenderer->SetVirtualResolution(mVirtualWidth, mVirtualHeight);
     if (!mRenderer->Initialize(this))
     {
         std::cerr << "[Application] Renderer::Initialize failed." << std::endl;

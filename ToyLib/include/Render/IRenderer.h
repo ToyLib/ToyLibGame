@@ -149,6 +149,7 @@ public:
 
     void SetVirtualResolution(float w, float h);
     UIScaleInfo GetUIScaleInfo() const;
+    UIScaleInfo GetUIScaleInfo(float virtualWidth, float virtualHeight) const;
 
     float GetWindowDisplayScale() const { return mWindowDisplayScale; }
     virtual void OnWindowResized(int pixelW, int pixelH) {};

@@ -20,6 +20,7 @@ struct OverlaySmoke final : toy::Application
 
     OverlaySmoke()
     {
+        SetInitialVirtualResolution(320, 240);
         toy::ImGuiSystem::Attach(*this);
         toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/OniTaiji");
     }
@@ -27,6 +28,7 @@ struct OverlaySmoke final : toy::Application
     void InitGame() override
     {
         CHECK(IsDeveloperMode());
+        CHECK(GetRenderer()->GetVirtualWidth() == 320 && GetRenderer()->GetVirtualHeight() == 240);
         // macOS で画面がスリープ中でも GL のフレーム提示待ちで停止しないようにする。
         if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
         CHECK(flow.RegisterScene<toy::kit::IScene>("Room"));
@@ -71,6 +73,9 @@ struct OverlaySmoke final : toy::Application
             monitor->SetEnabled(true);
             panel = gui->RegisterPanel([this] {
                 CHECK(ImGui::GetIO().BackendRendererUserData);
+                const auto tools = GetRenderer()->GetUIScaleInfo(1280, 720);
+                CHECK(ImGui::GetIO().DisplayFramebufferScale.x == tools.scale);
+                CHECK(tools.scale != GetRenderer()->GetUIScaleInfo().scale);
                 ImGui::Begin("Overlay smoke");
                 ImGui::Text("Frame %d", frame);
                 ImGui::End();

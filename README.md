@@ -42,7 +42,7 @@ ToyLib Studio は、軽量ゲームエンジン ToyLib を基盤に、C++20 で�
 
 ## 起動するゲーム
 
-自作ゲームを起動画面に登録するには、`Game/<ID>/Entry.h` を作り、`game_entry::<ID>` 名前空間に起動クラスを指す `Application` と表示名の `DisplayName` を定義してビルドします。フォルダ名の `<ID>` には C++ の識別子を使います。`GameApp --game <ID>` で登録したゲームを直接起動できます。
+自作ゲームを起動画面に登録するには、`Game/<ID>/Entry.h` を作り、`game_entry::<ID>` 名前空間に起動クラスを指す `Application` と表示名の `DisplayName` を定義してビルドします。フォルダ名の `<ID>` には C++ の識別子を使います。`GameApp --game <ID>` で登録したゲームを直接起動できます。ゲームごとの[仮想解像度](doc/reference/toylib/01-engine-core.md#ゲームごとの仮想解像度)も `Entry.h` で指定できます。
 
 登録後は [環境構築](doc/setup/README.md) と同じ手順で `PrepareRun` を再ビルドし、実行ファイルのあるディレクトリで起動します。制作ガイドの例では、`--game SignalTap` または `--game SphereDemo` を指定します。
 

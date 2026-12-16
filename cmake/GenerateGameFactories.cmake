@@ -38,7 +38,7 @@ function(generate_game_factories game_dir tool_dir output)
         string(APPEND priority_defaults "namespace game_entry::${id} { using namespace toy::launcher_defaults; }\n")
         string(APPEND factories
             "        {\"${id}\", game_entry::${id}::DisplayName,\n"
-            "         CreateGame<game_entry::${id}::Application>, game_entry::${id}::ListPriority, ${is_tool}, game_entry::${id}::SeparatorBefore},\n"
+            "         CreateGame<game_entry::${id}::Application, game_entry::${id}::VirtualWidth, game_entry::${id}::VirtualHeight>, game_entry::${id}::ListPriority, ${is_tool}, game_entry::${id}::SeparatorBefore},\n"
         )
     endforeach()
 

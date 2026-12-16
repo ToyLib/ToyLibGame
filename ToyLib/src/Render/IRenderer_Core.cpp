@@ -225,12 +225,16 @@ void IRenderer::SetVirtualResolution(float w, float h)
 
 UIScaleInfo IRenderer::GetUIScaleInfo() const
 {
+    return GetUIScaleInfo(mVirtualWidth, mVirtualHeight);
+}
+
+UIScaleInfo IRenderer::GetUIScaleInfo(float virtualWidth, float virtualHeight) const
+{
     UIScaleInfo info{};
     info.screenW = mScreenWidth;
     info.screenH = mScreenHeight;
-
-    info.virtualW = (mVirtualWidth  > 0.0f) ? mVirtualWidth  : mScreenWidth;
-    info.virtualH = (mVirtualHeight > 0.0f) ? mVirtualHeight : mScreenHeight;
+    info.virtualW = virtualWidth > 0 ? virtualWidth : mScreenWidth;
+    info.virtualH = virtualHeight > 0 ? virtualHeight : mScreenHeight;
 
     if (info.virtualW <= 0.0f)
     {

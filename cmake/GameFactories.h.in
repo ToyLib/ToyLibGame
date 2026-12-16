@@ -14,16 +14,21 @@ namespace toy::launcher_defaults
 {
 inline constexpr auto ListPriority = std::nullopt;
 inline constexpr bool SeparatorBefore = false;
+inline constexpr int VirtualWidth = toy::Application::DefaultVirtualWidth;
+inline constexpr int VirtualHeight = toy::Application::DefaultVirtualHeight;
 }
 
 // An Entry.h declaration takes precedence over the imported default.
 @priority_defaults@
 namespace
 {
-template <typename Game>
+template <typename Game, int Width, int Height>
 std::unique_ptr<toy::Application> CreateGame()
 {
-    return std::make_unique<Game>();
+    static_assert(Width > 0 && Height > 0, "Entry.h virtual resolution must be positive");
+    auto app = std::make_unique<Game>();
+    app->SetInitialVirtualResolution(Width, Height);
+    return app;
 }
 
 constexpr auto games = []

@@ -22,6 +22,12 @@ struct ContextScope
     ~ContextScope() { ImGui::SetCurrentContext(previous); }
 };
 
+// ツールの基準サイズはゲームの Entry.h に依存させない。描画と入力で共有する。
+UIScaleInfo ToolScale(const IRenderer& renderer)
+{
+    return renderer.GetUIScaleInfo(1280.f, 720.f);
+}
+
 // SDL のカーソルとマウスキャプチャはウィンドウ間で共有される。
 void BeginPlatformFrame(SDL_Window* window)
 {
@@ -434,7 +440,7 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
         {
             return;
         }
-        const auto ui = mBackend->renderer.GetUIScaleInfo();
+        const auto ui = ToolScale(mBackend->renderer);
         auto pixels = ui.WindowToPixels(Vector2(x, y), Vector2(float(w), float(h)));
         if (!pixels)
         {
@@ -585,10 +591,10 @@ void ImGuiSystem::Render()
     backend.overlay.BeginFrame();
     BeginPlatformFrame(mApp.GetSDLWindow());
     auto& io = ImGui::GetIO();
-    // SDL の論理サイズをゲーム UI の座標系に置き換える。実ピクセルとの比率には
+    // SDL の論理サイズをツールの座標系に置き換える。実ピクセルとの比率には
     // 既に DPI が含まれるため、SDL の倍率やフォント倍率を重ねて適用しない。
     // 画面比率が異なる場合も縦横を同倍率にし、余った領域までパネルを配置できる。
-    const auto ui = backend.renderer.GetUIScaleInfo();
+    const auto ui = ToolScale(backend.renderer);
     if (io.DisplaySize.x > 0 && io.DisplaySize.y > 0 &&
         ui.screenW > 0 && ui.screenH > 0 && ui.scale > 0)
     {

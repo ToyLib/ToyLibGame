@@ -24,6 +24,19 @@ ToyLib の `main()` は `CreateUserApplication(toy::LaunchMode& mode)` を呼び
 
 開発ツールは `tools/Studio/<ID>/Entry.h` に同じ形で置くと、ゲーム一覧ではなく、ランチャーの左のメニューの **ツール** に並びます（例: [ToyKit Character Designer](../../../tools/Studio/CharacterDesigner/README.md)）。
 
+### ゲームごとの仮想解像度
+
+[OniTaiji の Entry.h](../../../Game/OniTaiji/Entry.h) のように、`Game/<ID>/Entry.h` の `game_entry::<ID>` 名前空間に次の定数を追加してビルドします。以下は 320×240 の例です。
+
+```cpp
+inline constexpr int VirtualWidth = 320;
+inline constexpr int VirtualHeight = 240;
+```
+
+幅と高さには正の整数を指定します。省略した値は幅 1280、高さ 720 です。ランチャーでの選択と `--game` の直接起動の両方で、生成したファクトリが `Application::SetInitialVirtualResolution(width, height)` を呼び、レンダラーの初期化前に反映します。Studio 管理の有無には依存しません。独自の起動処理では `Initialize()` の前に同じ API を呼べます。
+
+仮想解像度はゲーム UI の配置や入力の基準です。ウィンドウの大きさや 3D の描画解像度は変わりません。画面内の開発パネルには独立した 1280×720 基準の倍率を使います。
+
 ### ゲーム側でオーバーライドするフック
 
 | フック | 用途 |

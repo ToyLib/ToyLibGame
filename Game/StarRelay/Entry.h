@@ -5,6 +5,8 @@
 namespace game_entry::StarRelay
 {
 inline constexpr char DisplayName[] = "Star Relay";
+inline constexpr int VirtualWidth = 1280;
+inline constexpr int VirtualHeight = 720;
 inline constexpr int ListPriority = 2;
 
 class Application final : public toy::kit::GameApplication

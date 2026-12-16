@@ -27,7 +27,7 @@ public:
     // parentID が空の場合は画面直下に戻す。子孫を含めて画面上の位置を保つ。
     bool Reparent(std::string id, std::string parentID, const UIRect& screen);
     void DrawOverlay(Application& app);
-    void DrawCanvas(Vector2 mouse, bool focused);
+    void DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused);
     void Preview(HudBindings& bindings, const UIRect& root);
     void CancelDrag() { drag.reset(); }
     bool Dirty() const { return dirty; }

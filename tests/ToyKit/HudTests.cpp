@@ -424,7 +424,9 @@ void HudEditing()
         io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
         return ctx;
     };
-    auto* canvas = context(1280,720);
+    // ツールの座標系とゲームの座標系が異なる状態で選択・移動・リサイズを検証する。
+    constexpr float toolScale = 0.5f;
+    auto* canvas = context(1280 * toolScale, 720 * toolScale);
     auto* controls = context(520,660);
     auto frame = [&](float x, float y, bool down) {
         ImGui::SetCurrentContext(controls);
@@ -436,10 +438,10 @@ void HudEditing()
         ImGui::Render();
         ImGui::SetCurrentContext(canvas);
         auto& io = ImGui::GetIO();
-        io.AddMousePosEvent(x,y);
+        io.AddMousePosEvent(x * toolScale, y * toolScale);
         io.AddMouseButtonEvent(ImGuiMouseButton_Left,down);
         ImGui::NewFrame();
-        editor.DrawCanvas(Vector2(x,y), true);
+        editor.DrawCanvas(viewport, Vector2(x,y) * toolScale, true);
         editor.Preview(bindings, viewport);
         ImGui::Render();
         CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
