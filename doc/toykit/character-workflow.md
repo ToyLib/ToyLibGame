@@ -98,7 +98,8 @@ namespace meadow {
 
 class MeadowScene final : public toy::kit::IScene
 {
-    const char* GetSceneID() const override { return "Meadow"; }
+    static constexpr auto SceneID = "Meadow";
+    const char* GetSceneID() const override { return SceneID; }
 
     void SpawnCharacters() override
     {
@@ -138,7 +139,7 @@ public:
     void InitGame() override
     {
         flow = std::make_unique<toy::kit::GameFlow>(this);
-        flow->RegisterScene<MeadowScene>("Meadow");
+        flow->RegisterScene<MeadowScene>();
         flow->SetInitialScene("Meadow");
     }
 

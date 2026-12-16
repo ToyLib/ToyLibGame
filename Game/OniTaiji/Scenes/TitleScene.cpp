@@ -1,3 +1,4 @@
+#include "PrologueScene.h"
 #include "TitleScene.h"
 #include "ToyLib.h"
 
@@ -34,7 +35,7 @@ void TitleScene::ProcessInput(const toy::InputState& input)
                     {
                         if (index == 0)
                         {
-                            RequestChange("Prologue");
+                            RequestChange(PrologueScene::SceneID);
                         }
                     });
     }

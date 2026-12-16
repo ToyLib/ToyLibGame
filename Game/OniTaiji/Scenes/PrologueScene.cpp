@@ -1,3 +1,5 @@
+#include "FieldScene.h"
+#include "TitleScene.h"
 #include "KitCore/StudioPaths.h"
 #include "PrologueScene.h"
 #include "KitBehavior/MakeAgent.h"
@@ -36,7 +38,7 @@ void PrologueScene::DefineUI()
     if (!hero || !master)
     {
         SDL_Log("Prologue: missing Toby or Master");
-        RequestChange("Title");
+        RequestChange(TitleScene::SceneID);
         return;
     }
     const auto center = (hero->GetPosition() + master->GetPosition()) * .5f;
@@ -57,10 +59,10 @@ void PrologueScene::Update(float dt)
 
     if (!mDialogue->Play("Prologue", {"Toby", mHero}, {"Master", mMaster},
         [this](const std::string& signal) {
-            RequestChange(signal == "GoField" ? "Field" : "Title");
+            RequestChange(signal == "GoField" ? FieldScene::SceneID : TitleScene::SceneID);
         }, {.duration = 1.f}))
     {
-        RequestChange("Title");
+        RequestChange(TitleScene::SceneID);
     }
 }
 

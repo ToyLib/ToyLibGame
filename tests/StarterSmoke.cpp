@@ -1,0 +1,58 @@
+#include "RunScene.h"
+#include "TestSupport.h"
+#include <iostream>
+
+struct StarterSmoke final : toy::Application
+{
+    using RunScene = game_entry::StarterFixture::RunScene;
+    toy::kit::GameFlow flow{this};
+    RunScene* scene = nullptr;
+    int frame = 0;
+    StarterSmoke()
+    {
+        toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Fixtures/StarterFixture");
+    }
+    void InitGame() override
+    {
+        CHECK(flow.RegisterScene(RunScene::SceneID, [this] {
+            auto run = std::make_unique<RunScene>();
+            scene = run.get();
+            return run;
+        }));
+        CHECK(flow.SetInitialScene(RunScene::SceneID));
+        flow.Update(2.f);
+        const auto issues = scene->CheckScene();
+        for (const auto& issue : issues) std::cerr << issue << '\n';
+        CHECK(scene->GetEnvironment() && issues.empty() && scene->player && scene->Hud().Text("Goal"));
+        CHECK(!scene->LayoutBlocked() && scene->round.Remaining() == 15);
+    }
+    void ProcessInput(const toy::InputState& input) override { flow.ProcessInput(input); }
+    void UpdateGame(float dt) override
+    {
+        if (frame++ == 0)
+        {
+            flow.Update(dt);
+            CHECK(scene->round.Remaining() == 15);
+            scene->round.Start();
+            scene->round.Penalize(14.99f);
+            return;
+        }
+        flow.Update(.02f);
+        CHECK(scene->round.Status() == toy::kit::TimedRound::State::TimedOut);
+        CHECK(GetUIStack()->IsGamePaused());
+        SDL_Event quit{};
+        quit.type = SDL_EVENT_QUIT;
+        CHECK(SDL_PushEvent(&quit));
+    }
+    void ShutdownGame() override { flow.Shutdown(); }
+};
+
+int main()
+{
+    StarterSmoke app;
+    if (!app.Initialize()) return 1;
+    app.RunLoop();
+    app.Shutdown();
+    CHECK(app.frame >= 2);
+    std::cout << "StarterSmoke passed\n";
+}

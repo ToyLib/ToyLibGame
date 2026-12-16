@@ -1,3 +1,6 @@
+#include "FieldScene.h"
+#include "SnowScene.h"
+#include "TitleScene.h"
 #include "KitCore/StudioPaths.h"
 #include "FieldSceneBase.h"
 #include "../UI/PlayerHud.h"
@@ -28,8 +31,8 @@ void FieldSceneBase::RegisterMaster(const std::string& eventID)
         .prompt = "［" + ButtonLabel(toy::GameButton::A) + "］師匠に話しかける",
         .available = [this] { return mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded(); },
         .onEnd = [this](const std::string& signal) {
-            if (signal == "GoSnow") RequestChange("Snow");
-            else if (signal == "GoField") RequestChange("Field");
+            if (signal == "GoSnow") RequestChange(SnowScene::SceneID);
+            else if (signal == "GoField") RequestChange(FieldScene::SceneID);
         }
     });
 }
@@ -74,19 +77,14 @@ void FieldSceneBase::SpawnCharacters()
     });
     if (!mPlayer)
     {
-        RequestChange("Title");
+        RequestChange(TitleScene::SceneID);
         return;
     }
     mPlayer->EnableSensorDebugLines();
 
-    auto* death = mPlayer->CreateEventTrigger({.eventID = "PlayerDeath", .once = true});
-    death->OnTriggered().Connect([this](const toy::kit::EventTriggeredEvent&)
+    mPlayer->OnDamaged().Connect([this](const toy::kit::DamageEvent& damage)
     {
-        RequestChange("Title");
-    });
-    mPlayer->OnDamaged().Connect([death](const toy::kit::DamageEvent& damage)
-    {
-        if (damage.remainingHp == 0) death->Fire();
+        if (damage.remainingHp == 0) RequestChange(TitleScene::SceneID);
     });
 }
 

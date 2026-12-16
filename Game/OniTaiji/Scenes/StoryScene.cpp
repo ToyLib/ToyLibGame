@@ -1,3 +1,5 @@
+#include "FieldScene.h"
+#include "TitleScene.h"
 #include "KitCore/StudioPaths.h"
 #include "StoryScene.h"
 
@@ -41,14 +43,14 @@ void StoryScene::DefineWorld()
         scenarios.Load(toy::kit::StudioPaths::Base(*GetApp()->GetAssetManager()));
         mScenario.Play(*mMsgActor, scenarios.Get("Story"), [this](const std::string& signal)
         {
-            if (signal == "GoField") RequestChange("Field");
-            else RequestChange("Title");
+            if (signal == "GoField") RequestChange(FieldScene::SceneID);
+            else RequestChange(TitleScene::SceneID);
         }, {}, EnvironmentHandler());
     }
     catch (const std::exception& error)
     {
         SDL_Log("Story: %s", error.what());
-        RequestChange("Title");
+        RequestChange(TitleScene::SceneID);
     }
 
     // 定点カメラ

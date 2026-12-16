@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "Run",
+  "slots": [
+    {
+      "id": "Goal",
+      "type": "Text",
+      "layout": {
+        "anchor": "TopLeft",
+        "offset": [
+          28,
+          18
+        ],
+        "size": [
+          1100,
+          34
+        ]
+      },
+      "widget": {
+        "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+        "fontSize": 22,
+        "color": [
+          1,
+          0.83,
+          0.16
+        ]
+      }
+    }
+  ]
+}

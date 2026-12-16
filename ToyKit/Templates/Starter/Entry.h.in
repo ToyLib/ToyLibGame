@@ -1,0 +1,17 @@
+#pragma once
+
+#include "KitCore/GameApplication.h"
+
+namespace game_entry::@id@
+{
+inline constexpr char DisplayName[] = "@id@";
+
+class Application final : public toy::kit::GameApplication
+{
+public:
+    Application() : GameApplication("@id@", DisplayName) {}
+
+private:
+    std::string ConfigureGame(toy::kit::GameFlow& flow) override;
+};
+}
