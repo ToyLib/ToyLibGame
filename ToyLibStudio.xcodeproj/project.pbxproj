@@ -8,10 +8,34 @@
 
 /* Begin PBXBuildFile section */
 		7EDCE9C22ED72FE00069EE3D /* OpenGL.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7EDCE9C12ED72FE00069EE3D /* OpenGL.framework */; };
-		B70F00000000000000000002 /* main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B70F00000000000000000001 /* main.cpp */; };
+		B70F00000000000000000002 /* ToyLib/src/Engine/Core/main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B70F00000000000000000001 /* ToyLib/src/Engine/Core/main.cpp */; };
 		B70F0000000000000000000C /* libToyLib.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70F0000000000000000000B /* libToyLib.a */; };
 		B70F00000000000000000016 /* libToyKit.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B70F00000000000000000015 /* libToyKit.a */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7E34845D30D2780D00F1591E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7EDCE8982ED72F7F0069EE3D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B70F00000000000000000014;
+			remoteInfo = ToyKit;
+		};
+		7E34845E30D2780D00F1591E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7EDCE8982ED72F7F0069EE3D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B70F0000000000000000000A;
+			remoteInfo = ToyLib;
+		};
+		7E34845F30D2780D00F1591E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7EDCE8982ED72F7F0069EE3D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B70F0000000000000000000A;
+			remoteInfo = ToyLib;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		7EDCE89E2ED72F7F0069EE3D /* CopyFiles */ = {
@@ -25,22 +49,16 @@
 		};
 /* End PBXCopyFilesBuildPhase section */
 
-/* Begin PBXTargetDependency section */
-		B70F0000000000000000000D /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = B70F0000000000000000000A /* ToyLib */; };
-		B70F0000000000000000000E /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = B70F0000000000000000000A /* ToyLib */; };
-		B70F00000000000000000017 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = B70F00000000000000000014 /* ToyKit */; };
-/* End PBXTargetDependency section */
-
 /* Begin PBXFileReference section */
 		7EDCE8A02ED72F7F0069EE3D /* ToyLibStudio */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = ToyLibStudio; sourceTree = BUILT_PRODUCTS_DIR; };
 		7EDCE9C12ED72FE00069EE3D /* OpenGL.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = OpenGL.framework; path = System/Library/Frameworks/OpenGL.framework; sourceTree = SDKROOT; };
-		B70F00000000000000000001 /* main.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ToyLib/src/Engine/Core/main.cpp; sourceTree = SOURCE_ROOT; };
+		B70F00000000000000000001 /* ToyLib/src/Engine/Core/main.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ToyLib/src/Engine/Core/main.cpp; sourceTree = SOURCE_ROOT; };
 		B70F0000000000000000000B /* libToyLib.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyLib.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		B70F00000000000000000015 /* libToyKit.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyKit.a; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		7EDC06E02EDB86B60069EE3D /* Exclude application entry point */ = {
+		7EDC06E02EDB86B60069EE3D /* Exceptions for "ToyLib" folder in "ToyLib" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				src/Engine/Core/main.cpp,
@@ -71,7 +89,7 @@
 		7EDCE9852ED72FC00069EE3D /* ToyLib */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				7EDC06E02EDB86B60069EE3D /* Exclude application entry point */,
+				7EDC06E02EDB86B60069EE3D /* Exceptions for "ToyLib" folder in "ToyLib" target */,
 			);
 			explicitFileTypes = {
 				Shaders/VK/src/ParticleUpdate.comp = sourcecode.glsl;
@@ -113,6 +131,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		7E347F0330D2780B00F1591E /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				B70F00000000000000000001 /* ToyLib/src/Engine/Core/main.cpp */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
 		7EDCE8972ED72F7F0069EE3D = {
 			isa = PBXGroup;
 			children = (
@@ -124,6 +150,7 @@
 				7EDCE9BE2ED72FD00069EE3D /* Frameworks */,
 				7EDCE8A12ED72F7F0069EE3D /* Products */,
 				7E0377422EFE21FC005A8DE2 /* doc */,
+				7E347F0330D2780B00F1591E /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -178,12 +205,14 @@
 		};
 		B70F0000000000000000000A /* ToyLib */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = B70F00000000000000000010 /* Build configuration list for ToyLib */;
+			buildConfigurationList = B70F00000000000000000010 /* Build configuration list for PBXNativeTarget "ToyLib" */;
 			buildPhases = (
 				B70F0000000000000000000F /* Sources */,
 			);
-			buildRules = ();
-			dependencies = ();
+			buildRules = (
+			);
+			dependencies = (
+			);
 			fileSystemSynchronizedGroups = (
 				7EDCE9852ED72FC00069EE3D /* ToyLib */,
 			);
@@ -194,12 +223,15 @@
 		};
 		B70F00000000000000000014 /* ToyKit */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = B70F0000000000000000001A /* Build configuration list for ToyKit */;
+			buildConfigurationList = B70F0000000000000000001A /* Build configuration list for PBXNativeTarget "ToyKit" */;
 			buildPhases = (
 				B70F00000000000000000019 /* Sources */,
 			);
-			buildRules = ();
-			dependencies = (B70F0000000000000000000E /* PBXTargetDependency */,);
+			buildRules = (
+			);
+			dependencies = (
+				B70F0000000000000000000E /* PBXTargetDependency */,
+			);
 			fileSystemSynchronizedGroups = (
 				7EE8FF072EE1D352002844FB /* ToyKit */,
 			);
@@ -287,23 +319,43 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B70F00000000000000000002 /* main.cpp in Sources */,
+				B70F00000000000000000002 /* ToyLib/src/Engine/Core/main.cpp in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B70F0000000000000000000F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = ();
+			files = (
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B70F00000000000000000019 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = ();
+			files = (
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B70F0000000000000000000D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B70F0000000000000000000A /* ToyLib */;
+			targetProxy = 7E34845F30D2780D00F1591E /* PBXContainerItemProxy */;
+		};
+		B70F0000000000000000000E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B70F0000000000000000000A /* ToyLib */;
+			targetProxy = 7E34845E30D2780D00F1591E /* PBXContainerItemProxy */;
+		};
+		B70F00000000000000000017 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B70F00000000000000000014 /* ToyKit */;
+			targetProxy = 7E34845D30D2780D00F1591E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		7EDCE8A52ED72F7F0069EE3D /* Debug */ = {
@@ -359,7 +411,6 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				HEADER_SEARCH_PATHS = (
 					/opt/homebrew/include,
 					"/opt/homebrew/opt/openal-soft/include",
@@ -370,6 +421,7 @@
 					"$(SRCROOT)/ToyLib/External/imgui/backends",
 					"$(SRCROOT)/ToyLib/External/imgui/misc/cpp",
 				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -426,7 +478,6 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				HEADER_SEARCH_PATHS = (
 					/opt/homebrew/include,
 					"/opt/homebrew/opt/openal-soft/include",
@@ -437,6 +488,7 @@
 					"$(SRCROOT)/ToyLib/External/imgui/backends",
 					"$(SRCROOT)/ToyLib/External/imgui/misc/cpp",
 				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -533,7 +585,10 @@
 		B70F0000000000000000001B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				HEADER_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/ToyKit/include");
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/ToyKit/include",
+				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				USE_HEADERMAP = NO;
@@ -543,7 +598,10 @@
 		B70F0000000000000000001C /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				HEADER_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/ToyKit/include");
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/ToyKit/include",
+				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				USE_HEADERMAP = NO;
@@ -571,7 +629,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B70F00000000000000000010 /* Build configuration list for ToyLib */ = {
+		B70F00000000000000000010 /* Build configuration list for PBXNativeTarget "ToyLib" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				B70F00000000000000000011 /* Debug */,
@@ -580,7 +638,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B70F0000000000000000001A /* Build configuration list for ToyKit */ = {
+		B70F0000000000000000001A /* Build configuration list for PBXNativeTarget "ToyKit" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				B70F0000000000000000001B /* Debug */,
