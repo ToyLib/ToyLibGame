@@ -1,5 +1,7 @@
 #include "KitCharacter/CharacterFactory.h"
 #include "KitBehavior/MakeAgent.h"
+#include "KitCharacter/PlayerControls.h"
+#include "KitCharacter/StandardPlayerBehavior.h"
 #include "Camera/CameraManager.h"
 #include "Camera/FollowCameraComponent.h"
 #include "Camera/OrbitCameraComponent.h"
@@ -24,93 +26,42 @@ CharacterDesc MakePlayerDesc(const CharacterData& c)
     return desc;
 }
 
-namespace {
-//=============================================================================
-// StandardPlayerBehavior
-//  ゲーム側で操作を指定しない場合に使う。被弾時は攻撃判定を止め、残り HP で演出を切り替える。
-//=============================================================================
-class StandardPlayerBehavior final : public IBehavior
+void StandardPlayerBehavior::OnStart(Prefab& prefab)
 {
-public:
-    StandardPlayerBehavior(const PlayerMotions& motions, bool canAttack)
-        : mMotions(motions), mCanAttack(canAttack) {}
+    mBody = static_cast<Character*>(&prefab);
+    // 入力を待たずに初期姿勢を決め、モデル先頭のクリップが再生されるのを防ぐ。
+    mBody->PlayAnimation(mMotions.idle);
+    mBody->OnDamaged().Connect([this](const DamageEvent& e) {
+        if (e.remainingHp == 0) OnDefeated();
+        else OnHit();
+    });
+    OnPlayerStart();
+}
 
-    void OnStart(Prefab& prefab) override
-    {
-        auto& body = static_cast<Character&>(prefab);
-        body.PlayAnimation(mMotions.idle);
-        body.OnDamaged().Connect([&body, motions = mMotions](const DamageEvent& e)
-        {
-            body.SetAttackColliderActive(false);
-            if (e.remainingHp == 0)
-            {
-                body.ReleaseTarget();
-                body.PlayAnimationOnce(motions.death, -1);
-            }
-            else
-            {
-                body.PlayAnimationOnce(motions.hitReact, motions.idle);
-            }
-        });
-    }
+void StandardPlayerBehavior::OnHit()
+{
+    mBody->SetAttackColliderActive(false);
+    mBody->PlayAnimationOnce(mMotions.hitReact, mMotions.idle);
+}
 
-    void OnInput(Prefab& prefab, const InputState& input) override
-    {
-        auto& body = static_cast<Character&>(prefab);
-        if (body.IsDefeated())
-        {
-            return;
-        }
-        // 移動制限中や単発アニメーションの再生中もロック解除は受け付ける。
-        if (input.IsButtonPressed(GameButton::B))
-        {
-            body.ReleaseTarget();
-        }
-        if (!body.IsMovable() || body.IsPlayingAnimationOnce())
-        {
-            return;
-        }
+void StandardPlayerBehavior::OnDefeated()
+{
+    mBody->SetAttackColliderActive(false);
+    mBody->ReleaseTarget();
+    mBody->PlayAnimationOnce(mMotions.death, -1);
+}
 
-        if (input.IsButtonPressed(GameButton::L2))
-        {
-            body.TryLockOnTarget();
-        }
-        if (input.IsButtonPressed(GameButton::L1))
-        {
-            body.SelectPrevTarget();
-        }
-        if (input.IsButtonPressed(GameButton::R1))
-        {
-            body.SelectNextTarget();
-        }
+void StandardPlayerBehavior::OnInput(Prefab&, const InputState& input)
+{
+    StandardPlayerInput(*mBody, input, mMotions, [&] { return TryAction(input); });
+}
 
-        if (input.IsButtonPressed(GameButton::A) && body.GetVerticalVelocity() == 0.0f)
-        {
-            body.Jump();
-        }
-        if (body.GetVerticalVelocity() != 0.0f)
-        {
-            body.PlayAnimation(mMotions.jump);
-        }
-        else if (mCanAttack && input.IsButtonPressed(GameButton::X))
-        {
-            body.PlayAttack(mMotions.attack, mMotions.idle, {0.30f, 0.55f});
-        }
-        else if (body.IsMoving())
-        {
-            body.PlayAnimation(body.IsTargetLocked() ? mMotions.lockOnMove : mMotions.run);
-        }
-        else
-        {
-            body.PlayAnimation(mMotions.idle);
-        }
-    }
-
-private:
-    PlayerMotions mMotions;
-    bool mCanAttack;
-};
-} // namespace
+bool StandardPlayerBehavior::TryAction(const InputState& input)
+{
+    if (!mCanAttack || !input.IsButtonPressed(GameButton::X)) return false;
+    mBody->PlayAttack(mMotions.attack, mMotions.idle, {0.30f, 0.55f});
+    return true;
+}
 
 std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, Application* app, const Vector3& pos,
                                      const PlayerBehaviorFactory& factory)

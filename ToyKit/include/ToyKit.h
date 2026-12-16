@@ -66,4 +66,6 @@
 // KitCharacter - キャラクター定義の検索、生成、戦闘 AI
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/PlayerControls.h"
+#include "KitCharacter/StandardPlayerBehavior.h"
 #include "KitCharacter/CombatBehavior.h"

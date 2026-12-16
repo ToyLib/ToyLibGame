@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ToyKit.h"
-#include "KitCharacter/CharacterFactory.h"
+#include "PlayerActions.h"
 
 #include <cstdint>
 #include <memory>
@@ -13,38 +13,21 @@ class FireBall;
 class HealEffect;
 class PlayerHud;
 
-//=============================================================================
-// PlayerControlBehavior
-//  プレイヤーの入力（IBehavior::OnInput）を受けて、どのアニメーションを
-//  再生するか（ゲーム固有の意味づけ）だけを担当する。
-//  移動/ロックオンの選択・解除ロジックそのものは Character が持つ
-//  （Character::OnUpdate 経由で自動的に処理される）。
-//  OnUpdate では魔法（飛び道具の FireBall と回復）の発動と回収、
-//  および HP が0になった後の死亡演出、MP の管理と HUD の更新を扱う。
-//
-//  カメラの切り替えは CreatePlayer が登録する。
-//
-//  Character 固有のメソッド（SelectNextTarget 等）を使うため、Prefab& を
-//  Character& へ static_cast する。ChaseBehavior のような「どの Prefab でも
-//  動く」汎用性は無いが、そもそも OnitaijiPlayer 用の振る舞いは Character 専用でよい。
-//=============================================================================
-class PlayerControlBehavior : public toy::kit::IBehavior
+// 移動と初期姿勢を ToyKit に任せ、L2 を使う攻撃、魔法と HUD を管理する。
+class PlayerControlBehavior : public toy::kit::character::StandardPlayerBehavior
 {
 public:
     PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions,
                           toy::kit::HudBindings& hud);
     ~PlayerControlBehavior() override;
 
-    void OnStart(toy::kit::Prefab& body) override;
     void OnUpdate(toy::kit::Prefab& body, float deltaTime) override;
     void OnInput(toy::kit::Prefab& body, const toy::InputState& state) override;
 
 private:
-    // Toby 固有の魔法。通常攻撃とクリップを共有しても魔法を誤発動させない。
-    enum class Spell { None, Heal, Fire };
-
-    static constexpr int H_Spin = 14;
-    static constexpr int H_Stab = 15;
+    void OnPlayerStart() override;
+    void OnHit() override {} // 被弾だけでは詠唱や攻撃を中断しない。
+    void OnDefeated() override;
 
     static constexpr float kFireCooldownSec = 2.0f; // 仮値
     static constexpr float kFireHeight      = 1.6f; // 胸の高さ（仮値）
@@ -59,31 +42,20 @@ private:
     void HandleAttackHit(const toy::kit::AttackHitEvent& hit);
     static void HandleAttackReceived(const toy::kit::AttackReceivedEvent& hit);
 
-    void SelectTarget(const toy::InputState& state);
-    void InputAttack(const toy::InputState& state);
-    void FallDown();
+    void Attack(PlayerAction action);
     void CastHealNow(int amount);
     // 待ち時間は全魔法で共通。長さは直前に使った魔法で決まる。
     bool TryUseMagic(float mpCost, float cooldownSec);
     void CastHeal();
     void ShootFireBall();
-    // 現在の移動/接地状態からアニメーションだけを選ぶ。
-    void UpdateMovementAnimation(const toy::InputState& state, int moveMotion);
 
-    toy::kit::Character* mBody = nullptr;
-    toy::Application*   mApp  = nullptr;
-
-    toy::kit::character::PlayerMotions mMotions;
-
-    Spell mSpell = Spell::None;
+    toy::Application* mApp;
+    SpellRequests mSpells;
 
     std::vector<std::unique_ptr<FireBall>> mFireBalls;
     uint64_t mCastTargetId  = 0;
-    bool     mFireRequested = false;
 
     std::unique_ptr<HealEffect> mHealEffect;
-    bool                        mHealRequested = false;
-
 
     float mMp = kMaxMp;
     float mMagicCooldown         = 0.0f;

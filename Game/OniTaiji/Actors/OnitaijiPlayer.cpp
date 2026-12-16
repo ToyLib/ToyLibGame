@@ -17,35 +17,23 @@ namespace onitaiji {
 //-----------------------------------------------------------------------------
 PlayerControlBehavior::PlayerControlBehavior(toy::Application* app, const toy::kit::character::PlayerMotions& motions,
                           toy::kit::HudBindings& hud)
-    : mApp(app), mMotions(motions), mHud(std::make_unique<PlayerHud>(app, hud)) {}
+    : StandardPlayerBehavior(motions, false), mApp(app), mHud(std::make_unique<PlayerHud>(app, hud)) {}
 
 //-----------------------------------------------------------------------------
 PlayerControlBehavior::~PlayerControlBehavior() = default;
 
 //-----------------------------------------------------------------------------
-void PlayerControlBehavior::OnStart(toy::kit::Prefab& body)
+void PlayerControlBehavior::OnPlayerStart()
 {
-    mBody = static_cast<toy::kit::Character*>(&body);
-    // 最初の入力処理を待つと、モデル先頭の死亡クリップが再生されてしまう。
-    mBody->PlayAnimation(mMotions.idle);
-
     mBody->OnAttackHit().Connect([this](const toy::kit::AttackHitEvent& hit)
     {
         HandleAttackHit(hit);
     });
     mBody->OnAttackReceived().Connect(HandleAttackReceived);
 
-    mBody->OnDamaged().Connect([this](const toy::kit::DamageEvent& e)
-    {
-        if (e.remainingHp == 0) FallDown();
-    });
-
     mBody->OnAttackActive().Connect([this](const toy::kit::AttackActiveEvent& e)
     {
-        // 生成は OnUpdate で行う（Actor 更新中の通知なので予約だけする）。
-        if (mSpell == Spell::Fire && e.clipIndex == H_Stab) mFireRequested = true;
-        if (mSpell == Spell::Heal && e.clipIndex == H_Spin) mHealRequested = true;
-        mSpell = Spell::None;
+        mSpells.Activate(e.clipIndex);
     });
 }
 
@@ -54,9 +42,8 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
 {
     mMagicCooldown = std::max(0.0f, mMagicCooldown - deltaTime);
 
-    if (mHealRequested)
+    if (mSpells.TakeHeal())
     {
-        mHealRequested = false;
         CastHealNow(kHealAmount);
     }
     if (mHealEffect)
@@ -65,9 +52,8 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
         if (mHealEffect->IsFinished()) mHealEffect.reset();
     }
 
-    if (mFireRequested)
+    if (mSpells.TakeFire())
     {
-        mFireRequested = false;
         ShootFireBall();
     }
 
@@ -89,30 +75,8 @@ void PlayerControlBehavior::OnUpdate(toy::kit::Prefab& /*body*/, float deltaTime
 //-----------------------------------------------------------------------------
 void PlayerControlBehavior::OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state)
 {
-    if (mBody->IsDefeated()) return; // 倒れている間は操作を受け付けない
-
-    const bool release = state.IsButtonPressed(toy::GameButton::B) && !state.IsButtonDown(toy::GameButton::L2);
-    if (mBody->IsHitStopping())
-    {
-        if (release) mBody->ReleaseTarget();
-        return;
-    }
-
-    const int moveMotion = mBody->IsTargetLocked() ? mMotions.lockOnMove : mMotions.run;
-    UpdateMovementAnimation(state, moveMotion);
-
-    SelectTarget(state);
-
-    if (state.IsButtonDown(toy::GameButton::L2))
-    {
-        InputAttack(state);
-    }
-
-    // Bでロック解除（L2と競合しないようガード）
-    if (release)
-    {
-        mBody->ReleaseTarget();
-    }
+    const auto action = HandlePlayerInput(*mBody, state, mMotions);
+    if (action != PlayerAction::None) Attack(action);
 }
 
 //-----------------------------------------------------------------------------
@@ -135,64 +99,41 @@ void PlayerControlBehavior::HandleAttackReceived([[maybe_unused]] const toy::kit
 }
 
 //-----------------------------------------------------------------------------
-void PlayerControlBehavior::SelectTarget(const toy::InputState& state)
+void PlayerControlBehavior::Attack(PlayerAction action)
 {
-    if (state.IsButtonPressed(toy::GameButton::L1)) mBody->SelectPrevTarget();
-    if (state.IsButtonPressed(toy::GameButton::R1)) mBody->SelectNextTarget();
-}
-
-//-----------------------------------------------------------------------------
-void PlayerControlBehavior::InputAttack(const toy::InputState& state)
-{
-    if (!mBody->IsMovable()) return;
-
-    mBody->SetAnimPlayRate(1.5f);
-
     // 回復魔法はロックしていなくても使える。
-    if (state.IsButtonPressed(toy::GameButton::X))
+    if (action == PlayerAction::Heal)
     {
         CastHeal();
         return;
     }
-    if (state.IsButtonPressed(toy::GameButton::B))
+    if (!mBody->TryLockOnTarget()) return;
+    if (action == PlayerAction::Slash)
     {
-        if (!mBody->TryLockOnTarget()) return;
-        mSpell = Spell::None;
+        mSpells.Begin(Spell::None);
         mBody->PlayAttack(mMotions.attack, mMotions.idle, { 0.30f, 0.55f, 3.0f, 2.5f }, toy::AnimFlags::Trail);
+        mApp->GetSoundMixer()->PlaySoundEffect2D(toy::kit::StudioPaths::SEPath("Shake.wav"), 0.5f);
     }
-    else if (state.IsButtonPressed(toy::GameButton::Y))
+    else if (action == PlayerAction::Fire)
     {
-        if (!mBody->TryLockOnTarget()) return;
         if (!TryUseMagic(kFireMpCost, kFireCooldownSec)) return;
 
         // 飛び道具: 近接判定は出さず、hitStart の時点で OnAttackActive を受けて撃つ。
         const auto* target = mBody->GetLockedTarget();
         mCastTargetId = toy::kit::Prefab::TargetId(target);
         FaceTowardPointXZ(*mBody, target->GetCenterPosition());
-        mSpell = Spell::Fire;
-        mBody->PlayAttack(H_Stab, mMotions.idle, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false }, toy::AnimFlags::Trail);
+        mSpells.Begin(Spell::Fire);
+        mBody->PlayAttack(SpellRequests::FireClip, mMotions.idle, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false }, toy::AnimFlags::Trail);
         mApp->GetSoundMixer()->PlaySoundEffect2D(toy::kit::StudioPaths::SEPath("FireCast.wav"), 0.5f);
-        return; // 下の剣の素振り音は鳴らさない
     }
-    else
-    {
-        return;
-    }
-
-    mApp->GetSoundMixer()->PlaySoundEffect2D(toy::kit::StudioPaths::SEPath("Shake.wav"), 0.5f);
 }
 
 //-----------------------------------------------------------------------------
-void PlayerControlBehavior::FallDown()
+void PlayerControlBehavior::OnDefeated()
 {
-    // 発動前の魔法は取り消し、ロックを外して最後のポーズで倒れたままにする。
-    mSpell = Spell::None;
-    mFireRequested = false;
-    mHealRequested = false;
-    mBody->SetAttackColliderActive(false);
-    mBody->ReleaseTarget();
+    mSpells.Cancel();
     mBody->SetAnimPlayRate(1.0f);
-    mBody->PlayAnimationOnce(mMotions.death, -1);
+    StandardPlayerBehavior::OnDefeated();
 }
 
 //-----------------------------------------------------------------------------
@@ -219,8 +160,8 @@ void PlayerControlBehavior::CastHeal()
     if (!TryUseMagic(kHealMpCost, kHealCooldownSec)) return;
 
     // 近接判定は出さず、hitStart の時点で OnAttackActive を受けて回復する。
-    mSpell = Spell::Heal;
-    mBody->PlayAttack(H_Spin, mMotions.idle, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false });
+    mSpells.Begin(Spell::Heal);
+    mBody->PlayAttack(SpellRequests::HealClip, mMotions.idle, { 0.35f, 0.55f, 0.0f, 0.0f, 1.0f, false });
     mApp->GetSoundMixer()->PlaySoundEffect2D(toy::kit::StudioPaths::SEPath("Cast.wav"), 0.5f);
 }
 
@@ -238,40 +179,6 @@ void PlayerControlBehavior::ShootFireBall()
     direction.Normalize();
 
     mFireBalls.push_back(std::make_unique<FireBall>(mApp, position, direction, target, *mBody));
-}
-
-//-----------------------------------------------------------------------------
-// UpdateMovementAnimation（旧 ApplyGroundMoveAndAnim 相当）
-//  移動入力自体は Character 内の MoveComponent が自前で処理済み。
-//  ここでは現在の移動/接地状態からアニメーションだけを選ぶ。
-void PlayerControlBehavior::UpdateMovementAnimation(const toy::InputState& state, int moveMotion)
-{
-    mBody->SetAnimPlayRate(1.5f);
-
-    if (!mBody->IsMovable())
-    {
-        // 攻撃中ロックからの復帰は Character 側が自動で行う
-        return;
-    }
-
-    if (state.IsButtonPressed(toy::GameButton::A))
-    {
-        mBody->Jump();
-        mBody->PlayAnimationOnce(mMotions.jump, mMotions.idle);
-    }
-
-    if (mBody->GetVerticalVelocity() != 0.0f)
-    {
-        mBody->PlayAnimation(mMotions.jump);
-    }
-    else if (!mBody->IsMoving())
-    {
-        mBody->PlayAnimation(mMotions.idle);
-    }
-    else
-    {
-        mBody->PlayAnimation(moveMotion);
-    }
 }
 
 //-----------------------------------------------------------------------------

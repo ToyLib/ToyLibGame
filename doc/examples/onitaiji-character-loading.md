@@ -153,10 +153,10 @@ const auto loaded = toy::kit::character::LoadCharacter(*app, "Studio/Characters/
 if (!loaded || !loaded->hasCombat) return nullptr;
 
 auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
-    [app](const toy::kit::character::PlayerControlDesc& control,
+    [app, &hud](const toy::kit::character::PlayerControlDesc& control,
           toy::kit::CharacterDesc&)
     {
-        return std::make_unique<PlayerControlBehavior>(app, control.motions);
+        return std::make_unique<PlayerControlBehavior>(app, control.motions, hud);
     });
 ```
 
@@ -171,6 +171,43 @@ auto player = CreatePlayer(*loaded, app, Vector3(0, 30, 0),
 | 魔法・MP・HUD・死亡時の遷移 | 対象外 | ゲーム側で実装 |
 
 生成後、ゲーム側で初期の向きを設定し、シーンに `player` があればその配置を適用する。Toby の読み込みに失敗した場合や、OniTaiji が必要とする `combat` がない場合はタイトル画面への遷移を要求する。
+
+### 標準操作に技を一つ追加する
+
+[StandardPlayerBehavior](../../ToyKit/include/KitCharacter/StandardPlayerBehavior.h) を継承して `TryAction` を上書きすると、移動、ジャンプ、対象選択、被弾、死亡処理がそのまま使える。
+次は戦闘設定のあるキャラクターに Y で踏み込む攻撃を追加し、X の標準攻撃も残す例。
+
+```cpp
+class HeroBehavior final : public toy::kit::character::StandardPlayerBehavior
+{
+public:
+    using StandardPlayerBehavior::StandardPlayerBehavior;
+
+    bool TryAction(const toy::InputState& input) override
+    {
+        if (!input.IsButtonPressed(toy::GameButton::Y))
+            return StandardPlayerBehavior::TryAction(input);
+
+        mBody->PlayAttack(mMotions.attack, mMotions.idle, {0.30f, 0.55f, 3.0f, 2.5f});
+        return true;
+    }
+};
+
+// 上の生成例と同じ loaded と app を使う。
+auto hero = toy::kit::character::CreatePlayer(*loaded, app, Vector3(0, 30, 0),
+    [](const auto& control, toy::kit::CharacterDesc&) {
+        return std::make_unique<HeroBehavior>(control.motions, true);
+    });
+```
+
+`TryAction` は操作可能で単発アニメーション中ではなく、ジャンプ処理後の上下速度がゼロのときに呼ばれる。
+技を開始して true を返すと、そのフレームは待機・移動モーションで上書きされない。
+コンストラクタの第2引数は標準の X 攻撃を有効にするかどうかを指定する。
+
+OniTaiji のように入力の順序も変えるときは `OnInput` を上書きし、[PlayerControls.h](../../ToyKit/include/KitCharacter/PlayerControls.h) の
+`PlayPlayerMovement` と `SelectPlayerTarget` を必要な順で呼ぶ。[PlayerActions.h](../../Game/OniTaiji/Actors/PlayerActions.h) に L2 と B の組み合わせ、詠唱と発動待ちの管理がある。
+追加の初期化は `OnPlayerStart` で行う。通常被弾時の `OnHit` と死亡時の `OnDefeated` は独立して上書きできる。
+標準の死亡演出を残す場合は派生側で予約を取り消してから `StandardPlayerBehavior::OnDefeated()` を呼ぶ。
 
 ## 6. 生成した後の入力と更新
 
