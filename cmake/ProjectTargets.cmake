@@ -1,0 +1,47 @@
+# ToyGen 専用の作品には ToyKit のインクルードパスを渡さない。
+# 新しいゲームは登録不要で GameProjects に入り、両方の API を利用できる。
+set(generated_projects BlockCascade DoublePendulum LangtonsAnt Minesweeper
+                       OrbHop SandCascade SolarSystem VectorWing)
+set(generated_sources "")
+foreach(source IN LISTS GAME_SOURCES)
+    file(RELATIVE_PATH relative "${CMAKE_SOURCE_DIR}/${GAME_PATH}" "${source}")
+    string(REGEX MATCH "^[^/]+" project_id "${relative}")
+    if(project_id IN_LIST generated_projects)
+        list(APPEND generated_sources "${source}")
+    endif()
+endforeach()
+
+if(generated_sources)
+    list(REMOVE_ITEM GAME_SOURCES ${generated_sources})
+    add_library(GeneratedProjects OBJECT ${generated_sources})
+    target_link_libraries(GeneratedProjects PRIVATE ToyGen ToyLib)
+    target_include_directories(GeneratedProjects PRIVATE "${CMAKE_SOURCE_DIR}/${GAME_PATH}")
+    use_toylib_pch(GeneratedProjects)
+    target_link_libraries(${GAME_TARGET} PRIVATE GeneratedProjects)
+endif()
+
+if(GAME_SOURCES)
+    add_library(GameProjects OBJECT ${GAME_SOURCES})
+    target_link_libraries(GameProjects PRIVATE ToyKit ToyGen)
+    target_include_directories(GameProjects PRIVATE "${CMAKE_SOURCE_DIR}/${GAME_PATH}")
+    use_toylib_pch(GameProjects)
+    target_link_libraries(${GAME_TARGET} PRIVATE GameProjects)
+endif()
+
+# Designer のデータ処理は UI やランチャーを必要としない。
+set(studio_root "${CMAKE_SOURCE_DIR}/${TOOLS_PATH}")
+set(documents
+    "${studio_root}/CharacterDesigner/CharacterCpp.cpp"
+    "${studio_root}/CharacterDesigner/Project.cpp"
+    "${studio_root}/ScenarioDesigner/Document.cpp")
+list(REMOVE_ITEM TOOL_SOURCES ${documents})
+add_library(StudioDocuments STATIC ${documents})
+target_include_directories(StudioDocuments PUBLIC "${studio_root}")
+target_link_libraries(StudioDocuments PUBLIC ToyKit)
+use_toylib_pch(StudioDocuments)
+
+add_library(StudioTools OBJECT ${TOOL_SOURCES})
+target_link_libraries(StudioTools PRIVATE StudioDocuments)
+use_toylib_pch(StudioTools)
+
+target_link_libraries(${GAME_TARGET} PRIVATE StudioTools StudioDocuments ToyGen ToyKit)

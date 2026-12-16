@@ -1,5 +1,5 @@
 #include "TestSupport.h"
-#include "../../tools/Studio/ScenarioDesigner/Document.h"
+#include "ScenarioDesigner/Document.h"
 #include "../../ToyKit/src/KitScene/EnvironmentJson.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitScene/IScene.h"

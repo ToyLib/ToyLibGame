@@ -153,17 +153,16 @@ add_library(ToyKit STATIC ${TOYKIT_SOURCES})
 target_include_directories(ToyKit PUBLIC "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/include")
 target_link_libraries(ToyKit PUBLIC ToyLib)
 
-# 登録用の翻訳単位も必ずリンクし、テストとゲームで共有する。
-add_library(GameObjects OBJECT ${GAME_SOURCES} ${TOOL_SOURCES})
-add_executable(${GAME_TARGET} "${GAME_MAIN}")
-target_link_libraries(${GAME_TARGET} PRIVATE GameObjects)
+# ランチャーだけがゲームとツール両方の Entry.h を参照する。
+set(registration "${CMAKE_SOURCE_DIR}/${GAME_PATH}/RegisterGame.cpp")
+list(REMOVE_ITEM GAME_SOURCES "${registration}")
+add_executable(${GAME_TARGET} "${GAME_MAIN}" "${registration}")
 
 function(use_toylib_pch target)
     target_precompile_headers(${target} PRIVATE "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/include/ToyLib.h")
 endfunction()
 use_toylib_pch(ToyLib)
 use_toylib_pch(ToyKit)
-use_toylib_pch(GameObjects)
 
 # ImGui は ToyLib に依存しないので対象外
 set_source_files_properties(
@@ -202,8 +201,8 @@ target_include_directories(
     "${IMGUI_DIR}/misc/cpp"
 )
 target_include_directories(
-    GameObjects
-    PUBLIC
+    ${GAME_TARGET}
+    PRIVATE
     "${CMAKE_SOURCE_DIR}/${GAME_PATH}"
     "${CMAKE_SOURCE_DIR}/${TOOLS_PATH}"
     "${GAME_GENERATED_DIR}"
@@ -660,23 +659,11 @@ elseif(APPLE)
 endif()
 
 add_subdirectory(ToyGen)
-target_link_libraries(GameObjects PUBLIC ToyGen ToyKit)
+include(cmake/ProjectTargets.cmake)
 
 if(BUILD_TESTING)
     enable_testing()
-    add_executable(SensorTests tests/Common/TestMain.cpp)
-    target_include_directories(SensorTests PRIVATE tests/Common)
-    target_link_libraries(SensorTests PRIVATE GameObjects)
-    use_toylib_pch(SensorTests)
-    foreach(suite IN ITEMS
-            ToyLib/Runtime ToyLib/Render
-            ToyKit/Scene ToyKit/Character ToyKit/Behavior ToyKit/Sensor ToyKit/LockOn ToyKit/Layout ToyKit/Hud
-            Studio/StudioConfig Studio/CharacterDesigner Studio/Scenario Studio/Environment
-            Game/OniTaiji Game/StarRelay)
-        get_filename_component(name "${suite}" NAME)
-        target_sources(SensorTests PRIVATE tests/${suite}Tests.cpp)
-        add_test(NAME ${name}Tests COMMAND SensorTests ${name})
-    endforeach()
+    add_subdirectory(tests)
 endif()
 
 # ============================================================

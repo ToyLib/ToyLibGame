@@ -54,7 +54,7 @@
 各段階で変更箇所に応じて tests の Studio、Character、Behavior、LockOn などにケースを加え、テスト有効のビルドで以下を実行する。
 
 ```sh
-cmake --build build --target GameApp SensorTests
+cmake --build build --target GameApp ToyLibTests ToyKitTests StudioTests GameTests
 ctest --test-dir build --output-on-failure
 ```
 

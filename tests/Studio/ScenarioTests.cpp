@@ -1,5 +1,5 @@
 #include "TestSupport.h"
-#include "../../tools/Studio/ScenarioDesigner/Document.h"
+#include "ScenarioDesigner/Document.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "TestBody.h"
 #include "KitStudio/StudioPaths.h"

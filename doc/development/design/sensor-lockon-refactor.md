@@ -45,7 +45,7 @@ TestRPG はビルドが通る間は残す。ToyLib / ToyKit の改修で TestRPG
 
 ```sh
 cmake -S . -B build -DBUILD_TESTING=ON
-cmake --build build --target GameApp SensorTests -j 8
+cmake --build build --target GameApp ToyLibTests ToyKitTests StudioTests GameTests -j 8
 (cd build && ctest --output-on-failure -R '^SensorTests$')
 ```
 

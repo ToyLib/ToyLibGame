@@ -38,3 +38,16 @@ flowchart TD
 | 画面外の物体が落とす影 | [FrameQueueBuilder.cpp](../../../ToyLib/src/Render/FrameQueueBuilder.cpp) | 影の収集と通常描画のカリング順 |
 
 各モジュールの公開 API は [ToyLib](../../reference/toylib/README.md) と [ToyKit](../../reference/toykit/README.md) にまとまっています。
+
+## CMake のビルド単位
+
+[ProjectTargets.cmake](../../../cmake/ProjectTargets.cmake) でゲームとツールを分けています。ランチャー登録は GameApp で一度だけコンパイルします。
+
+| ターゲット | 内容 |
+|---|---|
+| GameProjects | 新規ゲームの既定。ToyKit と ToyGen を利用可能 |
+| GeneratedProjects | ToyGen 専用の作品。ToyKit への依存を検出するため、対象のフォルダ名を `generated_projects` で指定 |
+| StudioDocuments | Character Designer と Scenario Designer のデータ処理 |
+| StudioTools | Studio の画面とプレビュー。StudioDocuments と ToyKit を利用 |
+
+[回帰テスト](../../../tests/CMakeLists.txt) は `-DBUILD_TESTING=ON` で有効になります。ToyLibTests は ToyLib、ToyKitTests と GameTests は ToyKit、StudioTests は StudioDocuments をリンクします。通常のビルド後に `ctest --test-dir build --output-on-failure` で全分類を実行できます。画面を使う GameplaySmoke と StarterSmoke は個別にビルドして、実行ファイルのあるディレクトリで起動します。
