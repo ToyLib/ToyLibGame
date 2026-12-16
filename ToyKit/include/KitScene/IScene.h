@@ -93,10 +93,13 @@ public:
 
     // 更新処理（必要な Scene のみ override）
     HudBindings& Hud() { return mHud; }
-    // 起動時の検査結果。下書きの検査でプレイ中の状態は変更しない。
+    // Layout の読込エラーや BlockLayout の報告があっても、編集・エラー表示のため初期化は続く。
+    // ゲーム開始を止める場合は ProcessInput と Update でこの値を確認する。
     bool LayoutBlocked() const { return mLayoutBlocked; }
+    // HUD の割り当てと部品を再読込し、登録済みのバインドを適用する。Layout の再検査は行わない。
     void ReloadHud();
-    // 未保存の変更があるときだけ下書きを渡す。
+    // Layout と HUD をまとめて検査する。未保存の変更だけを引数で渡せる。
+    // 下書きはプレイ中の配置や LayoutBlocked() の結果には反映しない。
     std::vector<std::string> CheckScene(const std::string* layoutDraft = nullptr,
                                         const HudLayout* hudDraft = nullptr) const;
     void Tick(float deltaTime)
@@ -113,6 +116,7 @@ public:
         mHud.UpdateValues();
         UpdateHud();
     }
+    // Player の更新後、NPC などの更新前に呼ばれる。ここで変更したスコアは同じ Tick の HUD に反映される。
     virtual void Update(float deltaTime) {}
     // UIによる停止中に継続する演出だけを更新する。
     virtual void UpdatePaused(float) {}
@@ -217,13 +221,17 @@ public:
 protected:
     std::shared_ptr<TextFont> StandardFont(int size = StandardUI::MenuFontSize) const;
     std::string ButtonLabel(GameButton button) const;
-    // 表示中、遷移先が未登録、または項目が空の場合は開かず false を返す。
+    // 表示前に HUD の値を更新してゲームを一時停止する。最終スコアは呼び出し前に確定させる。
+    // 再挑戦には現在のシーンの登録 ID が必要。表示中、遷移先が未登録、項目が空の場合は false。
     bool ShowResult(const ResultDesc& desc = {});
 
     void BindPreview(const Vector3& position, Actor* actor);
     void BindPreview(const Vector3& position, Prefab* prefab);
 
-    // player.type 省略時のみ fallback を使用。配置があるときは Layout が優先。
+    // SpawnCharacters で呼ぶ。player.type が空なら fallback、player 自体がなければ
+    // 座標・向き・スケールにも desc.fallbackPlacement を使う。
+    // 既に Player がいる場合や、指定した定義が見つからない・戦闘要件を満たさない場合は nullptr。
+    // 生成した本体はシーンが所有する。再挑戦時には新しいシーンで取得し直す。
     Character* SpawnLayoutPlayer(const std::string& fallback = {}, const PlayerSpawnDesc& desc = {});
 
     // 自動登録・NPCFactory の生成後、配置済み本体に対して実行する。型ごとに最後の登録が有効。
@@ -245,6 +253,7 @@ protected:
         mInteractions.Add(target, std::move(desc));
     }
     // DefineWorld / SpawnCharacters で型ごとに登録。OnNPCSpawned と併用できる。
+    // RegisterNPCInteraction と RegisterNPCTalk は登録先を共有し、同じ型には最後の指定だけが有効。
     void RegisterNPCInteraction(std::string type, InteractionDesc desc);
     void RegisterNPCTalk(std::string type, NPCTalkDesc desc);
     // 手動生成の相手は DefineUI 終了までに登録。npcRole は必須。
@@ -254,6 +263,7 @@ protected:
     // 次の登録やシーン退出をまたいで保持しない。
     const InteractionDesc* CurrentInteraction() const { return mInteractions.Find(mCharacters.Player()); }
     // 決定ボタンを変更する場合は ProcessInput から呼び出す。
+    // 操作対象が応答したフレームは Player に入力を渡さず、会話開始とジャンプの同時発動を防ぐ。
     void ProcessPlayerInput(const InputState& input, bool interactPressed);
     virtual void ConfigureEnemySpawner(SpawnerDesc&) {}
 
@@ -341,13 +351,17 @@ protected:
     virtual void DefineEnvironment() {}
     virtual void DefineWorld() {}
     // 地形と静的オブジェクトの構築後、キャラクター生成前に境界線などを設定する。
-    // 配置データがない場合はこのフックを省略し、SpawnCharacters に進む。
+    // Layout.json が未作成でも新規の空 Layout があれば呼ばれる。必須マーカーの有無は個別に確認する。
     virtual void OnLayoutLoaded() {}
+    // 起動時は OnLayoutLoaded の前に検査する。エディタからは未保存の下書きも渡されるので、
+    // 配置の検査には GetSceneDesc() や Markers() の代わりに引数の SceneDesc を使う。
     virtual void ValidateLayout(const SceneDesc&, SceneDiagnostics&) const {}
     virtual void ValidateHud(const HudLayout&, SceneDiagnostics&) const {}
     virtual void SpawnCharacters() {}
+    // NPC 配置後、HUD 読込前に呼ばれる。ここで会話枠を作り、HUD のスロット ID に値をバインドする。
     virtual void DefineUI() {}
 
+    // 呼び出し時点でシーン所有の Player・NPC は解放済み。本体へのポインタは参照しない。
     virtual void UnloadScene() {}
 
     

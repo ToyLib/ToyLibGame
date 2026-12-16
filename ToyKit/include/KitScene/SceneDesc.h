@@ -54,13 +54,16 @@ public:
     explicit MarkerView(std::span<const SceneMarker> markers = {}) : mMarkers(markers) {}
 
     const SceneMarker* Find(std::string_view id) const;
+    // 同じグループを Layout の記載順に列挙する。空文字列を渡した場合は 0 件。
     auto Group(std::string name) const
     {
         return std::views::filter(mMarkers, [name = std::move(name)](const SceneMarker& marker) {
             return !name.empty() && marker.group == name;
         });
     }
+    // 終点はグループをまたいで ID で検索する。経路なし、自己参照、該当なしの場合は nullptr。
     const SceneMarker* Destination(const SceneMarker& start) const;
+    // 指定グループを始点とし、終点を解決できた経路だけを返す。位置と周期は呼び出し時のコピー。
     std::vector<ResolvedMarkerRoute> Routes(const std::string& group) const;
 
 private:

@@ -16,11 +16,13 @@ struct InteractionDesc
     std::function<void()> onInteract;
 };
 
-// 距離が等しいときは最初に登録した対象を選ぶ。
+// 各対象の radius 内で操作可能な相手のうち、高さを含む距離が最も近い相手を選ぶ。
+// 同距離なら先に登録した相手を優先する。
 class InteractionList
 {
 public:
     void Add(Prefab& target, InteractionDesc desc);
+    // 候補がなければ nullptr。戻り値は次の Add や Clear をまたいで保持しない。
     const InteractionDesc* Find(const Prefab* player) const;
     bool TryInteract(const Prefab* player) const;
     void Clear() { mEntries.clear(); }

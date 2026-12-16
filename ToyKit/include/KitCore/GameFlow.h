@@ -37,6 +37,8 @@ public:
 
     // 登録順が F9 の表示順。空の ID、重複 ID、空の生成関数、Shutdown 後の登録は false を返す。
     // 登録時は生成関数だけを保存し、ID 指定の SetInitialScene / RequestChange でシーンを生成する。
+    // 引数を省略すると Scene::SceneID を使う。Studio の読込先はシーンの GetSceneID() が決める。
+    // 別名で登録しても、参照する Layout や HUD は切り替わらない。
     template<class Scene>
     bool RegisterScene(std::string id = Scene::SceneID)
     {

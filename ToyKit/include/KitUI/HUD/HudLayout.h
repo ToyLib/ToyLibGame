@@ -121,6 +121,9 @@ public:
     // 第2引数の色は Layout の設定値。部品の参照はコールバック内だけで使用する。
     using TextUpdate = std::function<void(TextSpriteComponent&, const Vector3&)>;
     using GaugeUpdate = std::function<void(HudGauge&, const Vector3&)>;
+    // id は HUD のスロット ID。BindText と BindGauge は同じ ID への最後の登録を使う。
+    // 対応する部品が未生成、または型が違う間はコールバックを呼ばない。
+    // 再読込でも評価されるため、加点やタイマー更新はシーンの Update で済ませておく。
     void BindText(std::string id, TextUpdate update);
     void BindText(std::string id, std::function<std::string()> text);
     void BindGauge(std::string id, GaugeUpdate update);

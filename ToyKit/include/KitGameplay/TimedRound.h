@@ -17,10 +17,12 @@ public:
     State Status() const { return mState; }
     bool Playing() const { return mState == State::Playing; }
     bool Finished() const { return mState == State::Cleared || mState == State::TimedOut; }
+    // Elapsed は演出用の経過時間、ScoreTime はペナルティ込みの記録。Remaining は後者を使う。
     double Elapsed() const { return mElapsed; }
     double ScoreTime() const { return mElapsed + mPenalty; }
     double Remaining() const { return std::max(0.0, mLimit - ScoreTime()); }
 
+    // Ready のときだけ開始する。移動中に毎フレーム呼んでも計時はやり直さない。
     void Start()
     {
         if (mState == State::Ready)
@@ -28,6 +30,8 @@ public:
     }
     void Update(float dt) { Advance(mElapsed, dt); }
     void Penalize(float seconds) { Advance(mPenalty, seconds); }
+    // Update / Penalize で残り時間がゼロになった時点で時間切れが確定する。
+    // 同じフレームで Clear を呼んでも結果は変わらない。再利用する場合は Reset してから Start する。
     void Clear()
     {
         if (Playing()) mState = State::Cleared;

@@ -14,10 +14,15 @@ struct SceneDesc;
 class PatrolBehavior final : public IBehavior
 {
 public:
+    // 本体・目的地・移動に使える秒数を受け取り、到着したら true を返す。
+    // 障害物の回避や接地、到着距離の判定はキャラクター側の移動処理に任せる。
     using MoveTo = std::function<bool(Prefab&, const Vector3&, float)>;
+    // 構築時に各地点の座標と待機時間をコピーする。地点が 2 個未満、または moveTo が空なら
+    // std::invalid_argument を送出する。
     PatrolBehavior(const SceneDesc& scene, const std::string& group, MoveTo moveTo,
                    int walkClip = -1, int idleClip = -1);
     void OnUpdate(Prefab& body, float dt) override;
+    // 到着時に次の地点へ切り替わるため、待機中も次に向かう座標を返す。
     const Vector3& Destination() const { return mPoints[mIndex].position; }
     bool Waiting() const { return mWait > 0; }
 
