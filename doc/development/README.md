@@ -16,6 +16,7 @@
 
 ## 検討中の変更
 
+- [OniTaiji から ToyKit へ共通機能を移す計画](roadmap/onitaiji-reuse.md)
 - [会話演出から ToyLib へ移す機能と検証手順](roadmap/cutscene.md)
 
 [攻撃処理の草案](design/combat-draft.md) · [ToyKit の機能候補](roadmap/toykit.md) · [保留中の改善項目](roadmap/todo.md)
