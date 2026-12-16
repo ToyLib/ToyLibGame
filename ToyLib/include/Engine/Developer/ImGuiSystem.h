@@ -12,8 +12,8 @@ class Application;
 
 //=============================================================================
 // ImGuiSystem
-//  開発用パネルを登録順に同じ ImGui フレームで描画する。
-//  登録はメインスレッドで行う。返されたハンドルを破棄するとパネルの登録も解除される。
+//  ゲーム画面では登録順に全パネルを描画し、外部ウィンドウでは選択中のツールだけを描画する。
+//  登録はメインスレッドで行う。最後の PanelHandle を手放すと登録が解除される。
 //=============================================================================
 class ImGuiSystem
 {
@@ -28,7 +28,11 @@ public:
     void SetPanelFallbackFont(const std::string& path) { mPanelFallbackFont = path; }
     [[nodiscard]] PanelHandle RegisterPanel(DrawPanel draw);
 
-    // 外部ウィンドウを閉じたときは各ツール自身にプレビュー解除等を任せる。
+    // 全ツールで共有する外部ウィンドウのタイトル。空文字列で既定値に戻す。
+    void SetEditorWindowTitle(const std::string& title);
+
+    // draw と close は両方必須。外部ウィンドウの終了要求時に登録中の各ツールの close を呼ぶ。
+    // ゲーム画面に表示する場合は draw のみを使う。ハンドルの破棄では close は呼ばれない。
     [[nodiscard]] PanelHandle RegisterEditorPanel(std::string title, DrawPanel draw, DrawPanel close);
     bool HasEditorWindow() const { return bool(mEditor); }
 
@@ -55,6 +59,7 @@ private:
         DrawPanel close;
     };
     struct EditorWindow;
+    std::string mEditorWindowTitle { "Editor" };
     std::unique_ptr<EditorWindow> mEditor;
     std::vector<EditorPanel> mTools;
     std::weak_ptr<const DrawPanel> mActiveTool;

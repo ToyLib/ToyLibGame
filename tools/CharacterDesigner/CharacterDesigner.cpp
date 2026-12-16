@@ -1,3 +1,4 @@
+#include "KitEditor/EditorPanel.h"
 #include "Entry.h"
 #include "Project.h"
 #include "BehaviorTest.h"
@@ -777,7 +778,7 @@ struct CharacterDesigner::Workspace
 
     void OpenControls()
     {
-        controls = app.GetImGuiSystem()->RegisterEditorPanel("ToyKit Character Designer",
+        controls = toy::kit::RegisterStudioPanel(*app.GetImGuiSystem(), "ToyKit Character Designer",
             [this] { DrawControls(); }, [this] { controls.reset(); });
     }
 

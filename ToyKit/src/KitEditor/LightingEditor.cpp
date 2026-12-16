@@ -1,3 +1,4 @@
+#include "KitEditor/EditorPanel.h"
 #include "Engine/Developer/EditorUI.h"
 #include "KitCore/StudioPaths.h"
 #include "KitEditor/LightingEditor.h"
@@ -298,7 +299,7 @@ void LightingEditor::SetEnabled(bool enabled)
     }
     if (enabled)
     {
-        mPanel = mApp.GetImGuiSystem()->RegisterEditorPanel("Environment",
+        mPanel = toy::kit::RegisterStudioPanel(*mApp.GetImGuiSystem(), "Environment",
             [this] { DrawPanel(); }, [this] { SetEnabled(false); });
     }
     else

@@ -15,11 +15,8 @@
 namespace toy {
 
 //=============================================================================
-// 押し出し優先度判定: フレーム間の位置差分で「動いているか」を判定する
-//  ・DirMoveComponent/TryMoveWithRayCheck のような速度ベース移動だけでなく、
-//    ToyKit の Behavior（FleeBehavior/ChaseBehavior 等）が MovementUtil 経由で
-//    Actor::SetPosition を直接叩く移動（MoveComponent を一切経由しない）も
-//    ここで検知できるよう、実際の座標の変化量で判定する。
+// 押し出しの優先度には、速度ではなく前回の記録からの位置差を使う。
+// Actor::SetPosition による直接移動も対象にする。初回は比較できないため静止扱い。
 //=============================================================================
 void PhysWorld::UpdateMovementTracking()
 {

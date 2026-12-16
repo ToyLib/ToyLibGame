@@ -36,7 +36,8 @@ public:
     // Application::ShutdownGame() から呼ぶ。終了したフローは再利用しない。
     void Shutdown();
 
-    // 登録順が F9 の表示順。生成は遷移を要求するまで遅延する。
+    // 登録順が F9 の表示順。空の ID、重複 ID、空の生成関数、Shutdown 後の登録は false を返す。
+    // 登録時は生成関数だけを保存し、ID 指定の SetInitialScene / RequestChange でシーンを生成する。
     template<class Scene>
     bool RegisterScene(std::string id)
     {
@@ -47,7 +48,8 @@ public:
     // 登録済みの ID を指定する。開始済みの場合やシーンを生成できない場合は false を返す。
     bool SetInitialScene(const std::string& id);
 
-    // true は行き先の予約を受け付けたことを示す。新シーンの初期化は暗転後の Update で行う。
+    // 呼び出し中にシーンを生成し、遷移を予約できれば true を返す。
+    // Init は暗転後の Update で呼ぶ。予約が上書きされたシーンには Init を呼ばない。
     bool RequestChange(const std::string& id);
     void ToggleSceneSelector();
     bool IsSceneSelectorOpen() const { return bool(mSelectorPanel); }

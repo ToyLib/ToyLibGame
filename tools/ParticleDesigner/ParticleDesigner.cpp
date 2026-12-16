@@ -1,3 +1,4 @@
+#include "KitEditor/EditorPanel.h"
 #include "Entry.h"
 #include "Studio/Project.h"
 #include "KitCore/StudioPaths.h"
@@ -46,7 +47,7 @@ struct ParticleDesigner::Workspace
 
     void ShowControls()
     {
-        controls = app.GetImGuiSystem()->RegisterEditorPanel("ToyKit Particle Designer",
+        controls = toy::kit::RegisterStudioPanel(*app.GetImGuiSystem(), "ToyKit Particle Designer",
             [this] { Controls(); }, [this] { controls.reset(); });
     }
 

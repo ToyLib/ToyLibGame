@@ -353,7 +353,7 @@ protected:
     Vector3 mClearColor { Vector3(0.2f, 0.5f, 0.8f) };
     Vector3 mWireColor  { Vector3(1.0f, 1.0f, 1.0f) };
     Vector3 mOBBColor   { Vector3(1.0f, 1.0f, 1.0f) };
-    // 既定値は ToyKit Character Designer の Attack ガイドと同じ色。
+    // C_HITBOX のデバッグ表示色。描画設定の attackColliderColor で上書きできる。
     Vector3 mAttackColliderColor { Vector3(1.0f, 112.0f / 255.0f, 86.0f / 255.0f) };
 
     RenderStats mRenderStats {};

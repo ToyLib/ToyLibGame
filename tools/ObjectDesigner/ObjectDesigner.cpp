@@ -1,3 +1,4 @@
+#include "KitEditor/EditorPanel.h"
 #include "Entry.h"
 #include "Studio/Project.h"
 #include "KitCore/StudioPaths.h"
@@ -50,7 +51,7 @@ struct ObjectDesigner::Workspace
 
     void ShowControls()
     {
-        controls = app.GetImGuiSystem()->RegisterEditorPanel("ToyKit Object Designer",
+        controls = toy::kit::RegisterStudioPanel(*app.GetImGuiSystem(), "ToyKit Object Designer",
             [this] { Controls(); }, [this] { controls.reset(); });
     }
 

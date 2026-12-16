@@ -1,3 +1,4 @@
+#include "KitEditor/EditorPanel.h"
 #include "KitCore/StudioPaths.h"
 #include "KitEditor/SceneViewer.h"
 #include "LayoutDraft.h"
@@ -609,7 +610,7 @@ void SceneViewer::Open(IScene& owner)
     owner.RefreshStudioObjects();
     owner.RefreshCharacters();
     mSession = std::make_unique<Session>(owner, *GetApp());
-    mPanel = GetApp()->GetImGuiSystem()->RegisterEditorPanel("Scene Editor",
+    mPanel = toy::kit::RegisterStudioPanel(*GetApp()->GetImGuiSystem(), "Scene Editor",
         [this] { DrawPanel(); }, [this] { Close(); });
     mTab = SceneEditorTab::Environment;
     SelectTab(SceneEditorTab::Layout);

@@ -179,7 +179,7 @@ void GameFlow::AttachSceneHooks(IScene* scene)
     scene->SetRequestChange(
         [this](std::unique_ptr<IScene> next)
         {
-            this->RequestChange(std::move(next)); // ★フェード付きに統一
+            this->RequestChange(std::move(next));
         }
     );
 }

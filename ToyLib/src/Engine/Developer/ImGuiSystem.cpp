@@ -148,7 +148,7 @@ struct ImGuiSystem::EditorWindow
         }
     }
 
-    EditorWindow(SDL_Window* game, const std::string& font)
+    EditorWindow(SDL_Window* game, const std::string& title, const std::string& font)
     {
         ContextScope scope;
         const auto display = SDL_GetDisplayForWindow(game);
@@ -163,7 +163,7 @@ struct ImGuiSystem::EditorWindow
         const int gap = Scaled(8);
         const int w = Scaled(560);
         const int h = bounded ? std::clamp(bounds.h - top, Scaled(440), Scaled(720)) : Scaled(720);
-        window = SDL_CreateWindow("ToyKit Editor", w, h,
+        window = SDL_CreateWindow(title.c_str(), w, h,
             SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
         if (!window)
         {
@@ -246,6 +246,15 @@ ImGuiSystem::PanelHandle ImGuiSystem::RegisterPanel(DrawPanel draw)
     return handle;
 }
 
+void ImGuiSystem::SetEditorWindowTitle(const std::string& title)
+{
+    mEditorWindowTitle = title.empty() ? "Editor" : title;
+    if (mEditor)
+    {
+        SDL_SetWindowTitle(mEditor->window, mEditorWindowTitle.c_str());
+    }
+}
+
 ImGuiSystem::PanelHandle ImGuiSystem::RegisterEditorPanel(std::string title, DrawPanel draw, DrawPanel close)
 {
     if (!draw || !close)
@@ -279,10 +288,10 @@ void ImGuiSystem::PrepareInput()
     }
     else if (!mEditor)
     {
-        mEditor = std::make_unique<EditorWindow>(mApp.GetSDLWindow(), mPanelFallbackFont);
+        mEditor = std::make_unique<EditorWindow>(mApp.GetSDLWindow(), mEditorWindowTitle, mPanelFallbackFont);
         if (!mEditor->ready)
         {
-            SDL_Log("ToyKit Editor: %s. Using game overlay.", SDL_GetError());
+            SDL_Log("%s: %s. Using game overlay.", mEditorWindowTitle.c_str(), SDL_GetError());
             mEditor.reset();
             mFallback = true;
             for (const auto& tool : mTools)
@@ -309,7 +318,7 @@ bool ImGuiSystem::ProcessEvent(const SDL_Event& event)
     {
         if (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
         {
-            // F10 の破棄時にカメラと一時配置を戻し、モーダル停止を解除する。
+            // close 内で登録が変わっても走査を続けられるよう、通知先をコピーする。
             const auto tools = mTools;
             for (const auto& tool : tools)
             {

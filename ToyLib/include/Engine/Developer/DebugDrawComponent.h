@@ -21,4 +21,4 @@ private:
     std::shared_ptr<class VertexArray> mVertexArray;
 };
 
-} // namespace toy::kit
+} // namespace toy
