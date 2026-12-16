@@ -16,6 +16,8 @@
 
 ## 検討中の変更
 
+- [会話演出から ToyLib へ移す機能と検証手順](roadmap/cutscene.md)
+
 [攻撃処理の草案](design/combat-draft.md) · [ToyKit の機能候補](roadmap/toykit.md) · [保留中の改善項目](roadmap/todo.md)
 
 実装済みの機能は [API リファレンス](../reference/README.md) で確認してください。

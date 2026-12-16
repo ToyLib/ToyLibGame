@@ -2,6 +2,7 @@
 #include "KitBehavior/MovementUtil.h"
 #include "Render/IRenderer.h"
 #include "UI/UIScreen.h"
+#include "Utils/Tween.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -37,7 +38,7 @@ public:
 
         mPlayerTurn = Turn(player, towardPlayer * -1.f);
         mMasterTurn = Turn(master, towardPlayer);
-        mFacing = 0.f;
+        mFacing = toy::Tween(kDuration * .5f, toy::Ease::SmoothStep);
 
         auto* renderer = GetApp()->GetRenderer();
         mOriginal = renderer->GetViewMatrix();
@@ -52,7 +53,7 @@ public:
         mToArm = eye - target;
         mYaw = std::atan2(mFromArm.x, mFromArm.z);
         mTurn = std::remainder(std::atan2(mToArm.x, mToArm.z) - mYaw, Math::TwoPi);
-        mElapsed = mWeight = 0.f;
+        mCamera = toy::Tween(kDuration, toy::Ease::SmoothStep);
         mReturning = false;
         PushToUIStack();
     }
@@ -62,9 +63,10 @@ public:
         if (!IsOnUIStack()) { done(); return; }
         mDone = std::move(done);
         mReturning = true;
-        mReturnFrom = mWeight;
-        mReturnFacing = mFacing;
-        mElapsed = 0.f;
+        // 早送り時は、カメラが進んだ分に応じて二人の復帰時間も短くする。
+        const float seconds = kDuration * std::sqrt(mCamera.GetValue());
+        mCamera.Retarget(0.f, seconds);
+        mFacing.Retarget(0.f, seconds);
     }
 
     void Cancel()
@@ -78,29 +80,24 @@ public:
 
     void UpdateActor(float dt) override
     {
-        if (!IsOnUIStack() || (!mReturning && mWeight >= 1.f)) return;
-        constexpr float duration = .6f;
-        mElapsed += dt;
-        const float seconds = mReturning ? duration * std::sqrt(mReturnFrom) : duration;
-        const float t = seconds > 0 ? std::min(1.f, mElapsed / seconds) : 1.f;
-        if (mReturning && t >= 1.f)
+        if (!IsOnUIStack() || (!mReturning && mCamera.IsFinished())) return;
+        mCamera.Update(dt);
+        mFacing.Update(dt);
+        if (mReturning && mCamera.IsFinished())
         {
             auto done = std::move(mDone);
             Cancel();
             if (done) done();
             return;
         }
-        const float ease = t * t * (3.f - 2.f * t);
-        mWeight = mReturning ? mReturnFrom * (1.f - ease) : ease;
-        // 寄りの前半で向き合い、早送り時も現在の向きから復帰する。
-        const float turn = std::min(1.f, t * 2.f);
-        FaceEachOther(mReturning ? mReturnFacing * (1.f - ease) : turn * turn * (3.f - 2.f * turn));
+        FaceEachOther(mFacing.GetValue());
+        const float weight = mCamera.GetValue();
         // 二人の間を横切らないよう、水平距離と最短の回転角を別々に補間する。
-        const auto target = Vector3::Lerp(mFromTarget, mToTarget, mWeight);
+        const auto target = Vector3::Lerp(mFromTarget, mToTarget, weight);
         const float radius = Math::Lerp(std::hypot(mFromArm.x, mFromArm.z),
-                                        std::hypot(mToArm.x, mToArm.z), mWeight);
-        const float yaw = mYaw + mTurn * mWeight;
-        const Vector3 arm(std::sin(yaw) * radius, Math::Lerp(mFromArm.y, mToArm.y, mWeight),
+                                        std::hypot(mToArm.x, mToArm.z), weight);
+        const float yaw = mYaw + mTurn * weight;
+        const Vector3 arm(std::sin(yaw) * radius, Math::Lerp(mFromArm.y, mToArm.y, weight),
                           std::cos(yaw) * radius);
         GetApp()->GetRenderer()->SetViewMatrix(Matrix4::CreateLookAt(target + arm, target, Vector3::UnitY));
     }
@@ -125,16 +122,16 @@ private:
 
     void FaceEachOther(float weight)
     {
-        mFacing = weight;
         mPlayerTurn.Apply(weight);
         mMasterTurn.Apply(weight);
     }
 
     Turn mPlayerTurn, mMasterTurn;
-    float mFacing = 0, mReturnFacing = 0;
+    static constexpr float kDuration = .6f;
+    toy::Tween mCamera{0.f}, mFacing{0.f};
     Matrix4 mOriginal;
     Vector3 mFromTarget, mToTarget, mFromArm, mToArm;
-    float mYaw = 0, mTurn = 0, mElapsed = 0, mWeight = 0, mReturnFrom = 0;
+    float mYaw = 0, mTurn = 0;
     bool mReturning = false;
     std::function<void()> mDone;
 };

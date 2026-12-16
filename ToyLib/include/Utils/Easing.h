@@ -19,6 +19,7 @@ enum class Ease
     OutCubic,
     InOutCubic,
     OutBack,     // 少し行き過ぎて戻る（ポップ感）
+    SmoothStep,
 };
 
 inline float ApplyEase(Ease ease, float t)
@@ -30,6 +31,9 @@ inline float ApplyEase(Ease ease, float t)
     {
         case Ease::Linear:
             return t;
+
+        case Ease::SmoothStep:
+            return t * t * (3.f - 2.f * t);
 
         case Ease::InQuad:
             return t * t;

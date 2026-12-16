@@ -13,6 +13,46 @@ namespace tests {
 namespace {
 using namespace toy::kit;
 
+void TweenTiming()
+{
+    using toy::Ease;
+    using toy::Tween;
+    CHECK(toy::ApplyEase(Ease::SmoothStep, -1.f) == 0.f);
+    CHECK(toy::ApplyEase(Ease::SmoothStep, 2.f) == 1.f);
+    Tween instant(0.f);
+    CHECK(instant.IsFinished() && instant.GetProgress() == 1.f && instant.GetValue() == 1.f);
+    instant.Retarget(-2.f, -1.f);
+    CHECK(instant.IsFinished() && instant.GetValue() == -2.f);
+
+    Tween linear(2.f);
+    linear.Update(.5f);
+    linear.Update(-1.f);
+    CHECK(linear.GetValue() == .25f && !linear.IsFinished());
+    linear.Update(3.f);
+    linear.Update(1.f);
+    CHECK(linear.IsFinished() && linear.GetValue() == 1.f);
+    Tween back(1.f, Ease::OutBack);
+    back.Update(.75f);
+    CHECK(back.GetProgress() == .75f && back.GetValue() > 1.f);
+
+    // 師匠との会話を途中で閉じても、カメラと向きはそれぞれの現在値から同時に戻る。
+    Tween camera(.6f, Ease::SmoothStep), facing(.3f, Ease::SmoothStep);
+    camera.Update(.15f);
+    facing.Update(.15f);
+    CHECK(camera.GetValue() == .15625f && facing.GetValue() == .5f);
+    const float seconds = .6f * std::sqrt(camera.GetValue());
+    camera.Retarget(0.f, seconds);
+    facing.Retarget(0.f, seconds);
+    CHECK(camera.GetValue() == .15625f && facing.GetValue() == .5f);
+    camera.Update(seconds * .5f);
+    facing.Update(seconds * .5f);
+    CHECK(camera.GetValue() == .078125f && facing.GetValue() == .25f);
+    camera.Update(seconds * .5f);
+    facing.Update(seconds * .5f);
+    CHECK(camera.IsFinished() && facing.IsFinished());
+    CHECK(camera.GetValue() == 0.f && facing.GetValue() == 0.f);
+}
+
 void QuitShortcut()
 {
     SDL_Event event{};
@@ -315,6 +355,7 @@ void StandaloneEffectActor()
 
 void RunRuntimeTests()
 {
+    TweenTiming();
     QuitShortcut();
     SceneSelection();
     DeveloperModeSettings();
