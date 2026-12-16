@@ -1,6 +1,10 @@
 #pragma once
 
 #include "KitBehavior/Spawner.h"
+#include <ranges>
+#include <span>
+#include <string_view>
+#include <vector>
 
 namespace toy::kit {
 
@@ -33,6 +37,34 @@ struct SceneMarker
     std::string group;
     std::optional<MarkerRoute> route;
     float wait { 0.f }; // NPC の到着後の待機秒数
+};
+
+// 解決済みの経路は値で保持する。移動方法は利用側で決める。
+struct ResolvedMarkerRoute
+{
+    Vector3 start, end;
+    float period, phase; // 秒、度
+};
+
+// Layout のマーカーを読み取る。Group の列挙と Find の参照は元の配列の寿命内で使用する。
+class MarkerView
+{
+public:
+    static constexpr size_t MinPatrolPoints = 2;
+    explicit MarkerView(std::span<const SceneMarker> markers = {}) : mMarkers(markers) {}
+
+    const SceneMarker* Find(std::string_view id) const;
+    auto Group(std::string name) const
+    {
+        return std::views::filter(mMarkers, [name = std::move(name)](const SceneMarker& marker) {
+            return !name.empty() && marker.group == name;
+        });
+    }
+    const SceneMarker* Destination(const SceneMarker& start) const;
+    std::vector<ResolvedMarkerRoute> Routes(const std::string& group) const;
+
+private:
+    std::span<const SceneMarker> mMarkers;
 };
 
 // ID を持たないシーンや不正な ID では空文字列を返す。
@@ -70,7 +102,8 @@ struct GroundDesc
 struct SceneDesc
 {
     std::vector<SceneMarker> markers;
-    const SceneMarker* FindMarker(const std::string& id) const;
+    MarkerView Markers() const { return MarkerView(markers); }
+    const SceneMarker* FindMarker(std::string_view id) const { return Markers().Find(id); }
     std::vector<GroundDesc> grounds;
     std::optional<PlayArea> playArea; // 省略時は ground の Auto から計算
     std::optional<ScenePlacement> player; // type 省略時はゲーム指定の既定キャラクター

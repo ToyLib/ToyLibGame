@@ -27,16 +27,16 @@ inline void CheckRunLayout(const toy::kit::SceneDesc& scene, const std::optional
         checkPosition(npc.type, npc.position);
     }
     if (!master) report.Report(file, "Master", "missing delivery NPC");
-    for (const auto& marker : scene.markers)
+    const auto markers = scene.Markers();
+    for (const auto& marker : markers.Group("Stars"))
     {
-        if (marker.group == "Stars")
-        {
-            stars = true;
-            checkPosition(marker.id, marker.position);
-        }
-        if (marker.group != "Spikes") continue;
+        stars = true;
         checkPosition(marker.id, marker.position);
-        const auto* end = marker.route ? scene.FindMarker(marker.route->to) : nullptr;
+    }
+    for (const auto& marker : markers.Group("Spikes"))
+    {
+        checkPosition(marker.id, marker.position);
+        const auto* end = markers.Destination(marker);
         if (!end) report.Report(file, marker.id, "missing spike route destination");
         else
         {
@@ -46,8 +46,8 @@ inline void CheckRunLayout(const toy::kit::SceneDesc& scene, const std::optional
         }
     }
     if (!stars) report.Report(file, "Stars", "no stars to collect");
-    const auto* eye = scene.FindMarker("CameraEye");
-    const auto* target = scene.FindMarker("CameraTarget");
+    const auto* eye = markers.Find("CameraEye");
+    const auto* target = markers.Find("CameraTarget");
     if ((eye || target) && (!eye || !target || (eye->position - target->position).IsZero()))
         report.Report(file, "CameraEye/CameraTarget", "need two distinct points, using default camera");
 }

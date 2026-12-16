@@ -3,6 +3,7 @@
 #include "KitCore/SceneDesc.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
+#include <map>
 
 namespace toy::kit {
 
@@ -49,6 +50,34 @@ public:
         std::vector<Row> rows;
         Json spawner;
     };
+    // 候補一覧と Top View は未保存の移動・追加・削除を同じ順序で反映する。
+    enum class PatrolFilter { All, Assigned };
+    std::map<std::string, std::vector<Vector3>> PatrolGroups(PatrolFilter filter = PatrolFilter::All) const
+    {
+        std::map<std::string, std::vector<Vector3>> result;
+        if (filter == PatrolFilter::Assigned)
+        {
+            for (const auto& g : groups)
+                if (g.kind == NPC)
+                    for (const auto& row : g.rows)
+                        if (row.data.contains("patrolGroup"))
+                            result.try_emplace(row.data.at("patrolGroup").get<std::string>());
+            if (result.empty()) return result;
+        }
+        for (const auto& g : groups)
+        {
+            if (g.kind != Marker) continue;
+            for (const auto& row : g.rows)
+            {
+                const auto name = row.data.value("group", std::string{});
+                if (name.empty() || (filter == PatrolFilter::Assigned && !result.contains(name))) continue;
+                result[name].push_back(row.Position());
+            }
+        }
+        std::erase_if(result, [](const auto& pair) { return pair.second.size() < MarkerView::MinPatrolPoints; });
+        return result;
+    }
+
     std::optional<PlayArea> playArea;
     std::vector<Json> grounds;
     std::vector<Group> groups;

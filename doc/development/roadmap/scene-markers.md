@@ -34,7 +34,7 @@
 }
 ```
 
-`period` は正の往復秒数（既定 6）、`phase` は開始位相（度、既定 0）。ToyKit が保存時・読み込み時に参照先と数値を検証する。移動方法はゲーム側で決める。[Star Relay](../../../Game/StarRelay/GameApp.cpp) では `marker.route` の終点を `FindMarker` で取得し、正弦波で往復させる。
+`period` は正の往復秒数（既定 6）、`phase` は開始位相（度、既定 0）。ToyKit が保存時・読み込み時に参照先と数値を検証する。移動方法はゲーム側で決める。[Star Relay](../../../Game/StarRelay/GameApp.cpp) では `Markers().Routes("Spikes")` から始点・終点・周期・位相を取得し、正弦波で往復させる。
 
 ### NPC のグループ巡回
 

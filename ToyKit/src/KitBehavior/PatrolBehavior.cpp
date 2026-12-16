@@ -11,9 +11,9 @@ PatrolBehavior::PatrolBehavior(const SceneDesc& scene, const std::string& group,
                                int walkClip, int idleClip)
     : mMoveTo(std::move(moveTo)), mWalkClip(walkClip), mIdleClip(idleClip)
 {
-    for (const auto& marker : scene.markers)
-        if (marker.group == group) mPoints.push_back({marker.position, marker.wait});
-    if (group.empty() || mPoints.size() < 2 || !mMoveTo)
+    for (const auto& marker : scene.Markers().Group(group))
+        mPoints.push_back({marker.position, marker.wait});
+    if (mPoints.size() < MarkerView::MinPatrolPoints || !mMoveTo)
         throw std::invalid_argument("invalid patrol group or movement: " + group);
 }
 

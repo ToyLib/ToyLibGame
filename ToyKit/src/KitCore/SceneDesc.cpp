@@ -207,17 +207,31 @@ std::vector<ScenePlacement> ReadPlacements(const Json& root, const char* key, st
 
 } // namespace
 
-//=============================================================================
-// シーン定義の読み込み
-//  エラー時にファイル名と該当箇所を報告できるよう、読み込み中の項目を location に記録する。
-//=============================================================================
-const SceneMarker* SceneDesc::FindMarker(const std::string& id) const
+const SceneMarker* MarkerView::Find(std::string_view id) const
 {
-    for (const auto& marker : markers)
+    for (const auto& marker : mMarkers)
         if (marker.id == id) return &marker;
     return nullptr;
 }
 
+const SceneMarker* MarkerView::Destination(const SceneMarker& start) const
+{
+    if (!start.route || start.route->to.empty() || start.route->to == start.id) return nullptr;
+    return Find(start.route->to);
+}
+
+std::vector<ResolvedMarkerRoute> MarkerView::Routes(const std::string& group) const
+{
+    std::vector<ResolvedMarkerRoute> routes;
+    for (const auto& start : Group(group))
+    {
+        if (const auto* end = Destination(start))
+            routes.push_back({start.position, end->position, start.route->period, start.route->phase});
+    }
+    return routes;
+}
+
+// エラー時にファイル名と該当箇所を報告できるように location を記録する。
 static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& root, std::string* error = nullptr)
 {
     std::string location = "root";
@@ -319,9 +333,7 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
         {
             if (npc.patrolGroup.empty()) continue;
             location = "npcs (" + npc.type + ").patrolGroup";
-            if (std::ranges::count_if(scene.markers, [&](const auto& marker) {
-                return marker.group == npc.patrolGroup;
-            }) < 2)
+            if (std::ranges::distance(scene.Markers().Group(npc.patrolGroup)) < MarkerView::MinPatrolPoints)
                 throw std::invalid_argument("patrol requires two or more markers: " + npc.patrolGroup);
         }
         if (root.contains("spawners"))

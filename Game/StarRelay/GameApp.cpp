@@ -52,7 +52,7 @@ struct Relay : IScene
 {
     struct Star
     {
-        float x, z;
+        float x;
         toy::Actor* actor = nullptr;
     };
     const char* GetSceneID() const override { return "Run"; }
@@ -90,28 +90,20 @@ struct Relay : IScene
 
     void OnLayoutLoaded() override
     {
-        for (const auto& marker : GetSceneDesc()->markers)
-        {
-            if (marker.group == "Stars")
-                stars.push_back({marker.position.x, marker.position.z});
-        }
         CreatePlayAreaBoundary(Mint);
-        for (auto& star : stars)
+        for (const auto& marker : Markers().Group("Stars"))
         {
-            star.actor = CreateActor<toy::Actor>();
-            MakeToken(*star.actor, false);
-            star.actor->SetPosition(TerrainPoint(star.x, star.z, 1));
+            auto* actor = CreateActor<toy::Actor>();
+            MakeToken(*actor, false);
+            actor->SetPosition(TerrainPoint(marker.position.x, marker.position.z, 1));
+            stars.push_back({marker.position.x, actor});
         }
-        for (const auto& marker : GetSceneDesc()->markers)
+        for (const auto& route : Markers().Routes("Spikes"))
         {
-            if (marker.group != "Spikes" || !marker.route) continue;
-            const auto& route = *marker.route;
-            const auto* end = FindMarker(route.to);
-            if (!end) continue;
             auto* actor = CreateActor<toy::Actor>();
             MakeToken(*actor, true);
-            spikes.push_back({actor, marker.position, end->position,
-                              2.f * Math::Pi / route.period, route.phase * Math::Pi / 180.f});
+            spikes.push_back({actor, route.start, route.end,
+                              2.f * Math::Pi / route.period, Math::ToRadians(route.phase)});
         }
         MoveSpikes();
     }

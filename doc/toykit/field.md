@@ -180,6 +180,28 @@ CreateActor<toy::kit::EffectActor>(flame, base, Vector3::Zero);
 
 `SpawnCharacters()` で `mPlayer = SetPlayer(std::move(agent));` とすると、シーンが Agent を所有します。戻り値は本体へのポインターです。生成失敗時と二重登録時は nullptr です。登録したプレイヤーは `Update()` の直前に一度更新されます。ゲーム側で所有と入力・更新を続ける場合は `SetCharacterPlayer(agent->GetBody())` で参照だけを渡します。[生成例](character-workflow.md)
 
+### マーカーから地点と経路を取得する
+
+F10 → Layout で設定したマーカーは `OnLayoutLoaded()` から参照できます。次の例の `CreateStar` と `CreateSpike` はゲーム側の生成関数です。
+
+```cpp
+void OnLayoutLoaded() override
+{
+    for (const auto& marker : Markers().Group("Stars"))
+        CreateStar(marker.position);
+
+    for (const auto& route : Markers().Routes("Spikes"))
+        CreateSpike(route.start, route.end, route.period, route.phase);
+}
+```
+
+- `Markers().Find("Gate")` は ID で 1 件を検索します。`FindMarker("Gate")` と同じく、見つからないときは `nullptr` を返します。
+- `Group(name)` はグループ名が完全一致する地点を Layout の配列順で列挙します。空の名前では何も返しません。ビューと地点への参照はシーンの再読み込みをまたいで保持しないでください。
+- `Destination(marker)` は `route.to` の参照先を返します。経路の省略、自己参照、参照先の欠落では `nullptr` になります。
+- `Routes(name)` は該当グループを始点とする解決済み経路を配列順に値で返します。終点は別グループやグループ未指定でも使えます。`period` は秒、`phase` は度です。経路を持たない地点は除外されます。自己参照や存在しない終点は Layout 読み込み・保存時にエラーになります。
+
+検証時も `SceneDesc::Markers()` で同じ検索ができます。[NPC の巡回](../development/roadmap/scene-markers.md#npc-のグループ巡回) ではグループの配置順で目的地を選び、移動側が到着を知らせるまで次に進みません。`route` は不要です。
+
 ### 話しかける、調べる
 
 Layout に配置する NPC は `DefineWorld()` または `SpawnCharacters()` で型名と操作を登録します。同じ型が複数あれば、それぞれが操作対象になります。

@@ -19,7 +19,6 @@
 #include <filesystem>
 #include <algorithm>
 #include <cmath>
-#include <map>
 #include <cstdio>
 #include <limits>
 
@@ -332,13 +331,8 @@ struct SceneViewer::Session
                     data.erase("patrolGroup");
                     data.erase("patrolSpeed");
                 }
-                std::map<std::string, int> counts;
-                for (const auto& g : draft.groups)
-                    if (g.kind == LayoutDraft::Marker)
-                        for (const auto& point : g.rows)
-                            if (point.data.contains("group")) ++counts[point.data.at("group").get<std::string>()];
-                for (const auto& [name, count] : counts)
-                    if (count >= 2 && ImGui::Selectable(name.c_str(), name == current)) data["patrolGroup"] = name;
+                for (const auto& [name, points] : draft.PatrolGroups())
+                    if (ImGui::Selectable(name.c_str(), name == current)) data["patrolGroup"] = name;
                 ImGui::EndCombo();
             }
             ImGui::SetItemTooltip("自動生成 NPC 用。マーカーが 2 個以上あるグループを配置順に巡回します。");
@@ -1086,19 +1080,8 @@ void SceneViewer::DrawMarker()
             if (renderer->WorldToScreen(area->min).visible && renderer->WorldToScreen(area->max).visible)
                 draw->AddRect({a.x, b.y}, {b.x, a.y}, IM_COL32(120, 220, 255, 200), 0.f, 2.f);
         }
-        std::map<std::string, std::vector<Vector3>> patrols;
-        for (const auto& group : draft.groups)
-            if (group.kind == LayoutDraft::NPC)
-                for (const auto& row : group.rows)
-                    if (row.data.contains("patrolGroup"))
-                        patrols.try_emplace(row.data.at("patrolGroup").get<std::string>());
-        for (const auto& group : draft.groups)
-            if (group.kind == LayoutDraft::Marker)
-                for (const auto& row : group.rows)
-                    if (auto it = patrols.find(row.data.value("group", std::string{})); it != patrols.end())
-                        it->second.push_back(row.Position());
         constexpr auto pathColor = IM_COL32(255, 190, 75, 230);
-        for (const auto& [name, points] : patrols)
+        for (const auto& [name, points] : draft.PatrolGroups(LayoutDraft::PatrolFilter::Assigned))
         {
             for (size_t i = 0; i < points.size(); ++i)
             {

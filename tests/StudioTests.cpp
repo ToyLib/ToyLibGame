@@ -1640,6 +1640,8 @@ void SceneSettingsPaths()
         void DefineWorld() override
         {
             CHECK(!GetSceneDesc());
+            CHECK(!Markers().Find("Eye") && Markers().Group("Town").empty());
+            CHECK(Markers().Routes("Spikes").empty());
             RegisterStaticObject("Tree", [this](const ScenePlacement&) { CHECK(phase++ == 0); });
         }
         void OnLayoutLoaded() override
@@ -1729,11 +1731,39 @@ void SceneSettingsPaths()
     CHECK(eye->route->period == 4.5f && eye->route->phase == 90);
     const auto* start = second.FindMarker("StartPoint");
     CHECK(start && start->group.empty() && !start->route);
+    const auto markerView = second.Markers();
+    CHECK(markerView.Find("Eye") == eye && markerView.Destination(*eye) == start);
+    CHECK(!markerView.Destination(*start) && markerView.Group("").empty());
+    CHECK(markerView.Group("town").empty() && markerView.Routes("Town").empty());
+    const auto routes = markerView.Routes("Spikes");
+    CHECK(routes.size() == 1 && routes.front().start == eye->position && routes.front().end == start->position);
+    CHECK(routes.front().period == 4.5f && routes.front().phase == 90.f);
+    std::vector<std::string> order;
+    for (const auto& marker : second.Markers().Group("Town")) order.push_back(marker.id);
+    CHECK(order == std::vector<std::string>({"Gate", "House"}));
+    SceneDesc edited;
+    edited.markers = {*eye, *start};
+    edited.markers.front().route->to = "Missing";
+    CHECK(edited.Markers().Routes("Spikes").empty());
+    edited.markers.front().route->to = "Eye";
+    CHECK(!edited.Markers().Destination(edited.markers.front()));
     CHECK(loaded->npcs.size() == 1 && loaded->npcs[0].patrolGroup == "Town" && loaded->npcs[0].patrolSpeed == 3);
     CHECK(second.FindMarker("Gate")->wait == .5f);
     CHECK(!second.FindMarker("Missing"));
     LayoutDraft reloaded(*loaded);
     CHECK(reloaded.Serialize() == json);
+    const auto patrols = reloaded.PatrolGroups(LayoutDraft::PatrolFilter::Assigned);
+    CHECK(patrols.size() == 1 && patrols.at("Town") == std::vector<Vector3>({Vector3(3,0,1), Vector3(1,0,1)}));
+    for (auto& group : reloaded.groups)
+    {
+        if (group.kind != LayoutDraft::Marker) continue;
+        group.rows.back().Move(Vector3(7,0,1));
+        CHECK(reloaded.PatrolGroups().at("Town").back() == Vector3(7,0,1));
+        group.rows.back().data["group"] = "Spikes";
+        CHECK(reloaded.PatrolGroups().contains("Spikes"));
+        CHECK(reloaded.PatrolGroups(LayoutDraft::PatrolFilter::Assigned).empty());
+    }
+    CHECK(second.FindMarker("House")->position == Vector3(1,0,1));
     CHECK(!SaveSceneLayout(*loaded, R"({"markers":[{"id":"A","position":[0,1]}]})"));
     CHECK(!SaveSceneLayout(*loaded, R"({"markers":[{"id":"A","position":[0,1,2],"yaw":true}]})"));
     CHECK(!SaveSceneLayout(*loaded, R"({"ground":{"model":"Terrain/A.glb"}})"));

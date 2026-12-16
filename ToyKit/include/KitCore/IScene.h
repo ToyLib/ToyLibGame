@@ -129,10 +129,8 @@ public:
     }
     // 標準パスの配置は DefineWorld の直後に読み込む。
     // レイアウトの再読み込み後は ID から取得し直す。
-    const SceneMarker* FindMarker(const std::string& id) const
-    {
-        return mLayout ? mLayout->FindMarker(id) : nullptr;
-    }
+    MarkerView Markers() const { return mLayout ? mLayout->Markers() : MarkerView{}; }
+    const SceneMarker* FindMarker(std::string_view id) const { return Markers().Find(id); }
     const std::optional<PlayArea>& GetTerrainArea() const { return mTerrainArea; }
     const std::optional<PlayArea>& GetPlayArea() const { return mPlayArea; }
     const SceneDesc* GetSceneDesc() const { return mLayout ? &*mLayout : nullptr; }
