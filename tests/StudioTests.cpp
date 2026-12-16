@@ -723,6 +723,27 @@ void HudEditing()
     CHECK(stretch.Resolve(root).Left() == 50 && stretch.Resolve(root).Right() == 1280);
 }
 
+void EnvironmentPresets()
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("PresetTest_" + std::to_string(SDL_GetTicksNS()));
+    const auto scenes = root / "Studio/Scenes";
+    const auto dir = scenes / "Field/Environments";
+    fs::create_directories(dir);
+    fs::create_directories(scenes / "Snow/Environments");
+    const auto data = detail::EncodeEnvironment(EnvironmentDesc{});
+    for (auto file : {"Sunset.json", "Night.json", "Night.json.bak01", "Default.json", "bad name.json"})
+        std::ofstream(dir / file) << data;
+    std::ofstream(scenes / "Snow/Environments/Storm.json") << data;
+    const std::vector<std::string> field{"Default", "Night", "Sunset"};
+    CHECK(SceneEnvironment::ListPresets(root.string(), "Field") == field);
+    const std::vector<std::string> snow{"Default", "Storm"};
+    CHECK(SceneEnvironment::ListPresets(root.string(), "Snow") == snow);
+    CHECK(SceneEnvironment::ListPresets(root.string(), "Title") == std::vector<std::string>{"Default"});
+    CHECK(SceneEnvironment::ListPresets(root.string(), "../Field").empty());
+    fs::remove_all(root);
+}
+
 void EnvironmentSkies()
 {
     using toy::kit::detail::EncodeEnvironment;
@@ -1192,6 +1213,7 @@ void RunStudioTests()
     HudAssignmentTests();
     HudEditing();
     HudImages();
+    EnvironmentPresets();
     EnvironmentSkies();
     StudioAssetPaths();
     SceneCharacterLifecycle();

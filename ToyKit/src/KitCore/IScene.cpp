@@ -200,7 +200,7 @@ bool IScene::LoadEnvironment(const std::string& file)
     {
         return mEnvironment->Path() == path && mEnvironment->Reload();
     }
-    auto env = std::make_unique<SceneEnvironment>(*mApp, mWeather, path);
+    auto env = std::make_unique<SceneEnvironment>(*mApp, mWeather, path, GetSceneID());
     if (!mSkyWeather.Resolve())
     {
         mSkyWeather = CreateActor<SkyWeatherActor>(mWeather)->GetHandle();
@@ -226,7 +226,7 @@ SceneEnvironment& IScene::EnsureEditorEnvironment()
         mSkyWeather = CreateActor<SkyWeatherActor>(mWeather)->GetHandle();
         mWeather.SetLayers(false, false);
     }
-    mEnvironment = std::make_unique<SceneEnvironment>(*mApp, mWeather, "");
+    mEnvironment = std::make_unique<SceneEnvironment>(*mApp, mWeather, "", GetSceneID());
     BindEnvironment();
     return *mEnvironment;
 }

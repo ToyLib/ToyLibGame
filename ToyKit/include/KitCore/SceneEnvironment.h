@@ -90,8 +90,16 @@ inline constexpr const char* WeatherNames[] = {"SIMPLE", "CLEAR", "CLOUDY", "RAI
 class SceneEnvironment
 {
 public:
-    SceneEnvironment(Application& app, WeatherManager& weather, std::string path);
+    SceneEnvironment(Application& app, WeatherManager& weather, std::string path, const std::string& sceneID = {});
     ~SceneEnvironment();
+    // Default は既存の Environment.json。追加分は同じシーンの Environments/ に保存する。
+    bool SupportsPresets() const { return !mSceneID.empty(); }
+    const std::string& PresetID() const { return mPresetID; }
+    std::vector<std::string> Presets() const;
+    static std::vector<std::string> ListPresets(const std::string& assets, const std::string& sceneID);
+    bool CreatePreset(const std::string& id);
+    bool SwitchPreset(const std::string& id);
+    bool HasUnsavedChanges();
     bool Reload();
     bool Save();
     // Assets からの相対パス。既存のファイルは上書きしない。
@@ -129,6 +137,11 @@ private:
     Application& mApp;
     WeatherManager& mWeather;
     std::unique_ptr<Actor> mSpaceActor;
+    bool LoadFile(const std::string& path);
+    std::string mSceneID;
+    std::string mDefaultPath;
+    std::optional<EnvironmentDesc> mInitial;
+    std::string mPresetID = "Default";
     std::string mPath;
     std::string mSource;
     EnvironmentDesc mSettings;

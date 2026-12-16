@@ -261,6 +261,18 @@ RegisterStaticObject("Brick", [this](const toy::kit::ScenePlacement& item) {
 - `SetInitialScene(std::make_unique<MeadowScene>())` や `RequestChange(std::make_unique<MeadowScene>())` のように具体型で渡すと、引数なしで構築できるシーンの再起動方法が自動登録されます。引数が必要なシーンや、渡す前に `unique_ptr<IScene>` に変換する場合は `SetEditorReloadFactory([id] { return std::make_unique<StageScene>(id); });` のように再生成方法を指定します。再起動方法や保存先がない場合も **Save As...** が使えます。
 - 既存の `DefineWorld()` で明示的に `LoadLayout<Scene>(file)` を呼ぶ場合は、その読み込みを優先し、標準パスからの二重読み込みを防ぎます。
 
+### シーンごとの環境プリセット
+
+開発モードで **F10 → Environment** を開きます。シーン ID があるとき、独立した Environment Editor にも同じプリセット欄が表示されます。
+
+1. **+ Preset** で現在の設定を複製します。例えば `Night` を入力して **Create** を押すと、編集中の変更を含めて新規保存し、そのプリセットに切り替わります。元のファイルは変わりません。
+2. 時刻・天候・照明などを調整し、**Save** で選択中のファイルを更新します。**Reload** と **Reset** も選択中の設定が対象です。**Save As...** は別シーン用の標準環境を作る既存の操作です。
+3. **Preset** で環境を即時に切り替えます。変更を残したい場合は切り替え前に **Save** してください。シーンの再起動時は常に **Default** から始まります。
+
+`Default` は従来の `Studio/Scenes/<SceneID>/Environment.json`、追加分は `Studio/Scenes/<SceneID>/Environments/<PresetID>.json` です。標準ファイルがない場合、Default には編集開始時の設定を使います。追加 ID は英字で始まる英数字と単独のアンダースコアで指定し、同名ファイルは上書きできません。
+
+ゲーム側では読み込み済みの環境に対して `env->SwitchPreset("Night")` または `env->SwitchPreset("Default")` を呼びます。読み込みに失敗した場合は現在の設定を維持し、`false` を返します。切り替え時に固定ライトとパーティクルを再設定するので、各ライトへのポインタは取得し直してください。
+
 ### JSON 読み込み後の演出
 
 シーン曲は [Environment → BGM](../reference/toylib/12-engine-developer.md#bgm) で設定します。OniTaiji の Field と Snow はそれぞれ同じ曲を指定しているため、どちらから始めても再生でき、移動時には曲の続きを再生します。タイトルでは停止し、Story は直前の状態を維持します。[演出中の一時的な曲変更](../reference/toylib/10-audio.md#bgm-と全体設定)もできます。

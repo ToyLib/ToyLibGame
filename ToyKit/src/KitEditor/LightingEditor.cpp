@@ -14,6 +14,7 @@
 #include <imgui_stdlib.h>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace toy::kit {
 namespace {
@@ -420,6 +421,84 @@ void LightingEditor::DrawBGM()
     }
 }
 
+void LightingEditor::DrawPresets()
+{
+    auto& env = *mEnvironment;
+    if (!env.SupportsPresets()) return;
+
+    std::string selected;
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .46f);
+    if (ImGui::BeginCombo("Preset", env.PresetID().c_str()))
+    {
+        for (const auto& id : env.Presets())
+        {
+            const bool active = id == env.PresetID();
+            if (ImGui::Selectable(id.c_str(), active) && !active) selected = id;
+            if (active) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("+ Preset"))
+    {
+        mNewPreset.clear();
+        mCreateFailed = false;
+        ImGui::OpenPopup("New environment preset");
+    }
+    ImGui::SetItemTooltip("現在の設定を別の環境として保存し、編集対象を切り替えます。");
+    if (ImGui::BeginPopupModal("New environment preset", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::Text("Copy from %s", env.PresetID().c_str());
+        if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+        if (ImGui::InputText("Preset ID", &mNewPreset)) mCreateFailed = false;
+        const bool valid = StudioPaths::ValidId(mNewPreset) && mNewPreset != "Default";
+        ImGui::TextDisabled("英字で始まる英数字と _ を使用。連続する _ と Default は使用不可。");
+        if (valid) ImGui::Text("Environments/%s.json", mNewPreset.c_str());
+        ImGui::BeginDisabled(!valid);
+        if (ImGui::Button("Create"))
+        {
+            mCreateFailed = !env.CreatePreset(mNewPreset);
+            if (!mCreateFailed)
+            {
+                mStatus = "";
+                mPreviewFailed = mSwitchFailed = false;
+                ImGui::CloseCurrentPopup();
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+        if (mCreateFailed) ImGui::TextUnformatted("作成できません。ID の重複、設定値、保存先を確認してください。");
+        ImGui::EndPopup();
+    }
+
+    if (!selected.empty() && env.HasUnsavedChanges())
+    {
+        mPendingPreset = std::exchange(selected, {});
+        ImGui::OpenPopup("Switch environment?");
+    }
+    if (ImGui::BeginPopupModal("Switch environment?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::Text("%s の未保存の変更を破棄して %s に切り替えますか？",
+                    env.PresetID().c_str(), mPendingPreset.c_str());
+        if (ImGui::Button("Discard and switch"))
+        {
+            selected = mPendingPreset;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+    if (!selected.empty())
+    {
+        mSwitchFailed = !env.SwitchPreset(selected);
+        mStatus = "";
+        mPreviewFailed = false;
+    }
+    if (mSwitchFailed) ImGui::TextWrapped("環境を読み込めません。現在の設定を維持しています。");
+}
+
 void LightingEditor::DrawContents(bool showFileControls)
 {
     auto* env = mEnvironment;
@@ -433,6 +512,7 @@ void LightingEditor::DrawContents(bool showFileControls)
         return;
     }
 
+    DrawPresets();
     ImGui::BeginChild("EnvironmentTab", {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8});
     const bool unsaved = env->Path().empty();
     ImGui::TextWrapped("%s", unsaved ? "Current scene (unsaved)" : env->Path().c_str());

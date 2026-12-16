@@ -2,6 +2,7 @@
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Asset/StudioPaths.h"
 #include "EnvironmentJson.h"
+#include "KitCore/SceneDesc.h"
 #include "Environment/WeatherManager.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
@@ -259,8 +260,10 @@ void ApplyLighting(LightingManager& lm, const EnvironmentDesc& d)
 }
 } // namespace
 
-SceneEnvironment::SceneEnvironment(Application& app, WeatherManager& weather, std::string path)
-    : mApp(app), mWeather(weather), mPath(std::move(path))
+SceneEnvironment::SceneEnvironment(Application& app, WeatherManager& weather, std::string path,
+                                   const std::string& sceneID)
+    : mApp(app), mWeather(weather), mSceneID(SceneDirectory(sceneID).empty() ? "" : sceneID),
+      mDefaultPath(path), mPath(std::move(path))
 {
     mPreviousPost = app.GetRenderer()->GetPostEffect();
     auto lm = app.GetRenderer()->GetLightingManager();
@@ -282,6 +285,7 @@ SceneEnvironment::SceneEnvironment(Application& app, WeatherManager& weather, st
         mSettings.stages[0].effect = mPreviousPost.stage0;
         mSettings.stages[1].effect = mPreviousPost.stage1;
         mSaved = mSettings;
+        mInitial = mSettings;
     }
 }
 
@@ -442,23 +446,98 @@ void SceneEnvironment::Update(float deltaTime)
     mApp.GetRenderer()->SetPostEffect(mPostOverride.value_or(current));
 }
 
+std::vector<std::string> SceneEnvironment::Presets() const
+{
+    return ListPresets(mApp.GetAssetManager()->GetAssetsPath(), mSceneID);
+}
+
+std::vector<std::string> SceneEnvironment::ListPresets(const std::string& assets, const std::string& sceneID)
+{
+    namespace fs = std::filesystem;
+    const auto directory = SceneDirectory(sceneID, assets);
+    if (directory.empty() || assets.empty()) return {};
+    std::vector<std::string> ids{"Default"};
+    const auto dir = fs::path(assets) / directory / "Environments";
+    std::error_code ec;
+    if (fs::is_symlink(dir, ec)) return ids;
+    for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+    {
+        const auto& file = it->path();
+        if (file.extension() != ".json" || it->is_symlink(ec) || !it->is_regular_file(ec)) continue;
+        auto id = file.stem().string();
+        if (id != "Default" && StudioPaths::ValidId(id)) ids.push_back(std::move(id));
+    }
+    std::sort(ids.begin() + 1, ids.end());
+    return ids;
+}
+
+bool SceneEnvironment::CreatePreset(const std::string& id)
+{
+    if (!SupportsPresets() || id == "Default" || !StudioPaths::ValidId(id)) return false;
+    const auto dir = SceneDirectory(mSceneID, mApp.GetAssetManager()->GetAssetsPath());
+    if (!SaveAs(dir + "Environments/" + id + ".json")) return false;
+    mPresetID = id;
+    return true;
+}
+
+bool SceneEnvironment::SwitchPreset(const std::string& id)
+{
+    if (!SupportsPresets()) return false;
+    if (id == mPresetID) return true;
+    if (id == "Default")
+    {
+        if (mDefaultPath.empty())
+        {
+            // Environment.json がないシーンでも、編集開始時の状態へ戻せる。
+            mPath.clear();
+            mSource.clear();
+            mSaved = *mInitial;
+            Reset();
+        }
+        else if (!LoadFile(mDefaultPath)) return false;
+    }
+    else
+    {
+        const auto ids = Presets();
+        if (std::find(ids.begin(), ids.end(), id) == ids.end()) return false;
+        const auto assets = mApp.GetAssetManager()->GetAssetsPath();
+        const auto path = std::filesystem::path(assets) / SceneDirectory(mSceneID, assets) / "Environments" / (id + ".json");
+        if (!LoadFile(path.string())) return false;
+    }
+    mPresetID = id;
+    return true;
+}
+
+bool SceneEnvironment::HasUnsavedChanges()
+{
+    SyncLights();
+    return detail::EncodeEnvironment(mSettings) != detail::EncodeEnvironment(mSaved);
+}
+
 bool SceneEnvironment::Reload()
+{
+    return LoadFile(mPath);
+}
+
+bool SceneEnvironment::LoadFile(const std::string& path)
 {
     // 全項目の検証が済むまではプレビュー中の環境に触れない。
     try
     {
-        std::ifstream in(mPath);
+        std::ifstream in(path);
         if (!in)
         {
             return false;
         }
         const auto root = Json::parse(in);
-        mSaved = detail::DecodeEnvironment(root);
+        auto settings = detail::DecodeEnvironment(root);
         mSource = root.dump();
+        mSaved = std::move(settings);
+        mPath = path;
     }
     catch (const std::exception& e)
     {
-        SDL_Log("Environment %s: %s", mPath.c_str(), e.what());
+        SDL_Log("Environment %s: %s", path.c_str(), e.what());
         return false;
     }
     Reset();
@@ -532,6 +611,12 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
             return true;
         }
         mPath = path.string();
+        if (file == SceneDirectory(mSceneID, assets.string()) + "Environment.json")
+        {
+            mDefaultPath = mPath;
+            mInitial.reset();
+            mPresetID = "Default";
+        }
         mSaved = mSettings;
         mSource = root.dump();
         ApplyBGM();

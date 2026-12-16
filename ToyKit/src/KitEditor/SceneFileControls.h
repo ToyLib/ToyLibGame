@@ -76,6 +76,11 @@ public:
 
     void DrawEnvironment(const char* sceneID, SceneEnvironment& environment)
     {
+        if (lastPreset != environment.PresetID())
+        {
+            environmentStatus.clear();
+            lastPreset = environment.PresetID();
+        }
         const auto dir = SceneDirectory(sceneID, assetRoot);
         const bool saved = !environment.Path().empty();
         const auto file = dir + "Environment.json";
@@ -122,7 +127,7 @@ private:
     const std::string assetRoot;
     std::string saveID;
     bool saveFailed { false };
-    std::string environmentStatus;
+    std::string environmentStatus, lastPreset;
 };
 
 } // namespace toy::kit

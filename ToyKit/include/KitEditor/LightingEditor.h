@@ -26,6 +26,9 @@ public:
 private:
     void DrawPanel();
     void DrawBGM();
+    void DrawPresets();
+    std::string mNewPreset, mPendingPreset;
+    bool mCreateFailed = false, mSwitchFailed = false;
     std::vector<std::string> mTracks;
     bool mPreviewFailed { false };
 
