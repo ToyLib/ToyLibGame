@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitBehavior/MovementUtil.h"
+#include "KitGameplay/MovementUtil.h"
 #include "KitPrefab/Prefab.h"
 
 namespace toy::kit {

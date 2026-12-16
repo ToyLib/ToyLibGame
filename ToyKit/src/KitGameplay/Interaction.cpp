@@ -1,4 +1,4 @@
-#include "KitBehavior/Interaction.h"
+#include "KitGameplay/Interaction.h"
 #include "KitPrefab/Prefab.h"
 #include <cmath>
 #include <limits>

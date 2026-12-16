@@ -1,9 +1,9 @@
 #include "KitCharacter/CharacterFactory.h"
-#include "KitBehavior/TargetSelector.h"
+#include "KitGameplay/TargetSelector.h"
 #include <optional>
 #include "TestSupport.h"
 #include "TestBody.h"
-#include "KitBehavior/LockOnController.h"
+#include "KitCharacter/LockOnController.h"
 
 namespace tests {
 namespace {

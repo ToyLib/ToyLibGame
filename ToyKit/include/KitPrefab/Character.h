@@ -2,7 +2,7 @@
 
 #include "KitPrefab/Prefab.h"
 #include "KitPrefab/CharacterCombat.h"
-#include "KitBehavior/LockOnController.h"
+#include "KitCharacter/LockOnController.h"
 #include "KitPrefab/CharacterDesc.h"
 #include "ToyLib.h"
 

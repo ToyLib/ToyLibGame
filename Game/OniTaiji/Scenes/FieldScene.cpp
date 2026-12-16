@@ -1,7 +1,7 @@
 #include "SnowScene.h"
 #include "FieldScene.h"
 #include "ToyLib.h"
-#include "KitBehavior/MovementUtil.h"
+#include "KitGameplay/MovementUtil.h"
 
 namespace onitaiji {
 

@@ -1,4 +1,4 @@
-#include "KitBehavior/LockOnController.h"
+#include "KitCharacter/LockOnController.h"
 #include "KitPrefab/CharacterDesc.h"
 #include "KitPrefab/Prefab.h"
 #include "Engine/Core/Application.h"

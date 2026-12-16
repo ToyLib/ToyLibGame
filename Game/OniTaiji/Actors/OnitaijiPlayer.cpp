@@ -4,7 +4,7 @@
 #include "FireBall.h"
 #include "HealEffect.h"
 #include "KitCore/Audio.h"
-#include "KitBehavior/MovementUtil.h"
+#include "KitGameplay/MovementUtil.h"
 #include "Physics/ColliderComponent.h"
 
 #include <algorithm>

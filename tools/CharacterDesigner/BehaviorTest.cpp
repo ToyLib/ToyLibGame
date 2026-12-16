@@ -3,7 +3,7 @@
 #include "KitCharacter/CombatBehavior.h"
 #include "KitBehavior/FleeBehavior.h"
 #include "KitBehavior/ChaseBehavior.h"
-#include "KitBehavior/MovementUtil.h"
+#include "KitGameplay/MovementUtil.h"
 #include <imgui.h>
 #include <algorithm>
 

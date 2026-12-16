@@ -18,7 +18,7 @@
 
 標準の追跡・逃走は `SetTarget()` で指定した Prefab を `CanSee(*target)` で検知し、その位置から移動先を求めます。対象は `TargetHandle` で参照し、破棄後は `nullptr` として扱います。`MovementUtil` の移動ヘルパーは XZ 座標を操作します。経路探索や障害物回避が必要な場合は行動側で組み合わせます。
 
-[Agent.h](../../../ToyKit/include/KitBehavior/Agent.h) · [IBehavior.h](../../../ToyKit/include/KitBehavior/IBehavior.h) · [ChaseBehavior.h](../../../ToyKit/include/KitBehavior/ChaseBehavior.h) · [ChaseBehaviorDesc.h](../../../ToyKit/include/KitBehavior/ChaseBehaviorDesc.h) · [FleeBehavior.h](../../../ToyKit/include/KitBehavior/FleeBehavior.h) · [FleeBehaviorDesc.h](../../../ToyKit/include/KitBehavior/FleeBehaviorDesc.h) · [MovementUtil.h](../../../ToyKit/include/KitBehavior/MovementUtil.h)
+[Agent.h](../../../ToyKit/include/KitBehavior/Agent.h) · [IBehavior.h](../../../ToyKit/include/KitBehavior/IBehavior.h) · [ChaseBehavior.h](../../../ToyKit/include/KitBehavior/ChaseBehavior.h) · [ChaseBehaviorDesc.h](../../../ToyKit/include/KitBehavior/ChaseBehaviorDesc.h) · [FleeBehavior.h](../../../ToyKit/include/KitBehavior/FleeBehavior.h) · [FleeBehaviorDesc.h](../../../ToyKit/include/KitBehavior/FleeBehaviorDesc.h) · [MovementUtil.h](../../../ToyKit/include/KitGameplay/MovementUtil.h)
 
 ## Action と状態遷移
 
@@ -46,7 +46,7 @@ void SelectEnemy(const toy::kit::Prefab& body, toy::kit::character::CombatBehavi
 
 敵側からプレイヤー陣営を探すには `toy::kit::character::SelectPlayerTeamTarget(body, ai.GetTarget())` を使います。センサーは `C_BODY` を検知し、選択時に同じコライダーが `C_PLAYER_TEAM` も持つことを確認します。OniTaiji の Player と Ninja が該当し、攻撃判定や FireBall は対象外です。この関数は候補を返すだけで、AI の追跡先は変更しません。
 
-[TargetSelector.h](../../../ToyKit/include/KitBehavior/TargetSelector.h) · [CompositeBehavior.h](../../../ToyKit/include/KitBehavior/CompositeBehavior.h)
+[TargetSelector.h](../../../ToyKit/include/KitGameplay/TargetSelector.h) · [CompositeBehavior.h](../../../ToyKit/include/KitBehavior/CompositeBehavior.h)
 
 ## 使用例
 
@@ -68,7 +68,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeChaser(
 
 ## MP と再使用までの待ち時間
 
-[ResourcePool](../../../ToyKit/include/KitBehavior/ResourcePool.h) は最大値から開始します。残量不足や負の消費量では `TryConsume` が false を返し、残量は変わりません。`Restore` は最大値を超えません。
+[ResourcePool](../../../ToyKit/include/KitGameplay/ResourcePool.h) は最大値から開始します。残量不足や負の消費量では `TryConsume` が false を返し、残量は変わりません。`Restore` は最大値を超えません。
 
 ```cpp
 toy::kit::ResourcePool mp{100.f};
@@ -88,4 +88,4 @@ void UpdateMagic(float dt)
 }
 ```
 
-[Cooldown](../../../ToyKit/include/KitBehavior/Cooldown.h) の `Progress()` は開始時に 0、使用可能時に 1 です。未使用時や待ち時間ゼロでも 1 を返します。[OniTaiji](../../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) では火球と回復で同じタイマーを使い、死亡中は MP の回復を止めます。
+[Cooldown](../../../ToyKit/include/KitGameplay/Cooldown.h) の `Progress()` は開始時に 0、使用可能時に 1 です。未使用時や待ち時間ゼロでも 1 を返します。[OniTaiji](../../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) では火球と回復で同じタイマーを使い、死亡中は MP の回復を止めます。

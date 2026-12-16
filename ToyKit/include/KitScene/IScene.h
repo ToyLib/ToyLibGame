@@ -11,7 +11,7 @@
 #include "KitHUD/HudLayout.h"
 #include "UI/MessageBoxActor.h"
 #include "KitScene/SceneCharacters.h"
-#include "KitBehavior/Interaction.h"
+#include "KitGameplay/Interaction.h"
 #include <map>
 #include <span>
 #include <optional>

@@ -1,6 +1,6 @@
 #include "KitPrefab/CharacterCombat.h"
 #include "KitPrefab/Character.h"
-#include "KitBehavior/MovementUtil.h"
+#include "KitGameplay/MovementUtil.h"
 
 #include <algorithm>
 

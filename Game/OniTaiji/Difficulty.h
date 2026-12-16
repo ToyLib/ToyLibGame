@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitBehavior/Spawner.h"
+#include "KitSpawn/Spawner.h"
 
 namespace onitaiji {
 

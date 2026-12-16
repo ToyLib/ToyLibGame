@@ -84,7 +84,7 @@ hint->SetText("話しかける");
 
 ### 再使用までの進捗を表示する
 
-再使用待ちには [Cooldown](../../ToyKit/include/KitBehavior/Cooldown.h) を使う。使用時に `timer.Start(seconds)` を呼び、シーンの `Update(dt)` で `timer.Update(dt)` を一度だけ呼ぶ。GameFlow のポーズ中はこの更新が止まる。HUD の再読み込み時は表示だけを更新する。
+再使用待ちには [Cooldown](../../ToyKit/include/KitGameplay/Cooldown.h) を使う。使用時に `timer.Start(seconds)` を呼び、シーンの `Update(dt)` で `timer.Update(dt)` を一度だけ呼ぶ。GameFlow のポーズ中はこの更新が止まる。HUD の再読み込み時は表示だけを更新する。
 
 ```cpp
 if (auto* gauge = Hud().Gauge("Pulse"))

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitBehavior/Spawner.h"
+#include "KitSpawn/Spawner.h"
 #include <ranges>
 #include <span>
 #include <string_view>

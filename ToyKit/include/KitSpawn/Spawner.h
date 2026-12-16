@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitBehavior/SpawnGroup.h"
+#include "KitSpawn/SpawnGroup.h"
 #include <cmath>
 #include <functional>
 #include <optional>

@@ -135,7 +135,7 @@ std::unique_ptr<toy::kit::IAgent> MakeWolf(
 
 ```cpp
 #include "ToyKit.h"
-#include "KitBehavior/MovementUtil.h"
+#include "KitGameplay/MovementUtil.h"
 
 // Walker.cpp
 namespace {

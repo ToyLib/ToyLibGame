@@ -1,7 +1,7 @@
 #include "KitCharacter/CombatBehavior.h"
 #include "TestSupport.h"
 #include "TestBody.h"
-#include "KitBehavior/TargetSelector.h"
+#include "KitGameplay/TargetSelector.h"
 #include "KitCharacter/CharacterFactory.h"
 #include <optional>
 #include "KitPrefab/Character.h"
