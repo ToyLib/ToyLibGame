@@ -49,6 +49,19 @@ trigger->OnTriggered().Connect([this](const auto& event)
 
 `LoadScenario` は読み込み失敗時や未定義の分岐先がある場合に例外を投げます。エラー処理と会話開始の例は [FieldScene.cpp](../../../Game/OniTaiji/Scenes/FieldScene.cpp) にあります。再生中はプレイヤーとボックスを保持し、同じプレイヤーで別の会話を開始しないでください。
 
+## セリフに合わせて環境を切り替える
+
+```json
+{
+  "id": "dusk",
+  "text": "日が暮れてきた。",
+  "environment": { "id": "Night" },
+  "next": "evening"
+}
+```
+
+`ScenarioPlayer::Play` の第5引数にシーンの `EnvironmentHandler()` を渡します。カメラ指定が不要な場合は第4引数を `{}` にします。各ノードのカメラ指示と本文表示の前に、再生中のシーンの [環境プリセット](../../toykit/field.md#シーンごとの環境プリセット) を即時に適用します。未指定なら維持、`Default` なら標準環境に切り替わります。読み込みに失敗した場合はログを出し、会話を継続します。
+
 ## セリフに合わせてカメラを切り替える
 
 [Prologue.json](../../../Game/OniTaiji/Assets/Studio/Scenarios/Prologue.json) の会話ノードには、任意で `camera` を追加できます。

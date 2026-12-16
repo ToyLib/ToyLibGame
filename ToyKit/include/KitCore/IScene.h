@@ -95,8 +95,13 @@ public:
     // この Scene でポーズメニューを開けるか（タイトル / ムービー等は false にする）
     virtual bool AllowsPause() const { return true; }
 
-    // JSON がない場合は、初めてエディタを開く時点の環境を使う。
-    SceneEnvironment& EnsureEditorEnvironment();
+    // JSON がない場合は、最初の編集・演出時点の環境を初期値にする。
+    SceneEnvironment& EnsureEnvironment();
+    SceneEnvironment& EnsureEditorEnvironment() { return EnsureEnvironment(); }
+    auto EnvironmentHandler()
+    {
+        return [this](const std::string& id) { return EnsureEnvironment().SwitchPreset(id); };
+    }
     // 標準パスの配置は DefineWorld の直後に読み込む。
     // レイアウトの再読み込み後は ID から取得し直す。
     const SceneMarker* FindMarker(const std::string& id) const

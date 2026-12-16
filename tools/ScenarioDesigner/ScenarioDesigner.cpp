@@ -44,6 +44,7 @@ struct ScenarioDesigner::Workspace
     std::vector<Entry> entries;
     Document doc;
     CameraOptions cameras;
+    EnvironmentOptions environments;
     std::string status, rename, filter;
     bool error = false;
     int selected = 0;
@@ -153,6 +154,7 @@ struct ScenarioDesigner::Workspace
     {
         auto list = Scan(studio::Project{path}.Assets() / "Studio/Scenarios");
         cameras = CameraOptions::Scan(studio::Project{path}.Assets());
+        environments = ScanEnvironments(studio::Project{path}.Assets());
         game = std::move(path);
         entries = std::move(list);
         doc = {};
@@ -255,6 +257,35 @@ struct ScenarioDesigner::Workspace
             ImGui::SetNextItemWidth(-1);
             ImGui::InputTextWithHint("##signal", "Signal ID", &String(route, "signal"));
         }
+    }
+
+    void Environment(Json& node)
+    {
+        ImGui::SeparatorText("ENVIRONMENT");
+        const auto id = node.contains("environment") ? node.at("environment").value("id", "") : "";
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##environment", id.empty() ? "Keep current" : id.c_str()))
+        {
+            if (ImGui::IsWindowAppearing())
+                Try([&] { environments = ScanEnvironments(studio::Project{game}.Assets()); });
+            if (ImGui::Selectable("Keep current", id.empty())) node.erase("environment");
+            if (ImGui::Selectable("Default", id == "Default")) node["environment"]["id"] = "Default";
+            for (const auto& [preset, scenes] : environments)
+            {
+                std::string label = preset + "   /   ";
+                for (const auto& scene : scenes)
+                {
+                    if (scene != scenes.front()) label += ", ";
+                    label += scene;
+                }
+                if (ImGui::Selectable(label.c_str(), id == preset)) node["environment"]["id"] = preset;
+            }
+            if (environments.empty()) ImGui::TextWrapped("F10 → Environment → + Preset で追加できます。");
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("この行の開始時に、再生中のシーンから指定した環境を読み込みます。");
+        if (!id.empty() && id != "Default" && !environments.contains(id))
+            ImGui::TextWrapped("指定した環境が見つかりません。");
     }
 
     void Camera(Json& node)
@@ -368,6 +399,7 @@ struct ScenarioDesigner::Workspace
         OptionalText(node, "speaker", "##speaker");
         ImGui::TextDisabled("TEXT");
         ImGui::InputTextMultiline("##text", &String(node, "text"), {-1, ImGui::GetTextLineHeight() * 6});
+        Environment(node);
         Camera(node);
         if (!node.contains("choices"))
         {
@@ -562,7 +594,8 @@ struct ScenarioDesigner::Workspace
         }
         draw->PopClipRect();
             };
-            text(8,start ? mint : blue,(start ? "START   " : "") + String(node,"id"));
+            text(8,start ? mint : blue,(start ? "START   " : "") + String(node,"id") +
+                (node.contains("environment") ? "   /   " + String(node.at("environment"), "id") : ""));
             text(34,white,node.value("speaker","Narration") +
                 (node.contains("camera") ? "   /   " + node.at("camera").value("position", "") : ""));
             text(59,IM_COL32(188,202,220,255),String(node,"text"));

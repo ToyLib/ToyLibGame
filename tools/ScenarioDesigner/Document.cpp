@@ -1,6 +1,7 @@
 #include "Document.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCore/SceneDesc.h"
+#include "KitCore/SceneEnvironment.h"
 #include "Asset/StudioPaths.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
@@ -9,6 +10,23 @@
 #include <stdexcept>
 
 namespace scenario_designer {
+EnvironmentOptions ScanEnvironments(const fs::path& assets)
+{
+    EnvironmentOptions options;
+    const toy::StudioPaths paths(assets);
+    const auto root = paths.Directory(toy::StudioPaths::Scenes);
+    std::error_code ec;
+    for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
+    {
+        if (!it->is_directory(ec) || it->is_symlink(ec)) continue;
+        const auto scene = it->path().filename().string();
+        for (const auto& id : toy::kit::SceneEnvironment::ListPresets(assets.string(), scene))
+            if (id != "Default") options[id].push_back(scene);
+    }
+    for (auto& [id, scenes] : options) std::sort(scenes.begin(), scenes.end());
+    return options;
+}
+
 CameraOptions CameraOptions::Scan(const fs::path& assets)
 {
     CameraOptions options;

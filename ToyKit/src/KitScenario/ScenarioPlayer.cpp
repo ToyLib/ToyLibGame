@@ -1,5 +1,6 @@
 #include "KitScenario/ScenarioPlayer.h"
 #include "UI/MessageBoxActor.h"
+#include "Asset/StudioPaths.h"
 #include "json.hpp"
 #include <cmath>
 #include <fstream>
@@ -76,6 +77,12 @@ ScenarioDesc ParseScenario(const std::string& json)
         auto& line = it->second;
         line.speaker = item.value("speaker", "");
         line.text = Required(item, "text");
+        if (item.contains("environment"))
+        {
+            auto preset = Required(item.at("environment"), "id");
+            if (!StudioPaths::ValidId(preset)) throw std::runtime_error("Invalid environment ID: " + preset);
+            line.environment = std::move(preset);
+        }
         if (item.contains("camera")) line.camera = ReadCamera(item.at("camera"));
         if (item.contains("choices"))
         {
@@ -145,18 +152,23 @@ const ScenarioDesc& ScenarioCatalog::Get(const std::string& eventID) const
     return it->second;
 }
 
-void ScenarioPlayer::Play(toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd, OnCamera onCamera)
+void ScenarioPlayer::Play(toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd,
+                          OnCamera onCamera, OnEnvironment onEnvironment)
 {
     mScenario = std::move(scenario);
     mBox = &box;
     mOnEnd = std::move(onEnd);
     mOnCamera = std::move(onCamera);
+    mOnEnvironment = std::move(onEnvironment);
     Show(mScenario.start);
 }
 
 void ScenarioPlayer::Show(const std::string& id)
 {
     const auto& line = mScenario.lines.at(id);
+    if (line.environment && mOnEnvironment && !mOnEnvironment(*line.environment))
+        std::cerr << "Scenario " << mScenario.eventID << " / " << id
+                  << ": cannot switch environment to " << *line.environment << '\n';
     if (line.camera && mOnCamera) mOnCamera(*line.camera);
     if (line.choices.empty())
         mBox->Open(line.Message(), [this, &line] { Advance(line.routes.front()); });
@@ -175,6 +187,7 @@ void ScenarioPlayer::Advance(const ScenarioRoute& route)
         return;
     }
     mOnCamera = {};
+    mOnEnvironment = {};
     auto done = std::move(mOnEnd);
     const auto signal = route.signal;
     if (done) done(signal);

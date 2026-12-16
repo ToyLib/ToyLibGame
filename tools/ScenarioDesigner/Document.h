@@ -11,6 +11,10 @@ namespace scenario_designer {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 
+// プリセット ID ごとに、それを持つシーン名を列挙する。
+using EnvironmentOptions = std::map<std::string, std::vector<std::string>>;
+EnvironmentOptions ScanEnvironments(const fs::path& assets);
+
 struct CameraOptions
 {
     struct Actor

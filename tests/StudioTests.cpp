@@ -68,6 +68,8 @@ void Scenarios()
         R"([{"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":"A"},"duration":-1}}])",
         R"([{"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":"A","offset":[1,2]}}}])",
         R"([{"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":""}}}])",
+        R"([{"id":"a","text":"x","environment":{"id":"../Night"}}])",
+        R"([{"id":"a","text":"x","environment":{"id":""}}])",
         R"([{"id":"a","text":"x","next":"missing"}])",
         R"([{"id":"a","text":"x"},{"id":"a","text":"y"}])",
         R"([{"id":"a","text":"x","choices":[]}])",
@@ -741,6 +743,25 @@ void EnvironmentPresets()
     CHECK(SceneEnvironment::ListPresets(root.string(), "Snow") == snow);
     CHECK(SceneEnvironment::ListPresets(root.string(), "Title") == std::vector<std::string>{"Default"});
     CHECK(SceneEnvironment::ListPresets(root.string(), "../Field").empty());
+    std::ofstream(scenes / "Snow/Environments/Night.json") << data;
+    const auto choices = scenario_designer::ScanEnvironments(root);
+    CHECK(choices.size() == 3);
+    const std::vector<std::string> shared{"Field", "Snow"};
+    CHECK(choices.at("Night") == shared && choices.at("Storm").front() == "Snow");
+
+    scenario_designer::Document draft;
+    draft.New(root / "Studio/Scenarios", "Dusk");
+    auto& node = draft.data["nodes"][0];
+    node["text"] = "Good evening";
+    node["environment"]["id"] = "Night";
+    draft.Save();
+    CHECK(LoadScenario(draft.file).lines.at("start").environment == "Night");
+    node["environment"]["id"] = "Default";
+    draft.Save();
+    CHECK(LoadScenario(draft.file).lines.at("start").environment == "Default");
+    node.erase("environment");
+    draft.Save();
+    CHECK(!LoadScenario(draft.file).lines.at("start").environment);
     fs::remove_all(root);
 }
 

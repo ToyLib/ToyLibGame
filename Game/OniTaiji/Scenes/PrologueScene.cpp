@@ -78,7 +78,8 @@ void PrologueScene::Update(float dt)
             mShot->Return([this, signal] {
                 RequestChange(signal == "GoField" ? "Field" : "Title");
             });
-        }, mShot->CameraHandler(*this, {{"Toby", mHero}, {"Master", mMaster}}));
+        }, mShot->CameraHandler(*this, {{"Toby", mHero}, {"Master", mMaster}}),
+           EnvironmentHandler());
     }
     catch (const std::exception& error)
     {

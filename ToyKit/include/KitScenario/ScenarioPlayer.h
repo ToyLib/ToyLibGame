@@ -36,6 +36,7 @@ struct ScenarioLine
     std::vector<ScenarioRoute> routes;
 
     std::optional<ScenarioCamera> camera;
+    std::optional<std::string> environment; // 未指定なら前の環境を維持
     std::string Message() const;
 };
 
@@ -66,7 +67,9 @@ class ScenarioPlayer
 public:
     using OnEnd = std::function<void(const std::string&)>;
     using OnCamera = std::function<void(const ScenarioCamera&)>;
-    void Play(toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd, OnCamera onCamera = {});
+    using OnEnvironment = std::function<bool(const std::string&)>;
+    void Play(toy::MessageBoxActor& box, ScenarioDesc scenario, OnEnd onEnd,
+              OnCamera onCamera = {}, OnEnvironment onEnvironment = {});
 
 private:
     void Show(const std::string& id);
@@ -76,6 +79,7 @@ private:
     toy::MessageBoxActor* mBox = nullptr;
     OnEnd mOnEnd;
     OnCamera mOnCamera;
+    OnEnvironment mOnEnvironment;
 };
 
 } // namespace toy::kit

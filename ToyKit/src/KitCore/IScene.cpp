@@ -215,7 +215,7 @@ bool IScene::LoadEnvironment(const std::string& file)
     return true;
 }
 
-SceneEnvironment& IScene::EnsureEditorEnvironment()
+SceneEnvironment& IScene::EnsureEnvironment()
 {
     if (mEnvironment)
     {

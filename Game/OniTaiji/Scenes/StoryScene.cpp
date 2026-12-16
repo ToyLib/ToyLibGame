@@ -42,7 +42,7 @@ void StoryScene::DefineWorld()
         {
             if (signal == "GoField") RequestChange("Field");
             else RequestChange("Title");
-        });
+        }, {}, EnvironmentHandler());
     }
     catch (const std::exception& error)
     {
