@@ -42,6 +42,10 @@ public:
     const auto& CharacterNames() const { return mCharacterNames; }
 
     void SetPlayer(Prefab& body);
+    bool OwnPlayer(std::unique_ptr<IAgent> player);
+    Prefab* Player() const { return mPlayer.Resolve(); }
+    void ProcessPlayerInput(const InputState& input);
+    void UpdatePlayer(float dt);
     void Refresh();
 
     // NPC、仲間、敵の出現地点の順に登録済みの生成関数へ渡す。プレイヤーは別途 SetPlayer で指定する。
@@ -60,8 +64,9 @@ private:
     std::map<std::string, std::string> mCharacterNames; // 自動登録した ID のみ
 
     struct Active;
+    std::unique_ptr<IAgent> mOwnedPlayer; // NPC と敵を先に破棄する
     std::unique_ptr<Active> mActive;
-    Prefab* mPlayer { nullptr }; // ゲーム側が所有
+    TargetHandle mPlayer;
 };
 
 } // namespace detail

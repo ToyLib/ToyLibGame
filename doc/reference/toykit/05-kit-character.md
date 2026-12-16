@@ -147,7 +147,7 @@ auto enemy = CreateEnemy(*c, app, pos, target,
 
 [IScene](../../../ToyKit/src/KitCore/SceneCharacters.cpp) が `SpawnCharacters()` の直後に [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) を実行し、Studio/Characters の定義を Role 別に登録する。Player と None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
 
-[Field/Layout.json](../../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) の `spawners` には Cactoro、`npcs` には Noriko、`companions` には Ninja がある。[FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がプレイヤーを生成し、`SetCharacterPlayer` で参照先を渡す。
+[Field/Layout.json](../../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) の `spawners` には Cactoro、`npcs` には Noriko、`companions` には Ninja がある。[FieldSceneBase](../../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がプレイヤーを生成し、`SetPlayer` で Agent を渡す。
 
 例えばCactoroをもう1体出すなら、シーン側に出現地点を追加する。すべてのCactoroの索敵距離を調整するなら、Character Designer で `Cactoro.json` を編集する。新しい種類を追加する手順は [OniTaiji の実践ガイド](../../examples/onitaiji-npc.md) を参照。
 
@@ -160,7 +160,7 @@ if (!c) return nullptr;
 return CreatePlayer(*c, app, pos);
 ```
 
-シーンから毎フレーム `ProcessInput(input)` と `Update(dt)` を呼ぶ。標準の操作は [Designer の Player テスト](../../../tools/CharacterDesigner/README.md#player) と共通。`MakePlayerDesc` はプレイヤーチーム、移動、カメラ、ロックオン設定を組み立てる。`CreatePlayer` はロック状態の通知を受けて Orbit / Follow カメラを切り替える。
+[SetPlayer で登録](../../toykit/field.md#4-キャラクターを配置して操作とaiをつなぐ)するとシーンが入力と更新を担当する。ゲーム側が Agent を所有する場合は `SetCharacterPlayer` で本体を登録し、毎フレーム `ProcessInput(input)` と `Update(dt)` を呼ぶ。標準の操作は [Designer の Player テスト](../../../tools/CharacterDesigner/README.md#player) と共通。`MakePlayerDesc` はプレイヤーチーム、移動、カメラ、ロックオン設定を組み立てる。`CreatePlayer` はロック状態の通知を受けて Orbit / Follow カメラを切り替える。
 
 Player のカメラの壁判定は `player.orbitWallCollision`（既定値 `true`）と `player.followWallCollision`（既定値 `false`）で個別に設定する。
 

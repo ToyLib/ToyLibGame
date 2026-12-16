@@ -10,9 +10,9 @@
 |---|---|
 | `DefineEnvironment()` | 空、初期天候、時刻、BGMなど |
 | `DefineWorld()` | 地面、移動範囲、静的オブジェクト、エフェクト |
-| `SpawnCharacters()` | プレイヤーの生成と `SetCharacterPlayer` による初期配置 |
+| `SpawnCharacters()` | プレイヤーの生成と `SetPlayer` による登録 |
 | `DefineUI()` | HUD、操作説明、目標などの画面表示 |
-| `ProcessInput()` / `Update()` | 入力、Agentの更新、クリア・敗北の判定 |
+| `ProcessInput()` / `Update()` | 独自入力、クリア・敗北の判定 |
 
 まず空と地面を置き、次に移動範囲とオブジェクトを設定します。キャラクターを配置したら、操作とAIをつなぎ、ステージの終了条件から次のシーンを選びます。
 
@@ -150,9 +150,31 @@ CreateActor<toy::kit::EffectActor>(flame, base, Vector3::Zero);
 
 ## 4. キャラクターを配置して操作とAIをつなぐ
 
-ゲーム側で所有するプレイヤーは `SpawnCharacters()` で生成します。Layout に置いた標準 NPC は ToyKit が生成・更新します。`Character` は、モデル・アニメーション・当たり判定などを持つPrefabです。入力やAIの行動を組み合わせる場合は `Agent<TPrefab>` を使います。移動範囲を適用するときは、Prefabそのものか、Agentが持つ `GetBody()` を `ConstrainToPlayArea()` に渡します。
+`SpawnCharacters()` で `mPlayer = SetPlayer(std::move(agent));` とすると、シーンが Agent を所有します。戻り値は本体へのポインターです。生成失敗時と二重登録時は nullptr です。登録したプレイヤーは `Update()` の直前に一度更新されます。ゲーム側で所有と入力・更新を続ける場合は `SetCharacterPlayer(agent->GetBody())` で参照だけを渡します。[生成例](character-workflow.md)
 
-シーンの `ProcessInput()` から操作キャラクターのAgentに入力を渡し、`Update()` から操作キャラクターを更新します。標準の NPC・仲間・敵は ToyKit が更新します。`DefineUI()` はステージの目標やHUDを初期化する場所です。表示値をプレイ中に変える場合は、たとえば `Update()` でキャラクターの状態を読み取ります。[KitPrefab](../reference/toykit/02-kit-prefab.md) · [KitBehavior](../reference/toykit/03-kit-behavior.md)
+### 話しかける、調べる
+
+NPC 生成時に対象の Prefab と操作を登録し、`DefineUI()` でヒント用の Text スロットを指定します。
+
+```cpp
+// guide は配置した NPC の Prefab&。mPlayer は SetPlayer が返した Character*。
+RegisterInteraction(guide, {
+    .radius = 3.5f,
+    .prompt = "［A］話しかける",
+    .available = [this] { return mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded(); },
+    .onInteract = [this] { RequestChange("Village"); }
+});
+```
+
+```cpp
+// DefineUI() 内
+auto font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
+CreateInteractionHint("InteractionHint", {Vector2(470, 590), Vector2(340, 32)}, font);
+```
+
+ヒントと決定入力は、半径内で操作できる最寄りの対象を選びます。同距離なら登録順です。撃破済み、退場中、破棄済みの対象は除外します。`available` は表示時と入力時に呼ばれるため、判定だけを行います。一度だけ使える宝箱などは `EventTriggerComponent::CanFire()` と `Fire()` を組み合わせられます。[師匠の会話例](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp)
+
+標準の `IScene::ProcessInput` では A で操作を実行したフレームの入力をプレイヤーに渡しません。独自の `ProcessInput` を実装する場合、標準入力を通す箇所で `IScene::ProcessInput(input)` を呼びます。決定ボタンを変える場合は代わりに `ProcessPlayerInput(input, input.IsButtonPressed(toy::GameButton::Y))` を呼びます。
 
 ## 5. ゴール到達と時間切れを判定する
 
@@ -168,19 +190,13 @@ bool mFinished = false;
 CreateActor<toy::kit::EffectActor>(flame, mGoal);
 ```
 
-次の抜粋では、操作用の Agent を `mPlayer` に保持し、[入門編](README.md) の `signaltap::ResultScene` を使います。自作の結果画面を使う場合は遷移先を置き換えます。
+次の抜粋では、`SetPlayer` が返した本体を `mPlayer` に保持し、[入門編](README.md) の `signaltap::ResultScene` を使います。自作の結果画面を使う場合は遷移先を置き換えます。
 
 ```cpp
-void ProcessInput(const toy::InputState& input) override
-{
-    if (!mFinished) mPlayer->ProcessInput(input);
-}
-
 void Update(float dt) override
 {
-    if (mFinished) return;
-    mPlayer->Update(dt);
-    const auto& pos = mPlayer->GetBody().GetPosition();
+    if (mFinished || !mPlayer) return;
+    const auto& pos = mPlayer->GetPosition();
     UpdatePlayAreaBoundary(pos);
 
     const float dx = pos.x - mGoal.x;

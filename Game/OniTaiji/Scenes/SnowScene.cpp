@@ -67,10 +67,9 @@ std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()
     return { move };
 }
 
-void SnowScene::Update(float deltaTime)
+void SnowScene::Update(float /*deltaTime*/)
 {
     if (!mPlayer) return;
-    mPlayer->Update(deltaTime);
     
     auto h = GetApp()->GetTimeOfDaySystem()->GetHour();
     auto m = GetApp()->GetTimeOfDaySystem()->GetMinute();
@@ -84,15 +83,15 @@ void SnowScene::Update(float deltaTime)
     toy::DebugDraw::Ray(Vector3(-100, 5, 0), Vector3::UnitX, 200.0f);
 
     /*
-    Vector3 pos = mPlayer->GetBody().GetPosition();
+    Vector3 pos = mPlayer->GetPosition();
     UpdatePlayAreaBoundary(pos);
     toy::DebugDraw::Sphere(pos, 5.0f, 32);
     // toy::DebugDraw::Box(min, max);
      */
     
     /*
-    mPlayerCamera->SetPosition(mPlayer->GetBody().GetPosition() + Vector3(0.0f, 3.0f, 0.0f));
-    auto mat = mPlayer->GetBody().GetWorldTransform();
+    mPlayerCamera->SetPosition(mPlayer->GetPosition() + Vector3(0.0f, 3.0f, 0.0f));
+    auto mat = mPlayer->GetWorldTransform();
     mat *= Matrix4::CreateRotationY(Math::ToRadians(180.0f));
     mPlayerCamera->SetRotation(Quaternion::CreateFromMatrix(mat));
      */

@@ -27,9 +27,19 @@ void FieldSceneBase::RegisterMaster(const std::string& eventID)
         if (npc)
         {
             auto& body = npc->GetBody();
-            mMaster = body.GetTargetHandle();
-            mTalkTrigger = body.CreateEventTrigger({.eventID = eventID});
-            mTalkTrigger->OnTriggered().Connect([this](const auto& event) { PlayScenario(event.eventID); });
+            auto* trigger = body.CreateEventTrigger({.eventID = eventID});
+            trigger->OnTriggered().Connect([this, master = body.GetTargetHandle()](const auto& event) {
+                PlayScenario(event.eventID, master);
+            });
+            RegisterInteraction(body, {
+                .radius = 3.5f,
+                .prompt = "［A ／ Z］師匠に話しかける",
+                .available = [this, trigger] {
+                    return trigger->CanFire() && mDialogue && !mDialogue->IsPlaying()
+                        && mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded();
+                },
+                .onInteract = [trigger] { trigger->Fire(); }
+            });
         }
         return npc;
     });
@@ -43,8 +53,7 @@ void FieldSceneBase::DefineUI()
     auto fnt = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
     mTextComp = CreateClock();
 
-    mTalkHint = CreateHudText("InteractionHint", {Vector2(470, 590), Vector2(340, 32)}, [this] { return CanTalkToMaster(); });
-    mTalkHint->SetText("［A ／ Z］師匠に話しかける");
+    CreateInteractionHint("InteractionHint", {Vector2(470, 590), Vector2(340, 32)}, fnt);
 
     toy::MessageBoxActor::Desc box;
     box.font = fnt;
@@ -62,20 +71,10 @@ void FieldSceneBase::DefineUI()
     mConfirm = CreateActor<toy::ConfirmDialogActor>(confirmDesc);
 }
 
-bool FieldSceneBase::CanTalkToMaster() const
-{
-    auto* master = mMaster.Resolve();
-    if (!master || !master->IsActive() || !mPlayer || !mDialogue || !mTalkTrigger || mDialogue->IsPlaying()) return false;
-    const auto& player = mPlayer->GetBody();
-    constexpr float radius = 3.5f;
-    return player.IsMovable() && player.IsGrounded()
-        && (player.GetPosition() - master->GetPosition()).LengthSq() <= radius * radius;
-}
-
-void FieldSceneBase::PlayScenario(const std::string& eventID)
+void FieldSceneBase::PlayScenario(const std::string& eventID, toy::kit::TargetHandle master)
 {
     if (!mPlayer || !mDialogue) return;
-    mDialogue->Play(eventID, {"Toby", mPlayer->GetBody().GetTargetHandle()}, {"Master", mMaster},
+    mDialogue->Play(eventID, {"Toby", mPlayer->GetTargetHandle()}, {"Master", master},
         [this](const std::string& signal) {
             if (signal == "GoSnow") RequestChange("Snow");
             else if (signal == "GoField") RequestChange("Field");
@@ -84,22 +83,20 @@ void FieldSceneBase::PlayScenario(const std::string& eventID)
 
 void FieldSceneBase::SpawnCharacters()
 {
-    mPlayer = MakeOnitaijiPlayer(GetApp(), Hud());
+    mPlayer = SetPlayer(MakeOnitaijiPlayer(GetApp(), Hud()));
     if (!mPlayer)
     {
         RequestChange("Title");
         return;
     }
-    auto& player = mPlayer->GetBody();
-    player.EnableSensorDebugLines();
-    SetCharacterPlayer(player);
+    mPlayer->EnableSensorDebugLines();
 
-    auto* death = player.CreateEventTrigger({.eventID = "PlayerDeath", .once = true});
+    auto* death = mPlayer->CreateEventTrigger({.eventID = "PlayerDeath", .once = true});
     death->OnTriggered().Connect([this](const toy::kit::EventTriggeredEvent&)
     {
         RequestChange("Title");
     });
-    player.OnDamaged().Connect([death](const toy::kit::DamageEvent& damage)
+    mPlayer->OnDamaged().Connect([death](const toy::kit::DamageEvent& damage)
     {
         if (damage.remainingHp == 0) death->Fire();
     });
@@ -118,20 +115,6 @@ void FieldSceneBase::UpdatePaused(float deltaTime)
     if (auto* environment = GetEnvironment())
     {
         environment->UpdateParticles(deltaTime, "Snow");
-    }
-}
-
-void FieldSceneBase::ProcessInput(const struct toy::InputState &input)
-{
-    // 会話を始めたフレームは、同じ A ボタンでジャンプしない。
-    if (input.IsButtonPressed(toy::GameButton::A) && CanTalkToMaster())
-    {
-        mTalkTrigger->Fire();
-        return;
-    }
-    if (mPlayer)
-    {
-        mPlayer->ProcessInput(input);
     }
 }
 

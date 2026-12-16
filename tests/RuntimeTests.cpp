@@ -235,6 +235,169 @@ void ActorFrameOrder()
     CHECK(!handle.Resolve() && manager->GetCount() == 3);
 }
 
+void InteractionSelection()
+{
+    toy::Application app;
+    Body player(app), first(app), second(app);
+    first.SetPosition(Vector3{3, 0, 0});
+    second.SetPosition(Vector3{0, 0, -3});
+    auto* trigger = first.CreateEventTrigger({.eventID = "Open", .once = true});
+    InteractionList items;
+    int selected = 0;
+    items.Add(first, {.radius = 3, .prompt = "Open", .available = [trigger] { return trigger->CanFire(); },
+                      .onInteract = [&] { CHECK(trigger->Fire()); selected = 1; }});
+    items.Add(second, {.radius = 3, .prompt = "Talk", .onInteract = [&] { selected = 2; }});
+    CHECK(!items.Find(nullptr));
+    CHECK(items.Find(&player)->prompt == "Open"); // 境界を含み、同距離なら登録順
+    second.SetPosition(Vector3{0, 0, -1});
+    CHECK(items.Find(&player)->prompt == "Talk");
+    CHECK(items.TryInteract(&player) && selected == 2);
+    second.SetPosition(Vector3{0, 0, -3});
+    trigger->SetEnabled(false);
+    CHECK(items.Find(&player)->prompt == "Talk");
+    trigger->SetEnabled(true);
+    CHECK(items.TryInteract(&player) && selected == 1);
+    CHECK(items.Find(&player)->prompt == "Talk");
+    second.defeated = true;
+    CHECK(!items.TryInteract(&player));
+    second.defeated = false;
+    player.defeated = true;
+    CHECK(!items.Find(&player));
+    player.defeated = false;
+    second.SetPosition(Vector3{0, 0, -4});
+    CHECK(!items.Find(&player));
+    {
+        Body transient(app);
+        items.Add(transient, {.prompt = "Temporary", .onInteract = [] {}});
+        CHECK(items.Find(&player)->prompt == "Temporary");
+    }
+    CHECK(!items.TryInteract(&player));
+    second.SetPosition(Vector3::Zero);
+    second.Despawn();
+    CHECK(!items.Find(&player));
+}
+
+void ManagedPlayer()
+{
+    struct Recorder : IBehavior
+    {
+        std::string& log;
+        char id;
+        Recorder(std::string& log, char id) : log(log), id(id) {}
+        void OnInput(Prefab&, const toy::InputState&) override { log += 'I'; }
+        void OnUpdate(Prefab&, float) override { log += id; }
+    };
+    struct Room : IScene
+    {
+        std::string log;
+        TargetHandle player, npc;
+        bool ready = true;
+        using IScene::ProcessPlayerInput;
+        using IScene::CurrentInteraction;
+        void SpawnCharacters() override
+        {
+            CHECK(!SetPlayer(std::unique_ptr<Agent<Body>>{}));
+            auto* body = SetPlayer(std::make_unique<Agent<Body>>(GetApp(), std::make_unique<Recorder>(log, 'P')));
+            CHECK(body);
+            player = body->GetTargetHandle();
+            CHECK(!SetPlayer(std::make_unique<Agent<Body>>(GetApp(), nullptr)));
+        }
+        void DefineWorld() override
+        {
+            RegisterNPC("Guide", [this](toy::Application* app, const Vector3&, Prefab* target) {
+                CHECK(target && target == player.Resolve());
+                auto guide = std::make_unique<Agent<Body>>(app, std::make_unique<Recorder>(log, 'N'));
+                npc = guide->GetBody().GetTargetHandle();
+                RegisterInteraction(guide->GetBody(), {
+                    .prompt = "Talk", .available = [this] { return ready; },
+                    .onInteract = [this] { log += 'T'; }
+                });
+                return guide;
+            });
+        }
+        void DefineUI() override
+        {
+            const ScenePlacement placement{.type = "Guide", .position = Vector3(1, 0, 0)};
+            NPCs().at("Guide")(placement);
+        }
+        void Update(float) override { log += 'S'; }
+        void UnloadScene() override
+        {
+            CHECK(!player.Resolve() && !npc.Resolve() && !CurrentInteraction());
+        }
+    };
+    toy::Application app;
+    // 従来の登録では所有も入力・更新もゲーム側に残る。
+    struct Borrowed : IScene
+    {
+        using IScene::SetCharacterPlayer;
+        using IScene::SetPlayer;
+    } borrowed;
+    std::string log;
+    Agent<Body> external(&app, std::make_unique<Recorder>(log, 'P'));
+    borrowed.Init({&app});
+    borrowed.SetCharacterPlayer(external.GetBody());
+    CHECK(!borrowed.SetPlayer(std::make_unique<Agent<Body>>(&app, nullptr)));
+    borrowed.ProcessInput({});
+    borrowed.Tick(.1f);
+    borrowed.Unload();
+    CHECK(log.empty() && external.GetBody().GetTargetHandle().Resolve());
+
+    GameFlow flow(&app);
+    Room* room = nullptr;
+    auto create = [&] {
+        auto scene = std::make_unique<Room>();
+        room = scene.get();
+        return scene;
+    };
+    CHECK(flow.RegisterScene("Field", create));
+    CHECK(flow.RegisterScene("Snow", create));
+    CHECK(flow.RegisterScene<IScene>("Title"));
+    CHECK(flow.SetInitialScene("Field"));
+    flow.Update(2.f);
+    const toy::InputState input{};
+    flow.ProcessInput(input);
+    flow.Update(.1f);
+    CHECK(room->log == "IPSN"); // 入力、プレイヤー、シーン、NPC が各1回
+    CHECK(room->CurrentInteraction()->prompt == "Talk");
+    room->ProcessPlayerInput(input, true);
+    CHECK(room->log == "IPSNT"); // 会話開始時はジャンプに流さない
+    room->ready = false;
+    CHECK(!room->CurrentInteraction());
+    room->ProcessPlayerInput(input, true);
+    CHECK(room->log == "IPSNTI");
+    toy::UIScreen pause(&app);
+    pause.SetPausesGame(true);
+    pause.PushToUIStack();
+    flow.ProcessInput(input);
+    flow.Update(.1f);
+    CHECK(room->log == "IPSNTI");
+    pause.RemoveFromUIStack();
+
+    auto change = [&](const char* name) {
+        CHECK(flow.RequestChange(name));
+        for (int i = 0; i < 5; ++i) flow.Update(2.f);
+    };
+    for (const char* name : {"Snow", "Field"})
+    {
+        const auto previous = room->player;
+        change(name);
+        CHECK(!previous.Resolve() && room->player.Resolve());
+        room->log.clear();
+        flow.ProcessInput(input);
+        flow.Update(.1f);
+        CHECK(room->log == "IPSN");
+    }
+    const auto dead = room->player;
+    static_cast<Body*>(dead.Resolve())->defeated = true;
+    CHECK(!room->CurrentInteraction());
+    change("Title");
+    CHECK(!dead.Resolve());
+    change("Field");
+    CHECK(room->CurrentInteraction());
+    flow.Shutdown();
+}
+
 void SceneActorLifetime()
 {
     struct Scene : IScene
@@ -631,6 +794,8 @@ void RunRuntimeTests()
     DeveloperModeSettings();
     ActorHandleLifetime();
     ActorFrameOrder();
+    InteractionSelection();
+    ManagedPlayer();
     SceneActorLifetime();
     CameraTransitionPath();
     TemporaryCameraView();

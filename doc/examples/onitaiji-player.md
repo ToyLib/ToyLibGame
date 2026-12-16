@@ -163,10 +163,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOnitaijiPlayer(toy::Ap
 
 ## 5. Scene に登録する
 
-OnitaijiPlayer はどこかに置いておくだけでは動かない。Scene が毎フレーム明示的に
-`ProcessInput()` / `Update()` を呼ぶ必要がある。
-
-草原と雪原では [FieldSceneBase.h](../../Game/OniTaiji/Scenes/FieldSceneBase.h) が Player を所有する。
+草原と雪原では [FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.h) が `SetPlayer` でプレイヤーを登録する。
 各シーンの `DefineWorld()` の後、ToyKit が地形と配置を自動で読み込む。
 
 - 草原は [Field/Layout.json](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json)
@@ -179,13 +176,11 @@ OnitaijiPlayer はどこかに置いておくだけでは動かない。Scene �
 ```
 
 [FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) の `SpawnCharacters()` は
-`MakeOnitaijiPlayer(GetApp(), Hud())` で Player を生成し、配置と移動範囲を適用する。
-読み込みに失敗した場合や `combat` がない場合は、ログを出して NPC と敵の生成を見送り、タイトルへ戻る。
-生成に成功したら Noriko と敵に `&mPlayer->GetBody()` を渡す。追跡・逃走の対象が先に破棄されないよう、
-Player を NPC と敵より先にメンバー宣言している。
+`mPlayer = SetPlayer(MakeOnitaijiPlayer(GetApp(), Hud()))` で Agent を登録し、配置と移動範囲を適用する。
+生成に失敗した場合はタイトルへの遷移を予約する。退出時はプレイヤーを参照する NPC、仲間、敵を先に破棄する。
 
-入力は `FieldSceneBase::ProcessInput()` から Player に渡す。
-各シーンの `Update()` が Player を更新し、その後に ToyKit が NPC、仲間、敵を更新する。
+`IScene::ProcessInput()` は会話を開始すると同じ入力をジャンプに渡さない。
+通常の更新順はプレイヤー、シーンの `Update()`、NPC、仲間、敵となる。
 
 ---
 

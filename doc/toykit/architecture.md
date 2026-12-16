@@ -16,10 +16,10 @@ ToyKitでの「ゲームを作る」流れの全体像をまとめる。個々�
 
 1. `DefineEnvironment()` で時刻や BGM などを設定します。
 2. `DefineWorld()` で地形や静止物を配置します。Layout があれば続いて `OnLayoutLoaded()` が呼ばれます。
-3. `SpawnCharacters()` でプレイヤーを生成し、`SetCharacterPlayer(player->GetBody())` で参照先を渡します。続いて ToyKit が `RefreshCharacters()` を呼び、Layout の NPC、仲間、敵のスポナーを順に配置します。
+3. `SpawnCharacters()` でプレイヤーを生成し、`SetPlayer(std::move(player))` で Agent を渡します。続いて ToyKit が `RefreshCharacters()` を呼び、Layout の NPC、仲間、敵のスポナーを順に配置します。
 4. `DefineUI()` で UI を生成します。
 
-プレイヤーの所有・入力・更新はゲーム側が担当します。Layout 経由で生成した Agent は `IScene` 内の [SceneCharacters](../../ToyKit/src/KitCore/SceneCharacters.cpp) が管理します。ゲーム側の `Update()` の後に更新し、`UnloadScene()` の前に破棄します。
+[SceneCharacters](../../ToyKit/src/KitCore/SceneCharacters.cpp) が所有する Agent は、プレイヤー、ゲーム側の `Update()`、NPC、仲間、敵の順で更新します。退出時は NPC・仲間・敵を先に破棄し、プレイヤーを破棄してから `UnloadScene()` を呼びます。ゲームが所有を続ける場合は `SetCharacterPlayer(player->GetBody())` で参照だけを渡します。
 
 Scene Editor で `RefreshCharacters()` を呼ぶと、Studio のキャラクター定義から自動登録した項目を読み直します。手動登録した生成関数と配置済みの個体は維持されます。
 

@@ -70,7 +70,7 @@ toy::kit::StudioPaths::MountProject(*GetAssetManager(), "Game/OniTaiji");
 4. 読み込んだ配置の `npcs`、`companions`、`spawners` の順に、種類名に対応する登録関数を呼ぶ。
 5. `DefineUI()` でシーンの UI を作る。
 
-プレイヤーを先に作る理由は、NPC の追従・逃走先や敵の反撃先の候補として `&mPlayer->GetBody()` を渡すため。[FieldSceneBase.cpp](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) がこの受け渡しを担当する。
+プレイヤーを先に作る理由は、NPC の追従・逃走先や敵の反撃先の候補として 登録済みの本体を渡すため。[SceneCharacters](../../ToyKit/src/KitCore/SceneCharacters.cpp) がこの受け渡しを担当する。
 
 [ToyKit の自動登録処理](../../ToyKit/src/KitCore/SceneCharacters.cpp) は Studio/Characters を調べ、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/Scenes/SnowScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) に分けて保存する。
 
@@ -211,10 +211,10 @@ OniTaiji のように入力の順序も変えるときは `OnInput` を上書き
 
 ## 6. 生成した後の入力と更新
 
-[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が入力を渡し、ToyKit の `IScene::Tick` がフレームごとの更新を進める。
+[FieldSceneBase](../../Game/OniTaiji/Scenes/FieldSceneBase.cpp) が `SetPlayer` に Agent を渡し、ToyKit が入力と更新を担当する。
 
-- `ProcessInput(input)` は `mPlayer->ProcessInput(input)` に入力を渡す。移動やカメラのコンポーネントはエンジンからも入力を受ける。
-- 各シーンの `Update(dt)` でプレイヤーを更新した後、ToyKit が NPC、仲間、敵グループの順で更新する。
+- `IScene::ProcessInput(input)` は師匠との会話を開始したフレームを除き、Agent に入力を渡す。移動やカメラのコンポーネントはエンジンからも入力を受ける。
+- `IScene::Tick` はプレイヤー、シーンの `Update(dt)`、NPC、仲間、敵グループの順で更新する。
 - 敵の更新ではスポーナーも進める。移動できない間や単発モーションの再生中は AI の判断を止め、被弾や攻撃のモーションを維持する。
 
 ## 7. Designer で作ったキャラクターを追加する

@@ -86,7 +86,7 @@ ID はファイル名の拡張子を除いた部分と一致させます。表�
 
 ## 3. ゲームに生成と更新を組み込む
 
-以下の **2 つのコードを順番に同じ `Game/Meadow/Entry.h` に書きます**。ToyKit が各シーンでキャラクター定義を探し、Layout に配置された NPC、仲間、敵を生成・更新します。ゲーム側で Hero を作ったら `SetCharacterPlayer` に渡します。
+以下の **2 つのコードを順番に同じ `Game/Meadow/Entry.h` に書きます**。ToyKit が各シーンでキャラクター定義を探し、Layout に配置された NPC、仲間、敵を生成・更新します。ゲーム側で Hero を作ったら `SetPlayer` に渡します。
 
 ```cpp
 #pragma once
@@ -101,8 +101,6 @@ class MeadowScene final : public toy::kit::IScene
 {
     const char* GetSceneID() const override { return "Meadow"; }
 
-    std::unique_ptr<toy::kit::Agent<toy::kit::Character>> hero;
-
     void SpawnCharacters() override
     {
         const auto* scene = GetSceneDesc();
@@ -113,24 +111,13 @@ class MeadowScene final : public toy::kit::IScene
             return;
         }
         const auto& start = *scene->player;
-        hero = ch::CreatePlayer(*c, GetApp(), start.position);
-        if (hero) SetCharacterPlayer(hero->GetBody());
-    }
-
-    void ProcessInput(const toy::InputState& input) override
-    {
-        if (hero) hero->ProcessInput(input);
-    }
-
-    void Update(float dt) override
-    {
-        if (hero) hero->Update(dt);
+        SetPlayer(ch::CreatePlayer(*c, GetApp(), start.position));
     }
 };
 } // namespace meadow
 ```
 
-`SetCharacterPlayer` は Layout の初期位置、向き、倍率と移動範囲を適用し、プレイヤーを仲間の追従先や NPC の参照先にします。プレイヤーのいないシーンでも NPC と敵は配置できます。仲間は追従先がない場合に生成をスキップします。
+`SetPlayer` は Agent を受け取り、入力、毎フレームの更新、退出時の破棄を引き受けます。Layout の初期位置、向き、倍率と移動範囲を適用し、プレイヤーを仲間の追従先や NPC の参照先にします。プレイヤーのいないシーンでも NPC と敵は配置できます。仲間は追従先がない場合に生成をスキップします。
 
 **F10 → Layout** で NPC は **+ NPC**、仲間は **+ Companion**、敵は **+ Spawn** を使います。保存先は順に `npcs`、`companions`、`spawners` です。**Place on top** で地形や床判定のある小物の上に配置できます。敵は再出現時にも判定します。旧配置で `onTop` が未指定の敵は、Y を編集するまで従来の地形追従を維持します。
 

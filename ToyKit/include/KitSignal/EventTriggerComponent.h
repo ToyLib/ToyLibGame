@@ -40,9 +40,11 @@ public:
         mRemaining = 0.0f;
     }
 
+    bool CanFire() const { return mDesc.enabled && !(mDesc.once && mFired) && mRemaining <= 0.0f; }
+
     bool Fire()
     {
-        if (!mDesc.enabled || (mDesc.once && mFired) || mRemaining > 0.0f)
+        if (!CanFire())
             return false;
 
         mFired = true;

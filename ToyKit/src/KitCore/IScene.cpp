@@ -2,7 +2,10 @@
 #include "KitCore/StudioPaths.h"
 #include "KitCore/IScene.h"
 #include "KitScenario/DialogueController.h"
+#include "KitHUD/HudWidgets.h"
+#include "Graphics/Sprite/TextSpriteComponent.h"
 #include "UI/MessageBoxActor.h"
+#include "UI/UIStack.h"
 #include "KitEditor/LightingEditor.h"
 
 #include "Asset/AssetManager.h"
@@ -458,6 +461,26 @@ void IScene::InitScene()
     UpdateHud();
 }
 
+void IScene::ProcessPlayerInput(const InputState& input, bool interactPressed)
+{
+    if (!mApp) return;
+    if (auto* ui = mApp->GetUIStack(); ui && ui->IsGamePaused()) return;
+    // 決定したフレームの入力をジャンプなどへ重ねて渡さない。
+    if (interactPressed && mInteractions.TryInteract(mCharacters.Player())) return;
+    mCharacters.ProcessPlayerInput(input);
+}
+
+TextSpriteComponent* IScene::CreateInteractionHint(std::string id, UIRect fallback, std::shared_ptr<TextFont> font)
+{
+    auto* owner = CreateActor<Actor>();
+    return CreateHudText(*owner, Hud(), std::move(id), fallback, std::move(font), [this, owner] {
+        const auto* interaction = CurrentInteraction();
+        if (!interaction || interaction->prompt.empty()) return false;
+        owner->GetComponent<TextSpriteComponent>()->SetText(interaction->prompt);
+        return true;
+    });
+}
+
 DialogueController* IScene::CreateDialogue(std::string id, MessageBoxActor::Desc box,
                                            std::optional<ChoiceListActor::Desc> choices)
 {
@@ -737,6 +760,7 @@ void IScene::Unload()
     mHudSample = nullptr;
     mHudImageActor = nullptr;
     mHudSprites.clear();
+    mInteractions.Clear();
     mCharacters.Clear();
     mPreviewTargets.clear();
     UnloadScene();

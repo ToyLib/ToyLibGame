@@ -10,9 +10,6 @@ namespace onitaiji {
 // 各フィールドでプレイヤーの生成・入力と難易度設定を共有する。
 class FieldSceneBase : public toy::kit::IScene
 {
-public:
-    void ProcessInput(const toy::InputState& input) override;
-
 protected:
     using ObjectPlacer = void (FieldSceneBase::*)(const toy::kit::ScenePlacement&);
     using IScene::RegisterStaticObject;
@@ -28,7 +25,7 @@ protected:
     void SpawnCharacters() override;
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 
-    std::unique_ptr<toy::kit::Agent<toy::kit::Character>> mPlayer;
+    toy::kit::Character* mPlayer = nullptr; // SetPlayer でシーンに登録した本体
 
     void PlaceTree(const toy::kit::ScenePlacement& item);
 
@@ -39,12 +36,8 @@ protected:
     toy::ConfirmDialogActor* mConfirm = nullptr;
 
 private:
-    bool CanTalkToMaster() const;
-    void PlayScenario(const std::string& eventID);
+    void PlayScenario(const std::string& eventID, toy::kit::TargetHandle master);
 
-    toy::kit::TargetHandle mMaster;
-    toy::kit::EventTriggerComponent* mTalkTrigger = nullptr;
-    toy::TextSpriteComponent* mTalkHint = nullptr;
     toy::kit::DialogueController* mDialogue = nullptr;
     std::optional<Difficulty> mDifficulty;
 };

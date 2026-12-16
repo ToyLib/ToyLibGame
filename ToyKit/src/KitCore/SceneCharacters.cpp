@@ -24,7 +24,8 @@ SceneCharacters::~SceneCharacters() = default;
 void SceneCharacters::Clear()
 {
     mActive.reset();
-    mPlayer = nullptr;
+    mPlayer = {};
+    mOwnedPlayer.reset();
 }
 
 void SceneCharacters::PlaceCharacter(Prefab& body, const ScenePlacement& item)
@@ -41,7 +42,8 @@ void SceneCharacters::PlaceCharacter(Prefab& body, const ScenePlacement& item)
 
 void SceneCharacters::SetPlayer(Prefab& body)
 {
-    mPlayer = &body;
+    if (mOwnedPlayer && &mOwnedPlayer->GetBody() != &body) return;
+    mPlayer = body.GetTargetHandle();
     if (const auto* layout = mScene.GetSceneDesc(); layout && layout->player)
     {
         PlaceCharacter(body, *layout->player);
@@ -50,6 +52,24 @@ void SceneCharacters::SetPlayer(Prefab& body)
     {
         mScene.ConstrainToPlayArea(body);
     }
+}
+
+bool SceneCharacters::OwnPlayer(std::unique_ptr<IAgent> player)
+{
+    if (!player || mOwnedPlayer || Player()) return false;
+    SetPlayer(player->GetBody());
+    mOwnedPlayer = std::move(player);
+    return true;
+}
+
+void SceneCharacters::ProcessPlayerInput(const InputState& input)
+{
+    if (mOwnedPlayer) mOwnedPlayer->ProcessInput(input);
+}
+
+void SceneCharacters::UpdatePlayer(float dt)
+{
+    if (mOwnedPlayer) mOwnedPlayer->Update(dt);
 }
 
 void SceneCharacters::RemoveAutomatic(const std::string& id)
@@ -84,7 +104,7 @@ void SceneCharacters::RegisterEnemy(std::string type, EnemyFactory fn)
 void SceneCharacters::RegisterNPC(std::string type, character::NPCFactory create)
 {
     RegisterNPC(std::move(type), [this, create = std::move(create)](const ScenePlacement& item) {
-        auto npc = create(mScene.GetApp(), item.position, mPlayer);
+        auto npc = create(mScene.GetApp(), item.position, Player());
         if (!npc)
         {
             return;
@@ -98,12 +118,13 @@ void SceneCharacters::RegisterNPC(std::string type, character::NPCFactory create
 void SceneCharacters::RegisterCompanion(std::string type, character::CompanionFactory create)
 {
     RegisterCompanion(std::move(type), [this, create = std::move(create)](const ScenePlacement& item) {
-        if (!mPlayer)
+        auto* player = Player();
+        if (!player)
         {
-            SDL_Log("Companion %s requires SetCharacterPlayer in SpawnCharacters", item.type.c_str());
+            SDL_Log("Companion %s requires a player in SpawnCharacters", item.type.c_str());
             return;
         }
-        auto companion = create(mScene.GetApp(), item.position, *mPlayer);
+        auto companion = create(mScene.GetApp(), item.position, *player);
         if (!companion)
         {
             return;
@@ -204,7 +225,7 @@ void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory cre
                     return std::unique_ptr<Agent<Character>>{};
                 }
             }
-            auto enemy = create(mScene.GetApp(), pos, mPlayer);
+            auto enemy = create(mScene.GetApp(), pos, Player());
             // Spawner は失敗時に毎フレーム再試行する。定義の読み込み失敗時はシーン再読込まで止める。
             if (!enemy)
             {

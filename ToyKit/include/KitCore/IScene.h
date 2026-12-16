@@ -11,6 +11,7 @@
 #include "KitHUD/HudLayout.h"
 #include "UI/MessageBoxActor.h"
 #include "KitCore/SceneCharacters.h"
+#include "KitBehavior/Interaction.h"
 #include <map>
 #include <span>
 #include <optional>
@@ -71,7 +72,10 @@ public:
     WeatherManager& GetWeatherManager() { return mWeather; }
 
     // 入力処理（必要な Scene のみ override）
-    virtual void ProcessInput(const InputState&) {}
+    virtual void ProcessInput(const InputState& input)
+    {
+        ProcessPlayerInput(input, input.IsButtonPressed(GameButton::A));
+    }
 
     // 更新処理（必要な Scene のみ override）
     HudBindings& Hud() { return mHud; }
@@ -83,6 +87,7 @@ public:
             mEnvironment->Update(deltaTime);
         }
         UpdateParticles(deltaTime);
+        mCharacters.UpdatePlayer(deltaTime);
         Update(deltaTime);
         mCharacters.Update(deltaTime);
         UpdateHud();
@@ -183,8 +188,25 @@ protected:
     void BindPreview(const Vector3& position, Actor* actor);
     void BindPreview(const Vector3& position, Prefab* prefab);
 
-    // Player はゲーム側で所有し、SpawnCharacters で生成後に渡す。
+    // SpawnCharacters で一体だけ登録。返す本体はシーン退出までの参照。生成失敗・重複時は nullptr。
+    template<class T>
+    T* SetPlayer(std::unique_ptr<Agent<T>> player)
+    {
+        auto* body = player ? &player->GetBody() : nullptr;
+        return mCharacters.OwnPlayer(std::move(player)) ? body : nullptr;
+    }
+
+    // ゲーム側が所有・更新する場合は本体だけを登録する。
     void SetCharacterPlayer(Prefab& body) { mCharacters.SetPlayer(body); }
+    void RegisterInteraction(Prefab& target, InteractionDesc desc)
+    {
+        mInteractions.Add(target, std::move(desc));
+    }
+    TextSpriteComponent* CreateInteractionHint(std::string id, UIRect fallback, std::shared_ptr<TextFont> font);
+    // 次の登録やシーン退出をまたいで保持しない。
+    const InteractionDesc* CurrentInteraction() const { return mInteractions.Find(mCharacters.Player()); }
+    // 決定ボタンを変更する場合は ProcessInput から呼び出す。
+    void ProcessPlayerInput(const InputState& input, bool interactPressed);
     virtual void ConfigureEnemySpawner(SpawnerDesc&) {}
 
     void RegisterStaticObject(std::string type, PlacementFactory fn) { mStaticFactories.emplace(std::move(type), std::move(fn)); }
@@ -314,6 +336,7 @@ private:
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;
     std::vector<std::string> mStudioObjects;
     detail::SceneCharacters mCharacters { *this };
+    InteractionList mInteractions;
     ReloadFactory mReload;
     bool mLayoutRequested { false };
     WeatherManager mWeather;
