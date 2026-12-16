@@ -4,7 +4,7 @@
 #include "Asset/Material/Texture.h"
 #include "Camera/CameraManager.h"
 #include "Camera/FixedCameraComponent.h"
-#include "Engine/Runtime/InputSystem.h"
+#include "Input/InputSystem.h"
 #include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Graphics/Mesh/UnlitMeshComponent.h"

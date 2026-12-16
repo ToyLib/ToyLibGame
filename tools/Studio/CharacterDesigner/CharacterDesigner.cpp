@@ -13,7 +13,7 @@
 #include "Render/LightingManager.h"
 #include "Engine/Developer/ImGuiSystem.h"
 #include "Engine/Developer/EditorUI.h"
-#include "Engine/Runtime/AnimationPlayer.h"
+#include "Animation/AnimationPlayer.h"
 #include "Asset/Animation/AnimationClip.h"
 #include <SDL3/SDL.h>
 #include <imgui.h>

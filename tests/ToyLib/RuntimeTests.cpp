@@ -3,7 +3,7 @@
 #include "Render/GL/GLRenderer.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include <cmath>
-#include "Engine/Runtime/Shortcuts.h"
+#include "Input/Shortcuts.h"
 #include <optional>
 #include "Utils/JsonHelper.h"
 #include <fstream>

@@ -2,7 +2,7 @@
 
 #include "Camera/CameraComponent.h"
 #include "Camera/CameraAirYController.h"
-#include "Engine/Runtime/InputSystem.h" // InputState, GameButton
+#include "Input/InputSystem.h" // InputState, GameButton
 
 namespace toy {
 

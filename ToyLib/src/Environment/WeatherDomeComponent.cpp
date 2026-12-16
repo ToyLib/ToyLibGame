@@ -7,7 +7,7 @@
 #include "Render/GL/GLRenderer.h"
 #include "Render/RenderItem.h"
 #include "Render/RenderQueue.h"
-#include "Engine/Runtime/TimeOfDaySystem.h"
+#include "Environment/TimeOfDaySystem.h"
 #include "Render/LightingManager.h"
 #include "Asset/Geometry/VertexArray.h"
 

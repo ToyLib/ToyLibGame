@@ -6,7 +6,7 @@
 #include "Environment/WeatherManager.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
-#include "Engine/Runtime/TimeOfDaySystem.h"
+#include "Environment/TimeOfDaySystem.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Render/IRenderer.h"
 #include "Utils/JsonHelper.h"

@@ -1,7 +1,7 @@
 #include "KitCore/GameFlow.h"
 #include "KitEditor/SceneViewer.h"
 #include "KitScene/IScene.h"
-#include "Engine/Runtime/InputSystem.h"
+#include "Input/InputSystem.h"
 #include "Render/IRenderer.h"
 #include "Engine/Core/Application.h"
 #include "UI/UIStack.h"

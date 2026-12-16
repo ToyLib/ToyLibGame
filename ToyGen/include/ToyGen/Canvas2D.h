@@ -2,7 +2,7 @@
 
 #include "ToyGen/ToyGen.h"
 #include "Asset/AssetManager.h"
-#include "Engine/Runtime/InputSystem.h"
+#include "Input/InputSystem.h"
 #include "Graphics/Sprite/SpriteComponent.h"
 #include "Render/IRenderer.h"
 

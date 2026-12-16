@@ -2,7 +2,7 @@
 
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
-#include "Engine/Runtime/InputSystem.h"
+#include "Input/InputSystem.h"
 #include "Environment/WeatherManager.h"
 #include "KitScene/SceneEnvironment.h"
 #include "KitUI/PauseMenu.h"

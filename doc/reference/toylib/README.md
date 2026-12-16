@@ -13,7 +13,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | 章 | 内容 | ヘッダ |
 |---|---|---|
 | [1. Engine Core](01-engine-core.md) | アプリケーションの起動、Actor、Component | [Engine/Core](../../../ToyLib/include/Engine/Core) |
-| [2. Engine Runtime](02-engine-runtime.md) | 入力、アニメーション再生、昼夜サイクル、単一起動 | [Engine/Runtime](../../../ToyLib/include/Engine/Runtime) |
+| [2. Engine Runtime](02-engine-runtime.md) | 入力、アニメーション再生、昼夜サイクル、単一起動 | [Input](../../../ToyLib/include/Input) · [Animation](../../../ToyLib/include/Animation) · [Environment](../../../ToyLib/include/Environment) · [Engine/Runtime](../../../ToyLib/include/Engine/Runtime) |
 | [3. Asset](03-asset.md) | アセット管理、メッシュ、マテリアル、テクスチャ、アニメーション、音源、フォント | [Asset](../../../ToyLib/include/Asset) |
 | [4. Camera](04-camera.md) | カメラ管理、追従・旋回・定点カメラ | [Camera](../../../ToyLib/include/Camera) |
 | [5. Graphics](05-graphics.md) | メッシュ、スプライト、ビルボード、パーティクル、ライトなどの描画コンポーネント | [Graphics](../../../ToyLib/include/Graphics) |
@@ -52,10 +52,10 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 
 | 主な宣言 | ヘッダー | `ToyLib.h` |
 |---|---|---|
-| `BlendInfo`, `AnimationPlayer` | [`Engine/Runtime/AnimationPlayer.h`](../../../ToyLib/include/Engine/Runtime/AnimationPlayer.h) | 直接 |
-| `ButtonState`, `GameButton`, `ButtonBinding`, `KeyboardState`, `MouseState`, `ControllerState`, `InputState`, `InputSystem` | [`Engine/Runtime/InputSystem.h`](../../../ToyLib/include/Engine/Runtime/InputSystem.h) | 直接 |
+| `BlendInfo`, `AnimationPlayer` | [`Animation/AnimationPlayer.h`](../../../ToyLib/include/Animation/AnimationPlayer.h) | 直接 |
+| `ButtonState`, `GameButton`, `ButtonBinding`, `KeyboardState`, `MouseState`, `ControllerState`, `InputState`, `InputSystem` | [`Input/InputSystem.h`](../../../ToyLib/include/Input/InputSystem.h) | 直接 |
 | `SingleInstance` | [`Engine/Runtime/SingleInstance.h`](../../../ToyLib/include/Engine/Runtime/SingleInstance.h) | 直接 |
-| `GameTime`, `TimeOfDaySystem` | [`Engine/Runtime/TimeOfDaySystem.h`](../../../ToyLib/include/Engine/Runtime/TimeOfDaySystem.h) | 直接 |
+| `GameTime`, `TimeOfDaySystem` | [`Environment/TimeOfDaySystem.h`](../../../ToyLib/include/Environment/TimeOfDaySystem.h) | 直接 |
 
 ### アセット
 

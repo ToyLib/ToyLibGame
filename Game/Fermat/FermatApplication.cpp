@@ -8,7 +8,7 @@
 #include "Audio/SoundMixer.h"
 #include "Camera/CameraManager.h"
 #include "Camera/FixedCameraComponent.h"
-#include "Engine/Runtime/InputSystem.h"
+#include "Input/InputSystem.h"
 #include "Graphics/Effect/PulseComponent.h"
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"

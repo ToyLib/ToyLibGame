@@ -281,7 +281,7 @@ virtual Vector3 GetPosition() const;   // ワールド位置（必要なら over
 
 ## 2. Engine Runtime — InputSystem
 
-`#include "Engine/Runtime/InputSystem.h"`
+`#include "Input/InputSystem.h"`
 
 ### InputState / KeyboardState / ControllerState
 

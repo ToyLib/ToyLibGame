@@ -1,7 +1,7 @@
 #include "UI/MessageBoxActor.h"
 
 #include "Engine/Core/Application.h"
-#include "Engine/Runtime/InputSystem.h"
+#include "Input/InputSystem.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Font/TextFont.h"
 

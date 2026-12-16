@@ -8,7 +8,7 @@
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
 #include "KitScene/SceneEnvironment.h"
-#include "Engine/Runtime/TimeOfDaySystem.h"
+#include "Environment/TimeOfDaySystem.h"
 #include "Asset/AssetManager.h"
 #include "Audio/SoundMixer.h"
 #include <imgui.h>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Engine/Runtime/AnimFlags.h"
+#include "Animation/AnimFlags.h"
 #include "Utils/MathUtil.h"
 #include <assimp/scene.h>
 

@@ -4,6 +4,8 @@
 
 入力のフレーム状態、アニメーションの再生状態、ゲーム内時刻、単一起動を扱います。
 
+ヘッダーは役割ごとに分かれています。入力とショートカットは `Input/`、再生処理とフラグは `Animation/`、ゲーム内時刻は `Environment/`、単一起動は `Engine/Runtime/` です。アニメーションのデータ定義と読み込みは `Asset/Animation/` にあります。
+
 ## 入力
 
 ゲームとランチャーは、Developer Mode の設定にかかわらず **Ctrl+Q** で終了します。macOS では **⌘+Q** も使えます。
@@ -20,7 +22,7 @@
 
 操作の割り当てを設定で差し替えたいときは `GameButton` を使います。単発の操作には `IsButtonPressed()`、押し続ける操作には `IsButtonDown()` を使います。
 
-[InputSystem.h](../../../ToyLib/include/Engine/Runtime/InputSystem.h)
+[InputSystem.h](../../../ToyLib/include/Input/InputSystem.h)
 
 ## アニメーション再生
 
@@ -33,7 +35,7 @@
 
 `SkeletalMeshComponent` で再生する場合は、メッシュを設定した後に `GetAnimPlayer()` で再生状態を操作できます。
 
-[AnimationPlayer.h](../../../ToyLib/include/Engine/Runtime/AnimationPlayer.h) · [SkeletalMeshComponent.h](../../../ToyLib/include/Graphics/Mesh/SkeletalMeshComponent.h)
+[AnimationPlayer.h](../../../ToyLib/include/Animation/AnimationPlayer.h) · [SkeletalMeshComponent.h](../../../ToyLib/include/Graphics/Mesh/SkeletalMeshComponent.h)
 
 ## ゲーム内時刻と単一起動
 
@@ -46,7 +48,7 @@
 
 通常のゲームループでは `Application` がゲーム内時刻を更新します。単一起動のロックは `SingleInstance` インスタンスの寿命に結び付いています。
 
-[TimeOfDaySystem.h](../../../ToyLib/include/Engine/Runtime/TimeOfDaySystem.h) · [SingleInstance.h](../../../ToyLib/include/Engine/Runtime/SingleInstance.h)
+[TimeOfDaySystem.h](../../../ToyLib/include/Environment/TimeOfDaySystem.h) · [SingleInstance.h](../../../ToyLib/include/Engine/Runtime/SingleInstance.h)
 
 ## 使用例
 

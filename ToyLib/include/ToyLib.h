@@ -17,11 +17,11 @@
 #include "Engine/Core/Component.h"
 
 //======================================
-// Engine Runtime
+// Input, animation, time and single-instance support
 //======================================
-#include "Engine/Runtime/InputSystem.h"
-#include "Engine/Runtime/AnimationPlayer.h"
-#include "Engine/Runtime/TimeOfDaySystem.h"
+#include "Input/InputSystem.h"
+#include "Animation/AnimationPlayer.h"
+#include "Environment/TimeOfDaySystem.h"
 #include "Engine/Runtime/SingleInstance.h"
 
 //======================================

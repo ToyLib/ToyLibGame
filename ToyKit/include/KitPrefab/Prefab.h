@@ -6,7 +6,7 @@
 #include "KitSignal/EventTriggerComponent.h"
 #include "Utils/MathUtil.h"
 #include "Physics/ColliderFlags.h"
-#include "Engine/Runtime/AnimFlags.h"
+#include "Animation/AnimFlags.h"
 
 #include <cstdint>
 #include <memory>

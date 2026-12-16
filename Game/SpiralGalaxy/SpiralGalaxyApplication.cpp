@@ -4,7 +4,7 @@
 #include "Asset/Geometry/VertexArray.h"
 #include "Camera/CameraManager.h"
 #include "Camera/FixedCameraComponent.h"
-#include "Engine/Runtime/InputSystem.h"
+#include "Input/InputSystem.h"
 #include "Graphics/Mesh/UnlitMeshComponent.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "Render/IRenderer.h"

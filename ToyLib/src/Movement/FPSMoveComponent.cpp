@@ -1,5 +1,5 @@
 #include "Movement/FPSMoveComponent.h"
-#include "Engine/Runtime/InputSystem.h"
+#include "Input/InputSystem.h"
 #include "Engine/Core/Actor.h"
 
 namespace toy {

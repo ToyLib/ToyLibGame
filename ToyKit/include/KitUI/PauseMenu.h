@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Engine/Runtime/InputSystem.h"
+#include "Input/InputSystem.h"
 #include "KitUI/StandardUI.h"
 
 #include <functional>
