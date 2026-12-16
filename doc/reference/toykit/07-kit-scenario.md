@@ -60,7 +60,7 @@ trigger->OnTriggered().Connect([this](const auto& event)
   "text": "ばあさまのきびだんごです。",
   "camera": {
     "position": "HeroCloseUp",
-    "lookAt": { "actor": "Toby", "offset": [0, 1.32, 0] },
+    "lookAt": { "actor": "Toby", "marker": "Head" },
     "duration": 0.65
   },
   "next": "share"
@@ -68,7 +68,9 @@ trigger->OnTriggered().Connect([this](const auto& event)
 ```
 
 - `position` はシーンの `Layout.json` にある Marker の ID です。向きは注視先から決まります。
-- `lookAt.actor` は演者の ID です。表示する話者名とは独立しており、別の人物の反応も映せます。`offset` は演者の位置に加えるワールド座標の差分です。省略時は `[0, 1.4, 0]` です。
+- `lookAt.actor` は演者の ID です。表示する話者名とは独立しており、別の人物の反応も映せます。
+- `lookAt.marker` はその演者のキャラクター定義にある地点の ID です。指定した ID が見つからない場合は直前の構図を維持します。
+- `lookAt.offset` は注視点に加えるワールド座標の差分です。省略時は Marker 指定があればゼロ、なければ従来どおり演者の原点から `[0, 1.4, 0]` です。
 - `duration` は移動秒数です。省略または 0 なら即座に切り替えます。移動中に次の指定が来ると、その時点の構図から新しい移動を始めます。
 - `camera` のないノードは直前の演出を継続します。Marker や演者が見つからない場合はログを出し、会話は続きます。
 
@@ -79,3 +81,19 @@ mShot->CameraHandler(*this, {{"Toby", mHero}, {"Master", mMaster}})
 ```
 
 演者は `TargetHandle` で登録します。移動の開始時に注視点を決め、カメラ到着後は演者の位置に追従します。終了時に `DialogueShot::Return` を呼ぶと会話開始前の視点に戻ります。
+
+### キャラクターの固定 Marker
+
+[桃太郎の定義](../../../Game/OniTaiji/Assets/Studio/Characters/Toby.json) では、次のように顔の中心を指定しています。
+
+```json
+{
+  "markers": [
+    { "id": "Head", "position": [0, 2.3, 0] }
+  ]
+}
+```
+
+ID はキャラクターごとに一意にします。座標は Actor の原点を基準にし、メッシュの縮尺を適用した後の単位で指定します。たとえばモデル倍率 0.1 の桃太郎にも高さ 2.3 を直接設定できます。配置時の Actor の倍率・回転・移動は反映されます。ボーンの動きには追従しません。
+
+`FindMarkerWorldPosition("Head")` はワールド座標を返します。該当する地点がない場合は `std::nullopt` を返します。

@@ -63,6 +63,8 @@ std::string CharacterCpp(const CharacterData& c, bool includeDefaults)
     assign("footstepVolume", c.footstepVolume, defaults.footstepVolume);
     assign("footstepSound", c.footstepSound, defaults.footstepSound);
     assign("model", c.model, defaults.model);
+    for (const auto& marker : c.markers)
+        code += "c.markers.push_back({" + Literal(marker.id) + ", " + Literal(marker.position) + "});\n";
     assign("hasCombat", c.hasCombat, defaults.hasCombat);
     assign("enableGroundPose", c.enableGroundPose, defaults.enableGroundPose);
     assign("scale", c.scale, defaults.scale);

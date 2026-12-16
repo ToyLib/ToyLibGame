@@ -22,8 +22,8 @@
   "markers": [
     { "id": "OpeningEye", "position": [5, -0.419219, -1.75] },
     { "id": "OpeningTarget", "position": [-2, -2.419219, -2.75] },
-    { "id": "HeroCloseUp", "position": [-0.35, -1.85, -3.35] },
-    { "id": "MasterCloseUp", "position": [-0.35, -1.85, -2.15] },
+    { "id": "HeroCloseUp", "position": [-0.35, -1.05, -3.35] },
+    { "id": "MasterCloseUp", "position": [-0.35, -0.9, -2.15] },
     { "id": "Departure", "position": [2.8, -1.15, -2.75] }
   ],
   "npcs": [

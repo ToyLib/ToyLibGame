@@ -50,6 +50,7 @@ private:
     {
         TargetHandle actor;
         Vector3 eye, offset, target;
+        std::string marker;
     };
     std::optional<Focus> mFocus;
     float mDuration = 0.f;

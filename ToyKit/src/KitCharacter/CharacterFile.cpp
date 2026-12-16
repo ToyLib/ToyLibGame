@@ -3,6 +3,7 @@
 #include "Utils/JsonHelper.h"
 #include <cstdio>
 #include <limits>
+#include <unordered_set>
 #include <type_traits>
 #include <fstream>
 #include <stdexcept>
@@ -74,6 +75,8 @@ Json Encode(const CharacterData& c)
         {"vision", {{"fov", c.fov}, {"distance", c.sight},
                     {"nearDistance", c.nearDistance}, {"requireLOS", c.requireLOS}}}
     };
+    for (const auto& marker : c.markers)
+        data["markers"].push_back({{"id", marker.id}, {"position", marker.position}});
     const auto& look = c.appearance;
     data["appearance"] = {
         {"font", look.font}, {"candidateTexture", look.candidateTexture},
@@ -210,6 +213,24 @@ CharacterData Decode(const Json& data)
 
     CharacterData c;
     c.model = AssetPath(data.at("model"), false);
+    if (data.contains("markers"))
+    {
+        std::unordered_set<std::string> ids;
+        for (const auto& entry : data.at("markers").get_ref<const Json::array_t&>())
+        {
+            CharacterMarker marker;
+            marker.id = entry.at("id").get<std::string>();
+            if (marker.id.find_first_not_of(" \t\r\n\f\v") == std::string::npos ||
+                marker.id.find('\0') != std::string::npos || !ids.insert(marker.id).second)
+                throw std::runtime_error("Invalid or duplicate character marker ID: " + marker.id);
+            const auto& p = entry.at("position");
+            if (!p.is_array() || p.size() != 3)
+                throw std::runtime_error("Character marker position must be [x,y,z]");
+            constexpr float limit = std::numeric_limits<float>::max();
+            for (size_t i = 0; i < 3; ++i) marker.position[i] = Number(p.at(i), -limit, limit);
+            c.markers.push_back(std::move(marker));
+        }
+    }
     c.footstepVolume = Number(data.at("footstepVolume"), 0.f, 1.f);
     c.footstepSound = AssetPath(data.at("footstepSound"), true);
     c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);

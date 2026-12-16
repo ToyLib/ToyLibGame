@@ -51,9 +51,20 @@ void CharacterFileFormat()
     c.hasCombat = false;
     c.appearance.toon = true;
     c.appearance.contour = 1.001f;
+    CHECK(!nlohmann::json::parse(CharacterJson(c)).contains("markers"));
+    c.markers.push_back({"Head", {0, 2.5f, 1}});
     const auto saved = nlohmann::json::parse(CharacterJson(c));
     const auto body = MakeCharacterDesc(ParseCharacter(saved.dump()));
     CHECK(body.toonRender && body.contourFactor == 1.001f);
+    CHECK(body.markers.size() == 1 && body.markers.front().id == "Head");
+    CHECK(body.markers.front().position[1] == 2.5f);
+    CHECK(character_designer::CharacterCpp(c).find("c.markers.push_back") != std::string::npos);
+    toy::Application app;
+    Body actor(app);
+    actor.SetScale(2.f);
+    actor.SetPosition(Vector3(5, 1, 0));
+    actor.SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
+    CHECK((actor.LocalToWorldPoint(Vector3(0, 2.5f, 1)) - Vector3(5, 6, -2)).Length() < .001f);
     CHECK(saved.at("version") == 8);
     CHECK(CharacterJson(ParseCharacter(saved.dump())) == CharacterJson(c));
 
@@ -62,6 +73,15 @@ void CharacterFileFormat()
         catch (const std::exception&) { return true; }
         return false;
     };
+    auto bad = saved;
+    bad["markers"].push_back(saved.at("markers").at(0));
+    CHECK(rejected(bad));
+    bad = saved;
+    bad["markers"][0]["id"] = " ";
+    CHECK(rejected(bad));
+    bad = saved;
+    bad["markers"][0]["position"] = {0, 1};
+    CHECK(rejected(bad));
     for (int version : {1, 2, 3, 4, 5, 6, 7, 9})
     {
         auto data = saved;

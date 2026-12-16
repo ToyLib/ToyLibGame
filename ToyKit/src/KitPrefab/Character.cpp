@@ -119,6 +119,17 @@ bool Character::IsMoving() const
             mActiveMove->GetAngularSpeed() != 0.0f);
 }
 
+std::optional<Vector3> Character::FindMarkerWorldPosition(const std::string& id) const
+{
+    for (const auto& marker : mDesc.markers)
+    {
+        if (marker.id != id) continue;
+        const auto& p = marker.position;
+        return LocalToWorldPoint(Vector3(p[0], p[1], p[2]));
+    }
+    return std::nullopt;
+}
+
 void Character::UpdatePausedIdle(float dt)
 {
     if (!IsActive() || !mMesh || mDesc.idleClip < 0 || GetActor()->GetUpdateWhilePaused()) return;

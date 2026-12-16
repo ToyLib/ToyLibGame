@@ -29,6 +29,11 @@ ScenarioCamera ReadCamera(const Json& camera)
             throw std::invalid_argument("Camera values must be finite numbers");
         return value.get<float>();
     };
+    if (lookAt.contains("marker"))
+    {
+        result.marker = Required(lookAt, "marker");
+        result.offset = {};
+    }
     if (lookAt.contains("offset"))
     {
         const auto& offset = lookAt.at("offset");

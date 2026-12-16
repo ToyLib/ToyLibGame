@@ -52,6 +52,7 @@ public:
     bool IsPlayingAnimationOnce() const;
     void SetAnimPlayRate(float rate);
     void UpdatePausedIdle(float dt) override;
+    std::optional<Vector3> FindMarkerWorldPosition(const std::string& id) const override;
     // AnimFlags::Trail を付けて再生したときの残像の見た目
     void SetTrailStyle(const toy::TrailStyle& style);
 

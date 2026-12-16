@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Physics/Knockback.h"
+#include "KitPrefab/CharacterMarker.h"
+#include <vector>
 #include "BehaviorData.h"
 #include "PlayerControlDesc.h"
 
@@ -60,6 +62,7 @@ struct CompanionDesc
 struct CharacterData
 {
     std::string model;
+    std::vector<CharacterMarker> markers;
     std::string footstepSound;
     float footstepVolume  { 1.0f };
     bool enableGroundPose { false };

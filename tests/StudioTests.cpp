@@ -33,7 +33,13 @@ void Scenarios()
     CHECK(!intro.lines.at("bundle").camera);
     const auto& camera = intro.lines.at("dumplings").camera;
     CHECK(camera && camera->position == "HeroCloseUp" && camera->actor == "Toby");
-    CHECK(camera->offset[1] == 1.32f && camera->duration == .65f);
+    CHECK(camera->marker == "Head" && camera->offset[1] == 0.f && camera->duration == .65f);
+    const auto& master = intro.lines.at("share").camera;
+    CHECK(master && master->actor == "Master" && master->marker == "Head");
+    CHECK(intro.lines.at("farewell").camera->offset[1] == -.55f);
+    const auto legacy = ParseScenario(R"({"eventID":"Old","start":"a","nodes":[
+        {"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":"A"}}}]})");
+    CHECK(legacy.lines.at("a").camera->offset[1] == 1.4f);
     const auto& talk = catalog.Get("MasterTalk");
     const auto& greeting = talk.lines.at(talk.start);
     CHECK(greeting.Message().starts_with("師匠「"));

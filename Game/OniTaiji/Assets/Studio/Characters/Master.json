@@ -54,6 +54,9 @@
   "footstepSound": "",
   "footstepVolume": 1.0,
   "id": "Master",
+  "markers": [
+    { "id": "Head", "position": [0, 2.5, 0] }
+  ],
   "model": "Studio/Models/Field/Wizard.gltf",
   "motions": {
     "chase": 9,

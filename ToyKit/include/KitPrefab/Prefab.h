@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -90,6 +91,12 @@ public:
 
     void  SetScale(float scale);
     float GetScale() const;
+    // Actor の変換を直接使い、同フレームの位置・向きの変更も反映する。
+    Vector3 LocalToWorldPoint(const Vector3& p) const
+    {
+        return GetPosition() + Vector3::Transform(p * GetScale(), GetRotation());
+    }
+    virtual std::optional<Vector3> FindMarkerWorldPosition(const std::string&) const { return std::nullopt; }
 
     const Matrix4&    GetWorldTransform() const;
     Vector3           GetForward() const;

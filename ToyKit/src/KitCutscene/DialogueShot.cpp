@@ -7,6 +7,14 @@
 
 namespace toy::kit {
 
+namespace {
+std::optional<Vector3> FocusPoint(const Prefab& actor, const std::string& marker)
+{
+    if (marker.empty()) return actor.GetPosition();
+    return actor.FindMarkerWorldPosition(marker);
+}
+} // namespace
+
 DialogueShot::DialogueShot(Application* app, IRenderer* renderer)
     : UIScreen(app), mRenderer(renderer ? renderer : app->GetRenderer())
 {
@@ -59,11 +67,17 @@ ScenarioPlayer::OnCamera DialogueShot::CameraHandler(const IScene& scene, std::m
         if (marker && actor && actor->IsActive())
         {
             const Vector3 offset(cue.offset[0], cue.offset[1], cue.offset[2]);
-            const auto target = actor->GetPosition() + offset;
+            const auto point = FocusPoint(*actor, cue.marker);
+            if (!point)
+            {
+                SDL_Log("DialogueShot: missing marker '%s' on '%s'", cue.marker.c_str(), cue.actor.c_str());
+                return;
+            }
+            const auto target = *point + offset;
             if (GetApp()->GetCameraManager()->RetargetTemporaryView(*mRenderer, mViewID,
                     marker->position, target, cue.duration))
             {
-                mFocus = Focus{it->second, marker->position, offset, target};
+                mFocus = Focus{it->second, marker->position, offset, target, cue.marker};
                 return;
             }
         }
@@ -103,10 +117,13 @@ void DialogueShot::UpdateActor(float dt)
     {
         if (auto* actor = mFocus->actor.Resolve(); actor && actor->IsActive())
         {
-            const auto target = actor->GetPosition() + mFocus->offset;
-            if (target != mFocus->target && GetApp()->GetCameraManager()->RetargetTemporaryView(
-                    *mRenderer, mViewID, mFocus->eye, target, 0.f))
-                mFocus->target = target;
+            if (const auto point = FocusPoint(*actor, mFocus->marker))
+            {
+                const auto target = *point + mFocus->offset;
+                if (target != mFocus->target && GetApp()->GetCameraManager()->RetargetTemporaryView(
+                        *mRenderer, mViewID, mFocus->eye, target, 0.f))
+                    mFocus->target = target;
+            }
         }
     }
     // 構図が確定した後も、選択肢の表示中を含めて二人の待機モーションを進める。

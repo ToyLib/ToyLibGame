@@ -15,6 +15,7 @@ Vector3 XYZ(const std::array<float, 3>& v)
 void ApplyBody(const CharacterData& c, CharacterDesc& body)
 {
     body.model = c.model;
+    body.markers = c.markers;
     body.idleClip = c.motions.idle;
     body.enableGroundPose = c.enableGroundPose;
     body.footstepSound = c.footstepSound;

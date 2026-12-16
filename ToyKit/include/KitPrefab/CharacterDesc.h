@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Physics/Knockback.h"
+#include "KitPrefab/CharacterMarker.h"
+#include <vector>
 #include "Utils/MathUtil.h"
 #include "Physics/ColliderFlags.h"
 
@@ -17,6 +19,7 @@ struct CharacterDesc
 {
     // メッシュ
     std::string model;
+    std::vector<CharacterMarker> markers;
     bool        isRightHanded { false }; // 右手座標系モデル対応（GetMesh に渡す）
     int         meshDrawOrder { 100 };
     float       scale         { 1.0f };
