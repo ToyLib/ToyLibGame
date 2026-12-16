@@ -63,7 +63,7 @@
       "name": "Tools: Settings Editor",
       "type": "debugpy",
       "request": "launch",
-      "program": "${workspaceFolder}/tools/settings_editor.py",
+      "program": "${workspaceFolder}/tools/Scripts/settings_editor.py",
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal"
     }

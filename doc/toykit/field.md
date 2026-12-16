@@ -142,7 +142,7 @@ mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {
 
 ### エフェクト
 
-[Particle Designer](../../tools/ParticleDesigner/README.md) で作った演出は、物に付けるときは Object Designer の **Particles**、独立した地点に置くときは **Layout → + Particle**、カメラに追従させるときは **Environment → Particles** で選びます。OniTaiji では焚き火の Fire、水辺の WaterSplash、雪原の Snow がそれぞれの例です。
+[Particle Designer](../../tools/Studio/ParticleDesigner/README.md) で作った演出は、物に付けるときは Object Designer の **Particles**、独立した地点に置くときは **Layout → + Particle**、カメラに追従させるときは **Environment → Particles** で選びます。OniTaiji では焚き火の Fire、水辺の WaterSplash、雪原の Snow がそれぞれの例です。
 
 C++ で独自のエフェクトを組み立てる場合は、[KitObject](../reference/toykit/06-kit-object.md) の `EffectActorDesc` に `particles` と `pointLight` を必要な分だけ設定します。次の例では、焚き火の炎と暖色のライトを定義します。
 
@@ -327,7 +327,7 @@ const char* GetSceneID() const override { return "Meadow"; }
 
 OniTaiji では **F9** で [Scene Selector](../reference/toykit/01-kit-core.md) を開き、移動後に **F10** で編集できます。[Scene Editor のタブ操作](../reference/toylib/12-engine-developer.md)も参照してください。
 
-当たり判定を付ける場合は、ランチャーの [Object Designer](../../tools/ObjectDesigner/README.md) でモデルと箱の大きさを調整して保存します。**F10 → Layout → Refresh Assets → + Static** で `Object/<ID>` を選びます。モデルだけを選んだ場合は定義の当たり判定や音を使いません。
+当たり判定を付ける場合は、ランチャーの [Object Designer](../../tools/Studio/ObjectDesigner/README.md) でモデルと箱の大きさを調整して保存します。**F10 → Layout → Refresh Assets → + Static** で `Object/<ID>` を選びます。モデルだけを選んだ場合は定義の当たり判定や音を使いません。
 
 表示だけの小物は `Studio/Objects/` にモデルを置き、**Layout → + Static** から選択します。ファイルの Assets 相対パスが配置の `type` になります。起動中に追加したら **Refresh Assets** で更新します。自動登録したメッシュには当たり判定や演出は付きません。OniTaiji では [Object/Campfire](../../Game/OniTaiji/Studio/Objects/Campfire.json) で炎と燃焼音を含む焚き火、[Object/Brick](../../Game/OniTaiji/Studio/Objects/Brick.json) で上に乗れる煉瓦を配置できます。
 

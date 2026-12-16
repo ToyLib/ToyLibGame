@@ -1,6 +1,6 @@
 #pragma once
 
-// Generated from Game/*/Entry.h and tools/*/Entry.h.
+// Generated from Game/*/Entry.h and tools/Studio/*/Entry.h.
 #include "Engine/Launcher/Launcher.h"
 @includes@
 #include <algorithm>

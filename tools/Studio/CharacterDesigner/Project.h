@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitCharacter/CharacterFile.h"
-#include "Studio/Project.h"
+#include "Common/Project.h"
 
 #include <vector>
 

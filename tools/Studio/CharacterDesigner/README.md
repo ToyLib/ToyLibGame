@@ -1,6 +1,6 @@
 # ToyKit Character Designer でキャラクターを作る
 
-ランチャーの **ToyLib Studio → Character Designer** を開く。`Game/<ゲーム名>/Studio/` があるゲームが対象になる。1件なら自動的に開き、複数なら **Select game** で選ぶ。候補がなければフォルダを作って **Refresh** を押す。空のフォルダでも始められる。選択時に不足している [Studio の標準フォルダ](../../doc/toykit/character-workflow.md) を作成する。
+ランチャーの **ToyLib Studio → Character Designer** を開く。`Game/<ゲーム名>/Studio/` があるゲームが対象になる。1件なら自動的に開き、複数なら **Select game** で選ぶ。候補がなければフォルダを作って **Refresh** を押す。空のフォルダでも始められる。選択時に不足している [Studio の標準フォルダ](../../../doc/toykit/character-workflow.md) を作成する。
 
 開いた後は、パネル上部の **Game** でゲームを切り替える。ゲーム直下の `Assets/` と `Studio/` を別々にマウントする。モデルや画像には `Studio/Models/oni.glb` のようなパスを、フォントには `Assets/` からの相対パスを使う。`Game/` は作業ディレクトリから探すので、開発中はリポジトリのルートから起動する。
 
@@ -25,23 +25,23 @@
 2. **Copy to clipboard** で `CharacterData c` の宣言と設定をコピーする。通常は ToyKit の既定値を省略する。既定値も明記したい場合は **Include defaults** をオンにする。
 3. `KitCharacter/CharacterFactory.h` をインクルードした生成関数の中で、`LoadCharacter` から `const auto& c = *loaded;` までを置き換える。後続の `CreatePlayer(c, ...)`、`CreateEnemy(c, ...)`、`CreateNPC(c, ...)` はそのまま使う。
 
-出力対象はキャラクター JSON に保存する設定。モデル・画像などは引き続き Studio から読み込む。コードに貼り付けた後の変更は自動同期されないため、再度コピーしてビルドする。手動設定例は [Cactoro と Bunny](../../doc/examples/character-factories/FieldEnemies.cpp)、[Noriko](../../doc/examples/character-factories/FieldNPCs.cpp)、[Dino と Orc](../../doc/examples/character-factories/SnowEnemies.cpp)、[Toby](../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) を参照。
+出力対象はキャラクター JSON に保存する設定。モデル・画像などは引き続き Studio から読み込む。コードに貼り付けた後の変更は自動同期されないため、再度コピーしてビルドする。手動設定例は [Cactoro と Bunny](../../../doc/examples/character-factories/FieldEnemies.cpp)、[Noriko](../../../doc/examples/character-factories/FieldNPCs.cpp)、[Dino と Orc](../../../doc/examples/character-factories/SnowEnemies.cpp)、[Toby](../../../Game/OniTaiji/Actors/OnitaijiPlayer.cpp) を参照。
 
 ## 新しいモデルから作成する
 
-1. **New** で `Studio/Models/` または [ToyKit 標準アセット](../../doc/toykit/standard-assets.md) のアニメーション付きモデル（glTF、GLB、FBX、DAE）を選ぶ。選んだモデルの論理パスを JSON に保存する。
+1. **New** で `Studio/Models/` または [ToyKit 標準アセット](../../../doc/toykit/standard-assets.md) のアニメーション付きモデル（glTF、GLB、FBX、DAE）を選ぶ。選んだモデルの論理パスを JSON に保存する。
 2. **ID**、**Name**、**Role** を設定する。戦闘能力を持たない NPC は **Combat stats** をオフにする。**Animation** で各動作に使うクリップを確認し、**Save** で保存する。
 3. 既存キャラクターのモデルだけを変更するには **Character → Open Model...** を使う。名前や能力値を維持し、同名のクリップを引き継ぐ。同名のクリップがなければアクションのキー名で検索し、見つからない場合は 0 番を仮に割り当てる。**Animation** で確認する。
 
-新しいゲームに導入する場合は [キャラクターの制作と配置](../../doc/toykit/character-workflow.md) を参照。ゲーム側の初期実装を済ませると、[Scene Editor で NPC と敵を配置](../../doc/toykit/character-workflow.md#place)できる。
+新しいゲームに導入する場合は [キャラクターの制作と配置](../../../doc/toykit/character-workflow.md) を参照。ゲーム側の初期実装を済ませると、[Scene Editor で NPC と敵を配置](../../../doc/toykit/character-workflow.md#place)できる。
 
-保存した定義をゲームに反映する流れは [OniTaiji のキャラクター読み込みと配置](../../doc/examples/onitaiji-character-loading.md) を参照。生成 API の使い方は [JSON から敵・NPC を組み立てて配置する](../../doc/reference/toykit/05-kit-character.md#from-json) で、Cactoroと Noriko の生成関数を例に説明している。
+保存した定義をゲームに反映する流れは [OniTaiji のキャラクター読み込みと配置](../../../doc/examples/onitaiji-character-loading.md) を参照。生成 API の使い方は [JSON から敵・NPC を組み立てて配置する](../../../doc/reference/toykit/05-kit-character.md#from-json) で、Cactoroと Noriko の生成関数を例に説明している。
 
 ## OniTaiji のプレイヤーを編集する
 
-**Game** で `OniTaiji` を選び、一覧で [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を選択する。ゲームで使うファイル名と ID は `Toby` のままにする。
+**Game** で `OniTaiji` を選び、一覧で [Toby](../../../Game/OniTaiji/Studio/Characters/Toby.json) を選択する。ゲームで使うファイル名と ID は `Toby` のままにする。
 
-見た目、ネームボード、本体・攻撃判定、HP、攻撃力、ロックオンの視野角と距離を編集できる。**Role** は Player のままにする。**Animation** で Idle、Run、Jump、Lock-on move、Attack、Hit reaction、Death を割り当てる。基本モーションはゲームでも使用する。魔法、復活、HUD は OniTaiji 固有の処理。**Sensor** の黄色い円は Toby の近距離検知範囲を示す。ゲーム内では **F5** で確認できる。詳しくは [OnitaijiPlayer の組み立て](../../doc/examples/onitaiji-player.md) を参照。
+見た目、ネームボード、本体・攻撃判定、HP、攻撃力、ロックオンの視野角と距離を編集できる。**Role** は Player のままにする。**Animation** で Idle、Run、Jump、Lock-on move、Attack、Hit reaction、Death を割り当てる。基本モーションはゲームでも使用する。魔法、復活、HUD は OniTaiji 固有の処理。**Sensor** の黄色い円は Toby の近距離検知範囲を示す。ゲーム内では **F5** で確認できる。詳しくは [OnitaijiPlayer の組み立て](../../../doc/examples/onitaiji-player.md) を参照。
 
 ## 操作パネルとプレビュー
 
@@ -173,9 +173,9 @@ NPC と Enemy ではテスト中も **Standard Behavior** を変更できる。�
 
 ## 保存とゲームへの反映
 
-リポジトリのルートから起動すると、Designer はソース側の JSON を直接編集する。リポジトリのルートから起動すれば、ゲームも同じ JSON を読む。実行ファイルのあるディレクトリから起動する場合は、[環境構築](../../doc/setup/README.md) の `PrepareRun` で変更を反映する。保存確認画面でパスを確認できる。
+リポジトリのルートから起動すると、Designer はソース側の JSON を直接編集する。リポジトリのルートから起動すれば、ゲームも同じ JSON を読む。実行ファイルのあるディレクトリから起動する場合は、[環境構築](../../../doc/setup/README.md) の `PrepareRun` で変更を反映する。保存確認画面でパスを確認できる。
 
-OniTaiji の通常フィールドと雪原では、保存後に **F10 → Layout → Refresh Assets** で候補を更新する。NPC は **+ NPC**、Companion は **+ Companion**、Enemy は **+ Spawn** から選び、**Save JSON + restart** で[配置を保存](../../doc/examples/onitaiji-npc.md)する。既存の種類は JSON を更新してシーンを読み直す。テストの相手、カメラ、ガイド、再生状態は保存されない。
+OniTaiji の通常フィールドと雪原では、保存後に **F10 → Layout → Refresh Assets** で候補を更新する。NPC は **+ NPC**、Companion は **+ Companion**、Enemy は **+ Spawn** から選び、**Save JSON + restart** で[配置を保存](../../../doc/examples/onitaiji-npc.md)する。既存の種類は JSON を更新してシーンを読み直す。テストの相手、カメラ、ガイド、再生状態は保存されない。
 
 ## 既存の設定を引き継ぐ
 

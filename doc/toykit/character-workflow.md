@@ -1,6 +1,6 @@
 # 新しいゲームで最初のシーンを作る
 
-[制作ガイド](README.md) · [Character Designer の操作](../../tools/CharacterDesigner/README.md) · [フィールドの作り方](field.md)
+[制作ガイド](README.md) · [Character Designer の操作](../../tools/Studio/CharacterDesigner/README.md) · [フィールドの作り方](field.md)
 
 草原を歩くゲーム **Meadow** を例に、案内役の Guide を 1 人、敵の Scout を 1 体配置します。Character Designer で登場人物を作り、ゲーム内の **F10 → Scene Editor** で朝の光、音楽、ネームボード、出現位置を調整します。ゲームを起動し直して、同じ草原から遊び始められたら完成です。
 
@@ -22,10 +22,10 @@
 | `Characters/` | キャラクター定義 JSON | Designer の「編集中」、Layout の NPC、仲間、敵 |
 | `Models/` | アニメーション付きモデルと関連ファイル | Designer → New |
 | `Textures/` | PNG、JPEG、BMP | マーカー画像、パーティクル画像 |
-| `Particles/` | [Particle Designer](../../tools/ParticleDesigner/README.md) の定義 JSON | Object Designer、Layout、Environment |
+| `Particles/` | [Particle Designer](../../tools/Studio/ParticleDesigner/README.md) の定義 JSON | Object Designer、Layout、Environment |
 | `SE/` | WAV | Designer → Footstep WAV |
 | `Terrain/` | 地形メッシュ | F10 → Stage → Ground |
-| `Objects/` | 背景や小物のメッシュ、[Object Designer](../../tools/ObjectDesigner/README.md) の定義 JSON | F10 → Layout → + Static |
+| `Objects/` | 背景や小物のメッシュ、[Object Designer](../../tools/Studio/ObjectDesigner/README.md) の定義 JSON | F10 → Layout → + Static |
 | `BGM/` | Ogg Vorbis | F10 → Environment → BGM |
 | `Scenes/<シーンID>/` | Layout.json と Environment.json |
 | `HUDs/` | HUD の定義 | HUD Designer |

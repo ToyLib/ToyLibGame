@@ -18,7 +18,7 @@ import os
 import tkinter as tk
 from tkinter import ttk, messagebox, colorchooser
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def get_path(data, path, default=None):

@@ -12,7 +12,7 @@ Cactoro・Bunny・Dino・Orc はすべて `Agent<Character>`。見た目や当�
 | 行動の順番や確率を変えたい | [Routines.cpp](../../ToyKit/src/KitCharacter/Routines.cpp) の `AddRoamingPattern` と [CombatBehavior.cpp](../../ToyKit/src/KitCharacter/Behavior/CombatBehavior.cpp) |
 | 新しい動きを作りたい | [IAction.h](../../ToyKit/include/KitBehavior/IAction.h) と [CompositeBehavior.h](../../ToyKit/include/KitBehavior/CompositeBehavior.h) |
 
-各生成関数のコメントに、コードだけで定義する例がある。[ToyKit Character Designer](../../tools/CharacterDesigner/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。標準の動き方は JSON の behavior で指定する。
+各生成関数のコメントに、コードだけで定義する例がある。[ToyKit Character Designer](../../tools/Studio/CharacterDesigner/README.md) で保存したJSONは [KitCharacter](../reference/toykit/05-kit-character.md) が読み込む。標準の動き方は JSON の behavior で指定する。
 
 ゲーム側の実装は [JSON から敵・NPC を組み立てて配置する](../reference/toykit/05-kit-character.md#from-json) で、Cactoroと Noriko の生成関数を例に説明している。
 

@@ -1,6 +1,6 @@
 #include "Entry.h"
 #include "Document.h"
-#include "Studio/Project.h"
+#include "Common/Project.h"
 #include "Engine/Developer/ImGuiSystem.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>

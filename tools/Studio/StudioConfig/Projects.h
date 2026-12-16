@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Studio/Project.h"
+#include "Common/Project.h"
 #include "Utils/JsonHelper.h"
 #include <stdexcept>
 

@@ -310,7 +310,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "export PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\"\ncmake -DGAME_SOURCE_DIR=\"$SRCROOT/Game\" -DTOOL_SOURCE_DIR=\"$SRCROOT/tools\" -DGAME_FACTORIES_HEADER=\"$DERIVED_FILE_DIR/GameFactories.h\" -P \"$SRCROOT/cmake/GenerateGameFactories.cmake\"\n";
+			shellScript = "export PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\"\ncmake -DGAME_SOURCE_DIR=\"$SRCROOT/Game\" -DTOOL_SOURCE_DIR=\"$SRCROOT/tools/Studio\" -DGAME_FACTORIES_HEADER=\"$DERIVED_FILE_DIR/GameFactories.h\" -P \"$SRCROOT/cmake/GenerateGameFactories.cmake\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -509,7 +509,7 @@
 					"$(SRCROOT)/ToyGen/include",
 					"$(SRCROOT)/ToyKit/include",
 					"$(SRCROOT)/Game",
-					"$(SRCROOT)/tools",
+					"$(SRCROOT)/tools/Studio",
 					"$(DERIVED_FILE_DIR)",
 				);
 				LIBRARY_SEARCH_PATHS = (
@@ -543,7 +543,7 @@
 					"$(SRCROOT)/ToyGen/include",
 					"$(SRCROOT)/ToyKit/include",
 					"$(SRCROOT)/Game",
-					"$(SRCROOT)/tools",
+					"$(SRCROOT)/tools/Studio",
 					"$(DERIVED_FILE_DIR)",
 				);
 				LIBRARY_SEARCH_PATHS = (

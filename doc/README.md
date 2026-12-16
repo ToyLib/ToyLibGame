@@ -15,9 +15,9 @@
 | タイトル、プレイ、結果画面をつなぐ仕組み | [シーンとゲームの全体構成](toykit/architecture.md) |
 | 地形、障害物、ゴールのあるステージ | [フィールドとクリア判定](toykit/field.md) |
 | 新作のシーンを作り、キャラクター、配置、天候、BGM を調整する | [Character Designer と Scene Editor の導入](toykit/character-workflow.md) |
-| 炎、水しぶき、雪などの演出を作って配置する | [Particle Designer](../tools/ParticleDesigner/README.md) |
-| セリフやナレーション、選択肢の分岐を編集する | [Scenario Designer](../tools/ScenarioDesigner/README.md) |
-| 当たり判定や環境音のある小物を作って配置する | [Object Designer](../tools/ObjectDesigner/README.md) |
+| 炎、水しぶき、雪などの演出を作って配置する | [Particle Designer](../tools/Studio/ParticleDesigner/README.md) |
+| セリフやナレーション、選択肢の分岐を編集する | [Scenario Designer](../tools/Studio/ScenarioDesigner/README.md) |
+| 当たり判定や環境音のある小物を作って配置する | [Object Designer](../tools/Studio/ObjectDesigner/README.md) |
 | 操作キャラクターや NPC | [Prefab と行動の組み合わせ](toykit/prefab.md) |
 | シーン終了時の後片付け | [Actor のライフサイクル](toykit/actor-lifecycle.md) |
 | スコアやメニュー、画面演出 | [UI](toykit/ui.md) · [ポストエフェクト](toykit/post-effects.md) |

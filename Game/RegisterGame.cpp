@@ -1,6 +1,6 @@
 #include "Engine/Launcher/Launcher.h"
 #include "KitStudio/StudioPaths.h"
-#include "GameFactories.h" // ビルド時に Game/*/Entry.h と tools/*/Entry.h から生成する一覧
+#include "GameFactories.h" // ビルド時に Game/*/Entry.h と tools/Studio/*/Entry.h から生成する一覧
 
 namespace {
 const char* StudioBadge(std::string_view id)

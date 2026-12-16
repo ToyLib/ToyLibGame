@@ -1,4 +1,4 @@
-#include "../tools/CharacterDesigner/Project.h"
+#include "../tools/Studio/CharacterDesigner/Project.h"
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "KitScene/SceneDesc.h"
