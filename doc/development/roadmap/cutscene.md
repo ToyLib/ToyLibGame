@@ -11,9 +11,9 @@
 
 `toy::Tween tween(0.6f, toy::Ease::SmoothStep);` で 0 から 1 への補間を開始する。毎フレーム `tween.Update(dt)` に秒数を渡し、`GetValue()` で曲線適用後の値を取得する。`GetProgress()` は線形の進行度で、完了判定には `IsFinished()` を使う。`Retarget(0.f, seconds)` で現在値から 0 に戻せる。所要時間が 0 以下なら即時に目標値に到達する。
 
-## 2. カメラの軌道計算
+## 2. カメラの軌道計算（実装済み）
 
-- ToyLib の Camera に、開始ビュー、終了位置、注視点、補間係数からビューを求める処理を移す。描画や Actor に依存させない。
+- [CameraTransition.h](../../../ToyLib/include/Camera/CameraTransition.h) の `toy::CameraTransition path(startView, eye, target);` で軌道を作る。`path.ViewAt(tween.GetValue())` でビュー行列を求める。描画や Actor への依存はない。
 - 現在の注視点、水平距離、高さ、最短方向の水平回転の補間を維持する。師匠をどちらから映すか、距離や高さをどう決めるかは演出側に残す。
 - 始点と終点、角度が ±180 度をまたぐ場合、視線が鉛直に近い場合をテストする。復帰完了時は退避したビューをそのまま適用する。
 

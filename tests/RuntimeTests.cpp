@@ -264,6 +264,49 @@ void SceneActorLifetime()
     CHECK(manager->GetCount() == 1 && other.Resolve());
 }
 
+void CameraTransitionPath()
+{
+    auto eyeAt = [](Matrix4 view) {
+        view.Invert();
+        return view.GetTranslation();
+    };
+    auto same = [](const Matrix4& a, const Matrix4& b, float tolerance) {
+        for (int row = 0; row < 4; ++row)
+            for (int col = 0; col < 4; ++col)
+                CHECK(std::abs(a.mat[row][col] - b.mat[row][col]) <= tolerance);
+    };
+    const auto start = Matrix4::CreateLookAt(Vector3(0, 0, -8), Vector3::Zero, Vector3::UnitY);
+    const Vector3 eye(4, 2, 0);
+    const toy::CameraTransition path(start, eye, Vector3::Zero);
+    same(path.ViewAt(-1.f), start, 0.f);
+    same(path.ViewAt(0.f), start, 0.f);
+    same(path.ViewAt(1.f), Matrix4::CreateLookAt(eye, Vector3::Zero, Vector3::UnitY), .00001f);
+    same(path.ViewAt(2.f), path.ViewAt(1.f), 0.f);
+    const auto middle = eyeAt(path.ViewAt(.5f));
+    const float diagonal = 6.f / std::sqrt(2.f);
+    CHECK((middle - Vector3(diagonal, 1, -diagonal)).Length() < .0001f);
+
+    // ±180 度をまたぐ場合、背後を大回りせず -Z 側を通る。
+    const auto nearPi = Matrix4::CreateLookAt(Vector3(.1f, 0, -5), Vector3::Zero, Vector3::UnitY);
+    const toy::CameraTransition across(nearPi, Vector3(-.1f, 0, -5), Vector3::Zero);
+    CHECK(eyeAt(across.ViewAt(.5f)).z < -4.99f);
+
+    // 鉛直方向を含む経路で、ビューの各軸が正規直交していることを確認する。
+    const auto above = Matrix4::CreateLookAt(Vector3(0, 5, 0), Vector3::Zero, Vector3::UnitZ);
+    for (float x : {0.f, .0000001f, .001f})
+    {
+        const toy::CameraTransition vertical(above, Vector3(x, -5, 0), Vector3::Zero);
+        for (float t : {0.f, .25f, .5f, .75f, 1.f})
+        {
+            auto view = vertical.ViewAt(t);
+            auto world = view;
+            world.Invert();
+            same(view * world, Matrix4::Identity, .0001f);
+            CHECK(std::abs(Vector3::Dot(world.GetXAxis(), world.GetZAxis())) < .0001f);
+        }
+    }
+}
+
 void CameraWallCollision()
 {
     toy::Application app;
@@ -362,6 +405,7 @@ void RunRuntimeTests()
     ActorHandleLifetime();
     ActorFrameOrder();
     SceneActorLifetime();
+    CameraTransitionPath();
     CameraWallCollision();
     StandaloneEffectActor();
 }

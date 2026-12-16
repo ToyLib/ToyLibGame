@@ -67,6 +67,7 @@
 #include "Camera/OrbitCameraComponent.h"
 #include "Camera/FixedCameraComponent.h"
 #include "Camera/CameraManager.h"
+#include "Camera/CameraTransition.h"
 
 //======================================
 // Graphics (Visual Components)

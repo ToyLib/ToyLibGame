@@ -1,6 +1,7 @@
 #include "FieldSceneBase.h"
 #include "KitBehavior/MovementUtil.h"
 #include "Render/IRenderer.h"
+#include "Camera/CameraTransition.h"
 #include "UI/UIScreen.h"
 #include "Utils/Tween.h"
 #include <algorithm>
@@ -40,19 +41,7 @@ public:
         mMasterTurn = Turn(master, towardPlayer);
         mFacing = toy::Tween(kDuration * .5f, toy::Ease::SmoothStep);
 
-        auto* renderer = GetApp()->GetRenderer();
-        mOriginal = renderer->GetViewMatrix();
-        auto world = mOriginal;
-        world.Invert();
-        const auto start = world.GetTranslation();
-        const auto forward = world.GetZAxis();
-        // 元の視線上に注視点を置いて、補間開始時の画角を保つ。
-        mFromTarget = start + forward * std::max(1.f, Vector3::Dot(target - start, forward));
-        mToTarget = target;
-        mFromArm = start - mFromTarget;
-        mToArm = eye - target;
-        mYaw = std::atan2(mFromArm.x, mFromArm.z);
-        mTurn = std::remainder(std::atan2(mToArm.x, mToArm.z) - mYaw, Math::TwoPi);
+        mTransition.emplace(GetApp()->GetRenderer()->GetViewMatrix(), eye, target);
         mCamera = toy::Tween(kDuration, toy::Ease::SmoothStep);
         mReturning = false;
         PushToUIStack();
@@ -74,7 +63,8 @@ public:
         mDone = {};
         if (!IsOnUIStack()) return;
         FaceEachOther(0.f);
-        GetApp()->GetRenderer()->SetViewMatrix(mOriginal);
+        GetApp()->GetRenderer()->SetViewMatrix(mTransition->ViewAt(0.f));
+        mTransition.reset();
         RemoveFromUIStack();
     }
 
@@ -91,15 +81,7 @@ public:
             return;
         }
         FaceEachOther(mFacing.GetValue());
-        const float weight = mCamera.GetValue();
-        // 二人の間を横切らないよう、水平距離と最短の回転角を別々に補間する。
-        const auto target = Vector3::Lerp(mFromTarget, mToTarget, weight);
-        const float radius = Math::Lerp(std::hypot(mFromArm.x, mFromArm.z),
-                                        std::hypot(mToArm.x, mToArm.z), weight);
-        const float yaw = mYaw + mTurn * weight;
-        const Vector3 arm(std::sin(yaw) * radius, Math::Lerp(mFromArm.y, mToArm.y, weight),
-                          std::cos(yaw) * radius);
-        GetApp()->GetRenderer()->SetViewMatrix(Matrix4::CreateLookAt(target + arm, target, Vector3::UnitY));
+        GetApp()->GetRenderer()->SetViewMatrix(mTransition->ViewAt(mCamera.GetValue()));
     }
 
 private:
@@ -129,9 +111,7 @@ private:
     Turn mPlayerTurn, mMasterTurn;
     static constexpr float kDuration = .6f;
     toy::Tween mCamera{0.f}, mFacing{0.f};
-    Matrix4 mOriginal;
-    Vector3 mFromTarget, mToTarget, mFromArm, mToArm;
-    float mYaw = 0, mTurn = 0;
+    std::optional<toy::CameraTransition> mTransition;
     bool mReturning = false;
     std::function<void()> mDone;
 };
