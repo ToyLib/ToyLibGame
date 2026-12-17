@@ -36,6 +36,7 @@ private:
     std::unique_ptr<Session> mSession;
     ImGuiSystem::PanelHandle mPanel;
     ImGuiSystem::PanelHandle mMarker;
+    ImGuiSystem::PanelHandle mEditBorder;
 };
 
 } // namespace toy::kit

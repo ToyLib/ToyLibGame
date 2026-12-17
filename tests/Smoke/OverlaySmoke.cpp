@@ -13,6 +13,8 @@ struct OverlaySmoke final : toy::Application
 {
     toy::kit::GameFlow flow{this};
     toy::ImGuiSystem::PanelHandle panel;
+    toy::ImGuiSystem::PanelHandle borderProbe;
+    int borderChecks = 0;
     int frame = 0;
     int draws = 0;
     int hiddenDraws = 0;
@@ -91,6 +93,14 @@ struct OverlaySmoke final : toy::Application
             flow.ToggleSceneSelector();
             flow.ToggleSceneEditor();
             CHECK(flow.IsSceneEditorOpen());
+            // 編集パネルの後でゲーム画面の前景を確認する。Tab 非表示中と終了後も検査する。
+            borderProbe = gui->RegisterPanel([this] {
+                bool red = false;
+                for (const auto& vertex : ImGui::GetForegroundDrawList()->VtxBuffer)
+                    if (vertex.col == IM_COL32(255, 48, 48, 230)) red = true;
+                CHECK(red == flow.IsSceneEditorOpen());
+                ++borderChecks;
+            });
             break;
         case 6:
             CHECK(gui->HasEditorWindow() == UsesEditorWindow());
@@ -119,6 +129,8 @@ struct OverlaySmoke final : toy::Application
             ToggleVolume();
             break;
         case 22:
+            CHECK(borderChecks >= 16);
+            borderProbe.reset();
             CHECK(!gui->HasEditorWindow() && !gui->IsEditorHidden());
             monitor->SetEnabled(true);
             break;

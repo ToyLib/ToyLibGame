@@ -22,6 +22,16 @@ void SceneViewer::Open(IScene& owner)
     mSession = std::make_unique<Session>(owner, *GetApp());
     mPanel = toy::kit::RegisterStudioPanel(*gui, "Scene Editor",
         [this] { DrawPanel(); }, [this] { Close(); });
+    // 操作パネルの表示先やポーズ状態に関係なく、ゲーム画面に編集状態を示す。
+    mEditBorder = gui->RegisterPanel([] {
+        const auto* viewport = ImGui::GetMainViewport();
+        const auto pos = viewport->Pos;
+        const auto size = viewport->Size;
+        if (size.x <= 3 || size.y <= 3) return;
+        ImGui::GetForegroundDrawList()->AddRect(
+            {pos.x + 1, pos.y + 1}, {pos.x + size.x - 1, pos.y + size.y - 1},
+            IM_COL32(255, 48, 48, 230), 0.f, 3.f);
+    });
     mTab = SceneEditorTab::Environment;
     SelectTab(SceneEditorTab::Layout);
 }
@@ -100,6 +110,7 @@ void SceneViewer::Close()
         mSession->owner->Hud().SetImagePreview(false);
         mSession->owner->ReloadHud();
     }
+    mEditBorder.reset();
     mPanel.reset();
     SetPaused(false);
     mSession.reset();
