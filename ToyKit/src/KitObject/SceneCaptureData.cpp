@@ -67,8 +67,17 @@ SceneCaptureData Decode(const Json& j)
     d.opacity = s.at("opacity");
     d.flipX = s.at("flipX");
     d.flipY = s.at("flipY");
+    d.scanlineStrength = s.value("scanlineStrength", 1.f);
+    if (s.contains("tint"))
+    {
+        const auto& rgb = s.at("tint");
+        if (!rgb.is_array() || rgb.size() != 3) throw std::invalid_argument("Expected RGB tint");
+        d.tint = Vector3(rgb[0].get<float>(), rgb[1].get<float>(), rgb[2].get<float>());
+    }
     auto valid = [](float x, float lo, float hi) { return x >= lo && x <= hi; };
-    if (!valid(d.camera.fov, 1, 179) || !valid(d.camera.updateHz, 0, 240) ||
+    if (!valid(d.scanlineStrength, 0, 1) || !valid(d.tint.x, 0, 1) ||
+        !valid(d.tint.y, 0, 1) || !valid(d.tint.z, 0, 1) ||
+        !valid(d.camera.fov, 1, 179) || !valid(d.camera.updateHz, 0, 240) ||
         !valid(d.area.scWidth, .01f, 10000) || !valid(d.area.scHeight, .01f, 10000) ||
         !valid(d.width, .01f, 10000) || !valid(d.height, .01f, 10000) || !valid(d.opacity, 0, 1))
         throw std::invalid_argument("Capture settings out of range");
@@ -85,6 +94,8 @@ std::string CaptureJson(const SceneCaptureData& d)
         {"surface", {{"enabled",d.surface}, {"mode",materials.at(int(d.material))},
             {"width",d.width}, {"height",d.height}, {"opacity",d.opacity},
             {"flipX",d.flipX}, {"flipY",d.flipY}}}};
+    j["surface"]["tint"] = {d.tint.x, d.tint.y, d.tint.z};
+    j["surface"]["scanlineStrength"] = d.scanlineStrength;
     const auto& m = d.attachment;
     if (m.mode != CaptureMount::World)
         j["attachment"] = {{"mode", std::to_array(CaptureMountNames).at(int(m.mode))}, {"bone", m.bone},
@@ -173,6 +184,16 @@ void MountedCapture::Update(float dt)
     SceneCaptureComponent::Update(dt);
 }
 
+void SceneCaptureData::ApplySurface(RenderSurfaceComponent& plane) const
+{
+    plane.SetScale(width, height);
+    plane.SetFlip(flipX, flipY);
+    plane.SetSurfaceMode(material);
+    plane.SetOpacity(opacity);
+    plane.SetTint(tint);
+    plane.SetScanlineStrength(scanlineStrength);
+}
+
 MountedCapture* AttachCapture(Actor& actor, const SceneCaptureData& d)
 {
     auto* capture = actor.CreateComponent<MountedCapture>();
@@ -184,10 +205,7 @@ MountedCapture* AttachCapture(Actor& actor, const SceneCaptureData& d)
     {
         auto* plane = actor.CreateComponent<RenderSurfaceComponent>();
         plane->SetTexture(capture->GetColorTexture());
-        plane->SetScale(d.width, d.height);
-        plane->SetFlip(d.flipX, d.flipY);
-        plane->SetSurfaceMode(d.material);
-        plane->SetOpacity(d.opacity);
+        d.ApplySurface(*plane);
     }
     return capture;
 }

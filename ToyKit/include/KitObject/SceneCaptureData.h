@@ -45,6 +45,9 @@ struct SceneCaptureData
     SurfaceMode material = SurfaceMode::Mirror;
     float width = 10, height = 10, opacity = 1;
     bool flipX = true, flipY = false;
+    Vector3 tint{1, 1, 1};
+    float scanlineStrength = 1;
+    void ApplySurface(RenderSurfaceComponent& plane) const;
 };
 
 std::string CaptureJson(const SceneCaptureData& data);

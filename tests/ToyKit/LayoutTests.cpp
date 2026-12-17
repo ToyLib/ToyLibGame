@@ -29,6 +29,8 @@ void CaptureAssets()
     d.attachment.position = Vector3(0, 3, 0);
     d.attachment.rotation = Vector3(0, 180, 0);
     d.attachment.hideTarget = true;
+    d.tint = Vector3(.2f, .5f, .8f);
+    d.scanlineStrength = .35f;
     d.camera.width = 320;
     d.camera.height = 240;
     SaveCapture(file, d);
@@ -41,6 +43,12 @@ void CaptureAssets()
     try { SaveCapture(file, d, baseline); }
     catch (const std::runtime_error&) { conflict = true; }
     CHECK(conflict);
+    auto badTint = d;
+    badTint.tint.y = 1.5f;
+    bool rejected = false;
+    try { SaveCapture(file, badTint, CaptureJson(d)); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    CHECK(rejected && ReadCapture(file).tint == d.tint);
     d.camera.width = 0;
     bool invalid = false;
     try { SaveCapture(file, d, CaptureJson(ReadCapture(file))); }
@@ -49,11 +57,12 @@ void CaptureAssets()
     fs::remove_all(root);
 
     auto layout = nlohmann::json::parse(R"({"staticObjects":[
-        {"type":"Capture/Monitor","captureId":"North","position":[0,2,0]},
+        {"type":"Capture/Monitor","captureId":"North","worldSurface":false,"position":[0,2,0]},
         {"type":"Capture/Monitor","captureId":"South","position":[0,2,4]}]})");
     std::string error;
     auto scene = ParseSceneLayout("Layout.json", layout.dump(), error);
     CHECK(scene && scene->staticObjects.at(1).captureId == "South");
+    CHECK(scene->staticObjects.at(0).worldSurface == false && !scene->staticObjects.at(1).worldSurface.has_value());
     layout["staticObjects"][0]["captureTarget"] = "Guide";
     CHECK(!ParseSceneLayout("Layout.json", layout.dump(), error));
     layout["npcs"] = nlohmann::json::parse(R"([{"type":"Wizard","targetId":"Guide","position":[0,0,0]}])");

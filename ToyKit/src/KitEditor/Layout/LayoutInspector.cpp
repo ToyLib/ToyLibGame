@@ -39,6 +39,12 @@ void SceneViewer::Session::Inspector(float scale)
     }
     if (group.kind == LayoutDraft::Static && data.value("type", std::string{}).starts_with("Capture/"))
     {
+        int output = data.contains("worldSurface") ? (data.at("worldSurface").get<bool>() ? 1 : 2) : 0;
+        if (ImGui::Combo("World surface", &output, "Asset default\0Enabled\0Disabled (HUD only)\0"))
+        {
+            if (output == 0) data.erase("worldSurface");
+            else data["worldSurface"] = output == 1;
+        }
         auto id = data.value("captureId", std::string{});
         if (ImGui::InputText("Capture ID", &id))
         {

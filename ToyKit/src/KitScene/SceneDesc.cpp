@@ -253,7 +253,10 @@ std::vector<ScenePlacement> ReadPlacements(const Json& root, const char* key, st
                 throw std::invalid_argument("Invalid targetId");
         }
         if (std::string_view(key) == "staticObjects" && item.type.starts_with("Capture/"))
+        {
             item.captureTarget = entry.value("captureTarget", "Player");
+            if (entry.contains("worldSurface")) item.worldSurface = entry.at("worldSurface").get<bool>();
+        }
         if (std::string_view(key) == "staticObjects" && entry.contains("captureId"))
         {
             item.captureId = entry.at("captureId").get<std::string>();

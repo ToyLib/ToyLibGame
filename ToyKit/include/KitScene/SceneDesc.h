@@ -21,6 +21,7 @@ struct ScenePlacement
     float patrolSpeed { 2.f };
     std::string targetId; // 他の配置から参照する名前
     std::string captureTarget = "Player";
+    std::optional<bool> worldSurface;
     std::string captureId; // HUD で参照する配置名。空ならワールド専用。
 };
 

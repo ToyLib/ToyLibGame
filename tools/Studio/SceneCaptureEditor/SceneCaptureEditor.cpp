@@ -6,7 +6,6 @@
 #include "Environment/WeatherManager.h"
 #include "KitObject/SceneCaptureData.h"
 #include "ToyLib.h"
-#include "Graphics/Sprite/NineSliceSpriteComponent.h"
 #include "Render/LightingManager.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -34,19 +33,18 @@ struct SceneCaptureEditor::Workspace
     Actor* hero = nullptr;
     MountedCapture* mounted = nullptr;
     SkeletalMeshComponent* heroMesh = nullptr;
-    std::vector<std::string> bones;
     int animation = -1, idle = -1;
     static constexpr float initialHeroYaw = 180.f; // 初期のプレビュー視点に背を向ける
     float heroYaw = initialHeroYaw;
     bool controlHero = false;
-    NineSliceSpriteComponent* output = nullptr;
     WeatherManager weather;
     SceneEnvironment environment;
     EnvironmentDesc defaults;
     ImGuiSystem::PanelHandle controls;
-    enum class Output { World, Sprite, Both };
-    Output preview = Output::World;
-    bool rebuild = false;
+    bool flat = false;
+    int pixelsX = 0, pixelsY = 0;
+    bool rebuild = false, refreshFrame = false;
+    float panelFraction = 0;
     float yaw = 12, elevation = 15, distance = 18;
     Vector3 fixedPosition{0, 3, 10}, fixedRotation{0, 0, 0};
 
@@ -88,7 +86,7 @@ struct SceneCaptureEditor::Workspace
     void Load(const fs::path& path)
     {
         draft = path.empty() ? SceneCaptureData{} : ReadCapture(path);
-        preview = draft.surface ? Output::World : Output::Sprite;
+        flat = !draft.surface;
         fit = true;
         opened = path;
         original = CaptureJson(draft);
@@ -115,7 +113,6 @@ struct SceneCaptureEditor::Workspace
         SaveCapture(file, draft, file == opened ? original : "");
         opened = file;
         original = CaptureJson(draft);
-        rebuild = true;
         Refresh();
         status = "Saved " + draft.id;
     }
@@ -130,8 +127,6 @@ struct SceneCaptureEditor::Workspace
         heroMesh->SetMesh(mesh);
         // 標準 Toby と同じ補正でモデルの正面を Actor の +Z に合わせる。
         heroMesh->SetYawOffset(Math::ToRadians(180.f));
-        for (const auto& [name, index] : mesh->BoneIndices()) bones.push_back(name);
-        std::sort(bones.begin(), bones.end());
         const auto& clips = mesh->GetAnimationClips();
         for (size_t i = 0; i < clips.size(); ++i)
             if (clips[i].mName.ends_with("standSS")) idle = int(i);
@@ -164,16 +159,15 @@ struct SceneCaptureEditor::Workspace
 
     void View(IRenderer& renderer)
     {
-        const bool world = preview != Output::Sprite;
-        if (fit && world)
+        const Vector3 target = horizontal ? Vector3(0, .1f, 0) : Vector3(0, height / 2, 0);
+        if (fit)
         {
             yaw = 0;
             elevation = horizontal ? 45.f : 5.f;
         }
         const float a = Math::ToRadians(yaw), b = Math::ToRadians(elevation);
-        const Vector3 target = world ? screen->GetPosition() : Vector3(0, 2, 0);
         const Vector3 dir(std::sin(a)*std::cos(b), std::sin(b), std::cos(a)*std::cos(b));
-        if (fit && world)
+        if (fit)
         {
             // 手前の辺までの奥行きを加え、四隅に余白を確保する。
             const auto proj = renderer.GetProjectionMatrix();
@@ -185,6 +179,27 @@ struct SceneCaptureEditor::Workspace
             fit = false;
         }
         renderer.SetViewMatrix(Matrix4::CreateLookAt(target + dir * distance, target, Vector3::UnitY));
+        renderer.SetMainViewOnly(flat ? plane : nullptr);
+        draft.ApplySurface(*plane);
+        if (flat)
+        {
+            // 主画面のみに正対した面を置き、撮影用の視点とシーンは 3D 表示時と共有する。
+            const auto view = renderer.GetInvViewMatrix();
+            const auto proj = renderer.GetProjectionMatrix();
+            const float aspect = float(pixelsX) / pixelsY;
+            const float h = 1.8f / std::max(std::abs(proj.mat[1][1]),
+                aspect * std::abs(proj.mat[0][0]) / (1.f - panelFraction));
+            screen->SetPosition(view.GetTranslation() + view.GetZAxis() -
+                view.GetXAxis() * (panelFraction / proj.mat[0][0]));
+            screen->SetRotation(Quaternion::CreateFromMatrix(view));
+            plane->SetScale(h * aspect, h);
+        }
+        else
+        {
+            screen->SetPosition(target);
+            screen->SetRotation(horizontal ? Quaternion(Vector3::UnitX, Math::ToRadians(90.f))
+                                           : Quaternion(Vector3::UnitY, Math::ToRadians(180.f)));
+        }
     }
 
     void Update(float deltaTime)
@@ -197,9 +212,8 @@ struct SceneCaptureEditor::Workspace
             project.Mount(*app.GetAssetManager());
             Refresh();
             Load({});
-            if (!output)
+            if (!screen)
             {
-                output = app.GetActorManager()->Create<Actor>()->CreateComponent<NineSliceSpriteComponent>();
                 screen = app.GetActorManager()->Create<Actor>();
                 plane = screen->CreateComponent<RenderSurfaceComponent>();
                 Mesh("ToyKit/Terrain/Field.glb", Vector3::Zero);
@@ -208,101 +222,53 @@ struct SceneCaptureEditor::Workspace
                 Mesh("ToyKit/Models/Hero/hero_f.gltf", Vector3{0, 0, -4});
             }
         }
-        if (!output || !hero) return;
+        if (!screen || !hero) return;
         MoveHero(deltaTime);
         auto* renderer = app.GetRenderer();
-        if (rebuild)
+        const auto& c = draft.camera;
+        const bool water = draft.mode == CaptureMode::Water;
+        fit |= horizontal != water || width != draft.width || height != draft.height;
+        horizontal = water;
+        width = draft.width;
+        height = draft.height;
+        if (rebuild || pixelsX != c.width || pixelsY != c.height)
         {
             rebuild = false;
-            renderer->WaitIdle();
-            if (camera) camera->DestroyActor();
+            refreshFrame = true;
+            if (camera)
+            {
+                renderer->WaitIdle();
+                camera->DestroyActor();
+            }
             camera = app.GetActorManager()->Create<Actor>();
+            camera->SetPosition(fixedPosition);
+            camera->SetRotation(Quaternion::FromEulerDegrees(fixedRotation));
+            auto settings = draft;
+            settings.surface = false;
+            mounted = AttachCapture(*camera, settings);
+            mounted->Bind(hero->GetHandle());
+            plane->SetTexture(mounted->GetColorTexture());
+            pixelsX = c.width;
+            pixelsY = c.height;
+        }
+        // 低い更新頻度でも編集したフレームは即時に撮影する。
+        mounted->SetLens(c.fov, std::exchange(refreshFrame, false) ? 0.f : c.updateHz);
+        mounted->SetCaptureMode(draft.mode);
+        mounted->SetSurfaceInfo(draft.area);
+        if (draft.attachment.mode == CaptureMount::World)
+        {
             if (draft.mode == CaptureMode::Fixed)
             {
                 camera->SetPosition(fixedPosition);
                 camera->SetRotation(Quaternion::FromEulerDegrees(fixedRotation));
             }
-            else if (draft.mode == CaptureMode::Water)
+            else
             {
-                camera->SetPosition(Vector3{0, .1f, 0});
-                camera->SetRotation(Quaternion(Vector3::UnitX, Math::ToRadians(90.f)));
+                camera->SetPosition(water ? Vector3(0, .1f, 0) : Vector3(0, height / 2, 0));
+                camera->SetRotation(water ? Quaternion(Vector3::UnitX, Math::ToRadians(90.f)) : Quaternion::Identity);
             }
-            else camera->SetPosition(Vector3{0, draft.height / 2, 0});
-            // 表示先の切り替えは保存設定や撮影用テクスチャに影響させない。
-            auto settings = draft;
-            settings.surface = false;
-            const bool water = draft.mode == CaptureMode::Water;
-            fit |= !mounted || horizontal != water || width != draft.width || height != draft.height;
-            horizontal = water;
-            width = draft.width;
-            height = draft.height;
-            screen->SetPosition(horizontal ? Vector3(0, .1f, 0) : Vector3(0, height / 2, 0));
-            screen->SetRotation(horizontal ? Quaternion(Vector3::UnitX, Math::ToRadians(90.f))
-                                           : Quaternion(Vector3::UnitY, Math::ToRadians(180.f)));
-            mounted = AttachCapture(*camera, settings);
-            mounted->Bind(hero->GetHandle());
-            plane->SetTexture(mounted->GetColorTexture());
-            plane->SetScale(width, height);
-            plane->SetFlip(draft.flipX, draft.flipY);
-            plane->SetSurfaceMode(draft.material);
-            plane->SetOpacity(draft.opacity);
-            output->SetTexture(mounted->GetColorTexture());
-            output->SetOffset(Vector3{16, 16, 0});
-            float scale = std::min(300.f / draft.camera.width, 220.f / draft.camera.height);
-            output->SetSize(Vector2{scale * draft.camera.width, scale * draft.camera.height});
         }
-        if (mounted) mounted->attachment = draft.attachment;
         View(*renderer);
-        plane->SetVisible(preview != Output::Sprite);
-        output->SetVisible(preview != Output::World);
-    }
-
-    void Attachment()
-    {
-        auto& a = draft.attachment;
-        ImGui::SeparatorText("Attachment");
-        int mode = int(a.mode);
-        if (ImGui::Combo("Mount", &mode, "World\0Follow Actor\0Follow Bone\0Look At\0"))
-        {
-            a.mode = CaptureMount(mode);
-            if (a.mode == CaptureMount::FollowBone && a.bone.empty()) a.bone = "skull";
-            rebuild = true;
-        }
-        if (ImGui::Button("Player view"))
-        {
-            a = {};
-            a.mode = CaptureMount::FollowActor;
-            a.position = Vector3(0, 3, 0);
-            a.rotation = Vector3(0, 180, 0);
-            a.hideTarget = true;
-            draft.surface = false;
-            preview = Output::Sprite;
-            controlHero = true;
-            rebuild = true;
-        }
-        if (a.mode == CaptureMount::World) return;
-        ImGui::TextDisabled("Preview: Hero / Set target in Scene Layout");
-        if (a.mode == CaptureMount::FollowBone)
-        {
-            ImGui::InputText("Bone", &a.bone);
-            if (ImGui::BeginCombo("Hero bones", a.bone.c_str()))
-            {
-                for (const auto& bone : bones)
-                    if (ImGui::Selectable(bone.c_str(), a.bone == bone)) a.bone = bone;
-                ImGui::EndCombo();
-            }
-            if (!std::binary_search(bones.begin(), bones.end(), a.bone))
-                ImGui::TextColored({1,.6f,.3f,1}, "Bone unavailable on Hero");
-        }
-        ImGui::DragFloat3(a.mode == CaptureMount::LookAt ? "Aim offset" : "Position offset", &a.position.x, .02f);
-        ImGui::DragFloat3("Rotation offset", &a.rotation.x, .5f);
-        if (a.mode != CaptureMount::LookAt)
-        {
-            ImGui::Checkbox("Follow position", &a.followPosition);
-            ImGui::Checkbox("Follow rotation", &a.followRotation);
-        }
-        ImGui::Checkbox("Follow scale", &a.followScale);
-        ImGui::Checkbox("Hide target", &a.hideTarget);
     }
 
     void HeroControls()
@@ -339,80 +305,107 @@ struct SceneCaptureEditor::Workspace
 
     void Inspector()
     {
-        ImGui::InputText("ID", &draft.id);
-        if (ImGui::Button(opened.empty() || opened.stem() != draft.id ? "Save As" : "Save")) Save();
+        ImGui::SetNextItemWidth(-105);
+        ImGui::InputText("##ID", &draft.id);
+        ImGui::SetItemTooltip("Asset ID");
         ImGui::SameLine();
-        if (ImGui::Button("Apply preview")) rebuild = true;
-        int display = int(preview);
-        if (ImGui::Combo("Preview output", &display, "World (polygon)\0Sprite\0Both\0"))
+        if (ImGui::Button(opened.empty() || opened.stem() != draft.id ? "Save As" : "Save", {-1, 0})) Save();
+        if (!status.empty() && (!status.starts_with("Saved ") || original == CaptureJson(draft)))
+            ImGui::TextWrapped("%s", status.c_str());
+
+        ImGui::SeparatorText("Preview");
+        if (ImGui::RadioButton("2D", flat)) flat = true;
+        ImGui::SameLine();
+        if (ImGui::RadioButton("3D", !flat)) { flat = false; fit = true; }
+        if (!flat)
         {
-            preview = Output(display);
-            fit = true;
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Fit")) fit = true;
         }
-        ImGui::SetItemTooltip("プレビュー専用。保存する板ポリゴンの有無は World surface で設定します。");
-        if (preview != Output::Sprite && ImGui::Button("Fit surface")) fit = true;
-        ImGui::SeparatorText("Capture");
-        int mode = int(draft.mode);
-        if (ImGui::Combo("Preset", &mode, "Fixed\0Mirror\0Water\0"))
-        {
-            draft.mode = CaptureMode(mode);
-            if (mode != 0) draft.attachment = {};
-            draft.surface = mode != 0;
-            preview = draft.surface ? Output::World : Output::Sprite;
-            fit = true;
-            draft.material = mode == 0 ? SurfaceMode::Monitor : mode == 1 ? SurfaceMode::Mirror : SurfaceMode::Water;
-            draft.opacity = mode == 2 ? .7f : 1.f;
-            draft.flipX = mode != 0;
-            rebuild = true;
-        }
+
         constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
+        constexpr auto open = ImGuiTreeNodeFlags_DefaultOpen;
         auto& c = draft.camera;
-        ImGui::DragInt("Pixel width", &c.width, 1, 1, 4096, "%d", clamp);
-        ImGui::DragInt("Pixel height", &c.height, 1, 1, 4096, "%d", clamp);
-        ImGui::DragFloat("Update Hz (0 = all)", &c.updateHz, 1, 0, 240, "%.1f", clamp);
-        ImGui::DragFloat("FOV", &c.fov, 1, 1, 179, "%.1f", clamp);
-        auto dimension = [](const char* label, float& v) {
-            ImGui::DragFloat(label, &v, .1f, .01f, 10000, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-        };
-        if (draft.mode == CaptureMode::Fixed) Attachment();
-        else
+        const bool attached = draft.attachment.mode != CaptureMount::World;
+        if (ImGui::CollapsingHeader("Capture", open))
         {
-            dimension("Capture width", draft.area.scWidth);
-            dimension("Capture height", draft.area.scHeight);
+            int mode = int(draft.mode);
+            ImGui::BeginDisabled(attached);
+            if (ImGui::Combo("Mode##capture", &mode, "Fixed\0Mirror\0Water\0"))
+            {
+                draft.mode = CaptureMode(mode);
+                refreshFrame = true;
+            }
+            ImGui::EndDisabled();
+            if (attached) ImGui::TextDisabled("Fixed camera / existing attachment");
+            int size[] = {c.width, c.height};
+            if (ImGui::DragInt2("Resolution", size, 1, 1, 4096, "%d", clamp))
+            {
+                c.width = size[0];
+                c.height = size[1];
+            }
+            if (draft.mode == CaptureMode::Mirror)
+                refreshFrame |= ImGui::DragFloat("Mirror span", &draft.area.scHeight, .1f, .01f, 10000, "%.2f", clamp);
+            else
+                refreshFrame |= ImGui::SliderFloat("FOV", &c.fov, 1, 179, "%.1f", clamp);
+            refreshFrame |= ImGui::DragFloat("Update Hz", &c.updateHz, 1, 0, 240, "%.1f", clamp);
+            ImGui::SetItemTooltip("0 で毎フレーム更新");
         }
-        ImGui::SeparatorText("World surface");
-        ImGui::Checkbox("Enabled", &draft.surface);
-        if (draft.surface)
+        if (ImGui::CollapsingHeader("Surface", open))
         {
             int material = int(draft.material);
-            if (ImGui::Combo("Material", &material, "Plain\0Monitor\0Mirror\0Water\0"))
+            if (ImGui::Combo("Mode##surface", &material, "Plain\0Monitor\0Mirror\0Water\0"))
                 draft.material = SurfaceMode(material);
-            dimension("Width", draft.width);
-            dimension("Height", draft.height);
+            if (!flat)
+            {
+                float size[] = {draft.width, draft.height};
+                if (ImGui::DragFloat2("Size", size, .1f, .01f, 10000, "%.2f", clamp))
+                {
+                    draft.width = size[0];
+                    draft.height = size[1];
+                }
+            }
             ImGui::SliderFloat("Opacity", &draft.opacity, 0, 1, "%.2f", clamp);
+            ImGui::ColorEdit3("Tint", &draft.tint.x, ImGuiColorEditFlags_Float);
+            if (draft.material == SurfaceMode::Monitor)
+                ImGui::SliderFloat("Scanlines", &draft.scanlineStrength, 0, 1, "%.2f", clamp);
             ImGui::Checkbox("Flip X", &draft.flipX);
             ImGui::SameLine();
             ImGui::Checkbox("Flip Y", &draft.flipY);
         }
-        ImGui::SeparatorText("Preview only");
-        if (heroMesh) HeroControls();
-        ImGui::SliderFloat("Orbit", &yaw, -180, 180);
-        ImGui::SliderFloat("Elevation", &elevation, 1, 89);
-        ImGui::SliderFloat("Distance", &distance, .25f, std::max(80.f, 2.f * std::max(width, height)));
-        if (draft.mode == CaptureMode::Fixed && (draft.attachment.mode == CaptureMount::World ||
-            draft.attachment.mode == CaptureMount::LookAt || !draft.attachment.followPosition || !draft.attachment.followRotation))
+        if (ImGui::CollapsingHeader("Environment"))
         {
-            ImGui::DragFloat3("Camera position", &fixedPosition.x, .1f);
-            ImGui::DragFloat3("Camera angles", &fixedRotation.x, 1);
+            ImGui::PushID("Environment");
+            if (ImGui::Button("Reset environment")) ResetEnvironment();
+            LightingEditor::DrawPreview(app, environment);
+            ImGui::PopID();
+        }
+        if (ImGui::CollapsingHeader("Preview Scene"))
+        {
+            ImGui::TextDisabled("Preview only / not saved");
+            if (draft.mode == CaptureMode::Fixed && !attached)
+            {
+                refreshFrame |= ImGui::DragFloat3("Camera position", &fixedPosition.x, .1f);
+                refreshFrame |= ImGui::DragFloat3("Camera angles", &fixedRotation.x, 1);
+            }
+            if (!flat || draft.mode != CaptureMode::Fixed)
+            {
+                ImGui::SliderFloat("Orbit", &yaw, -85, 85);
+                ImGui::SliderFloat("Elevation", &elevation, 1, 89);
+                ImGui::SliderFloat("Distance", &distance, .25f, std::max(80.f, 2.f * std::max(width, height)));
+            }
+            if (heroMesh) HeroControls();
         }
     }
 
     void Panel()
     {
+        panelFraction = 0;
         if (!ImGuiSystem::Get(app)->HasEditorWindow())
         {
             auto size = ImGui::GetIO().DisplaySize;
             float width = std::min(440.f, size.x * .48f);
+            if (size.x > 0) panelFraction = width / size.x;
             ImGui::SetNextWindowPos({size.x - width, 0});
             ImGui::SetNextWindowSize({width, size.y});
         }
@@ -430,7 +423,7 @@ struct SceneCaptureEditor::Workspace
                     ImGui::EndCombo();
                 }
                 std::string choice;
-                if (ImGui::BeginCombo("Capture", opened.empty() ? "New" : draft.id.c_str()))
+                if (ImGui::BeginCombo("Asset", opened.empty() ? "New" : draft.id.c_str()))
                 {
                     for (const auto& file : files)
                         if (ImGui::Selectable(file.c_str())) choice = file;
@@ -440,26 +433,10 @@ struct SceneCaptureEditor::Workspace
                 ImGui::EndDisabled();
                 if (fresh) Load({});
                 if (!choice.empty()) Load(project.Paths().Resolve(choice));
-                if (!output) ImGui::TextWrapped("Select a Studio project.");
-                else if (ImGui::BeginTabBar("Preview settings"))
-                {
-                    if (ImGui::BeginTabItem("Capture"))
-                    {
-                        Inspector();
-                        ImGui::EndTabItem();
-                    }
-                    if (ImGui::BeginTabItem("Environment"))
-                    {
-                        ImGui::TextDisabled("Preview only / not saved");
-                        if (ImGui::Button("Reset environment")) ResetEnvironment();
-                        LightingEditor::DrawPreview(app, environment);
-                        ImGui::EndTabItem();
-                    }
-                    ImGui::EndTabBar();
-                }
+                if (screen) Inspector();
+                else ImGui::TextWrapped("Select a Studio project.");
             }
-            catch (const std::exception& e) { status = e.what(); }
-            ImGui::TextWrapped("%s", status.c_str());
+            catch (const std::exception& e) { status = e.what(); ImGui::TextWrapped("%s", status.c_str()); }
         }
         ImGui::End();
     }

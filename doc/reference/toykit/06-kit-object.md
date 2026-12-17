@@ -22,17 +22,19 @@ Object Designer と SceneCapture Editor の配置物、C++ から配置するエ
 ## SceneCapture を配置する
 
 1. ランチャーの **SceneCapture Editor** で対象ゲームを選び、New または既存の定義を開きます。ID は英字で始め、英数字と単独のアンダースコアを使います。
-2. **Capture** で Mirror、Water、Fixed を選びます。HUD 専用なら World surface の Enabled を外します。Apply preview で変更を反映します。Preview output で World（板ポリゴン）、Sprite（左上の小窓）、Both（両方）を即時に切り替えられます。World と Both では撮影カメラから独立した板を画面内に収めます。視点を動かした後は Fit surface で板全体に戻せます。表示の切り替えは保存されません。Update Hz が 0 の場合は毎フレーム更新します。
-3. **Environment** で時刻・天候・霧を調整します。手動で光源を調整するには Sky を None または Space にします。Reset environment で晴天の正午に戻ります。環境とプレビュー用のカメラ位置は保存されません。
+2. **Preview** で 2D（画面中央で撮影結果を確認）または 3D（仮シーンの板に表示）を選びます。3D の Fit で板全体に戻せます。
+3. **Capture** で撮影方式、解像度、画角または鏡の撮影範囲、更新頻度を調整します。Update Hz が 0 の場合は毎フレーム更新します。**Surface** では描画方式、不透明度、色、反転、Monitor の走査線を調整できます。3D では板のサイズも指定できます。どちらのプレビューにも Surface の効果が即時に反映されます。
 4. Save で `Studio/Captures/<ID>.json` に保存します。別名で保存するには ID を変更して Save As を選びます。
-5. ゲームの Scene Editor で **Layout → + Static → Capture/<ID>** を選び、位置・Yaw・Scale を設定します。鏡は垂直、水面は水平、Fixed の視線はローカルの −Z 方向です。Water の反射対象は空です。
-6. HUD にも出す場合は配置の **Capture ID** にシーン内で一意の名前を付け、Layout を保存してシーンを再起動します。**HUD → Image → Source → SceneCapture** からその名前を選び、位置とサイズを決めて保存します。参照先のないシーンでは画像は非表示になります。
+5. ゲームの Scene Editor で **Layout → + Static → Capture/<ID>** を選び、位置・Yaw・Scale を設定します。World surface で板の表示を選びます。Asset default は従来の設定を引き継ぎ、Disabled は板を生成しません。鏡は垂直、水面は水平、Fixed の視線はローカルの −Z 方向です。Water の反射対象は空です。
+6. HUD にも出す場合は配置の **Capture ID** にシーン内で一意の名前を付け、Layout を保存してシーンを再起動します。**HUD → Image → Source → SceneCapture** からその名前を選び、位置とサイズを決めて保存します。参照先のないシーンでは画像は非表示になります。ゲームの HUD Image は撮影テクスチャを直接表示するため、Surface の効果は付きません。
+
+Environment で時刻・天候・霧を、Preview Scene で視点や Hero の位置・モーションを調整できます。これらの設定と 2D / 3D の選択は保存されません。
 
 同じ定義を複数配置するときは、それぞれ別の Capture ID を付けます。ワールド表示だけなら空欄でも構いません。個別に操作する場合は `IScene::CaptureActor(id)` で配置先を取得できます。
 
 ### キャラクターの視点を使う
 
-**Fixed → Attachment → Player view** を押すと、板ポリゴンを無効にし、対象の上方 3 単位から前方を撮影します。ToyLib の Actor は +Z が前方、Fixed は −Z が視線なので、Y 軸に 180 度の回転を加えています。鬼退治の雪原では `PlayerCamera` にこの設定を使います。
+既存のアタッチ設定は読み込み・保存時に維持します。SceneCapture Editor ではアタッチを編集できません。ToyLib の Actor は +Z が前方、Fixed は −Z が視線なので、Y 軸に 180 度の回転を加えています。鬼退治の雪原では `PlayerCamera` にこの設定を使います。
 
 | Mount | 動作 |
 |---|---|
@@ -43,7 +45,7 @@ Object Designer と SceneCapture Editor の配置物、C++ から配置するエ
 
 Follow position と Follow rotation を外した軸の基準は配置時の位置・向きです。Position offset は基準の向きで回転します。Follow scale は対象 Actor の倍率をオフセットとカメラの倍率に乗算します。Hide target はこのカメラの描画時だけ対象 Actor の描画コンポーネントを除外します。別 Actor の装備には適用されません。ボーンや対象を取得できない間は直近の有効な姿勢を保持します。
 
-- **SceneCapture Editor** では Hero が仮の追従対象です。初期モーションと Reset Hero 後のモーションは Idle（standSS）です。Preview Hero で Animation を選択し、WASD を有効にしてメイン画面で移動・右ドラッグで旋回できます。追従オフセットやボーンの変更は即時に反映されます。撮影解像度などは Apply preview で反映します。
+- **SceneCapture Editor** では Hero が仮の追従対象です。初期モーションと Reset Hero 後のモーションは Idle（standSS）です。
 - **Scene Layout** の Attachment target は既定で Player です。NPC、仲間、通常の Static Object に一意な Target ID を付けると、このリストから選択できます。独自の配置処理では `BindPreview(item.position, actor)` などで対象を登録します。レイアウト保存後にシーンを再起動してください。
 - **HUD** の Source には撮影側の Capture ID を指定します。対象側の Target ID は撮影対象を決めるために使います。
 

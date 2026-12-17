@@ -167,6 +167,8 @@ public:
 
     void AddVisualComp(class VisualComponent* comp);
     void RemoveVisualComp(class VisualComponent* comp);
+    // ツールの平面プレビュー用。キャプチャ側の描画対象は変更しない。
+    void SetMainViewOnly(VisualComponent* visual) { mMainViewOnly = visual; }
 
     //--------------------------------------------------------------------------
     // Resources / helpers
@@ -466,6 +468,7 @@ protected:
     // Visual components
     //--------------------------------------------------------------------------
 
+    VisualComponent* mMainViewOnly = nullptr;
     std::vector<class VisualComponent*> mVisualComps;
 
     //--------------------------------------------------------------------------

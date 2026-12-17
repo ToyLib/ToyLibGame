@@ -74,6 +74,11 @@ public:
     void SetViewProj(const Matrix4& view, const Matrix4& proj);
 
     void SetHiddenActor(ActorHandle actor) { mHidden = actor; }
+    void SetLens(float fov, float updateHz)
+    {
+        mDesc.fov = fov;
+        mDesc.updateHz = updateHz;
+    }
     void SetCaptureMode(CaptureMode mode) { mCaptureMode = mode; }
     void SetSurfaceInfo(const SurfaceInfo& info) { mSurfaceInfo = info; }
 

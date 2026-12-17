@@ -124,7 +124,9 @@ void IScene::RefreshStudioObjects()
                 if (data.mode == CaptureMode::Water)
                     rotation = Quaternion::Concatenate(Quaternion(Vector3::UnitX, Math::ToRadians(90.f)), rotation);
                 actor->SetRotation(rotation);
-                AttachCapture(*actor, data);
+                auto instance = data;
+                instance.surface = item.worldSurface.value_or(data.surface);
+                AttachCapture(*actor, instance);
                 if (!item.captureId.empty()) mCaptures.emplace(item.captureId, actor->GetHandle());
                 BindPreview(item.position, actor);
             });
