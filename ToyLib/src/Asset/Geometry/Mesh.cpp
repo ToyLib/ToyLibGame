@@ -1022,6 +1022,17 @@ void Mesh::ComputePoseAtTime(
     }
 }
 
+bool Mesh::BoneTransform(const std::string& name, const std::vector<Matrix4>& palette, Matrix4& out) const
+{
+    auto it = mBoneMapping.find(name);
+    if (it == mBoneMapping.end() || it->second >= palette.size()) return false;
+    // 共有メッシュの直近の姿勢ではなく、この個体のスキニング行列から逆バインドを取り除く。
+    auto bind = mBoneInfo.at(it->second).BoneOffset;
+    bind.Invert();
+    out = bind * palette[it->second];
+    return true;
+}
+
 //-------------------------------------------------------------
 // ComputeBindPose
 //  animCache = nullptr で ComputeBoneHierarchyCached を呼ぶと

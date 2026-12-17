@@ -122,6 +122,7 @@ void SceneCaptureComponent::Capture()
     
     // Renderer にリクエスト
     SceneCaptureRequest req;
+    req.hiddenActor = mHidden;
     req.rt     = mRT;
     req.view   = mView;
     req.proj   = mProj;

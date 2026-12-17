@@ -9,7 +9,7 @@
 namespace toy {
 
 void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const Matrix4& viewProjection,
-                              const std::array<Matrix4, kShadowCascadeCountMax>& lightMatrices)
+                              const std::array<Matrix4, kShadowCascadeCountMax>& lightMatrices, const Actor* hidden)
 {
     frame.Clear();
     auto& queue = frame.queue;
@@ -22,7 +22,7 @@ void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const M
 
     for (auto* visual : visuals)
     {
-        if (!visual || !visual->IsVisible())
+        if (!visual || !visual->IsVisible() || (hidden && visual->GetOwner() == hidden))
         {
             continue;
         }

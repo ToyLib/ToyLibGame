@@ -20,7 +20,8 @@ struct FrameQueueBuilder
     std::function<uint64_t(const PipelineHandle&)> pipelineSortKey;
 
     void Build(std::span<VisualComponent* const> visuals, const Matrix4& viewProjection,
-               const std::array<Matrix4, kShadowCascadeCountMax>& lightMatrices);
+               const std::array<Matrix4, kShadowCascadeCountMax>& lightMatrices,
+               const class Actor* hidden = nullptr);
     void Classify(uint32_t index);
     void Sort();
 };

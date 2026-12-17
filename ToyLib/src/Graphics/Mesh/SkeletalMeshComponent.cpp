@@ -35,6 +35,14 @@ Matrix4 SkeletalMeshComponent::ComputeMeshWorld() const
            GetOwner()->GetRenderWorldTransform();
 }
 
+bool SkeletalMeshComponent::BoneWorld(const std::string& name, Matrix4& out) const
+{
+    if (!mAnimPlayer || !GetMesh() || !GetMesh()->BoneTransform(name, mAnimPlayer->GetFinalMatrices(), out))
+        return false;
+    out *= ComputeMeshWorld();
+    return true;
+}
+
 void SkeletalMeshComponent::UpdateTrail(float deltaTime)
 {
     // アニメーションの停止中は残像の時間も止め、同じ姿勢を繰り返し記録しない。

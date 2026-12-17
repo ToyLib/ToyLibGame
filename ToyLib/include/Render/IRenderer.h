@@ -496,7 +496,7 @@ protected:
 
     FrameQueue mFrameQueue;
 
-    void BuildFrameQueue();
+    void BuildFrameQueue(const class Actor* hidden = nullptr);
 
     virtual bool BeginFrame() = 0;
 

@@ -4,6 +4,7 @@
 #include "Utils/MathUtil.h" // Matrix4, Vector3
 
 #include <memory>
+#include "Engine/Core/Actor.h"
 
 namespace toy {
 
@@ -72,6 +73,7 @@ public:
     //--------------------------------------------------------------------------
     void SetViewProj(const Matrix4& view, const Matrix4& proj);
 
+    void SetHiddenActor(ActorHandle actor) { mHidden = actor; }
     void SetCaptureMode(CaptureMode mode) { mCaptureMode = mode; }
     void SetSurfaceInfo(const SurfaceInfo& info) { mSurfaceInfo = info; }
 
@@ -85,6 +87,7 @@ private:
     void BuildMirrorView();
     void BuildWaterView();
 private:
+    ActorHandle mHidden;
     Desc mDesc{};
 
     std::shared_ptr<class IRenderTarget> mRT;

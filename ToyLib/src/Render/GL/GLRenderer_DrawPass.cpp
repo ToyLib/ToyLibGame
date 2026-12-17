@@ -740,7 +740,7 @@ void GLRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
         // Shadow Pass より前なので、キャプチャ用カメラで SceneUBO を更新する。
         // FBO の上下反転は RenderSurface.frag の uFlipY が担当する。
         UploadSceneUBO();
-        BuildFrameQueue();
+        BuildFrameQueue(req.hiddenActor.Resolve());
         DrawCaptureItems(req);
     }
 

@@ -94,7 +94,7 @@ void IRenderer::Draw(IRenderOverlay* overlay)
 //==============================================================================
 // キャプチャ中はメインカメラ基準のシャドウマップに対応するライト行列を維持する。
 //==============================================================================
-void IRenderer::BuildFrameQueue()
+void IRenderer::BuildFrameQueue(const Actor* hidden)
 {
     const Matrix4 vp = GetViewMatrix() * GetProjectionMatrix();
     if (!mIsDrawingCapture)
@@ -111,7 +111,7 @@ void IRenderer::BuildFrameQueue()
     FrameQueueBuilder builder{mFrameQueue, [this](const PipelineHandle& pipeline) {
         return GetPipelineSortKey(pipeline);
     }};
-    builder.Build(mVisualComps, vp, lightMatrices);
+    builder.Build(mVisualComps, vp, lightMatrices, hidden);
     mRenderStats.RecordQueue(mIsDrawingCapture, static_cast<unsigned int>(mFrameQueue.queue.Items().size()));
 }
 

@@ -18,6 +18,9 @@ namespace toy {
 class Mesh
 {
 public:
+    const auto& BoneIndices() const { return mBoneMapping; }
+    bool BoneTransform(const std::string& name, const std::vector<Matrix4>& palette, Matrix4& out) const;
+
     Mesh();
     ~Mesh();
 

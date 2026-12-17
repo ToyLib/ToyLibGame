@@ -2,6 +2,7 @@
 
 #include "Utils/MathUtil.h"
 #include <memory>
+#include "Engine/Core/Actor.h"
 
 namespace toy {
 
@@ -16,6 +17,7 @@ struct SceneCaptureRequest
     Matrix4 view { Matrix4::Identity };
     Matrix4 proj { Matrix4::Identity };
 
+    ActorHandle hiddenActor;
     bool drawUI { false };
 
     // キャプチャ対象の選択。drawUI と drawOverlay は予約項目。

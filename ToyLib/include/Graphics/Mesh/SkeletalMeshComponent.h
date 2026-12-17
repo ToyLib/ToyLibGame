@@ -51,6 +51,7 @@ public:
     void SetAnimID(unsigned int animID, bool mode) override;
     void SetMesh(std::shared_ptr<class Mesh> m) override;
 
+    bool BoneWorld(const std::string& name, Matrix4& out) const;
     AnimationPlayer* GetAnimPlayer() { return mAnimPlayer.get(); }
 
     void SetTrailStyle(const TrailStyle& style) { mTrailStyle = style; }
