@@ -27,6 +27,7 @@ public:
     static constexpr const char* Models     { "Models" };
     static constexpr const char* Terrain    { "Terrain" };
     static constexpr const char* Particles  { "Particles" };
+    static constexpr const char* Captures   { "Captures" };
     static constexpr const char* Objects    { "Objects" };
     static constexpr const char* Textures   { "Textures" };
     static constexpr const char* BGM        { "BGM" };
@@ -37,7 +38,7 @@ public:
     static constexpr const char* Scenarios  { "Scenarios" };
 
     static constexpr const char* Folders[] = {
-        Characters, Models, Terrain, Particles, Objects, Textures, BGM, SE, Scenes, HUDs, Scenarios
+        Characters, Models, Terrain, Particles, Objects, Captures, Textures, BGM, SE, Scenes, HUDs, Scenarios
     };
 
     // ゲーム固有の Assets と Studio を兄弟ディレクトリとして登録する。
