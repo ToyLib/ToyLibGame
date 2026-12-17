@@ -30,7 +30,7 @@ struct SceneCaptureEditor::Workspace
     MountedCapture* mounted = nullptr;
     SkeletalMeshComponent* heroMesh = nullptr;
     std::vector<std::string> bones;
-    int animation = -1;
+    int animation = -1, idle = -1;
     static constexpr float initialHeroYaw = 180.f; // 初期のプレビュー視点に背を向ける
     float heroYaw = initialHeroYaw;
     bool controlHero = false;
@@ -39,7 +39,9 @@ struct SceneCaptureEditor::Workspace
     SceneEnvironment environment;
     EnvironmentDesc defaults;
     ImGuiSystem::PanelHandle controls;
-    bool rebuild = false, showOutput = true;
+    enum class Output { World, Sprite, Both };
+    Output preview = Output::World;
+    bool rebuild = false;
     float yaw = 12, elevation = 15, distance = 18;
     Vector3 fixedPosition{0, 3, 10}, fixedRotation{0, 0, 0};
 
@@ -81,6 +83,7 @@ struct SceneCaptureEditor::Workspace
     void Load(const fs::path& path)
     {
         draft = path.empty() ? SceneCaptureData{} : ReadCapture(path);
+        preview = draft.surface ? Output::World : Output::Sprite;
         opened = path;
         original = CaptureJson(draft);
         status.clear();
@@ -104,7 +107,9 @@ struct SceneCaptureEditor::Workspace
                 throw std::runtime_error("Capture ID already exists");
         fs::create_directories(file.parent_path());
         SaveCapture(file, draft, file == opened ? original : "");
+        auto display = preview;
         Load(file);
+        preview = display;
         Refresh();
         status = "Saved " + draft.id;
     }
@@ -123,8 +128,14 @@ struct SceneCaptureEditor::Workspace
         std::sort(bones.begin(), bones.end());
         const auto& clips = mesh->GetAnimationClips();
         for (size_t i = 0; i < clips.size(); ++i)
-            if (clips[i].mName.ends_with("standing")) animation = int(i);
-        if (animation >= 0) heroMesh->SetAnimID(animation, true);
+            if (clips[i].mName.ends_with("standSS")) idle = int(i);
+        PlayIdle();
+    }
+
+    void PlayIdle()
+    {
+        animation = idle;
+        if (idle >= 0) heroMesh->SetAnimID(idle, true);
     }
 
     void MoveHero(float dt)
@@ -188,7 +199,10 @@ struct SceneCaptureEditor::Workspace
                 camera->SetRotation(Quaternion(Vector3::UnitX, Math::ToRadians(90.f)));
             }
             else camera->SetPosition(Vector3{0, draft.height / 2, 0});
-            mounted = AttachCapture(*camera, draft);
+            // 表示先の切り替えは保存設定や撮影用テクスチャに影響させない。
+            auto settings = draft;
+            settings.surface = true;
+            mounted = AttachCapture(*camera, settings);
             mounted->Bind(hero->GetHandle());
             output->SetTexture(mounted->GetColorTexture());
             output->SetOffset(Vector3{16, 16, 0});
@@ -196,7 +210,8 @@ struct SceneCaptureEditor::Workspace
             output->SetSize(Vector2{scale * draft.camera.width, scale * draft.camera.height});
         }
         if (mounted) mounted->attachment = draft.attachment;
-        output->SetVisible(showOutput);
+        if (camera) camera->GetComponent<RenderSurfaceComponent>()->SetVisible(preview != Output::Sprite);
+        output->SetVisible(preview != Output::World);
     }
 
     void Attachment()
@@ -218,6 +233,7 @@ struct SceneCaptureEditor::Workspace
             a.rotation = Vector3(0, 180, 0);
             a.hideTarget = true;
             draft.surface = false;
+            preview = Output::Sprite;
             controlHero = true;
             rebuild = true;
         }
@@ -258,10 +274,11 @@ struct SceneCaptureEditor::Workspace
         if (ImGui::DragFloat("Hero scale", &scale, .01f, .01f, 10, "%.2f", ImGuiSliderFlags_AlwaysClamp))
             hero->SetScale(scale);
         const auto& clips = heroMesh->GetMesh()->GetAnimationClips();
-        if (ImGui::BeginCombo("Animation", animation >= 0 ? clips[animation].mName.c_str() : "Bind pose"))
+        auto label = [&](int index) { return index == idle ? "Idle (standSS)" : clips[index].mName.c_str(); };
+        if (ImGui::BeginCombo("Animation", animation >= 0 ? label(animation) : "Bind pose"))
         {
             for (size_t i = 0; i < clips.size(); ++i)
-                if (ImGui::Selectable(clips[i].mName.c_str(), animation == int(i)))
+                if (ImGui::Selectable(label(int(i)), animation == int(i)))
                 {
                     animation = int(i);
                     heroMesh->SetAnimID(animation, true);
@@ -273,6 +290,7 @@ struct SceneCaptureEditor::Workspace
             hero->SetPosition(Vector3(-3, 0, 4));
             hero->SetScale(1);
             heroYaw = initialHeroYaw;
+            PlayIdle();
         }
     }
 
@@ -282,6 +300,10 @@ struct SceneCaptureEditor::Workspace
         if (ImGui::Button(opened.empty() || opened.stem() != draft.id ? "Save As" : "Save")) Save();
         ImGui::SameLine();
         if (ImGui::Button("Apply preview")) rebuild = true;
+        int display = int(preview);
+        if (ImGui::Combo("Preview output", &display, "World (polygon)\0Sprite\0Both\0"))
+            preview = Output(display);
+        ImGui::SetItemTooltip("プレビュー専用。保存する板ポリゴンの有無は World surface で設定します。");
         ImGui::SeparatorText("Capture");
         int mode = int(draft.mode);
         if (ImGui::Combo("Preset", &mode, "Fixed\0Mirror\0Water\0"))
@@ -289,6 +311,7 @@ struct SceneCaptureEditor::Workspace
             draft.mode = CaptureMode(mode);
             if (mode != 0) draft.attachment = {};
             draft.surface = mode != 0;
+            preview = draft.surface ? Output::World : Output::Sprite;
             draft.material = mode == 0 ? SurfaceMode::Monitor : mode == 1 ? SurfaceMode::Mirror : SurfaceMode::Water;
             draft.opacity = mode == 2 ? .7f : 1.f;
             draft.flipX = mode != 0;
@@ -324,7 +347,6 @@ struct SceneCaptureEditor::Workspace
             ImGui::Checkbox("Flip Y", &draft.flipY);
         }
         ImGui::SeparatorText("Preview only");
-        ImGui::Checkbox("Show capture output", &showOutput);
         if (heroMesh) HeroControls();
         ImGui::SliderFloat("Orbit", &yaw, -180, 180);
         ImGui::SliderFloat("Elevation", &elevation, 1, 89);

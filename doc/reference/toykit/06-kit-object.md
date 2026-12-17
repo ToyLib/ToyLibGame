@@ -22,7 +22,7 @@ Object Designer と SceneCapture Editor の配置物、C++ から配置するエ
 ## SceneCapture を配置する
 
 1. ランチャーの **SceneCapture Editor** で対象ゲームを選び、New または既存の定義を開きます。ID は英字で始め、英数字と単独のアンダースコアを使います。
-2. **Capture** で Mirror、Water、Fixed を選びます。HUD 専用なら World surface の Enabled を外します。Apply preview で変更を反映し、左上の撮影映像と板ポリゴンの見え方を確認します。Update Hz が 0 の場合は毎フレーム更新します。
+2. **Capture** で Mirror、Water、Fixed を選びます。HUD 専用なら World surface の Enabled を外します。Apply preview で変更を反映します。Preview output で World（板ポリゴン）、Sprite（左上の小窓）、Both（両方）を即時に切り替えられます。表示の切り替えは保存されません。Update Hz が 0 の場合は毎フレーム更新します。
 3. **Environment** で時刻・天候・霧を調整します。手動で光源を調整するには Sky を None または Space にします。Reset environment で晴天の正午に戻ります。環境とプレビュー用のカメラ位置は保存されません。
 4. Save で `Studio/Captures/<ID>.json` に保存します。別名で保存するには ID を変更して Save As を選びます。
 5. ゲームの Scene Editor で **Layout → + Static → Capture/<ID>** を選び、位置・Yaw・Scale を設定します。鏡は垂直、水面は水平、Fixed の視線はローカルの −Z 方向です。Water の反射対象は空です。
@@ -43,7 +43,7 @@ Object Designer と SceneCapture Editor の配置物、C++ から配置するエ
 
 Follow position と Follow rotation を外した軸の基準は配置時の位置・向きです。Position offset は基準の向きで回転します。Follow scale は対象 Actor の倍率をオフセットとカメラの倍率に乗算します。Hide target はこのカメラの描画時だけ対象 Actor の描画コンポーネントを除外します。別 Actor の装備には適用されません。ボーンや対象を取得できない間は直近の有効な姿勢を保持します。
 
-- **SceneCapture Editor** では Hero が仮の追従対象です。Preview Hero で Animation を選択し、WASD を有効にしてメイン画面で移動・右ドラッグで旋回できます。追従オフセットやボーンの変更は即時に反映されます。撮影解像度などは Apply preview で反映します。
+- **SceneCapture Editor** では Hero が仮の追従対象です。初期モーションと Reset Hero 後のモーションは Idle（standSS）です。Preview Hero で Animation を選択し、WASD を有効にしてメイン画面で移動・右ドラッグで旋回できます。追従オフセットやボーンの変更は即時に反映されます。撮影解像度などは Apply preview で反映します。
 - **Scene Layout** の Attachment target は既定で Player です。NPC、仲間、通常の Static Object に一意な Target ID を付けると、このリストから選択できます。独自の配置処理では `BindPreview(item.position, actor)` などで対象を登録します。レイアウト保存後にシーンを再起動してください。
 - **HUD** の Source には撮影側の Capture ID を指定します。対象側の Target ID は撮影対象を決めるために使います。
 
