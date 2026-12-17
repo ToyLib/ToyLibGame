@@ -107,7 +107,7 @@ OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) と [S
 | Reflection | `reflectionStrength` | 0.75 | 空の反射の強さ（0〜1） |
 | Sun Glitter | `sunGlitterStrength` | 1 | 太陽光のきらめきの強さ |
 
-海の JSON で Collision と Play Area を省略するとオフと None になります。OniTaiji の Field は水面を歩けるように Collision をオンにしています。波と反射の調整方法は [OceanComponent](../reference/toylib/07-environment.md#海) を参照してください。
+海の JSON で Collision と Play Area を省略するとオフと None になります。OniTaiji の Field は海面の Collision をオフにし、海岸に向かって低くなる `Studio/Terrain/FieldIsland.glb` で接地を判定します。波と反射の調整方法は [OceanComponent](../reference/toylib/07-environment.md#海) を参照してください。
 
 ### コードから地形を作る場合
 

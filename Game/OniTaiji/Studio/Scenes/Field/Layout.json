@@ -14,7 +14,7 @@
   "ground": [
     {
       "collision": true,
-      "model": "ToyKit/Terrain/Field.glb",
+      "model": "Studio/Terrain/FieldIsland.glb",
       "playArea": "Auto",
       "position": [
         0,
@@ -33,7 +33,7 @@
       ]
     },
     {
-      "collision": true,
+      "collision": false,
       "ocean": true,
       "planeSize": 2000.0,
       "playArea": "None",
