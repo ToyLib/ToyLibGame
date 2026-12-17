@@ -18,6 +18,10 @@
 
 `ToyKit/Assets/Models/RPGCharacters/` の上記6体は Quaternius の [RPG Character Pack](https://quaternius.com/packs/rpgcharacters.html) に含まれる glTF モデル。配布元のライセンスは [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)。
 
+## モンスターの出典
+
+`ToyKit/Assets/Models/Monsters/` の Big、Blob、Flying に収録した glTF モデル50体とテクスチャ3枚は Quaternius の [Ultimate Monsters](https://quaternius.com/packs/ultimatemonsters.html) に含まれる素材。配布元のライセンスは [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)。
+
 ## 主人公の色を選ぶ
 
 Character Designer で `ToyKit/Models/Hero/` からモデルを選ぶ。男女とも各色で同じ20本のアニメーションを使える。Scale は男女とも 1.0 が基準で、静止メッシュの高さは約 2.7。旧モデルの倍率（女性 0.1、男性 0.001）を設定したキャラクターは 1.0 に戻し、モデル単位の判定オフセットには旧倍率を掛ける。
