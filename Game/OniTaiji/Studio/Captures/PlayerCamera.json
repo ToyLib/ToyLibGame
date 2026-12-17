@@ -1,0 +1,22 @@
+{
+  "format": "ToyKit.SceneCapture.1",
+  "id": "PlayerCamera",
+  "capture": {
+    "mode": "Fixed",
+    "width": 320,
+    "height": 240,
+    "updateHz": 60,
+    "fov": 45,
+    "surfaceWidth": 10,
+    "surfaceHeight": 10
+  },
+  "surface": {
+    "enabled": false,
+    "mode": "Monitor",
+    "width": 10,
+    "height": 10,
+    "opacity": 1,
+    "flipX": false,
+    "flipY": false
+  }
+}

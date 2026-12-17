@@ -656,7 +656,8 @@
         0,
         15
       ],
-      "type": "Mirror",
+      "type": "Capture/FieldMirror",
+      "captureId": "FieldMirror",
       "yaw": 45
     },
     {
@@ -665,7 +666,8 @@
         -4,
         40
       ],
-      "type": "Water"
+      "type": "Capture/FieldWater",
+      "captureId": "FieldWater"
     }
   ]
 }

@@ -29,8 +29,6 @@ protected:
 
     void PlaceTree(const toy::kit::ScenePlacement& item);
 
-    void PlaceWater(const toy::kit::ScenePlacement& item);
-    void PlaceMirror(const toy::kit::ScenePlacement& item);
 
     toy::TextSpriteComponent* mTextComp = nullptr;
     toy::ConfirmDialogActor* mConfirm = nullptr;

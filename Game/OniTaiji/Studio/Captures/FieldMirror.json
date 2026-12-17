@@ -1,0 +1,22 @@
+{
+  "format": "ToyKit.SceneCapture.1",
+  "id": "FieldMirror",
+  "capture": {
+    "mode": "Mirror",
+    "width": 512,
+    "height": 512,
+    "updateHz": 30,
+    "fov": 45,
+    "surfaceWidth": 10,
+    "surfaceHeight": 10
+  },
+  "surface": {
+    "enabled": true,
+    "mode": "Mirror",
+    "width": 10,
+    "height": 10,
+    "opacity": 1,
+    "flipX": true,
+    "flipY": false
+  }
+}

@@ -15,8 +15,6 @@ void FieldScene::OnLayoutLoaded()
 void FieldScene::DefineWorld()
 {
     RegisterStaticObject("Tree", &FieldScene::PlaceTree);
-    RegisterStaticObject("Mirror", &FieldScene::PlaceMirror);
-    RegisterStaticObject("Water", &FieldScene::PlaceWater);
 
     RegisterMaster("MasterTalk");
 }

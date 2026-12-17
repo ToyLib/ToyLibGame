@@ -187,5 +187,11 @@
       "type": "Orc"
     }
   ],
-  "staticObjects": []
+  "staticObjects": [
+    {
+      "type": "Capture/PlayerCamera",
+      "captureId": "PlayerCamera",
+      "position": [0, 3, 0]
+    }
+  ]
 }

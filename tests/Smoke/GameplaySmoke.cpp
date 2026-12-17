@@ -350,13 +350,13 @@ void CheckFieldBoundary(toy::Application& app)
         Character* hero = nullptr;
         void DefineWorld() override
         {
-            for (auto id : {"Tree", "Mirror", "Water"})
-                RegisterStaticObject(id, [](const ScenePlacement&) {});
+            RegisterStaticObject("Tree", [](const ScenePlacement&) {});
         }
         void SpawnCharacters() override { hero = SpawnLayoutPlayer("Toby", {}); }
     } field;
     field.Init({&app});
     CHECK(field.hero && field.GetPlayArea());
+    CHECK(field.CaptureActor("FieldMirror") && field.CaptureActor("FieldWater"));
     const auto area = *field.GetPlayArea();
     CHECK(field.GetSceneDesc() && !field.GetSceneDesc()->playArea);
     CheckOceanPanel(field, app);
@@ -394,6 +394,22 @@ void CheckFieldBoundary(toy::Application& app)
             CHECK(app.GetPhysWorld()->GetGroundHitAt(p + offset * .5f, hit));
     }
     field.Unload();
+    CHECK(!field.CaptureActor("FieldMirror"));
+    app.GetActorManager()->Finalize();
+
+    struct Snow : IScene
+    {
+        const char* GetSceneID() const override { return "Snow"; }
+    } snow;
+    snow.Init({&app});
+    auto* camera = snow.CaptureActor("PlayerCamera");
+    CHECK(camera && !camera->GetComponent<toy::RenderSurfaceComponent>());
+    auto* capture = camera->GetComponent<toy::SceneCaptureComponent>();
+    CHECK(capture && capture->GetColorTexture() && capture->GetColorTexture()->GetWidth() == 320);
+    CHECK(std::ranges::any_of(snow.Hud().Images(), [](const auto& image) {
+        return image.captureId == "PlayerCamera" && image.visible;
+    }));
+    snow.Unload();
     app.GetActorManager()->Finalize();
 }
 

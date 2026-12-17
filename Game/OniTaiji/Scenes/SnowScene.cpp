@@ -14,36 +14,6 @@ void SnowScene::OnLayoutLoaded()
 void SnowScene::DefineWorld()
 {
     RegisterMaster("SnowMasterTalk");
-/*
-    // 鏡を出す
-    auto mirrorActor = CreateActor<toy::Actor>();
-    mirrorActor->SetPosition(Vector3(20.0f, 0.0f, 15.0f));
-    mirrorActor->SetScale(1.0f);
-    mirrorActor->SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(45.0f)));
-    auto capture = mirrorActor->CreateComponent<toy::SceneCaptureComponent>();
-    capture->Init({.width = 512, .height = 512});
-    capture->SetCaptureMode(toy::CaptureMode::Mirror);
-
-    auto mirrorComp = mirrorActor->CreateComponent<toy::RenderSurfaceComponent>();
-    mirrorComp->SetTexture(capture->GetColorTexture());
-    mirrorComp->SetScale(10.0f, 10.0f);
-    capture->SetSurfaceInfo({.scWidth = 10.f, .scHeight = 10.0f});
-    mirrorComp->SetFlip(true, false);
-    mirrorComp->SetSurfaceMode(toy::SurfaceMode::Monitor);
-
-    // 主人公視点（画面右上のミニカメラ）
-    mPlayerCamera = CreateActor<toy::Actor>();
-    mPlayerCamera->SetPosition(Vector3(0.0f, 0.0f, 0.0f));
-    auto playerCapture = mPlayerCamera->CreateComponent<toy::SceneCaptureComponent>();
-    playerCapture->Init({.width = 320, .height = 240});
-    playerCapture->SetCaptureMode(toy::CaptureMode::Fixed);
-    playerCapture->SetSurfaceInfo({.scWidth = 10.f, .scHeight = 10.0f});
-
-    auto tobyCameraDisplay = CreateActor<toy::Actor>();
-    tobyCameraDisplay->SetPosition(Vector3(100, 400, 0));
-    auto tobyCameraSprite = tobyCameraDisplay->CreateComponent<toy::SpriteComponent>();
-    tobyCameraSprite->SetTexture(playerCapture->GetColorTexture());
-*/
 }
 
 std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()
@@ -67,18 +37,13 @@ void SnowScene::Update(float /*deltaTime*/)
     toy::DebugDraw::Ray(Vector3(-100, 0, 0), Vector3::UnitX, 200.0f);
     toy::DebugDraw::Ray(Vector3(-100, 5, 0), Vector3::UnitX, 200.0f);
 
-    /*
-    Vector3 pos = mPlayer->GetPosition();
-    toy::DebugDraw::Sphere(pos, 5.0f, 32);
-    // toy::DebugDraw::Box(min, max);
-     */
-    
-    /*
-    mPlayerCamera->SetPosition(mPlayer->GetPosition() + Vector3(0.0f, 3.0f, 0.0f));
-    auto mat = mPlayer->GetWorldTransform();
-    mat *= Matrix4::CreateRotationY(Math::ToRadians(180.0f));
-    mPlayerCamera->SetRotation(Quaternion::CreateFromMatrix(mat));
-     */
+    if (auto* camera = CaptureActor("PlayerCamera"))
+    {
+        camera->SetPosition(mPlayer->GetPosition() + Vector3(0, 3, 0));
+        // Fixed カメラの視線は -Z、主人公の前方は +Z。
+        camera->SetRotation(Quaternion::Concatenate(
+            Quaternion(Vector3::UnitY, Math::ToRadians(180.f)), mPlayer->GetRotation()));
+    }
 }
 
 } // namespace onitaiji

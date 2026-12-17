@@ -15,9 +15,6 @@ public:
 protected:
     void DefineWorld() override;
     void OnLayoutLoaded() override;
-
-private:
-    toy::Actor* mPlayerCamera = nullptr;
 };
 
 } // namespace onitaiji

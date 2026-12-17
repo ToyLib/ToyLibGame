@@ -117,46 +117,4 @@ void FieldSceneBase::PlaceTree(const toy::kit::ScenePlacement& item)
     treeCollider->SetFlags(toy::C_WALL | toy::C_FOOT);
 }
 
-void FieldSceneBase::PlaceMirror(const toy::kit::ScenePlacement& item)
-{
-    // 鏡を出す
-    auto mirrorActor = CreateActor<toy::Actor>();
-    mirrorActor->SetPosition(item.position);
-    BindPreview(item.position, mirrorActor);
-    mirrorActor->SetScale(item.scale.value_or(1.0f));
-    mirrorActor->SetRotation(item.rotation);
-    auto capture = mirrorActor->CreateComponent<toy::SceneCaptureComponent>();
-    capture->Init({.width = 512, .height = 512, .updateHz = 30});
-    capture->SetCaptureMode(toy::CaptureMode::Mirror);
-
-    auto mirrorComp = mirrorActor->CreateComponent<toy::RenderSurfaceComponent>();
-    mirrorComp->SetTexture(capture->GetColorTexture());
-    mirrorComp->SetScale(10.0f, 10.0f);
-    capture->SetSurfaceInfo({.scWidth = 10.f, .scHeight = 10.0f});
-    mirrorComp->SetFlip(true, false);
-    mirrorComp->SetSurfaceMode(toy::SurfaceMode::Mirror);
-}
-
-void FieldSceneBase::PlaceWater(const toy::kit::ScenePlacement& item)
-{
-    // 水面を出す
-    auto waterActor = CreateActor<toy::Actor>();
-    waterActor->SetPosition(item.position);
-    BindPreview(item.position, waterActor);
-    waterActor->SetScale(item.scale.value_or(1.0f));
-    Quaternion q = Quaternion(Vector3::UnitX, Math::ToRadians(90.0f));
-    waterActor->SetRotation(Quaternion::Concatenate(q, item.rotation));
-    auto waterCapture = waterActor->CreateComponent<toy::SceneCaptureComponent>();
-    waterCapture->Init({.width = 512, .height = 512, .updateHz = 30});
-    waterCapture->SetCaptureMode(toy::CaptureMode::Water);
-
-    auto waterComp = waterActor->CreateComponent<toy::RenderSurfaceComponent>();
-    waterComp->SetTexture(waterCapture->GetColorTexture());
-    waterComp->SetScale(40.0f, 40.0f);
-    waterCapture->SetSurfaceInfo({.scWidth = 20.f, .scHeight = 20.0f});
-    waterComp->SetFlip(true, false);
-    waterComp->SetSurfaceMode(toy::SurfaceMode::Water);
-    waterComp->SetOpacity(0.7f);
-}
-
 } // namespace onitaiji
