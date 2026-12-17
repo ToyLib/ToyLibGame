@@ -459,6 +459,36 @@ void HudEditor::RefreshTextures()
 
 void HudEditor::ImageInspector(HudSlot& slot)
 {
+    if (ImGui::InputInt("Draw Order", &slot.drawOrder)) Changed();
+    ImGui::SetItemTooltip("大きい値ほど手前に表示します。鬼退治のゲージは 90 ～ 93 です。");
+    const bool capture = !slot.captureId.empty();
+    if (ImGui::BeginCombo("Source", capture ? ("SceneCapture / " + slot.captureId).c_str() : "Texture"))
+    {
+        if (ImGui::Selectable("Texture", !capture) && capture)
+        {
+            slot.captureId.clear();
+            Changed();
+        }
+        ImGui::SeparatorText("SceneCapture");
+        if (captureIds.empty()) ImGui::TextDisabled("Set Capture ID in Layout and restart scene.");
+        for (const auto& id : captureIds)
+        {
+            if (ImGui::Selectable(id.c_str(), id == slot.captureId))
+            {
+                slot.texture.clear();
+                slot.nineSlice = {};
+                slot.captureId = id;
+                Changed();
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (!slot.captureId.empty())
+    {
+        if (std::find(captureIds.begin(), captureIds.end(), slot.captureId) == captureIds.end())
+            ImGui::TextColored({1,.55f,.4f,1}, "Capture not found in scene");
+        return;
+    }
     const auto display = [](const std::string& path) {
         static const auto prefix = StudioPaths::Prefix(StudioPaths::Textures);
         return path.starts_with(prefix) ? path.c_str() + prefix.size() : path.c_str();
@@ -493,8 +523,6 @@ void HudEditor::ImageInspector(HudSlot& slot)
     if (!slot.texture.empty() && !std::binary_search(textures.begin(), textures.end(), slot.texture))
         ImGui::TextColored({1,.55f,.4f,1}, "Texture not found in list");
     else if (textures.empty()) ImGui::TextDisabled("Add PNG, JPG or BMP files and refresh.");
-    if (ImGui::InputInt("Draw Order", &slot.drawOrder)) Changed();
-    ImGui::SetItemTooltip("大きい値ほど手前に表示します。鬼退治のゲージは 90 ～ 93 です。");
     auto& slice = slot.nineSlice;
     if (ImGui::Checkbox("9-Slice", &slice.enabled)) Changed();
     ImGui::SetItemTooltip("四隅を保ち、辺と中央を引き伸ばします。境界は元画像の端からのピクセル数です。");

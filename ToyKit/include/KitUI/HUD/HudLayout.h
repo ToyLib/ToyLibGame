@@ -59,6 +59,7 @@ struct HudSlot
     UILayout layout;
     std::string label;
     std::vector<HudSlot> children;
+    std::string captureId; // Scene Layout の配置名。texture と排他。
     std::string texture; // Image のみ。Assets 相対。空の枠には何も描かない。
     int drawOrder = 100;
     HudMessageStyle message;
@@ -102,6 +103,7 @@ struct HudImage
     std::string id;
     bool visible = true;
     HudNineSlice nineSlice;
+    std::string captureId;
 };
 
 // シーンの初期化中に登録し、対象の UI はシーン終了まで保持する。

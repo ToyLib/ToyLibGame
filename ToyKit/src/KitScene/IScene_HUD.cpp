@@ -7,6 +7,7 @@
 #include "Asset/AssetManager.h"
 #include "Graphics/Sprite/NineSliceSpriteComponent.h"
 #include <algorithm>
+#include "Graphics/Effect/SceneCaptureComponent.h"
 
 namespace toy::kit {
 
@@ -97,7 +98,14 @@ void IScene::UpdateHud()
             continue;
         }
         const auto& image = images[i];
-        auto texture = mApp->GetAssetManager()->GetTexture(image.texture);
+        std::shared_ptr<Texture> texture;
+        if (image.captureId.empty())
+            texture = mApp->GetAssetManager()->GetTexture(image.texture);
+        else if (auto* actor = CaptureActor(image.captureId))
+        {
+            if (auto* capture = actor->GetComponent<SceneCaptureComponent>())
+                texture = capture->GetColorTexture();
+        }
         if (!texture || texture->GetWidth() <= 0 || texture->GetHeight() <= 0) continue;
         sprite->SetTexture(texture);
         sprite->SetDrawOrder(image.drawOrder);

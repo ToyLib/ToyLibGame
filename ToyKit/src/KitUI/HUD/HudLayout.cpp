@@ -107,6 +107,10 @@ std::vector<HudSlot> ReadSlots(const Json& items, std::set<std::string>& ids)
         if (slot.type == HudSlotType::Image)
         {
             slot.texture = item.value("texture", "");
+            slot.captureId = item.value("captureId", "");
+            if (!slot.captureId.empty() && (!StudioPaths::ValidId(slot.captureId) ||
+                !slot.texture.empty() || item.contains("nineSlice")))
+                throw std::runtime_error("Invalid HUD capture source: " + slot.id);
             if (!slot.texture.empty())
             {
                 const auto& path = slot.texture;
@@ -190,7 +194,8 @@ Json WriteSlots(const std::vector<HudSlot>& slots)
         Json entry = {{"id", slot.id}, {"type", types.at(static_cast<size_t>(slot.type))}, {"layout", layout}};
         if (slot.type == HudSlotType::Image)
         {
-            entry["texture"] = slot.texture;
+            if (!slot.captureId.empty()) entry["captureId"] = slot.captureId;
+            else entry["texture"] = slot.texture;
             entry["drawOrder"] = slot.drawOrder;
             const auto& s = slot.nineSlice;
             if (s != HudNineSlice{})
@@ -361,8 +366,8 @@ void HudBindings::Refresh(const UIRect& root)
         for (const auto& slot : items)
         {
             slots.emplace(slot.id, &slot);
-            if (slot.type == HudSlotType::Image && !slot.texture.empty())
-                images.push_back({slot.texture, slot.drawOrder, rects.at(slot.id), slot.id, true, slot.nineSlice});
+            if (slot.type == HudSlotType::Image && (!slot.texture.empty() || !slot.captureId.empty()))
+                images.push_back({slot.texture, slot.drawOrder, rects.at(slot.id), slot.id, true, slot.nineSlice, slot.captureId});
             self(self, slot.children);
         }
     };

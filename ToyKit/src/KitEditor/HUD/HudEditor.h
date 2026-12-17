@@ -37,6 +37,7 @@ public:
     std::vector<std::string> AvailableHuds() const;
     void Save();
     HudLayout hud;
+    std::vector<std::string> captureIds;
 
 private:
     std::filesystem::path assetRoot, file;

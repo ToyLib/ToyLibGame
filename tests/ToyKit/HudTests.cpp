@@ -128,6 +128,17 @@ void HudImages()
         catch (const std::exception&) { return true; }
         return false;
     };
+    auto capture = data;
+    auto& image = capture["slots"][1];
+    image["captureId"] = "PlayerCamera";
+    CHECK(rejected(capture));
+    image.erase("texture");
+    auto layout = ParseHudLayout(capture.dump());
+    auto roundTrip = ParseHudLayout(HudLayoutJson(layout));
+    bindings.SetLayout(roundTrip, root);
+    CHECK(images.size() == 2 && images[0].captureId == "PlayerCamera" && images[0].texture.empty());
+    image["captureId"] = "../camera";
+    CHECK(rejected(capture));
     data["slots"][1]["texture"] = "Studio/Textures/../outside.png";
     CHECK(rejected(data));
     data["slots"][1]["texture"] = "Studio/Textures/UI/lockon.png";
