@@ -43,6 +43,7 @@ private:
     void ProcessInput(const toy::InputState& input) override;
     void UpdateGoal(toy::TextSpriteComponent& goal) const;
     void Update(float dt) override;
+    void UpdatePaused(float) override;
     void Finish();
 };
 

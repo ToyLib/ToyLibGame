@@ -90,6 +90,7 @@ void RunScene::MoveSpikes()
 void RunScene::SpawnCharacters()
 {
     hero = SpawnLayoutPlayer("Toby");
+    if (hero) hero->SetFootstepLoop(true);
     RegisterNPCInteraction("Master", {
         .radius = 3.5f, .prompt = ButtonLabel(toy::GameButton::A) + "   師匠に星を渡す",
         .available = [this] { return CanDeliver(); },
@@ -191,8 +192,15 @@ void RunScene::Update(float dt)
     }
 }
 
+void RunScene::UpdatePaused(float)
+{
+    // ポーズ中はキャラクターの移動判定も止まるが、音源は再生を続ける。
+    if (hero) hero->StopFootsteps();
+}
+
 void RunScene::Finish()
 {
+    if (hero) hero->StopFootsteps();
     round.Clear();
     ShowResult({.title = round.Status() == TimedRound::State::Cleared ? "CLEAR!" : "TIME UP"});
 }

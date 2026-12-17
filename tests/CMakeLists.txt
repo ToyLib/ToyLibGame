@@ -25,4 +25,8 @@ add_regression_tests(ToyKit ToyKit Scene Character Behavior Sensor LockOn Layout
 target_link_libraries(ToyKitTests PRIVATE ToyKitImGui)
 add_regression_tests(Studio StudioDocuments StudioConfig CharacterDesigner Scenario Environment)
 target_link_libraries(StudioTests PRIVATE ToyKit ToyKitImGui)
-add_regression_tests(Game ToyKit OniTaiji StarRelay)
+add_regression_tests(Game ToyKit OniTaiji StarRelay StarRelayRaw)
+
+add_executable(StarRelayRawSmoke EXCLUDE_FROM_ALL Smoke/StarRelayRawSmoke.cpp
+    ../Game/StarRelayRaw/GameApp.cpp)
+target_link_libraries(StarRelayRawSmoke PRIVATE ToyLib)

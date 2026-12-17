@@ -32,6 +32,8 @@ public:
     bool  IsGrounded() const;
     float GetVerticalVelocity() const;
     bool  IsMoving() const;
+    void SetFootstepLoop(bool loop);
+    void StopFootsteps();
     // NPC の水平歩行。壁や移動制限で進めない場合は未到着を返す。
     bool WalkToward(const Vector3& destination, float speed, float dt);
 
