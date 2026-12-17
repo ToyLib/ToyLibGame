@@ -68,6 +68,18 @@ GroundDesc ReadGround(const Json& obj)
             throw std::invalid_argument("reflectionStrength must be between 0 and 1");
         if (obj.contains("sunGlitterStrength"))
             sea.sunGlitterStrength = ReadNonNegative(obj, "sunGlitterStrength");
+        auto& shore = sea.shore;
+        shore.depthColor = obj.value("depthColor", false);
+        shore.foamEnabled = obj.value("foamEnabled", false);
+        if (obj.contains("depthRange")) shore.depthRange = ReadNonNegative(obj, "depthRange");
+        if (obj.contains("foamWidth")) shore.foamWidth = ReadNonNegative(obj, "foamWidth");
+        if (obj.contains("foamSpeed")) shore.foamSpeed = ReadNonNegative(obj, "foamSpeed");
+        if (obj.contains("foamStrength")) shore.foamStrength = ReadNonNegative(obj, "foamStrength");
+        if (obj.contains("foamColor")) shore.foamColor = ReadVector(obj, "foamColor");
+        if (shore.depthRange <= 0 || shore.foamWidth <= 0)
+            throw std::invalid_argument("depthRange and foamWidth must be positive");
+        if (shore.foamStrength > 1.f)
+            throw std::invalid_argument("foamStrength must be between 0 and 1");
         if (ground.ocean) ground.planeColor = Vector3(.015f, .12f, .26f);
         ground.planeSize = ReadNonNegative(obj, "planeSize");
         if (*ground.planeSize <= 0)

@@ -395,19 +395,28 @@ void SceneSettingsPaths()
     const auto& ocean = sea->grounds.back();
     CHECK(ocean.ocean && !ocean.collision && !ocean.autoPlayArea);
     CHECK(!SaveSceneLayout(*sea, R"({"ground":[{"model":"x.glb","ocean":true}]})"));
+    CHECK(!ocean.oceanSettings.shore.depthColor && !ocean.oceanSettings.shore.foamEnabled);
     CHECK(ocean.oceanSettings.waveSpeed == 1 && ocean.oceanSettings.waveStrength == .22f);
     restored.grounds.back().update({{"waveSpeed", 0}, {"waveStrength", .4}, {"waveScale", 2},
+                                    {"depthColor", true}, {"depthRange", 3}, {"foamEnabled", true},
+                                    {"foamWidth", .7}, {"foamSpeed", 0}, {"foamStrength", .3},
+                                    {"foamColor", {.8,.9,1}},
                                     {"windAngle", -90}, {"reflectionStrength", .6},
                                     {"sunGlitterStrength", 1.5}, {"shallowColor", {.1,.4,.7}}});
     CHECK(SaveSceneLayout(*sea, restored.Serialize().dump()));
     const auto tuned = LoadSceneDesc(path.string());
     CHECK(tuned && tuned->grounds.size() == 2);
     const auto& settings = tuned->grounds.back().oceanSettings;
+    CHECK(settings.shore.depthColor && settings.shore.depthRange == 3);
+    CHECK(settings.shore.foamEnabled && settings.shore.foamWidth == .7f);
+    CHECK(settings.shore.foamSpeed == 0 && settings.shore.foamStrength == .3f);
+    CHECK(settings.shore.foamColor == Vector3(.8f,.9f,1));
     CHECK(settings.waveSpeed == 0 && settings.waveStrength == .4f && settings.waveScale == 2);
     CHECK(std::abs(settings.WindDirection().y + 1.f) < .0001f);
     CHECK(settings.reflectionStrength == .6f && settings.sunGlitterStrength == 1.5f);
     CHECK(settings.shallowColor == Vector3(.1f,.4f,.7f));
-    for (const auto* key : {"waveSpeed", "waveStrength", "waveScale", "sunGlitterStrength", "reflectionStrength"})
+    for (const auto* key : {"waveSpeed", "waveStrength", "waveScale", "sunGlitterStrength", "reflectionStrength",
+                            "foamWidth", "depthRange", "foamStrength", "foamSpeed"})
     {
         auto invalid = restored.Serialize();
         invalid["ground"][1][key] = -1;

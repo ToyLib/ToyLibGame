@@ -301,15 +301,17 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     const auto* target = field.FindPreviewTarget(it->position);
     CHECK(target && target->actor.Resolve());
     auto* ocean = target->actor.Resolve()->GetComponent<toy::OceanComponent>();
-    CHECK(ocean);
+    CHECK(ocean && ocean->HasHeightMap());
     auto sample = [&] {
         toy::RenderQueue queue;
         ocean->GatherRenderItems(queue);
         return queue.GetOceanPayload(queue.Items().front().payloadIndex);
     };
     const auto original = sample();
+    CHECK(original.mapExtent.x > 0 && original.depthRange > 0 && original.foamStrength > 0);
     auto& entry = draft.grounds[it - scene.grounds.begin()];
-    entry.update({{"waveStrength", .37}, {"waveSpeed", 2}, {"windAngle", 90},
+    entry.update({{"foamSpeed", 2}, {"foamWidth", .73}, {"depthRange", 5},
+                  {"waveStrength", .37}, {"waveSpeed", 2}, {"windAngle", 90},
                   {"reflectionStrength", .35}, {"waveScale", 1.5}, {"sunGlitterStrength", 2}});
     auto* previous = ImGui::GetCurrentContext();
     auto* context = ImGui::CreateContext();
@@ -330,10 +332,13 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     ImGui::DestroyContext(context);
     ImGui::SetCurrentContext(previous);
     const auto preview = sample();
+    CHECK(preview.foamTime == original.foamTime + .25f && preview.foamWidth == .73f);
+    CHECK(preview.depthRange == 5);
     CHECK(preview.waveStrength == .37f && preview.waveScale == 1.5f && preview.reflection == .35f);
     CHECK(preview.glitter == 2 && preview.time == original.time + .25f && preview.wind.y > .999f);
     StagePanel::RestoreOceans(field, scene);
     const auto restored = sample();
+    CHECK(restored.foamTime == original.foamTime && restored.depthRange == original.depthRange);
     CHECK(restored.time == original.time && restored.waveStrength == original.waveStrength);
 }
 

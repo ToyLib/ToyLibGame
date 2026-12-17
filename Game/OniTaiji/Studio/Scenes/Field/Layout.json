@@ -34,6 +34,13 @@
     },
     {
       "collision": false,
+      "depthColor": true,
+      "depthRange": 2.4,
+      "foamEnabled": true,
+      "foamWidth": 0.45,
+      "foamStrength": 0.9,
+      "foamSpeed": 0.8,
+      "foamColor": [0.9, 0.98, 1.0],
       "ocean": true,
       "planeSize": 2000.0,
       "playArea": "None",

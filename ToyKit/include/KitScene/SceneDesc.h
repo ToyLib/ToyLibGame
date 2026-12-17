@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Environment/OceanShoreSettings.h"
 #include "KitSpawn/Spawner.h"
 #include <ranges>
 #include <span>
@@ -94,6 +95,7 @@ struct OceanSettings
     float windAngle { 0.f }; // 度。+X から +Z へ
     float reflectionStrength { .75f };
     float sunGlitterStrength { 1.f };
+    OceanShoreSettings shore;
 
     Vector2 WindDirection() const
     {

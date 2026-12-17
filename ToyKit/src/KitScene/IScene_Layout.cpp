@@ -1,4 +1,5 @@
 #include "KitScene/IScene.h"
+#include "Environment/OceanHeightMap.h"
 #include "PlaceRegistered.h"
 #include "KitStudio/StudioPaths.h"
 #include "Asset/AssetManager.h"
@@ -195,6 +196,9 @@ std::optional<PlayArea> IScene::PlaceGrounds(std::span<const GroundDesc> grounds
 {
     std::optional<PlayArea> bounds;
     std::vector<Polygon> polygons;
+    const bool hasOcean = std::ranges::any_of(grounds, &GroundDesc::ocean);
+    std::vector<OceanComponent*> oceans;
+    std::vector<Polygon> seabed;
     auto collect = [&](const GroundDesc& desc, const std::vector<Polygon>& part) {
         if (desc.collision)
         {
@@ -232,6 +236,8 @@ std::optional<PlayArea> IScene::PlaceGrounds(std::span<const GroundDesc> grounds
             {
                 auto* ocean = actor->CreateComponent<OceanComponent>();
                 const auto& sea = desc.oceanSettings;
+                oceans.push_back(ocean);
+                ocean->SetShoreSettings(sea.shore);
                 ocean->SetShallowColor(sea.shallowColor);
                 ocean->SetWaveScale(sea.waveScale);
                 ocean->SetWaveStrength(sea.waveStrength);
@@ -271,15 +277,24 @@ std::optional<PlayArea> IScene::PlaceGrounds(std::span<const GroundDesc> grounds
         component->SetToonRender(false);
         component->SetEnableShadow(false);
 
-        if (!desc.collision && !desc.autoPlayArea)
+        if (!desc.collision && !desc.autoPlayArea && !hasOcean)
         {
             continue;
         }
         const auto world = component->LocalScaleMatrix() * actor->GetWorldTransform();
         for (const auto& vertices : mesh->GetVertexArray())
         {
-            collect(desc, vertices->GetWorldPolygons(world));
+            const auto part = vertices->GetWorldPolygons(world);
+            if (hasOcean)
+                seabed.insert(seabed.end(), part.begin(), part.end());
+            collect(desc, part);
         }
+    }
+    if (!oceans.empty() && !seabed.empty())
+    {
+        auto map = OceanHeightMap::Create(seabed);
+        for (auto* ocean : oceans)
+            ocean->SetHeightMap(map);
     }
     // 物理ワールドの地形は一括登録。後のメッシュで先の地形を消さない。
     if (mHasGround || !polygons.empty())

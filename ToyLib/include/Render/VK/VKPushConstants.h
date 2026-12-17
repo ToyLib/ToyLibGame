@@ -18,7 +18,8 @@ struct VKSpritePC
 
 struct VKOceanPC
 {
-    float world[16];
+    // 水平な正方形なので平行移動と一辺だけで変換できる。
+    float centerSize[4];
     OceanPayload surface;
 };
 static_assert(sizeof(VKOceanPC) == 128);

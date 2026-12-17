@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include "Environment/OceanShoreSettings.h"
 #include "Environment/GroundPlaneComponent.h"
 #include "Render/RenderItemPayloads.h"
 
@@ -13,8 +14,13 @@ public:
     explicit OceanComponent(Actor* owner, int drawOrder = 100);
     void Update(float deltaTime) override;
 
+    void SetHeightMap(std::shared_ptr<const struct OceanHeightMap> map) { mHeightMap = std::move(map); }
+    bool HasHeightMap() const { return mHeightMap != nullptr; }
+    void SetShoreSettings(const OceanShoreSettings& settings) { mShore = settings; }
+
     // 一時停止中の編集用。通常の波の位相や設定は変更しない。
-    void PreviewSurface(const OceanPayload& surface, float elapsed);
+    void PreviewSurface(const OceanPayload& surface, float elapsed,
+                        const OceanShoreSettings& shore, float deltaTime);
     void ClearPreview() { mPreview.reset(); }
 
     void SetDeepColor(const Vector3& color) { SetColor(color); }
@@ -30,6 +36,8 @@ protected:
     void PrepareSurface(RenderItem& item, RenderQueue& queue) override;
 
 private:
+    std::shared_ptr<const OceanHeightMap> mHeightMap;
+    OceanShoreSettings mShore;
     std::optional<OceanPayload> mPreview;
     OceanPayload mSurface;
     float mWaveSpeed { 1.f };

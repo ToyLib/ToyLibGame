@@ -220,6 +220,38 @@ private:
         slider("Reflection", "reflectionStrength", sea.reflectionStrength, 0.f, 1.f);
         slider("Sun Glitter", "sunGlitterStrength", sea.sunGlitterStrength, 0.f, 4.f);
 
+        auto toggle = [&](const char* label, const char* key, bool& value) {
+            value = entry.value(key, value);
+            if (ImGui::Checkbox(label, &value))
+            {
+                entry[key] = value;
+                dirty = true;
+            }
+        };
+        auto& shore = sea.shore;
+        toggle("Depth Color", "depthColor", shore.depthColor);
+        ImGui::BeginDisabled(!shore.depthColor);
+        slider("Depth Range", "depthRange", shore.depthRange, .05f, 30.f);
+        ImGui::SetItemTooltip("この水深で深い海の色になります。");
+        ImGui::EndDisabled();
+        toggle("Shore Foam", "foamEnabled", shore.foamEnabled);
+        ImGui::BeginDisabled(!shore.foamEnabled);
+        slider("Foam Width", "foamWidth", shore.foamWidth, .01f, 5.f);
+        ImGui::SetItemTooltip("白波が届く水深。緩い斜面では広がります。");
+        slider("Foam Strength", "foamStrength", shore.foamStrength, 0.f, 1.f);
+        slider("Foam Speed", "foamSpeed", shore.foamSpeed, 0.f, 4.f);
+        auto foam = entry.value("foamColor", std::array<float, 3>{
+            shore.foamColor.x, shore.foamColor.y, shore.foamColor.z});
+        if (ImGui::ColorEdit3("Foam Color", foam.data()))
+        {
+            entry["foamColor"] = foam;
+            dirty = true;
+        }
+        shore.foamColor = Vector3(foam[0], foam[1], foam[2]);
+        ImGui::EndDisabled();
+        if (preview && !preview->HasHeightMap() && (shore.depthColor || shore.foamEnabled))
+            ImGui::TextWrapped("白波と水深の色分けには地形モデルが必要です。");
+
         if (preview)
         {
             OceanPayload surface;
@@ -230,7 +262,8 @@ private:
             surface.wind = sea.WindDirection();
             surface.reflection = sea.reflectionStrength;
             surface.glitter = sea.sunGlitterStrength;
-            preview->PreviewSurface(surface, ImGui::GetIO().DeltaTime * sea.waveSpeed);
+            const float dt = ImGui::GetIO().DeltaTime;
+            preview->PreviewSurface(surface, dt * sea.waveSpeed, shore, dt);
         }
         else
         {

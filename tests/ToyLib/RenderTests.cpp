@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "Environment/OceanHeightMap.h"
 #include "Environment/GroundPlaneComponent.h"
 #include "Render/IRenderOverlay.h"
 #include "Render/LightingManager.h"
@@ -12,6 +13,23 @@
 #include "../../ToyLib/src/Render/BucketTraversal.h"
 
 namespace tests {
+
+static void TestOceanHeightMap()
+{
+    toy::OceanHeightMap map;
+    std::vector<toy::Rgba8> pixels;
+    CHECK(!toy::OceanHeightMap::Rasterize({}, map, pixels));
+    const toy::Polygon triangles[] = {
+        {Vector3{10, -2, 20}, Vector3{14, 2, 20}, Vector3{10, -2, 24}},
+        {Vector3{10, -2, 20}, Vector3{10, -2, 24}, Vector3{14, -2, 20}}
+    };
+    CHECK(toy::OceanHeightMap::Rasterize(triangles, map, pixels));
+    CHECK(map.origin.x == 10 && map.origin.y == 20 && map.extent.x == 4);
+    CHECK(map.minHeight == -2 && map.heightRange == 4);
+    const auto p = pixels[map.Resolution / 2];
+    CHECK(p[2] == 255 && pixels.back()[2] == 0);
+    CHECK(std::abs((p[0]*256 + p[1])/65535.f - (.5f + .5f/map.Resolution)) < .00002f);
+}
 
 static void TestGroundPlane()
 {
@@ -316,6 +334,7 @@ void RunRenderTests()
     lights.SetAtmosphereEnabled(true);
     const auto restored = lights.BuildLightData(Matrix4::Identity);
     CHECK(restored.fogMinDist == 10 && restored.fogMaxDist == 200);
+    TestOceanHeightMap();
     TestGroundPlane();
     TestRendererSettings();
     TestVKPipelineResolver();

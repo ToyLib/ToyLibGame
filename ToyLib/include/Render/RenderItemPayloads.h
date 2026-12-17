@@ -22,7 +22,7 @@ struct SpritePayload
 };
 
 //==============================
-// OceanPayload (4 vec4)
+// OceanPayload (7 vec4)
 //==============================
 struct OceanPayload
 {
@@ -35,7 +35,16 @@ struct OceanPayload
     float reflection { .75f };
     float glitter { 1.f };
     float fog { 1.f };
-    float padding[2] {};
+    float foamTime {};
+    float depthRange {}; // 0 は従来の視線角による色分け
+    Vector2 mapOrigin { 0, 0 };
+    Vector2 mapExtent { 0, 0 };
+    float minHeight {};
+    float heightRange {};
+    float foamWidth { .5f };
+    float foamStrength {};
+    Vector3 foamColor { .9f, .98f, 1.f };
+    float padding {};
 };
 
 struct MeshPayload

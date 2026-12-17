@@ -99,13 +99,22 @@ OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) と [S
 | Stage | Layout.json | 初期値 | 効果 |
 |---|---|---|---|
 | Deep Color | `color` | [0.015, 0.12, 0.26] | 水の基本色 |
-| Shallow Color | `shallowColor` | [0.035, 0.48, 0.52] | 視線と波の傾きに応じて混ぜる色 |
+| Shallow Color | `shallowColor` | [0.035, 0.48, 0.52] | 浅瀬の色。Depth Color がオフのときは視線と波の傾きに応じて混ぜる色 |
 | Wave Strength | `waveStrength` | 0.22 | 波の傾き。0 で平らになる |
 | Wave Speed | `waveSpeed` | 1 | 動く速さ。0 で停止 |
 | Wave Scale | `waveScale` | 1 | 大きいほど波の間隔が狭くなる |
 | Wind Angle (deg) | `windAngle` | 0 | 波の進む向き。0° は +X、90° は +Z、−90° は −Z |
 | Reflection | `reflectionStrength` | 0.75 | 空の反射の強さ（0〜1） |
 | Sun Glitter | `sunGlitterStrength` | 1 | 太陽光のきらめきの強さ |
+| Depth Color | `depthColor` | false | 地形と海面の高さの差で浅瀬と沖を色分け |
+| Depth Range | `depthRange` | 4 | Deep Color に達する水深 |
+| Shore Foam | `foamEnabled` | false | 岸に沿って白波を描画 |
+| Foam Width | `foamWidth` | 0.5 | 白波が届く水深。緩い斜面ほど水平に広がる |
+| Foam Strength | `foamStrength` | 0.85 | 泡の濃さ（0〜1） |
+| Foam Speed | `foamSpeed` | 0.8 | 白波の速度。0 で泡の動きだけを停止 |
+| Foam Color | `foamColor` | [0.9, 0.98, 1] | 泡の色 |
+
+Depth Color と Shore Foam は同じシーンの Ground に地形モデルがあるときに使えます。地形モデルを変更したときは保存して再起動すると高さマップが更新されます。OniTaiji の Field では Depth Range を 2.4、Foam Width を 0.45 に設定しています。
 
 海の JSON で Collision と Play Area を省略するとオフと None になります。OniTaiji の Field は海面の Collision をオフにし、海岸に向かって低くなる `Studio/Terrain/FieldIsland.glb` で接地を判定します。波と反射の調整方法は [OceanComponent](../reference/toylib/07-environment.md#海) を参照してください。
 

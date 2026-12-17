@@ -169,7 +169,12 @@ static bool DispatchOcean(IRenderer& r, const RenderItem& it, RenderPass, int)
     sh->SetVector4Uniform("deepTime", p.deepColor.x, p.deepColor.y, p.deepColor.z, p.time);
     sh->SetVector4Uniform("shallowScale", p.shallowColor.x, p.shallowColor.y, p.shallowColor.z, p.waveScale);
     sh->SetVector4Uniform("windSurface", p.wind.x, p.wind.y, p.waveStrength, p.reflection);
-    sh->SetVector4Uniform("glitterFog", p.glitter, p.fog, 0, 0);
+    sh->SetVector4Uniform("glitterFog", p.glitter, p.fog, p.foamTime, p.depthRange);
+    sh->SetVector4Uniform("mapBounds", p.mapOrigin.x, p.mapOrigin.y, p.mapExtent.x, p.mapExtent.y);
+    sh->SetVector4Uniform("heightFoam", p.minHeight, p.heightRange, p.foamWidth, p.foamStrength);
+    sh->SetVector4Uniform("foamColor", p.foamColor.x, p.foamColor.y, p.foamColor.z, 0);
+    if (it.texture.ptr) it.texture.ptr->SetActive(0);
+    sh->SetTextureUniform("terrainMap", 0);
     return false;
 }
 

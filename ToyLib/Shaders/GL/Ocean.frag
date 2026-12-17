@@ -27,6 +27,10 @@ uniform vec4 deepTime;
 uniform vec4 shallowScale;
 uniform vec4 windSurface;
 uniform vec4 glitterFog;
+uniform vec4 mapBounds;
+uniform vec4 heightFoam;
+uniform vec4 foamColor;
+uniform sampler2D terrainMap;
 
 // 複数の進行波の勾配を加算する。画素より細かい波は遠方で弱める。
 vec2 wave(vec2 p, vec2 direction, float frequency, float phase, float footprint)
@@ -70,6 +74,35 @@ void main()
     vec3 sky = mix(uScene.fogColor.rgb, vec3(.30,.62,.96) * illumination,
                    smoothstep(0.0, .65, R.y));
     float tint = clamp(.12 + .42 * facing + 1.5 * dot(tilt,wind), 0.0, 1.0);
+    float foam = 0.0;
+    if (mapBounds.z > 0.0 && mapBounds.w > 0.0)
+    {
+        vec2 pos = fragWorldPos.xz;
+        vec2 uv = (pos - mapBounds.xy) / mapBounds.zw;
+        vec4 texel = textureLod(terrainMap, uv, 0.0);
+        // RG は高さの上位・下位バイト。空白との補間分は B の被覆率で補正。
+        float h = dot(texel.rg, vec2(256.0, 1.0)) / (257.0 * max(texel.b, .00001));
+        float depth = max(0.0, fragWorldPos.y - (heightFoam.x + h * heightFoam.y));
+        bool inside = all(lessThanEqual(abs(uv - .5), vec2(.5)));
+        float coverage = inside ? texel.b : 0.0;
+        if (glitterFog.w > 0.0)
+            tint = coverage * (1.0 - smoothstep(0.0, glitterFog.w, depth));
+
+        if (heightFoam.w > 0.0)
+        {
+            float d = depth / max(.001, heightFoam.z);
+            float aa = min(.3, fwidth(d) * .5);
+            // 岸に残る泡と、沖から寄せて途切れる細い波。
+            float phase = glitterFog.z * 2.4;
+            float ripple = sin(dot(pos, vec2(1.3, .7)) + phase)
+                         * cos(dot(pos, vec2(-.8, 2.2)) - phase * .7);
+            float front = .38 + .16 * sin(phase + ripple) + .14 * ripple;
+            float edge = 1.0 - smoothstep(front - .08 - aa, front + .08 + aa, d);
+            float band = abs(d - front - .31 - ripple * .11);
+            float lace = (1.0 - smoothstep(.025, .11 + aa, band)) * (.5 + .5 * ripple);
+            foam = max(edge, lace) * coverage * heightFoam.w * (1.0 - smoothstep(.85, 1.0, d));
+        }
+    }
     vec3 water = mix(deepTime.rgb, shallowScale.rgb, tint) * illumination;
     vec3 color = mix(water, sky, fresnel * windSurface.w);
     // うねりの頂点に細い空の映り込みを重ねる。
@@ -78,6 +111,7 @@ void main()
     float highlight = clamp(dot(R,L), 0.0, 1.0);
     color += glitterFog.x * sun * (.23 * pow(highlight, 32.0) + 2.8 * pow(highlight, 460.0));
 
+    color = mix(color, foamColor.rgb * illumination, foam);
     float fog = clamp((dist - uScene.fogParams.x) /
                       max(.0001, uScene.fogParams.y - uScene.fogParams.x), 0.0, 1.0);
     outColor = vec4(mix(color, uScene.fogColor.rgb, fog * glitterFog.y), 1.0);
