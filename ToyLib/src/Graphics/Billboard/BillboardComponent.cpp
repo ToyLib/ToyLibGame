@@ -5,6 +5,8 @@
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
 
+#include "Render/LightingManager.h"
+#include <algorithm>
 #include <cmath>
 
 namespace toy {
@@ -48,6 +50,18 @@ void BillboardComponent::GatherRenderItems(RenderQueue& out)
     const auto proj = renderer->GetProjectionMatrix();
 
     UnlitQuadPayload bp{};
+    bp.useFog = mEnableFog;
+    if (mShading == Shading::SimpleLit)
+    {
+        if (auto lights = renderer->GetLightingManager())
+        {
+            // 上向きの仮想法線を使い、カメラの回転で明るさが変わるのを防ぐ。
+            const auto& sun = lights->GetDirectionalLight();
+            const float diffuse = std::max(0.f, -sun.GetDirection().y);
+            bp.tint = lights->GetAmbientColor() + sun.DiffuseColor * diffuse;
+            bp.useTint = true;
+        }
+    }
     const uint32_t payloadIndex = out.PushUnlitQuad(bp);
 
     //--------------------------------------------------------------------------

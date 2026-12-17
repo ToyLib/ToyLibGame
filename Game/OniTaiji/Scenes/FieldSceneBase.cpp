@@ -110,7 +110,8 @@ void FieldSceneBase::PlaceTree(const toy::kit::ScenePlacement& item)
     treeActor->SetScale(item.scale.value_or(0.02f));
     auto treeBillboard = treeActor->CreateComponent<toy::BillboardComponent>();
     treeBillboard->SetTexture(GetApp()->GetAssetManager()->GetTexture(toy::kit::StudioPaths::Texture("Field/tree.png")));
-    treeBillboard->SetVisible(true);
+    treeBillboard->SetShading(toy::BillboardComponent::Shading::SimpleLit);
+    treeBillboard->SetEnableFog(true);
     treeActor->CreateComponent<toy::GravityComponent>();
     auto treeCollider = treeActor->CreateComponent<toy::ColliderComponent>();
     treeCollider->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-100, -256, -4), Vector3(100, 200, 4));

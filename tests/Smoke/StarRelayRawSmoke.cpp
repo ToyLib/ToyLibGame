@@ -5,6 +5,7 @@
 #include "ToyLib.h"
 #include "Graphics/Billboard/NameBoardDistance.h"
 #include "Render/RenderQueue.h"
+#include "Render/LightingManager.h"
 
 namespace game_entry::StarRelayRaw {
 static void CheckTextBillboard(Application& app)
@@ -66,6 +67,27 @@ static void CheckTextBillboard(Application& app)
     CHECK(queue.Items().size() == 1 && actor->GetRotation().w == 1.f);
     CHECK(queue.Items().front().world.GetZAxis().x > .999f);
     CHECK(actor->GetComponent<BillboardComponent>() == text);
+    CHECK(!queue.GetUnlitQuadPayload(queue.Items().front().payloadIndex).useFog);
+    const auto lights = renderer->GetLightingManager();
+    const auto oldSun = lights->GetDirectionalLight();
+    const auto oldAmbient = lights->GetAmbientColor();
+    DirectionalLight sun;
+    sun.LookAt(Vector3::UnitY, Vector3::Zero);
+    sun.DiffuseColor = Vector3(.5f, .25f, 0);
+    lights->SetDirectionalLight(sun);
+    lights->SetAmbientColor(Vector3(.25f, 0, .125f));
+    image->SetShading(BillboardComponent::Shading::SimpleLit);
+    image->SetEnableFog(true);
+    for (float x : {-6.f, 6.f})
+    {
+        renderer->SetViewMatrix(Matrix4::CreateTranslation(Vector3(x, 0, 0)));
+        queue.Clear();
+        image->GatherRenderItems(queue);
+        const auto& lit = queue.GetUnlitQuadPayload(queue.Items().at(0).payloadIndex);
+        CHECK(lit.useFog && lit.tint.x == .75f && lit.tint.y == .25f && lit.tint.z == .125f);
+    }
+    lights->SetDirectionalLight(oldSun);
+    lights->SetAmbientColor(oldAmbient);
     app.SetNameBoardDistance(oldDistance);
     renderer->SetViewMatrix(oldView);
     actor->DestroyActor();

@@ -22,6 +22,11 @@ public:
 
     void GatherRenderItems(RenderQueue& out) override;
 
+    // 画像用。TextBillboard は従来どおり照明・霧を使わない。
+    enum class Shading { Unlit, SimpleLit };
+    void SetShading(Shading shading) { mShading = shading; }
+    void SetEnableFog(bool enabled) { mEnableFog = enabled; }
+
     void SetScale(float s) { mScale = s; }
     float GetScale() const { return mScale; }
 
@@ -34,6 +39,8 @@ protected:
     Matrix4 BillboardWorld(const Vector3& position, const Vector3& camera) const;
 
 private:
+    Shading mShading { Shading::Unlit };
+    bool mEnableFog { false };
     float mScale { 1.0f };
     bool  mYawOnly { true };
 };
