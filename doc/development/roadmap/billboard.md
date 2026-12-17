@@ -58,3 +58,7 @@
 ## 6〜9. Object Designer と Layout
 
 画像の Pivot、ObjectData の texture と billboard、Object Designer の New → Texture、Layout からの配置に対応した。OniTaiji の PlaceTree は Object/Tree に移行した。旧 Layout を手動で持ち込む場合は type の Tree を Object/Tree に変更する。
+
+## 10. Object Designer の簡易影
+
+`simpleShadow` は未指定なら無効。Object/Tree は有効にした。旧 ShadowSpriteComponent（削除直前の f64ca502）で使われていた円形テクスチャ生成を共有し、描画には現行の GroundConformSpriteComponent と UnlitQuad を使う。影の頂点は地面から 0.025 上げる。GameplaySmoke で別の床の下にある斜面への追従と、配置倍率変更、非表示を確認する。

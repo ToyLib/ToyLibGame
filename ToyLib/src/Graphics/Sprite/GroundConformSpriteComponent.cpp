@@ -196,7 +196,7 @@ void GroundConformSpriteComponent::RebuildGridIfNeeded()
         return;
     }
 
-    const Vector3 ownerPos = owner->GetPosition();
+    const Vector3 ownerPos = owner->GetPosition() + mOffsetPosition;
     const Vector3 ownerXZ(ownerPos.x, 0.0f, ownerPos.z);
 
     const bool movedXZ =
@@ -332,16 +332,14 @@ void GroundConformSpriteComponent::RebuildGridIfNeeded()
     const float c = std::cos(yaw);
     const float s = std::sin(yaw);
 
-    const Vector3 offset = mOffsetPosition;
-
     auto LocalToWorldXZ = [&](float lx, float lz) -> Vector3
     {
         const float rx = lx * c + lz * s;
         const float rz = -lx * s + lz * c;
 
         Vector3 w;
-        w.x = ownerPos.x + offset.x + rx;
-        w.z = ownerPos.z + offset.z + rz;
+        w.x = ownerPos.x + rx;
+        w.z = ownerPos.z + rz;
         w.y = 0.0f;
         return w;
     };

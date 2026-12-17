@@ -96,6 +96,7 @@ struct ObjectDesigner::Workspace
             bounds = draft.BillboardBounds(texture->GetWidth(), texture->GetHeight());
         }
         else ApplyObjectMesh(*mesh, draft);
+        ApplyObjectShadow(*actor, draft, bounds, true);
     }
 
     void RefreshEffects()
@@ -396,6 +397,13 @@ struct ObjectDesigner::Workspace
                 ImGui::SetItemTooltip("0 にすると輪郭線の色を Start color に固定します。");
                 if (line.cycleSec > 0) color("End color", line.end);
             }
+        }
+        ImGui::Checkbox("Simple shadow", &draft.simpleShadow);
+        ImGui::SetItemTooltip("足元に丸い影を表示します。ゲームでは地形に沿い、プレビューでは表示物の底面に合わせます。");
+        if (draft.simpleShadow)
+        {
+            ImGui::DragFloat("Shadow scale", &draft.shadowScale, .01f, .01f, 10.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SliderFloat("Shadow alpha", &draft.shadowAlpha, 0.f, 1.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         }
         Transform();
         if (ImGui::CollapsingHeader("Box collider", ImGuiTreeNodeFlags_DefaultOpen))

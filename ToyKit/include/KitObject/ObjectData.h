@@ -38,6 +38,9 @@ struct ObjectData
     Vector3 offset   { Vector3::Zero };
     bool toon        { false };
     bool shadow      { true };
+    bool simpleShadow { false };
+    float shadowScale { 1.f };
+    float shadowAlpha { .65f };
     ObjectOutline outline;
     bool wall         { false };
     bool ground       { false };

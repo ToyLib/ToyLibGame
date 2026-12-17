@@ -82,6 +82,14 @@ ObjectData Decode(const Json& j)
         o.outline.cycleSec = number(line.at("cycleSec"));
         Check(o.outline.factor >= 1 && o.outline.cycleSec >= 0, "Invalid outline");
     }
+    if (j.contains("simpleShadow"))
+    {
+        const auto& shadow = j.at("simpleShadow");
+        o.simpleShadow = shadow.at("enabled").get<bool>();
+        o.shadowScale = number(shadow.at("scale"));
+        o.shadowAlpha = number(shadow.at("alpha"));
+        Check(o.shadowScale > 0 && o.shadowAlpha >= 0 && o.shadowAlpha <= 1, "Invalid simple shadow");
+    }
     const auto& box = j.at("collider");
     o.wall = box.at("wall").get<bool>();
     o.ground = box.at("ground").get<bool>();
@@ -120,6 +128,8 @@ std::string ObjectJson(const ObjectData& o)
         {"sound", {{"file",o.sound}, {"loop",o.loop}, {"volume",o.volume}}},
         {"particles",o.particles}
     };
+    if (o.simpleShadow || o.shadowScale != 1.f || o.shadowAlpha != .65f)
+        result["simpleShadow"] = {{"enabled", o.simpleShadow}, {"scale", o.shadowScale}, {"alpha", o.shadowAlpha}};
     if (o.IsBillboard())
     {
         Check(o.model.empty(), "Specify either model or texture");

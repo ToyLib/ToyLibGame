@@ -11,6 +11,7 @@ class MeshComponent;
 namespace toy::kit {
 
 // Object Designer のプレビューとシーン配置で同じ見た目を使う。
+void ApplyObjectShadow(Actor& actor, const ObjectData& data, const Cube& bounds, bool preview);
 void ApplyObjectBillboard(BillboardComponent& board, const ObjectData& data);
 void ApplyObjectMesh(MeshComponent& mesh, const ObjectData& data);
 

@@ -1,6 +1,10 @@
 // ビルド先で GameplaySmoke を実行する。OniTaiji の素材だけを借り、ゲーム側の実装はリンクしない。
 #include "TestSupport.h"
 #include "ToyKit.h"
+#include "KitObject/ObjectPlacement.h"
+#include "Asset/Geometry/VertexArray.h"
+#include "Physics/PhysWorld.h"
+#include <cstring>
 #include "ToyLib.h"
 #include "../../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../../ToyKit/src/KitEditor/Layout/StagePanel.h"
@@ -15,6 +19,52 @@ struct TestProjectile : Projectile
     using Projectile::GetActor;
     using Projectile::OnUpdate;
 };
+
+void CheckSimpleShadow(toy::Application& app)
+{
+    auto* physics = app.GetPhysWorld();
+    // 勾配 1/2 の床。上方の別の面に影が飛ばず、端も地面から離れないこと。
+    physics->SetGroundPolygons({
+        {Vector3(-20,-10,-20), Vector3(0,0,20), Vector3(20,10,-20)},
+        {Vector3(-20,20,-20), Vector3(0,20,20), Vector3(20,20,-20)}
+    });
+    toy::Actor actor(&app);
+    ObjectData data;
+    data.simpleShadow = true;
+    data.shadowAlpha = .45f;
+    const toy::Cube bounds{Vector3(-4,0,-4), Vector3(4,8,4)};
+    ApplyObjectShadow(actor, data, bounds, false);
+    auto* shadow = actor.GetComponent<toy::FootSpriteComponent>();
+    CHECK(shadow && shadow->GetTexture() == app.GetAssetManager()->GetSoftShadowTexture());
+    toy::RenderQueue queue;
+    for (float scale : {1.f, .5f})
+    {
+        actor.SetScale(scale);
+        queue.Clear();
+        shadow->GatherRenderItems(queue);
+        const auto& item = queue.Items().at(0);
+        CHECK(item.depthTest && !item.depthWrite && item.blend == toy::BlendMode::Alpha);
+        CHECK(queue.GetUnlitQuadPayload(item.payloadIndex).alpha == .45f);
+        const auto* grid = item.geometry.ptr;
+        CHECK(grid && grid->GetVertexCount() >= 16 && grid->GetVertexData());
+        const auto* bytes = static_cast<const unsigned char*>(grid->GetVertexData());
+        float maxX = 0;
+        for (unsigned i = 0; i < grid->GetVertexCount(); ++i)
+        {
+            float pos[3];
+            std::memcpy(pos, bytes + i * grid->GetVertexStrideBytes(), sizeof(pos));
+            CHECK(std::abs(pos[1] - .5f * pos[0] - .025f) < .001f);
+            maxX = std::max(maxX, pos[0]);
+        }
+        CHECK(std::abs(maxX - 4.f * scale) < .001f);
+    }
+    data.simpleShadow = false;
+    ApplyObjectShadow(actor, data, bounds, false);
+    queue.Clear();
+    shadow->GatherRenderItems(queue);
+    CHECK(queue.Items().empty());
+    physics->SetGroundPolygons({});
+}
 
 void CheckProjectile(toy::Application& app)
 {
@@ -375,6 +425,11 @@ void CheckFieldBoundary(toy::Application& app)
     auto* actor = preview->actor.Resolve();
     auto* board = actor->GetComponent<toy::BillboardComponent>();
     CHECK(board && board->GetTexture() && board->GetFacing() == toy::BillboardFacing::YAxis);
+    auto* shadow = actor->GetComponent<toy::FootSpriteComponent>();
+    CHECK(shadow && shadow->IsVisible());
+    toy::RenderQueue shadows;
+    shadow->GatherRenderItems(shadows);
+    CHECK(shadows.Items().size() == 1);
     CHECK(actor->GetScale() == .02f && actor->GetComponent<toy::GravityComponent>());
     auto* collider = actor->GetComponent<toy::ColliderComponent>();
     CHECK(collider && collider->GetFlags() == (toy::C_WALL | toy::C_FOOT));
@@ -521,6 +576,7 @@ struct SmokeApp : toy::Application
     void InitGame() override
     {
         if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
+        CheckSimpleShadow(*this);
         CheckOcean(*this);
         CheckFieldBoundary(*this);
         CheckProjectile(*this);

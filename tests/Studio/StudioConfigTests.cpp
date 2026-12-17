@@ -189,6 +189,9 @@ void StandardAssets()
     board.pivot = toy::BillboardComponent::Pivot::Center;
     board.shading = toy::BillboardComponent::Shading::Unlit;
     board.fog = board.alphaMask = false;
+    board.simpleShadow = true;
+    board.shadowScale = .85f;
+    board.shadowAlpha = .45f;
     SaveObject(treeFile, board, previous);
     CHECK(ObjectJson(ReadObject(treeFile)) == ObjectJson(board));
     const auto updated = ObjectJson(board);

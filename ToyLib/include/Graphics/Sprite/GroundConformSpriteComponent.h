@@ -38,10 +38,8 @@ protected:
     void GatherRenderItems(class RenderQueue& queue) override;
     void RebuildGridIfNeeded();
 
-private:
-    bool SampleGroundAtXZ(const Vector3& worldXZ, struct GroundHit& outHit) const;
+    virtual bool SampleGroundAtXZ(const Vector3& worldXZ, struct GroundHit& outHit) const;
 
-protected:
     // 地面沿いメッシュ（VAO）
     std::shared_ptr<class VertexArray> mGridVAO;
 
