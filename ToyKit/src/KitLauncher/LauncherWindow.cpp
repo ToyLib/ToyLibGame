@@ -13,7 +13,6 @@
 #include <imgui_impl_sdlrenderer3.h>
 
 #include <iostream>
-#include <optional>
 #include <string>
 
 namespace toy::launcher
@@ -201,10 +200,14 @@ private:
 
 constexpr const char* UNSAVED_POPUP = "未保存の設定";
 
+enum class Category { Games, Studio, Settings };
+
 struct LauncherState
 {
-    std::optional<SettingsPage> page; // 開いている設定ページ (無ければゲーム一覧)
-    int selected          { 0 };
+    Category category { Category::Games };
+    SettingsPage page { SettingsPage::Application };
+    int selectedGame { 0 };
+    int selectedTool { 0 };
     bool scrollToSelected { true };
 
     // この操作は、未保存の設定があれば確認してから行う
@@ -212,9 +215,8 @@ struct LauncherState
     bool exitRequest  { false };
 };
 
-void HandleListKeys(std::span<const GameRow> labels, LauncherState& state)
+void HandleListKeys(int count, int offset, int& selected, LauncherState& state)
 {
-    const int count = static_cast<int>(labels.size());
     if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
     {
         state.exitRequest = true;
@@ -225,54 +227,56 @@ void HandleListKeys(std::span<const GameRow> labels, LauncherState& state)
     }
     if (ImGui::IsKeyPressed(ImGuiKey_UpArrow))
     {
-        state.selected = (state.selected + count - 1) % count;
+        selected = (selected + count - 1) % count;
         state.scrollToSelected = true;
     }
     if (ImGui::IsKeyPressed(ImGuiKey_DownArrow))
     {
-        state.selected = (state.selected + 1) % count;
+        selected = (selected + 1) % count;
         state.scrollToSelected = true;
     }
     if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
         ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false))
     {
-        state.launchRequest = state.selected;
+        state.launchRequest = offset + selected;
     }
 }
 
-void DrawGameList(std::span<const GameRow> labels, LauncherState& state)
+void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected, LauncherState& state)
 {
-    ImGui::BeginChild("games", ImVec2(0.0f, -ImGui::GetTextLineHeightWithSpacing()),
+    ImGui::BeginChild(state.category == Category::Games ? "games" : "tools", ImVec2(0.0f, -ImGui::GetTextLineHeightWithSpacing()),
                       ImGuiChildFlags_Borders);
-    const float rowHeight = ImGui::GetFrameHeight() * 1.2f;
+    if (labels.empty()) ImGui::TextDisabled("起動できる項目がありません");
+    const float rowHeight = ImGui::GetFrameHeight() * 1.45f;
     for (int row = 0; row < static_cast<int>(labels.size()); ++row)
     {
         ImGui::PushID(row);
-        const auto& game = labels[row];
+        const auto& item = labels[row];
+        if (row > 0 && item.separatorBefore) ImGui::Separator();
         const auto pos = ImGui::GetCursorScreenPos();
         const float width = ImGui::GetContentRegionAvail().x;
-        if (ImGui::Selectable("##game", row == state.selected, 0, ImVec2(0.0f, rowHeight)))
+        if (ImGui::Selectable("##item", row == selected, 0, ImVec2(0.0f, rowHeight)))
         {
-            state.selected = row;
-            state.launchRequest = row;
+            selected = row;
+            state.launchRequest = offset + row;
         }
         // 行全体を一つの選択項目に保ち、長いタイトルはバッジの手前で切る。
         auto* draw = ImGui::GetWindowDrawList();
         const float pad = ImGui::GetStyle().FramePadding.x * 2;
         const float y = pos.y + (rowHeight - ImGui::GetTextLineHeight()) * .5f;
         float right = pos.x + width - pad;
-        if (game.badge)
+        if (item.badge)
         {
-            const float left = right - ImGui::CalcTextSize(game.badge).x - pad * 2;
+            const float left = right - ImGui::CalcTextSize(item.badge).x - pad * 2;
             draw->AddRectFilled({left, y - 2}, {right, y + ImGui::GetTextLineHeight() + 2},
                                 IM_COL32(25, 72, 66, 255), rowHeight * .2f);
-            draw->AddText({left + pad, y}, IM_COL32(139, 239, 208, 255), game.badge);
+            draw->AddText({left + pad, y}, IM_COL32(139, 239, 208, 255), item.badge);
             right = left - pad;
         }
         draw->PushClipRect(pos, {right, pos.y + rowHeight}, true);
-        draw->AddText({pos.x + pad, y}, ImGui::GetColorU32(ImGuiCol_Text), game.label);
+        draw->AddText({pos.x + pad, y}, ImGui::GetColorU32(ImGuiCol_Text), item.label);
         draw->PopClipRect();
-        if (row == state.selected && state.scrollToSelected)
+        if (row == selected && state.scrollToSelected)
         {
             ImGui::SetScrollHereY();
             state.scrollToSelected = false;
@@ -283,64 +287,46 @@ void DrawGameList(std::span<const GameRow> labels, LauncherState& state)
     ImGui::TextDisabled("クリックで起動   上下: 選択   Enter: 起動   Esc: 終了");
 }
 
-const char* PageTitle(SettingsPage page)
+void DrawMenu(LauncherState& state, bool unsaved)
 {
-    switch (page)
+    ImGui::BeginChild("menu", ImVec2(ImGui::GetFontSize() * 9.5f, 0.0f), ImGuiChildFlags_Borders);
+    ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.1f, 0.5f));
+    const auto category = [&](Category id, const char* label)
     {
-    case SettingsPage::Application: return "Application";
-    case SettingsPage::Renderer: return "Renderer";
-    case SettingsPage::Input: break;
-    }
-    return "InputConfig";
-}
-
-void DrawMenu(std::span<const ToolRow> tools, int firstToolRow,
-              LauncherState& state, const SettingsPanel& settings)
-{
-    ImGui::BeginChild("menu", ImVec2(ImGui::GetFontSize() * 11.5f, 0.0f), ImGuiChildFlags_Borders);
-    const float rowHeight = ImGui::GetFrameHeight();
-    ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.0f, 0.5f));
-
-    if (ImGui::Selectable("ゲーム", !state.page, 0, ImVec2(0.0f, rowHeight)))
-    {
-        state.page.reset();
-        state.scrollToSelected = true;
-    }
-
-    if (!tools.empty())
-    {
-        ImGui::Spacing();
-        ImGui::TextDisabled("ToyLib Studio");
-        ImGui::Indent();
-        for (int i = 0; i < static_cast<int>(tools.size()); ++i)
+        if (ImGui::Selectable(label, state.category == id, 0, {0, ImGui::GetFrameHeight() * 1.6f}))
         {
-            if (i > 0 && tools[i].separatorBefore) ImGui::Separator();
-            if (ImGui::Selectable(tools[i].label, false, 0, ImVec2(0.0f, rowHeight)))
-            {
-                state.launchRequest = firstToolRow + i;
-            }
+            state.category = id;
+            state.scrollToSelected = true;
         }
-        ImGui::Unindent();
-    }
-
+    };
+    category(Category::Games, "ゲーム");
+    category(Category::Studio, "ToyLib Studio");
     ImGui::Spacing();
-    ImGui::TextDisabled("設定");
-    ImGui::Indent();
-    for (const SettingsPage page :
-         {SettingsPage::Application, SettingsPage::Renderer, SettingsPage::Input})
-    {
-        // 未保存の変更があるページには * を付ける (### より後ろが ID)
-        const std::string label = std::string(PageTitle(page)) +
-            (settings.IsDirty(page) ? " *" : "") + "###" + PageTitle(page);
-        if (ImGui::Selectable(label.c_str(), state.page == page, 0, ImVec2(0.0f, rowHeight)))
-        {
-            state.page = page;
-        }
-    }
-    ImGui::Unindent();
-
+    ImGui::Separator();
+    ImGui::Spacing();
+    category(Category::Settings, unsaved ? "設定 *###settings" : "設定###settings");
     ImGui::PopStyleVar();
     ImGui::EndChild();
+}
+
+void DrawSettings(LauncherState& state, SettingsPanel& settings)
+{
+    const float width = (ImGui::GetContentRegionAvail().x - 2 * ImGui::GetStyle().ItemSpacing.x) / 3;
+    const auto tab = [&](SettingsPage page, const char* name)
+    {
+        const std::string label = std::string(name) + (settings.IsDirty(page) ? " *" : "") + "###" + name;
+        ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(
+            state.page == page ? ImGuiCol_HeaderActive : ImGuiCol_FrameBg));
+        if (ImGui::Button(label.c_str(), {width, ImGui::GetFrameHeight() * 1.35f}))
+            state.page = page;
+        ImGui::PopStyleColor();
+    };
+    tab(SettingsPage::Application, "アプリケーション");
+    ImGui::SameLine();
+    tab(SettingsPage::Renderer, "描画");
+    ImGui::SameLine();
+    tab(SettingsPage::Input, "入力");
+    settings.Draw(state.page);
 }
 
 // 未保存の設定を残したまま起動・終了しようとしたときの確認
@@ -377,6 +363,7 @@ bool ConfirmUnsaved(LauncherState& state, SettingsPanel& settings)
         if (!proceed)
         {
             // エラーを表示しているページへ移る
+            state.category = Category::Settings;
             state.page = failed;
             state.launchRequest = -1;
             state.exitRequest = false;
@@ -406,49 +393,41 @@ bool ConfirmUnsaved(LauncherState& state, SettingsPanel& settings)
     return proceed;
 }
 
-void DrawLauncher(std::span<const GameRow> labels, std::span<const ToolRow> tools,
+void DrawLauncher(std::span<const LaunchRow> labels, std::span<const LaunchRow> tools,
                   LauncherState& state, SettingsPanel& settings, float topInset)
 {
-    // 確認を出している間と、入力欄やコンボを操作している間は、キー操作を横取りしない
-    if (state.launchRequest < 0 && !state.exitRequest)
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + topInset);
+    DrawMenu(state, settings.HasUnsaved());
+    ImGui::SameLine();
+    ImGui::BeginChild("content");
+    const bool canNavigate = state.launchRequest < 0 && !state.exitRequest &&
+        !ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
+    if (state.category == Category::Settings)
     {
-        if (!state.page)
+        DrawSettings(state, settings);
+        if (canNavigate && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
         {
-            HandleListKeys(labels, state);
-        }
-        else if (!ImGui::IsAnyItemActive() &&
-                 !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) &&
-                 ImGui::IsKeyPressed(ImGuiKey_Escape, false))
-        {
-            state.page.reset();
+            state.category = Category::Games;
             state.scrollToSelected = true;
         }
     }
-
-    // 背景はタイトルバーの下まで塗り、中身はその下から並べる
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + topInset);
-
-    DrawMenu(tools, static_cast<int>(labels.size()), state, settings);
-    ImGui::SameLine();
-
-    ImGui::BeginChild("content");
-    ImGui::AlignTextToFramePadding();
-    if (state.page)
-    {
-        ImGui::TextUnformatted(PageTitle(*state.page));
-        settings.Draw(*state.page);
-    }
     else
     {
-        ImGui::TextUnformatted("ゲームを選択");
-        DrawGameList(labels, state);
+        const bool studio = state.category == Category::Studio;
+        const auto rows = studio ? tools : labels;
+        const int offset = studio ? static_cast<int>(labels.size()) : 0;
+        int& selected = studio ? state.selectedTool : state.selectedGame;
+        if (canNavigate) HandleListKeys(static_cast<int>(rows.size()), offset, selected, state);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(studio ? "ツールを選択" : "ゲームを選択");
+        DrawLaunchList(rows, offset, selected, state);
     }
     ImGui::EndChild();
 }
 
 } // namespace
 
-int RunLauncherWindow(std::span<const GameRow> labels, std::span<const ToolRow> tools,
+int RunLauncherWindow(std::span<const LaunchRow> labels, std::span<const LaunchRow> tools,
                       int selected, bool& cancelled, const char* title)
 {
     GuiWindow window;
@@ -459,7 +438,7 @@ int RunLauncherWindow(std::span<const GameRow> labels, std::span<const ToolRow> 
     }
 
     LauncherState state;
-    state.selected = selected;
+    state.selectedGame = selected;
     SettingsPanel settings;
     int result = -1;
 
