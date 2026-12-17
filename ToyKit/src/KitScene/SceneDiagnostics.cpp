@@ -78,7 +78,7 @@ void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
     });
     definitions(StudioPaths::Objects, objects, [&](const auto& file, const auto& id) {
         const auto object = ReadObject(assets.ResolvePath(file));
-        Asset(file, id, object.model);
+        Asset(file, id, object.IsBillboard() ? object.texture : object.model);
         Asset(file, id, object.sound);
         for (const auto& ref : object.particles) particles.insert(ref.type);
     });

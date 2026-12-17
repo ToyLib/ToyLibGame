@@ -55,4 +55,6 @@
 - `CameraFacing` はカメラ位置に正対する。真上・真下ではカメラ軸を使い、視点と同じ位置では画面に合わせる。
 - `StarRelayRawSmoke` で俯瞰、ロール、真上、視点と同位置、モード切り替え、距離フェードを検査する。
 
-影の投受、UV アニメーション、Pivot、FootSprite 系の再編は今回の範囲外とする。
+## 6〜9. Object Designer と Layout
+
+画像の Pivot、ObjectData の texture と billboard、Object Designer の New → Texture、Layout からの配置に対応した。OniTaiji の PlaceTree は Object/Tree に移行した。旧 Layout を手動で持ち込む場合は type の Tree を Object/Tree に変更する。

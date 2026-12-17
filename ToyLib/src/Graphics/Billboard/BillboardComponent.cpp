@@ -50,9 +50,12 @@ static Matrix4 FacingRotation(BillboardFacing facing, const Vector3& position, c
 Matrix4 BillboardComponent::BillboardWorld(const Vector3& position, const Matrix4& invView) const
 {
     const float scale = GetScale() * GetOwner()->GetScale();
-    return Matrix4::CreateScale(mTexture->GetWidth() * scale, mTexture->GetHeight() * scale, 1.f)
-         * FacingRotation(mFacing, position, invView)
-         * Matrix4::CreateTranslation(position);
+    const auto rotation = FacingRotation(mFacing, position, invView);
+    const float height = mTexture->GetHeight() * scale;
+    const auto center = mPivot == Pivot::BottomCenter
+        ? position + rotation.GetYAxis() * (height * .5f) : position;
+    return Matrix4::CreateScale(mTexture->GetWidth() * scale, height, 1.f)
+         * rotation * Matrix4::CreateTranslation(center);
 }
 
 void BillboardComponent::GatherRenderItems(RenderQueue& out)
@@ -65,7 +68,7 @@ void BillboardComponent::GatherRenderItems(RenderQueue& out)
     if (!renderer)
         return;
 
-    const auto world = BillboardWorld(owner->GetWorldTransform().GetTranslation(),
+    const auto world = BillboardWorld(Vector3::Transform(mLocalOffset, owner->GetWorldTransform()),
                                       renderer->GetInvViewMatrix());
     const auto view = renderer->GetViewMatrix();
     const auto proj = renderer->GetProjectionMatrix();

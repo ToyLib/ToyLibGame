@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Asset/Geometry/Polygon.h"
+#include "Graphics/Billboard/BillboardComponent.h"
 #include "KitParticle/ParticleDefinition.h"
 
 #include <filesystem>
@@ -21,7 +22,17 @@ struct ObjectOutline
 // Studio/Objects の保存データ。配置先の Actor やシーンへの参照は持たない。
 struct ObjectData
 {
-    std::string id, model;
+    // model と texture のどちらか一方を指定する。
+    std::string id, model, texture;
+    BillboardFacing facing { BillboardFacing::YAxis };
+    BillboardComponent::Pivot pivot { BillboardComponent::Pivot::BottomCenter };
+    BillboardComponent::Shading shading { BillboardComponent::Shading::SimpleLit };
+    bool fog { true };
+    bool alphaMask { true };
+
+    bool IsBillboard() const { return !texture.empty(); }
+    Cube BillboardBounds(int width, int height) const;
+
     float scale      { 1 };
     Vector3 rotation { Vector3::Zero };
     Vector3 offset   { Vector3::Zero };

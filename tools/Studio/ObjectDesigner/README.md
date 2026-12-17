@@ -7,10 +7,17 @@
 ## レンガを作る
 
 1. **Game** で OniTaiji を選びます。`Game/<ゲーム名>/Studio/` があるゲームが候補です。1 件なら自動で開きます。
-2. **New → Studio/Objects/brick.glb** を選び、ID に `StepBlock` と入力します。ID は英字で始め、半角英数字とアンダースコアを使います。サブフォルダをまたいで同じ ID を付けないでください。
+2. **New → Mesh → Studio/Objects/brick.glb** を選び、ID に `StepBlock` と入力します。ID は英字で始め、半角英数字とアンダースコアを使います。サブフォルダをまたいで同じ ID を付けないでください。
 3. **Scale** を 4 にします。**Frame mesh** でモデルを画面に収め、ドラッグで視点を回転し、ホイールで拡大・縮小します。**Grid** で床と原点の軸を表示できます。
 4. **Box collider** の **Wall**、**Ground**、**Ceiling** をオンにします。**Show box** で水色の枠を表示し、側面、上面、下面を確認します。すべてオフなら薄い枠は目安で、ゲームに当たり判定は付きません。
 5. **Save** で `Studio/Objects/StepBlock.json` を保存します。
+
+## 画像から Billboard を作る
+
+1. **New → Texture** でゲームの `Studio/Textures` または標準の `ToyKit/Textures` から画像を選びます。例えば `ToyKit/Textures/Field/tree.png` はコピーせずに全ゲームから参照できます。ゲーム用に編集したいときは Studio Config から複製できます。
+2. 読み込みと同時にプレビューが開きます。既定は下中央（BottomCenter）を原点に、1 ピクセルを 0.01 ワールド単位で表示します。**Frame image** で表示範囲を合わせ直せます。
+3. **Facing** で向き、**Pivot** で基準点、**Shading** で照明、**Fog** と **Alpha mask** で霧と切り抜きを設定します。**Image offset** は画像と判定箱を一緒に動かします。箱はカメラと一緒には回転しません。初期の奥行きは画像の幅と同じです。木の幹などは **Box scale** で細くしてください。
+4. ID を確認して **Save** します。保存先はゲーム側の `Studio/Objects/<ID>.json` です。OniTaiji の [Object/Tree](../../../Game/OniTaiji/Studio/Objects/Tree.json) は従来の配置と当たり判定に合わせて Center を使っています。
 
 ## ゲームに配置する
 

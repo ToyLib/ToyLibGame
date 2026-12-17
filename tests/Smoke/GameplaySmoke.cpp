@@ -351,7 +351,6 @@ void CheckFieldBoundary(toy::Application& app)
         Character* hero = nullptr;
         void DefineWorld() override
         {
-            RegisterStaticObject("Tree", [](const ScenePlacement&) {});
             RegisterSceneCapture("FieldMirror").camera.width = 256;
             RegisterSceneCapture("FieldWater");
         }
@@ -367,6 +366,20 @@ void CheckFieldBoundary(toy::Application& app)
     CHECK(mirror && mirror->GetColorTexture()->GetWidth() == 256);
     const auto area = *field.GetPlayArea();
     CHECK(field.GetSceneDesc() && !field.GetSceneDesc()->playArea);
+    CHECK(field.StaticObjects().contains("Object/Tree"));
+    const auto& objects = field.GetSceneDesc()->staticObjects;
+    const auto tree = std::ranges::find(objects, "Object/Tree", &ScenePlacement::type);
+    CHECK(tree != objects.end());
+    const auto* preview = field.FindPreviewTarget(tree->position);
+    CHECK(preview && preview->actor.Resolve());
+    auto* actor = preview->actor.Resolve();
+    auto* board = actor->GetComponent<toy::BillboardComponent>();
+    CHECK(board && board->GetTexture() && board->GetFacing() == toy::BillboardFacing::YAxis);
+    CHECK(actor->GetScale() == .02f && actor->GetComponent<toy::GravityComponent>());
+    auto* collider = actor->GetComponent<toy::ColliderComponent>();
+    CHECK(collider && collider->GetFlags() == (toy::C_WALL | toy::C_FOOT));
+    const auto box = collider->GetBoundingVolume()->GetAABB();
+    CHECK(box->min == Vector3(-100,-256,-4) && box->max == Vector3(100,200,4));
     CheckOceanPanel(field, app);
     // 基準距離を維持し、ゲーム中の天候変更にも倍率を一度だけ適用する。
     auto* env = field.GetEnvironment();

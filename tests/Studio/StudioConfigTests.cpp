@@ -168,15 +168,50 @@ void StandardAssets()
     for (size_t i = 0; i < std::size(StandardGroups); ++i)
         CopyStandardGroup(game, i);
     CHECK(character::ScanCharacters(game).size() == 2);
+    const auto images = paths.AssetFiles(StudioPaths::Textures, {".png"});
+    const std::string tree = "ToyKit/Textures/Field/tree.png";
+    CHECK(std::ranges::find(images, tree) != images.end());
+    CHECK(std::ranges::find(images, "Studio/Textures/Field/tree.png") != images.end());
+    CHECK(fs::equivalent(assets.ResolvePath(tree), standard / "Textures/Field/tree.png"));
+    ObjectData board;
+    board.id = "Tree";
+    board.texture = tree;
+    board.scale = .01f;
+    const auto treeFile = game / "Studio/Objects/Tree.json";
+    fs::create_directories(treeFile.parent_path());
+    SaveObject(treeFile, board, {});
+    CHECK(ObjectJson(ReadObject(treeFile)) == ObjectJson(board));
+    const auto box = board.BillboardBounds(512, 256);
+    CHECK(box.min == Vector3(-256, 0, -256) && box.max == Vector3(256, 256, 256));
+    const auto previous = ObjectJson(board);
+    board.texture = "Studio/Textures/Field/tree.png";
+    board.facing = toy::BillboardFacing::ScreenAligned;
+    board.pivot = toy::BillboardComponent::Pivot::Center;
+    board.shading = toy::BillboardComponent::Shading::Unlit;
+    board.fog = board.alphaMask = false;
+    SaveObject(treeFile, board, previous);
+    CHECK(ObjectJson(ReadObject(treeFile)) == ObjectJson(board));
+    const auto updated = ObjectJson(board);
+    for (const auto& bad : {"Studio/Textures/../bad.png", "ToyKit/Models/bad.png"})
+    {
+        board.texture = bad;
+        bool invalid = false;
+        try { SaveObject(treeFile, board, updated); }
+        catch (const std::invalid_argument&) { invalid = true; }
+        CHECK(invalid);
+    }
+    CHECK(ObjectJson(ReadObject(treeFile)) == updated);
 
     // 空のプロジェクトに標準のプレイヤー、NPC、地形、ゲージを追加する。
     LayoutDraft example(*loaded);
+    example.Add(LayoutDraft::Static, "Object/Tree");
     example.Add(LayoutDraft::NPC, "Master");
     example.Current().Move(Vector3(3,0,0));
     example.grounds.push_back({{"model", "ToyKit/Terrain/Field.glb"}});
     CHECK(SaveSceneLayout(*loaded, example.Serialize().dump()));
     loaded = LoadSceneDesc(blank.sourcePath);
     CHECK(loaded && loaded->grounds.size() == 1 && loaded->npcs.size() == 1);
+    CHECK(loaded->staticObjects.size() == 1 && loaded->staticObjects.front().type == "Object/Tree");
     fs::create_directories(game / "Studio/HUDs");
     HudEditor editor(game, "Run");
     editor.hud = ParseHudLayout(R"({"version":1,"id":"Run","slots":[

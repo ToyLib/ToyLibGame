@@ -42,6 +42,16 @@ private:
 };
 }
 
+void ApplyObjectBillboard(BillboardComponent& board, const ObjectData& data)
+{
+    board.SetFacing(data.facing);
+    board.SetPivot(data.pivot);
+    board.SetLocalOffset(data.offset);
+    board.SetShading(data.shading);
+    board.SetEnableFog(data.fog);
+    board.SetAlphaMask(data.alphaMask);
+}
+
 void ApplyObjectMesh(MeshComponent& mesh, const ObjectData& data)
 {
     mesh.SetLocalPositon(data.offset);
@@ -67,23 +77,36 @@ void ApplyObjectMesh(MeshComponent& mesh, const ObjectData& data)
 
 void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& item)
 {
-    auto asset = actor.GetApp()->GetAssetManager()->GetMesh(data.model);
-    if (!asset)
+    auto* assets = actor.GetApp()->GetAssetManager();
+    Cube bounds;
+    if (data.IsBillboard())
     {
-        return;
+        auto texture = assets->GetTexture(data.texture);
+        if (!texture) return;
+        auto* board = actor.CreateComponent<BillboardComponent>();
+        board->SetTexture(texture);
+        ApplyObjectBillboard(*board, data);
+        bounds = data.BillboardBounds(texture->GetWidth(), texture->GetHeight());
+    }
+    else
+    {
+        auto asset = assets->GetMesh(data.model);
+        if (!asset) return;
+        auto* mesh = actor.CreateComponent<MeshComponent>();
+        mesh->SetMesh(asset);
+        ApplyObjectMesh(*mesh, data);
+        if (data.wall || data.ground || data.ceiling || data.gravity)
+            bounds = BoundingVolumeComponent::MeshBounds(asset->GetVertexArray());
     }
     actor.SetActorID(item.type);
     actor.SetPosition(item.position);
     // スケールは配置側の指定を優先し、回転はモデルの初期姿勢に配置時の回転を合成する。
     actor.SetScale(item.scale.value_or(data.scale));
     actor.SetRotation(Quaternion::Concatenate(Quaternion::FromEulerDegrees(data.rotation), item.rotation));
-    auto* mesh = actor.CreateComponent<MeshComponent>();
-    mesh->SetMesh(asset);
-    ApplyObjectMesh(*mesh, data);
     if (data.wall || data.ground || data.ceiling || data.gravity)
     {
         auto* collider = actor.CreateComponent<ColliderComponent>();
-        const auto box = data.Bounds(BoundingVolumeComponent::MeshBounds(asset->GetVertexArray()));
+        const auto box = data.Bounds(bounds);
         collider->GetBoundingVolume()->ComputeBoundingVolume(box.min, box.max);
         collider->SetFlags((data.wall ? C_WALL : 0) | (data.ground ? C_GROUND : 0) |
                            (data.ceiling ? C_CEILING : 0) | (data.gravity ? C_FOOT : 0));

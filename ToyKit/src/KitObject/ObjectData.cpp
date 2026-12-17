@@ -42,15 +42,38 @@ ObjectData Decode(const Json& j)
         Check(v.is_array() && v.size() == 3, "Expected XYZ");
         return Vector3(number(v[0]), number(v[1]), number(v[2]));
     };
-    o.model = j.at("model").get<std::string>();
-    asset(o.model, inFolder(o.model, StudioPaths::Models) ? StudioPaths::Models : StudioPaths::Objects);
+    Check(j.contains("model") != j.contains("texture"), "Specify either model or texture");
+    if (j.contains("texture"))
+    {
+        o.texture = j.at("texture").get<std::string>();
+        asset(o.texture, StudioPaths::Textures);
+        const auto& board = j.at("billboard");
+        const auto& facing = board.at("facing");
+        if (facing == "CameraFacing") o.facing = BillboardFacing::CameraFacing;
+        else if (facing == "ScreenAligned") o.facing = BillboardFacing::ScreenAligned;
+        else Check(facing == "YAxis", "Invalid billboard facing");
+        const auto& pivot = board.at("pivot");
+        if (pivot == "Center") o.pivot = BillboardComponent::Pivot::Center;
+        else Check(pivot == "BottomCenter", "Invalid billboard pivot");
+        const auto& shading = board.at("shading");
+        if (shading == "Unlit") o.shading = BillboardComponent::Shading::Unlit;
+        else Check(shading == "SimpleLit", "Invalid billboard shading");
+        o.fog = board.at("fog").get<bool>();
+        o.alphaMask = board.at("alphaMask").get<bool>();
+    }
+    else
+    {
+        Check(!j.contains("billboard"), "Billboard requires texture");
+        o.model = j.at("model").get<std::string>();
+        asset(o.model, inFolder(o.model, StudioPaths::Models) ? StudioPaths::Models : StudioPaths::Objects);
+        o.rotation = xyz(j.at("rotation"));
+        o.shadow = j.at("shadow").get<bool>();
+        o.toon = j.at("toon").get<bool>();
+    }
     o.scale = number(j.at("scale"));
     Check(o.scale > 0, "Invalid scale");
     o.offset = xyz(j.at("offset"));
-    o.rotation = xyz(j.at("rotation"));
-    o.shadow = j.at("shadow").get<bool>();
-    o.toon = j.at("toon").get<bool>();
-    if (j.contains("outline"))
+    if (!o.IsBillboard() && j.contains("outline"))
     {
         const auto& line = j.at("outline");
         o.outline.factor = number(line.at("factor"));
@@ -90,15 +113,34 @@ std::string ObjectJson(const ObjectData& o)
 {
     auto xyz = [](Vector3 v) { return Json::array({v.x, v.y, v.z}); };
     Json result{
-        {"format","ToyKit.Object.1"}, {"id",o.id}, {"model",o.model}, {"scale",o.scale},
-        {"offset",xyz(o.offset)}, {"rotation",xyz(o.rotation)}, {"toon",o.toon}, {"shadow",o.shadow},
-        {"outline", {{"factor",o.outline.factor}, {"start",xyz(o.outline.start)},
-                     {"end",xyz(o.outline.end)}, {"cycleSec",o.outline.cycleSec}}},
+        {"format","ToyKit.Object.1"}, {"id",o.id}, {"scale",o.scale},
+        {"offset",xyz(o.offset)},
         {"collider", {{"wall",o.wall}, {"ground",o.ground}, {"ceiling",o.ceiling}, {"gravity",o.gravity},
                       {"offset",xyz(o.boxOffset)}, {"scale",xyz(o.boxScale)}}},
         {"sound", {{"file",o.sound}, {"loop",o.loop}, {"volume",o.volume}}},
         {"particles",o.particles}
     };
+    if (o.IsBillboard())
+    {
+        Check(o.model.empty(), "Specify either model or texture");
+        result["texture"] = o.texture;
+        result["billboard"] = {
+            {"facing", o.facing == BillboardFacing::CameraFacing ? "CameraFacing" :
+                       o.facing == BillboardFacing::ScreenAligned ? "ScreenAligned" : "YAxis"},
+            {"pivot", o.pivot == BillboardComponent::Pivot::Center ? "Center" : "BottomCenter"},
+            {"shading", o.shading == BillboardComponent::Shading::Unlit ? "Unlit" : "SimpleLit"},
+            {"fog", o.fog}, {"alphaMask", o.alphaMask}
+        };
+    }
+    else
+    {
+        result["model"] = o.model;
+        result["rotation"] = xyz(o.rotation);
+        result["toon"] = o.toon;
+        result["shadow"] = o.shadow;
+        result["outline"] = {{"factor",o.outline.factor}, {"start",xyz(o.outline.start)},
+                             {"end",xyz(o.outline.end)}, {"cycleSec",o.outline.cycleSec}};
+    }
     return result.dump(2);
 }
 
@@ -128,6 +170,14 @@ void SaveObject(const std::filesystem::path& file, const ObjectData& object, con
         Check(original == ObjectJson(ReadObject(file)), "File changed on disk. Reload or Save As.");
         Check(JsonHelper::ReplaceWithBackup(file, data), "Backup or save failed.");
     }
+}
+
+Cube ObjectData::BillboardBounds(int width, int height) const
+{
+    // カメラに追従しない判定箱。奥行きは幅を基準に Box scale で調整する。
+    const float half = width * .5f;
+    const float bottom = pivot == BillboardComponent::Pivot::Center ? -height * .5f : 0.f;
+    return {Vector3(-half, bottom, -half), Vector3(half, bottom + height, half)};
 }
 
 Cube ObjectData::Bounds(Cube mesh) const

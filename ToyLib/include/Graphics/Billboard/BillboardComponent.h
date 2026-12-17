@@ -37,6 +37,10 @@ public:
     // マスク有効時は加算合成より優先し、残った画素に深度を書き込む。
     void SetAlphaMask(bool enabled) { mAlphaMask = enabled; }
 
+    enum class Pivot { Center, BottomCenter };
+    void SetPivot(Pivot pivot) { mPivot = pivot; }
+    void SetLocalOffset(const Vector3& offset) { mLocalOffset = offset; }
+
     void SetScale(float s) { mScale = s; }
     float GetScale() const { return mScale; }
 
@@ -51,6 +55,8 @@ protected:
     Matrix4 BillboardWorld(const Vector3& position, const Matrix4& invView) const;
 
 private:
+    Pivot mPivot { Pivot::Center };
+    Vector3 mLocalOffset { Vector3::Zero };
     Shading mShading { Shading::Unlit };
     bool mAlphaMask { false };
     bool mEnableFog { false };

@@ -1,5 +1,4 @@
 #include "TitleScene.h"
-#include "KitStudio/StudioPaths.h"
 #include "FieldSceneBase.h"
 #include "../UI/PlayerHud.h"
 #include "KitUI/HUD/HudWidgets.h"
@@ -99,24 +98,6 @@ void FieldSceneBase::UpdatePaused(float deltaTime)
     {
         environment->UpdateParticles(deltaTime, "Snow");
     }
-}
-
-void FieldSceneBase::PlaceTree(const toy::kit::ScenePlacement& item)
-{
-    auto treeActor = CreateActor<toy::Actor>();
-    treeActor->SetPosition(item.position);
-    BindPreview(item.position, treeActor);
-    treeActor->SetRotation(item.rotation);
-    treeActor->SetScale(item.scale.value_or(0.02f));
-    auto treeBillboard = treeActor->CreateComponent<toy::BillboardComponent>();
-    treeBillboard->SetTexture(GetApp()->GetAssetManager()->GetTexture(toy::kit::StudioPaths::Texture("Field/tree.png")));
-    treeBillboard->SetShading(toy::BillboardComponent::Shading::SimpleLit);
-    treeBillboard->SetEnableFog(true);
-    treeBillboard->SetAlphaMask(true);
-    treeActor->CreateComponent<toy::GravityComponent>();
-    auto treeCollider = treeActor->CreateComponent<toy::ColliderComponent>();
-    treeCollider->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-100, -256, -4), Vector3(100, 200, 4));
-    treeCollider->SetFlags(toy::C_WALL | toy::C_FOOT);
 }
 
 } // namespace onitaiji
