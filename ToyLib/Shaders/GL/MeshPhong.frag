@@ -91,6 +91,8 @@ vec3 ComputeLighting(vec3 N, vec3 V, vec3 L)
 {
     vec3 result = vec3(0.0);
     float NdotL = dot(N, L);
+    // Vulkan と同じ下限を使い、光沢度が 0 の材質で pow(0, 0) を避ける。
+    float specPower = max(uMaterial.specPower, 1.0);
 
     if (NdotL > 0.0)
     {
@@ -99,7 +101,7 @@ vec3 ComputeLighting(vec3 N, vec3 V, vec3 L)
             float diffIntensity = step(toonDiffuseThreshold, NdotL);
 
             float specIntensity =
-                pow(max(dot(reflect(-L, N), V), 0.0), uMaterial.specPower);
+                pow(max(dot(reflect(-L, N), V), 0.0), specPower);
 
             specIntensity = step(toonSpecThreshold, specIntensity);
 
@@ -112,7 +114,7 @@ vec3 ComputeLighting(vec3 N, vec3 V, vec3 L)
 
             vec3 specular =
                 uScene.dirSpecular.xyz *
-                pow(max(dot(reflect(-L, N), V), 0.0), uMaterial.specPower);
+                pow(max(dot(reflect(-L, N), V), 0.0), specPower);
 
             result += diffuse + specular;
         }
@@ -146,6 +148,7 @@ vec3 ComputePointLight(vec4 posRadius, vec4 colorIntensity, vec4 atten,
     vec3 L = normalize(Lvec);
 
     float NdotL = max(dot(N, L), 0.0);
+    float specPower = max(uMaterial.specPower, 1.0);
     if (NdotL <= 0.0)
     {
         return vec3(0.0);
@@ -163,7 +166,7 @@ vec3 ComputePointLight(vec4 posRadius, vec4 colorIntensity, vec4 atten,
         float diffIntensity = step(toonDiffuseThreshold, NdotL);
 
         float specIntensity =
-            pow(max(dot(reflect(-L, N), V), 0.0), uMaterial.specPower);
+            pow(max(dot(reflect(-L, N), V), 0.0), specPower);
 
         specIntensity = step(toonSpecThreshold, specIntensity);
 
@@ -175,7 +178,7 @@ vec3 ComputePointLight(vec4 posRadius, vec4 colorIntensity, vec4 atten,
         vec3 diffuse = colorIntensity.xyz * NdotL;
 
         vec3 R = reflect(-L, N);
-        float spec = pow(max(dot(V, R), 0.0), uMaterial.specPower);
+        float spec = pow(max(dot(V, R), 0.0), specPower);
 
         vec3 specular = colorIntensity.xyz * spec;
 
