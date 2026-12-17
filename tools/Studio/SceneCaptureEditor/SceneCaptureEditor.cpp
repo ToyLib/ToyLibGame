@@ -31,7 +31,8 @@ struct SceneCaptureEditor::Workspace
     SkeletalMeshComponent* heroMesh = nullptr;
     std::vector<std::string> bones;
     int animation = -1;
-    float heroYaw = 0;
+    static constexpr float initialHeroYaw = 180.f; // 初期のプレビュー視点に背を向ける
+    float heroYaw = initialHeroYaw;
     bool controlHero = false;
     NineSliceSpriteComponent* output = nullptr;
     WeatherManager weather;
@@ -116,6 +117,8 @@ struct SceneCaptureEditor::Workspace
         hero->SetPosition(Vector3(-3, 0, 4));
         heroMesh = hero->CreateComponent<SkeletalMeshComponent>();
         heroMesh->SetMesh(mesh);
+        // 標準 Toby と同じ補正でモデルの正面を Actor の +Z に合わせる。
+        heroMesh->SetYawOffset(Math::ToRadians(180.f));
         for (const auto& [name, index] : mesh->BoneIndices()) bones.push_back(name);
         std::sort(bones.begin(), bones.end());
         const auto& clips = mesh->GetAnimationClips();
@@ -132,9 +135,9 @@ struct SceneCaptureEditor::Workspace
         {
             const auto& k = input.Keyboard;
             move.z = k.GetKeyValue(SDL_SCANCODE_W) - k.GetKeyValue(SDL_SCANCODE_S);
-            move.x = k.GetKeyValue(SDL_SCANCODE_A) - k.GetKeyValue(SDL_SCANCODE_D);
+            move.x = k.GetKeyValue(SDL_SCANCODE_D) - k.GetKeyValue(SDL_SCANCODE_A);
             if (input.Mouse.GetButtonValue(SDL_BUTTON_RIGHT))
-                heroYaw -= input.Mouse.GetDelta().x * .35f;
+                heroYaw += input.Mouse.GetDelta().x * .35f;
         }
         hero->SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(heroYaw)));
         if (move.LengthSq() > 0)
@@ -269,7 +272,7 @@ struct SceneCaptureEditor::Workspace
         {
             hero->SetPosition(Vector3(-3, 0, 4));
             hero->SetScale(1);
-            heroYaw = 0;
+            heroYaw = initialHeroYaw;
         }
     }
 
