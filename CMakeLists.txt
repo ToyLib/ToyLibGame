@@ -834,7 +834,6 @@ file(GLOB GAME_ASSET_PATHS
 
 set(RUNTIME_RESOURCE_PATHS
     "${TOYLIB_PATH}/Shaders"
-    "${TOYLIB_PATH}/Assets"
     "${TOYKIT_PATH}/Assets"
     "${GAME_PATH}/Settings"
     "${TOYLIB_PATH}/Settings"

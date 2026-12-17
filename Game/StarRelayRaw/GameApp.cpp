@@ -52,7 +52,6 @@ Vector3 Application::Ground(float x, float z, float height) const
 void Application::InitGame()
 {
     auto* assets = GetAssetManager();
-    assets->Mount("ToyKit", "ToyKit/Assets");
     auto actor = [this] { return GetActorManager()->Create<Actor>(); };
     auto terrain = assets->GetMesh("ToyKit/Terrain/Field.glb");
     if (!terrain) throw std::runtime_error("StarRelayRaw: Field.glb is missing");

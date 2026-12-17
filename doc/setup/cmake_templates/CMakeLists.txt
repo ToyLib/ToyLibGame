@@ -813,8 +813,8 @@ set(
 )
 
 set(
-    SOURCE_SYSASSET_DIR
-    "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/Assets"
+    SOURCE_KITASSET_DIR
+    "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/Assets"
 )
 
 set(
@@ -851,7 +851,7 @@ add_custom_command(
 )
 
 # ------------------------------------------------------------
-# ToyLib Assets
+# ToyKit Assets
 # ------------------------------------------------------------
 
 add_custom_command(
@@ -861,11 +861,11 @@ add_custom_command(
     COMMAND
     ${CMAKE_COMMAND}
     -E copy_directory
-    "${SOURCE_SYSASSET_DIR}"
-    "$<TARGET_FILE_DIR:${PROJECT_NAME}>/${TOYLIB_PATH}/Assets"
+    "${SOURCE_KITASSET_DIR}"
+    "$<TARGET_FILE_DIR:${PROJECT_NAME}>/${TOYKIT_PATH}/Assets"
 
     COMMENT
-    "Copying System Assets to $<TARGET_FILE_DIR:${PROJECT_NAME}>/${TOYLIB_PATH}/Assets"
+    "Copying ToyKit Assets to $<TARGET_FILE_DIR:${PROJECT_NAME}>/${TOYKIT_PATH}/Assets"
 )
 
 # ------------------------------------------------------------

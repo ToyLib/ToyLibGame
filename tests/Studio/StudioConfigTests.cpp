@@ -33,28 +33,29 @@ void AssetMounts()
     CHECK(TTF_Init());
     {
         toy::AssetManager assets;
-        const auto fonts = fs::path(__FILE__).parent_path().parent_path().parent_path() / "ToyLib/Assets";
+        const auto kit = fs::path(__FILE__).parent_path().parent_path().parent_path() / "ToyKit/Assets";
+        const auto fonts = kit / "Font";
         assets.Mount(fonts);
-        assets.Mount("System", fonts);
-        CHECK(assets.ResolvePath("System") == fonts);
-        CHECK(assets.ResolvePath("System/UI/icon.png") == fonts / "UI/icon.png");
-        CHECK(assets.ResolvePath("SystemExtra/file") == fonts / "SystemExtra/file");
-        auto common = assets.GetFont("System/Hermit-Bold.otf", 16);
+        assets.Mount("ToyKit", kit);
+        CHECK(assets.ResolvePath("ToyKit") == kit);
+        CHECK(assets.GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 16));
+        CHECK(assets.ResolvePath("ToyKitExtra/file") == fonts / "ToyKitExtra/file");
+        auto common = assets.GetFont("ToyKit/Font/Hermit-Bold.otf", 16);
         auto local = assets.GetFont("Hermit-Bold.otf", 16);
         CHECK(common && local);
         assets.UnloadData("");
-        CHECK(assets.GetFont("System/Hermit-Bold.otf", 16) == common);
+        CHECK(assets.GetFont("ToyKit/Font/Hermit-Bold.otf", 16) == common);
         CHECK(assets.GetFont("Hermit-Bold.otf", 16) != local);
         assets.Mount("Other");
         CHECK(assets.ResolvePath("hero.png") == fs::path("Other/hero.png"));
-        CHECK(assets.GetFont("System/Hermit-Bold.otf", 16) == common);
+        CHECK(assets.GetFont("ToyKit/Font/Hermit-Bold.otf", 16) == common);
         assets.Mount("Studio", "One/Studio");
         assets.Mount("Studio", "Two/Studio");
         CHECK(assets.ResolvePath("Studio/file") == fs::path("Two/Studio/file"));
         assets.Unmount("Studio");
         CHECK(assets.ResolvePath("Studio/file") == fs::path("Other/Studio/file"));
-        assets.UnloadData("System");
-        CHECK(assets.GetFont("System/Hermit-Bold.otf", 16) != common);
+        assets.UnloadData("ToyKit");
+        CHECK(assets.GetFont("ToyKit/Font/Hermit-Bold.otf", 16) != common);
     }
     TTF_Quit();
 }

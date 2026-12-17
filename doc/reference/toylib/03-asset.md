@@ -6,13 +6,13 @@
 
 ## マウントとキャッシュ
 
-`Application` は共通アセットを `System` に登録します。ゲームでは同じマネージャーにデフォルトの読み込み先と任意の名前付きマウントを登録できます。
+`Application` は`ToyKit/Assets` を `ToyKit` に登録します。ゲームでは同じマネージャーにデフォルトの読み込み先と任意の名前付きマウントを登録できます。
 
 ```cpp
 auto* assets = GetAssetManager();
 assets->Mount("Game/Example/Assets");
 assets->Mount("Shared", "Game/Common");
-auto font = assets->GetFont("System/Hermit-Bold.otf", 16);
+auto font = assets->GetFont("ToyKit/Font/Hermit-Bold.otf", 16);
 auto path = assets->ResolvePath("Shared/UI/frame.png");
 ```
 

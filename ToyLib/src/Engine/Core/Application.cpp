@@ -216,7 +216,7 @@ bool Application::Initialize()
     }
 
     // 共通アセットはゲームの切り替え後も保持する。
-    mAssetManager->Mount("System", mSystemAssetPath);
+    mAssetManager->Mount("ToyKit", "ToyKit/Assets");
     if (mApplicationUI) mApplicationUI->Initialize();
 
     // OpenAL 初期化（デバイス + コンテキスト）

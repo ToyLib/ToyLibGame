@@ -29,10 +29,9 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
         std::cerr << defaultPath << " / " << userPath << ": replace debug with developerMode.\n";
         return false;
     }
-    JsonHelper::GetString(data, "asset_path", mSystemAssetPath);
     
     //---------------------------------------------------------
-    // アセットパス
+    // 描画バックエンド
     //   "renderer_backend": "GL" "VK"
     //---------------------------------------------------------
     if (RenderBackendState::Get().Type() == RenderBackendType::Unknown)

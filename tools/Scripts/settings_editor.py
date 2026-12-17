@@ -329,7 +329,6 @@ class FormTab(SettingsTab):
 
 APPLICATION_FIELDS = [
     ("基本", [
-        (("asset_path",), "システムアセットパス", "str", {}),
         (("renderer_backend",), "レンダラー", "choice", {"choices": ["VK", "GL"]}),
         (("target_fps",), "目標FPS (0=無制限)", "int", {}),
     ]),

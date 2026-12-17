@@ -243,7 +243,7 @@ Label App::AddLabel(const Vector3& position, const std::string& text, const Vect
 {
     auto* label = AddObject(position).CreateComponent<toy::TextBillboardComponent>();
     label->SetScale(worldUnitsPerPixel);
-    label->SetFont(GetAssetManager()->GetFont("System/Hermit-Bold.otf", 16));
+    label->SetFont(GetAssetManager()->GetFont("ToyKit/Font/Hermit-Bold.otf", 16));
     label->SetColor(color);
     label->SetText(text);
     return Label(*label);
@@ -252,7 +252,7 @@ Label App::AddLabel(const Vector3& position, const std::string& text, const Vect
 HudText App::AddHudText(const Vector2& position, const std::string& text, const Vector3& color, int fontSize)
 {
     auto* sprite = AddObject().CreateComponent<toy::TextSpriteComponent>();
-    sprite->SetFont(GetAssetManager()->GetFont("System/Hermit-Bold.otf", fontSize));
+    sprite->SetFont(GetAssetManager()->GetFont("ToyKit/Font/Hermit-Bold.otf", fontSize));
     sprite->SetColor(color);
     sprite->SetIsTopLeft(true);
     sprite->SetOffset(Vector3{position.x, position.y, 0.0f});

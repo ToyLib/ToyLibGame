@@ -105,7 +105,6 @@ private:
     //-----------------------------------------
     // ウィンドウ／アプリ設定
     //-----------------------------------------
-    std::string mSystemAssetPath  { "ToyLib/Assets/" };
     bool  mIsFullScreen           { false };  // フルスクリーン状態
 
     int mVirtualWidth { DefaultVirtualWidth };

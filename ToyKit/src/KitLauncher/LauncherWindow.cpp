@@ -21,7 +21,7 @@ namespace toy::launcher
 namespace
 {
 
-constexpr const char* FONT_PATH = "ToyLib/Assets/rounded-mplus-1c-bold.ttf";
+constexpr const char* FONT_PATH = "ToyKit/Assets/Font/rounded-mplus-1c-bold.ttf";
 constexpr float FONT_SIZE = 18.0f;
 constexpr int WINDOW_WIDTH = 820;
 constexpr int WINDOW_HEIGHT = 640;
