@@ -37,6 +37,7 @@
 #include "KitObject/StaticObject.h"
 #include "KitObject/StaticObjectPlacement.h"
 #include "KitObject/ObjectData.h"
+#include "KitObject/SceneCaptureData.h"
 #include "KitObject/ObjectPlacement.h"
 #include "KitObject/EffectActor.h"
 

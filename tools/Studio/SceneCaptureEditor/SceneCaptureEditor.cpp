@@ -88,7 +88,12 @@ struct SceneCaptureEditor::Workspace
     void SaveFile()
     {
         if (!StudioPaths::ValidId(draft.id)) throw std::runtime_error("Invalid capture ID");
-        auto file = project.Paths().Directory(StudioPaths::Captures) / (draft.id + ".json");
+        auto file = opened.stem() == draft.id ? opened :
+            project.Paths().Directory(StudioPaths::Captures) / (draft.id + ".json");
+        Refresh();
+        for (const auto& existing : files)
+            if (fs::path(existing).stem() == draft.id && project.Paths().Resolve(existing) != file)
+                throw std::runtime_error("Capture ID already exists");
         fs::create_directories(file.parent_path());
         SaveCapture(file, draft, file == opened ? original : "");
         Load(file);

@@ -25,8 +25,13 @@ SceneCaptureData Decode(const Json& j)
         throw std::invalid_argument("Invalid SceneCapture format or ID");
     auto& c = j.at("capture");
     d.mode = CaptureMode(Index(modes, c.at("mode")));
-    d.camera.width = c.at("width");
-    d.camera.height = c.at("height");
+    auto pixels = [](const Json& value) {
+        if (!value.is_number_integer() || value.get<double>() < 1 || value.get<double>() > 4096)
+            throw std::invalid_argument("Capture dimension must be an integer from 1 to 4096");
+        return value.get<int>();
+    };
+    d.camera.width = pixels(c.at("width"));
+    d.camera.height = pixels(c.at("height"));
     d.camera.fov = c.at("fov");
     d.camera.updateHz = c.at("updateHz");
     d.area.scWidth = c.at("surfaceWidth");
@@ -40,8 +45,7 @@ SceneCaptureData Decode(const Json& j)
     d.flipX = s.at("flipX");
     d.flipY = s.at("flipY");
     auto valid = [](float x, float lo, float hi) { return x >= lo && x <= hi; };
-    if (!valid(d.camera.width, 1, 4096) || !valid(d.camera.height, 1, 4096) ||
-        !valid(d.camera.fov, 1, 179) || !valid(d.camera.updateHz, 0, 240) ||
+    if (!valid(d.camera.fov, 1, 179) || !valid(d.camera.updateHz, 0, 240) ||
         !valid(d.area.scWidth, .01f, 10000) || !valid(d.area.scHeight, .01f, 10000) ||
         !valid(d.width, .01f, 10000) || !valid(d.height, .01f, 10000) || !valid(d.opacity, 0, 1))
         throw std::invalid_argument("Capture settings out of range");

@@ -2,11 +2,12 @@
 
 [ToyKit API リファレンス目次](README.md)
 
-Object Designer の配置物と、C++ から配置するエフェクトを扱います。名前空間は `toy::kit` です。
+Object Designer と SceneCapture Editor の配置物、C++ から配置するエフェクトを扱います。名前空間は `toy::kit` です。
 
 | 作りたいもの | 使用する型と関数 | 所有者 |
 |---|---|---|
 | Object Designer で定義した配置物 | `ObjectData`、`PlaceObject` | シーンが配置先の Actor を管理 |
+| 鏡、水面、HUD 用のカメラ | `SceneCaptureData`、`AttachCapture` | シーンが配置先の Actor を管理 |
 | パーティクルやライトを持つ演出 | `EffectActorDesc`、`CreateActor<EffectActor>` | シーンが Actor を管理 |
 | コードから生成し、表示や当たり判定を切り替える配置物 | [KitPrefab](02-kit-prefab.md) の `StaticObjectDesc`、`MakeStaticObject` | 呼び出し側が `unique_ptr<StaticObject>` を保持 |
 
@@ -17,6 +18,17 @@ Object Designer の配置物と、C++ から配置するエフェクトを扱い
 通常は [Object Designer](../../../tools/Studio/ObjectDesigner/README.md) で保存した定義を **Layout → Refresh Assets → + Static** から `Object/<ID>` として選びます。`IScene::RefreshStudioObjects` が配置処理を登録するので、個別の生成関数は不要です。
 
 [ObjectPlacement.h](../../../ToyKit/include/KitObject/ObjectPlacement.h) の `PlaceObject(actor, data, item)` は、生成したばかりの Actor にコンポーネントを追加します。位置は `ScenePlacement`、倍率は配置側の指定があればその値、なければ定義の値を使います。回転はモデルの補正と配置時の回転を合成します。プレビューと配置処理は `ApplyObjectMesh` と `ObjectData::Bounds` を共有します。
+
+## SceneCapture を配置する
+
+1. ランチャーの **SceneCapture Editor** で対象ゲームを選び、New または既存の定義を開きます。ID は英字で始め、英数字と単独のアンダースコアを使います。
+2. **Capture** で Mirror、Water、Fixed を選びます。HUD 専用なら World surface の Enabled を外します。Apply preview で変更を反映し、左上の撮影映像と板ポリゴンの見え方を確認します。Update Hz が 0 の場合は毎フレーム更新します。
+3. **Environment** で時刻・天候・霧を調整します。手動で光源を調整するには Sky を None または Space にします。Reset environment で晴天の正午に戻ります。環境とプレビュー用のカメラ位置は保存されません。
+4. Save で `Studio/Captures/<ID>.json` に保存します。別名で保存するには ID を変更して Save As を選びます。
+5. ゲームの Scene Editor で **Layout → + Static → Capture/<ID>** を選び、位置・Yaw・Scale を設定します。鏡は垂直、水面は水平、Fixed の視線はローカルの −Z 方向です。Water の反射対象は空です。
+6. HUD にも出す場合は配置の **Capture ID** にシーン内で一意の名前を付け、Layout を保存してシーンを再起動します。**HUD → Image → Source → SceneCapture** からその名前を選び、位置とサイズを決めて保存します。参照先のないシーンでは画像は非表示になります。
+
+同じ定義を複数配置するときは、それぞれ別の Capture ID を付けます。ワールド表示だけなら空欄でも構いません。ゲーム側で追従させる場合は `IScene::CaptureActor(id)` で配置先を取得できます。鬼退治の `SnowScene::Update` は `PlayerCamera` を主人公の向きと位置に合わせています。
 
 ## エフェクトを配置する
 

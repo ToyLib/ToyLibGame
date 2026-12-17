@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "KitStudio/StudioPaths.h"
+#include "KitObject/SceneCaptureData.h"
 #include "KitScene/IScene.h"
 #include "KitCore/GameFlow.h"
 #include "../../ToyKit/src/KitEditor/Layout/LayoutDraft.h"
@@ -13,6 +14,45 @@
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+void CaptureAssets()
+{
+    namespace fs = std::filesystem;
+    auto root = fs::temp_directory_path() / ("CaptureAssets_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(root);
+    auto file = root / "Monitor.json";
+    SceneCaptureData d;
+    d.id = "Monitor";
+    d.mode = toy::CaptureMode::Fixed;
+    d.surface = false;
+    d.camera.width = 320;
+    d.camera.height = 240;
+    SaveCapture(file, d);
+    auto baseline = CaptureJson(ReadCapture(file));
+    CHECK(baseline == CaptureJson(d));
+    d.camera.updateHz = 0;
+    SaveCapture(file, d, baseline);
+    CHECK(ReadCapture(file).camera.updateHz == 0);
+    bool conflict = false;
+    try { SaveCapture(file, d, baseline); }
+    catch (const std::runtime_error&) { conflict = true; }
+    CHECK(conflict);
+    d.camera.width = 0;
+    bool invalid = false;
+    try { SaveCapture(file, d, CaptureJson(ReadCapture(file))); }
+    catch (const std::invalid_argument&) { invalid = true; }
+    CHECK(invalid && ReadCapture(file).camera.width == 320);
+    fs::remove_all(root);
+
+    auto layout = nlohmann::json::parse(R"({"staticObjects":[
+        {"type":"Capture/Monitor","captureId":"North","position":[0,2,0]},
+        {"type":"Capture/Monitor","captureId":"South","position":[0,2,4]}]})");
+    std::string error;
+    auto scene = ParseSceneLayout("Layout.json", layout.dump(), error);
+    CHECK(scene && scene->staticObjects.at(1).captureId == "South");
+    layout["staticObjects"][1]["captureId"] = "North";
+    CHECK(!ParseSceneLayout("Layout.json", layout.dump(), error));
+}
 
 void SceneCharacterLifecycle()
 {
@@ -467,6 +507,7 @@ void RunLayoutTests()
             }
         }
     }
+    CaptureAssets();
     SceneCharacterLifecycle();
     LayoutTopSurface();
     DistantTerrain();
