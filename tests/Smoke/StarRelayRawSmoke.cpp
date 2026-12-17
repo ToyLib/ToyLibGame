@@ -57,6 +57,15 @@ static void CheckTextBillboard(Application& app)
     CHECK(gather(Vector3{0, 0, 2}) == 0);
     text->SetText("HP 9");
     CHECK(gather(Vector3{0, 0, 2}) == 1 && text->GetTexture() != texture);
+    auto* image = actor->CreateComponent<BillboardComponent>();
+    image->SetTexture(texture);
+    image->SetScale(.01f);
+    renderer->SetViewMatrix(Matrix4::CreateTranslation(Vector3(6, 0, 0)));
+    queue.Clear();
+    image->GatherRenderItems(queue);
+    CHECK(queue.Items().size() == 1 && actor->GetRotation().w == 1.f);
+    CHECK(queue.Items().front().world.GetZAxis().x > .999f);
+    CHECK(actor->GetComponent<BillboardComponent>() == text);
     app.SetNameBoardDistance(oldDistance);
     renderer->SetViewMatrix(oldView);
     actor->DestroyActor();

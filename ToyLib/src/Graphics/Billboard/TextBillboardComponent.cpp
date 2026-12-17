@@ -96,7 +96,7 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
     const Matrix4 invView = renderer->GetInvViewMatrix();
     const Vector3 camPos  = invView.GetTranslation();
 
-    Vector3 toCamera = pos - camPos;
+    const Vector3 toCamera = pos - camPos;
     // 描画ごとに現在の設定を参照し、ポーズ中の編集や Reload も反映する。
     const auto* env = mUseSceneNameBoard ? app->GetNameBoardDistance() : nullptr;
     const float maxDistance = env ? env->maxDistance : (mUseSceneNameBoard ? 0.f : mMaxDistance);
@@ -136,7 +136,7 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
     it.payloadIndex = payloadIndex;
 
     it.pass      = RenderPass::World;
-    it.layer     = GetLayer();      // Effect3D
+    it.layer     = GetLayer();
     it.drawOrder = GetDrawOrder();
 
     // geometry（共通板ポリ）
@@ -151,33 +151,7 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
     it.textureUnit = 0;
 
     //----------------------------------------------------------
-    // Billboard 向き計算（Y固定・XZ回転）
-    //----------------------------------------------------------
-    toCamera.y = 0.0f;
-
-    if (toCamera.LengthSq() < 1.0e-6f)
-    {
-        toCamera = Vector3::UnitZ;
-    }
-    else
-    {
-        toCamera.Normalize();
-    }
-
-    const float angle = std::atan2(toCamera.x, toCamera.z);
-
-    const float scale = GetScale() * GetOwner()->GetScale();
-
-    const Matrix4 world =
-        Matrix4::CreateScale(
-            mTexture->GetWidth()  * scale,
-            mTexture->GetHeight() * scale,
-            1.0f
-        ) *
-        Matrix4::CreateRotationY(angle) *
-        Matrix4::CreateTranslation(pos);
-
-    it.world = world;
+    it.world = BillboardWorld(pos, camPos);
 
     const Matrix4 view = renderer->GetViewMatrix();
     const Matrix4 proj = renderer->GetProjectionMatrix();

@@ -29,6 +29,10 @@ public:
     void SetYawOnly(bool v) { mYawOnly = v; }
     bool GetYawOnly() const { return mYawOnly; }
 
+protected:
+    // 描画用の姿勢だけを求め、Actor や Collider の回転は変えない。
+    Matrix4 BillboardWorld(const Vector3& position, const Vector3& camera) const;
+
 private:
     float mScale { 1.0f };
     bool  mYawOnly { true };

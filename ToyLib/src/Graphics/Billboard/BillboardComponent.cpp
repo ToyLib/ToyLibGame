@@ -16,91 +16,38 @@ BillboardComponent::BillboardComponent(Actor* a, int drawOrder, VisualLayer laye
     mPipelineName = "UnlitQuad";
 }
 
-//----------------------------------------------------------------------
-// GatherRenderItems
-//  - Billboard を RenderQueue に積む（新パス）
-//----------------------------------------------------------------------
+Matrix4 BillboardComponent::BillboardWorld(const Vector3& position, const Vector3& camera) const
+{
+    Vector3 direction = position - camera;
+    direction.y = 0.f;
+    if (direction.LengthSq() < 1.e-6f)
+        direction = Vector3::UnitZ;
+    else
+        direction.Normalize();
+
+    const float yaw = std::atan2(direction.x, direction.z);
+    const float scale = GetScale() * GetOwner()->GetScale();
+    return Matrix4::CreateScale(mTexture->GetWidth() * scale, mTexture->GetHeight() * scale, 1.f)
+         * Matrix4::CreateRotationY(yaw)
+         * Matrix4::CreateTranslation(position);
+}
+
 void BillboardComponent::GatherRenderItems(RenderQueue& out)
 {
     if (!mIsVisible || !mTexture)
-    {
         return;
-    }
 
-    auto* owner    = GetOwner();
+    auto* owner = GetOwner();
     auto* renderer = owner ? owner->GetApp()->GetRenderer() : nullptr;
     if (!renderer)
-    {
         return;
-    }
 
-    //--------------------------------------------------------------------------
-    // Camera matrices
-    //--------------------------------------------------------------------------
-
-    const Matrix4 view = renderer->GetViewMatrix();
-    const Matrix4 proj = renderer->GetProjectionMatrix();
-
-    //--------------------------------------------------------------------------
-    // World position / camera position
-    //--------------------------------------------------------------------------
-
-    const Matrix4 actorWorld = owner->GetWorldTransform();
-    const Vector3 pos        = actorWorld.GetTranslation();
-    const Vector3 cameraPos  = renderer->GetInvViewMatrix().GetTranslation();
-
-    //--------------------------------------------------------------------------
-    // Horizontal billboard rotation (Y-axis)
-    //--------------------------------------------------------------------------
-
-    Vector3 toCamera = pos - cameraPos;
-    // 看板が前後に傾かないよう、カメラへの水平成分だけで向きを決める。
-    toCamera.y = 0.0f;
-
-    if (toCamera.LengthSq() < 1.0e-6f)
-    {
-        toCamera = Vector3::UnitZ;
-    }
-    else
-    {
-        toCamera.Normalize();
-    }
-
-    const float   angle = std::atan2(toCamera.x, toCamera.z);
-    const Matrix4 rotY  = Matrix4::CreateRotationY(angle);
-
-    //--------------------------------------------------------------------------
-    // Scale (mScale * ownerScale) * texture size
-    //--------------------------------------------------------------------------
-
-    const float scale = mScale * owner->GetScale();
-
-    const Matrix4 scaleMat = Matrix4::CreateScale(
-        mTexture->GetWidth()  * scale,
-        mTexture->GetHeight() * scale,
-        1.0f);
-
-    const Matrix4 translate = Matrix4::CreateTranslation(pos);
-
-    // Keep original multiplication order
-    const Matrix4 world = scaleMat * rotY * translate;
-
-    // Keep original side effect (owner rotation update)
-    {
-        Quaternion q(Vector3::UnitY, angle);
-        owner->SetRotation(q);
-    }
-
-    //--------------------------------------------------------------------------
-    // Payload (Billboard)
-    //  - Mesh shader前提なので payload は「必要になったら増やす」でOK
-    //--------------------------------------------------------------------------
+    const auto world = BillboardWorld(owner->GetWorldTransform().GetTranslation(),
+                                      renderer->GetInvViewMatrix().GetTranslation());
+    const auto view = renderer->GetViewMatrix();
+    const auto proj = renderer->GetProjectionMatrix();
 
     UnlitQuadPayload bp{};
-    // bp.color / bp.alpha を使う設計にするならここで詰める
-    // bp.color = ...
-    // bp.alpha = ...
-
     const uint32_t payloadIndex = out.PushUnlitQuad(bp);
 
     //--------------------------------------------------------------------------
@@ -112,9 +59,9 @@ void BillboardComponent::GatherRenderItems(RenderQueue& out)
     it.pass      = RenderPass::World;
     it.dispatch  = GetDispatch(it.type);
     it.layer     = mLayer;
-    it.drawOrder = mDrawOrder; // あれば。無いならこの行は削除
+    it.drawOrder = mDrawOrder;
 
-    it.pipeline = renderer->GetPipelineHandle(mPipelineName); // Phong前提
+    it.pipeline = renderer->GetPipelineHandle(mPipelineName);
     it.viewProj = view * proj;
     it.world    = world;
 
