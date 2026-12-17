@@ -90,6 +90,10 @@ public:
 
     bool BeginFrame() override;
     void EndFrame() override;
+    void KeepGeometryForFrame(const std::shared_ptr<VertexArray>& geometry) override
+    {
+        if (!mFrames.empty()) mFrames[mFrameIndex].geometry.push_back(geometry);
+    }
 
     //==========================================================
     // 描画フェーズ（IRenderer）
@@ -289,6 +293,7 @@ private:
         VkCommandBuffer cmd        { VK_NULL_HANDLE };
         VkSemaphore imageAvailable { VK_NULL_HANDLE };
         VkFence inFlight           { VK_NULL_HANDLE };
+        std::vector<std::shared_ptr<VertexArray>> geometry;
     };
 
     std::vector<FrameSync> mFrames;

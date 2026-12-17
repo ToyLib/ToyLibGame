@@ -63,6 +63,8 @@ public:
     virtual bool Initialize(const class Application* app) { return false; }
     virtual void Shutdown() {};
     virtual void WaitIdle() {};
+    // 動的に差し替える頂点配列を GPU の読み取り完了まで保持する。
+    virtual void KeepGeometryForFrame(const std::shared_ptr<class VertexArray>&) {}
 
     //--------------------------------------------------------------------------
     // Main draw

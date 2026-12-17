@@ -86,6 +86,11 @@ ObjectData Decode(const Json& j)
     {
         const auto& shadow = j.at("simpleShadow");
         o.simpleShadow = shadow.at("enabled").get<bool>();
+        const auto mode = shadow.value("mode", std::string("Contact"));
+        Check(mode == "Contact" || mode == "Directional", "Invalid simple shadow mode");
+        if (mode == "Directional") o.shadowMode = SimpleShadowMode::Directional;
+        if (shadow.contains("maxStretch")) o.maxStretch = number(shadow.at("maxStretch"));
+        Check(o.maxStretch >= 1.f && o.maxStretch <= 8.f, "Invalid maximum shadow stretch");
         o.shadowScale = number(shadow.at("scale"));
         o.shadowAlpha = number(shadow.at("alpha"));
         Check(o.shadowScale > 0 && o.shadowAlpha >= 0 && o.shadowAlpha <= 1, "Invalid simple shadow");
@@ -128,8 +133,10 @@ std::string ObjectJson(const ObjectData& o)
         {"sound", {{"file",o.sound}, {"loop",o.loop}, {"volume",o.volume}}},
         {"particles",o.particles}
     };
-    if (o.simpleShadow || o.shadowScale != 1.f || o.shadowAlpha != .65f)
-        result["simpleShadow"] = {{"enabled", o.simpleShadow}, {"scale", o.shadowScale}, {"alpha", o.shadowAlpha}};
+    const bool directional = o.shadowMode == SimpleShadowMode::Directional;
+    if (o.simpleShadow || directional || o.maxStretch != 3.f || o.shadowScale != 1.f || o.shadowAlpha != .65f)
+        result["simpleShadow"] = {{"enabled", o.simpleShadow}, {"scale", o.shadowScale}, {"alpha", o.shadowAlpha},
+                                  {"mode", directional ? "Directional" : "Contact"}, {"maxStretch", o.maxStretch}};
     if (o.IsBillboard())
     {
         Check(o.model.empty(), "Specify either model or texture");

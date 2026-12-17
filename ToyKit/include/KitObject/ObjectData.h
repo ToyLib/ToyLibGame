@@ -19,6 +19,8 @@ struct ObjectOutline
     float cycleSec { 0 };
 };
 
+enum class SimpleShadowMode { Contact, Directional };
+
 // Studio/Objects の保存データ。配置先の Actor やシーンへの参照は持たない。
 struct ObjectData
 {
@@ -39,6 +41,8 @@ struct ObjectData
     bool toon        { false };
     bool shadow      { true };
     bool simpleShadow { false };
+    SimpleShadowMode shadowMode { SimpleShadowMode::Contact };
+    float maxStretch { 3.f };
     float shadowScale { 1.f };
     float shadowAlpha { .65f };
     ObjectOutline outline;

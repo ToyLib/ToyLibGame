@@ -4,6 +4,7 @@
 #include "KitObject/ObjectPlacement.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Physics/PhysWorld.h"
+#include "Render/LightingManager.h"
 #include <cstring>
 #include "ToyLib.h"
 #include "../../ToyLib/src/Render/FrameQueueBuilder.h"
@@ -58,6 +59,49 @@ void CheckSimpleShadow(toy::Application& app)
         }
         CHECK(std::abs(maxX - 4.f * scale) < .001f);
     }
+    const auto lights = app.GetRenderer()->GetLightingManager();
+    const auto original = lights->GetDirectionalLight();
+    const auto intensity = lights->GetSunIntensity();
+    lights->SetSunIntensity(1.f);
+    lights->SetLightDiffuseColor(Vector3::One);
+    data.shadowMode = SimpleShadowMode::Directional;
+    data.maxStretch = 3.f;
+    ApplyObjectShadow(actor, data, bounds, false);
+    auto checkProjection = [&](Vector3 source, float minX, float maxX) {
+        lights->SetLightDirection(source, Vector3::Zero);
+        queue.Clear();
+        shadow->GatherRenderItems(queue);
+        const auto& item = queue.Items().at(0);
+        const auto* grid = item.geometry.ptr;
+        const auto* bytes = static_cast<const unsigned char*>(grid->GetVertexData());
+        float left = 0, right = 0;
+        bool center = false;
+        for (unsigned i = 0; i < grid->GetVertexCount(); ++i)
+        {
+            float v[3];
+            std::memcpy(v, bytes + i * grid->GetVertexStrideBytes(), sizeof(v));
+            CHECK(std::abs(v[1] - .5f * v[0] - .025f) < .001f);
+            center |= std::abs(v[0]) < .001f && std::abs(v[2]) < .001f;
+            left = std::min(left, v[0]);
+            right = std::max(right, v[0]);
+        }
+        CHECK(center && std::abs(left - minX) < .001f && std::abs(right - maxX) < .001f);
+        return queue.GetUnlitQuadPayload(item.payloadIndex).alpha;
+    };
+    const float noon = checkProjection(Vector3::UnitY, -2, 2);
+    CHECK(checkProjection(Vector3(-1,1,0), -2, 4) < noon);
+    // 位置も長さも同じまま光の向きを反転して、頂点の再計算を確認する。
+    checkProjection(Vector3(1,1,0), -4, 2);
+    checkProjection(Vector3(-10,1,0), -2, 6);
+    checkProjection(Vector3(-1,0,0), -2, 2);
+    lights->SetSunIntensity(0.f);
+    CHECK(checkProjection(Vector3(-10,1,0), -2, 2) < noon * .5f);
+    lights->SetSunIntensity(1.f);
+    data.shadowMode = SimpleShadowMode::Contact;
+    ApplyObjectShadow(actor, data, bounds, false);
+    CHECK(checkProjection(Vector3(1,1,0), -2, 2) == data.shadowAlpha);
+    lights->SetDirectionalLight(original);
+    lights->SetSunIntensity(intensity);
     data.simpleShadow = false;
     ApplyObjectShadow(actor, data, bounds, false);
     queue.Clear();
@@ -430,6 +474,8 @@ void CheckFieldBoundary(toy::Application& app)
     toy::RenderQueue shadows;
     shadow->GatherRenderItems(shadows);
     CHECK(shadows.Items().size() == 1);
+    const auto treeDef = ReadObject(app.GetAssetManager()->ResolvePath("Studio/Objects/Tree.json"));
+    CHECK(treeDef.simpleShadow && treeDef.shadowMode == SimpleShadowMode::Directional);
     CHECK(actor->GetScale() == .02f && actor->GetComponent<toy::GravityComponent>());
     auto* collider = actor->GetComponent<toy::ColliderComponent>();
     CHECK(collider && collider->GetFlags() == (toy::C_WALL | toy::C_FOOT));

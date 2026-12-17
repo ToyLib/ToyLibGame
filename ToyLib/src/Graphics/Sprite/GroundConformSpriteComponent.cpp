@@ -203,6 +203,10 @@ void GroundConformSpriteComponent::RebuildGridIfNeeded()
         (std::fabs(ownerXZ.x - mPrevOwnerPos.x) > 0.01f) ||
         (std::fabs(ownerXZ.z - mPrevOwnerPos.z) > 0.01f);
 
+    // 太陽が少しずつ動く場合、前回生成したグリッドとの差が蓄積するまで再利用する。
+    const bool shapeChanged = std::fabs(mYaw - mPrevYaw) > .01f ||
+                              std::fabs(mForwardStretch - mPrevStretch) > .01f ||
+                              (mForwardStretch == 1.f) != (mPrevStretch == 1.f);
     const bool sizeChanged =
         (std::fabs(mWidth  - mPrevWidth)  > 0.001f) ||
         (std::fabs(mDepth  - mPrevDepth)  > 0.001f) ||
@@ -258,7 +262,7 @@ void GroundConformSpriteComponent::RebuildGridIfNeeded()
     }
 
     // 初回 or 変更時のみ再構築
-    if (mGridVAO && !movedXZ && !sizeChanged && !groundChanged)
+    if (mGridVAO && !movedXZ && !sizeChanged && !shapeChanged && !groundChanged)
     {
         return;
     }
@@ -266,6 +270,8 @@ void GroundConformSpriteComponent::RebuildGridIfNeeded()
     mPrevOwnerPos = ownerXZ;
     mPrevWidth = mWidth;
     mPrevDepth = mDepth;
+    mPrevYaw = mYaw;
+    mPrevStretch = mForwardStretch;
     mPrevDiv = mGridDiv;
 
     // 中心の地面を取る（貼り付けの基準）
@@ -348,7 +354,7 @@ void GroundConformSpriteComponent::RebuildGridIfNeeded()
     for (int iz = 0; iz < vzCount; ++iz)
     {
         const float tz = static_cast<float>(iz) / static_cast<float>(div);
-        const float lz = (tz * 2.0f - 1.0f) * halfD;
+        const float lz = (tz * 2.f - 1.f) * halfD * (tz > .5f ? mForwardStretch : 1.f);
 
         for (int ix = 0; ix < vxCount; ++ix)
         {
@@ -466,6 +472,7 @@ void GroundConformSpriteComponent::GatherRenderItems(RenderQueue& queue)
     it.dispatch = GetDispatch(it.type);
 
     it.topology     = PrimitiveTopology::Triangles;
+    renderer->KeepGeometryForFrame(mGridVAO);
     it.geometry.ptr = mGridVAO.get();
     it.indexCount   = static_cast<int>(mGridVAO->GetNumIndices());
 

@@ -40,6 +40,7 @@ struct ObjectDesigner::Workspace
     std::vector<ParticleComponent*> effects;
     Cube bounds{};
     Vector3 target = Vector3::Zero;
+    float lightAzimuth = -38.66f, lightElevation = 51.33f;
     float yaw = .55f, pitch = .3f, distance = 5;
     ImGuiSystem::PanelHandle panel, controls;
 
@@ -399,9 +400,30 @@ struct ObjectDesigner::Workspace
             }
         }
         ImGui::Checkbox("Simple shadow", &draft.simpleShadow);
-        ImGui::SetItemTooltip("足元に丸い影を表示します。ゲームでは地形に沿い、プレビューでは表示物の底面に合わせます。");
+        ImGui::SetItemTooltip("足元に簡易影を表示します。ゲームでは地形に沿い、プレビューでは表示物の底面に合わせます。");
         if (draft.simpleShadow)
         {
+            int mode = static_cast<int>(draft.shadowMode);
+            if (ImGui::Combo("Shadow mode", &mode, "Contact\0Directional\0"))
+                draft.shadowMode = static_cast<SimpleShadowMode>(mode);
+            if (draft.shadowMode == SimpleShadowMode::Directional)
+            {
+                ImGui::SliderFloat("Max stretch", &draft.maxStretch, 1.f, 8.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                if (ImGui::TreeNode("Preview light"))
+                {
+                    ImGui::TextDisabled("Preview only / not saved");
+                    bool changed = ImGui::SliderFloat("Azimuth", &lightAzimuth, -180.f, 180.f, "%.0f deg", ImGuiSliderFlags_AlwaysClamp);
+                    changed |= ImGui::SliderFloat("Elevation", &lightElevation, 0.f, 90.f, "%.0f deg", ImGuiSliderFlags_AlwaysClamp);
+                    if (changed)
+                    {
+                        const float a = Math::ToRadians(lightAzimuth);
+                        const float e = Math::ToRadians(lightElevation);
+                        const Vector3 source(std::sin(a) * std::cos(e), std::sin(e), std::cos(a) * std::cos(e));
+                        app.GetRenderer()->GetLightingManager()->SetLightDirection(source, Vector3::Zero);
+                    }
+                    ImGui::TreePop();
+                }
+            }
             ImGui::DragFloat("Shadow scale", &draft.shadowScale, .01f, .01f, 10.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SliderFloat("Shadow alpha", &draft.shadowAlpha, 0.f, 1.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         }

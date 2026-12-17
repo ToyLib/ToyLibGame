@@ -40,6 +40,9 @@ protected:
 
     virtual bool SampleGroundAtXZ(const Vector3& worldXZ, struct GroundHit& outHit) const;
 
+    // 中心よりローカル +Z 側だけを伸ばす。原点と反対側の接地範囲は固定。
+    float mForwardStretch { 1.f };
+
     // 地面沿いメッシュ（VAO）
     std::shared_ptr<class VertexArray> mGridVAO;
 
@@ -60,6 +63,8 @@ private:
     // 再構築トリガ用キャッシュ
     Vector3 mPrevOwnerPos { Vector3::Zero };
     float   mPrevWidth { 0.0f };
+    float   mPrevYaw { 0.f };
+    float   mPrevStretch { 1.f };
     float   mPrevDepth { 0.0f };
     int     mPrevDiv   { -1 };
     

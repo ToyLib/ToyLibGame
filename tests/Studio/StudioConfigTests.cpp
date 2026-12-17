@@ -192,9 +192,23 @@ void StandardAssets()
     board.simpleShadow = true;
     board.shadowScale = .85f;
     board.shadowAlpha = .45f;
+    board.shadowMode = SimpleShadowMode::Directional;
+    board.maxStretch = 4.5f;
     SaveObject(treeFile, board, previous);
     CHECK(ObjectJson(ReadObject(treeFile)) == ObjectJson(board));
     const auto updated = ObjectJson(board);
+    auto legacy = nlohmann::json::parse(updated);
+    legacy["simpleShadow"].erase("mode");
+    legacy["simpleShadow"].erase("maxStretch");
+    std::ofstream(treeFile) << legacy;
+    CHECK(ReadObject(treeFile).shadowMode == SimpleShadowMode::Contact);
+    std::ofstream(treeFile) << updated;
+    auto invalidShadow = board;
+    invalidShadow.maxStretch = .5f;
+    bool invalidStretch = false;
+    try { SaveObject(treeFile, invalidShadow, updated); }
+    catch (const std::invalid_argument&) { invalidStretch = true; }
+    CHECK(invalidStretch);
     for (const auto& bad : {"Studio/Textures/../bad.png", "ToyKit/Models/bad.png"})
     {
         board.texture = bad;

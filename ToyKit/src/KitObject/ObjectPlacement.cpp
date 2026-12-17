@@ -10,6 +10,8 @@
 #include "Physics/ColliderFlags.h"
 #include "Physics/GravityComponent.h"
 #include "Physics/PhysWorld.h"
+#include "Render/IRenderer.h"
+#include "Render/LightingManager.h"
 #include "Graphics/Sprite/GroundConformSpriteComponent.h"
 #include <algorithm>
 #include <cfloat>
@@ -35,10 +37,44 @@ public:
         mBottom += data.offset;
         const auto size = bounds.max - bounds.min;
         mDiameter = std::max(size.x, size.z) * data.shadowScale;
-        SetAlpha(data.shadowAlpha);
+        mDirectional = data.shadowMode == SimpleShadowMode::Directional;
+        mMaxStretch = data.maxStretch;
+        mOpacity = data.shadowAlpha;
     }
 
 private:
+    void UpdateProjection()
+    {
+        mYaw = 0.f;
+        mForwardStretch = 1.f;
+        SetAlpha(mOpacity);
+        if (!mDirectional) return;
+
+        const auto lights = GetOwner()->GetApp()->GetRenderer()->GetLightingManager();
+        if (!lights) return;
+        const auto& light = lights->GetDirectionalLight();
+        const auto ray = light.Target - light.Position;
+        const float sun = std::clamp(lights->GetSunIntensity(), 0.f, 1.f);
+        // 夜間は月の方向に伸ばさず、薄い接地影だけ残す。
+        if (ray.y >= 0.f || sun == 0.f)
+        {
+            SetAlpha(mOpacity * .3f);
+            return;
+        }
+
+        const float horizontal = std::hypot(ray.x, ray.z);
+        const float elevation = -ray.y / ray.Length();
+        // 日の出・日没で突然伸び縮みしないよう、地平線付近で接地影に戻す。
+        const float daylight = sun * std::min(1.f, elevation / .08f);
+        const auto& color = light.DiffuseColor;
+        const float brightness = std::clamp(std::max({color.x, color.y, color.z}), 0.f, 1.f);
+        SetAlpha(mOpacity * (.3f + .7f * daylight * brightness * (.5f + .5f * elevation)));
+        // 高度の余接で光線の進行方向に伸ばす。水平付近でも最大倍率を超えない。
+        mForwardStretch += daylight * std::min(mMaxStretch - 1.f, horizontal / -ray.y);
+        if (mForwardStretch > 1.f)
+            mYaw = std::atan2(ray.x, ray.z);
+    }
+
     void PreDraw() override
     {
         const auto& world = GetOwner()->GetWorldTransform();
@@ -48,7 +84,9 @@ private:
         SetOffsetPosition(bottom - GetOwner()->GetPosition());
         const float width = mDiameter * GetOwner()->GetScale();
         SetSize(width, width);
-        SetMaxDeltaFromCenter(width * .75f);
+        UpdateProjection();
+        SetGridDiv(mForwardStretch > 1.f ? 10 : 6);
+        SetMaxDeltaFromCenter(width * .75f * mForwardStretch);
         GroundConformSpriteComponent::PreDraw();
     }
 
@@ -74,6 +112,9 @@ private:
             point.x, point.z, C_GROUND, hit, actor->GetComponent<ColliderComponent>());
     }
 
+    bool mDirectional {};
+    float mOpacity {};
+    float mMaxStretch { 1.f };
     bool mPreview {};
     Vector3 mBottom { Vector3::Zero };
     float mDiameter {};
