@@ -20,6 +20,24 @@ void CaptureAssets()
     namespace fs = std::filesystem;
     auto root = fs::temp_directory_path() / ("CaptureAssets_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(root);
+    const auto repo = fs::path(__FILE__).parent_path().parent_path().parent_path();
+    for (const auto* folder : {"ToyKit/Assets/Templates/Captures", "Game/OniTaiji/Studio/Captures"})
+    {
+        for (const auto& entry : fs::directory_iterator(repo / folder))
+        {
+            if (entry.path().extension() != ".json") continue;
+            const auto definition = ReadCapture(entry.path());
+            const auto source = nlohmann::json::parse(std::ifstream(entry.path())).flatten();
+            const auto saved = nlohmann::json::parse(CaptureJson(definition)).flatten();
+            CHECK(source.size() == saved.size());
+            for (const auto& [key, value] : source.items())
+            {
+                CHECK(saved.contains(key));
+                if (value.is_number_float()) CHECK(value.get<float>() == saved.at(key).get<float>());
+                else CHECK(value == saved.at(key));
+            }
+        }
+    }
     auto file = root / "Monitor.json";
     SceneCaptureData d;
     d.id = "Monitor";
@@ -54,6 +72,17 @@ void CaptureAssets()
     try { SaveCapture(file, d, CaptureJson(ReadCapture(file))); }
     catch (const std::invalid_argument&) { invalid = true; }
     CHECK(invalid && ReadCapture(file).camera.width == 320);
+    for (const auto* key : {"tint", "scanlineStrength", "bone", "followPosition", "followRotation", "followScale", "hideTarget"})
+    {
+        auto incomplete = nlohmann::json::parse(baseline);
+        auto& section = incomplete.at("surface").contains(key) ? incomplete.at("surface") : incomplete.at("attachment");
+        CHECK(section.erase(key) == 1);
+        std::ofstream(file) << incomplete.dump();
+        bool missing = false;
+        try { ReadCapture(file); }
+        catch (const nlohmann::json::out_of_range&) { missing = true; }
+        CHECK(missing);
+    }
     fs::remove_all(root);
 
     auto layout = nlohmann::json::parse(R"({"staticObjects":[

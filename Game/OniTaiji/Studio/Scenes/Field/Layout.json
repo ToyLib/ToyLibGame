@@ -657,6 +657,7 @@
         15
       ],
       "type": "Capture/FieldMirror",
+      "worldSurface": true,
       "captureId": "FieldMirror",
       "yaw": 45
     },
@@ -667,6 +668,7 @@
         40
       ],
       "type": "Capture/FieldWater",
+      "worldSurface": true,
       "captureId": "FieldWater"
     }
   ]

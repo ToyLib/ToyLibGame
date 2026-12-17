@@ -12,6 +12,7 @@
   },
   "attachment": {
     "mode": "FollowActor",
+    "bone": "",
     "position": [0, 3, 0],
     "rotation": [0, 180, 0],
     "followPosition": true,
@@ -26,6 +27,8 @@
     "height": 10,
     "opacity": 1,
     "flipX": false,
-    "flipY": false
+    "flipY": false,
+    "tint": [1, 1, 1],
+    "scanlineStrength": 1
   }
 }

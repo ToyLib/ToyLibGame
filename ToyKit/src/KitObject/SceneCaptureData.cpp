@@ -50,11 +50,11 @@ SceneCaptureData Decode(const Json& j)
         };
         m.position = vector(a.at("position"));
         m.rotation = vector(a.at("rotation"));
-        m.bone = a.value("bone", "");
-        m.followPosition = a.value("followPosition", true);
-        m.followRotation = a.value("followRotation", true);
-        m.followScale = a.value("followScale", false);
-        m.hideTarget = a.value("hideTarget", false);
+        m.bone = a.at("bone");
+        m.followPosition = a.at("followPosition");
+        m.followRotation = a.at("followRotation");
+        m.followScale = a.at("followScale");
+        m.hideTarget = a.at("hideTarget");
         if ((m.mode != CaptureMount::World && d.mode != CaptureMode::Fixed) ||
             (m.mode == CaptureMount::FollowBone && m.bone.empty()))
             throw std::invalid_argument("Attachment requires Fixed mode and a named bone for FollowBone");
@@ -67,13 +67,10 @@ SceneCaptureData Decode(const Json& j)
     d.opacity = s.at("opacity");
     d.flipX = s.at("flipX");
     d.flipY = s.at("flipY");
-    d.scanlineStrength = s.value("scanlineStrength", 1.f);
-    if (s.contains("tint"))
-    {
-        const auto& rgb = s.at("tint");
-        if (!rgb.is_array() || rgb.size() != 3) throw std::invalid_argument("Expected RGB tint");
-        d.tint = Vector3(rgb[0].get<float>(), rgb[1].get<float>(), rgb[2].get<float>());
-    }
+    d.scanlineStrength = s.at("scanlineStrength");
+    const auto& rgb = s.at("tint");
+    if (!rgb.is_array() || rgb.size() != 3) throw std::invalid_argument("Expected RGB tint");
+    d.tint = Vector3(rgb[0].get<float>(), rgb[1].get<float>(), rgb[2].get<float>());
     auto valid = [](float x, float lo, float hi) { return x >= lo && x <= hi; };
     if (!valid(d.scanlineStrength, 0, 1) || !valid(d.tint.x, 0, 1) ||
         !valid(d.tint.y, 0, 1) || !valid(d.tint.z, 0, 1) ||

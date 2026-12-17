@@ -58,14 +58,6 @@ SceneCaptureData& IScene::RegisterSceneCapture(const std::string& id)
     auto& assets = *mApp->GetAssetManager();
     auto file = assets.ResolvePath(StudioPaths::Folder(StudioPaths::Captures) / (id + ".json"));
     if (!std::filesystem::exists(file))
-    {
-        // 旧エディタでサブフォルダに保存したプロジェクト定義も優先する。
-        const StudioPaths paths(StudioPaths::Base(assets));
-        if (paths.Enabled())
-            for (const auto& candidate : paths.Files(StudioPaths::Captures, {".json"}))
-                if (std::filesystem::path(candidate).stem() == id) { file = paths.Resolve(candidate); break; }
-    }
-    if (!std::filesystem::exists(file))
         file = assets.ResolvePath("ToyKit/Templates/Captures/" + id + ".json");
     if (!std::filesystem::exists(file)) throw std::runtime_error("Missing capture preset: " + id);
 

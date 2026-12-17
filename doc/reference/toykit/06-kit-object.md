@@ -36,6 +36,8 @@ void FieldScene::DefineWorld()
 
 同じ ID では、ゲームの `Studio/Captures/<ID>.json` を [ToyKit の標準定義](../../../ToyKit/Assets/Templates/Captures) より優先します。登録を繰り返すと同じ定義への参照が返ります。解像度や更新頻度、板のサイズ、反転、色などは [SceneCaptureData](../../../ToyKit/include/KitObject/SceneCaptureData.h) で生成前に調整できます。ID が不正、定義が見つからない、または読み込めない場合は例外になります。
 
+定義は各 Captures ディレクトリの直下に `<ID>.json` として置きます。`ToyKit.SceneCapture.1` の `surface` には `tint`（RGB）と `scanlineStrength`（0〜1）も必ず指定します。無着色なら `[1, 1, 1]`、標準の走査線強度は `1` です。固定配置では `attachment` を省略できます。追従させる場合は [PlayerCamera.json](../../../ToyKit/Assets/Templates/Captures/PlayerCamera.json) と同じ項目をすべて記述し、ボーンを使わない場合も `"bone": ""` とします。
+
 | 標準 ID | 使い方 |
 |---|---|
 | Mirror | 垂直な鏡。主カメラの反射視点で撮影 |
