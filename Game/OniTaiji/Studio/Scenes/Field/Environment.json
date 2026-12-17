@@ -115,8 +115,8 @@
   "time": {
     "hour": 13,
     "minute": 42,
-    "running": false,
-    "timeScale": 0.0
+    "running": true,
+    "timeScale": 3000.0
   },
   "weather": {
     "dome": true,
