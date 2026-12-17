@@ -26,6 +26,13 @@ struct SceneCaptureEditor::Workspace
     std::string original, status;
     fs::path opened, nextGame;
     Actor* camera = nullptr;
+    Actor* hero = nullptr;
+    MountedCapture* mounted = nullptr;
+    SkeletalMeshComponent* heroMesh = nullptr;
+    std::vector<std::string> bones;
+    int animation = -1;
+    float heroYaw = 0;
+    bool controlHero = false;
     NineSliceSpriteComponent* output = nullptr;
     WeatherManager weather;
     SceneEnvironment environment;
@@ -101,6 +108,40 @@ struct SceneCaptureEditor::Workspace
         status = "Saved " + draft.id;
     }
 
+    void CreateHero()
+    {
+        auto mesh = app.GetAssetManager()->GetMesh("ToyKit/Models/Hero/hero_m.gltf");
+        if (!mesh) throw std::runtime_error("Missing preview Hero");
+        hero = app.GetActorManager()->Create<Actor>();
+        hero->SetPosition(Vector3(-3, 0, 4));
+        heroMesh = hero->CreateComponent<SkeletalMeshComponent>();
+        heroMesh->SetMesh(mesh);
+        for (const auto& [name, index] : mesh->BoneIndices()) bones.push_back(name);
+        std::sort(bones.begin(), bones.end());
+        const auto& clips = mesh->GetAnimationClips();
+        for (size_t i = 0; i < clips.size(); ++i)
+            if (clips[i].mName.ends_with("standing")) animation = int(i);
+        if (animation >= 0) heroMesh->SetAnimID(animation, true);
+    }
+
+    void MoveHero(float dt)
+    {
+        const auto& input = app.GetInputSystem()->GetState();
+        Vector3 move = Vector3::Zero;
+        if (controlHero && SDL_GetKeyboardFocus() == app.GetSDLWindow())
+        {
+            const auto& k = input.Keyboard;
+            move.z = k.GetKeyValue(SDL_SCANCODE_W) - k.GetKeyValue(SDL_SCANCODE_S);
+            move.x = k.GetKeyValue(SDL_SCANCODE_A) - k.GetKeyValue(SDL_SCANCODE_D);
+            if (input.Mouse.GetButtonValue(SDL_BUTTON_RIGHT))
+                heroYaw -= input.Mouse.GetDelta().x * .35f;
+        }
+        hero->SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(heroYaw)));
+        if (move.LengthSq() > 0)
+            hero->SetPosition(hero->GetPosition() + Vector3::Transform(Vector3::Normalize(move),
+                hero->GetRotation()) * (dt * 5.f));
+    }
+
     void Update(float deltaTime)
     {
         environment.Update(deltaTime);
@@ -115,12 +156,13 @@ struct SceneCaptureEditor::Workspace
             {
                 output = app.GetActorManager()->Create<Actor>()->CreateComponent<NineSliceSpriteComponent>();
                 Mesh("ToyKit/Terrain/Field.glb", Vector3::Zero);
-                Mesh("ToyKit/Models/Hero/hero_m.gltf", Vector3{-3, 0, 4});
+                CreateHero();
                 Mesh("ToyKit/Models/Field/Wizard.gltf", Vector3{3, 0, 5});
                 Mesh("ToyKit/Models/Hero/hero_f.gltf", Vector3{0, 0, -4});
             }
         }
-        if (!output) return;
+        if (!output || !hero) return;
+        MoveHero(deltaTime);
         auto* renderer = app.GetRenderer();
         const float a = Math::ToRadians(yaw), b = Math::ToRadians(elevation);
         const Vector3 target(0, 2, 0);
@@ -143,13 +185,92 @@ struct SceneCaptureEditor::Workspace
                 camera->SetRotation(Quaternion(Vector3::UnitX, Math::ToRadians(90.f)));
             }
             else camera->SetPosition(Vector3{0, draft.height / 2, 0});
-            auto* capture = AttachCapture(*camera, draft);
-            output->SetTexture(capture->GetColorTexture());
+            mounted = AttachCapture(*camera, draft);
+            mounted->Bind(hero->GetHandle());
+            output->SetTexture(mounted->GetColorTexture());
             output->SetOffset(Vector3{16, 16, 0});
             float scale = std::min(300.f / draft.camera.width, 220.f / draft.camera.height);
             output->SetSize(Vector2{scale * draft.camera.width, scale * draft.camera.height});
         }
+        if (mounted) mounted->attachment = draft.attachment;
         output->SetVisible(showOutput);
+    }
+
+    void Attachment()
+    {
+        auto& a = draft.attachment;
+        ImGui::SeparatorText("Attachment");
+        int mode = int(a.mode);
+        if (ImGui::Combo("Mount", &mode, "World\0Follow Actor\0Follow Bone\0Look At\0"))
+        {
+            a.mode = CaptureMount(mode);
+            if (a.mode == CaptureMount::FollowBone && a.bone.empty()) a.bone = "skull";
+            rebuild = true;
+        }
+        if (ImGui::Button("Player view"))
+        {
+            a = {};
+            a.mode = CaptureMount::FollowActor;
+            a.position = Vector3(0, 3, 0);
+            a.rotation = Vector3(0, 180, 0);
+            a.hideTarget = true;
+            draft.surface = false;
+            controlHero = true;
+            rebuild = true;
+        }
+        if (a.mode == CaptureMount::World) return;
+        ImGui::TextDisabled("Preview: Hero / Set target in Scene Layout");
+        if (a.mode == CaptureMount::FollowBone)
+        {
+            ImGui::InputText("Bone", &a.bone);
+            if (ImGui::BeginCombo("Hero bones", a.bone.c_str()))
+            {
+                for (const auto& bone : bones)
+                    if (ImGui::Selectable(bone.c_str(), a.bone == bone)) a.bone = bone;
+                ImGui::EndCombo();
+            }
+            if (!std::binary_search(bones.begin(), bones.end(), a.bone))
+                ImGui::TextColored({1,.6f,.3f,1}, "Bone unavailable on Hero");
+        }
+        ImGui::DragFloat3(a.mode == CaptureMount::LookAt ? "Aim offset" : "Position offset", &a.position.x, .02f);
+        ImGui::DragFloat3("Rotation offset", &a.rotation.x, .5f);
+        if (a.mode != CaptureMount::LookAt)
+        {
+            ImGui::Checkbox("Follow position", &a.followPosition);
+            ImGui::Checkbox("Follow rotation", &a.followRotation);
+        }
+        ImGui::Checkbox("Follow scale", &a.followScale);
+        ImGui::Checkbox("Hide target", &a.hideTarget);
+    }
+
+    void HeroControls()
+    {
+        ImGui::SeparatorText("Preview Hero");
+        ImGui::Checkbox("WASD + right drag to turn", &controlHero);
+        ImGui::SetItemTooltip("メイン画面をクリックして操作します。");
+        auto position = hero->GetPosition();
+        if (ImGui::DragFloat3("Hero position", &position.x, .05f)) hero->SetPosition(position);
+        ImGui::DragFloat("Hero yaw", &heroYaw, .5f);
+        float scale = hero->GetScale();
+        if (ImGui::DragFloat("Hero scale", &scale, .01f, .01f, 10, "%.2f", ImGuiSliderFlags_AlwaysClamp))
+            hero->SetScale(scale);
+        const auto& clips = heroMesh->GetMesh()->GetAnimationClips();
+        if (ImGui::BeginCombo("Animation", animation >= 0 ? clips[animation].mName.c_str() : "Bind pose"))
+        {
+            for (size_t i = 0; i < clips.size(); ++i)
+                if (ImGui::Selectable(clips[i].mName.c_str(), animation == int(i)))
+                {
+                    animation = int(i);
+                    heroMesh->SetAnimID(animation, true);
+                }
+            ImGui::EndCombo();
+        }
+        if (ImGui::Button("Reset Hero"))
+        {
+            hero->SetPosition(Vector3(-3, 0, 4));
+            hero->SetScale(1);
+            heroYaw = 0;
+        }
     }
 
     void Inspector()
@@ -163,6 +284,7 @@ struct SceneCaptureEditor::Workspace
         if (ImGui::Combo("Preset", &mode, "Fixed\0Mirror\0Water\0"))
         {
             draft.mode = CaptureMode(mode);
+            if (mode != 0) draft.attachment = {};
             draft.surface = mode != 0;
             draft.material = mode == 0 ? SurfaceMode::Monitor : mode == 1 ? SurfaceMode::Mirror : SurfaceMode::Water;
             draft.opacity = mode == 2 ? .7f : 1.f;
@@ -178,8 +300,12 @@ struct SceneCaptureEditor::Workspace
         auto dimension = [](const char* label, float& v) {
             ImGui::DragFloat(label, &v, .1f, .01f, 10000, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         };
-        dimension("Capture width", draft.area.scWidth);
-        dimension("Capture height", draft.area.scHeight);
+        if (draft.mode == CaptureMode::Fixed) Attachment();
+        else
+        {
+            dimension("Capture width", draft.area.scWidth);
+            dimension("Capture height", draft.area.scHeight);
+        }
         ImGui::SeparatorText("World surface");
         ImGui::Checkbox("Enabled", &draft.surface);
         if (draft.surface)
@@ -196,10 +322,12 @@ struct SceneCaptureEditor::Workspace
         }
         ImGui::SeparatorText("Preview only");
         ImGui::Checkbox("Show capture output", &showOutput);
+        if (heroMesh) HeroControls();
         ImGui::SliderFloat("Orbit", &yaw, -180, 180);
         ImGui::SliderFloat("Elevation", &elevation, 1, 89);
         ImGui::SliderFloat("Distance", &distance, 1, 80);
-        if (draft.mode == CaptureMode::Fixed)
+        if (draft.mode == CaptureMode::Fixed && (draft.attachment.mode == CaptureMount::World ||
+            draft.attachment.mode == CaptureMount::LookAt || !draft.attachment.followPosition || !draft.attachment.followRotation))
         {
             ImGui::DragFloat3("Camera position", &fixedPosition.x, .1f);
             ImGui::DragFloat3("Camera angles", &fixedRotation.x, 1);

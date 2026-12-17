@@ -28,7 +28,24 @@ Object Designer と SceneCapture Editor の配置物、C++ から配置するエ
 5. ゲームの Scene Editor で **Layout → + Static → Capture/<ID>** を選び、位置・Yaw・Scale を設定します。鏡は垂直、水面は水平、Fixed の視線はローカルの −Z 方向です。Water の反射対象は空です。
 6. HUD にも出す場合は配置の **Capture ID** にシーン内で一意の名前を付け、Layout を保存してシーンを再起動します。**HUD → Image → Source → SceneCapture** からその名前を選び、位置とサイズを決めて保存します。参照先のないシーンでは画像は非表示になります。
 
-同じ定義を複数配置するときは、それぞれ別の Capture ID を付けます。ワールド表示だけなら空欄でも構いません。ゲーム側で追従させる場合は `IScene::CaptureActor(id)` で配置先を取得できます。鬼退治の `SnowScene::Update` は `PlayerCamera` を主人公の向きと位置に合わせています。
+同じ定義を複数配置するときは、それぞれ別の Capture ID を付けます。ワールド表示だけなら空欄でも構いません。個別に操作する場合は `IScene::CaptureActor(id)` で配置先を取得できます。
+
+### キャラクターの視点を使う
+
+**Fixed → Attachment → Player view** を押すと、板ポリゴンを無効にし、対象の上方 3 単位から前方を撮影します。ToyLib の Actor は +Z が前方、Fixed は −Z が視線なので、Y 軸に 180 度の回転を加えています。鬼退治の雪原では `PlayerCamera` にこの設定を使います。
+
+| Mount | 動作 |
+|---|---|
+| World | Layout の位置と向きを保持 |
+| Follow Actor | 対象 Actor の位置・向きに追従 |
+| Follow Bone | 対象のスキニング用ボーンを基準に追従。標準 Hero の頭部は `skull` |
+| Look At | Layout の位置から対象に向ける。Aim offset はワールド軸で注視点に加算 |
+
+Follow position と Follow rotation を外した軸の基準は配置時の位置・向きです。Position offset は基準の向きで回転します。Follow scale は対象 Actor の倍率をオフセットとカメラの倍率に乗算します。Hide target はこのカメラの描画時だけ対象 Actor の描画コンポーネントを除外します。別 Actor の装備には適用されません。ボーンや対象を取得できない間は直近の有効な姿勢を保持します。
+
+- **SceneCapture Editor** では Hero が仮の追従対象です。Preview Hero で Animation を選択し、WASD を有効にしてメイン画面で移動・右ドラッグで旋回できます。追従オフセットやボーンの変更は即時に反映されます。撮影解像度などは Apply preview で反映します。
+- **Scene Layout** の Attachment target は既定で Player です。NPC、仲間、通常の Static Object に一意な Target ID を付けると、このリストから選択できます。独自の配置処理では `BindPreview(item.position, actor)` などで対象を登録します。レイアウト保存後にシーンを再起動してください。
+- **HUD** の Source には撮影側の Capture ID を指定します。対象側の Target ID は撮影対象を決めるために使います。
 
 ## エフェクトを配置する
 
