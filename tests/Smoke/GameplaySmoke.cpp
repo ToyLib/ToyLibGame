@@ -355,6 +355,24 @@ void CheckFieldBoundary(toy::Application& app)
     const auto area = *field.GetPlayArea();
     CHECK(field.GetSceneDesc() && !field.GetSceneDesc()->playArea);
     CheckOceanPanel(field, app);
+    // 基準距離を維持し、ゲーム中の天候変更にも倍率を一度だけ適用する。
+    auto* env = field.GetEnvironment();
+    CHECK(env);
+    auto& settings = env->Settings();
+    settings.sky = SkyType::Weather;
+    settings.weather = toy::WeatherType::RAIN;
+    settings.fog.MinDist = 2.f;
+    settings.fog.MaxDist = 200.f;
+    settings.fogDistanceScale = 2.f;
+    settings.weatherFogEnabled = true;
+    env->Apply(false);
+    env->Apply(false);
+    auto lights = app.GetRenderer()->GetLightingManager();
+    CHECK(std::abs(lights->GetFogMaxDist() - 240.f) < .001f);
+    field.GetWeatherManager().ChangeWeather(toy::WeatherType::STORM);
+    env->Update(0);
+    CHECK(std::abs(lights->GetFogMaxDist() - 120.f) < .001f);
+    CHECK(settings.fog.MaxDist == 200.f && lights->GetFogMinDist() == 2.f);
     CHECK(std::abs(area.min.x + 99.f) < .001f && std::abs(area.max.z - 99.f) < .001f);
     // 中心だけでなく、足元の前後左右も地形上に残ることを確認する。
     for (float x : {-150.f, 0.f, 150.f})

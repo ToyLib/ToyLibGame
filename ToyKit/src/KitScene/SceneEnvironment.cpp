@@ -192,6 +192,16 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
     d.fog.Color = ReadVector(fog.at("color"), true);
     d.fog.MinDist = Number(fog.at("near"));
     d.fog.MaxDist = Number(fog.at("far"));
+    if (fog.contains("distanceScale"))
+    {
+        d.fogDistanceScale = Number(fog.at("distanceScale"), .1f);
+        Require(d.fogDistanceScale <= 5.f, "fog.distanceScale");
+    }
+    if (fog.contains("weatherEnabled"))
+    {
+        Require(fog.at("weatherEnabled").is_boolean(), "fog.weatherEnabled");
+        d.weatherFogEnabled = fog.at("weatherEnabled").get<bool>();
+    }
     Require(d.fog.MaxDist > d.fog.MinDist, "fog range");
 
     const auto& post = root.at("postEffect");
@@ -240,10 +250,25 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
             {"position", vec(s.Position)}, {"target", vec(s.Target)}, {"diffuse", vec(s.DiffuseColor)},
             {"specular", vec(s.SpecColor)}, {"intensity", d.intensity}}}}},
         {"nameBoard", {{"maxDistance", d.nameBoard.maxDistance}, {"fadeDistance", d.nameBoard.fadeDistance}}},
-        {"fog", {{"color", vec(d.fog.Color)}, {"near", d.fog.MinDist}, {"far", d.fog.MaxDist}}},
+        {"fog", {{"color", vec(d.fog.Color)}, {"near", d.fog.MinDist}, {"far", d.fog.MaxDist},
+                 {"distanceScale", d.fogDistanceScale}, {"weatherEnabled", d.weatherFogEnabled}}},
         {"postEffect", {{"stage0", WriteStage(d.stages[0])}, {"stage1", WriteStage(d.stages[1])}}},
         {"pointLights", lights}
     };
+}
+
+float EnvironmentDesc::FogFar(WeatherType type) const
+{
+    const float far = fogDistanceScale * FogFactor(type) * fog.MaxDist;
+    // 終了距離が開始距離を下回っても、シェーダーに逆転した範囲を渡さない。
+    if (far <= fog.MinDist)
+        return std::max(fog.MinDist + .001f, std::nextafter(fog.MinDist, fog.MaxDist));
+    return std::min(far, std::numeric_limits<float>::max());
+}
+
+WeatherType SceneEnvironment::CurrentWeather() const
+{
+    return mWeather.GetWeatherType();
 }
 
 namespace {
@@ -252,7 +277,9 @@ void ApplyLighting(LightingManager& lm, const EnvironmentDesc& d)
     lm.SetAmbientColor(d.ambient);
     lm.SetDirectionalLight(d.sun);
     lm.SetSunIntensity(d.intensity);
-    lm.SetFogInfo(d.fog);
+    FogInfo fog = d.fog;
+    fog.MaxDist = d.FogFar(d.weather);
+    lm.SetFogInfo(fog);
 }
 } // namespace
 
@@ -344,6 +371,7 @@ void SceneEnvironment::Apply(bool setClock)
         dome->SetSettings(d.space);
     }
     mWeather.ChangeWeather(d.weather);
+    mAppliedWeather = d.weather;
 }
 
 void SceneEnvironment::SetPostEffectOverride(std::optional<PostEffectDesc> effect)
@@ -400,6 +428,13 @@ void SceneEnvironment::UpdateParticles(float deltaTime, const std::string& type)
 
 void SceneEnvironment::Update(float deltaTime)
 {
+    // ゲーム側の ChangeWeather も反映する。空が決めた霧色は維持する。
+    if (mAppliedWeather != CurrentWeather())
+    {
+        mAppliedWeather = CurrentWeather();
+        if (mSettings.sky == SkyType::Weather && mSettings.weatherFogEnabled)
+            mApp.GetRenderer()->GetLightingManager()->SetFogMaxDist(mSettings.FogFar(mAppliedWeather));
+    }
     if (mSpaceActor && mSettings.sky == SkyType::Space && deltaTime > 0)
     {
         mSpaceActor->Update(deltaTime);

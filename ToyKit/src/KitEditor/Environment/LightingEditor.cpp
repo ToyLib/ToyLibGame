@@ -101,6 +101,29 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
             changed |= ImGui::Checkbox("Overlay", &d.overlay);
         }
     }
+    if (ImGui::CollapsingHeader("Fog distance", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        changed |= ImGui::DragFloatRange2("Base near / far", &d.fog.MinDist, &d.fog.MaxDist,
+                                         .1f, 0, 100000, "%.3f", nullptr, ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SetItemTooltip("霧の開始距離と基準終了距離。倍率は終了距離だけに掛かります。");
+        changed |= ImGui::SliderFloat("Distance scale", &d.fogDistanceScale, .1f, 5.f,
+                                      "%.2fx", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::BeginDisabled(d.sky != SkyType::Weather);
+        changed |= ImGui::Checkbox("Weather fog", &d.weatherFogEnabled);
+        ImGui::EndDisabled();
+        if (d.sky != SkyType::Weather) ImGui::TextDisabled("Weather fog requires Sky = Weather.");
+        const auto type = changed || setClock ? d.weather : env.CurrentWeather();
+        const float factor = d.FogFactor(type);
+        const float far = d.fogDistanceScale * factor * d.fog.MaxDist;
+        ImGui::TextWrapped("Scale x weather x far: %.2f x %.2f x %.2f = %.2f",
+                           d.fogDistanceScale, factor, d.fog.MaxDist, far);
+        if (d.fog.MinDist < d.fog.MaxDist)
+        {
+            if (far <= d.fog.MinDist)
+                ImGui::TextColored({1,.6f,.3f,1}, "Far clamped above near");
+            ImGui::Text("Effective range: %.3f - %.3f", d.fog.MinDist, d.FogFar(type));
+        }
+    }
     if (ImGui::CollapsingHeader("Manual lighting & fog"))
     {
         if (d.sky == SkyType::Weather)
@@ -116,8 +139,6 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
         changed |= ImGui::DragFloat("Sun intensity", &d.intensity, 0.01f, 0, 100, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         changed |= ImGui::ColorEdit3("Fog color", &d.fog.Color.x);
         ImGui::EndDisabled();
-        changed |= ImGui::DragFloatRange2("Fog range", &d.fog.MinDist, &d.fog.MaxDist, 0.1f, 0, 100000, "%.3f", nullptr, ImGuiSliderFlags_AlwaysClamp);
-        ImGui::SetItemTooltip("霧がかかり始める距離と、最も濃くなる距離を指定します。");
     }
     if (d.sun.Position == d.sun.Target || d.fog.MinDist >= d.fog.MaxDist)
     {

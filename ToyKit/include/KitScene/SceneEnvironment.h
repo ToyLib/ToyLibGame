@@ -74,7 +74,14 @@ struct EnvironmentDesc
     DirectionalLight sun;
     float intensity { 1 };
     Vector3 ambient { 0.5f, 0.5f, 0.5f };
-    FogInfo fog;
+    FogInfo fog; // 保存する基準距離。倍率は描画に渡すときだけ適用する。
+    float fogDistanceScale { 1.f };
+    bool weatherFogEnabled { false };
+    float FogFactor(WeatherType type) const
+    {
+        return sky == SkyType::Weather && weatherFogEnabled ? WeatherFogFactor(type) : 1.f;
+    }
+    float FogFar(WeatherType type) const;
     NameBoardDistance nameBoard;
     std::array<EnvironmentStage, 2> stages{};
     std::vector<EnvironmentLight> pointLights;
@@ -105,6 +112,7 @@ public:
     // Assets からの相対パス。既存のファイルは上書きしない。
     bool SaveAs(const std::string& relativePath, bool useAsCurrent = true);
     void Reset();
+    WeatherType CurrentWeather() const;
     void Apply(bool setClock);
     void ApplyBGM();
     void RestartParticles();
@@ -135,6 +143,7 @@ private:
     std::optional<PostEffectDesc> mPostOverride;
     PostEffectDesc mPreviousPost;
     Application& mApp;
+    WeatherType mAppliedWeather { WeatherType::CLEAR };
     WeatherManager& mWeather;
     std::unique_ptr<Actor> mSpaceActor;
     bool LoadFile(const std::string& path);

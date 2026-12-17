@@ -181,7 +181,7 @@ inline constexpr char DisplayName[] = "Meadow";
 **F10 → Environment** を開きます。画面内表示では右上のパネルをドラッグして、地面や空が見える位置に移動できます。
 
 1. **Time & weather** で **Running** をオフにし、**Start** を朝 8 時にします。保存される開始時刻は Start です。**Now** はプレイ中の時刻を示します。
-2. **Dome** をオンにして晴天を選びます。霧の距離を **Manual lighting & fog** で変え、遠くの地面の見え方を確認します。光の色を手動で決めたい場合は Dome をオフにします。
+2. **Dome** をオンにして晴天を選びます。霧の距離を **Fog distance** で変え、遠くの地面の見え方を確認します。光の色を手動で決めたい場合は Dome をオフにします。
 3. **Name board** で **Max Distance** を 30、**Fade Distance** を 5 にします。カメラから離れると最後の 5 の範囲で名前が薄くなり、30 で消えます。常時表示は Max Distance を 0 にします。Designer で **Use Scene Settings** を外したキャラクターは個別設定を使います。
 4. 音源を用意した場合は **BGM → Play** で `Studio/BGM/Meadow.ogg` を選び、**Fade In (sec)** を 1 にします。**Preview** で聴きながら **Volume** を調整します。実際の音量は F8 の BGM 音量との掛け算です。試聴の **Stop** は元の曲に戻す操作です。
 5. **Environment → Save** を押し、`Game/Meadow/Studio/Scenes/Meadow/Environment.json` ができたことを確認します。選んだ BGM もここで適用されます。

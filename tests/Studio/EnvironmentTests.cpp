@@ -51,6 +51,52 @@ void EnvironmentPresets()
     fs::remove_all(root);
 }
 
+void EnvironmentFog()
+{
+    using toy::kit::detail::DecodeEnvironment;
+    using toy::kit::detail::EncodeEnvironment;
+    using toy::WeatherType;
+    EnvironmentDesc d;
+    d.sun.Position = Vector3::UnitY;
+    d.sun.Target = Vector3::Zero;
+    d.fog.MinDist = 2.f;
+    d.fog.MaxDist = 200.f;
+    auto old = EncodeEnvironment(d);
+    old["fog"].erase("distanceScale");
+    old["fog"].erase("weatherEnabled");
+    d = DecodeEnvironment(old);
+    CHECK(d.fogDistanceScale == 1.f && !d.weatherFogEnabled);
+    CHECK(d.FogFar(WeatherType::STORM) == 200.f);
+    d.fogDistanceScale = 2.f;
+    CHECK(d.FogFar(WeatherType::RAIN) == 400.f);
+    d.weatherFogEnabled = true;
+    const auto copy = DecodeEnvironment(EncodeEnvironment(d));
+    CHECK(copy.fog.MinDist == 2.f && copy.fog.MaxDist == 200.f);
+    CHECK(copy.weatherFogEnabled && copy.fogDistanceScale == 2.f);
+    const float distances[] = {480, 400, 320, 240, 120, 160};
+    for (int i = 0; i < 6; ++i)
+        CHECK(std::abs(copy.FogFar(static_cast<WeatherType>(i)) - distances[i]) < .001f);
+    for (auto sky : {SkyType::None, SkyType::Space})
+    {
+        d.sky = sky;
+        CHECK(d.FogFar(WeatherType::STORM) == 400.f);
+    }
+    d.sky = SkyType::Weather;
+    d.fog.MinDist = 150.f;
+    CHECK(d.FogFar(WeatherType::STORM) > d.fog.MinDist && d.fog.MaxDist == 200.f);
+    for (auto invalid : {nlohmann::json{{"distanceScale", 0}},
+                         nlohmann::json{{"distanceScale", 5.1}},
+                         nlohmann::json{{"weatherEnabled", 1}}})
+    {
+        auto bad = old;
+        bad["fog"].update(invalid);
+        bool rejected = false;
+        try { DecodeEnvironment(bad); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        CHECK(rejected);
+    }
+}
+
 void EnvironmentSkies()
 {
     using toy::kit::detail::EncodeEnvironment;
@@ -102,5 +148,6 @@ void RunEnvironmentTests()
 {
     EnvironmentPresets();
     EnvironmentSkies();
+    EnvironmentFog();
 }
 } // namespace tests
