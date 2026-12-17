@@ -156,6 +156,7 @@ public:
         if (kind != Enemy && kind != Marker)
         {
             data["type"] = type;
+            if (kind == Static && type.starts_with("Capture/")) data["worldSurface"] = true;
         }
         else if (kind == Enemy)
         {
@@ -168,7 +169,10 @@ public:
     {
         auto pos = Current().Position();
         pos.x += 1.0f;
-        Append(group, Current().data, pos);
+        auto copy = Current().data;
+        copy.erase("captureId");
+        copy.erase("targetId");
+        Append(group, copy, pos);
     }
 
     void Delete()

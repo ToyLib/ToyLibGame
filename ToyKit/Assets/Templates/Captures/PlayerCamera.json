@@ -1,0 +1,39 @@
+{
+  "format": "ToyKit.SceneCapture.1",
+  "id": "PlayerCamera",
+  "capture": {
+    "mode": "Fixed",
+    "width": 320,
+    "height": 240,
+    "updateHz": 60,
+    "fov": 45,
+    "surfaceWidth": 10,
+    "surfaceHeight": 10
+  },
+  "attachment": {
+    "mode": "FollowActor",
+    "position": [
+      0,
+      3,
+      0
+    ],
+    "rotation": [
+      0,
+      180,
+      0
+    ],
+    "followPosition": true,
+    "followRotation": true,
+    "followScale": false,
+    "hideTarget": true
+  },
+  "surface": {
+    "enabled": false,
+    "mode": "Plain",
+    "width": 10,
+    "height": 10,
+    "opacity": 1,
+    "flipX": false,
+    "flipY": false
+  }
+}

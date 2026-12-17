@@ -1,0 +1,39 @@
+{
+  "format": "ToyKit.SceneCapture.1",
+  "id": "MiniMap",
+  "capture": {
+    "mode": "Fixed",
+    "width": 256,
+    "height": 256,
+    "updateHz": 15,
+    "fov": 45,
+    "surfaceWidth": 10,
+    "surfaceHeight": 10
+  },
+  "attachment": {
+    "mode": "FollowActor",
+    "position": [
+      0,
+      50,
+      0
+    ],
+    "rotation": [
+      -90,
+      0,
+      0
+    ],
+    "followPosition": true,
+    "followRotation": false,
+    "followScale": false,
+    "hideTarget": false
+  },
+  "surface": {
+    "enabled": false,
+    "mode": "Plain",
+    "width": 10,
+    "height": 10,
+    "opacity": 1,
+    "flipX": false,
+    "flipY": false
+  }
+}

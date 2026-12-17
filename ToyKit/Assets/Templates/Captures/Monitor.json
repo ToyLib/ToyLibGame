@@ -1,0 +1,22 @@
+{
+  "format": "ToyKit.SceneCapture.1",
+  "id": "Monitor",
+  "capture": {
+    "mode": "Fixed",
+    "width": 320,
+    "height": 240,
+    "updateHz": 60,
+    "fov": 45,
+    "surfaceWidth": 10,
+    "surfaceHeight": 10
+  },
+  "surface": {
+    "enabled": true,
+    "mode": "Monitor",
+    "width": 8,
+    "height": 6,
+    "opacity": 1,
+    "flipX": false,
+    "flipY": false
+  }
+}

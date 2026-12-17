@@ -70,6 +70,17 @@ HudLayout IScene::InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft
         return {};
     }
     report.CheckHud(hud, mHud);
+    auto checkCaptures = [&](auto&& self, const std::vector<HudSlot>& slots) -> void {
+        for (const auto& slot : slots)
+        {
+            if (!slot.capturePreset.empty() && !mCapturePresets.contains(slot.capturePreset))
+                report.Report(report.hudFile, slot.id, "Unregistered capture preset: " + slot.capturePreset);
+            if (!slot.captureId.empty() && !CaptureActor(slot.captureId))
+                report.Report(report.hudFile, slot.id, "Missing capture instance: " + slot.captureId);
+            self(self, slot.children);
+        }
+    };
+    checkCaptures(checkCaptures, hud.slots);
     ValidateHud(hud, report);
     return hud;
 }

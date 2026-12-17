@@ -153,6 +153,11 @@ void IScene::DestroyAllActors()
     }
     mTimedParticles.clear();
     mCaptures.clear();
+    for (const auto& [id, handle] : mHudCaptures)
+        if (auto* actor = handle.Resolve()) actor->DestroyActor();
+    mHudCaptures.clear();
+    for (const auto& [id, data] : mCapturePresets) mStaticFactories.erase("Capture/" + id);
+    mCapturePresets.clear();
     mActors.clear();
 }
 

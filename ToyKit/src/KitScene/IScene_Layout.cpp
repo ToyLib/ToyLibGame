@@ -146,7 +146,7 @@ bool IScene::ReadLayout(const std::string& dir)
                 SnapToTop(item.position);
             }
             // 追従カメラは対象のアニメーション更新後に撮影できるよう、キャラクターの後に生成する。
-            if (mMountedCaptureTypes.contains(item.type)) continue;
+            if (IsMountedCapture(item.type)) continue;
             detail::PlaceRegistered(std::span(&item, 1), mStaticFactories);
             auto* target = FindPreviewTarget(item.position);
             auto* actor = target ? target->actor.Resolve() : nullptr;

@@ -108,6 +108,10 @@ std::vector<HudSlot> ReadSlots(const Json& items, std::set<std::string>& ids)
         {
             slot.texture = item.value("texture", "");
             slot.captureId = item.value("captureId", "");
+            slot.capturePreset = item.value("capturePreset", "");
+            if (!slot.capturePreset.empty() && (!StudioPaths::ValidId(slot.capturePreset) ||
+                !slot.texture.empty() || !slot.captureId.empty() || item.contains("nineSlice")))
+                throw std::runtime_error("Invalid HUD capture preset: " + slot.id);
             if (!slot.captureId.empty() && (!StudioPaths::ValidId(slot.captureId) ||
                 !slot.texture.empty() || item.contains("nineSlice")))
                 throw std::runtime_error("Invalid HUD capture source: " + slot.id);
@@ -194,7 +198,8 @@ Json WriteSlots(const std::vector<HudSlot>& slots)
         Json entry = {{"id", slot.id}, {"type", types.at(static_cast<size_t>(slot.type))}, {"layout", layout}};
         if (slot.type == HudSlotType::Image)
         {
-            if (!slot.captureId.empty()) entry["captureId"] = slot.captureId;
+            if (!slot.capturePreset.empty()) entry["capturePreset"] = slot.capturePreset;
+            else if (!slot.captureId.empty()) entry["captureId"] = slot.captureId;
             else entry["texture"] = slot.texture;
             entry["drawOrder"] = slot.drawOrder;
             const auto& s = slot.nineSlice;
@@ -366,8 +371,8 @@ void HudBindings::Refresh(const UIRect& root)
         for (const auto& slot : items)
         {
             slots.emplace(slot.id, &slot);
-            if (slot.type == HudSlotType::Image && (!slot.texture.empty() || !slot.captureId.empty()))
-                images.push_back({slot.texture, slot.drawOrder, rects.at(slot.id), slot.id, true, slot.nineSlice, slot.captureId});
+            if (slot.type == HudSlotType::Image && (!slot.texture.empty() || !slot.captureId.empty() || !slot.capturePreset.empty()))
+                images.push_back({slot.texture, slot.drawOrder, rects.at(slot.id), slot.id, true, slot.nineSlice, slot.captureId, slot.capturePreset});
             self(self, slot.children);
         }
     };

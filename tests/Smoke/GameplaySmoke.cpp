@@ -352,12 +352,19 @@ void CheckFieldBoundary(toy::Application& app)
         void DefineWorld() override
         {
             RegisterStaticObject("Tree", [](const ScenePlacement&) {});
+            RegisterSceneCapture("FieldMirror").camera.width = 256;
+            RegisterSceneCapture("FieldWater");
         }
         void SpawnCharacters() override { hero = SpawnLayoutPlayer("Toby", {}); }
     } field;
     field.Init({&app});
     CHECK(field.hero && field.GetPlayArea());
     CHECK(field.CaptureActor("FieldMirror") && field.CaptureActor("FieldWater"));
+    CHECK(!field.StaticObjects().contains("Capture/PlayerCamera"));
+    field.RefreshStudioObjects();
+    CHECK(field.CapturePresets().size() == 2 && field.StaticObjects().contains("Capture/FieldMirror"));
+    auto* mirror = field.CaptureActor("FieldMirror")->GetComponent<MountedCapture>();
+    CHECK(mirror && mirror->GetColorTexture()->GetWidth() == 256);
     const auto area = *field.GetPlayArea();
     CHECK(field.GetSceneDesc() && !field.GetSceneDesc()->playArea);
     CheckOceanPanel(field, app);
@@ -394,6 +401,12 @@ void CheckFieldBoundary(toy::Application& app)
                                    Vector3::UnitX * -1.f, Vector3::UnitZ * -1.f})
             CHECK(app.GetPhysWorld()->GetGroundHitAt(p + offset * .5f, hit));
     }
+    auto shared = ParseHudLayout(R"({"version":1,"id":"Field","slots":[
+        {"id":"MirrorView","type":"Image","captureId":"FieldMirror","layout":{"size":[128,128]}}
+    ]})");
+    field.Hud().SetLayout(shared, toy::GetUIRootRect(app.GetRenderer()));
+    field.Tick(0);
+    CHECK(!field.HudCaptureActor("FieldMirror") && field.CaptureActor("FieldMirror"));
     field.Unload();
     CHECK(!field.CaptureActor("FieldMirror"));
     app.GetActorManager()->Finalize();
@@ -402,10 +415,21 @@ void CheckFieldBoundary(toy::Application& app)
     {
         const char* GetSceneID() const override { return "Snow"; }
         Character* player = nullptr;
+        void DefineWorld() override
+        {
+            auto& playerView = RegisterSceneCapture("PlayerCamera");
+            CHECK(playerView.material == toy::SurfaceMode::Monitor); // project overrides standard
+            for (const char* id : {"Mirror", "Water", "Monitor", "RearView", "MiniMap"})
+                RegisterSceneCapture(id);
+            RegisterSceneCapture("MiniMap").camera.width = 192;
+            CHECK(Captures().empty() && !HudCaptureActor("PlayerCamera"));
+        }
         void SpawnCharacters() override { player = SpawnLayoutPlayer("Toby", {}); }
     } snow;
     snow.Init({&app});
-    auto* camera = snow.CaptureActor("PlayerCamera");
+    CHECK(snow.CapturePresets().size() == 6 && snow.Captures().empty());
+    CHECK(!snow.HudCaptureActor("MiniMap"));
+    auto* camera = snow.HudCaptureActor("PlayerCamera");
     CHECK(camera && !camera->GetComponent<toy::RenderSurfaceComponent>());
     auto* capture = camera->GetComponent<MountedCapture>();
     CHECK(capture && snow.player && capture->attachment.hideTarget);
@@ -414,7 +438,7 @@ void CheckFieldBoundary(toy::Application& app)
     CHECK((camera->GetForward() + snow.player->GetForward()).LengthSq() < .0001f);
     CHECK(capture && capture->GetColorTexture() && capture->GetColorTexture()->GetWidth() == 320);
     CHECK(std::ranges::any_of(snow.Hud().Images(), [](const auto& image) {
-        return image.captureId == "PlayerCamera" && image.visible;
+        return image.capturePreset == "PlayerCamera" && image.visible;
     }));
     auto* hero = app.GetActorManager()->Create<toy::Actor>();
     auto* mesh = hero->CreateComponent<toy::SkeletalMeshComponent>();
@@ -449,7 +473,29 @@ void CheckFieldBoundary(toy::Application& app)
     builder.Build(visuals, Matrix4::Identity, lightMatrices);
     CHECK(first->calls == 1 && second->calls == 2);
     hero->DestroyActor();
+    const auto root = toy::GetUIRootRect(app.GetRenderer());
+    auto layout = ParseHudLayout(R"({"version":1,"id":"Snow","slots":[
+        {"id":"A","type":"Image","capturePreset":"MiniMap","layout":{"size":[100,100]}},
+        {"id":"B","type":"Image","capturePreset":"MiniMap","layout":{"size":[200,200]}}
+    ]})");
+    snow.Hud().SetLayout(layout, root);
+    snow.Tick(0);
+    auto* map = snow.HudCaptureActor("MiniMap");
+    CHECK(map && !snow.HudCaptureActor("PlayerCamera"));
+    CHECK(map->GetComponent<MountedCapture>()->GetColorTexture()->GetWidth() == 192);
+    CHECK((map->GetForward() - Vector3::UnitY).LengthSq() < .0001f);
+    layout.slots.pop_back();
+    snow.Hud().SetLayout(layout, root);
+    snow.Tick(0);
+    CHECK(map == snow.HudCaptureActor("MiniMap"));
+    snow.Hud().SetLayout({}, root);
+    snow.Tick(0);
+    CHECK(!snow.HudCaptureActor("MiniMap"));
+    snow.ReloadHud();
+    snow.Tick(0);
+    auto finalCamera = snow.HudCaptureActor("PlayerCamera")->GetHandle();
     snow.Unload();
+    CHECK(!finalCamera.Resolve() && snow.CapturePresets().empty());
     app.GetActorManager()->Finalize();
 }
 
@@ -461,6 +507,7 @@ struct SmokeApp : toy::Application
 
     void InitGame() override
     {
+        if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
         CheckOcean(*this);
         CheckFieldBoundary(*this);
         CheckProjectile(*this);

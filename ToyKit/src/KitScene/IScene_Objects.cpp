@@ -50,6 +50,52 @@ void IScene::UpdateParticles(float deltaTime)
     });
 }
 
+SceneCaptureData& IScene::RegisterSceneCapture(const std::string& id)
+{
+    if (!StudioPaths::ValidId(id)) throw std::invalid_argument("Invalid capture ID: " + id);
+    if (auto it = mCapturePresets.find(id); it != mCapturePresets.end()) return it->second;
+
+    auto& assets = *mApp->GetAssetManager();
+    auto file = assets.ResolvePath(StudioPaths::Folder(StudioPaths::Captures) / (id + ".json"));
+    if (!std::filesystem::exists(file))
+    {
+        // 旧エディタでサブフォルダに保存したプロジェクト定義も優先する。
+        const StudioPaths paths(StudioPaths::Base(assets));
+        if (paths.Enabled())
+            for (const auto& candidate : paths.Files(StudioPaths::Captures, {".json"}))
+                if (std::filesystem::path(candidate).stem() == id) { file = paths.Resolve(candidate); break; }
+    }
+    if (!std::filesystem::exists(file))
+        file = assets.ResolvePath("ToyKit/Templates/Captures/" + id + ".json");
+    if (!std::filesystem::exists(file)) throw std::runtime_error("Missing capture preset: " + id);
+
+    const auto type = "Capture/" + id;
+    if (mStaticFactories.contains(type)) throw std::invalid_argument("Duplicate static type: " + type);
+    auto& data = mCapturePresets.emplace(id, ReadCapture(file)).first->second;
+    RegisterStaticObject(type, [this, id](const ScenePlacement& item) {
+        auto instance = mCapturePresets.at(id);
+        instance.surface = item.worldSurface.value_or(instance.surface);
+        auto* actor = CreateActor<Actor>();
+        actor->SetPosition(item.position);
+        actor->SetScale(item.scale.value_or(1.f));
+        auto rotation = item.rotation;
+        if (instance.mode == CaptureMode::Water)
+            rotation = Quaternion::Concatenate(Quaternion(Vector3::UnitX, Math::ToRadians(90.f)), rotation);
+        actor->SetRotation(rotation);
+        AttachCapture(*actor, instance);
+        if (!item.captureId.empty()) mCaptures.emplace(item.captureId, actor->GetHandle());
+        BindPreview(item.position, actor);
+    });
+    return data;
+}
+
+bool IScene::IsMountedCapture(const std::string& type) const
+{
+    if (!type.starts_with("Capture/")) return false;
+    auto it = mCapturePresets.find(type.substr(8));
+    return it != mCapturePresets.end() && it->second.attachment.mode != CaptureMount::World;
+}
+
 void IScene::BindCaptureTargets()
 {
     std::map<std::string, ActorHandle> targets;
@@ -68,7 +114,7 @@ void IScene::BindCaptureTargets()
     }
     for (const auto& item : mLayout->staticObjects)
     {
-        if (!mMountedCaptureTypes.contains(item.type)) continue;
+        if (!IsMountedCapture(item.type)) continue;
         mStaticFactories.at(item.type)(item);
         auto* binding = FindPreviewTarget(item.position);
         auto* actor = binding ? binding->actor.Resolve() : nullptr;
@@ -102,37 +148,10 @@ void IScene::RefreshStudioObjects()
         mStaticFactories.erase(path);
     }
     mStudioObjects.clear();
-    mMountedCaptureTypes.clear();
     const StudioPaths paths(StudioPaths::Base(*mApp->GetAssetManager()).string());
     if (!paths.Enabled())
     {
         return;
-    }
-    for (const auto& file : paths.Files(StudioPaths::Captures, {".json"}))
-    {
-        try
-        {
-            auto data = ReadCapture(paths.Resolve(file));
-            auto type = "Capture/" + data.id;
-            if (mStaticFactories.contains(type)) continue;
-            if (data.attachment.mode != CaptureMount::World) mMountedCaptureTypes.insert(type);
-            RegisterStaticObject(type, [this, data](const ScenePlacement& item) {
-                auto* actor = CreateActor<Actor>();
-                actor->SetPosition(item.position);
-                actor->SetScale(item.scale.value_or(1.f));
-                auto rotation = item.rotation;
-                if (data.mode == CaptureMode::Water)
-                    rotation = Quaternion::Concatenate(Quaternion(Vector3::UnitX, Math::ToRadians(90.f)), rotation);
-                actor->SetRotation(rotation);
-                auto instance = data;
-                instance.surface = item.worldSurface.value_or(data.surface);
-                AttachCapture(*actor, instance);
-                if (!item.captureId.empty()) mCaptures.emplace(item.captureId, actor->GetHandle());
-                BindPreview(item.position, actor);
-            });
-            mStudioObjects.push_back(type);
-        }
-        catch (const std::exception& e) { SDL_Log("%s: %s", file.c_str(), e.what()); }
     }
     for (const auto& file : paths.Files(StudioPaths::Objects, {".json"}))
     {

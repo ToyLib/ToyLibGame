@@ -12,8 +12,8 @@
 #include "UI/MessageBoxActor.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitGameplay/Interaction.h"
+#include "KitObject/SceneCaptureData.h"
 #include <map>
-#include <set>
 #include <span>
 #include <optional>
 #include <unordered_map>
@@ -146,7 +146,9 @@ public:
     using EnemyFactory = detail::SceneCharacters::EnemyFactory;
     const auto& Particles() const { return mParticleFactories; }
     toy::Actor* PlayParticle(const std::string& type, const Vector3& position, float scale = 1);
-    bool IsMountedCapture(const std::string& type) const { return mMountedCaptureTypes.contains(type); }
+    const auto& CapturePresets() const { return mCapturePresets; }
+    bool IsMountedCapture(const std::string& type) const;
+    Actor* HudCaptureActor(const std::string& preset) const;
     const auto& Captures() const { return mCaptures; }
     Actor* CaptureActor(const std::string& id) const
     {
@@ -275,6 +277,8 @@ protected:
     void ProcessPlayerInput(const InputState& input, bool interactPressed);
     virtual void ConfigureEnemySpawner(SpawnerDesc&) {}
 
+    // DefineWorld で登録・調整する。実体は Layout 配置時または HUD 使用時に生成する。
+    SceneCaptureData& RegisterSceneCapture(const std::string& id);
     void RegisterStaticObject(std::string type, PlacementFactory fn) { mStaticFactories.emplace(std::move(type), std::move(fn)); }
     // Agent を返す関数なら標準の配置・更新・再出現を利用できる。
     void RegisterNPC(std::string type, character::NPCFactory create)
@@ -407,7 +411,9 @@ private:
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;
     std::map<std::string, ActorHandle> mCaptures;
     std::vector<std::string> mStudioObjects;
-    std::set<std::string> mMountedCaptureTypes;
+    std::map<std::string, SceneCaptureData> mCapturePresets;
+    std::map<std::string, ActorHandle> mHudCaptures;
+    Actor* EnsureHudCapture(const std::string& preset);
     detail::SceneCharacters mCharacters { *this };
     InteractionList mInteractions;
     std::map<std::string, std::function<void(Prefab&)>> mNPCInteractions;

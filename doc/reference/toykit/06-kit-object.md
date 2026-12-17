@@ -2,12 +2,12 @@
 
 [ToyKit API リファレンス目次](README.md)
 
-Object Designer と SceneCapture Editor の配置物、C++ から配置するエフェクトを扱います。名前空間は `toy::kit` です。
+Object Designer の配置物と SceneCapture、C++ から配置するエフェクトを扱います。名前空間は `toy::kit` です。
 
 | 作りたいもの | 使用する型と関数 | 所有者 |
 |---|---|---|
 | Object Designer で定義した配置物 | `ObjectData`、`PlaceObject` | シーンが配置先の Actor を管理 |
-| 鏡、水面、HUD 用のカメラ | `SceneCaptureData`、`AttachCapture` | シーンが配置先の Actor を管理 |
+| 鏡、水面、HUD 用のカメラ | `IScene::RegisterSceneCapture`、`SceneCaptureData` | シーンが配置先の Actor を管理 |
 | パーティクルやライトを持つ演出 | `EffectActorDesc`、`CreateActor<EffectActor>` | シーンが Actor を管理 |
 | コードから生成し、表示や当たり判定を切り替える配置物 | [KitPrefab](02-kit-prefab.md) の `StaticObjectDesc`、`MakeStaticObject` | 呼び出し側が `unique_ptr<StaticObject>` を保持 |
 
@@ -19,35 +19,48 @@ Object Designer と SceneCapture Editor の配置物、C++ から配置するエ
 
 [ObjectPlacement.h](../../../ToyKit/include/KitObject/ObjectPlacement.h) の `PlaceObject(actor, data, item)` は、生成したばかりの Actor にコンポーネントを追加します。位置は `ScenePlacement`、倍率は配置側の指定があればその値、なければ定義の値を使います。回転はモデルの補正と配置時の回転を合成します。プレビューと配置処理は `ApplyObjectMesh` と `ObjectData::Bounds` を共有します。
 
-## SceneCapture を配置する
+## SceneCapture の登録と配置
 
-1. ランチャーの **SceneCapture Editor** で対象ゲームを選び、New または既存の定義を開きます。ID は英字で始め、英数字と単独のアンダースコアを使います。
-2. **Preview** で 2D（画面中央で撮影結果を確認）または 3D（仮シーンの板に表示）を選びます。3D の Fit で板全体に戻せます。
-3. **Capture** で撮影方式、解像度、画角または鏡の撮影範囲、更新頻度を調整します。Update Hz が 0 の場合は毎フレーム更新します。**Surface** では描画方式、不透明度、色、反転、Monitor の走査線を調整できます。3D では板のサイズも指定できます。どちらのプレビューにも Surface の効果が即時に反映されます。
-4. Save で `Studio/Captures/<ID>.json` に保存します。別名で保存するには ID を変更して Save As を選びます。
-5. ゲームの Scene Editor で **Layout → + Static → Capture/<ID>** を選び、位置・Yaw・Scale を設定します。World surface で板の表示を選びます。Asset default は従来の設定を引き継ぎ、Disabled は板を生成しません。鏡は垂直、水面は水平、Fixed の視線はローカルの −Z 方向です。Water の反射対象は空です。
-6. HUD にも出す場合は配置の **Capture ID** にシーン内で一意の名前を付け、Layout を保存してシーンを再起動します。**HUD → Image → Source → SceneCapture** からその名前を選び、位置とサイズを決めて保存します。参照先のないシーンでは画像は非表示になります。ゲームの HUD Image は撮影テクスチャを直接表示するため、Surface の効果は付きません。
+シーンの `DefineWorld()` で使うプリセットを登録します。登録した ID だけが Layout と HUD の候補に出ます。登録だけでは Actor や RenderTexture を生成しません。
 
-Environment で時刻・天候・霧を、Preview Scene で視点や Hero の位置・モーションを調整できます。これらの設定と 2D / 3D の選択は保存されません。
+```cpp
+void FieldScene::DefineWorld()
+{
+    RegisterSceneCapture("Mirror");
+    RegisterSceneCapture("Water");
+    auto& camera = RegisterSceneCapture("PlayerCamera");
+    camera.camera.fov = 60.f;
+    camera.attachment.position = Vector3(0, 3, 0);
+}
+```
 
-同じ定義を複数配置するときは、それぞれ別の Capture ID を付けます。ワールド表示だけなら空欄でも構いません。個別に操作する場合は `IScene::CaptureActor(id)` で配置先を取得できます。
+同じ ID では、ゲームの `Studio/Captures/<ID>.json` を [ToyKit の標準定義](../../../ToyKit/Assets/Templates/Captures) より優先します。登録を繰り返すと同じ定義への参照が返ります。解像度や更新頻度、板のサイズ、反転、色などは [SceneCaptureData](../../../ToyKit/include/KitObject/SceneCaptureData.h) で生成前に調整できます。ID が不正、定義が見つからない、または読み込めない場合は例外になります。
 
-### キャラクターの視点を使う
-
-既存のアタッチ設定は読み込み・保存時に維持します。SceneCapture Editor ではアタッチを編集できません。ToyLib の Actor は +Z が前方、Fixed は −Z が視線なので、Y 軸に 180 度の回転を加えています。鬼退治の雪原では `PlayerCamera` にこの設定を使います。
-
-| Mount | 動作 |
+| 標準 ID | 使い方 |
 |---|---|
-| World | Layout の位置と向きを保持 |
-| Follow Actor | 対象 Actor の位置・向きに追従 |
-| Follow Bone | 対象のスキニング用ボーンを基準に追従。標準 Hero の頭部は `skull` |
-| Look At | Layout の位置から対象に向ける。Aim offset はワールド軸で注視点に加算 |
+| Mirror | 垂直な鏡。主カメラの反射視点で撮影 |
+| Water | 水平な水面。空を反射 |
+| Monitor | 固定カメラ。配置のローカル −Z 方向を撮影 |
+| PlayerCamera | プレイヤーの上方 3 単位から前方を撮影。本人は撮影時のみ非表示 |
+| RearView | 同じ位置からプレイヤーの後方を撮影 |
+| MiniMap | プレイヤーの上方 50 単位から真下を透視投影。向きは固定 |
 
-Follow position と Follow rotation を外した軸の基準は配置時の位置・向きです。Position offset は基準の向きで回転します。Follow scale は対象 Actor の倍率をオフセットとカメラの倍率に乗算します。Hide target はこのカメラの描画時だけ対象 Actor の描画コンポーネントを除外します。別 Actor の装備には適用されません。ボーンや対象を取得できない間は直近の有効な姿勢を保持します。
+### Layout で板を置く
 
-- **SceneCapture Editor** では Hero が仮の追従対象です。初期モーションと Reset Hero 後のモーションは Idle（standSS）です。
-- **Scene Layout** の Attachment target は既定で Player です。NPC、仲間、通常の Static Object に一意な Target ID を付けると、このリストから選択できます。独自の配置処理では `BindPreview(item.position, actor)` などで対象を登録します。レイアウト保存後にシーンを再起動してください。
-- **HUD** の Source には撮影側の Capture ID を指定します。対象側の Target ID は撮影対象を決めるために使います。
+**Layout → + Static → SceneCapture** で登録済みのプリセットを選び、位置、Yaw、Scale を指定します。新規配置は World surface が有効です。Disabled にすると表示用の板を作らず撮影だけを行います。Asset default は定義の `surface.enabled` に従います。
+
+配置した映像を HUD と共有する場合は、シーン内で一意の Capture ID を付け、保存後にシーンを再起動します。C++ からは `CaptureActor(id)` で取得できます。追従型の Attachment target は既定で Player です。NPC、仲間、通常の Static Object に Target ID を付けると追従対象に選べます。独自の配置処理では `BindPreview(item.position, actor)` などで登録します。
+
+### HUD で映像を表示する
+
+**HUD → Image → Source** で映像を選びます。
+
+- **SceneCapture / Presets** は Layout への配置なしでカメラを生成します。例として雪原の [Snow.json](../../../Game/OniTaiji/Studio/HUDs/Snow.json) は `"capturePreset": "PlayerCamera"` を使います。同じプリセットの Image は 1 台のカメラを共有し、最後の表示が消えると解放します。追従型は Player に紐付き、固定型は原点から撮影します。生成後は `HudCaptureActor(preset)` で取得できます。
+- **SceneCapture / Instances** は `"captureId": "EntranceMirror"` のように Layout の配置名で映像を共有します。カメラは追加されません。撮影位置や追従先を個別に選びたい場合はこちらを使います。
+
+HUD は撮影テクスチャを直接表示します。板の Surface エフェクトは適用されません。画像ファイル、プリセット、配置名はスロットごとに一つだけ指定します。
+
+専用エディタのソースは [保留中のツール](../../../tools/Archived/SceneCaptureEditor/README.md) に移動しました。
 
 ## エフェクトを配置する
 

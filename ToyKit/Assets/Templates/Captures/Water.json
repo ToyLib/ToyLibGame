@@ -1,0 +1,22 @@
+{
+  "format": "ToyKit.SceneCapture.1",
+  "id": "Water",
+  "capture": {
+    "mode": "Water",
+    "width": 512,
+    "height": 512,
+    "updateHz": 30,
+    "fov": 45,
+    "surfaceWidth": 20,
+    "surfaceHeight": 20
+  },
+  "surface": {
+    "enabled": true,
+    "mode": "Water",
+    "width": 40,
+    "height": 40,
+    "opacity": 0.7,
+    "flipX": true,
+    "flipY": false
+  }
+}

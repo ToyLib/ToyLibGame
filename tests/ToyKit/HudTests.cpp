@@ -137,6 +137,14 @@ void HudImages()
     auto roundTrip = ParseHudLayout(HudLayoutJson(layout));
     bindings.SetLayout(roundTrip, root);
     CHECK(images.size() == 2 && images[0].captureId == "PlayerCamera" && images[0].texture.empty());
+    image["capturePreset"] = "MiniMap";
+    CHECK(rejected(capture));
+    image.erase("captureId");
+    bindings.SetLayout(ParseHudLayout(HudLayoutJson(ParseHudLayout(capture.dump()))), root);
+    CHECK(images.at(0).capturePreset == "MiniMap" && images[0].captureId.empty());
+    image["capturePreset"] = "../bad";
+    CHECK(rejected(capture));
+    image.erase("capturePreset");
     image["captureId"] = "../camera";
     CHECK(rejected(capture));
     data["slots"][1]["texture"] = "Studio/Textures/../outside.png";

@@ -6,8 +6,9 @@
 #include "UI/UIStack.h"
 #include "Asset/AssetManager.h"
 #include "Graphics/Sprite/NineSliceSpriteComponent.h"
-#include <algorithm>
 #include "Graphics/Effect/SceneCaptureComponent.h"
+#include "Engine/Core/ActorManager.h"
+#include <algorithm>
 
 namespace toy::kit {
 
@@ -58,6 +59,34 @@ MessageBoxActor* IScene::CreateHudMessageBox(std::string id, const MessageBoxAct
     return box;
 }
 
+Actor* IScene::HudCaptureActor(const std::string& preset) const
+{
+    auto it = mHudCaptures.find(preset);
+    return it != mHudCaptures.end() ? it->second.Resolve() : nullptr;
+}
+
+Actor* IScene::EnsureHudCapture(const std::string& preset)
+{
+    if (auto* existing = HudCaptureActor(preset)) return existing;
+    auto it = mCapturePresets.find(preset);
+    if (it == mCapturePresets.end()) return nullptr;
+    auto data = it->second;
+    data.surface = false;
+    // HUD の切り替えごとに mActors に無効なハンドルを蓄積しない。mHudCaptures で寿命を管理する。
+    auto* actor = mApp->GetActorManager()->Create<Actor>();
+    mHudCaptures[preset] = actor->GetHandle();
+    actor->SetUpdateWhilePaused(true);
+    if (data.mode == CaptureMode::Water)
+        actor->SetRotation(Quaternion(Vector3::UnitX, Math::ToRadians(90.f)));
+    auto* capture = AttachCapture(*actor, data);
+    if (data.attachment.mode != CaptureMount::World)
+    {
+        if (auto* player = mCharacters.Player()) capture->Bind(player->GetActorHandle());
+        else SDL_Log("Missing Player for HUD capture %s", preset.c_str());
+    }
+    return actor;
+}
+
 // 編集パネルでの変更は描画中に届くため、テクスチャのロードと部品の生成は次の更新で行う。
 void IScene::UpdateHud()
 {
@@ -99,13 +128,14 @@ void IScene::UpdateHud()
         }
         const auto& image = images[i];
         std::shared_ptr<Texture> texture;
-        if (image.captureId.empty())
+        if (image.captureId.empty() && image.capturePreset.empty())
             texture = mApp->GetAssetManager()->GetTexture(image.texture);
-        else if (auto* actor = CaptureActor(image.captureId))
+        else if (auto* actor = image.capturePreset.empty() ? CaptureActor(image.captureId) : EnsureHudCapture(image.capturePreset))
         {
             if (auto* capture = actor->GetComponent<SceneCaptureComponent>())
                 texture = capture->GetColorTexture();
         }
+        if (!texture) sprite->SetTexture(nullptr);
         if (!texture || texture->GetWidth() <= 0 || texture->GetHeight() <= 0) continue;
         sprite->SetTexture(texture);
         sprite->SetDrawOrder(image.drawOrder);
@@ -120,6 +150,13 @@ void IScene::UpdateHud()
         sprite->SetCornerScale(slice.cornerScale);
         sprite->SetVisible(true);
     }
+    std::erase_if(mHudCaptures, [&](const auto& entry) {
+        if (std::ranges::any_of(images, [&](const HudImage& image) {
+            return image.visible && image.capturePreset == entry.first;
+        })) return false;
+        if (auto* actor = entry.second.Resolve()) actor->DestroyActor();
+        return true;
+    });
     mHud.MarkImagesApplied();
 }
 

@@ -62,6 +62,8 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
             if (!mSession->hud)
             {
                 mSession->hud = std::make_unique<HudEditor>(mSession->assetRoot, mSession->owner->GetSceneID());
+                for (const auto& [id, data] : mSession->owner->CapturePresets())
+                    mSession->hud->capturePresets.push_back(id);
                 for (const auto& [id, handle] : mSession->owner->Captures())
                     if (handle.Resolve()) mSession->hud->captureIds.push_back(id);
             }

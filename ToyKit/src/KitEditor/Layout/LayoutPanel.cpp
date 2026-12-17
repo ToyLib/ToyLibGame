@@ -21,8 +21,20 @@ void SceneViewer::Session::AddMenu(const char* title, LayoutDraft::Kind kind, co
     }
     if (ImGui::BeginPopup(title))
     {
+        if (kind == LayoutDraft::Static && !owner->CapturePresets().empty() && ImGui::BeginMenu("SceneCapture"))
+        {
+            for (const auto& [id, data] : owner->CapturePresets())
+                if (ImGui::MenuItem(id.c_str()))
+                {
+                    draft.Add(kind, "Capture/" + id);
+                    dirty = reveal = true;
+                }
+            ImGui::EndMenu();
+        }
         for (const auto& [type, factory] : registry)
         {
+            if (kind == LayoutDraft::Static && type.starts_with("Capture/") &&
+                owner->CapturePresets().contains(type.substr(8))) continue;
             if (kind == LayoutDraft::Player)
             {
                 if (const auto* issue = owner->PlayerIssue(type))

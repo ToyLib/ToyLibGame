@@ -14,6 +14,7 @@ void SnowScene::OnLayoutLoaded()
 void SnowScene::DefineWorld()
 {
     RegisterMaster("SnowMasterTalk");
+    RegisterSceneCapture("PlayerCamera");
 }
 
 std::vector<toy::kit::PauseMenuItem> SnowScene::GetPauseMenuItems()

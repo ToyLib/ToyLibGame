@@ -461,31 +461,43 @@ void HudEditor::ImageInspector(HudSlot& slot)
 {
     if (ImGui::InputInt("Draw Order", &slot.drawOrder)) Changed();
     ImGui::SetItemTooltip("大きい値ほど手前に表示します。鬼退治のゲージは 90 ～ 93 です。");
-    const bool capture = !slot.captureId.empty();
-    if (ImGui::BeginCombo("Source", capture ? ("SceneCapture / " + slot.captureId).c_str() : "Texture"))
+    std::string source = "Texture";
+    if (!slot.capturePreset.empty()) source = "Preset / " + slot.capturePreset;
+    if (!slot.captureId.empty()) source = "Instance / " + slot.captureId;
+    if (ImGui::BeginCombo("Source", source.c_str()))
     {
-        if (ImGui::Selectable("Texture", !capture) && capture)
+        const bool file = slot.captureId.empty() && slot.capturePreset.empty();
+        if (ImGui::Selectable("Texture", file) && !file)
         {
             slot.captureId.clear();
+            slot.capturePreset.clear();
             Changed();
         }
-        ImGui::SeparatorText("SceneCapture");
-        if (captureIds.empty()) ImGui::TextDisabled("Set Capture ID in Layout and restart scene.");
-        for (const auto& id : captureIds)
-        {
-            if (ImGui::Selectable(id.c_str(), id == slot.captureId))
+        auto choices = [&](const char* title, const auto& ids, std::string& selected, std::string& other) {
+            if (ids.empty()) return;
+            ImGui::SeparatorText(title);
+            ImGui::PushID(title);
+            for (const auto& id : ids)
             {
+                if (!ImGui::Selectable(id.c_str(), id == selected)) continue;
                 slot.texture.clear();
                 slot.nineSlice = {};
-                slot.captureId = id;
+                other.clear();
+                selected = id;
                 Changed();
             }
-        }
+            ImGui::PopID();
+        };
+        choices("SceneCapture / Presets", capturePresets, slot.capturePreset, slot.captureId);
+        choices("SceneCapture / Instances", captureIds, slot.captureId, slot.capturePreset);
         ImGui::EndCombo();
     }
-    if (!slot.captureId.empty())
+    if (!slot.capturePreset.empty() || !slot.captureId.empty())
     {
-        if (std::find(captureIds.begin(), captureIds.end(), slot.captureId) == captureIds.end())
+        const bool preset = !slot.capturePreset.empty();
+        const auto& ids = preset ? capturePresets : captureIds;
+        const auto& id = preset ? slot.capturePreset : slot.captureId;
+        if (std::find(ids.begin(), ids.end(), id) == ids.end())
             ImGui::TextColored({1,.55f,.4f,1}, "Capture not found in scene");
         return;
     }
