@@ -187,6 +187,15 @@ void DistantTerrain()
         return toy::Polygon{Vector3(origin, y, origin), Vector3(origin, y, origin + 10),
                             Vector3(origin + 10, y, origin)};
     };
+    // 平面の下から進入しても、足元の地形を見落とさない。
+    world.SetGroundPolygons({patch(0, -3), patch(0, 0)});
+    toy::GroundHit floor;
+    CHECK(world.GetGroundHitAt(Vector3(1,-1,1), floor) && floor.y == 0);
+    CHECK(world.GetGroundHitSweepDown(-1, -4, 1, 1, toy::C_GROUND, floor, nullptr) && floor.y == -3);
+    CHECK(world.GetGroundHitRayDown(Vector3(1,-1,1), 3, toy::C_GROUND, floor) && floor.y == -3);
+    CHECK(!world.GetGroundHitRayDown(Vector3(1,-1,1), 1, toy::C_GROUND, floor));
+    CHECK(world.GetGroundHitSweepDown(1, -4, 1, 1, toy::C_GROUND, floor, nullptr) && floor.y == 0);
+
     world.SetGroundPolygons({patch(0, 1), patch(1000000, 2)});
     toy::GroundHit hit;
     CHECK(world.GetGroundHitAt(Vector3(1, 10, 1), hit) && hit.y == 1);
@@ -350,6 +359,9 @@ void SceneSettingsPaths()
     CHECK(!SaveSceneLayout(*loaded, R"({"ground":[{"model":"../bad.glb"}]})"));
     CHECK(!SaveSceneLayout(*loaded, R"({"ground":[{"model":"x.glb","scale":[1,0,1]}]})"));
     CHECK(!SaveSceneLayout(*loaded, R"({"ground":[{"model":"x.glb","playArea":"Unknown"}]})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"ground":[{"planeSize":0}]})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"ground":[{"planeSize":5,"model":"x.glb"}]})"));
+    CHECK(!SaveSceneLayout(*loaded, R"({"ground":[{"planeSize":5,"color":[0,1]}]})"));
     CHECK(SaveSceneLayout(*loaded, R"({"ground":[{"model":"Terrain/A.glb","tag":"keep"}]})"));
     const auto single = LoadSceneDesc(path.string());
     CHECK(single && single->grounds.size() == 1);
@@ -367,6 +379,15 @@ void SceneSettingsPaths()
     CHECK(extra.position == Vector3(1, 2, 3) && extra.axisScale == Vector3(2, 3, 4));
     CHECK(std::abs(extra.rotation.y - 0.707107f) < 0.0001f);
     LayoutDraft restored(*multiple);
+    restored.grounds.pop_back();
+    restored.grounds.push_back({{"planeSize", 80}, {"color", {0.25, 0.5, 1}},
+                                {"position", {2,-3,4}}, {"playArea", "None"}});
+    CHECK(SaveSceneLayout(*multiple, restored.Serialize().dump()));
+    const auto mixed = LoadSceneDesc(path.string());
+    CHECK(mixed && mixed->grounds.size() == 2 && !mixed->grounds.front().planeSize);
+    const auto& plane = mixed->grounds.back();
+    CHECK(plane.planeSize == 80 && plane.position == Vector3(2,-3,4));
+    CHECK(plane.planeColor == Vector3(.25f,.5f,1) && plane.collision && !plane.autoPlayArea);
     restored.grounds.pop_back();
     CHECK(restored.Serialize().at("ground").at(0).at("tag") == "keep");
     restored.grounds.clear();

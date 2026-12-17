@@ -18,6 +18,22 @@
 
 [SkyDomeComponent.h](../../../ToyLib/include/Environment/SkyDomeComponent.h) · [SkyDomeMeshGenerator.h](../../../ToyLib/include/Environment/SkyDomeMeshGenerator.h) · [WeatherDomeComponent.h](../../../ToyLib/include/Environment/WeatherDomeComponent.h) · [WeatherOverlayComponent.h](../../../ToyLib/include/Environment/WeatherOverlayComponent.h) · [WeatherManager.h](../../../ToyLib/include/Environment/WeatherManager.h) · [WeatherTypes.h](../../../ToyLib/include/Environment/WeatherTypes.h)
 
+## 地面
+
+[GroundPlaneComponent](../../../ToyLib/include/Environment/GroundPlaneComponent.h) は、初期状態でカメラの XZ 座標を中心に、一辺 2000 の水平な正方形を描きます。高さはワールド座標の Y = 0 です。遠くの端が見える場合は、霧の終了距離やカメラの描画距離に合わせて一辺を広げてください。
+
+```cpp
+auto* ground = actor.CreateComponent<toy::GroundPlaneComponent>();
+ground->SetColor(Vector3(0.35f, 0.48f, 0.25f));
+ground->SetHeight(0.0f);
+ground->SetSize(2000.0f);
+ground->SetTileSize(10.0f); // テクスチャを1回繰り返す長さ
+```
+
+`SetTexture(texture)` で画像を指定すると、ワールド XZ 座標を基準に繰り返し、指定色を乗算します。初期色は白です。照明と距離霧が適用され、`SetFogEnabled(false)` で地面だけ霧を無効にできます。
+
+`SetFollowCamera(false)` で Owner の位置を中心に固定し、`SetHeight()` は Owner の Y 座標への加算値になります。Owner の回転とスケールは使いません。固定時は `GetGroundPolygons()` から地形登録用の三角形を2枚取得できます。追従時は空の配列を返します。ToyKit では [Stage の Ground Plane](../../toykit/field.md#水平な地形を追加する) で地形に登録できます。
+
 ## 宇宙の背景
 
 [SpaceDomeComponent](../../../ToyLib/include/Environment/SpaceDomeComponent.h) はカメラを中心に全天球の星空を描きます。時刻や照明は変更しません。星と天の川の生成処理は WeatherDome の夜空と共通です。同じカメラに表示するドームは一つにしてください。

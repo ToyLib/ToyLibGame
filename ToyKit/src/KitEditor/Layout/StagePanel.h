@@ -54,16 +54,36 @@ public:
         {
             ImGui::PushID(static_cast<int>(i));
             auto& entry = draft.grounds[i];
-            auto model = entry.at("model").get<std::string>();
-            if (MeshPicker(paths, "Mesh", model))
+            const bool plane = entry.contains("planeSize");
+            if (plane)
             {
-                entry["model"] = model;
-                dirty = true;
+                float size = entry.at("planeSize").get<float>();
+                if (ImGui::DragFloat("Plane Size", &size, .5f, .001f, std::numeric_limits<float>::max(),
+                                     "%.3f", ImGuiSliderFlags_AlwaysClamp))
+                {
+                    entry["planeSize"] = size;
+                    dirty = true;
+                }
+                auto color = entry.value("color", std::array<float, 3>{1, 1, 1});
+                if (ImGui::ColorEdit3("Color", color.data()))
+                {
+                    entry["color"] = color;
+                    dirty = true;
+                }
             }
-            std::error_code ec;
-            if (!std::filesystem::is_regular_file(paths.Resolve(model), ec))
+            else
             {
-                ImGui::TextColored({1, .5f, .4f, 1}, "Missing mesh: %s", model.c_str());
+                auto model = entry.at("model").get<std::string>();
+                if (MeshPicker(paths, "Mesh", model))
+                {
+                    entry["model"] = model;
+                    dirty = true;
+                }
+                std::error_code ec;
+                if (!std::filesystem::is_regular_file(paths.Resolve(model), ec))
+                {
+                    ImGui::TextColored({1, .5f, .4f, 1}, "Missing mesh: %s", model.c_str());
+                }
             }
             auto vector = [&](const char* label, const char* key, float speed, bool scale = false) {
                 const float initial = scale ? 1.f : 0.f;
@@ -81,10 +101,13 @@ public:
                 }
             };
             vector("Position", "position", .1f);
-            vector("Rotation (deg)", "rotation", 1);
-            ImGui::SetItemTooltip("X、Y、Z 軸まわりの回転角を度単位で指定します。");
-            vector("Scale", "scale", .01f, true);
-            ImGui::SetItemTooltip("各軸の倍率を指定します。1 が元のサイズです。");
+            if (!plane)
+            {
+                vector("Rotation (deg)", "rotation", 1);
+                ImGui::SetItemTooltip("X、Y、Z 軸まわりの回転角を度単位で指定します。");
+                vector("Scale", "scale", .01f, true);
+                ImGui::SetItemTooltip("各軸の倍率を指定します。1 が元のサイズです。");
+            }
             bool collision = entry.value("collision", true);
             if (ImGui::Checkbox("Collision", &collision))
             {
@@ -98,7 +121,7 @@ public:
                 entry["playArea"] = area == 0 ? "Auto" : "None";
                 dirty = true;
             }
-            ImGui::SetItemTooltip("Auto はプレイ範囲の自動計算にこの地形を含め、None は除外します。");
+            ImGui::SetItemTooltip("Auto は地形全体の外周から最大 1 単位内側を移動範囲にします。None は計算から除外します。");
             const bool remove = ImGui::Button("Remove ground");
             ImGui::SetItemTooltip("この地形をステージから外します。モデルファイルは残ります。");
             ImGui::PopID();
@@ -115,6 +138,12 @@ public:
         {
             draft.grounds.push_back({{"model", model}, {"position", {0,0,0}}, {"rotation", {0,0,0}},
                                      {"scale", {1,1,1}}, {"collision", true}, {"playArea", "Auto"}});
+            dirty = true;
+        }
+        if (ImGui::Button("+ Ground Plane"))
+        {
+            draft.grounds.push_back({{"planeSize", 2000.f}, {"position", {0,0,0}},
+                                     {"collision", false}, {"playArea", "None"}});
             dirty = true;
         }
         ImGui::Separator();

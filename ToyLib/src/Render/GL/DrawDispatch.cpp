@@ -184,6 +184,7 @@ static bool DispatchMesh(IRenderer& r,
     //  - Object::World は SetCommonUniforms() で設定済み
     //  - viewProj は SceneUBO（binding=1）で供給される
     //========================================================
+    float groundParam = 0.0f;
     bool    toon          = false;
     bool    overrideColor = false;
     Vector3 overrideValue = Vector3(0.0f, 0.0f, 0.0f);
@@ -191,6 +192,7 @@ static bool DispatchMesh(IRenderer& r,
     if (it.payloadIndex != RenderItem::kInvalidPayload)
     {
         const MeshPayload& mp = r.GetMeshPayload(it.payloadIndex);
+        groundParam = mp.GroundShaderParam();
         toon          = mp.toon;
         overrideColor = mp.overrideColor;
         overrideValue = mp.overrideColorValue;
@@ -210,6 +212,7 @@ static bool DispatchMesh(IRenderer& r,
     sh->SetTextureUniform(toy::glsl::Scene::ShadowMap0, 6);
     sh->SetTextureUniform(toy::glsl::Scene::ShadowMap1, 7);
 
+    sh->SetFloatUniform("uGroundTile", groundParam);
     sh->SetFloatUniform("uMeshOpacity", 1.0f);
     // Toon
     sh->SetBooleanUniform(toy::glsl::Material::Toon, toon);

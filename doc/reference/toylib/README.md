@@ -173,6 +173,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 
 | 主な宣言 | ヘッダー | `ToyLib.h` |
 |---|---|---|
+| `GroundPlaneComponent`, `GroundPlanePlacement` | [`Environment/GroundPlaneComponent.h`](../../../ToyLib/include/Environment/GroundPlaneComponent.h) | 直接 |
 | `SkyDomeComponent` | [`Environment/SkyDomeComponent.h`](../../../ToyLib/include/Environment/SkyDomeComponent.h) | 直接 |
 | `SkyDomeMeshGenerator::CreateSkyDomeVAO` | [`Environment/SkyDomeMeshGenerator.h`](../../../ToyLib/include/Environment/SkyDomeMeshGenerator.h) | 直接 |
 | `SnowParticle`, `SnowFieldComponent` | [`Environment/SnowFieldComponent.h`](../../../ToyLib/include/Environment/SnowFieldComponent.h) | 直接 |

@@ -31,6 +31,21 @@
         1,
         1
       ]
+    },
+    {
+      "collision": true,
+      "color": [
+        0.8612099885940552,
+        0.6848909854888916,
+        0.02145364135503769
+      ],
+      "planeSize": 2000.0,
+      "playArea": "None",
+      "position": [
+        0.0,
+        -7.0,
+        0.0
+      ]
     }
   ],
   "npcs": [
@@ -72,73 +87,73 @@
     }
   ],
   "player": {
-    "type": "Toby",
     "onTop": true,
     "position": [
       0.0,
       0.0,
       0.0
     ],
+    "type": "Toby",
     "yaw": 180
   },
   "spawners": [
     {
       "points": [
         {
+          "onTop": true,
           "position": [
             -14,
             0,
             -8
-          ],
-          "onTop": true
+          ]
         },
         {
+          "onTop": true,
           "position": [
             50,
             0,
             32
-          ],
-          "onTop": true
+          ]
         },
         {
+          "onTop": true,
           "position": [
             -32,
             0,
             68
-          ],
-          "onTop": true
+          ]
         },
         {
+          "onTop": true,
           "position": [
             38,
             0,
             -24
-          ],
-          "onTop": true
+          ]
         },
         {
+          "onTop": true,
           "position": [
             -72,
             0,
             -6
-          ],
-          "onTop": true
+          ]
         },
         {
+          "onTop": true,
           "position": [
             -34,
             0,
             -24
-          ],
-          "onTop": true
+          ]
         },
         {
+          "onTop": true,
           "position": [
             56,
             0,
             -72
-          ],
-          "onTop": true
+          ]
         }
       ],
       "respawnDelaySec": 15,
@@ -147,52 +162,52 @@
     {
       "points": [
         {
+          "onTop": true,
           "position": [
             -54,
             0,
             -40
-          ],
-          "onTop": true
+          ]
         },
         {
+          "onTop": true,
           "position": [
             8,
             0,
             -64
-          ],
-          "onTop": true
+          ]
         },
         {
+          "onTop": true,
           "position": [
             36,
             0,
             76
-          ],
-          "onTop": true
+          ]
         },
         {
+          "onTop": true,
           "position": [
             76,
             0,
             4
-          ],
-          "onTop": true
+          ]
         },
         {
+          "onTop": true,
           "position": [
             22,
             0,
             -14
-          ],
-          "onTop": true
+          ]
         },
         {
+          "onTop": true,
           "position": [
             -26,
             0,
             -56
-          ],
-          "onTop": true
+          ]
         }
       ],
       "respawnDelaySec": 8,

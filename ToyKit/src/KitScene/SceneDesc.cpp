@@ -44,14 +44,26 @@ Vector3 ReadVector(const Json& obj, const char* key)
 GroundDesc ReadGround(const Json& obj)
 {
     GroundDesc ground;
-    ground.model = obj.at("model").get<std::string>();
-    const std::filesystem::path path(ground.model);
-    if (path.empty() || path.has_root_path() || !path.has_filename() ||
-        ground.model.find_first_of("\\:") != std::string::npos ||
-        ground.model.find('\0') != std::string::npos ||
-        std::find(path.begin(), path.end(), "..") != path.end())
+    if (obj.contains("planeSize"))
     {
-        throw std::invalid_argument("expected a relative mesh path within the asset mount");
+        if (obj.contains("model") || obj.contains("rotation") || obj.contains("scale"))
+            throw std::invalid_argument("planeSize cannot be combined with model, rotation or scale");
+        ground.planeSize = ReadNonNegative(obj, "planeSize");
+        if (*ground.planeSize <= 0)
+            throw std::invalid_argument("planeSize must be positive");
+        if (obj.contains("color")) ground.planeColor = ReadVector(obj, "color");
+    }
+    else
+    {
+        ground.model = obj.at("model").get<std::string>();
+        const std::filesystem::path path(ground.model);
+        if (path.empty() || path.has_root_path() || !path.has_filename() ||
+            ground.model.find_first_of("\\:") != std::string::npos ||
+            ground.model.find('\0') != std::string::npos ||
+            std::find(path.begin(), path.end(), "..") != path.end())
+        {
+            throw std::invalid_argument("expected a relative mesh path within the asset mount");
+        }
     }
     if (obj.contains("position"))
     {

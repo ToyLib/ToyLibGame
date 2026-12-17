@@ -94,6 +94,12 @@ Vector3 PhysWorld::PolygonNormal(const Polygon& pl) const
 //=============================================================================
 bool PhysWorld::GetGroundHitAt(const Vector3& pos, GroundHit& outHit) const
 {
+    return GetTerrainHitBelow(pos, std::numeric_limits<float>::max(), outHit);
+}
+
+// 上下に重なる地形では、探索開始点より上の面を除いてから最高面を選ぶ。
+bool PhysWorld::GetTerrainHitBelow(const Vector3& pos, float maxY, GroundHit& outHit) const
+{
     outHit = GroundHit{};
 
     if (mTerrainPolygons.empty())
@@ -117,7 +123,7 @@ bool PhysWorld::GetGroundHitAt(const Vector3& pos, GroundHit& outHit) const
             }
 
             const float y = PolygonHeight(&poly, pos);
-            if (y > highestY)
+            if (y <= maxY && y > highestY)
             {
                 highestY = y;
                 found = true;
@@ -182,7 +188,7 @@ bool PhysWorld::GetGroundHitAt(const Vector3& pos, GroundHit& outHit) const
                 }
 
                 const float y = PolygonHeight(&poly, pos);
-                if (y > highestY)
+                if (y <= maxY && y > highestY)
                 {
                     highestY   = y;
                     found      = true;

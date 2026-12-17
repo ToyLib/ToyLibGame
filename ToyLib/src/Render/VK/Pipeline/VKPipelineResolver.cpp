@@ -23,6 +23,7 @@ const char* SelectName(const RenderItem& item, RenderPass pass)
     case RenderItemType::Sprite:
         return "Sprite";
     case RenderItemType::Mesh:
+        if (item.cull == CullMode::None) return "Mesh_NoCull";
         return ccw ? "Mesh" : "Mesh_CW";
     case RenderItemType::SkinnedMesh:
         if (additive && !item.depthWrite)

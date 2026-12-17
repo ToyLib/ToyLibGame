@@ -153,10 +153,7 @@ bool PhysWorld::SampleGroundAtPoint(const Vector3& samplePos,
     //==============================
     {
         GroundHit th;
-        // GetGroundHitAt は XZ のみ見てるはずなので、Y は startY を入れておく
-        Vector3 query(samplePos.x, startY, samplePos.z);
-
-        if (GetGroundHitAt(query, th))
+        if (GetTerrainHitBelow(samplePos, startY + mGroundEpsY, th))
         {
             if (th.y <= startY + mGroundEpsY && th.y >= endY)
             {

@@ -605,6 +605,7 @@ void VKRenderer::DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDesc
     Vector3 baseColor(1, 1, 1);
     float specPower = 64.0f, alpha = 1.0f;
     float toon = 0.0f, overrideEnabled = 0.0f;
+    float groundParam = 0.0f;
     Vector3 overrideColor(0, 0, 0);
 
     if (it.payloadIndex != RenderItem::kInvalidPayload)
@@ -612,6 +613,7 @@ void VKRenderer::DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDesc
         const MeshPayload& mp = GetMeshPayload(it.payloadIndex);
         toon = mp.toon ? 1.0f : 0.0f;
         overrideEnabled = mp.overrideColor ? 1.0f : 0.0f;
+        groundParam = mp.GroundShaderParam();
         overrideColor = mp.overrideColorValue;
     }
 
@@ -639,7 +641,7 @@ void VKRenderer::DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDesc
     pc.overrideColor[0] = overrideColor.x;
     pc.overrideColor[1] = overrideColor.y;
     pc.overrideColor[2] = overrideColor.z;
-    pc.overrideColor[3] = 1.0f;
+    pc.overrideColor[3] = groundParam; // 未使用の w に地面のタイル幅を格納
 
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(VKMeshPC), &pc);
@@ -724,7 +726,7 @@ void VKRenderer::DrawItem_Skinned(VkCommandBuffer cmd, const RenderItem& it, VkD
     pc.overrideColor[0] = overrideColor.x;
     pc.overrideColor[1] = overrideColor.y;
     pc.overrideColor[2] = overrideColor.z;
-    pc.overrideColor[3] = 1.0f;
+    pc.overrideColor[3] = 0.0f;
 
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(VKMeshPC), &pc);

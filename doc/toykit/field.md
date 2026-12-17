@@ -51,7 +51,7 @@ protected:
 
 1. 移動できる地面を `Studio/Terrain/` に置きます。**F10 → Stage → Ground → Mesh** を開くと、このフォルダ以下の GLB、glTF、OBJ、DAE が並びます。外部テクスチャなどはモデルからの相対位置を保ちます。
 2. **Position** はワールド座標、**Rotation (deg)** は XYZ 軸の回転角、**Scale** は各軸の正の倍率です。**Collision** をオンにしたメッシュのポリゴンをまとめて地形として登録します。
-3. **Play Area** を **Auto** にしたメッシュ全体の XZ 外接矩形が移動範囲になります。離れた地面の間も矩形に含まれます。見えるだけの遠景は Collision をオフ、Play Area を **None** にします。
+3. **Play Area** を **Auto** にした地形全体の XZ 外接矩形から各辺を 1 単位内側に寄せます。余白は X、Z それぞれの幅の 10% が上限です。手動指定の範囲と地形の当たり判定は変わりません。離れた地面の間も矩形に含まれます。見えるだけの遠景は Collision をオフ、Play Area を **None** にします。
 4. **+ Ground** で追加し、**Remove ground** で取り除きます。**Save JSON + restart** で地形を作り直します。編集中の描画、当たり判定、Ground Snap は再起動前の地形を使います。
 
 `Studio/Scenes/Meadow/Layout.json` の例です。`ground` は 1 件でも配列で指定します。省略した位置と回転はゼロ、倍率は 1、Collision はオン、Play Area は Auto です。
@@ -69,9 +69,35 @@ protected:
 
 OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) と [Snow](../../Game/OniTaiji/Studio/Scenes/Snow/Layout.json) はシーンごとに別の地形を指定しています。境界線を描く場合は、地形の読み込み後に呼ばれる `OnLayoutLoaded()` で `CreatePlayAreaBoundary` を呼びます。
 
+### 水平な地形を追加する
+
+**F10 → Stage → Ground → + Ground Plane** でモデルファイルなしの正方形を追加できます。追加時は原点を中心とする一辺 2000 の平面で、Collision はオフ、Play Area は None です。Position が中心、Plane Size が一辺の長さ、Color が RGB です。地形用の平面はカメラに追従しません。回転と倍率は指定できません。
+
+```json
+{
+  "ground": [
+    { "model": "ToyKit/Terrain/Field.glb" },
+    { "planeSize": 2000, "position": [0, -10, 0], "color": [0.35, 0.48, 0.25],
+      "collision": true, "playArea": "None" }
+  ]
+}
+```
+
+この例では地形の外側でも高さ −10 で接地できます。平面は自動計算するプレイ範囲に含めません。水面のように足場にしない場合は `collision` を `false` にします。平面だけでステージを作る場合は `playArea` を `"Auto"` にします。
+
 ### コードから地形を作る場合
 
-同じ地面を二重に生成しないよう、コードで地形を置くシーンでは Layout の `ground` を省きます。`PlaceGround()` は地面メッシュを表示し、そのポリゴンを物理ワールドの地形として登録します。`GroundDesc` の `position`、`rotation`、`scale` も指定できます。変換後のポリゴンのXZ外接矩形が戻り値です。メッシュを読み込めない場合やポリゴンが空の場合は `std::nullopt` を返します。登録した地形はシーン終了時に解除されます。
+固定の平面には `GroundDesc::planeSize` を指定します。複数の地形をまとめて登録する場合は Layout の `ground` 配列を使います。
+
+```cpp
+toy::kit::GroundDesc floor;
+floor.planeSize = 100.f;
+floor.position = Vector3(0, -2, 0);
+floor.planeColor = Vector3(.35f, .48f, .25f);
+SetPlayArea(PlaceGround(floor));
+```
+
+同じ地面を二重に生成しないよう、コードで地形を置くシーンでは Layout の `ground` を省きます。`PlaceGround()` は地面メッシュを表示し、そのポリゴンを物理ワールドの地形として登録します。`GroundDesc` の `position`、`rotation`、`scale` も指定できます。戻り値は Auto と同じ余白を取った移動範囲です。メッシュを読み込めない場合やポリゴンが空の場合は `std::nullopt` を返します。登録した地形はシーン終了時に解除されます。
 
 ## 2. 移動範囲と境界表示を設定する
 

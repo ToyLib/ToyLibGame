@@ -30,6 +30,9 @@ struct MeshPayload
 
     bool    overrideColor { false };
     Vector3 overrideColorValue { 0.0f, 0.0f, 0.0f };
+    float groundTileSize { 0.0f }; // 0 は通常のメッシュ UV
+    bool groundFog { true };
+    float GroundShaderParam() const { return groundFog ? groundTileSize : -groundTileSize; }
 };
 
 //==============================

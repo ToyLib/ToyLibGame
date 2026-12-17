@@ -308,7 +308,7 @@ bool PhysWorld::GetGroundHitRayDown(const Vector3& origin,
 
     // Terrain
     GroundHit th;
-    if (GetGroundHitAt(origin, th))
+    if (GetTerrainHitBelow(origin, origin.y, th))
     {
         if (th.y <= origin.y && th.y >= endY)
         {
@@ -378,7 +378,7 @@ bool PhysWorld::GetGroundHitSweepDown(float startY,
     {
         Vector3 pos(x, startY, z);
         GroundHit th;
-        if (GetGroundHitAt(pos, th))
+        if (GetTerrainHitBelow(pos, startY, th))
         {
             if (th.y <= startY && th.y >= endY)
             {

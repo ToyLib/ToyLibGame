@@ -40,7 +40,8 @@ void SceneDiagnostics::Asset(const std::string& file, const std::string& id, con
 void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
 {
     for (size_t i = 0; i < scene.grounds.size(); ++i)
-        Asset(layoutFile, "ground[" + std::to_string(i) + "]", scene.grounds[i].model);
+        if (!scene.grounds[i].planeSize)
+            Asset(layoutFile, "ground[" + std::to_string(i) + "]", scene.grounds[i].model);
 
     std::set<std::string> characters, objects, particles;
     if (scene.player) characters.insert(scene.player->type);

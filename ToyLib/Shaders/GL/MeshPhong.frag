@@ -55,6 +55,7 @@ uniform sampler2DShadow uShadowMap1;
 uniform ObjectData   uObject;
 uniform MaterialData uMaterial;
 // メッシュ全体のフェードに使う不透明度。
+uniform float uGroundTile;
 uniform float uMeshOpacity = 1.0;
 
 
@@ -349,11 +350,23 @@ void main()
     // Base color
     //----------------------------------------------------------
 
+    // 0 は通常の UV、負の幅は地面の霧を無効化する。
+    float tile = uGroundTile;
+    if (tile < 0.0) fogFactor = 1.0;
     vec4 baseColor;
 
     if (uMaterial.useTexture)
     {
-        baseColor = texture(uMaterial.baseMap, fragTexCoord);
+        if (tile != 0.0)
+        {
+            vec2 uv = fragWorldPos.xz / abs(tile);
+            vec3 texel = textureGrad(uMaterial.baseMap, fract(uv), dFdx(uv), dFdy(uv)).rgb;
+            baseColor = vec4(texel * uMaterial.baseColor, 1.0);
+        }
+        else
+        {
+            baseColor = texture(uMaterial.baseMap, fragTexCoord);
+        }
     }
     else
     {

@@ -103,6 +103,7 @@
 //======================================
 // Environment (Sky, Weather)
 //======================================
+#include "Environment/GroundPlaneComponent.h"
 #include "Environment/SkyDomeComponent.h"
 #include "Environment/SpaceDomeComponent.h"
 #include "Environment/SkyDomeMeshGenerator.h"

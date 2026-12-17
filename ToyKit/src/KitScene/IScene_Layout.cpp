@@ -5,6 +5,7 @@
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Graphics/Mesh/MeshComponent.h"
+#include "Environment/GroundPlaneComponent.h"
 #include "KitPrefab/Prefab.h"
 #include "Physics/PhysWorld.h"
 #include "Physics/ColliderComponent.h"
@@ -193,8 +194,47 @@ std::optional<PlayArea> IScene::PlaceGrounds(std::span<const GroundDesc> grounds
 {
     std::optional<PlayArea> bounds;
     std::vector<Polygon> polygons;
+    auto collect = [&](const GroundDesc& desc, const std::vector<Polygon>& part) {
+        if (desc.collision)
+        {
+            polygons.insert(polygons.end(), part.begin(), part.end());
+        }
+        if (!desc.autoPlayArea)
+        {
+            return;
+        }
+        for (const auto& polygon : part)
+        {
+            for (const auto& point : {polygon.a, polygon.b, polygon.c})
+            {
+                const Vector3 p{point.x, 0, point.z};
+                if (!bounds)
+                {
+                    bounds = PlayArea{p, p};
+                }
+                bounds->min.x = std::min(bounds->min.x, p.x);
+                bounds->min.z = std::min(bounds->min.z, p.z);
+                bounds->max.x = std::max(bounds->max.x, p.x);
+                bounds->max.z = std::max(bounds->max.z, p.z);
+            }
+        }
+    };
+
     for (const auto& desc : grounds)
     {
+        if (desc.planeSize)
+        {
+            auto* actor = CreateActor<toy::Actor>();
+            actor->SetPosition(desc.position);
+            auto* plane = actor->CreateComponent<toy::GroundPlaneComponent>();
+            plane->SetFollowCamera(false);
+            plane->SetSize(*desc.planeSize);
+            plane->SetColor(desc.planeColor);
+            if (desc.collision || desc.autoPlayArea)
+                collect(desc, plane->GetGroundPolygons());
+            continue;
+        }
+
         auto mesh = mApp->GetAssetManager()->GetMesh(desc.model);
         if (!mesh)
         {
@@ -218,30 +258,7 @@ std::optional<PlayArea> IScene::PlaceGrounds(std::span<const GroundDesc> grounds
         const auto world = component->LocalScaleMatrix() * actor->GetWorldTransform();
         for (const auto& vertices : mesh->GetVertexArray())
         {
-            const auto part = vertices->GetWorldPolygons(world);
-            if (desc.collision)
-            {
-                polygons.insert(polygons.end(), part.begin(), part.end());
-            }
-            if (!desc.autoPlayArea)
-            {
-                continue;
-            }
-            for (const auto& polygon : part)
-            {
-                for (const auto& point : {polygon.a, polygon.b, polygon.c})
-                {
-                    const Vector3 p{point.x, 0, point.z};
-                    if (!bounds)
-                    {
-                        bounds = PlayArea{p, p};
-                    }
-                    bounds->min.x = std::min(bounds->min.x, p.x);
-                    bounds->min.z = std::min(bounds->min.z, p.z);
-                    bounds->max.x = std::max(bounds->max.x, p.x);
-                    bounds->max.z = std::max(bounds->max.z, p.z);
-                }
-            }
+            collect(desc, vertices->GetWorldPolygons(world));
         }
     }
     // 物理ワールドの地形は一括登録。後のメッシュで先の地形を消さない。
@@ -250,6 +267,15 @@ std::optional<PlayArea> IScene::PlaceGrounds(std::span<const GroundDesc> grounds
         mApp->GetPhysWorld()->SetGroundPolygons(polygons);
     }
     mHasGround = !polygons.empty();
+    // Auto 対象をまとめた後、足元の判定点が端から外れないようにする。
+    // 小さな地形でも移動範囲が残るよう、各辺の余白はその軸の長さの 10% まで。
+    if (bounds && bounds->Valid())
+    {
+        const auto size = bounds->max - bounds->min;
+        const Vector3 margin(std::min(1.f, size.x * .1f), 0.f, std::min(1.f, size.z * .1f));
+        const PlayArea inset{bounds->min + margin, bounds->max - margin};
+        if (inset.Valid()) return inset;
+    }
     return bounds;
 }
 

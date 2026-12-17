@@ -215,7 +215,7 @@ void CheckStudioHud(Room& room)
 
 void CheckMenus(toy::Application& app)
 {
-    struct Run : IScene { using IScene::ShowResult; };
+    struct Run : IScene { using IScene::ShowResult; using IScene::PlaceGround; };
     GameFlow flow(&app);
     Run* run = nullptr;
     int visits = 0;
@@ -229,6 +229,18 @@ void CheckMenus(toy::Application& app)
     flow.EnablePauseMenu({.restart = true, .titleScene = "Title"});
     CHECK(flow.SetInitialScene("Run"));
     flow.Update(2.f);
+    GroundDesc plane;
+    plane.position = Vector3(5, -2, 3);
+    plane.planeSize = 20;
+    auto area = run->PlaceGround(plane);
+    CHECK(area && area->min == Vector3(-4,0,-6) && area->max == Vector3(14,0,12));
+    toy::GroundHit hit;
+    CHECK(app.GetPhysWorld()->GetGroundHitAt(Vector3(6,5,3), hit) && hit.y == -2);
+    CHECK(!app.GetPhysWorld()->GetGroundHitAt(Vector3(16,5,3), hit));
+    CHECK(app.GetPhysWorld()->GetGroundHitAt(Vector3(14.5f,5,3), hit));
+    plane.planeSize = 1;
+    area = run->PlaceGround(plane);
+    CHECK(area && area->Valid() && std::abs(area->max.x - area->min.x - .8f) < .0001f);
     auto* ui = app.GetUIStack();
     auto top = [&] { return dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()); };
     CHECK(flow.TogglePauseMenu() && ui->IsGamePaused());
@@ -253,6 +265,42 @@ void CheckMenus(toy::Application& app)
     app.GetActorManager()->Finalize();
 }
 
+void CheckFieldBoundary(toy::Application& app)
+{
+    struct Field : IScene
+    {
+        const char* GetSceneID() const override { return "Field"; }
+        Character* hero = nullptr;
+        void DefineWorld() override
+        {
+            for (auto id : {"Tree", "Mirror", "Water"})
+                RegisterStaticObject(id, [](const ScenePlacement&) {});
+        }
+        void SpawnCharacters() override { hero = SpawnLayoutPlayer("Toby", {}); }
+    } field;
+    field.Init({&app});
+    CHECK(field.hero && field.GetPlayArea());
+    const auto area = *field.GetPlayArea();
+    CHECK(field.GetSceneDesc() && !field.GetSceneDesc()->playArea);
+    CHECK(std::abs(area.min.x + 99.f) < .001f && std::abs(area.max.z - 99.f) < .001f);
+    // 中心だけでなく、足元の前後左右も地形上に残ることを確認する。
+    for (float x : {-150.f, 0.f, 150.f})
+    for (float z : {-150.f, 0.f, 150.f})
+    {
+        if (x == 0 && z == 0) continue;
+        field.hero->SetPosition(Vector3(x, 10, z));
+        const auto p = field.hero->GetPosition();
+        CHECK(p.x == std::clamp(x, area.min.x, area.max.x));
+        CHECK(p.z == std::clamp(z, area.min.z, area.max.z));
+        toy::GroundHit hit;
+        for (const auto& offset : {Vector3::Zero, Vector3::UnitX, Vector3::UnitZ,
+                                   Vector3::UnitX * -1.f, Vector3::UnitZ * -1.f})
+            CHECK(app.GetPhysWorld()->GetGroundHitAt(p + offset * .5f, hit));
+    }
+    field.Unload();
+    app.GetActorManager()->Finalize();
+}
+
 struct SmokeApp : toy::Application
 {
     Room room;
@@ -261,6 +309,7 @@ struct SmokeApp : toy::Application
 
     void InitGame() override
     {
+        CheckFieldBoundary(*this);
         CheckProjectile(*this);
         CheckMenus(*this);
 

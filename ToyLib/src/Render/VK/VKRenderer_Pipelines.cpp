@@ -87,6 +87,13 @@ bool VKRenderer::BuildDefaultPipelines()
             return false;
         }
 
+        VKPipelineDesc meshNoCull = mesh;
+        meshNoCull.cullMode = VK_CULL_MODE_NONE;
+        if (!mPipelines.CreatePipeline("Mesh_NoCull", mDevice, mRenderPass, mSwapchainExtent, meshNoCull))
+        {
+            return false;
+        }
+
         VKPipelineDesc meshCW = mesh;
         meshCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
 
@@ -364,6 +371,13 @@ bool VKRenderer::BuildDefaultPipelines()
         if (!mPipelines.CreatePipeline("Mesh", mDevice, mRenderPass, mSwapchainExtent, mesh))
         {
             std::cerr << "[VKRenderer] Failed pipeline: Mesh\n";
+            return false;
+        }
+
+        VKPipelineDesc meshNoCull = mesh;
+        meshNoCull.cullMode = VK_CULL_MODE_NONE;
+        if (!mPipelines.CreatePipeline("Mesh_NoCull", mDevice, mRenderPass, mSwapchainExtent, meshNoCull))
+        {
             return false;
         }
 

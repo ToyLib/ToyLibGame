@@ -281,6 +281,7 @@ private:
     //-------------------------------------------------------------------------
     // Terrain helpers
     //-------------------------------------------------------------------------
+    bool GetTerrainHitBelow(const Vector3& pos, float maxY, GroundHit& outHit) const;
     bool    IsInPolygon(const Polygon* pl, const Vector3& p) const;
     float   PolygonHeight(const Polygon* pl, const Vector3& p) const;
     Vector3 PolygonNormal(const Polygon& pl) const;

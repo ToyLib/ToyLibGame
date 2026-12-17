@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "Environment/GroundPlaneComponent.h"
 #include "Render/IRenderOverlay.h"
 #include "Render/LightingManager.h"
 #include "../../ToyLib/src/Render/VK/Pipeline/VKPipelineResolver.h"
@@ -11,6 +12,36 @@
 #include "../../ToyLib/src/Render/BucketTraversal.h"
 
 namespace tests {
+
+static void TestGroundPlane()
+{
+    toy::GroundPlanePlacement plane;
+    const Vector3 owner(3, 4, 5);
+    const Vector3 camera(-10, 50, 20);
+    CHECK(plane.followCamera);
+    CHECK(plane.WorldMatrix(camera, owner).GetTranslation().y == 0);
+    plane.height = -2;
+    plane.size = 80;
+    const auto world = plane.WorldMatrix(camera, owner);
+    const auto center = world.GetTranslation();
+    CHECK(center.x == -10 && center.y == -2 && center.z == 20);
+    CHECK(world.GetScale().x == 80 && world.GetScale().z == 80);
+    CHECK(plane.WorldMatrix(Vector3(1, 90, 2), owner).GetTranslation().y == -2);
+
+    plane.followCamera = false;
+    for (const auto& eye : {camera, Vector3::Zero})
+    {
+        const auto fixed = plane.WorldMatrix(eye, owner).GetTranslation();
+        CHECK(fixed.x == 3 && fixed.y == 2 && fixed.z == 5);
+    }
+
+    toy::MeshPayload payload{};
+    CHECK(payload.GroundShaderParam() == 0);
+    payload.groundTileSize = 8;
+    CHECK(payload.GroundShaderParam() == 8);
+    payload.groundFog = false;
+    CHECK(payload.GroundShaderParam() == -8);
+}
 
 static void TestRendererSettings()
 {
@@ -47,6 +78,9 @@ static void TestVKPipelineResolver()
     expect("Mesh");
     item.frontFace = FrontFace::CW;
     expect("Mesh_CW");
+    item.cull = CullMode::None;
+    expect("Mesh_NoCull");
+    item.cull = CullMode::Back;
     expect("ShadowMesh", RenderPass::Shadow);
 
     item.type = RenderItemType::SkinnedMesh;
@@ -279,6 +313,7 @@ void RunRenderTests()
     lights.SetAtmosphereEnabled(true);
     const auto restored = lights.BuildLightData(Matrix4::Identity);
     CHECK(restored.fogMinDist == 10 && restored.fogMaxDist == 200);
+    TestGroundPlane();
     TestRendererSettings();
     TestVKPipelineResolver();
     TestShadowCamera();

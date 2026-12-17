@@ -264,10 +264,22 @@ void main()
         shadowFactor = ComputeShadow(camDist);
     }
     // base color (texture or constant)
+    // 0 は通常の UV、負の幅は地面の霧を無効化する。
+    float tile = pc.overrideColor.w;
+    if (tile < 0.0) fogFactor = 1.0;
     vec4 baseColor;
     if (pc.baseColor_useTex.a > 0.5)
     {
-        baseColor = texture(uBaseMap, vUV);
+        if (tile != 0.0)
+        {
+            vec2 uv = vWorldPos.xz / abs(tile);
+            vec3 texel = textureGrad(uBaseMap, fract(uv), dFdx(uv), dFdy(uv)).rgb;
+            baseColor = vec4(texel * pc.baseColor_useTex.rgb, 1.0);
+        }
+        else
+        {
+            baseColor = texture(uBaseMap, vUV);
+        }
     }
     else
     {

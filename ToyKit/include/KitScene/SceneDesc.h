@@ -95,6 +95,8 @@ struct GroundDesc
     Vector3 axisScale   { 1, 1, 1 };
     bool collision      { true };
     bool autoPlayArea   { true };
+    std::optional<float> planeSize; // model の代わりに固定の水平面を生成
+    Vector3 planeColor { 1, 1, 1 };
 };
 
 //=============================================================================

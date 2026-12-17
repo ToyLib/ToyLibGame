@@ -306,7 +306,7 @@ protected:
 
     // 地面を描画し、メッシュのポリゴンで物理ワールドの地形を置き換える。
     // 登録した地形はシーン終了時に解除する。
-    // 地形ポリゴンから求めた XZ の外接矩形を返す。
+    // Auto 対象の XZ 外接矩形から端の余白を引いた移動範囲を返す。
     std::optional<PlayArea> PlaceGround(const GroundDesc& desc);
 
     // スポーン時に ConstrainToPlayArea() で指定した Actor に適用する。
