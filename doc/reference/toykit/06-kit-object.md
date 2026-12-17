@@ -75,4 +75,4 @@ HUD は撮影テクスチャを直接表示します。板の Surface エフェ�
 | `data.Place(actor, item)` | `KitObject/ObjectPlacement.h` の `PlaceObject(actor, data, item)` |
 | `KitPrefab/EffectObject.h`、`EffectObject`、`EffectObjectDesc` | `KitObject/EffectActor.h`、`EffectActor`、`EffectActorDesc` |
 
-既存の `ToyKit.Object.1` ファイルとレイアウトの `Object/<ID>` はそのまま使えます。
+レイアウトの `Object/<ID>` はそのまま使えます。`ToyKit.Object.1` の旧ファイルは、[Brick.json](../../../Game/OniTaiji/Studio/Objects/Brick.json) を参考に不足項目を補ってください。モデルには `outline` が必要です。モデルと画像の両方で `collider.gravity`、`particles`、`simpleShadow` が必須です。簡易影を使わない場合も `enabled` を false にして `mode`、`maxStretch`、`scale`、`alpha` を指定します。

@@ -69,12 +69,6 @@ ObjectData Decode(const Json& j)
         o.rotation = xyz(j.at("rotation"));
         o.shadow = j.at("shadow").get<bool>();
         o.toon = j.at("toon").get<bool>();
-    }
-    o.scale = number(j.at("scale"));
-    Check(o.scale > 0, "Invalid scale");
-    o.offset = xyz(j.at("offset"));
-    if (!o.IsBillboard() && j.contains("outline"))
-    {
         const auto& line = j.at("outline");
         o.outline.factor = number(line.at("factor"));
         o.outline.start = xyz(line.at("start"));
@@ -82,24 +76,26 @@ ObjectData Decode(const Json& j)
         o.outline.cycleSec = number(line.at("cycleSec"));
         Check(o.outline.factor >= 1 && o.outline.cycleSec >= 0, "Invalid outline");
     }
-    if (j.contains("simpleShadow"))
-    {
-        const auto& shadow = j.at("simpleShadow");
-        o.simpleShadow = shadow.at("enabled").get<bool>();
-        const auto mode = shadow.value("mode", std::string("Contact"));
-        Check(mode == "Contact" || mode == "Directional", "Invalid simple shadow mode");
-        if (mode == "Directional") o.shadowMode = SimpleShadowMode::Directional;
-        if (shadow.contains("maxStretch")) o.maxStretch = number(shadow.at("maxStretch"));
-        Check(o.maxStretch >= 1.f && o.maxStretch <= 8.f, "Invalid maximum shadow stretch");
-        o.shadowScale = number(shadow.at("scale"));
-        o.shadowAlpha = number(shadow.at("alpha"));
-        Check(o.shadowScale > 0 && o.shadowAlpha >= 0 && o.shadowAlpha <= 1, "Invalid simple shadow");
-    }
+    o.scale = number(j.at("scale"));
+    Check(o.scale > 0, "Invalid scale");
+    o.offset = xyz(j.at("offset"));
+
+    const auto& shadow = j.at("simpleShadow");
+    o.simpleShadow = shadow.at("enabled").get<bool>();
+    const auto& mode = shadow.at("mode");
+    Check(mode == "Contact" || mode == "Directional", "Invalid simple shadow mode");
+    if (mode == "Directional") o.shadowMode = SimpleShadowMode::Directional;
+    o.maxStretch = number(shadow.at("maxStretch"));
+    Check(o.maxStretch >= 1.f && o.maxStretch <= 8.f, "Invalid maximum shadow stretch");
+    o.shadowScale = number(shadow.at("scale"));
+    o.shadowAlpha = number(shadow.at("alpha"));
+    Check(o.shadowScale > 0 && o.shadowAlpha >= 0 && o.shadowAlpha <= 1, "Invalid simple shadow");
+
     const auto& box = j.at("collider");
     o.wall = box.at("wall").get<bool>();
     o.ground = box.at("ground").get<bool>();
     o.ceiling = box.at("ceiling").get<bool>();
-    o.gravity = box.value("gravity", false);
+    o.gravity = box.at("gravity").get<bool>();
     o.boxOffset = xyz(box.at("offset"));
     o.boxScale = xyz(box.at("scale"));
     Check(o.boxScale.x > 0 && o.boxScale.y > 0 && o.boxScale.z > 0, "Invalid collider scale");
@@ -112,12 +108,7 @@ ObjectData Decode(const Json& j)
     o.loop = sound.at("loop").get<bool>();
     o.volume = number(sound.at("volume"));
     Check(o.volume >= 0 && o.volume <= 1, "Invalid volume");
-    if (j.contains("particles"))
-    {
-        j.at("particles").get_to(o.particles);
-    }
-    Check(!j.contains("smoke") || j.at("smoke").value("texture", std::string{}).empty(),
-          "Move inline smoke to Studio/Particles and reference it in particles.");
+    j.at("particles").get_to(o.particles);
     return o;
 }
 } // namespace
@@ -134,9 +125,8 @@ std::string ObjectJson(const ObjectData& o)
         {"particles",o.particles}
     };
     const bool directional = o.shadowMode == SimpleShadowMode::Directional;
-    if (o.simpleShadow || directional || o.maxStretch != 3.f || o.shadowScale != 1.f || o.shadowAlpha != .65f)
-        result["simpleShadow"] = {{"enabled", o.simpleShadow}, {"scale", o.shadowScale}, {"alpha", o.shadowAlpha},
-                                  {"mode", directional ? "Directional" : "Contact"}, {"maxStretch", o.maxStretch}};
+    result["simpleShadow"] = {{"enabled", o.simpleShadow}, {"scale", o.shadowScale}, {"alpha", o.shadowAlpha},
+                              {"mode", directional ? "Directional" : "Contact"}, {"maxStretch", o.maxStretch}};
     if (o.IsBillboard())
     {
         Check(o.model.empty(), "Specify either model or texture");

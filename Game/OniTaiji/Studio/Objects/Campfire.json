@@ -1,50 +1,71 @@
 {
+  "collider": {
+    "ceiling": false,
+    "gravity": true,
+    "ground": true,
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "wall": true
+  },
   "format": "ToyKit.Object.1",
   "id": "Campfire",
   "model": "Studio/Objects/campfire.glb",
-  "scale": 1.0,
   "offset": [
-    0,
-    0,
-    0
+    0.0,
+    0.0,
+    0.0
   ],
-  "rotation": [
-    0,
-    0,
-    0
-  ],
-  "toon": false,
-  "shadow": true,
-  "collider": {
-    "wall": true,
-    "ground": true,
-    "ceiling": false,
-    "offset": [
-      0,
-      0,
-      0
+  "outline": {
+    "cycleSec": 0.0,
+    "end": [
+      0.0,
+      0.0,
+      0.0
     ],
-    "scale": [
-      1,
-      1,
-      1
-    ],
-    "gravity": true
-  },
-  "sound": {
-    "file": "Studio/SE/fire.wav",
-    "volume": 1,
-    "loop": true
+    "factor": 1.0,
+    "start": [
+      0.0,
+      0.0,
+      0.0
+    ]
   },
   "particles": [
     {
-      "type": "Fire",
       "offset": [
-        0,
-        -1,
-        0
+        0.0,
+        -1.0,
+        0.0
       ],
-      "scale": 1
+      "scale": 1.0,
+      "type": "Fire"
     }
-  ]
+  ],
+  "rotation": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "scale": 1.0,
+  "shadow": true,
+  "simpleShadow": {
+    "alpha": 0.6499999761581421,
+    "enabled": false,
+    "maxStretch": 3.0,
+    "mode": "Contact",
+    "scale": 1.0
+  },
+  "sound": {
+    "file": "Studio/SE/fire.wav",
+    "loop": true,
+    "volume": 1.0
+  },
+  "toon": false
 }

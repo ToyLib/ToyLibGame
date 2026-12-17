@@ -173,6 +173,13 @@ void StandardAssets()
     CHECK(std::ranges::find(images, tree) != images.end());
     CHECK(std::ranges::find(images, "Studio/Textures/Field/tree.png") != images.end());
     CHECK(fs::equivalent(assets.ResolvePath(tree), standard / "Textures/Field/tree.png"));
+    const auto objects = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji/Studio/Objects";
+    for (const auto& entry : fs::directory_iterator(objects))
+    {
+        if (entry.path().extension() != ".json") continue;
+        CHECK(nlohmann::json::parse(std::ifstream(entry.path())) ==
+              nlohmann::json::parse(ObjectJson(ReadObject(entry.path()))));
+    }
     ObjectData board;
     board.id = "Tree";
     board.texture = tree;
@@ -197,11 +204,16 @@ void StandardAssets()
     SaveObject(treeFile, board, previous);
     CHECK(ObjectJson(ReadObject(treeFile)) == ObjectJson(board));
     const auto updated = ObjectJson(board);
-    auto legacy = nlohmann::json::parse(updated);
-    legacy["simpleShadow"].erase("mode");
-    legacy["simpleShadow"].erase("maxStretch");
-    std::ofstream(treeFile) << legacy;
-    CHECK(ReadObject(treeFile).shadowMode == SimpleShadowMode::Contact);
+    for (const auto* key : {"mode", "maxStretch"})
+    {
+        auto incomplete = nlohmann::json::parse(updated);
+        incomplete["simpleShadow"].erase(key);
+        std::ofstream(treeFile) << incomplete;
+        bool rejected = false;
+        try { ReadObject(treeFile); }
+        catch (const nlohmann::json::out_of_range&) { rejected = true; }
+        CHECK(rejected);
+    }
     std::ofstream(treeFile) << updated;
     auto invalidShadow = board;
     invalidShadow.maxStretch = .5f;
@@ -609,7 +621,7 @@ void StudioAssetPaths()
     prop.particles.push_back({"Fire",Vector3(0,-1,0),2});
     SaveObject(definition, prop, {});
     const auto objectJson = nlohmann::json::parse(ObjectJson(prop));
-    CHECK(objectJson.at("format") == "ToyKit.Object.1" && !objectJson.contains("smoke"));
+    CHECK(objectJson.at("format") == "ToyKit.Object.1" && objectJson.at("simpleShadow").at("enabled") == false);
     CHECK(ObjectJson(ReadObject(definition)) == ObjectJson(prop));
     CHECK(prop.Bounds({Vector3(1, 0, 0), Vector3(3, 2, 2)}).min == Vector3(0, 0, 0));
     town.RefreshStudioObjects();

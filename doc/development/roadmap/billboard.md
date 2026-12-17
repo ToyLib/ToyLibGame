@@ -61,8 +61,8 @@
 
 ## 10. Object Designer の簡易影
 
-`simpleShadow` は未指定なら無効。Object/Tree は有効にした。旧 ShadowSpriteComponent（削除直前の f64ca502）で使われていた円形テクスチャ生成を共有し、描画には現行の GroundConformSpriteComponent と UnlitQuad を使う。影の頂点は地面から 0.025 上げる。GameplaySmoke で別の床の下にある斜面への追従と、配置倍率変更、非表示を確認する。
+`simpleShadow` は常に保存し、新規作成時は無効。Object/Tree は有効にした。旧 ShadowSpriteComponent（削除直前の f64ca502）で使われていた円形テクスチャ生成を共有し、描画には現行の GroundConformSpriteComponent と UnlitQuad を使う。影の頂点は地面から 0.025 上げる。GameplaySmoke で別の床の下にある斜面への追従と、配置倍率変更、非表示を確認する。
 
 ## 11. Directional Shadow
 
-`simpleShadow.mode` に Contact または Directional を保存する。省略時は Contact。OniTaiji の Object/Tree は Directional、maxStretch は 3。太陽の高度と平行光の方向に応じて地形のサンプル位置を変え、根元と光源側の半径を維持する。影の頂点配列は向きと伸び率の変化が一定量を超えたときに再構築する。Vulkan ではフレームのフェンスが完了するまで使用した頂点配列を保持する。
+`simpleShadow.mode` に Contact または Directional を保存する。新規作成時は Contact。OniTaiji の Object/Tree は Directional、maxStretch は 3。太陽の高度と平行光の方向に応じて地形のサンプル位置を変え、根元と光源側の半径を維持する。影の頂点配列は向きと伸び率の変化が一定量を超えたときに再構築する。Vulkan ではフレームのフェンスが完了するまで使用した頂点配列を保持する。

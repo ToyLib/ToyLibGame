@@ -1,40 +1,61 @@
 {
+  "collider": {
+    "ceiling": true,
+    "gravity": false,
+    "ground": true,
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "wall": true
+  },
   "format": "ToyKit.Object.1",
   "id": "Brick",
   "model": "Studio/Objects/brick.glb",
-  "scale": 1.0,
   "offset": [
-    0,
-    0,
-    0
+    0.0,
+    0.0,
+    0.0
   ],
+  "outline": {
+    "cycleSec": 0.0,
+    "end": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "factor": 1.0,
+    "start": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "particles": [],
   "rotation": [
-    0,
-    0,
-    0
+    0.0,
+    0.0,
+    0.0
   ],
-  "toon": false,
+  "scale": 1.0,
   "shadow": true,
-  "collider": {
-    "wall": true,
-    "ground": true,
-    "ceiling": true,
-    "offset": [
-      0,
-      0,
-      0
-    ],
-    "scale": [
-      1,
-      1,
-      1
-    ],
-    "gravity": false
+  "simpleShadow": {
+    "alpha": 0.6499999761581421,
+    "enabled": false,
+    "maxStretch": 3.0,
+    "mode": "Contact",
+    "scale": 1.0
   },
   "sound": {
     "file": "",
-    "volume": 1,
-    "loop": true
+    "loop": true,
+    "volume": 1.0
   },
-  "particles": []
+  "toon": false
 }

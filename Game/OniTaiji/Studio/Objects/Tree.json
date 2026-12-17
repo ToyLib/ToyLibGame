@@ -1,29 +1,47 @@
 {
-  "format": "ToyKit.Object.1",
-  "id": "Tree",
-  "texture": "ToyKit/Textures/Field/tree.png",
-  "scale": 0.02,
-  "offset": [0, 0, 0],
   "billboard": {
+    "alphaMask": true,
     "facing": "YAxis",
-    "pivot": "Center",
-    "shading": "SimpleLit",
     "fog": true,
-    "alphaMask": true
+    "pivot": "Center",
+    "shading": "SimpleLit"
   },
-  "simpleShadow": { "enabled": true, "mode": "Directional", "maxStretch": 3, "scale": 1, "alpha": 0.65 },
   "collider": {
-    "wall": true,
-    "ground": false,
     "ceiling": false,
     "gravity": true,
-    "offset": [0, -28, 0],
-    "scale": [0.390625, 0.890625, 0.015625]
+    "ground": false,
+    "offset": [
+      0.0,
+      -28.0,
+      0.0
+    ],
+    "scale": [
+      0.390625,
+      0.890625,
+      0.015625
+    ],
+    "wall": true
+  },
+  "format": "ToyKit.Object.1",
+  "id": "Tree",
+  "offset": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "particles": [],
+  "scale": 0.019999999552965164,
+  "simpleShadow": {
+    "alpha": 0.6499999761581421,
+    "enabled": true,
+    "maxStretch": 3.0,
+    "mode": "Directional",
+    "scale": 1.0
   },
   "sound": {
     "file": "",
-    "volume": 1,
-    "loop": true
+    "loop": true,
+    "volume": 1.0
   },
-  "particles": []
+  "texture": "ToyKit/Textures/Field/tree.png"
 }
