@@ -16,6 +16,10 @@
 - ToyKit の [設計ガイドライン](design/toykit.md) と [GameFlow のレビュー](design/gameflow-review.md)
 - ToyGen の [構成と責務](architecture/toygen.md) と [設計判断](design/toygen.md)
 
+## ゲーム開発計画
+
+- [鬼退治 — 師匠と挑む雪猿戦から鬼ヶ島まで](roadmap/onitaiji.md)
+
 ## 検討中の変更
 
 - [大型の敵の部位別コライダー（先行）](roadmap/boss-colliders.md)
