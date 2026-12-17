@@ -161,6 +161,34 @@ struct GameplaySmoke
             CHECK(app.footsteps->IsPlaying());
         };
         for (int i = 0; i < 30; ++i) tick();
+        {
+            auto* wizard = app.master->GetComponent<toy::SkeletalMeshComponent>();
+            CHECK(wizard);
+            const float contour = wizard->GetContourFactor();
+            const bool shadow = wizard->GetEnableShadow();
+            wizard->SetContourFactor(1.05f);
+            wizard->SetEnableShadow(true);
+            toy::RenderQueue queue;
+            wizard->GatherRenderItems(queue);
+            wizard->GatherShadowItems(queue);
+            const auto& items = queue.Items();
+            const auto& parts = wizard->GetMesh()->SkinParts();
+            CHECK(parts.size() == 6 && items.size() == parts.size() * 3);
+            const auto& pose = wizard->GetAnimPlayer()->GetFinalMatrices();
+            for (size_t i = 0; i < parts.size(); ++i)
+            {
+                const auto& part = parts[i];
+                CHECK(part.paletteOffset + part.paletteCount <= pose.size());
+                for (auto index : {2*i, 2*i + 1, 2*parts.size() + i})
+                {
+                    CHECK(items[index].geometry.ptr == wizard->GetMesh()->GetVertexArray()[part.meshIndex].get());
+                    CHECK(items[index].matrixPalette == pose.data() + part.paletteOffset);
+                    CHECK(items[index].paletteCount == part.paletteCount);
+                }
+            }
+            wizard->SetContourFactor(contour);
+            wizard->SetEnableShadow(shadow);
+        }
         CHECK(app.gravity->IsGrounded());
         walk();
         tick();

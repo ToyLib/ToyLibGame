@@ -143,6 +143,16 @@ int Mesh::BuildEvalNodeRecursive(const aiNode* node, int parentIndex)
         evalNode.boneIndex = static_cast<int>(it->second);
     }
 
+    // 同じ形状が複数のノードから参照される場合も、配置はノードごとに保持する。
+    for (unsigned int i = 0; mNumBones && i < node->mNumMeshes; ++i)
+    {
+        const auto meshIndex = node->mMeshes[i];
+        if (mScene->mMeshes[meshIndex]->HasBones()) continue;
+        if (evalNode.attachmentIndex < 0)
+            evalNode.attachmentIndex = static_cast<int>(mNumBones + mAttachmentCount++);
+        mSkinParts.push_back({meshIndex, static_cast<size_t>(evalNode.attachmentIndex), 1});
+    }
+
     const int myIndex = static_cast<int>(mEvalNodes.size());
     mEvalNodes.emplace_back(std::move(evalNode));
 
@@ -179,7 +189,8 @@ const Mesh::AnimationCache* Mesh::FindAnimationCache(const aiAnimation* pAnimati
 void Mesh::ComputeBoneHierarchyCached(float animationTime,
                                       int evalNodeIndex,
                                       const Matrix4& parentTransform,
-                                      const Mesh::AnimationCache* animCache)
+                                      const Mesh::AnimationCache* animCache,
+                                      std::vector<Matrix4>& pose)
 {
     const EvalNode& node = mEvalNodes[evalNodeIndex];
 
@@ -225,15 +236,19 @@ void Mesh::ComputeBoneHierarchyCached(float animationTime,
     if (node.boneIndex >= 0)
     {
         const unsigned int boneIndex = static_cast<unsigned int>(node.boneIndex);
-        mBoneInfo[boneIndex].FinalTransformation =
+        pose[boneIndex] =
             mBoneInfo[boneIndex].BoneOffset *
             globalTransformation *
             mGlobalInverseTransform;
     }
 
+    // 固定パーツの頂点はノードローカル。逆バインドを掛けず親階層と自身の動きを反映する。
+    if (node.attachmentIndex >= 0)
+        pose[node.attachmentIndex] = globalTransformation * mGlobalInverseTransform;
+
     for (int childIndex : node.children)
     {
-        ComputeBoneHierarchyCached(animationTime, childIndex, globalTransformation, animCache);
+        ComputeBoneHierarchyCached(animationTime, childIndex, globalTransformation, animCache, pose);
     }
 }
 
@@ -535,11 +550,14 @@ void Mesh::CreateMeshBone(const aiMesh* m)
     std::vector<VertexBoneData> bones;
     bones.resize(m->mNumVertices);
 
-    LoadBones(m, bones);
+    if (m->HasBones()) LoadBones(m, bones);
 
     for (unsigned int i = 0; i < m->mNumVertices; ++i)
     {
-        NormalizeBoneWeights(bones[i], mMinBoneWeightThreshold);
+        if (m->HasBones())
+            NormalizeBoneWeights(bones[i], mMinBoneWeightThreshold);
+        else
+            bones[i].AddBoneData(0, 1.0f); // このパーツ専用の1枚の行列に全頂点を固定
 
         vertexBuffer.push_back(m->mVertices[i].x);
         vertexBuffer.push_back(m->mVertices[i].y);
@@ -718,24 +736,20 @@ void Mesh::LoadMeshData()
         return;
     }
 
-    bool hasSkinnedMesh = false;
-
+    const auto meshes = mScene->mMeshes;
+    const bool hasSkinnedMesh = std::any_of(meshes, meshes + mScene->mNumMeshes,
+                                            [](const aiMesh* m) { return m->HasBones(); });
     for (unsigned int i = 0; i < mScene->mNumMeshes; ++i)
     {
-        aiMesh* m = mScene->mMeshes[i];
-
-        if (m->HasBones())
-        {
-            CreateMeshBone(m);
-            hasSkinnedMesh = true;
-            //std::cerr << "[Mesh] Boned Mesh Loaded : " << i << std::endl;
-        }
+        if (hasSkinnedMesh)
+            CreateMeshBone(meshes[i]);
         else
-        {
-            CreateMesh(m);
-            //std::cerr << "[Mesh] NoBone Mesh Loaded : " << i << std::endl;
-        }
+            CreateMesh(meshes[i]);
     }
+
+    // 全メッシュのボーン登録後に共有パレットの長さが確定する。
+    for (unsigned int i = 0; i < mScene->mNumMeshes; ++i)
+        if (meshes[i]->HasBones()) mSkinParts.push_back({i, 0, mNumBones});
 
     mShaderName = hasSkinnedMesh ? "Skinned" : "Mesh";
 }
@@ -971,6 +985,8 @@ void Mesh::Unload()
     }
 
     mVertexArray.clear();
+    mSkinParts.clear();
+    mAttachmentCount = 0;
     mMaterials.clear();
     mAnimationClips.clear();
     mEvalNodes.clear();
@@ -1009,17 +1025,8 @@ void Mesh::ComputePoseAtTime(
     const Mesh::AnimationCache* animCache = FindAnimationCache(pAnimation);
 
     const Matrix4 identity = Matrix4::Identity;
-    ComputeBoneHierarchyCached(animationTime, mRootEvalNodeIndex, identity, animCache);
-
-    if (outTransforms.size() != mNumBones)
-    {
-        outTransforms.resize(mNumBones);
-    }
-
-    for (unsigned int i = 0; i < mNumBones; ++i)
-    {
-        outTransforms[i] = mBoneInfo[i].FinalTransformation;
-    }
+    outTransforms.resize(mNumBones + mAttachmentCount);
+    ComputeBoneHierarchyCached(animationTime, mRootEvalNodeIndex, identity, animCache, outTransforms);
 }
 
 bool Mesh::BoneTransform(const std::string& name, const std::vector<Matrix4>& palette, Matrix4& out) const
@@ -1055,17 +1062,8 @@ void Mesh::ComputeBindPose(std::vector<Matrix4>& outTransforms)
     // animCache = nullptr → pNodeAnim は常に nullptr
     // → ComputeBoneHierarchyCached は node.defaultTransform を使用
     const Matrix4 identity = Matrix4::Identity;
-    ComputeBoneHierarchyCached(0.0f, mRootEvalNodeIndex, identity, nullptr);
-
-    if (outTransforms.size() != mNumBones)
-    {
-        outTransforms.resize(mNumBones);
-    }
-
-    for (unsigned int i = 0; i < mNumBones; ++i)
-    {
-        outTransforms[i] = mBoneInfo[i].FinalTransformation;
-    }
+    outTransforms.resize(mNumBones + mAttachmentCount);
+    ComputeBoneHierarchyCached(0.0f, mRootEvalNodeIndex, identity, nullptr, outTransforms);
 }
 
 } // namespace toy

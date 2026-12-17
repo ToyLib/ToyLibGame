@@ -1,4 +1,9 @@
 #include "TestSupport.h"
+#include "Asset/AssetManager.h"
+#include "Asset/Geometry/Mesh.h"
+#include "Animation/AnimationPlayer.h"
+#include <algorithm>
+#include <filesystem>
 #include "Environment/OceanHeightMap.h"
 #include "Environment/GroundPlaneComponent.h"
 #include "Render/IRenderOverlay.h"
@@ -326,8 +331,78 @@ static void TestFinalOverlay()
     CHECK(renderer.events == "WUFOE");
 }
 
+static void TestRigidAttachments()
+{
+    toy::AssetManager assets;
+    const auto root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
+    assets.Mount("ToyKit", root / "ToyKit/Assets");
+    auto mesh = assets.GetMesh("ToyKit/Models/RPGCharacters/Wizard.gltf");
+    CHECK(mesh);
+    std::vector<Matrix4> bind;
+    mesh->ComputeBindPose(bind);
+    CHECK(bind.size() == mesh->BoneIndices().size() + 5);
+    CHECK(mesh->SkinParts().size() == 6);
+    const auto* scene = mesh->GetScene();
+    const auto checkPose = [&](const std::vector<Matrix4>& pose, bool rest) {
+        for (const char* name : {"Face", "ShoulderPad.L", "ShoulderPad.R", "Wizard_Staff", "Pouch"})
+        {
+            const auto* node = scene->mRootNode->FindNode(name);
+            CHECK(node && node->mNumMeshes == 1 && node->mParent);
+            const auto& parts = mesh->SkinParts();
+            auto part = std::find_if(parts.begin(), parts.end(), [&](const auto& p) {
+                return p.meshIndex == node->mMeshes[0];
+            });
+            CHECK(part != parts.end() && part->paletteCount == 1);
+            const auto& actual = pose.at(part->paletteOffset);
+            Matrix4 parent;
+            CHECK(mesh->BoneTransform(node->mParent->mName.C_Str(), pose, parent));
+            auto world = node->mTransformation;
+            for (auto* p = node->mParent; p; p = p->mParent) world = p->mTransformation * world;
+            // 原点と各軸を比較し、回転・スケールの欠落や逆バインドの二重適用も検出する。
+            for (auto v : {aiVector3D(), aiVector3D(1,0,0), aiVector3D(0,1,0), aiVector3D(0,0,1)})
+            {
+                auto local = node->mTransformation * v;
+                auto expected = Vector3::Transform(Vector3(local.x, local.y, local.z), parent);
+                if (rest)
+                {
+                    const auto w = world * v;
+                    expected = Vector3(w.x, w.y, w.z);
+                }
+                CHECK((Vector3::Transform(Vector3(v.x, v.y, v.z), actual) - expected).LengthSq() < 1.e-6f);
+            }
+        }
+    };
+    checkPose(bind, true);
+    toy::AnimationPlayer idle(mesh), moving(mesh);
+    idle.Play(1);
+    idle.Update(.1f);
+    idle.Pause(true);
+    moving.PlayBlend(1, 9, 1.f);
+    moving.Update(.4f);
+    moving.Update(.1f);
+    checkPose(moving.GetFinalMatrices(), false);
+    idle.Update(.4f);
+    checkPose(idle.GetFinalMatrices(), false);
+    checkPose(bind, true);
+
+    // 通常のスキンと静的な地形には固定パーツ用の行列を追加しない。
+    for (const char* path : {"ToyKit/Models/Hero/hero_m.gltf", "ToyKit/Models/Monsters/Big/Orc.gltf"})
+    {
+        auto character = assets.GetMesh(path);
+        CHECK(character && !character->BoneIndices().empty());
+        character->ComputeBindPose(bind);
+        CHECK(bind.size() == character->BoneIndices().size());
+        CHECK(character->SkinParts().size() == character->GetVertexArray().size());
+        for (const auto& part : character->SkinParts())
+            CHECK(part.paletteOffset == 0 && part.paletteCount == bind.size());
+    }
+    auto terrain = assets.GetMesh("ToyKit/Terrain/Field.glb");
+    CHECK(terrain && terrain->SkinParts().empty() && terrain->GetShaderName() == "Mesh");
+}
+
 void RunRenderTests()
 {
+    TestRigidAttachments();
     toy::LightingManager lights;
     lights.SetFogMinDist(10);
     lights.SetFogMaxDist(200);

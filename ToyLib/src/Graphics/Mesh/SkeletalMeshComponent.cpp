@@ -140,8 +140,9 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
     //=========================================================
     // World pass
     //=========================================================
-    for (auto& va : mMesh->GetVertexArray())
+    for (const auto& part : mMesh->SkinParts())
     {
+        const auto& va = mMesh->GetVertexArray()[part.meshIndex];
         if (!va)
         {
             continue;
@@ -189,8 +190,8 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
         it.viewProj = viewProj;
 
         // skinned palette (RenderItem に残す)
-        it.matrixPalette = mats.data();
-        it.paletteCount  = mats.size();
+        it.matrixPalette = mats.data() + part.paletteOffset;
+        it.paletteCount  = part.paletteCount;
 
         // payload
         it.payloadIndex = payloadIndexWorld;
@@ -218,8 +219,8 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
             ghost.blend         = BlendMode::Additive;
             ghost.depthWrite    = false;
             ghost.world         = sample.world;
-            ghost.matrixPalette = sample.palette.data();
-            ghost.paletteCount  = sample.palette.size();
+            ghost.matrixPalette = sample.palette.data() + part.paletteOffset;
+            ghost.paletteCount  = part.paletteCount;
             ghost.payloadIndex  = queue.PushSkinnedMeshPayload(tp);
 
             queue.Push(ghost);
@@ -287,8 +288,9 @@ void SkeletalMeshComponent::GatherShadowItems(RenderQueue& queue)
 
     const Matrix4 world = ComputeMeshWorld();
 
-    for (auto& va : mMesh->GetVertexArray())
+    for (const auto& part : mMesh->SkinParts())
     {
+        const auto& va = mMesh->GetVertexArray()[part.meshIndex];
         if (!va)
         {
             continue;
@@ -309,8 +311,8 @@ void SkeletalMeshComponent::GatherShadowItems(RenderQueue& queue)
         it.world = world;
 
         // palette（ShadowSkinned 用）
-        it.matrixPalette = mats.data();
-        it.paletteCount  = mats.size();
+        it.matrixPalette = mats.data() + part.paletteOffset;
+        it.paletteCount  = part.paletteCount;
 
         // state（深度のみ）
         it.depthTest  = true;

@@ -40,6 +40,15 @@ public:
         return mVertexArray;
     }
 
+    // 姿勢配列の先頭は通常のボーン群。固定パーツは後続のノード行列を1枚だけ使う。
+    struct SkinPart
+    {
+        unsigned int meshIndex;
+        size_t paletteOffset;
+        size_t paletteCount;
+    };
+    const auto& SkinParts() const { return mSkinParts; }
+
     // マテリアルを取得（メッシュインデックスに対応）
     std::shared_ptr<class Material> GetMaterial(size_t index);
 
@@ -108,7 +117,8 @@ private:
     void ComputeBoneHierarchyCached(float animationTime,
                                     int evalNodeIndex,
                                     const Matrix4& parentTransform,
-                                    const AnimationCache* animCache);
+                                    const AnimationCache* animCache,
+                                    std::vector<Matrix4>& pose);
 
     void CalcInterpolatedScaling(Vector3& outVec,
                                  float animationTime,
@@ -136,6 +146,7 @@ private:
     {
         std::string name;
         int         parentIndex { -1 };
+        int         attachmentIndex { -1 };
         int         boneIndex   { -1 };
         Matrix4     defaultTransform { Matrix4::Identity };
         std::vector<int> children;
@@ -162,6 +173,8 @@ private:
     std::vector<std::shared_ptr<class Material>> mMaterials;
     std::vector<class AnimationClip> mAnimationClips;
 
+    std::vector<SkinPart> mSkinParts;
+    size_t mAttachmentCount { 0 };
     std::vector<EvalNode> mEvalNodes;
     int mRootEvalNodeIndex { -1 };
 

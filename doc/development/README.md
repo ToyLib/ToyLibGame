@@ -10,6 +10,7 @@
 
 ## 構成と設計判断
 
+- [ボーンに取り付けたメッシュの描画修正](roadmap/rigid-mesh-attachments.md)
 - [ToyKit への ImGui 分離と追加描画の仕組み](roadmap/toykit-imgui-overlay.md)
 - ToyLib の [Renderer リファクタリング記録（R1〜R7）](design/renderer-refactor.md)
 - ToyKit の [設計ガイドライン](design/toykit.md) と [GameFlow のレビュー](design/gameflow-review.md)
