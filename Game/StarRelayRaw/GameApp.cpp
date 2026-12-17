@@ -90,7 +90,7 @@ void Application::InitGame()
     master->SetPosition(center);
     master->SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
     auto* wizard = master->CreateComponent<SkeletalMeshComponent>();
-    wizard->SetMesh(assets->GetMesh("ToyKit/Models/Field/Wizard.gltf"));
+    wizard->SetMesh(assets->GetMesh("ToyKit/Models/RPGCharacters/Wizard.gltf"));
     wizard->SetToonRender(false);
     wizard->SetYawOffset(Math::Pi);
     wizard->SetAnimID(1, true);

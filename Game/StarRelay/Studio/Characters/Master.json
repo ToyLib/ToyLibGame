@@ -64,7 +64,7 @@
       ]
     }
   ],
-  "model": "ToyKit/Models/Field/Wizard.gltf",
+  "model": "ToyKit/Models/RPGCharacters/Wizard.gltf",
   "motions": {
     "chase": 9,
     "flee": 9,

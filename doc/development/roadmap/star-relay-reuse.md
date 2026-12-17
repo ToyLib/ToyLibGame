@@ -12,7 +12,7 @@
 |---|---|---:|
 | Font | rounded-mplus-1c-bold.ttf | 1 |
 | Models/Hero | hero_f.gltf、bin、参照テクスチャ 3 枚 | 5 |
-| Models/Field | Wizard.gltf | 1 |
+| Models/RPGCharacters | Wizard.gltf | 1 |
 | Terrain | Field.glb | 1 |
 | SE | Walk、Cast、FireCast、Hit | 4 |
 

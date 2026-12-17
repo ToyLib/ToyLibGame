@@ -17,7 +17,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeDino(
     c.id = "Dino";
     c.name = "ディノ";
     c.role = toy::kit::character::CharacterRole::Enemy;
-    c.model = toy::kit::StudioPaths::Model("Monsters/Big/Dino.gltf");
+    c.model = "ToyKit/Models/Monsters/Big/Dino.gltf";
     c.appearance.font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
     c.appearance.nameHeight = 4.2f;
     c.appearance.candidateTexture = toy::kit::StudioPaths::Texture("UI/candidate.png");
@@ -49,7 +49,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeOrc(
     c.id = "Orc";
     c.name = "オーク";
     c.role = toy::kit::character::CharacterRole::Enemy;
-    c.model = toy::kit::StudioPaths::Model("Monsters/Big/Orc.gltf");
+    c.model = "ToyKit/Models/Monsters/Big/Orc.gltf";
     c.appearance.font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
     c.appearance.nameHeight = 4.2f;
     c.appearance.candidateTexture = toy::kit::StudioPaths::Texture("UI/candidate.png");

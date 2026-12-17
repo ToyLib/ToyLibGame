@@ -57,7 +57,7 @@
   "markers": [
     { "id": "Camera", "position": [0, 2.5, 0] }
   ],
-  "model": "ToyKit/Models/Field/Wizard.gltf",
+  "model": "ToyKit/Models/RPGCharacters/Wizard.gltf",
   "motions": {
     "chase": 9,
     "flee": 9,

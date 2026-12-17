@@ -184,7 +184,7 @@ JSONを使わない場合は `CharacterData` を直接組み立てる。Characte
 toy::kit::character::CharacterData c;
 c.id = "Dino";
 c.name = "ディノ";
-c.model = "Studio/Models/Monsters/Big/Dino.gltf";
+c.model = "ToyKit/Models/Monsters/Big/Dino.gltf";
 c.hp = 30;
 return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target);
 ```

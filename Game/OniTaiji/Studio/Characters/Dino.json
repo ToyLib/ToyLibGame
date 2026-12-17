@@ -91,7 +91,7 @@
   "markers": [
     { "id": "Camera", "position": [0, 2.45, 0] }
   ],
-  "model": "Studio/Models/Monsters/Big/Dino.gltf",
+  "model": "ToyKit/Models/Monsters/Big/Dino.gltf",
   "motions": {
     "alert": 3,
     "attack": 8,
