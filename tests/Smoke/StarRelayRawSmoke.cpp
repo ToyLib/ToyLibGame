@@ -3,8 +3,65 @@
 
 #include "../Common/TestSupport.h"
 #include "ToyLib.h"
+#include "Graphics/Billboard/NameBoardDistance.h"
+#include "Render/RenderQueue.h"
 
 namespace game_entry::StarRelayRaw {
+static void CheckTextBillboard(Application& app)
+{
+    using namespace toy;
+    auto* renderer = app.GetRenderer();
+    const auto oldView = renderer->GetViewMatrix();
+    const auto* oldDistance = app.GetNameBoardDistance();
+    auto* actor = app.GetActorManager()->Create<Actor>();
+    actor->SetScale(2.f);
+    auto* text = actor->CreateComponent<TextBillboardComponent>(101);
+    text->SetFont(app.GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 40));
+    text->SetText("HP 10");
+    text->SetScale(.01f);
+    text->SetDistanceFade(10, 4);
+
+    RenderQueue queue;
+    auto gather = [&](Vector3 eye) {
+        renderer->SetViewMatrix(Matrix4::CreateTranslation(eye * -1.f));
+        queue.Clear();
+        text->GatherRenderItems(queue);
+        return queue.Items().size();
+    };
+    auto alpha = [&] {
+        const auto& item = queue.Items().front();
+        const auto& payload = queue.GetUnlitQuadPayload(item.payloadIndex);
+        CHECK(!payload.useFog);
+        return payload.alpha;
+    };
+    CHECK(gather(Vector3{-6, 0, 0}) == 1 && alpha() == 1.f);
+    const auto item = queue.Items().front();
+    CHECK(item.type == RenderItemType::UnlitQuad && item.pass == RenderPass::World);
+    CHECK(item.layer == VisualLayer::Object3D && item.drawOrder == 101);
+    CHECK(item.depthTest && !item.depthWrite && item.blend == BlendMode::Alpha);
+    CHECK(item.cull == CullMode::None && item.world.GetZAxis().x > .999f);
+    CHECK(actor->GetRotation().w == 1.f);
+    const auto texture = text->GetTexture();
+    CHECK(texture && std::abs(item.world.GetScale().x - texture->GetWidth() * .02f) < .0001f);
+    CHECK(gather(Vector3{0, 8, 0}) == 1 && alpha() == .5f);
+    CHECK(queue.Items().front().world.GetZAxis().z > .999f);
+    CHECK(gather(Vector3{0, 0, 10}) == 0 && text->GetTexture() == texture);
+
+    NameBoardDistance distance{10, 4};
+    app.SetNameBoardDistance(&distance);
+    text->SetDistanceFade(0, 0, true);
+    CHECK(gather(Vector3{0, 0, 8}) == 1 && alpha() == .5f);
+    distance.maxDistance = 8;
+    CHECK(gather(Vector3{0, 0, 8}) == 0);
+    text->SetText("");
+    CHECK(gather(Vector3{0, 0, 2}) == 0);
+    text->SetText("HP 9");
+    CHECK(gather(Vector3{0, 0, 2}) == 1 && text->GetTexture() != texture);
+    app.SetNameBoardDistance(oldDistance);
+    renderer->SetViewMatrix(oldView);
+    actor->DestroyActor();
+}
+
 struct GameplaySmoke
 {
     static void Run(Application& app)
@@ -64,6 +121,7 @@ int main()
 {
     game_entry::StarRelayRaw::Application app;
     if (!app.Initialize()) return 1;
+    game_entry::StarRelayRaw::CheckTextBillboard(app);
     game_entry::StarRelayRaw::GameplaySmoke::Run(app);
     auto timer = SDL_AddTimer(1500, [](void*, SDL_TimerID, Uint32) -> Uint32 {
         SDL_Event quit{};
