@@ -111,10 +111,7 @@ void IRenderer::BuildFrameQueue(const Actor* hidden)
     FrameQueueBuilder builder{mFrameQueue, [this](const PipelineHandle& pipeline) {
         return GetPipelineSortKey(pipeline);
     }};
-    if (mMainViewOnly && !mIsDrawingCapture)
-        builder.Build(std::span(&mMainViewOnly, 1), vp, lightMatrices);
-    else
-        builder.Build(mVisualComps, vp, lightMatrices, hidden);
+    builder.Build(mVisualComps, vp, lightMatrices, hidden);
     mRenderStats.RecordQueue(mIsDrawingCapture, static_cast<unsigned int>(mFrameQueue.queue.Items().size()));
 }
 

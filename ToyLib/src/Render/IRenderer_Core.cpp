@@ -116,7 +116,6 @@ void IRenderer::AddVisualComp(VisualComponent* comp)
 
 void IRenderer::RemoveVisualComp(VisualComponent* comp)
 {
-    if (mMainViewOnly == comp) mMainViewOnly = nullptr;
     auto iter = std::find(mVisualComps.begin(), mVisualComps.end(), comp);
     if (iter != mVisualComps.end())
     {
