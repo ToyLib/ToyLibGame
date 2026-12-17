@@ -62,8 +62,6 @@ void FieldScene::DefineWorld()
 
 HUD は撮影テクスチャを直接表示します。板の Surface エフェクトは適用されません。画像ファイル、プリセット、配置名はスロットごとに一つだけ指定します。
 
-専用エディタのソースは [保留中のツール](../../../tools/Archived/SceneCaptureEditor/README.md) に移動しました。
-
 ## エフェクトを配置する
 
 [EffectActor.h](../../../ToyKit/include/KitObject/EffectActor.h) の `EffectActor` は `toy::Actor` の派生クラスです。ワールド座標に単独で配置するか、`StaticObject` に取り付けます。取り付けた場合は親のローカル座標をワールド座標に変換して追従し、親が破棄されると自身も終了します。[焚き火の配置例](../../toykit/field.md) を参照してください。
