@@ -24,27 +24,12 @@ enum class SimpleShadowMode { Contact, Directional };
 // Studio/Objects の保存データ。配置先の Actor やシーンへの参照は持たない。
 struct ObjectData
 {
-    // model と texture のどちらか一方を指定する。
-    std::string id, model, texture;
-    BillboardFacing facing { BillboardFacing::YAxis };
-    BillboardComponent::Pivot pivot { BillboardComponent::Pivot::BottomCenter };
-    BillboardComponent::Shading shading { BillboardComponent::Shading::SimpleLit };
-    bool fog { true };
-    bool alphaMask { true };
-
-    bool IsBillboard() const { return !texture.empty(); }
-    Cube BillboardBounds(int width, int height) const;
-
+    std::string id, model;
     float scale      { 1 };
     Vector3 rotation { Vector3::Zero };
     Vector3 offset   { Vector3::Zero };
     bool toon        { false };
     bool shadow      { true };
-    bool simpleShadow { false };
-    SimpleShadowMode shadowMode { SimpleShadowMode::Contact };
-    float maxStretch { 3.f };
-    float shadowScale { 1.f };
-    float shadowAlpha { .65f };
     ObjectOutline outline;
     bool wall         { false };
     bool ground       { false };
@@ -56,6 +41,23 @@ struct ObjectData
     bool loop    { true };
     float volume { 1 };
     std::vector<ParticleRef> particles;
+
+    // 既存の集成体初期化の順序を保つため、追加項目は末尾に置く。
+    std::string texture; // model と texture のどちらか一方を指定する。
+    BillboardFacing facing { BillboardFacing::YAxis };
+    BillboardComponent::Pivot pivot { BillboardComponent::Pivot::BottomCenter };
+    BillboardComponent::Shading shading { BillboardComponent::Shading::SimpleLit };
+    bool fog { true };
+    bool alphaMask { true };
+
+    bool simpleShadow { false };
+    SimpleShadowMode shadowMode { SimpleShadowMode::Contact };
+    float maxStretch { 3.f };
+    float shadowScale { 1.f };
+    float shadowAlpha { .65f };
+
+    bool IsBillboard() const { return !texture.empty(); }
+    Cube BillboardBounds(int width, int height) const;
 
     // メッシュの中心を基準に判定箱の寸法を調整し、表示用と判定用のオフセットを加える。
     Cube Bounds(Cube mesh) const;

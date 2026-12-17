@@ -91,8 +91,7 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
         return;
     }
 
-    const Matrix4 actorWorld = GetOwner()->GetWorldTransform();
-    const Vector3 pos = actorWorld.GetTranslation();
+    const Vector3 pos = BillboardPosition();
 
     const Matrix4 invView = renderer->GetInvViewMatrix();
     const Vector3 camPos  = invView.GetTranslation();

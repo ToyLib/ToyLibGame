@@ -15,7 +15,6 @@
 
 #include <vector>
 #include <cmath>
-#include <iostream>
 
 namespace toy {
 
@@ -278,8 +277,7 @@ void GroundConformSpriteComponent::RebuildGridIfNeeded()
     GroundHit baseHit;
     if (!SampleGroundAtXZ(Vector3(ownerPos.x, 0.0f, ownerPos.z), baseHit))
     {
-        std::cerr << "[GroundConform] no ground at XZ: "
-                  << ownerPos.x << "," << ownerPos.z << std::endl;
+        // 配置編集中など、地面がない間は毎フレーム警告を出さず描画を休止する。
         mHasBase = false;
         mGridVAO.reset();
         return;

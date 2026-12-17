@@ -49,6 +49,15 @@ static void CheckTextBillboard(Application& app)
     CHECK(queue.Items().front().world.GetZAxis().z > .999f);
     CHECK(gather(Vector3{0, 0, 10}) == 0 && text->GetTexture() == texture);
 
+    // Actor の倍率を含む表示位置を、描画・距離フェード・カリングで共有する。
+    text->SetLocalOffset(Vector3::UnitY);
+    CHECK(gather(Vector3{0, 10, 0}) == 1 && alpha() == .5f);
+    CHECK(queue.Items().front().world.GetTranslation() == Vector3(0, 2, 0));
+    Cube bounds;
+    CHECK(text->GetCullingBounds(bounds));
+    CHECK(((bounds.min + bounds.max) * .5f - Vector3(0, 2, 0)).LengthSq() < 1.e-6f);
+    text->SetLocalOffset(Vector3::Zero);
+
     // 画面中心から外れた文字も、俯瞰・ロール・真上の各視点で水平を保つ。
     for (const auto& view : {
         Matrix4::CreateLookAt(Vector3(3, 4, -4), Vector3(2, 0, 0), Vector3::UnitY),
@@ -91,6 +100,7 @@ static void CheckTextBillboard(Application& app)
     text->SetText("");
     CHECK(gather(Vector3{0, 0, 2}) == 0);
     text->SetText("HP 9");
+    CHECK(!text->GetCullingBounds(bounds));
     CHECK(gather(Vector3{0, 0, 2}) == 1 && text->GetTexture() != texture);
     auto* image = actor->CreateComponent<BillboardComponent>();
     CHECK(image->GetFacing() == BillboardFacing::YAxis);

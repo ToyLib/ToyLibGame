@@ -437,6 +437,27 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     CHECK(restored.time == original.time && restored.waveStrength == original.waveStrength);
 }
 
+void CheckTreeCulling(toy::Actor* actor, toy::VisualComponent* board, toy::VisualComponent* shadow)
+{
+    // 幹だけが画面外でも、樹冠と足元の影が見える範囲なら描画する。
+    actor->ComputeWorldTransform();
+    toy::VisualComponent* visuals[] = {board, shadow};
+    toy::FrameQueue frame;
+    toy::FrameQueueBuilder builder{frame, [](const auto&) { return 0; }};
+    std::array<Matrix4, toy::kShadowCascadeCountMax> lights;
+    lights.fill(Matrix4::Identity);
+    const auto position = actor->GetPosition();
+    const auto viewAt = [&](float x) {
+        const auto center = position + Vector3(x, 0, 0);
+        return Matrix4::CreateLookAt(center - Vector3(0,0,10), center, Vector3::UnitY)
+             * Matrix4::CreateOrtho(2, 40, .1f, 30);
+    };
+    builder.Build(visuals, viewAt(3.25f), lights);
+    CHECK(frame.queue.Items().size() == 2);
+    builder.Build(visuals, viewAt(100.f), lights);
+    CHECK(frame.queue.Items().empty());
+}
+
 void CheckFieldBoundary(toy::Application& app)
 {
     struct Field : IScene
@@ -481,6 +502,7 @@ void CheckFieldBoundary(toy::Application& app)
     CHECK(collider && collider->GetFlags() == (toy::C_WALL | toy::C_FOOT));
     const auto box = collider->GetBoundingVolume()->GetAABB();
     CHECK(box->min == Vector3(-100,-256,-4) && box->max == Vector3(100,200,4));
+    CheckTreeCulling(actor, board, shadow);
     CheckOceanPanel(field, app);
     // 基準距離を維持し、ゲーム中の天候変更にも倍率を一度だけ適用する。
     auto* env = field.GetEnvironment();

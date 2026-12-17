@@ -24,9 +24,6 @@ public:
     // 分割数（2以上推奨）
     void SetGridDiv(int div) { mGridDiv = (div < 1) ? 1 : div; }
 
-    // 地面から少し浮かせる（Z-fighting / めり込み対策）
-    void SetGroundLift(float v) { mGroundLift = v; }
-
     // 中心の地面Yとの差をクランプ（ガタつき抑制）
     void SetMaxDeltaFromCenter(float v) { mMaxDeltaFromCenter = v; }
 
@@ -37,6 +34,7 @@ protected:
     // 新パス
     void GatherRenderItems(class RenderQueue& queue) override;
     void RebuildGridIfNeeded();
+    float GridBaseY() const { return mBaseY; }
 
     virtual bool SampleGroundAtXZ(const Vector3& worldXZ, struct GroundHit& outHit) const;
 
@@ -50,7 +48,6 @@ private:
     // グリッド分割（1なら2x2頂点＝ただのQuad）
     int   mGridDiv { 4 };
 
-    float mGroundLift { 0.02f };
     float mMaxDeltaFromCenter { 0.6f };
 
     // 直近の中心地面

@@ -2,6 +2,7 @@
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
+#include "Physics/BoundingVolumeComponent.h"
 #include "Render/LightingManager.h"
 
 namespace toy {
@@ -22,6 +23,15 @@ VisualComponent::VisualComponent(Actor* owner, int drawOrder, VisualLayer layer)
     // デフォルトの頂点配列（スプライト用クアッド）
     //   - Particle, Sprite, Overlay などが共通して使う
     mVertexArray = renderer->GetSpriteQuad();
+}
+
+bool VisualComponent::GetCullingBounds(Cube& bounds) const
+{
+    auto* owner = GetOwner();
+    auto* volume = owner ? owner->GetComponent<BoundingVolumeComponent>() : nullptr;
+    if (!volume) return false;
+    bounds = volume->GetWorldAABB();
+    return true;
 }
 
 VisualComponent::~VisualComponent()

@@ -1,6 +1,7 @@
 #include "Graphics/Billboard/BillboardComponent.h"
 
 #include "Asset/Material/Texture.h"
+#include "Asset/Geometry/Polygon.h"
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
@@ -47,6 +48,24 @@ static Matrix4 FacingRotation(BillboardFacing facing, const Vector3& position, c
     return Matrix4::CreateFromAxes(right, Vector3::Cross(forward, right), forward);
 }
 
+Vector3 BillboardComponent::BillboardPosition() const
+{
+    return Vector3::Transform(mLocalOffset, GetOwner()->GetWorldTransform());
+}
+
+bool BillboardComponent::GetCullingBounds(Cube& bounds) const
+{
+    if (!mTexture) return false;
+    // Pivot から最も遠い角までの距離なら、どのカメラ向きでも画像全体が収まる。
+    const float x = mTexture->GetWidth() * .5f;
+    const float y = mTexture->GetHeight() * (mPivot == Pivot::Center ? .5f : 1.f);
+    const float radius = std::sqrt(x*x + y*y) * std::abs(GetScale() * GetOwner()->GetScale());
+    const auto pos = BillboardPosition();
+    const Vector3 extent(radius, radius, radius);
+    bounds = {pos - extent, pos + extent};
+    return true;
+}
+
 Matrix4 BillboardComponent::BillboardWorld(const Vector3& position, const Matrix4& invView) const
 {
     const float scale = GetScale() * GetOwner()->GetScale();
@@ -68,8 +87,7 @@ void BillboardComponent::GatherRenderItems(RenderQueue& out)
     if (!renderer)
         return;
 
-    const auto world = BillboardWorld(Vector3::Transform(mLocalOffset, owner->GetWorldTransform()),
-                                      renderer->GetInvViewMatrix());
+    const auto world = BillboardWorld(BillboardPosition(), renderer->GetInvViewMatrix());
     const auto view = renderer->GetViewMatrix();
     const auto proj = renderer->GetProjectionMatrix();
 

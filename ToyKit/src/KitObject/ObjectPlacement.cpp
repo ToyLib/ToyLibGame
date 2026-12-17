@@ -43,6 +43,21 @@ public:
     }
 
 private:
+    bool GetCullingBounds(Cube& bounds) const override
+    {
+        // 地面の高さがまだ不明な場合や、配置変更後は一度グリッドを生成する。
+        if (!mGridVAO) return false;
+        auto* actor = GetOwner();
+        const auto bottom = Vector3::Transform(mBottom, actor->GetWorldTransform());
+        if ((bottom - mLastBottom).LengthSq() > .000001f) return false;
+        const float width = mDiameter * std::abs(actor->GetScale());
+        const float radius = width * .75f * (mDirectional ? mMaxStretch : 1.f);
+        const Vector3 center(bottom.x, GridBaseY() + GetGroundLift(), bottom.z);
+        const Vector3 extent(radius, radius, radius);
+        bounds = {center - extent, center + extent};
+        return true;
+    }
+
     void UpdateProjection()
     {
         mYaw = 0.f;
@@ -79,8 +94,8 @@ private:
     {
         const auto& world = GetOwner()->GetWorldTransform();
         const auto bottom = Vector3::Transform(mBottom, world);
-        if (std::abs(bottom.y - mBottomY) > .001f) mGridVAO.reset();
-        mBottomY = bottom.y;
+        if (std::abs(bottom.y - mLastBottom.y) > .001f) mGridVAO.reset();
+        mLastBottom = bottom;
         SetOffsetPosition(bottom - GetOwner()->GetPosition());
         const float width = mDiameter * GetOwner()->GetScale();
         SetSize(width, width);
@@ -97,7 +112,7 @@ private:
             // Designer には地形がないので、表示物の底面を仮の床にする。
             hit = {};
             hit.hit = true;
-            hit.y = mBottomY;
+            hit.y = mLastBottom.y;
             return true;
         }
         auto* actor = GetOwner();
@@ -105,7 +120,7 @@ private:
         const auto delta = point - actor->GetPosition() - mOffsetPosition;
         // 中心では足元の面を優先し、周囲では斜面を上る分だけ探索開始点を上げる。
         const float radius = std::hypot(delta.x, delta.z);
-        float y = mBottomY;
+        float y = mLastBottom.y;
         if (auto* gravity = actor->GetComponent<GravityComponent>(); gravity && gravity->HasGroundPose())
             y = gravity->GetGroundPose().y;
         return physics && physics->GetGroundHitSweepDown(y + radius + .2f, -FLT_MAX,
@@ -118,7 +133,7 @@ private:
     bool mPreview {};
     Vector3 mBottom { Vector3::Zero };
     float mDiameter {};
-    float mBottomY {};
+    Vector3 mLastBottom { Vector3::Zero };
 };
 
 // Designer とシーンの両方で、Actor の時間に合わせて輪郭色を更新する。

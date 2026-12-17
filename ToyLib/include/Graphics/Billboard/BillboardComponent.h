@@ -28,6 +28,7 @@ public:
                        VisualLayer layer = VisualLayer::Object3D);
 
     void GatherRenderItems(RenderQueue& out) override;
+    bool GetCullingBounds(Cube& bounds) const override;
 
     // 画像用。TextBillboard は従来どおり照明・霧を使わない。
     enum class Shading { Unlit, SimpleLit };
@@ -52,6 +53,7 @@ public:
 
 protected:
     // 描画用の姿勢だけを求め、Actor や Collider の回転は変えない。
+    Vector3 BillboardPosition() const;
     Matrix4 BillboardWorld(const Vector3& position, const Matrix4& invView) const;
 
 private:
