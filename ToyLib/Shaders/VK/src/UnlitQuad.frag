@@ -23,6 +23,7 @@ layout(push_constant) uniform UnlitQuadPC
     mat4 world;
     vec4 tintAlpha; // xyz=tint, w=alpha
     int fogMode;
+    int alphaMask;
 } pc;
 
 void main()
@@ -32,6 +33,11 @@ void main()
     base.rgb *= pc.tintAlpha.rgb;
     base.a   *= pc.tintAlpha.a;
     // 霧は色だけに合成し、テクスチャと描画指定から求めた透明度を保つ。
+    if (pc.alphaMask != 0)
+    {
+        if (base.a < 0.5) discard;
+        base.a = 1.0;
+    }
     base.rgb = mix(base.rgb, vFog.rgb, vFog.a);
 
     outColor = base;

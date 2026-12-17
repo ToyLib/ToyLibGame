@@ -3,8 +3,148 @@
 
 #include "../Common/TestSupport.h"
 #include "ToyLib.h"
+#include "Graphics/Billboard/NameBoardDistance.h"
+#include "Render/RenderQueue.h"
+#include "Render/LightingManager.h"
 
 namespace game_entry::StarRelayRaw {
+static void CheckTextBillboard(Application& app)
+{
+    using namespace toy;
+    auto* renderer = app.GetRenderer();
+    const auto oldView = renderer->GetViewMatrix();
+    const auto* oldDistance = app.GetNameBoardDistance();
+    auto* actor = app.GetActorManager()->Create<Actor>();
+    actor->SetScale(2.f);
+    auto* text = actor->CreateComponent<TextBillboardComponent>(101);
+    text->SetFont(app.GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 40));
+    text->SetText("HP 10");
+    text->SetScale(.01f);
+    text->SetDistanceFade(10, 4);
+
+    RenderQueue queue;
+    auto gather = [&](Vector3 eye) {
+        renderer->SetViewMatrix(Matrix4::CreateTranslation(eye * -1.f));
+        queue.Clear();
+        text->GatherRenderItems(queue);
+        return queue.Items().size();
+    };
+    auto alpha = [&] {
+        const auto& item = queue.Items().front();
+        const auto& payload = queue.GetUnlitQuadPayload(item.payloadIndex);
+        CHECK(!payload.useFog && !payload.alphaMask);
+        return payload.alpha;
+    };
+    CHECK(text->GetFacing() == BillboardFacing::ScreenAligned);
+    CHECK(gather(Vector3{-6, 0, 0}) == 1 && alpha() == 1.f);
+    const auto item = queue.Items().front();
+    CHECK(item.type == RenderItemType::UnlitQuad && item.pass == RenderPass::World);
+    CHECK(item.layer == VisualLayer::Object3D && item.drawOrder == 101);
+    CHECK(item.depthTest && !item.depthWrite && item.blend == BlendMode::Alpha);
+    CHECK(item.cull == CullMode::None && item.world.GetZAxis().z > .999f);
+    CHECK(actor->GetRotation().w == 1.f);
+    const auto texture = text->GetTexture();
+    CHECK(texture && std::abs(item.world.GetScale().x - texture->GetWidth() * .02f) < .0001f);
+    CHECK(gather(Vector3{0, 8, 0}) == 1 && alpha() == .5f);
+    CHECK(queue.Items().front().world.GetZAxis().z > .999f);
+    CHECK(gather(Vector3{0, 0, 10}) == 0 && text->GetTexture() == texture);
+
+    // Actor の倍率を含む表示位置を、描画・距離フェード・カリングで共有する。
+    text->SetLocalOffset(Vector3::UnitY);
+    CHECK(gather(Vector3{0, 10, 0}) == 1 && alpha() == .5f);
+    CHECK(queue.Items().front().world.GetTranslation() == Vector3(0, 2, 0));
+    Cube bounds;
+    CHECK(text->GetCullingBounds(bounds));
+    CHECK(((bounds.min + bounds.max) * .5f - Vector3(0, 2, 0)).LengthSq() < 1.e-6f);
+    text->SetLocalOffset(Vector3::Zero);
+
+    // 画面中心から外れた文字も、俯瞰・ロール・真上の各視点で水平を保つ。
+    for (const auto& view : {
+        Matrix4::CreateLookAt(Vector3(3, 4, -4), Vector3(2, 0, 0), Vector3::UnitY),
+        Matrix4::CreateLookAt(Vector3(0, 0, -6), Vector3::Zero, Vector3::UnitX),
+        Matrix4::CreateLookAt(Vector3(0, 8, 0), Vector3::Zero, Vector3::UnitZ)})
+    {
+        renderer->SetViewMatrix(view);
+        queue.Clear();
+        text->GatherRenderItems(queue);
+        const auto& world = queue.Items().at(0).world;
+        const auto modelView = world * view;
+        CHECK(modelView.GetXAxis().x > .9999f && modelView.GetYAxis().y > .9999f);
+        CHECK(modelView.GetZAxis().z > .9999f && world.GetTranslation().LengthSq() < 1.e-6f);
+        CHECK(std::abs(world.GetScale().y - texture->GetHeight() * .02f) < .0001f);
+    }
+
+    text->SetYawOnly(false);
+    CHECK(text->GetFacing() == BillboardFacing::CameraFacing && !text->GetYawOnly());
+    CHECK(gather(Vector3{-3, 4, 0}) == 1);
+    const auto forward = queue.Items().front().world.GetZAxis();
+    CHECK(std::abs(forward.x - .6f) < .0001f && std::abs(forward.y + .8f) < .0001f);
+    CHECK(gather(Vector3{0, 8, 0}) == 1 && alpha() == .5f);
+    const auto vertical = queue.Items().front().world;
+    CHECK(vertical.GetZAxis().y < -.999f && vertical.GetXAxis().LengthSq() > .999f);
+    CHECK(gather(Vector3::Zero) == 1 && queue.Items().front().world.GetZAxis().z > .999f);
+
+    text->SetYawOnly(true);
+    CHECK(text->GetFacing() == BillboardFacing::YAxis && text->GetYawOnly());
+    CHECK(gather(Vector3{-3, 4, 0}) == 1 && queue.Items().front().world.GetZAxis().x > .999f);
+    CHECK(gather(Vector3{0, 8, 0}) == 1 && queue.Items().front().world.GetZAxis().z > .999f);
+    text->SetFacing(BillboardFacing::ScreenAligned);
+    CHECK(text->GetTexture() == texture && actor->GetRotation().w == 1.f);
+
+    NameBoardDistance distance{10, 4};
+    app.SetNameBoardDistance(&distance);
+    text->SetDistanceFade(0, 0, true);
+    CHECK(gather(Vector3{0, 0, 8}) == 1 && alpha() == .5f);
+    distance.maxDistance = 8;
+    CHECK(gather(Vector3{0, 0, 8}) == 0);
+    text->SetText("");
+    CHECK(gather(Vector3{0, 0, 2}) == 0);
+    text->SetText("HP 9");
+    CHECK(!text->GetCullingBounds(bounds));
+    CHECK(gather(Vector3{0, 0, 2}) == 1 && text->GetTexture() != texture);
+    auto* image = actor->CreateComponent<BillboardComponent>();
+    CHECK(image->GetFacing() == BillboardFacing::YAxis);
+    image->SetTexture(texture);
+    image->SetScale(.01f);
+    renderer->SetViewMatrix(Matrix4::CreateTranslation(Vector3(6, 0, 0)));
+    queue.Clear();
+    image->GatherRenderItems(queue);
+    CHECK(queue.Items().size() == 1 && actor->GetRotation().w == 1.f);
+    CHECK(queue.Items().front().world.GetZAxis().x > .999f);
+    CHECK(actor->GetComponent<BillboardComponent>() == text);
+    CHECK(!queue.GetUnlitQuadPayload(queue.Items().front().payloadIndex).useFog);
+    const auto lights = renderer->GetLightingManager();
+    const auto oldSun = lights->GetDirectionalLight();
+    const auto oldAmbient = lights->GetAmbientColor();
+    DirectionalLight sun;
+    sun.LookAt(Vector3::UnitY, Vector3::Zero);
+    sun.DiffuseColor = Vector3(.5f, .25f, 0);
+    lights->SetDirectionalLight(sun);
+    lights->SetAmbientColor(Vector3(.25f, 0, .125f));
+    image->SetShading(BillboardComponent::Shading::SimpleLit);
+    image->SetEnableFog(true);
+    for (float x : {-6.f, 6.f})
+    {
+        renderer->SetViewMatrix(Matrix4::CreateTranslation(Vector3(x, 0, 0)));
+        queue.Clear();
+        image->GatherRenderItems(queue);
+        const auto& lit = queue.GetUnlitQuadPayload(queue.Items().at(0).payloadIndex);
+        CHECK(lit.useFog && lit.tint.x == .75f && lit.tint.y == .25f && lit.tint.z == .125f);
+    }
+    image->SetAlphaMask(true);
+    queue.Clear();
+    image->GatherRenderItems(queue);
+    const auto& masked = queue.Items().at(0);
+    CHECK(masked.depthWrite && masked.blend == BlendMode::Opaque);
+    CHECK(queue.GetUnlitQuadPayload(masked.payloadIndex).alphaMask);
+    CHECK(gather(Vector3(0, 0, 2)) == 1 && alpha() == 1.f);
+    lights->SetDirectionalLight(oldSun);
+    lights->SetAmbientColor(oldAmbient);
+    app.SetNameBoardDistance(oldDistance);
+    renderer->SetViewMatrix(oldView);
+    actor->DestroyActor();
+}
+
 struct GameplaySmoke
 {
     static void Run(Application& app)
@@ -64,6 +204,7 @@ int main()
 {
     game_entry::StarRelayRaw::Application app;
     if (!app.Initialize()) return 1;
+    game_entry::StarRelayRaw::CheckTextBillboard(app);
     game_entry::StarRelayRaw::GameplaySmoke::Run(app);
     auto timer = SDL_AddTimer(1500, [](void*, SDL_TimerID, Uint32) -> Uint32 {
         SDL_Event quit{};

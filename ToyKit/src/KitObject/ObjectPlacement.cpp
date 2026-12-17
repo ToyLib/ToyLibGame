@@ -9,9 +9,133 @@
 #include "Physics/BoundingVolumeComponent.h"
 #include "Physics/ColliderFlags.h"
 #include "Physics/GravityComponent.h"
+#include "Physics/PhysWorld.h"
+#include "Render/IRenderer.h"
+#include "Render/LightingManager.h"
+#include "Graphics/Sprite/GroundConformSpriteComponent.h"
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
 
 namespace toy::kit {
 namespace {
+// 板の向きとは独立した接地影。配置倍率の編集も描画時に反映する。
+class ObjectShadow final : public GroundConformSpriteComponent
+{
+public:
+    explicit ObjectShadow(Actor* owner) : GroundConformSpriteComponent(owner)
+    {
+        SetGridDiv(6);
+        SetGroundLift(.025f);
+    }
+
+    void Configure(const ObjectData& data, const Cube& bounds, bool preview)
+    {
+        mPreview = preview;
+        mBottom = (bounds.min + bounds.max) * .5f;
+        mBottom.y = bounds.min.y;
+        mBottom += data.offset;
+        const auto size = bounds.max - bounds.min;
+        mDiameter = std::max(size.x, size.z) * data.shadowScale;
+        mDirectional = data.shadowMode == SimpleShadowMode::Directional;
+        mMaxStretch = data.maxStretch;
+        mOpacity = data.shadowAlpha;
+    }
+
+private:
+    bool GetCullingBounds(Cube& bounds) const override
+    {
+        // 地面の高さがまだ不明な場合や、配置変更後は一度グリッドを生成する。
+        if (!mGridVAO) return false;
+        auto* actor = GetOwner();
+        const auto bottom = Vector3::Transform(mBottom, actor->GetWorldTransform());
+        if ((bottom - mLastBottom).LengthSq() > .000001f) return false;
+        const float width = mDiameter * std::abs(actor->GetScale());
+        const float radius = width * .75f * (mDirectional ? mMaxStretch : 1.f);
+        const Vector3 center(bottom.x, GridBaseY() + GetGroundLift(), bottom.z);
+        const Vector3 extent(radius, radius, radius);
+        bounds = {center - extent, center + extent};
+        return true;
+    }
+
+    void UpdateProjection()
+    {
+        mYaw = 0.f;
+        mForwardStretch = 1.f;
+        SetAlpha(mOpacity);
+        if (!mDirectional) return;
+
+        const auto lights = GetOwner()->GetApp()->GetRenderer()->GetLightingManager();
+        if (!lights) return;
+        const auto& light = lights->GetDirectionalLight();
+        const auto ray = light.Target - light.Position;
+        const float sun = std::clamp(lights->GetSunIntensity(), 0.f, 1.f);
+        // 夜間は月の方向に伸ばさず、薄い接地影だけ残す。
+        if (ray.y >= 0.f || sun == 0.f)
+        {
+            SetAlpha(mOpacity * .3f);
+            return;
+        }
+
+        const float horizontal = std::hypot(ray.x, ray.z);
+        const float elevation = -ray.y / ray.Length();
+        // 日の出・日没で突然伸び縮みしないよう、地平線付近で接地影に戻す。
+        const float daylight = sun * std::min(1.f, elevation / .08f);
+        const auto& color = light.DiffuseColor;
+        const float brightness = std::clamp(std::max({color.x, color.y, color.z}), 0.f, 1.f);
+        SetAlpha(mOpacity * (.3f + .7f * daylight * brightness * (.5f + .5f * elevation)));
+        // 高度の余接で光線の進行方向に伸ばす。水平付近でも最大倍率を超えない。
+        mForwardStretch += daylight * std::min(mMaxStretch - 1.f, horizontal / -ray.y);
+        if (mForwardStretch > 1.f)
+            mYaw = std::atan2(ray.x, ray.z);
+    }
+
+    void PreDraw() override
+    {
+        const auto& world = GetOwner()->GetWorldTransform();
+        const auto bottom = Vector3::Transform(mBottom, world);
+        if (std::abs(bottom.y - mLastBottom.y) > .001f) mGridVAO.reset();
+        mLastBottom = bottom;
+        SetOffsetPosition(bottom - GetOwner()->GetPosition());
+        const float width = mDiameter * GetOwner()->GetScale();
+        SetSize(width, width);
+        UpdateProjection();
+        SetGridDiv(mForwardStretch > 1.f ? 10 : 6);
+        SetMaxDeltaFromCenter(width * .75f * mForwardStretch);
+        GroundConformSpriteComponent::PreDraw();
+    }
+
+    bool SampleGroundAtXZ(const Vector3& point, GroundHit& hit) const override
+    {
+        if (mPreview)
+        {
+            // Designer には地形がないので、表示物の底面を仮の床にする。
+            hit = {};
+            hit.hit = true;
+            hit.y = mLastBottom.y;
+            return true;
+        }
+        auto* actor = GetOwner();
+        auto* physics = actor->GetApp()->GetPhysWorld();
+        const auto delta = point - actor->GetPosition() - mOffsetPosition;
+        // 中心では足元の面を優先し、周囲では斜面を上る分だけ探索開始点を上げる。
+        const float radius = std::hypot(delta.x, delta.z);
+        float y = mLastBottom.y;
+        if (auto* gravity = actor->GetComponent<GravityComponent>(); gravity && gravity->HasGroundPose())
+            y = gravity->GetGroundPose().y;
+        return physics && physics->GetGroundHitSweepDown(y + radius + .2f, -FLT_MAX,
+            point.x, point.z, C_GROUND, hit, actor->GetComponent<ColliderComponent>());
+    }
+
+    bool mDirectional {};
+    float mOpacity {};
+    float mMaxStretch { 1.f };
+    bool mPreview {};
+    Vector3 mBottom { Vector3::Zero };
+    float mDiameter {};
+    Vector3 mLastBottom { Vector3::Zero };
+};
+
 // Designer とシーンの両方で、Actor の時間に合わせて輪郭色を更新する。
 class OutlineCycle final : public Component
 {
@@ -42,6 +166,35 @@ private:
 };
 }
 
+void ApplyObjectShadow(Actor& actor, const ObjectData& data, const Cube& bounds, bool preview)
+{
+    auto* shadow = actor.GetComponent<ObjectShadow>();
+    if (!data.simpleShadow)
+    {
+        if (shadow) shadow->SetVisible(false);
+        return;
+    }
+    if (!shadow)
+    {
+        auto texture = actor.GetApp()->GetAssetManager()->GetSoftShadowTexture();
+        if (!texture) return;
+        shadow = actor.CreateComponent<ObjectShadow>();
+        shadow->SetTexture(texture);
+    }
+    shadow->Configure(data, bounds, preview);
+    shadow->SetVisible(true);
+}
+
+void ApplyObjectBillboard(BillboardComponent& board, const ObjectData& data)
+{
+    board.SetFacing(data.facing);
+    board.SetPivot(data.pivot);
+    board.SetLocalOffset(data.offset);
+    board.SetShading(data.shading);
+    board.SetEnableFog(data.fog);
+    board.SetAlphaMask(data.alphaMask);
+}
+
 void ApplyObjectMesh(MeshComponent& mesh, const ObjectData& data)
 {
     mesh.SetLocalPositon(data.offset);
@@ -67,23 +220,37 @@ void ApplyObjectMesh(MeshComponent& mesh, const ObjectData& data)
 
 void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& item)
 {
-    auto asset = actor.GetApp()->GetAssetManager()->GetMesh(data.model);
-    if (!asset)
+    auto* assets = actor.GetApp()->GetAssetManager();
+    Cube bounds;
+    const bool needsCollider = data.wall || data.ground || data.ceiling || data.gravity;
+    if (data.IsBillboard())
     {
-        return;
+        auto texture = assets->GetTexture(data.texture);
+        if (!texture) return;
+        auto* board = actor.CreateComponent<BillboardComponent>();
+        board->SetTexture(texture);
+        ApplyObjectBillboard(*board, data);
+        bounds = data.BillboardBounds(texture->GetWidth(), texture->GetHeight());
+    }
+    else
+    {
+        auto asset = assets->GetMesh(data.model);
+        if (!asset) return;
+        auto* mesh = actor.CreateComponent<MeshComponent>();
+        mesh->SetMesh(asset);
+        ApplyObjectMesh(*mesh, data);
+        if (data.simpleShadow || needsCollider)
+            bounds = BoundingVolumeComponent::MeshBounds(asset->GetVertexArray());
     }
     actor.SetActorID(item.type);
     actor.SetPosition(item.position);
     // スケールは配置側の指定を優先し、回転はモデルの初期姿勢に配置時の回転を合成する。
     actor.SetScale(item.scale.value_or(data.scale));
     actor.SetRotation(Quaternion::Concatenate(Quaternion::FromEulerDegrees(data.rotation), item.rotation));
-    auto* mesh = actor.CreateComponent<MeshComponent>();
-    mesh->SetMesh(asset);
-    ApplyObjectMesh(*mesh, data);
-    if (data.wall || data.ground || data.ceiling || data.gravity)
+    if (needsCollider)
     {
         auto* collider = actor.CreateComponent<ColliderComponent>();
-        const auto box = data.Bounds(BoundingVolumeComponent::MeshBounds(asset->GetVertexArray()));
+        const auto box = data.Bounds(bounds);
         collider->GetBoundingVolume()->ComputeBoundingVolume(box.min, box.max);
         collider->SetFlags((data.wall ? C_WALL : 0) | (data.ground ? C_GROUND : 0) |
                            (data.ceiling ? C_CEILING : 0) | (data.gravity ? C_FOOT : 0));
@@ -93,6 +260,7 @@ void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& ite
             actor.CreateComponent<GravityComponent>();
         }
     }
+    if (data.simpleShadow) ApplyObjectShadow(actor, data, bounds, false);
     if (!data.sound.empty())
     {
         auto* audio = actor.CreateComponent<SoundComponent>();

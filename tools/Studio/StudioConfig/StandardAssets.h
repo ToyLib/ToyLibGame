@@ -34,6 +34,7 @@ inline const AssetGroup StandardGroups[] = {
       "Hero/hero_m_white.gltf", "Hero/AceRTP_heroMUVW.png",
       "Hero/hero_m_yellow.gltf", "Hero/AceRTP_heroMUVY.png",
       "Hero/hero_f.bin", "Hero/hero_m.bin", "Hero/AceRTP_shieldUV.png", "Hero/AceRTP_swordUV.png"}},
+    {"木の画像  Tree", StudioPaths::Textures, {"Field/tree.png"}},
     {"師匠モデル", StudioPaths::Models, {"Field/Wizard.gltf"}},
     {"地形  Field", StudioPaths::Terrain, {"Field.glb"}},
     {"フォント  Rounded M+ 1c Bold", StudioPaths::Font, {"rounded-mplus-1c-bold.ttf"}},

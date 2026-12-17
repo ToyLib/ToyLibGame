@@ -60,6 +60,11 @@ public:
     // 新パス用：RenderItem 生成
     //----------------------------------------------------------
     void GatherRenderItems(RenderQueue& out) override;
+    bool GetCullingBounds(Cube& bounds) const override
+    {
+        // 更新前の短い文字列を基準に新しい文字列を除外しない。
+        return !mIsDirty && BillboardComponent::GetCullingBounds(bounds);
+    }
 
 
 private:

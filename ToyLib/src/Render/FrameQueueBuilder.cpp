@@ -51,9 +51,9 @@ void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const M
         const auto layer = visual->GetLayer();
         if (layer == VisualLayer::Object3D || layer == VisualLayer::Effect3D)
         {
-            auto* owner = visual->GetOwner();
-            const auto* bounds = owner ? owner->GetComponent<BoundingVolumeComponent>() : nullptr;
-            if (bounds && !FrustumIntersectsAABB(camera, bounds->GetWorldAABB()))
+            Cube bounds;
+            if (!visual->GetDisableFrustumCulling() && visual->GetCullingBounds(bounds) &&
+                !FrustumIntersectsAABB(camera, bounds))
             {
                 continue;
             }

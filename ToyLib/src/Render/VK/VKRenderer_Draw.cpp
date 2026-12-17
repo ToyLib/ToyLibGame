@@ -776,6 +776,7 @@ void VKRenderer::DrawItem_UnlitQuad(VkCommandBuffer cmd, const RenderItem& it, V
     pc.tintAlpha[1] = payload.tint.y;
     pc.tintAlpha[2] = payload.tint.z;
     pc.tintAlpha[3] = payload.alpha;
+    pc.alphaMask = payload.alphaMask;
     pc.fogMode = payload.useFog ? (it.blend == BlendMode::Additive ? 2 : 1) : 0;
 
     vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,

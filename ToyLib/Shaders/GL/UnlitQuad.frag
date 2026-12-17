@@ -67,6 +67,7 @@ uniform MaterialData uMaterial;
 //======================================================================
 
 // ===== Unlit 拡張 =====
+uniform bool  uAlphaMask;
 uniform int   uUseTint;       // 0: 何もしない（従来互換） / 1: tint/alpha を適用
 uniform vec3  uTint;          // 乗算色（デフォルト: 1,1,1）
 uniform float uAlpha;         // 乗算アルファ（デフォルト: 1）
@@ -90,6 +91,11 @@ void main()
 
     base.rgb *= tint;
     base.a   *= alpha;
+    if (uAlphaMask)
+    {
+        if (base.a < 0.5) discard;
+        base.a = 1.0;
+    }
     base.rgb = mix(base.rgb, fragFog.rgb, fragFog.a);
 
     outColor = base;

@@ -1,6 +1,11 @@
 // ビルド先で GameplaySmoke を実行する。OniTaiji の素材だけを借り、ゲーム側の実装はリンクしない。
 #include "TestSupport.h"
 #include "ToyKit.h"
+#include "KitObject/ObjectPlacement.h"
+#include "Asset/Geometry/VertexArray.h"
+#include "Physics/PhysWorld.h"
+#include "Render/LightingManager.h"
+#include <cstring>
 #include "ToyLib.h"
 #include "../../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../../ToyKit/src/KitEditor/Layout/StagePanel.h"
@@ -15,6 +20,95 @@ struct TestProjectile : Projectile
     using Projectile::GetActor;
     using Projectile::OnUpdate;
 };
+
+void CheckSimpleShadow(toy::Application& app)
+{
+    auto* physics = app.GetPhysWorld();
+    // 勾配 1/2 の床。上方の別の面に影が飛ばず、端も地面から離れないこと。
+    physics->SetGroundPolygons({
+        {Vector3(-20,-10,-20), Vector3(0,0,20), Vector3(20,10,-20)},
+        {Vector3(-20,20,-20), Vector3(0,20,20), Vector3(20,20,-20)}
+    });
+    toy::Actor actor(&app);
+    ObjectData data;
+    data.simpleShadow = true;
+    data.shadowAlpha = .45f;
+    const toy::Cube bounds{Vector3(-4,0,-4), Vector3(4,8,4)};
+    ApplyObjectShadow(actor, data, bounds, false);
+    auto* shadow = actor.GetComponent<toy::FootSpriteComponent>();
+    CHECK(shadow && shadow->GetTexture() == app.GetAssetManager()->GetSoftShadowTexture());
+    toy::RenderQueue queue;
+    for (float scale : {1.f, .5f})
+    {
+        actor.SetScale(scale);
+        queue.Clear();
+        shadow->GatherRenderItems(queue);
+        const auto& item = queue.Items().at(0);
+        CHECK(item.depthTest && !item.depthWrite && item.blend == toy::BlendMode::Alpha);
+        CHECK(queue.GetUnlitQuadPayload(item.payloadIndex).alpha == .45f);
+        const auto* grid = item.geometry.ptr;
+        CHECK(grid && grid->GetVertexCount() >= 16 && grid->GetVertexData());
+        const auto* bytes = static_cast<const unsigned char*>(grid->GetVertexData());
+        float maxX = 0;
+        for (unsigned i = 0; i < grid->GetVertexCount(); ++i)
+        {
+            float pos[3];
+            std::memcpy(pos, bytes + i * grid->GetVertexStrideBytes(), sizeof(pos));
+            CHECK(std::abs(pos[1] - .5f * pos[0] - .025f) < .001f);
+            maxX = std::max(maxX, pos[0]);
+        }
+        CHECK(std::abs(maxX - 4.f * scale) < .001f);
+    }
+    const auto lights = app.GetRenderer()->GetLightingManager();
+    const auto original = lights->GetDirectionalLight();
+    const auto intensity = lights->GetSunIntensity();
+    lights->SetSunIntensity(1.f);
+    lights->SetLightDiffuseColor(Vector3::One);
+    data.shadowMode = SimpleShadowMode::Directional;
+    data.maxStretch = 3.f;
+    ApplyObjectShadow(actor, data, bounds, false);
+    auto checkProjection = [&](Vector3 source, float minX, float maxX) {
+        lights->SetLightDirection(source, Vector3::Zero);
+        queue.Clear();
+        shadow->GatherRenderItems(queue);
+        const auto& item = queue.Items().at(0);
+        const auto* grid = item.geometry.ptr;
+        const auto* bytes = static_cast<const unsigned char*>(grid->GetVertexData());
+        float left = 0, right = 0;
+        bool center = false;
+        for (unsigned i = 0; i < grid->GetVertexCount(); ++i)
+        {
+            float v[3];
+            std::memcpy(v, bytes + i * grid->GetVertexStrideBytes(), sizeof(v));
+            CHECK(std::abs(v[1] - .5f * v[0] - .025f) < .001f);
+            center |= std::abs(v[0]) < .001f && std::abs(v[2]) < .001f;
+            left = std::min(left, v[0]);
+            right = std::max(right, v[0]);
+        }
+        CHECK(center && std::abs(left - minX) < .001f && std::abs(right - maxX) < .001f);
+        return queue.GetUnlitQuadPayload(item.payloadIndex).alpha;
+    };
+    const float noon = checkProjection(Vector3::UnitY, -2, 2);
+    CHECK(checkProjection(Vector3(-1,1,0), -2, 4) < noon);
+    // 位置も長さも同じまま光の向きを反転して、頂点の再計算を確認する。
+    checkProjection(Vector3(1,1,0), -4, 2);
+    checkProjection(Vector3(-10,1,0), -2, 6);
+    checkProjection(Vector3(-1,0,0), -2, 2);
+    lights->SetSunIntensity(0.f);
+    CHECK(checkProjection(Vector3(-10,1,0), -2, 2) < noon * .5f);
+    lights->SetSunIntensity(1.f);
+    data.shadowMode = SimpleShadowMode::Contact;
+    ApplyObjectShadow(actor, data, bounds, false);
+    CHECK(checkProjection(Vector3(1,1,0), -2, 2) == data.shadowAlpha);
+    lights->SetDirectionalLight(original);
+    lights->SetSunIntensity(intensity);
+    data.simpleShadow = false;
+    ApplyObjectShadow(actor, data, bounds, false);
+    queue.Clear();
+    shadow->GatherRenderItems(queue);
+    CHECK(queue.Items().empty());
+    physics->SetGroundPolygons({});
+}
 
 void CheckProjectile(toy::Application& app)
 {
@@ -343,6 +437,27 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     CHECK(restored.time == original.time && restored.waveStrength == original.waveStrength);
 }
 
+void CheckTreeCulling(toy::Actor* actor, toy::VisualComponent* board, toy::VisualComponent* shadow)
+{
+    // 幹だけが画面外でも、樹冠と足元の影が見える範囲なら描画する。
+    actor->ComputeWorldTransform();
+    toy::VisualComponent* visuals[] = {board, shadow};
+    toy::FrameQueue frame;
+    toy::FrameQueueBuilder builder{frame, [](const auto&) { return 0; }};
+    std::array<Matrix4, toy::kShadowCascadeCountMax> lights;
+    lights.fill(Matrix4::Identity);
+    const auto position = actor->GetPosition();
+    const auto viewAt = [&](float x) {
+        const auto center = position + Vector3(x, 0, 0);
+        return Matrix4::CreateLookAt(center - Vector3(0,0,10), center, Vector3::UnitY)
+             * Matrix4::CreateOrtho(2, 40, .1f, 30);
+    };
+    builder.Build(visuals, viewAt(3.25f), lights);
+    CHECK(frame.queue.Items().size() == 2);
+    builder.Build(visuals, viewAt(100.f), lights);
+    CHECK(frame.queue.Items().empty());
+}
+
 void CheckFieldBoundary(toy::Application& app)
 {
     struct Field : IScene
@@ -351,7 +466,6 @@ void CheckFieldBoundary(toy::Application& app)
         Character* hero = nullptr;
         void DefineWorld() override
         {
-            RegisterStaticObject("Tree", [](const ScenePlacement&) {});
             RegisterSceneCapture("FieldMirror").camera.width = 256;
             RegisterSceneCapture("FieldWater");
         }
@@ -367,6 +481,28 @@ void CheckFieldBoundary(toy::Application& app)
     CHECK(mirror && mirror->GetColorTexture()->GetWidth() == 256);
     const auto area = *field.GetPlayArea();
     CHECK(field.GetSceneDesc() && !field.GetSceneDesc()->playArea);
+    CHECK(field.StaticObjects().contains("Object/Tree"));
+    const auto& objects = field.GetSceneDesc()->staticObjects;
+    const auto tree = std::ranges::find(objects, "Object/Tree", &ScenePlacement::type);
+    CHECK(tree != objects.end());
+    const auto* preview = field.FindPreviewTarget(tree->position);
+    CHECK(preview && preview->actor.Resolve());
+    auto* actor = preview->actor.Resolve();
+    auto* board = actor->GetComponent<toy::BillboardComponent>();
+    CHECK(board && board->GetTexture() && board->GetFacing() == toy::BillboardFacing::YAxis);
+    auto* shadow = actor->GetComponent<toy::FootSpriteComponent>();
+    CHECK(shadow && shadow->IsVisible());
+    toy::RenderQueue shadows;
+    shadow->GatherRenderItems(shadows);
+    CHECK(shadows.Items().size() == 1);
+    const auto treeDef = ReadObject(app.GetAssetManager()->ResolvePath("Studio/Objects/Tree.json"));
+    CHECK(treeDef.simpleShadow && treeDef.shadowMode == SimpleShadowMode::Directional);
+    CHECK(actor->GetScale() == .02f && actor->GetComponent<toy::GravityComponent>());
+    auto* collider = actor->GetComponent<toy::ColliderComponent>();
+    CHECK(collider && collider->GetFlags() == (toy::C_WALL | toy::C_FOOT));
+    const auto box = collider->GetBoundingVolume()->GetAABB();
+    CHECK(box->min == Vector3(-100,-256,-4) && box->max == Vector3(100,200,4));
+    CheckTreeCulling(actor, board, shadow);
     CheckOceanPanel(field, app);
     // 基準距離を維持し、ゲーム中の天候変更にも倍率を一度だけ適用する。
     auto* env = field.GetEnvironment();
@@ -508,6 +644,7 @@ struct SmokeApp : toy::Application
     void InitGame() override
     {
         if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
+        CheckSimpleShadow(*this);
         CheckOcean(*this);
         CheckFieldBoundary(*this);
         CheckProjectile(*this);

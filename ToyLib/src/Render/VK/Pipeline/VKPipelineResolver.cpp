@@ -42,6 +42,8 @@ const char* SelectName(const RenderItem& item, RenderPass pass)
         }
         return item.depthWrite ? "UnlitMesh_DepthWrite" : "UnlitQuad";
     case RenderItemType::UnlitQuad:
+        if (item.depthWrite && item.blend == BlendMode::Opaque)
+            return "UnlitQuad_Mask";
         return additive ? "UnlitQuad_Add" : "UnlitQuad";
     case RenderItemType::Ocean:
         return "Ocean";

@@ -28,17 +28,19 @@ struct ObjectDesigner::Workspace
     Project project;
     fs::path nextGame, opened;
     std::vector<fs::path> games;
-    std::vector<std::string> definitions, models, sounds;
+    std::vector<std::string> definitions, models, textures, sounds;
     ObjectData draft;
     std::string baseline, saveId, status;
     std::function<void()> pending;
     bool failed = false, grid = true, guide = true;
     Actor* actor = nullptr;
     MeshComponent* mesh = nullptr;
+    BillboardComponent* board = nullptr;
     SoundComponent* audio = nullptr;
     std::vector<ParticleComponent*> effects;
     Cube bounds{};
     Vector3 target = Vector3::Zero;
+    float lightAzimuth = -38.66f, lightElevation = 51.33f;
     float yaw = .55f, pitch = .3f, distance = 5;
     ImGuiSystem::PanelHandle panel, controls;
 
@@ -62,6 +64,7 @@ struct ObjectDesigner::Workspace
         models = paths.Meshes(StudioPaths::Objects);
         auto shared = paths.Meshes(StudioPaths::Models);
         models.insert(models.end(), shared.begin(), shared.end());
+        textures = paths.AssetFiles(StudioPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
         sounds = paths.AssetFiles(StudioPaths::SE, {".wav"});
     }
 
@@ -71,9 +74,14 @@ struct ObjectDesigner::Workspace
         failed = error;
     }
 
+    bool HasVisual() const
+    {
+        return draft.IsBillboard() ? board && board->GetTexture() : mesh && mesh->GetMesh();
+    }
+
     void Fit()
     {
-        if (!mesh || !mesh->GetMesh()) return;
+        if (!HasVisual()) return;
         target = Vector3::Transform((bounds.min + bounds.max) * .5f + draft.offset, actor->GetWorldTransform());
         distance = std::max(.1f, (bounds.max - bounds.min).Length() * draft.scale * 1.65f);
     }
@@ -82,7 +90,14 @@ struct ObjectDesigner::Workspace
     {
         actor->SetScale(draft.scale);
         actor->SetRotation(Quaternion::FromEulerDegrees(draft.rotation));
-        ApplyObjectMesh(*mesh, draft);
+        if (draft.IsBillboard())
+        {
+            ApplyObjectBillboard(*board, draft);
+            auto texture = board->GetTexture();
+            bounds = draft.BillboardBounds(texture->GetWidth(), texture->GetHeight());
+        }
+        else ApplyObjectMesh(*mesh, draft);
+        ApplyObjectShadow(*actor, draft, bounds, true);
     }
 
     void RefreshEffects()
@@ -105,19 +120,32 @@ struct ObjectDesigner::Workspace
         }
     }
 
-    void Load(ObjectData value, const fs::path& file, bool replaceMesh = false)
+    void Load(ObjectData value, const fs::path& file, bool replaceAsset = false)
     {
-        auto asset = app.GetAssetManager()->GetMesh(value.model);
-        if (!asset || asset->GetVertexArray().empty()) throw std::runtime_error("Cannot load mesh: " + value.model);
-        app.GetRenderer()->WaitIdle();
+        auto* assets = app.GetAssetManager();
+        if (value.IsBillboard())
+        {
+            auto texture = assets->GetTexture(value.texture);
+            if (!texture) throw std::runtime_error("Cannot load texture: " + value.texture);
+            app.GetRenderer()->WaitIdle();
+            board->SetTexture(texture);
+        }
+        else
+        {
+            auto asset = assets->GetMesh(value.model);
+            if (!asset || asset->GetVertexArray().empty()) throw std::runtime_error("Cannot load mesh: " + value.model);
+            app.GetRenderer()->WaitIdle();
+            mesh->SetMesh(asset);
+            bounds = BoundingVolumeComponent::MeshBounds(asset->GetVertexArray());
+        }
         audio->Stop();
-        mesh->SetMesh(asset);
-        bounds = BoundingVolumeComponent::MeshBounds(asset->GetVertexArray());
+        mesh->SetVisible(!value.IsBillboard());
+        board->SetVisible(value.IsBillboard());
         draft = std::move(value);
         Transform();
         RefreshEffects();
         Fit();
-        if (!replaceMesh)
+        if (!replaceAsset)
         {
             opened = file;
             baseline = ObjectJson(draft);
@@ -125,12 +153,23 @@ struct ObjectDesigner::Workspace
         Message();
     }
 
-    void New(const std::string& model)
+    void New(const std::string& path, bool texture = false)
     {
         ObjectData fresh;
-        fresh.model = model;
-        auto stem = fs::path(model).stem().string();
-        if (StudioPaths::ValidId(stem)) fresh.id = stem;
+        if (texture)
+        {
+            fresh.texture = path;
+            fresh.scale = .01f;
+        }
+        else fresh.model = path;
+        auto stem = fs::path(path).stem().string();
+        if (StudioPaths::ValidId(stem))
+        {
+            fresh.id = stem;
+            const auto dir = project.Paths().Directory(StudioPaths::Objects);
+            for (int suffix = 2; fs::exists(dir / (fresh.id + ".json")); ++suffix)
+                fresh.id = stem + std::to_string(suffix);
+        }
         Load(fresh, {});
     }
 
@@ -151,6 +190,7 @@ struct ObjectDesigner::Workspace
         project.Mount(*app.GetAssetManager());
         actor = app.GetActorManager()->Create<Actor>();
         mesh = actor->CreateComponent<MeshComponent>();
+        board = actor->CreateComponent<BillboardComponent>();
         audio = actor->CreateComponent<SoundComponent>();
         effects.clear();
         draft = {};
@@ -164,6 +204,7 @@ struct ObjectDesigner::Workspace
             Load(ReadObject(file), file);
         }
         else if (!models.empty()) New(models.front());
+        else if (!textures.empty()) New(textures.front(), true);
     }
 
     bool Dirty() const { return actor && ObjectJson(draft) != baseline; }
@@ -176,7 +217,7 @@ struct ObjectDesigner::Workspace
         for (const auto& path : definitions)
             if (fs::path(path).stem() == id && (copy || project.Paths().Resolve(path) != opened))
                 throw std::runtime_error("ID already exists. Choose a different ID.");
-        for (const auto& path : {draft.model, draft.sound})
+        for (const auto& path : {draft.model, draft.texture, draft.sound})
             if (!path.empty() && !fs::is_regular_file(project.Paths().Resolve(path)))
                 throw std::runtime_error("Missing asset: " + path);
         auto value = draft;
@@ -228,16 +269,22 @@ struct ObjectDesigner::Workspace
             }
             ImGui::EndCombo();
         }
-        if (toy::editor::FileButton("New", toy::editor::Action::First)) ImGui::OpenPopup("Choose mesh");
-        if (ImGui::BeginPopup("Choose mesh"))
+        if (toy::editor::FileButton("New", toy::editor::Action::First)) ImGui::OpenPopup("Choose asset");
+        if (ImGui::BeginPopup("Choose asset"))
         {
             if (ImGui::IsWindowAppearing()) Refresh();
-            if (models.empty()) ImGui::TextDisabled("Add meshes to the object or model directory");
-            for (const auto& path : models)
-                if (ImGui::Selectable(path.c_str())) Change([this, path] { New(path); });
+            auto choose = [&](const char* label, const auto& paths, bool texture) {
+                if (!ImGui::BeginMenu(label, !paths.empty())) return;
+                for (const auto& path : paths)
+                    if (ImGui::Selectable(path.c_str()))
+                        Change([this, path, texture] { New(path, texture); });
+                ImGui::EndMenu();
+            };
+            choose("Mesh", models, false);
+            choose("Texture", textures, true);
             ImGui::EndPopup();
         }
-        ImGui::BeginDisabled(!mesh->GetMesh());
+        ImGui::BeginDisabled(!HasVisual());
         if (toy::editor::FileButton("Save", toy::editor::Action::NextSave)) Try([&] { Save(draft.id, false); });
         ImGui::SetItemTooltip("新規作成時は設定したフォルダーに <ID>.json として保存します。\n上書きする前にバックアップを作成します。");
         if (toy::editor::FileButton("Save As..."))
@@ -296,11 +343,12 @@ struct ObjectDesigner::Workspace
 
     void Inspector()
     {
-        ImGui::SeparatorText("Mesh");
+        const bool image = draft.IsBillboard();
+        ImGui::SeparatorText(image ? "Billboard" : "Mesh");
         auto value = draft;
-        if (Pick("Model", models, value.model, false))
+        if (image ? Pick("Texture", textures, value.texture, false) : Pick("Model", models, value.model, false))
             Try([&] { Load(value, opened, true); });
-        if (!mesh->GetMesh()) return;
+        if (!HasVisual()) return;
         auto xyz = [](const char* label, Vector3& v, float speed, bool positive = false) {
             float data[]{v.x, v.y, v.z};
             if (!ImGui::DragFloat3(label, data, speed, positive ? .001f : 0, positive ? 10000.f : 0,
@@ -309,24 +357,75 @@ struct ObjectDesigner::Workspace
             return true;
         };
         ImGui::DragFloat("Scale", &draft.scale, .001f, .0001f, 10000, "%.4f", ImGuiSliderFlags_AlwaysClamp);
-        xyz("Rotation (deg)", draft.rotation, .5f);
-        xyz("Mesh offset", draft.offset, .01f);
-        ImGui::Checkbox("Toon", &draft.toon);
-        ImGui::SameLine();
-        ImGui::Checkbox("Shadow", &draft.shadow);
-        if (ImGui::CollapsingHeader("Outline"))
+        if (image)
         {
-            auto& line = draft.outline;
-            ImGui::DragFloat("Factor", &line.factor, .001f, 1, 2, "%.3f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SetItemTooltip("1 にすると輪郭線を非表示にします。");
-            auto color = [](const char* label, Vector3& v) {
-                float rgb[]{v.x, v.y, v.z};
-                if (ImGui::ColorEdit3(label, rgb)) v = Vector3(rgb[0], rgb[1], rgb[2]);
-            };
-            color("Start color", line.start);
-            ImGui::DragFloat("Cycle (sec)", &line.cycleSec, .01f, 0, 60, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SetItemTooltip("0 にすると輪郭線の色を Start color に固定します。");
-            if (line.cycleSec > 0) color("End color", line.end);
+            int facing = static_cast<int>(draft.facing);
+            if (ImGui::Combo("Facing", &facing, "YAxis\0CameraFacing\0ScreenAligned\0"))
+                draft.facing = static_cast<BillboardFacing>(facing);
+            int pivot = static_cast<int>(draft.pivot);
+            if (ImGui::Combo("Pivot", &pivot, "Center\0BottomCenter\0"))
+            {
+                draft.pivot = static_cast<BillboardComponent::Pivot>(pivot);
+                Transform();
+                Fit();
+            }
+            int shading = static_cast<int>(draft.shading);
+            if (ImGui::Combo("Shading", &shading, "Unlit\0SimpleLit\0"))
+                draft.shading = static_cast<BillboardComponent::Shading>(shading);
+            ImGui::Checkbox("Fog", &draft.fog);
+            ImGui::SameLine();
+            ImGui::Checkbox("Alpha mask", &draft.alphaMask);
+            xyz("Image offset", draft.offset, .5f);
+        }
+        else
+        {
+            xyz("Rotation (deg)", draft.rotation, .5f);
+            xyz("Mesh offset", draft.offset, .01f);
+            ImGui::Checkbox("Toon", &draft.toon);
+            ImGui::SameLine();
+            ImGui::Checkbox("Shadow", &draft.shadow);
+            if (ImGui::CollapsingHeader("Outline"))
+            {
+                auto& line = draft.outline;
+                ImGui::DragFloat("Factor", &line.factor, .001f, 1, 2, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+                ImGui::SetItemTooltip("1 にすると輪郭線を非表示にします。");
+                auto color = [](const char* label, Vector3& v) {
+                    float rgb[]{v.x, v.y, v.z};
+                    if (ImGui::ColorEdit3(label, rgb)) v = Vector3(rgb[0], rgb[1], rgb[2]);
+                };
+                color("Start color", line.start);
+                ImGui::DragFloat("Cycle (sec)", &line.cycleSec, .01f, 0, 60, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                ImGui::SetItemTooltip("0 にすると輪郭線の色を Start color に固定します。");
+                if (line.cycleSec > 0) color("End color", line.end);
+            }
+        }
+        ImGui::Checkbox("Simple shadow", &draft.simpleShadow);
+        ImGui::SetItemTooltip("足元に簡易影を表示します。ゲームでは地形に沿い、プレビューでは表示物の底面に合わせます。");
+        if (draft.simpleShadow)
+        {
+            int mode = static_cast<int>(draft.shadowMode);
+            if (ImGui::Combo("Shadow mode", &mode, "Contact\0Directional\0"))
+                draft.shadowMode = static_cast<SimpleShadowMode>(mode);
+            if (draft.shadowMode == SimpleShadowMode::Directional)
+            {
+                ImGui::SliderFloat("Max stretch", &draft.maxStretch, 1.f, 8.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                if (ImGui::TreeNode("Preview light"))
+                {
+                    ImGui::TextDisabled("Preview only / not saved");
+                    bool changed = ImGui::SliderFloat("Azimuth", &lightAzimuth, -180.f, 180.f, "%.0f deg", ImGuiSliderFlags_AlwaysClamp);
+                    changed |= ImGui::SliderFloat("Elevation", &lightElevation, 0.f, 90.f, "%.0f deg", ImGuiSliderFlags_AlwaysClamp);
+                    if (changed)
+                    {
+                        const float a = Math::ToRadians(lightAzimuth);
+                        const float e = Math::ToRadians(lightElevation);
+                        const Vector3 source(std::sin(a) * std::cos(e), std::sin(e), std::cos(a) * std::cos(e));
+                        app.GetRenderer()->GetLightingManager()->SetLightDirection(source, Vector3::Zero);
+                    }
+                    ImGui::TreePop();
+                }
+            }
+            ImGui::DragFloat("Shadow scale", &draft.shadowScale, .01f, .01f, 10.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SliderFloat("Shadow alpha", &draft.shadowAlpha, 0.f, 1.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         }
         Transform();
         if (ImGui::CollapsingHeader("Box collider", ImGuiTreeNodeFlags_DefaultOpen))
@@ -339,7 +438,7 @@ struct ObjectDesigner::Workspace
             if (!(draft.wall || draft.ground || draft.ceiling || draft.gravity)) ImGui::TextDisabled("Display only");
             xyz("Box offset", draft.boxOffset, .01f);
             xyz("Box scale", draft.boxScale, .01f, true);
-            if (ImGui::Button("Fit to mesh")) { draft.boxOffset = Vector3::Zero; draft.boxScale = Vector3::One; }
+            if (ImGui::Button(image ? "Fit to image" : "Fit to mesh")) { draft.boxOffset = Vector3::Zero; draft.boxScale = Vector3::One; }
             ImGui::SameLine();
             ImGui::Checkbox("Show box", &guide);
         }
@@ -411,7 +510,7 @@ struct ObjectDesigner::Workspace
                          ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings))
         {
             if (!controls && ImGui::Button("Controls")) ShowControls();
-            if (ImGui::Button("Frame mesh")) Fit();
+            if (ImGui::Button(draft.IsBillboard() ? "Frame image" : "Frame mesh")) Fit();
             ImGui::SameLine();
             ImGui::Checkbox("Grid", &grid);
             ImGui::SameLine();
@@ -433,7 +532,7 @@ struct ObjectDesigner::Workspace
             renderer->SetProjectionMatrix(proj);
             studio::PreviewGuides world{view, proj, size, ImGui::GetWindowDrawList()};
             if (grid) { world.Grid(std::min(50.f, distance)); world.Axes(); }
-            if (mesh && mesh->GetMesh() && guide)
+            if (HasVisual() && guide)
             {
                 studio::PreviewGuides local{actor->GetWorldTransform() * view, proj, size, world.draw};
                 local.Box(draft.Bounds(bounds), draft.wall || draft.ground || draft.ceiling || draft.gravity ?

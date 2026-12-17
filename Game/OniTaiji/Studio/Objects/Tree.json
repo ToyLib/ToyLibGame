@@ -1,0 +1,29 @@
+{
+  "format": "ToyKit.Object.1",
+  "id": "Tree",
+  "texture": "ToyKit/Textures/Field/tree.png",
+  "scale": 0.02,
+  "offset": [0, 0, 0],
+  "billboard": {
+    "facing": "YAxis",
+    "pivot": "Center",
+    "shading": "SimpleLit",
+    "fog": true,
+    "alphaMask": true
+  },
+  "simpleShadow": { "enabled": true, "mode": "Directional", "maxStretch": 3, "scale": 1, "alpha": 0.65 },
+  "collider": {
+    "wall": true,
+    "ground": false,
+    "ceiling": false,
+    "gravity": true,
+    "offset": [0, -28, 0],
+    "scale": [0.390625, 0.890625, 0.015625]
+  },
+  "sound": {
+    "file": "",
+    "volume": 1,
+    "loop": true
+  },
+  "particles": []
+}

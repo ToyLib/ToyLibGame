@@ -314,6 +314,14 @@ bool VKRenderer::BuildDefaultPipelines()
             std::cerr << "[VKRenderer] Failed pipeline: UnlitQuad\n";
             return false;
         }
+        auto masked = uq;
+        masked.depthWrite = true;
+        masked.blendMode = VKPipelineDesc::BlendMode::Opaque;
+        if (!mPipelines.CreatePipeline("UnlitQuad_Mask", mDevice, mRenderPass, mSwapchainExtent, masked))
+        {
+            std::cerr << "[VKRenderer] Failed pipeline: UnlitQuad_Mask\n";
+            return false;
+        }
         // 同じ UnlitQuad シェーダーを使い、深度書き込みと背面カリングの組み合わせを用意する。
         // 両方が無効な場合は、上で作成した UnlitQuad を使う。
         struct UnlitMeshState

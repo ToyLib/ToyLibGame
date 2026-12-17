@@ -143,9 +143,20 @@ std::shared_ptr<Texture> AssetManager::GetEmbeddedTexture(
 }
 
 //=========================================================
-// 白 1x1 テクスチャ生成
+// 足元影用のテクスチャ生成
 // 識別キー不要
 //=========================================================
+std::shared_ptr<Texture> AssetManager::GetSoftShadowTexture()
+{
+    const std::string key = "__sys_SoftShadow";
+    if (auto it = mTextures.find(key); it != mTextures.end()) return it->second;
+    auto texture = std::make_shared<Texture>();
+    if (!texture->CreateAlphaCircle(128, .5f, .5f, Vector3::Zero, .8f)) return nullptr;
+    mTextures.emplace(key, texture);
+    return texture;
+}
+
+// 白 1x1 テクスチャ生成
 std::shared_ptr<class Texture> AssetManager::GetWhite1x1Texture()
 {
     const std::string nameKey = "__sys_WHITE_1x1";

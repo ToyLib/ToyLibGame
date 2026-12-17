@@ -11,12 +11,6 @@ namespace onitaiji {
 class FieldSceneBase : public toy::kit::IScene
 {
 protected:
-    using ObjectPlacer = void (FieldSceneBase::*)(const toy::kit::ScenePlacement&);
-    using IScene::RegisterStaticObject;
-    void RegisterStaticObject(const std::string& type, ObjectPlacer place)
-    {
-        IScene::RegisterStaticObject(type, [this, place](const auto& item) { (this->*place)(item); });
-    }
     toy::TextSpriteComponent* CreateHudText(const std::string& id, const toy::UIRect& fallback, toy::kit::HudBindings::Visible visible = {});
     toy::TextSpriteComponent* CreateClock();
     void RegisterMaster(const std::string& eventID);
@@ -26,9 +20,6 @@ protected:
     void ConfigureEnemySpawner(toy::kit::SpawnerDesc& desc) override;
 
     toy::kit::Character* mPlayer = nullptr; // SetPlayer でシーンに登録した本体
-
-    void PlaceTree(const toy::kit::ScenePlacement& item);
-
 
     toy::TextSpriteComponent* mTextComp = nullptr;
     toy::ConfirmDialogActor* mConfirm = nullptr;

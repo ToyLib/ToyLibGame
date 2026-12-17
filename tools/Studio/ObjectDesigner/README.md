@@ -7,10 +7,28 @@
 ## レンガを作る
 
 1. **Game** で OniTaiji を選びます。`Game/<ゲーム名>/Studio/` があるゲームが候補です。1 件なら自動で開きます。
-2. **New → Studio/Objects/brick.glb** を選び、ID に `StepBlock` と入力します。ID は英字で始め、半角英数字とアンダースコアを使います。サブフォルダをまたいで同じ ID を付けないでください。
+2. **New → Mesh → Studio/Objects/brick.glb** を選び、ID に `StepBlock` と入力します。ID は英字で始め、半角英数字とアンダースコアを使います。サブフォルダをまたいで同じ ID を付けないでください。
 3. **Scale** を 4 にします。**Frame mesh** でモデルを画面に収め、ドラッグで視点を回転し、ホイールで拡大・縮小します。**Grid** で床と原点の軸を表示できます。
 4. **Box collider** の **Wall**、**Ground**、**Ceiling** をオンにします。**Show box** で水色の枠を表示し、側面、上面、下面を確認します。すべてオフなら薄い枠は目安で、ゲームに当たり判定は付きません。
 5. **Save** で `Studio/Objects/StepBlock.json` を保存します。
+
+## 画像から Billboard を作る
+
+1. **New → Texture** でゲームの `Studio/Textures` または標準の `ToyKit/Textures` から画像を選びます。例えば `ToyKit/Textures/Field/tree.png` はコピーせずに全ゲームから参照できます。ゲーム用に編集したいときは Studio Config から複製できます。
+2. 読み込みと同時にプレビューが開きます。既定は下中央（BottomCenter）を原点に、1 ピクセルを 0.01 ワールド単位で表示します。**Frame image** で表示範囲を合わせ直せます。
+3. **Facing** で向き、**Pivot** で基準点、**Shading** で照明、**Fog** と **Alpha mask** で霧と切り抜きを設定します。**Image offset** は画像と判定箱を一緒に動かします。箱はカメラと一緒には回転しません。初期の奥行きは画像の幅と同じです。木の幹などは **Box scale** で細くしてください。
+4. ID を確認して **Save** します。保存先はゲーム側の `Studio/Objects/<ID>.json` です。OniTaiji の [Object/Tree](../../../Game/OniTaiji/Studio/Objects/Tree.json) は従来の配置と当たり判定に合わせて Center を使っています。
+
+## 簡易影を付ける
+
+**Simple shadow** をオンにし、**Shadow mode** で影の形を選びます。画像とモデルの両方に使えます。
+
+- **Contact** は従来と同じ円形の接地影です。モード指定のない既存ファイルもこの設定で開きます。
+- **Directional** は根元を固定し、平行光の進む側だけを伸ばします。**Max stretch** はその側の半径の上限倍率です（1〜8、既定 3）。太陽が低いほど影が長くなり、地平線付近では薄い接地影へ戻ります。夜間は月の方向には伸びません。**Preview light** で光源の方位角と仰角を変えて確認できます。この角度は保存されません。
+
+**Shadow scale** は表示物の幅・奥行きの大きい方に対する倍率、**Shadow alpha** は濃さです。**Save** でオブジェクトに保存します。モデル用の **Shadow** と二重に影が付く場合は片方をオフにしてください。
+
+プレビューでは表示物の底面を床とみなします。ゲームでは影の面を分割して地形や床に沿わせます。影の中心に床がない場所では表示されません。
 
 ## ゲームに配置する
 

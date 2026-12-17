@@ -26,11 +26,26 @@
 | `SpriteComponent::SetTexture(texture)` / `SetScale(w, h)` | スプライトの画像とスケールを設定します。 |
 | `TextSpriteComponent::SetFont(font)` / `SetText(text)` | 画面に表示する文字のフォントと内容を設定します。 |
 | `NineSliceSpriteComponent::SetBorder(px)` / `SetSize(size)` | 端を分割する幅と、拡縮後のサイズを設定します。 |
-| `BillboardComponent::SetYawOnly(enabled)` | ビルボードが Y 軸周りだけでカメラを向くように設定します。 |
+| `BillboardComponent::SetFacing(facing)` / `GetFacing()` | 画像・文字の向きを `BillboardFacing` で指定・取得します。 |
+| `BillboardComponent::SetShading(mode)` | 画像の既定は `Shading::Unlit` です。`Shading::SimpleLit` は環境光と上向きの法線に対する平行光の拡散色を画像に掛けます。点光源と影は使いません。 |
+| `BillboardComponent::SetEnableFog(enabled)` | 画像にシーンの霧を適用します。既定は無効です。 |
+| `BillboardComponent::SetAlphaMask(enabled)` | 有効にするとアルファ値 0.5 未満を破棄し、残りを不透明として深度を書き込みます。加算合成より優先します。既定は無効です。 |
 | `TextBillboardComponent` | ビルボードでワールド空間に文字を表示します。 |
 | `FootSpriteComponent` / `GroundConformSpriteComponent` | 足元に画像を置く、または地面の形状に合わせて表示します。 |
 
 HUD の文字には `TextSpriteComponent`、Actor の頭上などに置く文字には `TextBillboardComponent` を使えます。
+
+| BillboardFacing | 向き |
+|---|---|
+| `YAxis` | 画像の既定。木などを直立させたまま Y 軸周りにカメラを向けます。 |
+| `CameraFacing` | 上下の傾きも含めてカメラの位置に正対します。 |
+| `ScreenAligned` | 文字の既定。画面の端でも画面の水平・垂直に沿います。遠近による大きさの変化は維持します。 |
+
+従来の文字の向きに戻すには `text->SetFacing(toy::BillboardFacing::YAxis)` を使います。`SetYawOnly(true)` は `YAxis`、従来描画に未反映だった `SetYawOnly(false)` は `CameraFacing` を選びます。`GetYawOnly()` は `YAxis` のときだけ true です。
+
+画像の描画時に Actor の回転を上書きする処理を廃止したため、Collider は Actor に設定した向きを保ちます。
+
+`TextBillboardComponent` は引き続き `BillboardComponent` から派生します。画像用の照明・霧・マスク設定は文字には作用しません。文字は両面をアルファ合成し、深度テストと距離フェードを使います。
 
 [SpriteComponent.h](../../../ToyLib/include/Graphics/Sprite/SpriteComponent.h) · [TextSpriteComponent.h](../../../ToyLib/include/Graphics/Sprite/TextSpriteComponent.h) · [NineSliceSpriteComponent.h](../../../ToyLib/include/Graphics/Sprite/NineSliceSpriteComponent.h) · [FootSpriteComponent.h](../../../ToyLib/include/Graphics/Sprite/FootSpriteComponent.h) · [GroundConformSpriteComponent.h](../../../ToyLib/include/Graphics/Sprite/GroundConformSpriteComponent.h) · [BillboardComponent.h](../../../ToyLib/include/Graphics/Billboard/BillboardComponent.h) · [TextBillboardComponent.h](../../../ToyLib/include/Graphics/Billboard/TextBillboardComponent.h)
 

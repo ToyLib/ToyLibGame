@@ -30,6 +30,7 @@ layout(push_constant) uniform UnlitQuadPC
     mat4 world;
     vec4 tintAlpha;
     int fogMode;
+    int alphaMask;
 } pc;
 
 void main()

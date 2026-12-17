@@ -14,7 +14,6 @@ void FieldScene::OnLayoutLoaded()
 //-----------------------------------------------------------------------------
 void FieldScene::DefineWorld()
 {
-    RegisterStaticObject("Tree", &FieldScene::PlaceTree);
     RegisterSceneCapture("FieldMirror");
     RegisterSceneCapture("FieldWater");
 

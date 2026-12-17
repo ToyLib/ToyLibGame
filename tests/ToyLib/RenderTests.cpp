@@ -126,6 +126,11 @@ static void TestVKPipelineResolver()
     expect("UnlitQuad");
     item.type = RenderItemType::UnlitQuad;
     expect("UnlitQuad_Add");
+    item.blend = BlendMode::Opaque;
+    item.depthWrite = true;
+    expect("UnlitQuad_Mask");
+    item.depthWrite = false;
+    item.blend = BlendMode::Additive;
     item.type = RenderItemType::Particle;
     expect("Particle");
     item.blend = BlendMode::Alpha;

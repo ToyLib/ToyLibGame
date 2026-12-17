@@ -61,6 +61,8 @@ public:
     bool GetEnableShadow() const { return mEnableShadow; }
     void SetEnableShadow(const bool b) { mEnableShadow = b; }
 
+    // 表示範囲が物理判定と異なる場合は派生側で上書きする。未確定なら false。
+    virtual bool GetCullingBounds(struct Cube& bounds) const;
     void SetDisableFrustumCulling(bool b) { mDisableFrustumCulling = b; }
     bool GetDisableFrustumCulling() const { return mDisableFrustumCulling; }
 

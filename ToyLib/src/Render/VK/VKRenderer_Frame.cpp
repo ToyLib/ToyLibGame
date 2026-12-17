@@ -107,6 +107,7 @@ bool VKRenderer::BeginFrame()
         return false;
     }
 
+    frame.geometry.clear();
     // このframeIndexのGPU使用完了が保証されたので、その時点までに
     // 積まれていたテクスチャの遅延破棄をここで1世代分進める。
     FlushRetiredTextures(/*force=*/false);
