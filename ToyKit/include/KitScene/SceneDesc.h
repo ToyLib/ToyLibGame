@@ -19,6 +19,7 @@ struct ScenePlacement
     bool onTop { false };
     std::string patrolGroup; // 自動生成 NPC の巡回先
     float patrolSpeed { 2.f };
+    std::string captureId; // HUD で参照する配置名。空ならワールド専用。
 };
 
 // 始点マーカーから終点までの往復。周期は秒、開始位相は度。

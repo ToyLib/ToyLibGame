@@ -145,6 +145,12 @@ public:
     using EnemyFactory = detail::SceneCharacters::EnemyFactory;
     const auto& Particles() const { return mParticleFactories; }
     toy::Actor* PlayParticle(const std::string& type, const Vector3& position, float scale = 1);
+    const auto& Captures() const { return mCaptures; }
+    Actor* CaptureActor(const std::string& id) const
+    {
+        auto it = mCaptures.find(id);
+        return it == mCaptures.end() ? nullptr : it->second.Resolve();
+    }
     const auto& StaticObjects() const { return mStaticFactories; }
     // Layout からプレイヤーを読み込むシーンだけ編集候補を表示する。
     const auto& LayoutPlayerDefault() const { return mLayoutPlayerDefault; }
@@ -397,6 +403,7 @@ private:
     std::optional<std::string> mLayoutPlayerDefault;
     bool mPlayerRequiresCombat { false };
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;
+    std::map<std::string, ActorHandle> mCaptures;
     std::vector<std::string> mStudioObjects;
     detail::SceneCharacters mCharacters { *this };
     InteractionList mInteractions;

@@ -37,6 +37,16 @@ void SceneViewer::Session::Inspector(float scale)
         ImGui::SetTooltip("%s", onTop ? "Place on top をオフにすると手動で接地できます。" :
             hit ? "現在の X/Z で地面の高さを Y に一度だけ反映します。" : "この位置には接地できる地面がありません。");
     }
+    if (group.kind == LayoutDraft::Static && data.value("type", std::string{}).starts_with("Capture/"))
+    {
+        auto id = data.value("captureId", std::string{});
+        if (ImGui::InputText("Capture ID", &id))
+        {
+            if (id.empty()) data.erase("captureId");
+            else data["captureId"] = id;
+        }
+        ImGui::SetItemTooltip("HUD から参照する一意の名前。保存してシーンを再起動すると反映されます。");
+    }
     if (group.kind == LayoutDraft::Player && owner->LayoutPlayerDefault())
     {
         const auto& fallback = *owner->LayoutPlayerDefault();

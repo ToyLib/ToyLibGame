@@ -4,6 +4,7 @@
 #include "Asset/Geometry/Mesh.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "KitObject/ObjectPlacement.h"
+#include "KitObject/SceneCaptureData.h"
 
 namespace toy::kit {
 
@@ -75,6 +76,29 @@ void IScene::RefreshStudioObjects()
     if (!paths.Enabled())
     {
         return;
+    }
+    for (const auto& file : paths.Files(StudioPaths::Captures, {".json"}))
+    {
+        try
+        {
+            auto data = ReadCapture(paths.Resolve(file));
+            auto type = "Capture/" + data.id;
+            if (mStaticFactories.contains(type)) continue;
+            RegisterStaticObject(type, [this, data](const ScenePlacement& item) {
+                auto* actor = CreateActor<Actor>();
+                actor->SetPosition(item.position);
+                actor->SetScale(item.scale.value_or(1.f));
+                auto rotation = item.rotation;
+                if (data.mode == CaptureMode::Water)
+                    rotation = Quaternion::Concatenate(Quaternion(Vector3::UnitX, Math::ToRadians(90.f)), rotation);
+                actor->SetRotation(rotation);
+                AttachCapture(*actor, data);
+                if (!item.captureId.empty()) mCaptures.emplace(item.captureId, actor->GetHandle());
+                BindPreview(item.position, actor);
+            });
+            mStudioObjects.push_back(type);
+        }
+        catch (const std::exception& e) { SDL_Log("%s: %s", file.c_str(), e.what()); }
     }
     for (const auto& file : paths.Files(StudioPaths::Objects, {".json"}))
     {

@@ -245,6 +245,14 @@ std::vector<ScenePlacement> ReadPlacements(const Json& root, const char* key, st
             if (entry.contains("patrolSpeed")) item.patrolSpeed = ReadNonNegative(entry, "patrolSpeed");
             if (item.patrolSpeed == 0) throw std::invalid_argument("patrolSpeed must be positive");
         }
+        if (std::string_view(key) == "staticObjects" && entry.contains("captureId"))
+        {
+            item.captureId = entry.at("captureId").get<std::string>();
+            if (!item.type.starts_with("Capture/") || !StudioPaths::ValidId(item.captureId))
+                throw std::invalid_argument("Invalid captureId");
+            if (std::any_of(result.begin(), result.end(), [&](const auto& p) { return p.captureId == item.captureId; }))
+                throw std::invalid_argument("Duplicate captureId: " + item.captureId);
+        }
         if (entry.contains("repeat"))
             throw std::invalid_argument("repeat is unsupported; use individual placements");
         result.push_back(std::move(item));

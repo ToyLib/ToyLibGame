@@ -151,6 +151,7 @@ void IScene::DestroyAllActors()
         }
     }
     mTimedParticles.clear();
+    mCaptures.clear();
     mActors.clear();
 }
 
