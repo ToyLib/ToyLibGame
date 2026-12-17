@@ -8,11 +8,15 @@
 |---|---|
 | `ToyKit/Font/rounded-mplus-1c-bold.ttf` | HUD、メニュー、名前表示 |
 | `ToyKit/Models/Hero/hero_f.gltf`、`ToyKit/Models/Hero/hero_m.gltf` | 主人公（女性は白、男性は基本色） |
-| `ToyKit/Models/RPGCharacters/Wizard.gltf` | 師匠 |
+| `ToyKit/Models/RPGCharacters/` | Cleric、Monk、Ranger、Rogue、Warrior、Wizard（師匠） |
 | `ToyKit/Models/Monsters/` | モンスター（Big、Blob、Flying） |
 | `ToyKit/Terrain/Field.glb` | 地形 |
 | `ToyKit/SE/Walk.wav`、`Cast.wav`、`FireCast.wav`、`Hit.wav` | 足音、魔法、被弾。いずれも ToyKit/SE 配下 |
 | `ToyKit/SE/MenuDecide.wav`、`ToyKit/SE/MenuCancel.wav` | 標準メニュー用に正弦波を合成した決定音とキャンセル音 |
+
+## RPG キャラクターの出典
+
+`ToyKit/Assets/Models/RPGCharacters/` の上記6体は Quaternius の [RPG Character Pack](https://quaternius.com/packs/rpgcharacters.html) に含まれる glTF モデル。配布元のライセンスは [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)。
 
 ## 主人公の色を選ぶ
 
