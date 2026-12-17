@@ -48,6 +48,27 @@ GroundDesc ReadGround(const Json& obj)
     {
         if (obj.contains("model") || obj.contains("rotation") || obj.contains("scale"))
             throw std::invalid_argument("planeSize cannot be combined with model, rotation or scale");
+        ground.ocean = obj.value("ocean", false);
+        auto& sea = ground.oceanSettings;
+        if (obj.contains("shallowColor")) sea.shallowColor = ReadVector(obj, "shallowColor");
+        if (obj.contains("waveStrength")) sea.waveStrength = ReadNonNegative(obj, "waveStrength");
+        if (obj.contains("waveSpeed")) sea.waveSpeed = ReadNonNegative(obj, "waveSpeed");
+        if (obj.contains("waveScale")) sea.waveScale = ReadNonNegative(obj, "waveScale");
+        if (sea.waveScale == 0.f) throw std::invalid_argument("waveScale must be positive");
+        if (obj.contains("windAngle"))
+        {
+            const auto& angle = obj.at("windAngle");
+            if (!angle.is_number() || !std::isfinite(angle.get<float>()))
+                throw std::invalid_argument("windAngle must be a finite angle in degrees");
+            sea.windAngle = angle.get<float>();
+        }
+        if (obj.contains("reflectionStrength"))
+            sea.reflectionStrength = ReadNonNegative(obj, "reflectionStrength");
+        if (sea.reflectionStrength > 1.f)
+            throw std::invalid_argument("reflectionStrength must be between 0 and 1");
+        if (obj.contains("sunGlitterStrength"))
+            sea.sunGlitterStrength = ReadNonNegative(obj, "sunGlitterStrength");
+        if (ground.ocean) ground.planeColor = Vector3(.015f, .12f, .26f);
         ground.planeSize = ReadNonNegative(obj, "planeSize");
         if (*ground.planeSize <= 0)
             throw std::invalid_argument("planeSize must be positive");
@@ -55,6 +76,8 @@ GroundDesc ReadGround(const Json& obj)
     }
     else
     {
+        if (obj.contains("ocean"))
+            throw std::invalid_argument("ocean requires planeSize");
         ground.model = obj.at("model").get<std::string>();
         const std::filesystem::path path(ground.model);
         if (path.empty() || path.has_root_path() || !path.has_filename() ||
@@ -81,8 +104,8 @@ GroundDesc ReadGround(const Json& obj)
     {
         throw std::invalid_argument("scale must be positive");
     }
-    ground.collision = obj.value("collision", true);
-    const auto area = obj.value("playArea", "Auto");
+    ground.collision = obj.value("collision", !ground.ocean);
+    const auto area = obj.value("playArea", ground.ocean ? "None" : "Auto");
     if (area != "Auto" && area != "None")
     {
         throw std::invalid_argument("expected Auto or None");

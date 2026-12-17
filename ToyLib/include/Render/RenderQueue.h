@@ -24,6 +24,7 @@ public:
     uint32_t PushSkinnedMeshPayload(const SkinnedMeshPayload& p){ mSkinned.emplace_back(p);  return (uint32_t)mSkinned.size()-1; }
     uint32_t PushUnlitQuad  (const UnlitQuadPayload& p)  { mUnlitQuad.emplace_back(p);return (uint32_t)mUnlitQuad.size()-1; }
     uint32_t PushParticlePayload   (const ParticlePayload& p)   { mParticle.emplace_back(p); return (uint32_t)mParticle.size()-1; }
+    uint32_t PushOceanPayload(const OceanPayload& p) { mOcean.push_back(p); return uint32_t(mOcean.size()-1); }
     uint32_t PushSkyDomePayload    (const SkyDomePayload& p)    { mSky.emplace_back(p);      return (uint32_t)mSky.size()-1; }
     uint32_t PushOverlayPayload    (const OverlayPayload& p)    { mOverlay.emplace_back(p);  return (uint32_t)mOverlay.size()-1; }
     uint32_t PushDebugPayload      (const DebugPayload& p)      { mDebug.emplace_back(p);    return (uint32_t)mDebug.size()-1; }
@@ -37,6 +38,7 @@ public:
         mSkinned.clear();
         mUnlitQuad.clear();
         mParticle.clear();
+        mOcean.clear();
         mSky.clear();
         mOverlay.clear();
         mDebug.clear();
@@ -52,6 +54,7 @@ public:
     const SkinnedMeshPayload& GetSkinnedMeshPayload(uint32_t idx) const { SDL_assert(idx < mSkinned.size());  return mSkinned[idx]; }
     const UnlitQuadPayload&   GetUnlitQuadPayload(uint32_t idx) const   { SDL_assert(idx < mUnlitQuad.size());return mUnlitQuad[idx]; }
     const ParticlePayload&    GetParticlePayload(uint32_t idx) const    { SDL_assert(idx < mParticle.size()); return mParticle[idx]; }
+    const OceanPayload& GetOceanPayload(uint32_t idx) const { SDL_assert(idx < mOcean.size()); return mOcean[idx]; }
     const SkyDomePayload&     GetSkyDomePayload(uint32_t idx) const     { SDL_assert(idx < mSky.size());      return mSky[idx]; }
     const OverlayPayload&     GetOverlayPayload(uint32_t idx) const     { SDL_assert(idx < mOverlay.size());  return mOverlay[idx]; }
     const DebugPayload&       GetDebugPayload(uint32_t idx) const       { SDL_assert(idx < mDebug.size());    return mDebug[idx]; }
@@ -67,6 +70,7 @@ private:
     std::vector<SkinnedMeshPayload> mSkinned;
     std::vector<UnlitQuadPayload>   mUnlitQuad;
     std::vector<ParticlePayload>    mParticle;
+    std::vector<OceanPayload> mOcean;
     std::vector<SkyDomePayload>     mSky;
     std::vector<OverlayPayload>     mOverlay;
     std::vector<DebugPayload>       mDebug;

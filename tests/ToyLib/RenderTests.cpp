@@ -71,6 +71,9 @@ static void TestVKPipelineResolver()
         CHECK(selected && name == selected);
     };
 
+    item.type = RenderItemType::Ocean;
+    expect("Ocean");
+    CHECK(!VKPipelineResolver::SelectName(item, RenderPass::Shadow));
     item.type = RenderItemType::Sprite;
     expect("Sprite", RenderPass::UI);
     CHECK(!VKPipelineResolver::SelectName(item, RenderPass::Shadow));

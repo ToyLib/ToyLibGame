@@ -149,7 +149,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `RenderPass`, `PrimitiveTopology`, `BlendMode`, `CullMode`, `FrontFace` | [`Render/RenderEnums.h`](../../../ToyLib/include/Render/RenderEnums.h) | — |
 | `PipelineBackend`, `GeometryHandle`, `TextureHandle`, `PipelineHandle`, `MaterialHandle` | [`Render/RenderHandles.h`](../../../ToyLib/include/Render/RenderHandles.h) | — |
 | `RenderItemType`, `RenderItem` | [`Render/RenderItem.h`](../../../ToyLib/include/Render/RenderItem.h) | — |
-| `SpritePayload`, `MeshPayload`, `SkinnedMeshPayload`, `UnlitQuadPayload`, `ParticlePayload`, `SkyDomePayload`, `OverlayPayload`, `DebugPayload`, `SurfacePayload` | [`Render/RenderItemPayloads.h`](../../../ToyLib/include/Render/RenderItemPayloads.h) | — |
+| `SpritePayload`, `MeshPayload`, `SkinnedMeshPayload`, `UnlitQuadPayload`, `ParticlePayload`, `SkyDomePayload`, `OceanPayload`, `OverlayPayload`, `DebugPayload`, `SurfacePayload` | [`Render/RenderItemPayloads.h`](../../../ToyLib/include/Render/RenderItemPayloads.h) | — |
 | `RenderQueue` | [`Render/RenderQueue.h`](../../../ToyLib/include/Render/RenderQueue.h) | — |
 | `UIScaleInfo` | [`Render/UIScaleInfo.h`](../../../ToyLib/include/Render/UIScaleInfo.h) | — |
 | `VKComputePipelineDesc`, `VKComputePipeline` | [`Render/VK/Pipeline/VKComputePipeline.h`](../../../ToyLib/include/Render/VK/Pipeline/VKComputePipeline.h) | — |
@@ -173,6 +173,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 
 | 主な宣言 | ヘッダー | `ToyLib.h` |
 |---|---|---|
+| `OceanComponent` | [`Environment/OceanComponent.h`](../../../ToyLib/include/Environment/OceanComponent.h) | 直接 |
 | `GroundPlaneComponent`, `GroundPlanePlacement` | [`Environment/GroundPlaneComponent.h`](../../../ToyLib/include/Environment/GroundPlaneComponent.h) | 直接 |
 | `SkyDomeComponent` | [`Environment/SkyDomeComponent.h`](../../../ToyLib/include/Environment/SkyDomeComponent.h) | 直接 |
 | `SkyDomeMeshGenerator::CreateSkyDomeVAO` | [`Environment/SkyDomeMeshGenerator.h`](../../../ToyLib/include/Environment/SkyDomeMeshGenerator.h) | 直接 |

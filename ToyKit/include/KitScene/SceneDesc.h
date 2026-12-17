@@ -85,6 +85,23 @@ struct PlayArea
     }
 };
 
+struct OceanSettings
+{
+    Vector3 shallowColor { .035f, .48f, .52f };
+    float waveStrength { .22f };
+    float waveSpeed { 1.f };
+    float waveScale { 1.f };
+    float windAngle { 0.f }; // 度。+X から +Z へ
+    float reflectionStrength { .75f };
+    float sunGlitterStrength { 1.f };
+
+    Vector2 WindDirection() const
+    {
+        const float radians = Math::ToRadians(windAngle);
+        return Vector2(std::cos(radians), std::sin(radians));
+    }
+};
+
 // 地形 1 件の配置設定。歩行範囲の自動計算から外したい地形は autoPlayArea を false にする。
 struct GroundDesc
 {
@@ -96,6 +113,8 @@ struct GroundDesc
     bool collision      { true };
     bool autoPlayArea   { true };
     std::optional<float> planeSize; // model の代わりに固定の水平面を生成
+    OceanSettings oceanSettings;
+    bool ocean { false };
     Vector3 planeColor { 1, 1, 1 };
 };
 

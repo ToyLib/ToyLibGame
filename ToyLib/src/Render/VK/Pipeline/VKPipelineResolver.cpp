@@ -43,6 +43,8 @@ const char* SelectName(const RenderItem& item, RenderPass pass)
         return item.depthWrite ? "UnlitMesh_DepthWrite" : "UnlitQuad";
     case RenderItemType::UnlitQuad:
         return additive ? "UnlitQuad_Add" : "UnlitQuad";
+    case RenderItemType::Ocean:
+        return "Ocean";
     case RenderItemType::SkyDome:
         return "SkyDome";
     case RenderItemType::Overlay:

@@ -388,6 +388,33 @@ void SceneSettingsPaths()
     const auto& plane = mixed->grounds.back();
     CHECK(plane.planeSize == 80 && plane.position == Vector3(2,-3,4));
     CHECK(plane.planeColor == Vector3(.25f,.5f,1) && plane.collision && !plane.autoPlayArea);
+    restored.grounds.back() = {{"planeSize", 2000}, {"ocean", true}};
+    CHECK(SaveSceneLayout(*mixed, restored.Serialize().dump()));
+    const auto sea = LoadSceneDesc(path.string());
+    CHECK(sea && sea->grounds.size() == 2);
+    const auto& ocean = sea->grounds.back();
+    CHECK(ocean.ocean && !ocean.collision && !ocean.autoPlayArea);
+    CHECK(!SaveSceneLayout(*sea, R"({"ground":[{"model":"x.glb","ocean":true}]})"));
+    CHECK(ocean.oceanSettings.waveSpeed == 1 && ocean.oceanSettings.waveStrength == .22f);
+    restored.grounds.back().update({{"waveSpeed", 0}, {"waveStrength", .4}, {"waveScale", 2},
+                                    {"windAngle", -90}, {"reflectionStrength", .6},
+                                    {"sunGlitterStrength", 1.5}, {"shallowColor", {.1,.4,.7}}});
+    CHECK(SaveSceneLayout(*sea, restored.Serialize().dump()));
+    const auto tuned = LoadSceneDesc(path.string());
+    CHECK(tuned && tuned->grounds.size() == 2);
+    const auto& settings = tuned->grounds.back().oceanSettings;
+    CHECK(settings.waveSpeed == 0 && settings.waveStrength == .4f && settings.waveScale == 2);
+    CHECK(std::abs(settings.WindDirection().y + 1.f) < .0001f);
+    CHECK(settings.reflectionStrength == .6f && settings.sunGlitterStrength == 1.5f);
+    CHECK(settings.shallowColor == Vector3(.1f,.4f,.7f));
+    for (const auto* key : {"waveSpeed", "waveStrength", "waveScale", "sunGlitterStrength", "reflectionStrength"})
+    {
+        auto invalid = restored.Serialize();
+        invalid["ground"][1][key] = -1;
+        CHECK(!SaveSceneLayout(*tuned, invalid.dump()));
+    }
+    CHECK(!SaveSceneLayout(*tuned, R"({"ground":[{"planeSize":1,"ocean":true,"reflectionStrength":2}]})"));
+    CHECK(!SaveSceneLayout(*tuned, R"({"ground":[{"planeSize":1,"ocean":true,"waveScale":0}]})"));
     restored.grounds.pop_back();
     CHECK(restored.Serialize().at("ground").at(0).at("tag") == "keep");
     restored.grounds.clear();

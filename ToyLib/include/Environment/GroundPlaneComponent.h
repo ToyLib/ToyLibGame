@@ -44,6 +44,11 @@ public:
     void SetColor(const Vector3& color);
     void SetFogEnabled(bool enabled) { mFogEnabled = enabled; }
 
+protected:
+    virtual void PrepareSurface(RenderItem& item, RenderQueue& queue);
+    bool FogEnabled() const { return mFogEnabled; }
+    const Vector3& SurfaceColor() const;
+
 private:
     std::shared_ptr<class Material> mMaterial;
     GroundPlanePlacement mPlacement;

@@ -5,6 +5,7 @@
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Graphics/Mesh/MeshComponent.h"
+#include "Environment/OceanComponent.h"
 #include "Environment/GroundPlaneComponent.h"
 #include "KitPrefab/Prefab.h"
 #include "Physics/PhysWorld.h"
@@ -226,7 +227,26 @@ std::optional<PlayArea> IScene::PlaceGrounds(std::span<const GroundDesc> grounds
         {
             auto* actor = CreateActor<toy::Actor>();
             actor->SetPosition(desc.position);
-            auto* plane = actor->CreateComponent<toy::GroundPlaneComponent>();
+            GroundPlaneComponent* plane;
+            if (desc.ocean)
+            {
+                auto* ocean = actor->CreateComponent<OceanComponent>();
+                const auto& sea = desc.oceanSettings;
+                ocean->SetShallowColor(sea.shallowColor);
+                ocean->SetWaveScale(sea.waveScale);
+                ocean->SetWaveStrength(sea.waveStrength);
+                ocean->SetWaveSpeed(sea.waveSpeed);
+                ocean->SetWindDirection(sea.WindDirection());
+                ocean->SetReflectionStrength(sea.reflectionStrength);
+                ocean->SetSunGlitterStrength(sea.sunGlitterStrength);
+                if (mLayout && grounds.data() == mLayout->grounds.data())
+                    BindPreview(desc.position, actor);
+                plane = ocean;
+            }
+            else
+            {
+                plane = actor->CreateComponent<GroundPlaneComponent>();
+            }
             plane->SetFollowCamera(false);
             plane->SetSize(*desc.planeSize);
             plane->SetColor(desc.planeColor);

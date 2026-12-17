@@ -2,6 +2,7 @@
 #include "TestSupport.h"
 #include "ToyKit.h"
 #include "ToyLib.h"
+#include "../../ToyKit/src/KitEditor/Layout/StagePanel.h"
 #include <iostream>
 
 namespace {
@@ -265,6 +266,77 @@ void CheckMenus(toy::Application& app)
     app.GetActorManager()->Finalize();
 }
 
+void CheckOcean(toy::Application& app)
+{
+    toy::Actor owner(&app);
+    auto* ocean = owner.CreateComponent<toy::OceanComponent>();
+    CHECK(ocean->GetFollowCamera() && ocean->GetGroundPolygons().empty());
+    ocean->SetFollowCamera(false);
+    ocean->SetHeight(-7.f);
+    ocean->SetWindDirection(Vector2(0, 3));
+    ocean->SetWaveSpeed(.5f);
+    ocean->SetFogEnabled(false);
+    ocean->Update(2.f);
+    toy::RenderQueue queue;
+    ocean->GatherRenderItems(queue);
+    CHECK(queue.Items().size() == 1);
+    const auto& item = queue.Items().front();
+    CHECK(item.type == toy::RenderItemType::Ocean && item.depthWrite && item.depthTest);
+    CHECK(item.world.GetTranslation().y == -7.f);
+    const auto& payload = queue.GetOceanPayload(item.payloadIndex);
+    CHECK(payload.time == 1.f && payload.wind.y == 1.f && payload.fog == 0.f);
+    const auto mesh = ocean->GetGroundPolygons();
+    CHECK(mesh.size() == 2 && mesh.front().a.y == -7.f);
+    queue.Clear();
+    CHECK(queue.PushOceanPayload({}) == 0);
+}
+
+void CheckOceanPanel(IScene& field, toy::Application& app)
+{
+    const auto& scene = *field.GetSceneDesc();
+    LayoutDraft draft(scene);
+    const auto it = std::find_if(scene.grounds.begin(), scene.grounds.end(),
+                                 [](const auto& ground) { return ground.ocean; });
+    CHECK(it != scene.grounds.end());
+    const auto* target = field.FindPreviewTarget(it->position);
+    CHECK(target && target->actor.Resolve());
+    auto* ocean = target->actor.Resolve()->GetComponent<toy::OceanComponent>();
+    CHECK(ocean);
+    auto sample = [&] {
+        toy::RenderQueue queue;
+        ocean->GatherRenderItems(queue);
+        return queue.GetOceanPayload(queue.Items().front().payloadIndex);
+    };
+    const auto original = sample();
+    auto& entry = draft.grounds[it - scene.grounds.begin()];
+    entry.update({{"waveStrength", .37}, {"waveSpeed", 2}, {"windAngle", 90},
+                  {"reflectionStrength", .35}, {"waveScale", 1.5}, {"sunGlitterStrength", 2}});
+    auto* previous = ImGui::GetCurrentContext();
+    auto* context = ImGui::CreateContext();
+    ImGui::SetCurrentContext(context);
+    auto& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.DisplaySize = {600, 1100};
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    io.DeltaTime = .125f;
+    StagePanel panel;
+    StudioPaths paths(StudioPaths::Base(*app.GetAssetManager()).string());
+    ImGui::NewFrame();
+    ImGui::SetNextWindowSize({580, 1000});
+    ImGui::Begin("Stage");
+    CHECK(!panel.Draw(draft, paths, field));
+    ImGui::End();
+    ImGui::Render();
+    ImGui::DestroyContext(context);
+    ImGui::SetCurrentContext(previous);
+    const auto preview = sample();
+    CHECK(preview.waveStrength == .37f && preview.waveScale == 1.5f && preview.reflection == .35f);
+    CHECK(preview.glitter == 2 && preview.time == original.time + .25f && preview.wind.y > .999f);
+    StagePanel::RestoreOceans(field, scene);
+    const auto restored = sample();
+    CHECK(restored.time == original.time && restored.waveStrength == original.waveStrength);
+}
+
 void CheckFieldBoundary(toy::Application& app)
 {
     struct Field : IScene
@@ -282,6 +354,7 @@ void CheckFieldBoundary(toy::Application& app)
     CHECK(field.hero && field.GetPlayArea());
     const auto area = *field.GetPlayArea();
     CHECK(field.GetSceneDesc() && !field.GetSceneDesc()->playArea);
+    CheckOceanPanel(field, app);
     CHECK(std::abs(area.min.x + 99.f) < .001f && std::abs(area.max.z - 99.f) < .001f);
     // 中心だけでなく、足元の前後左右も地形上に残ることを確認する。
     for (float x : {-150.f, 0.f, 150.f})
@@ -309,6 +382,7 @@ struct SmokeApp : toy::Application
 
     void InitGame() override
     {
+        CheckOcean(*this);
         CheckFieldBoundary(*this);
         CheckProjectile(*this);
         CheckMenus(*this);

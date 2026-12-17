@@ -43,18 +43,10 @@ void GroundPlaneComponent::GatherRenderItems(RenderQueue& queue)
     const auto camera = renderer->GetInvViewMatrix().GetTranslation();
     const auto owner = GetOwner()->GetRenderWorldTransform().GetTranslation();
 
-    MeshPayload payload{};
-    payload.groundTileSize = mTileSize;
-    payload.groundFog = mFogEnabled;
-
     RenderItem item{};
     item.pass = RenderPass::World;
     item.layer = mLayer;
     item.drawOrder = GetDrawOrder();
-    item.type = RenderItemType::Mesh;
-    item.dispatch = GetDispatch(item.type);
-    item.payloadIndex = queue.PushMeshPayload(payload);
-    item.pipeline = renderer->GetPipelineHandle("Mesh");
     item.geometry.ptr = mVertexArray.get();
     item.topology = PrimitiveTopology::Triangles;
     item.indexCount = mVertexArray->GetNumIndices();
@@ -64,10 +56,28 @@ void GroundPlaneComponent::GatherRenderItems(RenderQueue& queue)
     item.depthTest = true;
     item.depthWrite = true;
     item.cull = CullMode::None;
+    PrepareSurface(item, queue);
+    item.dispatch = GetDispatch(item.type);
+    queue.Push(item);
+}
+
+const Vector3& GroundPlaneComponent::SurfaceColor() const
+{
+    return mMaterial->GetDiffuseColor();
+}
+
+void GroundPlaneComponent::PrepareSurface(RenderItem& item, RenderQueue& queue)
+{
+    auto* renderer = GetOwner()->GetApp()->GetRenderer();
+    MeshPayload payload{};
+    payload.groundTileSize = mTileSize;
+    payload.groundFog = mFogEnabled;
+    item.type = RenderItemType::Mesh;
+    item.payloadIndex = queue.PushMeshPayload(payload);
+    item.pipeline = renderer->GetPipelineHandle("Mesh");
     mMaterial->SetDiffuseMap(mTexture);
     item.material = renderer->ToHandle(mMaterial);
     item.texture.ptr = mTexture.get();
-    queue.Push(item);
 }
 
 } // namespace toy

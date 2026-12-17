@@ -266,6 +266,25 @@ VKPipelineDesc MakeSkyDome(const std::string& base)
     return d;
 }
 
+VKPipelineDesc MakeOcean(const std::string& base)
+{
+    VKPipelineDesc d{};
+    d.vsPath = base + "Mesh.vert.spv";
+    d.fsPath = base + "Ocean.frag.spv";
+    d.layout = VKPipelineDesc::VertexLayout::Mesh_Pos3Nrm3Uv2;
+    d.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    d.depthTest = d.depthWrite = true;
+    d.blendMode = VKPipelineDesc::BlendMode::Opaque;
+    d.cullMode = VK_CULL_MODE_NONE;
+    d.colorAttachmentCount = 1;
+    AddSet0_SceneUBO(d);
+    VKPushConstantDesc pc{};
+    pc.stages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+    pc.size = sizeof(VKOceanPC);
+    d.pushConstants.push_back(pc);
+    return d;
+}
+
 VKPipelineDesc MakeMesh(const std::string& base)
 {
     VKPipelineDesc d{};

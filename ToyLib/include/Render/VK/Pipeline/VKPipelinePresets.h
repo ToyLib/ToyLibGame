@@ -20,6 +20,7 @@ namespace VKPipelinePresets
 
     VKPipelineDesc MakeSkyDome(const std::string& base);
 
+    VKPipelineDesc MakeOcean(const std::string& base);
     VKPipelineDesc MakeMesh(const std::string& base);
     VKPipelineDesc MakeSkinnedMesh(const std::string& base);
 

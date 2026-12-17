@@ -953,7 +953,7 @@ if(BUILD_TESTING)
 
     add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/Smoke/GameplaySmoke.cpp)
     target_include_directories(GameplaySmoke PRIVATE tests/Common)
-    target_link_libraries(GameplaySmoke PRIVATE ToyKit)
+    target_link_libraries(GameplaySmoke PRIVATE ToyKit ToyKitImGui)
     add_dependencies(GameplaySmoke VulkanShaders CopyRuntimeResources)
 endif()
 

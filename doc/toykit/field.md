@@ -85,6 +85,30 @@ OniTaiji の [Field](../../Game/OniTaiji/Studio/Scenes/Field/Layout.json) と [S
 
 この例では地形の外側でも高さ −10 で接地できます。平面は自動計算するプレイ範囲に含めません。水面のように足場にしない場合は `collision` を `false` にします。平面だけでステージを作る場合は `playArea` を `"Auto"` にします。
 
+### 平面を海に切り替える
+
+**Stage → Ground** で平面の **Ocean** をオンにし、**Save JSON + restart** で反映します。Position の Y が海面の高さ、Deep Color が水の基本色です。以前の色や Collision、Play Area の明示設定は切り替えても残ります。
+
+```json
+{ "planeSize": 2000, "ocean": true, "position": [0, -7, 0],
+  "collision": false, "playArea": "None" }
+```
+
+配置済みの海は Stage を開くと一時停止中でも波が動き、色やスライダーの変更をその場で確認できます。別タブに移ると元の海に戻り、Stage に戻ると下書きを再表示します。**Save JSON + restart** で保存し、**Reset All** で Stage と Layout の編集をまとめて破棄します。海の新規追加、位置、サイズ、接地判定は再起動後に反映されます。
+
+| Stage | Layout.json | 初期値 | 効果 |
+|---|---|---|---|
+| Deep Color | `color` | [0.015, 0.12, 0.26] | 水の基本色 |
+| Shallow Color | `shallowColor` | [0.035, 0.48, 0.52] | 視線と波の傾きに応じて混ぜる色 |
+| Wave Strength | `waveStrength` | 0.22 | 波の傾き。0 で平らになる |
+| Wave Speed | `waveSpeed` | 1 | 動く速さ。0 で停止 |
+| Wave Scale | `waveScale` | 1 | 大きいほど波の間隔が狭くなる |
+| Wind Angle (deg) | `windAngle` | 0 | 波の進む向き。0° は +X、90° は +Z、−90° は −Z |
+| Reflection | `reflectionStrength` | 0.75 | 空の反射の強さ（0〜1） |
+| Sun Glitter | `sunGlitterStrength` | 1 | 太陽光のきらめきの強さ |
+
+海の JSON で Collision と Play Area を省略するとオフと None になります。OniTaiji の Field は水面を歩けるように Collision をオンにしています。波と反射の調整方法は [OceanComponent](../reference/toylib/07-environment.md#海) を参照してください。
+
 ### コードから地形を作る場合
 
 固定の平面には `GroundDesc::planeSize` を指定します。複数の地形をまとめて登録する場合は Layout の `ground` 配列を使います。

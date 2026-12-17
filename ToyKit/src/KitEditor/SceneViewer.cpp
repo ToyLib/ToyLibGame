@@ -48,6 +48,8 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
     }
     if (tab != mTab)
     {
+        if (mTab == SceneEditorTab::Stage)
+            StagePanel::RestoreOceans(*mSession->owner, mSession->scene);
         mSession->RestoreOverview(*GetApp()->GetRenderer());
         GetApp()->GetSoundMixer()->StopBGMPreview();
         if (mTab == SceneEditorTab::HUD)

@@ -22,8 +22,22 @@ struct SpritePayload
 };
 
 //==============================
-// MeshPayload
+// OceanPayload (4 vec4)
 //==============================
+struct OceanPayload
+{
+    Vector3 deepColor { .015f, .12f, .26f };
+    float time { 0.f };
+    Vector3 shallowColor { .035f, .48f, .52f };
+    float waveScale { 1.f };
+    Vector2 wind { 1.f, 0.f };
+    float waveStrength { .22f };
+    float reflection { .75f };
+    float glitter { 1.f };
+    float fog { 1.f };
+    float padding[2] {};
+};
+
 struct MeshPayload
 {
     bool    toon { false };

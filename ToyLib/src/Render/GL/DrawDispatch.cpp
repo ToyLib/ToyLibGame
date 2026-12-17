@@ -162,6 +162,17 @@ static bool DispatchSprite(IRenderer& r,
 //============================================================
 // Mesh
 //============================================================
+static bool DispatchOcean(IRenderer& r, const RenderItem& it, RenderPass, int)
+{
+    auto* sh = it.pipeline.ptrGLShader;
+    const auto& p = r.GetOceanPayload(it.payloadIndex);
+    sh->SetVector4Uniform("deepTime", p.deepColor.x, p.deepColor.y, p.deepColor.z, p.time);
+    sh->SetVector4Uniform("shallowScale", p.shallowColor.x, p.shallowColor.y, p.shallowColor.z, p.waveScale);
+    sh->SetVector4Uniform("windSurface", p.wind.x, p.wind.y, p.waveStrength, p.reflection);
+    sh->SetVector4Uniform("glitterFog", p.glitter, p.fog, 0, 0);
+    return false;
+}
+
 static bool DispatchMesh(IRenderer& r,
                          const RenderItem& it,
                          RenderPass pass,
@@ -666,6 +677,7 @@ RenderItem::DispatchFn GetDispatch(RenderItemType type)
     switch (type)
     {
         case RenderItemType::Sprite:      return &DispatchSprite;
+        case RenderItemType::Ocean:       return &DispatchOcean;
         case RenderItemType::Mesh:        return &DispatchMesh;
         case RenderItemType::SkinnedMesh: return &DispatchSkinnedMesh;
         case RenderItemType::UnlitMesh:

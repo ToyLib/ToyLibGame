@@ -59,6 +59,14 @@ bool GLRenderer::LoadShaders()
     }
     
     
+    // Ocean uses the same world-space vertex outputs as Mesh.
+    fShaderName = mShaderPath + "Ocean.frag";
+    mShaders["Ocean"] = std::make_shared<GLShader>();
+    if (!mShaders["Ocean"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    {
+        return false;
+    }
+
     // Skinned
     vShaderName = mShaderPath + "SkinnedMesh.vert";
     fShaderName = mShaderPath + "MeshPhong.frag";

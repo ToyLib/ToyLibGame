@@ -22,7 +22,8 @@ enum class RenderItemType
     Overlay,
     Debug,
     Surface,
-    UnlitMesh
+    UnlitMesh,
+    Ocean
 };
 
 //=============================================================================

@@ -389,6 +389,13 @@ bool VKRenderer::BuildDefaultPipelines()
             std::cerr << "[VKRenderer] Failed pipeline: Mesh_CW\n";
             return false;
         }
+
+        auto ocean = VKPipelinePresets::MakeOcean(base);
+        if (!mPipelines.CreatePipeline("Ocean", mDevice, mRenderPass, mSwapchainExtent, ocean))
+        {
+            std::cerr << "[VKRenderer] Failed pipeline: Ocean\n";
+            return false;
+        }
     }
 
     // RenderSurface

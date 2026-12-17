@@ -298,6 +298,10 @@ public:
     {
         return mFrameQueue.queue.GetOverlayPayload(idx);
     }
+    const OceanPayload& GetOceanPayload(uint32_t idx) const
+    {
+        return mFrameQueue.queue.GetOceanPayload(idx);
+    }
     const SkyDomePayload& GetSkyDomePayload(uint32_t idx) const
     {
         return mFrameQueue.queue.GetSkyDomePayload(idx);

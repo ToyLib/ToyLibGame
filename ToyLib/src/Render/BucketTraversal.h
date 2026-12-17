@@ -22,6 +22,7 @@ inline void ForEachCaptureItem(const FrameQueue& frame,
         switch (item.type)
         {
         case RenderItemType::SkyDome:
+        case RenderItemType::Ocean:
         case RenderItemType::Mesh:
         case RenderItemType::SkinnedMesh:
         case RenderItemType::UnlitMesh:

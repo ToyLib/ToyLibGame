@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Environment/OceanComponent.h"
+#include "KitScene/IScene.h"
 #include "LayoutDraft.h"
 #include "KitStudio/StudioPaths.h"
 #include <imgui.h>
@@ -19,7 +21,7 @@ class StagePanel
 {
 public:
     // この描画で下書きが変更されたかを返す。ファイルへの保存は呼び出し側が行う。
-    bool Draw(LayoutDraft& draft, const StudioPaths& paths, const std::optional<PlayArea>& current)
+    bool Draw(LayoutDraft& draft, const StudioPaths& paths, IScene& scene)
     {
         bool dirty = false;
         ImGui::SeparatorText("Play Area");
@@ -27,7 +29,7 @@ public:
         if (ImGui::Checkbox("Custom bounds", &custom))
         {
             if (custom)
-                draft.playArea = current.value_or(PlayArea{Vector3(-10,0,-10), Vector3(10,0,10)});
+                draft.playArea = scene.GetPlayArea().value_or(PlayArea{Vector3(-10,0,-10), Vector3(10,0,10)});
             else
                 draft.playArea.reset();
             dirty = true;
@@ -49,12 +51,15 @@ public:
                 ImGui::TextColored({1,.5f,.3f,1}, "Min must be less than Max on both axes.");
         }
         ImGui::SeparatorText("Ground");
-        ImGui::TextWrapped("Save JSON + restart to apply. Ground Snap uses the current terrain.");
+        ImGui::TextWrapped("Save JSON + restart to apply terrain changes. Existing oceans preview live.");
         for (size_t i = 0; i < draft.grounds.size(); ++i)
         {
             ImGui::PushID(static_cast<int>(i));
             auto& entry = draft.grounds[i];
             const bool plane = entry.contains("planeSize");
+            bool ocean = plane && entry.value("ocean", false);
+            const auto* source = i < draft.groundSources.size() ? draft.groundSources[i] : nullptr;
+            auto* preview = source ? FindOcean(scene, *source) : nullptr;
             if (plane)
             {
                 float size = entry.at("planeSize").get<float>();
@@ -64,11 +69,27 @@ public:
                     entry["planeSize"] = size;
                     dirty = true;
                 }
-                auto color = entry.value("color", std::array<float, 3>{1, 1, 1});
-                if (ImGui::ColorEdit3("Color", color.data()))
+                if (ImGui::Checkbox("Ocean", &ocean))
+                {
+                    entry["ocean"] = ocean;
+                    dirty = true;
+                }
+                const std::array<float, 3> initial = ocean
+                    ? std::array<float, 3>{.015f, .12f, .26f}
+                    : std::array<float, 3>{1, 1, 1};
+                auto color = entry.value("color", initial);
+                if (ImGui::ColorEdit3(ocean ? "Deep Color" : "Color", color.data()))
                 {
                     entry["color"] = color;
                     dirty = true;
+                }
+                if (ocean)
+                {
+                    if (OceanControls(entry, color, preview)) dirty = true;
+                }
+                else if (preview)
+                {
+                    preview->ClearPreview();
                 }
             }
             else
@@ -108,14 +129,14 @@ public:
                 vector("Scale", "scale", .01f, true);
                 ImGui::SetItemTooltip("各軸の倍率を指定します。1 が元のサイズです。");
             }
-            bool collision = entry.value("collision", true);
+            bool collision = entry.value("collision", !ocean);
             if (ImGui::Checkbox("Collision", &collision))
             {
                 entry["collision"] = collision;
                 dirty = true;
             }
             ImGui::SetItemTooltip("この地形の当たり判定を有効にします。");
-            int area = entry.value("playArea", "Auto") == "Auto" ? 0 : 1;
+            int area = entry.value("playArea", ocean ? "None" : "Auto") == "Auto" ? 0 : 1;
             if (ImGui::Combo("Play Area", &area, "Auto\0None\0"))
             {
                 entry["playArea"] = area == 0 ? "Auto" : "None";
@@ -128,6 +149,9 @@ public:
             ImGui::Separator();
             if (remove)
             {
+                if (preview) preview->ClearPreview();
+                if (i < draft.groundSources.size())
+                    draft.groundSources.erase(draft.groundSources.begin() + i);
                 draft.grounds.erase(draft.grounds.begin() + i);
                 dirty = true;
                 break;
@@ -150,7 +174,71 @@ public:
         return dirty;
     }
 
+    static void RestoreOceans(IScene& scene, const SceneDesc& layout)
+    {
+        for (const auto& ground : layout.grounds)
+            if (auto* ocean = FindOcean(scene, ground)) ocean->ClearPreview();
+    }
+
 private:
+    static OceanComponent* FindOcean(IScene& scene, const GroundDesc& ground)
+    {
+        if (!ground.ocean) return nullptr;
+        const auto* target = scene.FindPreviewTarget(ground.position);
+        auto* actor = target ? target->actor.Resolve() : nullptr;
+        return actor ? actor->GetComponent<OceanComponent>() : nullptr;
+    }
+
+    static bool OceanControls(LayoutDraft::Json& entry, const std::array<float, 3>& deep,
+                              OceanComponent* preview)
+    {
+        bool dirty = false;
+        OceanSettings sea;
+        auto shallow = entry.value("shallowColor", std::array<float, 3>{
+            sea.shallowColor.x, sea.shallowColor.y, sea.shallowColor.z});
+        if (ImGui::ColorEdit3("Shallow Color", shallow.data()))
+        {
+            entry["shallowColor"] = shallow;
+            dirty = true;
+        }
+        auto slider = [&](const char* label, const char* key, float& value,
+                          float min, float max, const char* format = "%.2f") {
+            value = entry.value(key, value);
+            if (ImGui::SliderFloat(label, &value, min, max, format, ImGuiSliderFlags_AlwaysClamp))
+            {
+                entry[key] = value;
+                dirty = true;
+            }
+        };
+        slider("Wave Strength", "waveStrength", sea.waveStrength, 0.f, 1.f);
+        slider("Wave Speed", "waveSpeed", sea.waveSpeed, 0.f, 4.f);
+        ImGui::SetItemTooltip("0 で波の動きを止めます。");
+        slider("Wave Scale", "waveScale", sea.waveScale, .05f, 5.f);
+        ImGui::SetItemTooltip("大きくするほど波の間隔が狭くなります。");
+        slider("Wind Angle (deg)", "windAngle", sea.windAngle, -180.f, 180.f, "%.0f");
+        ImGui::SetItemTooltip("波が進む向き。0° は +X、90° は +Z、−90° は −Z です。");
+        slider("Reflection", "reflectionStrength", sea.reflectionStrength, 0.f, 1.f);
+        slider("Sun Glitter", "sunGlitterStrength", sea.sunGlitterStrength, 0.f, 4.f);
+
+        if (preview)
+        {
+            OceanPayload surface;
+            surface.deepColor = Vector3(deep[0], deep[1], deep[2]);
+            surface.shallowColor = Vector3(shallow[0], shallow[1], shallow[2]);
+            surface.waveStrength = sea.waveStrength;
+            surface.waveScale = sea.waveScale;
+            surface.wind = sea.WindDirection();
+            surface.reflection = sea.reflectionStrength;
+            surface.glitter = sea.sunGlitterStrength;
+            preview->PreviewSurface(surface, ImGui::GetIO().DeltaTime * sea.waveSpeed);
+        }
+        else
+        {
+            ImGui::TextDisabled("Save JSON + restart to create this ocean.");
+        }
+        return dirty;
+    }
+
     std::vector<std::string> meshes;
     bool MeshPicker(const StudioPaths& paths, const char* label, std::string& model)
     {

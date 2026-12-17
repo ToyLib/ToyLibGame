@@ -454,6 +454,20 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
         case RenderItemType::UnlitQuad:
             DrawItem_UnlitQuad(cmd, it, sceneSet, pipeline);
             break;
+        case RenderItemType::Ocean:
+        {
+            auto* pipe = pipeline.pipe;
+            pipe->Bind(cmd);
+            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(),
+                                    0, 1, &sceneSet, 0, nullptr);
+            VKOceanPC pc{};
+            StoreMat4(pc.world, it.world);
+            pc.surface = GetOceanPayload(it.payloadIndex);
+            vkCmdPushConstants(cmd, pipe->GetPipelineLayout(),
+                               VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
+            DrawGeometry(*this, cmd, it);
+            break;
+        }
         case RenderItemType::SkyDome:
             DrawItem_SkyDome(cmd, it, sceneSet, pipeline);
             break;

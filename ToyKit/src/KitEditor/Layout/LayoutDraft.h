@@ -79,6 +79,8 @@ public:
     }
 
     std::optional<PlayArea> playArea;
+    // 元の地形の順番を保持し、削除で行が詰まっても別の海を変更しない。
+    std::vector<const GroundDesc*> groundSources;
     std::vector<Json> grounds;
     std::vector<Group> groups;
     size_t group  { 0 };
@@ -89,6 +91,7 @@ public:
     {
         if (root.contains("ground"))
         {
+            for (const auto& ground : scene.grounds) groundSources.push_back(&ground);
             root.at("ground").get_to(grounds);
         }
         groups.push_back({Player, "Player", {}, {}});

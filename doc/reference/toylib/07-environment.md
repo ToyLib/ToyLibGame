@@ -34,6 +34,28 @@ ground->SetTileSize(10.0f); // テクスチャを1回繰り返す長さ
 
 `SetFollowCamera(false)` で Owner の位置を中心に固定し、`SetHeight()` は Owner の Y 座標への加算値になります。Owner の回転とスケールは使いません。固定時は `GetGroundPolygons()` から地形登録用の三角形を2枚取得できます。追従時は空の配列を返します。ToyKit では [Stage の Ground Plane](../../toykit/field.md#水平な地形を追加する) で地形に登録できます。
 
+## 海
+
+[OceanComponent](../../../ToyLib/include/Environment/OceanComponent.h) は GroundPlaneComponent の配置と地形登録を引き継ぎます。単独で生成した場合はカメラの XZ に追従します。Stage から配置した海は固定です。
+
+```cpp
+auto* sea = actor.CreateComponent<toy::OceanComponent>();
+sea->SetHeight(-7.f);
+sea->SetSize(2000.f);
+sea->SetDeepColor(Vector3(.015f, .12f, .26f));
+sea->SetShallowColor(Vector3(.035f, .48f, .52f));
+sea->SetWindDirection(Vector2(1.f, .3f));
+sea->SetWaveScale(1.f);
+sea->SetWaveSpeed(1.f);
+sea->SetWaveStrength(.22f);
+sea->SetReflectionStrength(.75f);
+sea->SetSunGlitterStrength(1.f);
+```
+
+波はワールド座標から生成します。WaveScale を大きくすると波の間隔が狭くなり、WaveSpeed を 0 にすると動きが止まります。WaveStrength は水面の法線の傾きを調整します。海面の頂点と接地高さは変わりません。
+
+水色は視線と波の傾きで変化します。反射には霧の色、環境光、平行光を使います。実際の水深、周囲の物体の映り込み、浮力は計算しません。
+
 ## 宇宙の背景
 
 [SpaceDomeComponent](../../../ToyLib/include/Environment/SpaceDomeComponent.h) はカメラを中心に全天球の星空を描きます。時刻や照明は変更しません。星と天の川の生成処理は WeatherDome の夜空と共通です。同じカメラに表示するドームは一つにしてください。

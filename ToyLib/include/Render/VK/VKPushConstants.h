@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Render/RenderItemPayloads.h"
 #include <cstdint>
 
 namespace toy {
@@ -14,6 +15,13 @@ struct VKSpritePC
     float colorAlpha[4];
     float uvRect[4];      // xy = offset, zw = scale
 };
+
+struct VKOceanPC
+{
+    float world[16];
+    OceanPayload surface;
+};
+static_assert(sizeof(VKOceanPC) == 128);
 
 struct VKMeshPC
 {
