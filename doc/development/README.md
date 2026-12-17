@@ -18,6 +18,7 @@
 
 ## 検討中の変更
 
+- [Object Designer で組み立てる複合オブジェクト（Prefab）](roadmap/object-prefabs.md)
 - [Billboard の照明対応と TextBillboard の互換性](roadmap/billboard.md)
 - [OniTaiji から ToyKit へ共通機能を移す計画](roadmap/onitaiji-reuse.md)
 - [Star Relay から考える ToyKit 標準アセットと Studio 連携](roadmap/star-relay-reuse.md)
