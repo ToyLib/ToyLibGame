@@ -3,6 +3,7 @@
 #include "Engine/Core/Actor.h"
 #include "Utils/JsonHelper.h"
 #include <fstream>
+#include "Graphics/Mesh/SkeletalMeshComponent.h"
 
 namespace toy::kit {
 namespace {
@@ -36,6 +37,28 @@ SceneCaptureData Decode(const Json& j)
     d.camera.updateHz = c.at("updateHz");
     d.area.scWidth = c.at("surfaceWidth");
     d.area.scHeight = c.at("surfaceHeight");
+    if (j.contains("attachment"))
+    {
+        const auto& a = j.at("attachment");
+        auto& m = d.attachment;
+        m.mode = CaptureMount(Index(std::to_array(CaptureMountNames), a.at("mode")));
+        auto vector = [](const Json& v) {
+            if (!v.is_array() || v.size() != 3) throw std::invalid_argument("Expected three coordinates");
+            Vector3 result(v[0].get<float>(), v[1].get<float>(), v[2].get<float>());
+            if (!std::isfinite(result.LengthSq())) throw std::invalid_argument("Invalid camera offset");
+            return result;
+        };
+        m.position = vector(a.at("position"));
+        m.rotation = vector(a.at("rotation"));
+        m.bone = a.value("bone", "");
+        m.followPosition = a.value("followPosition", true);
+        m.followRotation = a.value("followRotation", true);
+        m.followScale = a.value("followScale", false);
+        m.hideTarget = a.value("hideTarget", false);
+        if ((m.mode != CaptureMount::World && d.mode != CaptureMode::Fixed) ||
+            (m.mode == CaptureMount::FollowBone && m.bone.empty()))
+            throw std::invalid_argument("Attachment requires Fixed mode and a named bone for FollowBone");
+    }
     auto& s = j.at("surface");
     d.surface = s.at("enabled");
     d.material = SurfaceMode(Index(materials, s.at("mode")));
@@ -62,6 +85,13 @@ std::string CaptureJson(const SceneCaptureData& d)
         {"surface", {{"enabled",d.surface}, {"mode",materials.at(int(d.material))},
             {"width",d.width}, {"height",d.height}, {"opacity",d.opacity},
             {"flipX",d.flipX}, {"flipY",d.flipY}}}};
+    const auto& m = d.attachment;
+    if (m.mode != CaptureMount::World)
+        j["attachment"] = {{"mode", std::to_array(CaptureMountNames).at(int(m.mode))}, {"bone", m.bone},
+            {"position", {m.position.x, m.position.y, m.position.z}},
+            {"rotation", {m.rotation.x, m.rotation.y, m.rotation.z}},
+            {"followPosition", m.followPosition}, {"followRotation", m.followRotation},
+            {"followScale", m.followScale}, {"hideTarget", m.hideTarget}};
     return j.dump(2);
 }
 
@@ -86,9 +116,67 @@ void SaveCapture(const std::filesystem::path& file, const SceneCaptureData& data
     if (!JsonHelper::ReplaceWithBackup(file, j)) throw std::runtime_error("Backup or save failed");
 }
 
-SceneCaptureComponent* AttachCapture(Actor& actor, const SceneCaptureData& d)
+MountedCapture::MountedCapture(Actor* actor)
+    : SceneCaptureComponent(actor), mPosition(actor->GetPosition()),
+      mRotation(actor->GetRotation()), mScale(actor->GetScale()) {}
+
+void MountedCapture::Bind(ActorHandle target)
 {
-    auto* capture = actor.CreateComponent<SceneCaptureComponent>();
+    mTarget = target;
+    ApplyPose();
+}
+
+bool MountedCapture::ApplyPose()
+{
+    const auto& a = attachment;
+    if (a.mode == CaptureMount::World) return true;
+    auto* target = mTarget.Resolve();
+    auto* camera = GetOwner();
+    if (!target || target == camera) return false;
+    auto point = target->GetPosition();
+    auto rotation = target->GetRotation();
+    if (a.mode == CaptureMount::FollowBone)
+    {
+        auto* mesh = target->GetComponent<SkeletalMeshComponent>();
+        Matrix4 joint;
+        if (!mesh || !mesh->BoneWorld(a.bone, joint)) return false;
+        point = joint.GetTranslation();
+        rotation = Quaternion::CreateFromMatrix(joint);
+    }
+    auto offset = a.position * (a.followScale ? target->GetScale() : 1.f);
+    auto angles = Quaternion::FromEulerDegrees(a.rotation);
+    if (a.mode == CaptureMount::LookAt)
+    {
+        // LookAt keeps the layout position and aims -Z at the target.
+        auto z = mPosition - (point + offset);
+        if (z.LengthSq() < 1e-8f) return false;
+        z.Normalize();
+        auto up = std::abs(z.y) > .999f ? Vector3::UnitZ : Vector3::UnitY;
+        auto x = Vector3::Normalize(Vector3::Cross(up, z));
+        rotation = Quaternion::CreateFromMatrix(Matrix4::CreateFromAxes(x, Vector3::Cross(z, x), z));
+        camera->SetPosition(mPosition);
+    }
+    else
+    {
+        if (!a.followRotation) rotation = mRotation;
+        camera->SetPosition((a.followPosition ? point : mPosition) + Vector3::Transform(offset, rotation));
+    }
+    camera->SetRotation(Quaternion::Concatenate(angles, rotation));
+    camera->SetScale(mScale * (a.followScale ? target->GetScale() : 1.f));
+    return true;
+}
+
+void MountedCapture::Update(float dt)
+{
+    SetHiddenActor(attachment.mode != CaptureMount::World && attachment.hideTarget ? mTarget : ActorHandle{});
+    ApplyPose(); // Keep the last valid pose if the target disappears.
+    SceneCaptureComponent::Update(dt);
+}
+
+MountedCapture* AttachCapture(Actor& actor, const SceneCaptureData& d)
+{
+    auto* capture = actor.CreateComponent<MountedCapture>();
+    capture->attachment = d.attachment;
     capture->Init(d.camera);
     capture->SetCaptureMode(d.mode);
     capture->SetSurfaceInfo(d.area);

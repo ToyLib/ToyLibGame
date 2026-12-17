@@ -13,6 +13,7 @@
 #include "KitScene/SceneCharacters.h"
 #include "KitGameplay/Interaction.h"
 #include <map>
+#include <set>
 #include <span>
 #include <optional>
 #include <unordered_map>
@@ -145,6 +146,7 @@ public:
     using EnemyFactory = detail::SceneCharacters::EnemyFactory;
     const auto& Particles() const { return mParticleFactories; }
     toy::Actor* PlayParticle(const std::string& type, const Vector3& position, float scale = 1);
+    bool IsMountedCapture(const std::string& type) const { return mMountedCaptureTypes.contains(type); }
     const auto& Captures() const { return mCaptures; }
     Actor* CaptureActor(const std::string& id) const
     {
@@ -405,6 +407,7 @@ private:
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;
     std::map<std::string, ActorHandle> mCaptures;
     std::vector<std::string> mStudioObjects;
+    std::set<std::string> mMountedCaptureTypes;
     detail::SceneCharacters mCharacters { *this };
     InteractionList mInteractions;
     std::map<std::string, std::function<void(Prefab&)>> mNPCInteractions;
@@ -431,6 +434,7 @@ private:
 
     bool mFollowPlayer = false;
     void FollowBoundaryPlayer();
+    void BindCaptureTargets();
     struct PlayAreaBoundarySection
     {
         UnlitMeshComponent* mesh;

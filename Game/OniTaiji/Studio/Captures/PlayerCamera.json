@@ -10,6 +10,15 @@
     "surfaceWidth": 10,
     "surfaceHeight": 10
   },
+  "attachment": {
+    "mode": "FollowActor",
+    "position": [0, 3, 0],
+    "rotation": [0, 180, 0],
+    "followPosition": true,
+    "followRotation": true,
+    "followScale": false,
+    "hideTarget": true
+  },
   "surface": {
     "enabled": false,
     "mode": "Monitor",

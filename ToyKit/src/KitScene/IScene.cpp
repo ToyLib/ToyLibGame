@@ -88,6 +88,7 @@ void IScene::InitScene()
     if (mLayout)
     {
         mCharacters.PlaceLayout(*mLayout);
+        BindCaptureTargets();
     }
     mHud.SetWidgetFactory([this] { return CreateActor<Actor>(); });
     DefineUI();

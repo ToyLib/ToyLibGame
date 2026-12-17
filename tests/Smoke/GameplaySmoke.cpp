@@ -2,6 +2,7 @@
 #include "TestSupport.h"
 #include "ToyKit.h"
 #include "ToyLib.h"
+#include "../../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../../ToyKit/src/KitEditor/Layout/StagePanel.h"
 #include <iostream>
 
@@ -400,15 +401,54 @@ void CheckFieldBoundary(toy::Application& app)
     struct Snow : IScene
     {
         const char* GetSceneID() const override { return "Snow"; }
+        Character* player = nullptr;
+        void SpawnCharacters() override { player = SpawnLayoutPlayer("Toby", {}); }
     } snow;
     snow.Init({&app});
     auto* camera = snow.CaptureActor("PlayerCamera");
     CHECK(camera && !camera->GetComponent<toy::RenderSurfaceComponent>());
-    auto* capture = camera->GetComponent<toy::SceneCaptureComponent>();
+    auto* capture = camera->GetComponent<MountedCapture>();
+    CHECK(capture && snow.player && capture->attachment.hideTarget);
+    snow.player->SetPosition(Vector3(3, 1, 4));
+    CHECK(capture->ApplyPose() && camera->GetPosition() == Vector3(3, 4, 4));
+    CHECK((camera->GetForward() + snow.player->GetForward()).LengthSq() < .0001f);
     CHECK(capture && capture->GetColorTexture() && capture->GetColorTexture()->GetWidth() == 320);
     CHECK(std::ranges::any_of(snow.Hud().Images(), [](const auto& image) {
         return image.captureId == "PlayerCamera" && image.visible;
     }));
+    auto* hero = app.GetActorManager()->Create<toy::Actor>();
+    auto* mesh = hero->CreateComponent<toy::SkeletalMeshComponent>();
+    mesh->SetMesh(app.GetAssetManager()->GetMesh("ToyKit/Models/Hero/hero_m.gltf"));
+    mesh->SetAnimID(0, true);
+    mesh->Update(.05f);
+    capture->attachment.mode = CaptureMount::FollowBone;
+    capture->attachment.bone = "skull";
+    capture->attachment.position = Vector3::Zero;
+    capture->Bind(hero->GetHandle());
+    CHECK(capture->ApplyPose());
+    const auto head = camera->GetPosition();
+    hero->SetPosition(Vector3(1, 2, 3));
+    CHECK(capture->ApplyPose());
+    CHECK((camera->GetPosition() - head - hero->GetPosition()).LengthSq() < .0001f);
+    // 非表示指定は対象のキャプチャだけに作用し、次の通常描画に持ち越さない。
+    struct Probe : toy::VisualComponent
+    {
+        explicit Probe(toy::Actor* actor) : VisualComponent(actor, 0) {}
+        void GatherRenderItems(toy::RenderQueue&) override { ++calls; }
+        int calls = 0;
+    };
+    auto* first = hero->CreateComponent<Probe>();
+    auto* second = camera->CreateComponent<Probe>();
+    toy::VisualComponent* visuals[] = {first, second};
+    toy::FrameQueue frame;
+    toy::FrameQueueBuilder builder{frame, [](const auto&) { return 0; }};
+    std::array<Matrix4, toy::kShadowCascadeCountMax> lightMatrices;
+    lightMatrices.fill(Matrix4::Identity);
+    builder.Build(visuals, Matrix4::Identity, lightMatrices, hero);
+    CHECK(first->calls == 0 && second->calls == 1);
+    builder.Build(visuals, Matrix4::Identity, lightMatrices);
+    CHECK(first->calls == 1 && second->calls == 2);
+    hero->DestroyActor();
     snow.Unload();
     app.GetActorManager()->Finalize();
 }

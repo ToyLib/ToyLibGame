@@ -245,6 +245,15 @@ std::vector<ScenePlacement> ReadPlacements(const Json& root, const char* key, st
             if (entry.contains("patrolSpeed")) item.patrolSpeed = ReadNonNegative(entry, "patrolSpeed");
             if (item.patrolSpeed == 0) throw std::invalid_argument("patrolSpeed must be positive");
         }
+        if (entry.contains("targetId"))
+        {
+            item.targetId = entry.at("targetId").get<std::string>();
+            if (!StudioPaths::ValidId(item.targetId) || item.targetId == "Player" ||
+                item.type.starts_with("Capture/") || std::string_view(key) == "particles")
+                throw std::invalid_argument("Invalid targetId");
+        }
+        if (std::string_view(key) == "staticObjects" && item.type.starts_with("Capture/"))
+            item.captureTarget = entry.value("captureTarget", "Player");
         if (std::string_view(key) == "staticObjects" && entry.contains("captureId"))
         {
             item.captureId = entry.at("captureId").get<std::string>();
@@ -384,6 +393,15 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
         scene.staticObjects = ReadPlacements(root, "staticObjects", location);
         scene.companions = ReadPlacements(root, "companions", location);
         scene.npcs = ReadPlacements(root, "npcs", location);
+        location = "capture targets";
+        std::unordered_set<std::string> targets{"Player"};
+        for (const auto* group : {&scene.staticObjects, &scene.companions, &scene.npcs})
+            for (const auto& item : *group)
+                if (!item.targetId.empty() && !targets.insert(item.targetId).second)
+                    throw std::invalid_argument("Duplicate targetId: " + item.targetId);
+        for (const auto& item : scene.staticObjects)
+            if (!targets.contains(item.captureTarget))
+                throw std::invalid_argument("Unknown captureTarget: " + item.captureTarget);
         for (const auto& npc : scene.npcs)
         {
             if (npc.patrolGroup.empty()) continue;

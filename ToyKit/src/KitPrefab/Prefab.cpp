@@ -169,6 +169,11 @@ void Prefab::SetRotation(const Quaternion& rot)
     mActor->SetRotation(rot);
 }
 
+toy::ActorHandle Prefab::GetActorHandle() const
+{
+    return mActor ? mActor->GetHandle() : toy::ActorHandle{};
+}
+
 const Quaternion& Prefab::GetRotation() const
 {
     return mActor->GetRotation();

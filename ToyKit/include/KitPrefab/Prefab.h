@@ -17,6 +17,7 @@
 namespace toy {
 class Application;
 class Actor;
+class ActorHandle;
 class ColliderComponent;
 class GravityComponent;
 class GroundConformSpriteComponent;
@@ -70,6 +71,7 @@ public:
     Signal<LifecycleEvent>& OnDespawned() { return mOnDespawned; }
 
     // Collider のアドレスが再利用されても、発射時の相手と区別する。
+    toy::ActorHandle GetActorHandle() const;
     TargetHandle GetTargetHandle() const { return TargetHandle(mTargetSlot); }
     // 近接攻撃は本人、飛び道具は発射者。発生源が不明なら空。
     virtual TargetHandle GetDamageSource() const { return {}; }

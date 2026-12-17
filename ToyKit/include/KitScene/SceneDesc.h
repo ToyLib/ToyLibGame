@@ -19,6 +19,8 @@ struct ScenePlacement
     bool onTop { false };
     std::string patrolGroup; // 自動生成 NPC の巡回先
     float patrolSpeed { 2.f };
+    std::string targetId; // 他の配置から参照する名前
+    std::string captureTarget = "Player";
     std::string captureId; // HUD で参照する配置名。空ならワールド専用。
 };
 

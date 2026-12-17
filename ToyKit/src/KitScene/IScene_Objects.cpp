@@ -50,6 +50,36 @@ void IScene::UpdateParticles(float deltaTime)
     });
 }
 
+void IScene::BindCaptureTargets()
+{
+    std::map<std::string, ActorHandle> targets;
+    if (auto* player = mCharacters.Player()) targets["Player"] = player->GetActorHandle();
+    for (const auto* group : {&mLayout->staticObjects, &mLayout->npcs, &mLayout->companions})
+    {
+        for (const auto& item : *group)
+        {
+            if (item.targetId.empty()) continue;
+            if (auto* binding = FindPreviewTarget(item.position))
+            {
+                auto* body = binding->prefab.Resolve();
+                targets[item.targetId] = body ? body->GetActorHandle() : binding->actor;
+            }
+        }
+    }
+    for (const auto& item : mLayout->staticObjects)
+    {
+        if (!mMountedCaptureTypes.contains(item.type)) continue;
+        mStaticFactories.at(item.type)(item);
+        auto* binding = FindPreviewTarget(item.position);
+        auto* actor = binding ? binding->actor.Resolve() : nullptr;
+        auto* camera = actor ? actor->GetComponent<MountedCapture>() : nullptr;
+        if (!camera || camera->attachment.mode == CaptureMount::World) continue;
+        if (auto it = targets.find(item.captureTarget); it != targets.end())
+            camera->Bind(it->second);
+        else SDL_Log("Missing target %s for %s", item.captureTarget.c_str(), item.type.c_str());
+    }
+}
+
 void IScene::RefreshStudioObjects()
 {
     mParticleFactories.clear();
@@ -72,6 +102,7 @@ void IScene::RefreshStudioObjects()
         mStaticFactories.erase(path);
     }
     mStudioObjects.clear();
+    mMountedCaptureTypes.clear();
     const StudioPaths paths(StudioPaths::Base(*mApp->GetAssetManager()).string());
     if (!paths.Enabled())
     {
@@ -84,6 +115,7 @@ void IScene::RefreshStudioObjects()
             auto data = ReadCapture(paths.Resolve(file));
             auto type = "Capture/" + data.id;
             if (mStaticFactories.contains(type)) continue;
+            if (data.attachment.mode != CaptureMount::World) mMountedCaptureTypes.insert(type);
             RegisterStaticObject(type, [this, data](const ScenePlacement& item) {
                 auto* actor = CreateActor<Actor>();
                 actor->SetPosition(item.position);

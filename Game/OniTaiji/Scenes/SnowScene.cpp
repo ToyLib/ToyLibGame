@@ -36,14 +36,6 @@ void SnowScene::Update(float /*deltaTime*/)
     toy::DebugDraw::Ray(Vector3(0, 5, -100), Vector3::UnitZ, 200.0f);
     toy::DebugDraw::Ray(Vector3(-100, 0, 0), Vector3::UnitX, 200.0f);
     toy::DebugDraw::Ray(Vector3(-100, 5, 0), Vector3::UnitX, 200.0f);
-
-    if (auto* camera = CaptureActor("PlayerCamera"))
-    {
-        camera->SetPosition(mPlayer->GetPosition() + Vector3(0, 3, 0));
-        // Fixed カメラの視線は -Z、主人公の前方は +Z。
-        camera->SetRotation(Quaternion::Concatenate(
-            Quaternion(Vector3::UnitY, Math::ToRadians(180.f)), mPlayer->GetRotation()));
-    }
 }
 
 } // namespace onitaiji

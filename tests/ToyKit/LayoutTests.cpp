@@ -25,6 +25,10 @@ void CaptureAssets()
     d.id = "Monitor";
     d.mode = toy::CaptureMode::Fixed;
     d.surface = false;
+    d.attachment.mode = CaptureMount::FollowActor;
+    d.attachment.position = Vector3(0, 3, 0);
+    d.attachment.rotation = Vector3(0, 180, 0);
+    d.attachment.hideTarget = true;
     d.camera.width = 320;
     d.camera.height = 240;
     SaveCapture(file, d);
@@ -50,8 +54,48 @@ void CaptureAssets()
     std::string error;
     auto scene = ParseSceneLayout("Layout.json", layout.dump(), error);
     CHECK(scene && scene->staticObjects.at(1).captureId == "South");
+    layout["staticObjects"][0]["captureTarget"] = "Guide";
+    CHECK(!ParseSceneLayout("Layout.json", layout.dump(), error));
+    layout["npcs"] = nlohmann::json::parse(R"([{"type":"Wizard","targetId":"Guide","position":[0,0,0]}])");
+    CHECK(ParseSceneLayout("Layout.json", layout.dump(), error));
     layout["staticObjects"][1]["captureId"] = "North";
     CHECK(!ParseSceneLayout("Layout.json", layout.dump(), error));
+}
+
+void CapturePoses()
+{
+    toy::Actor camera(nullptr);
+    camera.SetPosition(Vector3(0, 4, 5));
+    MountedCapture mount(&camera);
+    auto target = std::make_unique<toy::Actor>(nullptr);
+    target->SetPosition(Vector3(2, 0, 3));
+    target->SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(90.f)));
+    target->SetScale(2);
+    auto& a = mount.attachment;
+    a.mode = CaptureMount::FollowActor;
+    a.position = Vector3(0, 3, 0);
+    a.rotation = Vector3(0, 180, 0);
+    mount.Bind(target->GetHandle());
+    CHECK(camera.GetPosition() == Vector3(2, 3, 3));
+    CHECK((camera.GetForward() + target->GetForward()).LengthSq() < .0001f);
+    a.followScale = true;
+    a.followRotation = false;
+    a.rotation = Vector3::Zero;
+    CHECK(mount.ApplyPose() && camera.GetScale() == 2 && camera.GetPosition().y == 6);
+    CHECK(camera.GetForward() == Vector3::UnitZ);
+    a.followPosition = false;
+    CHECK(mount.ApplyPose() && camera.GetPosition() == Vector3(0, 10, 5));
+    a.mode = CaptureMount::LookAt;
+    a.position = Vector3::Zero;
+    CHECK(mount.ApplyPose() && camera.GetPosition() == Vector3(0, 4, 5));
+    CHECK((camera.GetForward() - Vector3::Normalize(camera.GetPosition() - target->GetPosition())).LengthSq() < .0001f);
+    target->SetPosition(Vector3(0, 0, 5));
+    CHECK(mount.ApplyPose() && (camera.GetForward() - Vector3::UnitY).LengthSq() < .0001f);
+    a.mode = CaptureMount::FollowBone;
+    CHECK(!mount.ApplyPose());
+    a.mode = CaptureMount::FollowActor;
+    target.reset();
+    CHECK(!mount.ApplyPose());
 }
 
 void SceneCharacterLifecycle()
@@ -508,6 +552,7 @@ void RunLayoutTests()
         }
     }
     CaptureAssets();
+    CapturePoses();
     SceneCharacterLifecycle();
     LayoutTopSurface();
     DistantTerrain();

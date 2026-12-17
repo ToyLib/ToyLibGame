@@ -46,6 +46,33 @@ void SceneViewer::Session::Inspector(float scale)
             else data["captureId"] = id;
         }
         ImGui::SetItemTooltip("HUD から参照する一意の名前。保存してシーンを再起動すると反映されます。");
+        if (owner->IsMountedCapture(data.at("type").get<std::string>()))
+        {
+            auto selected = data.value("captureTarget", "Player");
+            if (ImGui::BeginCombo("Attachment target", selected.c_str()))
+            {
+                if (ImGui::Selectable("Player", selected == "Player")) data.erase("captureTarget");
+                for (const auto& g : draft.groups)
+                    for (const auto& candidate : g.rows)
+                    {
+                        auto name = candidate.data.value("targetId", "");
+                        if (!name.empty() && ImGui::Selectable(name.c_str(), name == selected))
+                            data["captureTarget"] = name;
+                    }
+                ImGui::EndCombo();
+            }
+            ImGui::SetItemTooltip("Follow Actor / Follow Bone / Look At 用。シーン再起動後に反映。");
+        }
+    }
+    else if (group.kind == LayoutDraft::NPC || group.kind == LayoutDraft::Companion || group.kind == LayoutDraft::Static)
+    {
+        auto name = data.value("targetId", "");
+        if (ImGui::InputText("Target ID", &name))
+        {
+            if (name.empty()) data.erase("targetId");
+            else data["targetId"] = name;
+        }
+        ImGui::SetItemTooltip("カメラ追従用の一意の名前。Player は予約済みです。");
     }
     if (group.kind == LayoutDraft::Player && owner->LayoutPlayerDefault())
     {
