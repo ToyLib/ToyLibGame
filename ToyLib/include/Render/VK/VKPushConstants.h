@@ -42,6 +42,7 @@ struct VKUnlitQuadPC
     float world[16];
     float tintAlpha[4]; // xyz=tint, w=alpha
     std::int32_t fogMode;
+    std::int32_t alphaMask;
 };
 
 struct VKDebugPC

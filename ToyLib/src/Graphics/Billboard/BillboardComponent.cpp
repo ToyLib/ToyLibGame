@@ -50,6 +50,7 @@ void BillboardComponent::GatherRenderItems(RenderQueue& out)
     const auto proj = renderer->GetProjectionMatrix();
 
     UnlitQuadPayload bp{};
+    bp.alphaMask = mAlphaMask;
     bp.useFog = mEnableFog;
     if (mShading == Shading::SimpleLit)
     {
@@ -92,11 +93,12 @@ void BillboardComponent::GatherRenderItems(RenderQueue& out)
 
     // Render state
     it.depthTest  = true;
-    it.depthWrite = false;
-    it.blend      = mIsBlendAdd ? BlendMode::Additive : BlendMode::Alpha;
+    it.depthWrite = mAlphaMask;
+    it.blend      = mAlphaMask ? BlendMode::Opaque
+                               : (mIsBlendAdd ? BlendMode::Additive : BlendMode::Alpha);
 
     // Visibility priority for a single quad
-    it.cull      = CullMode::Back;
+    it.cull      = mAlphaMask ? CullMode::None : CullMode::Back;
     it.frontFace = FrontFace::CCW;
 
     out.Push(it);

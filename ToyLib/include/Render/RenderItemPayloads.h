@@ -81,6 +81,7 @@ struct UnlitQuadPayload
     Vector3 tint    { 1.0f, 1.0f, 1.0f };
     float   alpha   { 1.0f };
     bool    useFog  { false };
+    bool    alphaMask { false };
 };
 
 //==============================

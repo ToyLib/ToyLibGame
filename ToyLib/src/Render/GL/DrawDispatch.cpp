@@ -373,12 +373,14 @@ static bool DispatchUnlitQuad(IRenderer& r,
     Vector3 tint  = Vector3(1.0f, 1.0f, 1.0f);
     float   alpha = 1.0f;
     int fogMode = 0;
+    bool mask = false;
 
     if (it.payloadIndex != RenderItem::kInvalidPayload)
     {
         const UnlitQuadPayload& up = r.GetUnlitQuadPayload(it.payloadIndex);
         tint  = up.tint;
         alpha = up.alpha;
+        mask = up.alphaMask;
         fogMode = up.useFog ? (it.blend == BlendMode::Additive ? 2 : 1) : 0;
     }
 
@@ -410,6 +412,7 @@ static bool DispatchUnlitQuad(IRenderer& r,
     sh->SetVectorUniform("uTint",    tint);
     sh->SetFloatUniform ("uAlpha",   alpha);
     sh->SetIntUniform("uFogMode", fogMode);
+    sh->SetBooleanUniform("uAlphaMask", mask);
 
     return false;
 }

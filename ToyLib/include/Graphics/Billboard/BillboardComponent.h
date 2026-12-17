@@ -27,6 +27,9 @@ public:
     void SetShading(Shading shading) { mShading = shading; }
     void SetEnableFog(bool enabled) { mEnableFog = enabled; }
 
+    // マスク有効時は加算合成より優先し、残った画素に深度を書き込む。
+    void SetAlphaMask(bool enabled) { mAlphaMask = enabled; }
+
     void SetScale(float s) { mScale = s; }
     float GetScale() const { return mScale; }
 
@@ -40,6 +43,7 @@ protected:
 
 private:
     Shading mShading { Shading::Unlit };
+    bool mAlphaMask { false };
     bool mEnableFog { false };
     float mScale { 1.0f };
     bool  mYawOnly { true };

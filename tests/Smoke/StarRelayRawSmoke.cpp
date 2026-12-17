@@ -32,7 +32,7 @@ static void CheckTextBillboard(Application& app)
     auto alpha = [&] {
         const auto& item = queue.Items().front();
         const auto& payload = queue.GetUnlitQuadPayload(item.payloadIndex);
-        CHECK(!payload.useFog);
+        CHECK(!payload.useFog && !payload.alphaMask);
         return payload.alpha;
     };
     CHECK(gather(Vector3{-6, 0, 0}) == 1 && alpha() == 1.f);
@@ -86,6 +86,13 @@ static void CheckTextBillboard(Application& app)
         const auto& lit = queue.GetUnlitQuadPayload(queue.Items().at(0).payloadIndex);
         CHECK(lit.useFog && lit.tint.x == .75f && lit.tint.y == .25f && lit.tint.z == .125f);
     }
+    image->SetAlphaMask(true);
+    queue.Clear();
+    image->GatherRenderItems(queue);
+    const auto& masked = queue.Items().at(0);
+    CHECK(masked.depthWrite && masked.blend == BlendMode::Opaque);
+    CHECK(queue.GetUnlitQuadPayload(masked.payloadIndex).alphaMask);
+    CHECK(gather(Vector3(0, 0, 2)) == 1 && alpha() == 1.f);
     lights->SetDirectionalLight(oldSun);
     lights->SetAmbientColor(oldAmbient);
     app.SetNameBoardDistance(oldDistance);

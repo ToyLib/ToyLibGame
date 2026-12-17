@@ -346,7 +346,7 @@ bool VKRenderer::CreateSceneDescriptorSet()
     static const char* kFallbackPipelines[] = {
         "Sprite", "Mesh", "Mesh_CW", "SkinnedMesh", "SkinnedMesh_CW", "SkinnedMesh_Add",
         "SkinnedMesh_Alpha", "SkinnedMesh_Alpha_CW",
-        "UnlitQuad", "UnlitQuad_Add",
+        "UnlitQuad", "UnlitQuad_Add", "UnlitQuad_Mask",
     };
     for (const char* pipelineName : kFallbackPipelines)
     {
