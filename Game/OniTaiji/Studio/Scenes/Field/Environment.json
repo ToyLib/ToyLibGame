@@ -113,8 +113,8 @@
     "type": "Weather"
   },
   "time": {
-    "hour": 17,
-    "minute": 43,
+    "hour": 13,
+    "minute": 42,
     "running": false,
     "timeScale": 0.0
   },
