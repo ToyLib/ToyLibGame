@@ -26,6 +26,11 @@ struct SceneCaptureEditor::Workspace
     std::string original, status;
     fs::path opened, nextGame;
     Actor* camera = nullptr;
+    Actor* screen = nullptr;
+    RenderSurfaceComponent* plane = nullptr;
+    bool fit = true;
+    bool horizontal = false;
+    float width = 10, height = 10;
     Actor* hero = nullptr;
     MountedCapture* mounted = nullptr;
     SkeletalMeshComponent* heroMesh = nullptr;
@@ -84,6 +89,7 @@ struct SceneCaptureEditor::Workspace
     {
         draft = path.empty() ? SceneCaptureData{} : ReadCapture(path);
         preview = draft.surface ? Output::World : Output::Sprite;
+        fit = true;
         opened = path;
         original = CaptureJson(draft);
         status.clear();
@@ -107,9 +113,9 @@ struct SceneCaptureEditor::Workspace
                 throw std::runtime_error("Capture ID already exists");
         fs::create_directories(file.parent_path());
         SaveCapture(file, draft, file == opened ? original : "");
-        auto display = preview;
-        Load(file);
-        preview = display;
+        opened = file;
+        original = CaptureJson(draft);
+        rebuild = true;
         Refresh();
         status = "Saved " + draft.id;
     }
@@ -156,6 +162,31 @@ struct SceneCaptureEditor::Workspace
                 hero->GetRotation()) * (dt * 5.f));
     }
 
+    void View(IRenderer& renderer)
+    {
+        const bool world = preview != Output::Sprite;
+        if (fit && world)
+        {
+            yaw = 0;
+            elevation = horizontal ? 45.f : 5.f;
+        }
+        const float a = Math::ToRadians(yaw), b = Math::ToRadians(elevation);
+        const Vector3 target = world ? screen->GetPosition() : Vector3(0, 2, 0);
+        const Vector3 dir(std::sin(a)*std::cos(b), std::sin(b), std::cos(a)*std::cos(b));
+        if (fit && world)
+        {
+            // 手前の辺までの奥行きを加え、四隅に余白を確保する。
+            const auto proj = renderer.GetProjectionMatrix();
+            const float vertical = horizontal ? std::sin(b) : std::cos(b);
+            const float depth = horizontal ? std::cos(b) : std::sin(b);
+            distance = .5f * height * depth + 1.15f * .5f *
+                std::max(width * std::abs(proj.mat[0][0]), height * vertical * std::abs(proj.mat[1][1]));
+            distance = std::max(.25f, distance);
+            fit = false;
+        }
+        renderer.SetViewMatrix(Matrix4::CreateLookAt(target + dir * distance, target, Vector3::UnitY));
+    }
+
     void Update(float deltaTime)
     {
         environment.Update(deltaTime);
@@ -169,6 +200,8 @@ struct SceneCaptureEditor::Workspace
             if (!output)
             {
                 output = app.GetActorManager()->Create<Actor>()->CreateComponent<NineSliceSpriteComponent>();
+                screen = app.GetActorManager()->Create<Actor>();
+                plane = screen->CreateComponent<RenderSurfaceComponent>();
                 Mesh("ToyKit/Terrain/Field.glb", Vector3::Zero);
                 CreateHero();
                 Mesh("ToyKit/Models/Field/Wizard.gltf", Vector3{3, 0, 5});
@@ -178,10 +211,6 @@ struct SceneCaptureEditor::Workspace
         if (!output || !hero) return;
         MoveHero(deltaTime);
         auto* renderer = app.GetRenderer();
-        const float a = Math::ToRadians(yaw), b = Math::ToRadians(elevation);
-        const Vector3 target(0, 2, 0);
-        Vector3 dir(std::sin(a)*std::cos(b), std::sin(b), std::cos(a)*std::cos(b));
-        renderer->SetViewMatrix(Matrix4::CreateLookAt(target + dir * distance, target, Vector3::UnitY));
         if (rebuild)
         {
             rebuild = false;
@@ -201,16 +230,30 @@ struct SceneCaptureEditor::Workspace
             else camera->SetPosition(Vector3{0, draft.height / 2, 0});
             // 表示先の切り替えは保存設定や撮影用テクスチャに影響させない。
             auto settings = draft;
-            settings.surface = true;
+            settings.surface = false;
+            const bool water = draft.mode == CaptureMode::Water;
+            fit |= !mounted || horizontal != water || width != draft.width || height != draft.height;
+            horizontal = water;
+            width = draft.width;
+            height = draft.height;
+            screen->SetPosition(horizontal ? Vector3(0, .1f, 0) : Vector3(0, height / 2, 0));
+            screen->SetRotation(horizontal ? Quaternion(Vector3::UnitX, Math::ToRadians(90.f))
+                                           : Quaternion(Vector3::UnitY, Math::ToRadians(180.f)));
             mounted = AttachCapture(*camera, settings);
             mounted->Bind(hero->GetHandle());
+            plane->SetTexture(mounted->GetColorTexture());
+            plane->SetScale(width, height);
+            plane->SetFlip(draft.flipX, draft.flipY);
+            plane->SetSurfaceMode(draft.material);
+            plane->SetOpacity(draft.opacity);
             output->SetTexture(mounted->GetColorTexture());
             output->SetOffset(Vector3{16, 16, 0});
             float scale = std::min(300.f / draft.camera.width, 220.f / draft.camera.height);
             output->SetSize(Vector2{scale * draft.camera.width, scale * draft.camera.height});
         }
         if (mounted) mounted->attachment = draft.attachment;
-        if (camera) camera->GetComponent<RenderSurfaceComponent>()->SetVisible(preview != Output::Sprite);
+        View(*renderer);
+        plane->SetVisible(preview != Output::Sprite);
         output->SetVisible(preview != Output::World);
     }
 
@@ -302,8 +345,12 @@ struct SceneCaptureEditor::Workspace
         if (ImGui::Button("Apply preview")) rebuild = true;
         int display = int(preview);
         if (ImGui::Combo("Preview output", &display, "World (polygon)\0Sprite\0Both\0"))
+        {
             preview = Output(display);
+            fit = true;
+        }
         ImGui::SetItemTooltip("プレビュー専用。保存する板ポリゴンの有無は World surface で設定します。");
+        if (preview != Output::Sprite && ImGui::Button("Fit surface")) fit = true;
         ImGui::SeparatorText("Capture");
         int mode = int(draft.mode);
         if (ImGui::Combo("Preset", &mode, "Fixed\0Mirror\0Water\0"))
@@ -312,6 +359,7 @@ struct SceneCaptureEditor::Workspace
             if (mode != 0) draft.attachment = {};
             draft.surface = mode != 0;
             preview = draft.surface ? Output::World : Output::Sprite;
+            fit = true;
             draft.material = mode == 0 ? SurfaceMode::Monitor : mode == 1 ? SurfaceMode::Mirror : SurfaceMode::Water;
             draft.opacity = mode == 2 ? .7f : 1.f;
             draft.flipX = mode != 0;
@@ -350,7 +398,7 @@ struct SceneCaptureEditor::Workspace
         if (heroMesh) HeroControls();
         ImGui::SliderFloat("Orbit", &yaw, -180, 180);
         ImGui::SliderFloat("Elevation", &elevation, 1, 89);
-        ImGui::SliderFloat("Distance", &distance, 1, 80);
+        ImGui::SliderFloat("Distance", &distance, .25f, std::max(80.f, 2.f * std::max(width, height)));
         if (draft.mode == CaptureMode::Fixed && (draft.attachment.mode == CaptureMount::World ||
             draft.attachment.mode == CaptureMount::LookAt || !draft.attachment.followPosition || !draft.attachment.followRotation))
         {

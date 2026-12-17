@@ -22,7 +22,7 @@ Object Designer と SceneCapture Editor の配置物、C++ から配置するエ
 ## SceneCapture を配置する
 
 1. ランチャーの **SceneCapture Editor** で対象ゲームを選び、New または既存の定義を開きます。ID は英字で始め、英数字と単独のアンダースコアを使います。
-2. **Capture** で Mirror、Water、Fixed を選びます。HUD 専用なら World surface の Enabled を外します。Apply preview で変更を反映します。Preview output で World（板ポリゴン）、Sprite（左上の小窓）、Both（両方）を即時に切り替えられます。表示の切り替えは保存されません。Update Hz が 0 の場合は毎フレーム更新します。
+2. **Capture** で Mirror、Water、Fixed を選びます。HUD 専用なら World surface の Enabled を外します。Apply preview で変更を反映します。Preview output で World（板ポリゴン）、Sprite（左上の小窓）、Both（両方）を即時に切り替えられます。World と Both では撮影カメラから独立した板を画面内に収めます。視点を動かした後は Fit surface で板全体に戻せます。表示の切り替えは保存されません。Update Hz が 0 の場合は毎フレーム更新します。
 3. **Environment** で時刻・天候・霧を調整します。手動で光源を調整するには Sky を None または Space にします。Reset environment で晴天の正午に戻ります。環境とプレビュー用のカメラ位置は保存されません。
 4. Save で `Studio/Captures/<ID>.json` に保存します。別名で保存するには ID を変更して Save As を選びます。
 5. ゲームの Scene Editor で **Layout → + Static → Capture/<ID>** を選び、位置・Yaw・Scale を設定します。鏡は垂直、水面は水平、Fixed の視線はローカルの −Z 方向です。Water の反射対象は空です。
