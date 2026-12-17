@@ -4,11 +4,18 @@
 
 namespace toy {
 
+enum class BillboardFacing
+{
+    YAxis,         // ワールドの Y 軸まわりのみ回転
+    CameraFacing,  // カメラ位置に正対
+    ScreenAligned  // 画面の水平・垂直に合わせる
+};
+
 //======================================================================
 // BillboardComponent
 //
 // ・3D空間に配置される看板型スプライト
-// ・常にカメラ方向を向く（Y軸のみ回転）
+// ・既定では Y 軸まわりにカメラを向く
 // ・木、簡易LOD、エフェクトなど
 //
 // 描画時は GatherRenderItems() でカメラに合わせた姿勢をキューに登録する。
@@ -33,20 +40,22 @@ public:
     void SetScale(float s) { mScale = s; }
     float GetScale() const { return mScale; }
 
-    // Y軸だけ向ける（木など）: true 推奨
-    void SetYawOnly(bool v) { mYawOnly = v; }
-    bool GetYawOnly() const { return mYawOnly; }
+    void SetFacing(BillboardFacing facing) { mFacing = facing; }
+    BillboardFacing GetFacing() const { return mFacing; }
+
+    void SetYawOnly(bool v) { SetFacing(v ? BillboardFacing::YAxis : BillboardFacing::CameraFacing); }
+    bool GetYawOnly() const { return mFacing == BillboardFacing::YAxis; }
 
 protected:
     // 描画用の姿勢だけを求め、Actor や Collider の回転は変えない。
-    Matrix4 BillboardWorld(const Vector3& position, const Vector3& camera) const;
+    Matrix4 BillboardWorld(const Vector3& position, const Matrix4& invView) const;
 
 private:
     Shading mShading { Shading::Unlit };
     bool mAlphaMask { false };
     bool mEnableFog { false };
     float mScale { 1.0f };
-    bool  mYawOnly { true };
+    BillboardFacing mFacing { BillboardFacing::YAxis };
 };
 
 } // namespace toy

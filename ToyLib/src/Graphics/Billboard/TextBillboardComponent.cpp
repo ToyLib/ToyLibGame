@@ -20,6 +20,7 @@ TextBillboardComponent::TextBillboardComponent(Actor* owner,
 {
     // Shader は Unlit（文字はライティング不要）
     mPipelineName = "UnlitQuad";
+    SetFacing(BillboardFacing::ScreenAligned);
 }
 
 TextBillboardComponent::~TextBillboardComponent()
@@ -151,7 +152,7 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
     it.textureUnit = 0;
 
     //----------------------------------------------------------
-    it.world = BillboardWorld(pos, camPos);
+    it.world = BillboardWorld(pos, invView);
 
     const Matrix4 view = renderer->GetViewMatrix();
     const Matrix4 proj = renderer->GetProjectionMatrix();

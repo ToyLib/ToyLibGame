@@ -35,18 +35,52 @@ static void CheckTextBillboard(Application& app)
         CHECK(!payload.useFog && !payload.alphaMask);
         return payload.alpha;
     };
+    CHECK(text->GetFacing() == BillboardFacing::ScreenAligned);
     CHECK(gather(Vector3{-6, 0, 0}) == 1 && alpha() == 1.f);
     const auto item = queue.Items().front();
     CHECK(item.type == RenderItemType::UnlitQuad && item.pass == RenderPass::World);
     CHECK(item.layer == VisualLayer::Object3D && item.drawOrder == 101);
     CHECK(item.depthTest && !item.depthWrite && item.blend == BlendMode::Alpha);
-    CHECK(item.cull == CullMode::None && item.world.GetZAxis().x > .999f);
+    CHECK(item.cull == CullMode::None && item.world.GetZAxis().z > .999f);
     CHECK(actor->GetRotation().w == 1.f);
     const auto texture = text->GetTexture();
     CHECK(texture && std::abs(item.world.GetScale().x - texture->GetWidth() * .02f) < .0001f);
     CHECK(gather(Vector3{0, 8, 0}) == 1 && alpha() == .5f);
     CHECK(queue.Items().front().world.GetZAxis().z > .999f);
     CHECK(gather(Vector3{0, 0, 10}) == 0 && text->GetTexture() == texture);
+
+    // 画面中心から外れた文字も、俯瞰・ロール・真上の各視点で水平を保つ。
+    for (const auto& view : {
+        Matrix4::CreateLookAt(Vector3(3, 4, -4), Vector3(2, 0, 0), Vector3::UnitY),
+        Matrix4::CreateLookAt(Vector3(0, 0, -6), Vector3::Zero, Vector3::UnitX),
+        Matrix4::CreateLookAt(Vector3(0, 8, 0), Vector3::Zero, Vector3::UnitZ)})
+    {
+        renderer->SetViewMatrix(view);
+        queue.Clear();
+        text->GatherRenderItems(queue);
+        const auto& world = queue.Items().at(0).world;
+        const auto modelView = world * view;
+        CHECK(modelView.GetXAxis().x > .9999f && modelView.GetYAxis().y > .9999f);
+        CHECK(modelView.GetZAxis().z > .9999f && world.GetTranslation().LengthSq() < 1.e-6f);
+        CHECK(std::abs(world.GetScale().y - texture->GetHeight() * .02f) < .0001f);
+    }
+
+    text->SetYawOnly(false);
+    CHECK(text->GetFacing() == BillboardFacing::CameraFacing && !text->GetYawOnly());
+    CHECK(gather(Vector3{-3, 4, 0}) == 1);
+    const auto forward = queue.Items().front().world.GetZAxis();
+    CHECK(std::abs(forward.x - .6f) < .0001f && std::abs(forward.y + .8f) < .0001f);
+    CHECK(gather(Vector3{0, 8, 0}) == 1 && alpha() == .5f);
+    const auto vertical = queue.Items().front().world;
+    CHECK(vertical.GetZAxis().y < -.999f && vertical.GetXAxis().LengthSq() > .999f);
+    CHECK(gather(Vector3::Zero) == 1 && queue.Items().front().world.GetZAxis().z > .999f);
+
+    text->SetYawOnly(true);
+    CHECK(text->GetFacing() == BillboardFacing::YAxis && text->GetYawOnly());
+    CHECK(gather(Vector3{-3, 4, 0}) == 1 && queue.Items().front().world.GetZAxis().x > .999f);
+    CHECK(gather(Vector3{0, 8, 0}) == 1 && queue.Items().front().world.GetZAxis().z > .999f);
+    text->SetFacing(BillboardFacing::ScreenAligned);
+    CHECK(text->GetTexture() == texture && actor->GetRotation().w == 1.f);
 
     NameBoardDistance distance{10, 4};
     app.SetNameBoardDistance(&distance);
@@ -59,6 +93,7 @@ static void CheckTextBillboard(Application& app)
     text->SetText("HP 9");
     CHECK(gather(Vector3{0, 0, 2}) == 1 && text->GetTexture() != texture);
     auto* image = actor->CreateComponent<BillboardComponent>();
+    CHECK(image->GetFacing() == BillboardFacing::YAxis);
     image->SetTexture(texture);
     image->SetScale(.01f);
     renderer->SetViewMatrix(Matrix4::CreateTranslation(Vector3(6, 0, 0)));

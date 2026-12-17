@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | SpriteComponent | HUD、画面上の画像 | UI パス、深度テストなし |
 | BillboardComponent | 木、草、遠景などの平面 | World パス、カメラに追従。照明は画像ごとに選択 |
-| TextBillboardComponent | 名前、HP、セリフ | World パス、Y 軸回転、Unlit、距離フェード |
+| TextBillboardComponent | 名前、HP、セリフ | World パス、ScreenAligned、Unlit、距離フェード |
 | MeshComponent | 立体モデル | Actor の姿勢とモデルの法線を使って陰影を付ける |
 
 ## 1. 変更前の挙動を記録する
@@ -33,7 +33,7 @@
 - [x] 先に現行の継承関係で行列計算だけを共通化する。カメラが真上にある場合のフォールバックと、テクスチャ寸法 × コンポーネント Scale × Actor Scale を維持する。
 - [ ] 通常の Billboard が描画中に行う `owner->SetRotation()` は別変更で外す。木の薄い Collider がカメラに追従しなくなるため、配置時の回転と衝突範囲を実機で確認する。文字側にはこの副作用を持ち込まない。
 - [x] 兄弟化すると `BillboardComponent*` への暗黙変換と、`dynamic_cast` を使う `GetComponent<BillboardComponent>()` での文字取得が失われる。利用箇所と公開 API の互換性を確認し、互換性が必要なら現行継承と共通関数を維持する。
-- [x] 文字の既定値は UnlitQuad、深度テストあり、深度書き込みなし、Alpha、両面描画を維持する。レイヤー、描画順、文字色も変更前と比較する。現在未反映の `SetYawOnly(false)` の有効化は分けて扱う。
+- [x] 文字の既定値は UnlitQuad、深度テストあり、深度書き込みなし、Alpha、両面描画を維持する。レイヤー、描画順、文字色も変更前と比較する。`SetYawOnly(false)` の有効化は第5段階で行う。
 
 第1段階の比較で文字に差が出た場合は、この段階で解消してから照明に進む。
 
@@ -49,4 +49,10 @@
 - [ ] 木を前後に重ね、透明部分から奥の木が見えること、幹の背後ではキャラクターと名前が隠れること、輪郭が粗くなりすぎないことを両バックエンドで確認する。
 - [x] 採用した API と互換性の注意点を [Graphics リファレンス](../../reference/toylib/05-graphics.md) に反映する。
 
-影の投受、UV アニメーション、Pivot、画面に平行な表示、FootSprite 系の再編は今回の範囲外とする。
+## 5. 画像と文字の向きを選択する
+
+- 画像は `YAxis` を維持し、文字の既定は `ScreenAligned` に変更する。逆ビュー行列の回転軸を使い、カメラ位置の移動を文字の位置に加えない。
+- `CameraFacing` はカメラ位置に正対する。真上・真下ではカメラ軸を使い、視点と同じ位置では画面に合わせる。
+- `StarRelayRawSmoke` で俯瞰、ロール、真上、視点と同位置、モード切り替え、距離フェードを検査する。
+
+影の投受、UV アニメーション、Pivot、FootSprite 系の再編は今回の範囲外とする。

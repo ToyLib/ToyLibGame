@@ -18,19 +18,40 @@ BillboardComponent::BillboardComponent(Actor* a, int drawOrder, VisualLayer laye
     mPipelineName = "UnlitQuad";
 }
 
-Matrix4 BillboardComponent::BillboardWorld(const Vector3& position, const Vector3& camera) const
+static Matrix4 FacingRotation(BillboardFacing facing, const Vector3& position, const Matrix4& invView)
 {
-    Vector3 direction = position - camera;
-    direction.y = 0.f;
-    if (direction.LengthSq() < 1.e-6f)
-        direction = Vector3::UnitZ;
-    else
-        direction.Normalize();
+    Vector3 forward = position - invView.GetTranslation();
+    if (facing == BillboardFacing::YAxis)
+    {
+        forward.y = 0.f;
+        if (forward.LengthSq() < 1.e-6f)
+            return Matrix4::Identity;
+        forward.Normalize();
+        return Matrix4::CreateRotationY(std::atan2(forward.x, forward.z));
+    }
 
-    const float yaw = std::atan2(direction.x, direction.z);
+    // 視点と同じ位置では正対方向が定まらないので、画面に合わせる。
+    if (facing == BillboardFacing::ScreenAligned || forward.LengthSq() < 1.e-6f)
+        return Matrix4::CreateFromAxes(invView.GetXAxis(), invView.GetYAxis(), invView.GetZAxis());
+
+    forward.Normalize();
+    Vector3 right = Vector3::Cross(Vector3::UnitY, forward);
+    if (right.LengthSq() < 1.e-6f)
+    {
+        // 真上・真下から見た場合は、視線と平行でないカメラ軸を使う。
+        right = Vector3::Cross(invView.GetYAxis(), forward);
+        if (right.LengthSq() < 1.e-6f)
+            right = Vector3::Cross(invView.GetZAxis(), forward);
+    }
+    right.Normalize();
+    return Matrix4::CreateFromAxes(right, Vector3::Cross(forward, right), forward);
+}
+
+Matrix4 BillboardComponent::BillboardWorld(const Vector3& position, const Matrix4& invView) const
+{
     const float scale = GetScale() * GetOwner()->GetScale();
     return Matrix4::CreateScale(mTexture->GetWidth() * scale, mTexture->GetHeight() * scale, 1.f)
-         * Matrix4::CreateRotationY(yaw)
+         * FacingRotation(mFacing, position, invView)
          * Matrix4::CreateTranslation(position);
 }
 
@@ -45,7 +66,7 @@ void BillboardComponent::GatherRenderItems(RenderQueue& out)
         return;
 
     const auto world = BillboardWorld(owner->GetWorldTransform().GetTranslation(),
-                                      renderer->GetInvViewMatrix().GetTranslation());
+                                      renderer->GetInvViewMatrix());
     const auto view = renderer->GetViewMatrix();
     const auto proj = renderer->GetProjectionMatrix();
 
