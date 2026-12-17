@@ -20,6 +20,8 @@ public:
 
     // 親パネルに保存操作がある場合は false を渡し、ファイル操作の重複を避ける。
     void DrawContents(bool showFileControls = true); // 呼び出し元のウィンドウまたはタブに描画
+    // ファイルや BGM を操作しないツール用の環境プレビュー。
+    static void DrawPreview(Application& app, SceneEnvironment& environment);
     void SetEnabled(bool enabled);
     bool IsEnabled() const { return bool(mPanel); }
 

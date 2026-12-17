@@ -523,6 +523,12 @@ void LightingEditor::DrawPresets()
     if (mSwitchFailed) ImGui::TextWrapped("環境を読み込めません。現在の設定を維持しています。");
 }
 
+void LightingEditor::DrawPreview(Application& app, SceneEnvironment& environment)
+{
+    EditEnvironment(environment, *app.GetTimeOfDaySystem());
+    ShowEnvironment(*app.GetRenderer()->GetLightingManager());
+}
+
 void LightingEditor::DrawContents(bool showFileControls)
 {
     auto* env = mEnvironment;

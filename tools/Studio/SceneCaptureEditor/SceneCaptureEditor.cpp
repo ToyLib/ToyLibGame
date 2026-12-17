@@ -1,6 +1,9 @@
 #include "Entry.h"
 #include "Common/Project.h"
 #include "KitEditor/EditorPanel.h"
+#include "KitEditor/Environment/LightingEditor.h"
+#include "KitScene/SceneEnvironment.h"
+#include "Environment/WeatherManager.h"
 #include "KitObject/SceneCaptureData.h"
 #include "ToyLib.h"
 #include "Graphics/Sprite/NineSliceSpriteComponent.h"
@@ -24,16 +27,36 @@ struct SceneCaptureEditor::Workspace
     fs::path opened, nextGame;
     Actor* camera = nullptr;
     NineSliceSpriteComponent* output = nullptr;
+    WeatherManager weather;
+    SceneEnvironment environment;
+    EnvironmentDesc defaults;
     ImGuiSystem::PanelHandle controls;
     bool rebuild = false, showOutput = true;
     float yaw = 12, elevation = 15, distance = 18;
     Vector3 fixedPosition{0, 3, 10}, fixedRotation{0, 0, 0};
 
-    explicit Workspace(SceneCaptureEditor& owner) : app(owner)
+    explicit Workspace(SceneCaptureEditor& owner) : app(owner), environment(owner, weather, "")
     {
+        auto* sky = app.GetActorManager()->Create<Actor>();
+        weather.SetWeatherDome(sky->CreateComponent<WeatherDomeComponent>());
+        weather.SetWeatherOverlay(sky->CreateComponent<WeatherOverlayComponent>());
+        defaults = environment.Settings();
+        defaults.sky = SkyType::Weather;
+        defaults.weather = WeatherType::CLEAR;
+        defaults.running = false;
+        defaults.hour = 12;
+        defaults.minute = 0;
+        defaults.overlay = true;
+        ResetEnvironment();
         controls = RegisterStudioPanel(*ImGuiSystem::Get(app), "SceneCapture Editor",
             [this] { Panel(); }, [this] { controls.reset(); });
         if (!games.empty()) nextGame = games.front();
+    }
+
+    void ResetEnvironment()
+    {
+        environment.Settings() = defaults;
+        environment.Apply(true);
     }
 
     void Mesh(const char* path, Vector3 position)
@@ -58,6 +81,12 @@ struct SceneCaptureEditor::Workspace
 
     void Save()
     {
+        try { SaveFile(); }
+        catch (const std::exception& e) { status = e.what(); }
+    }
+
+    void SaveFile()
+    {
         if (!StudioPaths::ValidId(draft.id)) throw std::runtime_error("Invalid capture ID");
         auto file = project.Paths().Directory(StudioPaths::Captures) / (draft.id + ".json");
         fs::create_directories(file.parent_path());
@@ -67,8 +96,10 @@ struct SceneCaptureEditor::Workspace
         status = "Saved " + draft.id;
     }
 
-    void Update()
+    void Update(float deltaTime)
     {
+        environment.Update(deltaTime);
+        weather.Update(deltaTime);
         if (!nextGame.empty())
         {
             project = studio::Project{std::exchange(nextGame, {})};
@@ -203,8 +234,23 @@ struct SceneCaptureEditor::Workspace
                 ImGui::EndDisabled();
                 if (fresh) Load({});
                 if (!choice.empty()) Load(project.Paths().Resolve(choice));
-                if (output) Inspector();
-                else ImGui::TextWrapped("Select a Studio project.");
+                if (!output) ImGui::TextWrapped("Select a Studio project.");
+                else if (ImGui::BeginTabBar("Preview settings"))
+                {
+                    if (ImGui::BeginTabItem("Capture"))
+                    {
+                        Inspector();
+                        ImGui::EndTabItem();
+                    }
+                    if (ImGui::BeginTabItem("Environment"))
+                    {
+                        ImGui::TextDisabled("Preview only / not saved");
+                        if (ImGui::Button("Reset environment")) ResetEnvironment();
+                        LightingEditor::DrawPreview(app, environment);
+                        ImGui::EndTabItem();
+                    }
+                    ImGui::EndTabBar();
+                }
             }
             catch (const std::exception& e) { status = e.what(); }
             ImGui::TextWrapped("%s", status.c_str());
@@ -225,9 +271,9 @@ void SceneCaptureEditor::InitGame()
     mWorkspace = std::make_unique<Workspace>(*this);
 }
 
-void SceneCaptureEditor::UpdateGame(float)
+void SceneCaptureEditor::UpdateGame(float deltaTime)
 {
-    try { mWorkspace->Update(); }
+    try { mWorkspace->Update(deltaTime); }
     catch (const std::exception& e) { mWorkspace->status = e.what(); }
 }
 
