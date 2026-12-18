@@ -1,8 +1,6 @@
 #include "Entry.h"
 #include "ToyKit.h"
 #include "ToyLib.h"
-#include "Asset/Geometry/VertexArray.h"
-#include "Graphics/Mesh/UnlitMeshComponent.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Graphics/Sprite/SpriteComponent.h"
@@ -51,7 +49,7 @@ public:
 private:
     Actor *hour{}, *minute{}, *second{}, *cat{};
     SkeletalMeshComponent* runner{};
-    UnlitMeshComponent* forest{};
+    SpriteComponent* forest{};
     std::array<SpriteComponent*, 18> digits{};
     ParticleComponent* smoke{};
     Vector3 start, end;
@@ -113,19 +111,7 @@ private:
                      .additiveBlend = true, .warmStart = false, .studio = true});
         smoke->Stop();
 
-        // カメラは -Z 方向を向くので画面右が -X。
-        const float h = 700 * std::tan(Math::ToRadians(35.f));
-        const float w = h * 16 / 9;
-        const float vertices[] = {
-            w,h,0, 0,0,1, 0,0,  -w,h,0, 0,0,1, 1,0,
-            w,-h,0, 0,0,1, 0,1, -w,-h,0, 0,0,1, 1,1
-        };
-        const unsigned indices[] = {0,1,2, 2,1,3};
-        auto* plane = CreateActor<Actor>();
-        plane->SetPosition(Project(Vector3{0,0,-700}));
-        // 毛の透明部分に森が映るよう、半透明モデルより先に描く。
-        forest = plane->CreateComponent<UnlitMeshComponent>(0);
-        forest->SetVertexArray(std::make_shared<VertexArray>(vertices,4,indices,6));
+        forest = CreateActor<Actor>()->CreateComponent<SpriteComponent>(0, VisualLayer::Background2D);
     }
 
     void DefineUI() override
