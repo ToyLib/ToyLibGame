@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <initializer_list>
 #include <memory>
 #include <optional>
@@ -290,6 +291,7 @@ private:
 class App : public toy::Application
 {
 protected:
+    std::filesystem::path ComputeShaderPath(const std::filesystem::path& name) const;
     void SetSceneStyle(const SceneStyle& style);
     void SetAssetRoot(const std::string& directory);
     toy::Actor& AddObject(const Vector3& position = Vector3::Zero, float scale = 1.0f);

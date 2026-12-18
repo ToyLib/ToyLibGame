@@ -22,7 +22,7 @@ endfunction()
 
 add_regression_tests(ToyLib ToyLib Runtime Render Gltf)
 add_regression_tests(ToyKit ToyKit ActiveGames Scene Character Behavior Sensor LockOn Layout Hud)
-target_link_libraries(ToyKitTests PRIVATE ToyKitImGui)
+target_link_libraries(ToyKitTests PRIVATE ToyKitImGui ToyGen)
 add_regression_tests(Studio StudioDocuments StudioConfig CharacterDesigner Scenario Environment)
 target_link_libraries(StudioTests PRIVATE ToyKit ToyKitImGui)
 add_regression_tests(Game ToyKit OniTaiji StarRelay StarRelayRaw)
@@ -32,3 +32,5 @@ add_executable(StarRelayRawSmoke EXCLUDE_FROM_ALL Smoke/StarRelayRawSmoke.cpp
 target_link_libraries(StarRelayRawSmoke PRIVATE ToyLib)
 
 add_test(NAME ActiveGamesXcode COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/ActiveGamesXcode.cmake")
+add_test(NAME ProjectShaders COMMAND "${CMAKE_COMMAND}" "-DGLSLC_EXECUTABLE=${GLSLC_EXECUTABLE}"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/ProjectShaders.cmake")

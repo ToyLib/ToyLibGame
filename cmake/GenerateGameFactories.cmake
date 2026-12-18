@@ -109,7 +109,7 @@ function(generate_game_xcconfig entries game_dir output)
     configure_file("${CMAKE_CURRENT_LIST_DIR}/ActiveGames.xcconfig.in" "${output}" @ONLY)
 endfunction()
 
-if(CMAKE_SCRIPT_MODE_FILE)
+if(CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
     collect_launcher_entries("${GAME_SOURCE_DIR}" "${TOOL_SOURCE_DIR}" entries)
     if(GAME_XCCONFIG)
         generate_game_xcconfig("${entries}" "${GAME_SOURCE_DIR}" "${GAME_XCCONFIG}")

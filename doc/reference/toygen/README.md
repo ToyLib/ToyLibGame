@@ -9,6 +9,7 @@
 | `App::InitGame` / `ProcessInput` / `UpdateGame` | シーン初期化、入力、秒単位のフレーム更新をオーバーライドする |
 | `AddObject` / `AddSphere` | シーンに Actor を追加する。球体の標準半径は 1。戻り値に位置・回転・倍率を設定できる |
 | `SetSceneStyle` / `AddPointLight` | 背景、環境光、ブルームと点光源を指定する |
+| `ComputeShaderPath(name)` | 作品内の .comp 名からビルド済み SPIR-V のパスを取得する |
 | `AddPointCloud(maxPoints)` | ワールド座標に発光する点群を追加する。深度テストあり、深度書き込みなし、加算合成 |
 | `PointCloud::SetPoints` / `Count` / `SetVisible` | 先頭から上限までをコピーし、空なら消す。Count は保持中の点数。非表示にしても点列は保持する |
 | `AddLines` / `AddTriangles` | 2 頂点で線分、3 頂点で三角形を描く。線分の不透明度は第 3 引数で指定できる（既定値は 1） |
@@ -72,3 +73,15 @@ cloud.SetPoints(stars);
 ```
 
 各点の引数はワールド位置、直径（描画先のピクセル単位）、RGB、不透明度の順。カメラの距離で直径は変わりません。更新する作品は戻り値をメンバーに保持し、点列を変更したときに SetPoints を呼びます。描画時にフレーム用の領域に転送し、点群ごとにまとめて描画します。使用例は [FirstLight](../../../Game/FirstLight/FirstLight.cpp) にあります。
+
+## 作品専用の Compute Shader
+
+`toygen::App` の `InitGame()` 以降で使用できます。例えば `Shaders/VK/sim/Move.comp` を配置してビルドした場合、次の呼び出しで現在の作品のバイナリを参照できます。
+
+```cpp
+const auto path = ComputeShaderPath("sim/Move.comp");
+```
+
+戻り値は `std::filesystem::path` です。拡張子が .comp 以外の名前、ルート付きのパス、親ディレクトリ参照は `std::invalid_argument` になります。ファイルの存在確認、シェーダーのロード、GPU での実行は行いません。
+
+ToyLib 側の同等の呼び出しは `GetAssetManager()->ResolvePath(toy::Mount::Shaders, "sim/Move.comp.spv")` です。作品のマウント時に SDL の実行ファイル基準パスと作品 ID で解決するため、作業ディレクトリや Game / Sandbox の配置に依存しません。

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Asset/AssetManager.h"
+#include <SDL3/SDL_filesystem.h>
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
@@ -46,6 +47,11 @@ public:
     {
         assets.Mount(toy::Mount::Assets, game / toy::Mount::Assets);
         assets.Mount(Standard, StandardRoot(game));
+        // Xcode launches from the source tree. Binaries always live beside the executable.
+        if (const char* base = SDL_GetBasePath())
+            assets.Mount(toy::Mount::Shaders, Path(base) / "ProjectShaders" / game.filename());
+        else
+            assets.Unmount(toy::Mount::Shaders);
         assets.Mount(Root, game / Root, StudioPaths(game).mStudio.directories);
     }
 

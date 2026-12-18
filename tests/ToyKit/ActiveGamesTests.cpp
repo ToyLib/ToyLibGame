@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "ToyGen/ToyGen.h"
 #include "../../ToyKit/src/KitLauncher/ActiveGames.h"
 #include "KitLauncher/Launcher.h"
 #include "KitStudio/StudioPaths.h"
@@ -76,13 +77,27 @@ void RunActiveGamesTests()
 
     toy::GameRegistration trial{.id = "Trial", .label = "Trial", .create = nullptr,
                                 .priority = {}, .sandbox = true};
-    toy::AssetManager assets;
+    struct ShaderApp : toygen::App { using App::ComputeShaderPath; } app;
+    auto& assets = *app.GetAssetManager();
     toy::kit::StudioPaths::MountProject(assets, workspace / trial.ProjectDirectory());
     CHECK(assets.ResolvePath(toy::Mount::Assets, "clip.wav") == sandbox / "Trial/Assets/clip.wav");
     CHECK(assets.ResolvePath(toy::Mount::Studio, "Settings.json") == sandbox / "Trial/Studio/Settings.json");
+    const auto shaderRoot = fs::path(SDL_GetBasePath()) / "ProjectShaders";
+    const auto binary = shaderRoot / "Trial/sim/Move.comp.spv";
+    CHECK(app.ComputeShaderPath("sim/Move.comp") == binary);
+    for (const auto& name : {"../other/Move.comp", "sim/../Move.comp", "Move.vert", "/Move.comp"})
+    {
+        bool rejected = false;
+        try { app.ComputeShaderPath(name); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        CHECK(rejected);
+    }
     trial.sandbox = false;
     toy::kit::StudioPaths::MountProject(assets, workspace / trial.ProjectDirectory());
     CHECK(assets.ResolvePath(toy::Mount::Assets, "clip.wav") == root / "Trial/Assets/clip.wav");
+    CHECK(app.ComputeShaderPath("sim/Move.comp") == binary);
+    toy::kit::StudioPaths::MountProject(assets, root / "First");
+    CHECK(app.ComputeShaderPath("sim/Move.comp") == shaderRoot / "First/sim/Move.comp.spv");
     fs::remove_all(workspace);
 }
 } // namespace tests

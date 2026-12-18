@@ -65,6 +65,14 @@ ToyLib Studio は、軽量ゲームエンジン ToyLib を基盤に、C++20 で�
 
 ランチャーは `Entry.h` の場所を基に、ゲーム初期化前に作品の `Assets/` と `Studio/` をマウントします。例えば `Sandbox/MyTrial/Assets/pin.wav` は `GetAssetManager()->GetSoundEffect(toy::Mount::Assets, "pin.wav")` で読み込みます。作品内のコードで `Sandbox/MyTrial/` や `Game/MyTrial/` を直接指定すると、移動したときに参照が切れます。Studio Config と各 Designer からも試作を開けます。
 
+### 作品専用の Compute Shader をビルドする
+
+`Game/<ID>/Shaders/VK/` または `Sandbox/<ID>/Shaders/VK/` に `.comp` を置きます。CMake と Xcode は「次回のビルド」で選択した作品について、サブフォルダも含めて `glslc` でコンパイルします。作品内の `Shaders/VK/` をインクルードの検索先に使えます。
+
+例えば `Sandbox/MyTrial/Shaders/VK/sim/Move.comp` は実行ファイルの隣の `ProjectShaders/MyTrial/sim/Move.comp.spv` に出力されます。配布時には `ProjectShaders/` も同梱してください。ここは生成物専用で、選択を外した作品、削除したソース、コンパイルに失敗したソースの古いバイナリはビルド時に削除されます。
+
+ToyGen からは [ComputeShaderPath](doc/reference/toygen/README.md#作品専用の-compute-shader) で参照できます。
+
 ## 参考情報
 
 | 調べたいこと | リファレンス |

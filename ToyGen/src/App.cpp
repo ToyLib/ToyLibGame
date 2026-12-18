@@ -17,6 +17,7 @@
 #include <cmath>
 #include <limits>
 #include <numbers>
+#include <stdexcept>
 #include <vector>
 
 namespace toygen {
@@ -170,6 +171,17 @@ void Trail::SetVisible(bool visible)
     {
         band.SetVisible(visible);
     }
+}
+
+std::filesystem::path App::ComputeShaderPath(const std::filesystem::path& name) const
+{
+    if (name.has_root_path() || name.extension() != ".comp" ||
+        std::find(name.begin(), name.end(), "..") != name.end())
+        throw std::invalid_argument("Expected a project-relative .comp shader name");
+
+    auto path = GetAssetManager()->ResolvePath(toy::Mount::Shaders, name);
+    path += ".spv";
+    return path;
 }
 
 void App::SetSceneStyle(const SceneStyle& style)

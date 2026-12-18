@@ -650,11 +650,6 @@ endif()
 add_subdirectory(ToyGen)
 include(cmake/ProjectTargets.cmake)
 
-if(BUILD_TESTING)
-    enable_testing()
-    add_subdirectory(tests)
-endif()
-
 # ============================================================
 # Vulkan shader compiler
 # GLSL -> SPIR-V
@@ -732,6 +727,11 @@ message(
     STATUS
     "Vulkan shader compiler: ${GLSLC_EXECUTABLE}"
 )
+
+if(BUILD_TESTING)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
 
 # ------------------------------------------------------------
 # Shader source list
@@ -839,15 +839,14 @@ endfunction()
 # ------------------------------------------------------------
 # Runtime output directory
 #
-# Windows:
-#   build/Debug
-#   build/Release
+# Multi-config generators:
+#   build/<config>
 #
-# macOS / Linux:
+# Single-config generators:
 #   build
 # ------------------------------------------------------------
 
-if(WIN32)
+if(CMAKE_CONFIGURATION_TYPES)
 
     set(
         RUNTIME_OUTPUT_DIR
@@ -870,6 +869,15 @@ endif()
 # This target always runs when invoked.
 # ============================================================
 
+# Run even if only a game shader or one of its includes changed.
+add_custom_target(ProjectShaders
+    COMMAND "${CMAKE_COMMAND}" "-DPROJECT_ROOT=${CMAKE_SOURCE_DIR}"
+            "-DRUNTIME_DIR=${RUNTIME_OUTPUT_DIR}" "-DGLSLC_EXECUTABLE=${GLSLC_EXECUTABLE}"
+            -P "${CMAKE_SOURCE_DIR}/cmake/BuildProjectShaders.cmake"
+    VERBATIM
+)
+add_dependencies(VulkanShaders ProjectShaders)
+
 make_runtime_copy_commands(runtime_copy_commands "${RUNTIME_OUTPUT_DIR}")
 
 add_custom_target(
@@ -882,6 +890,7 @@ add_custom_target(
 
     VERBATIM
 )
+add_dependencies(CopyRuntimeResources ProjectShaders)
 
 # ============================================================
 # PrepareRun
