@@ -206,7 +206,7 @@ private:
     // コマンド（one-time cmd）
     //==========================================================
     VkCommandBuffer BeginOneTimeCommands();
-    void EndOneTimeCommands(VkCommandBuffer cmd);
+    bool EndOneTimeCommands(VkCommandBuffer cmd);
 
 private:
     //==========================================================
@@ -377,11 +377,7 @@ private:
 public:
     //==========================================================
     // Compute resources stay alive until all in-flight frames have completed.
-    struct ComputeBuffer
-    {
-        VkBuffer buffer;
-        VkDeviceMemory memory;
-    };
+    using ComputeBuffer = VKRetiredBuffer;
     void RetireComputeResources(std::unique_ptr<VKComputePipeline> pipeline,
                                 std::vector<ComputeBuffer> buffers);
 
@@ -390,15 +386,6 @@ public:
 
 private:
     VKComputeQueue mComputeQueue;
-    struct RetiredCompute
-    {
-        std::unique_ptr<VKComputePipeline> pipeline;
-        std::vector<ComputeBuffer> buffers;
-        uint32_t framesRemaining;
-    };
-    std::vector<RetiredCompute> mRetiredCompute;
-    void FlushRetiredCompute(bool force);
-
 private:
     //==========================================================
     // Shadow mapping（Vulkan）

@@ -109,10 +109,12 @@ bool VKRenderer::CreateFallbackWhiteTexture()
         VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
         VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT);
 
-    EndOneTimeCommands(cmd);
+    const bool uploaded = EndOneTimeCommands(cmd);
 
     vkDestroyBuffer(mDevice, staging, nullptr);
     vkFreeMemory(mDevice, stagingMem, nullptr);
+
+    if (!uploaded) return false;
 
     mFallbackWhiteView =
         toy::vkutil::CreateImageView2D(mDevice, mFallbackWhiteImg, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT);

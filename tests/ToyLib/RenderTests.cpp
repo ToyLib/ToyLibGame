@@ -61,6 +61,18 @@ static void TestRetirementQueue()
         collect();
         CHECK(queue.Pending() == 0 && queue.Registered() == queue.Released());
         CHECK(queue.Peak() == slots + 2);
+
+        queue.BeginRecording();
+        queue.Retire(std::make_unique<int>(101));
+        queue.DiscardRecording(); // Submit failed. The next serial must still be 10.
+        queue.BeginRecording();
+        CHECK(queue.Submitted() == 10);
+        queue.Retire(std::make_unique<int>(102));
+        collect();
+        CHECK(released.back() == 101);
+        queue.DrainForShutdown([&](auto item) { released.push_back(*item); });
+        queue.DrainForShutdown([](auto) { CHECK(false); });
+        CHECK(released.back() == 102 && queue.Registered() == queue.Released());
     }
 }
 

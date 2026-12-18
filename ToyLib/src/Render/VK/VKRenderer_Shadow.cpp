@@ -185,7 +185,7 @@ bool VKRenderer::CreateShadowResources()
                 VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
                 VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT, 0, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
 
-            EndOneTimeCommands(cmd);
+            if (!EndOneTimeCommands(cmd)) return false;
         }
 
         c.lightVP = Matrix4::Identity;
@@ -220,7 +220,7 @@ bool VKRenderer::CreateShadowResources()
                 VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
                 VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
                 VK_ACCESS_2_SHADER_READ_BIT);
-            EndOneTimeCommands(cmd2);
+            if (!EndOneTimeCommands(cmd2)) return false;
         }
         mShadowIsSampledLayout[i] = true;
     }

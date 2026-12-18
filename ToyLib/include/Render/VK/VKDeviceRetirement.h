@@ -1,7 +1,10 @@
 #pragma once
 
 #include "Render/VK/VKRetirementQueue.h"
-#include <vulkan/vulkan.h>
+#include "Render/VK/Pipeline/VKComputePipeline.h"
+#include <memory>
+#include <variant>
+#include <vector>
 
 namespace toy
 {
@@ -21,6 +24,30 @@ struct VKRetiredImage
     }
 };
 
+struct VKRetiredBuffer
+{
+    VkBuffer buffer{};
+    VkDeviceMemory memory{};
+
+    void Destroy(VkDevice device) const
+    {
+        if (buffer) vkDestroyBuffer(device, buffer, nullptr);
+        if (memory) vkFreeMemory(device, memory, nullptr);
+    }
+};
+
+struct VKRetiredCompute
+{
+    std::unique_ptr<VKComputePipeline> pipeline;
+    std::vector<VKRetiredBuffer> buffers;
+
+    void Destroy(VkDevice device) const
+    {
+        for (const auto& buffer : buffers) buffer.Destroy(device);
+        // The unique_ptr releases the pipeline when this detached item leaves scope.
+    }
+};
+
 // VKRenderer owns this object. Resource wrappers hold a weak reference, never a renderer pointer.
 class VKDeviceRetirement
 {
@@ -31,6 +58,12 @@ public:
     {
         if (sampler || view || image || memory)
             mQueue.Retire(VKRetiredImage{sampler, view, image, memory});
+    }
+
+    void RetireCompute(std::unique_ptr<VKComputePipeline> pipeline, std::vector<VKRetiredBuffer> buffers)
+    {
+        if (pipeline || !buffers.empty())
+            mQueue.Retire(VKRetiredCompute{std::move(pipeline), std::move(buffers)});
     }
 
     void BeginRecording() { mQueue.BeginRecording(); }
@@ -48,17 +81,22 @@ public:
     }
     void Shutdown()
     {
-        mQueue.DrainForShutdown([this](auto resource) { resource.Destroy(mDevice); });
+        mQueue.DrainForShutdown([this](Resource resource) { Destroy(resource); });
         assert(mQueue.Pending() == 0 && mQueue.Registered() == mQueue.Released());
     }
     const auto& Stats() const { return mQueue; }
 
 private:
+    using Resource = std::variant<VKRetiredImage, VKRetiredCompute>;
+    void Destroy(const Resource& resource) const
+    {
+        std::visit([this](const auto& item) { item.Destroy(mDevice); }, resource);
+    }
     void Collect()
     {
-        mQueue.Collect([this](auto resource) { resource.Destroy(mDevice); });
+        mQueue.Collect([this](Resource resource) { Destroy(resource); });
     }
     VkDevice mDevice;
-    VKRetirementQueue<VKRetiredImage> mQueue;
+    VKRetirementQueue<Resource> mQueue;
 };
 } // namespace toy

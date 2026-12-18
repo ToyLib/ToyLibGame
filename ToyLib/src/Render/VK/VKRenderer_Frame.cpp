@@ -260,8 +260,6 @@ bool VKRenderer::BeginFrame()
     // Compute updates before rendering
     //---------------------------------------------------------
     mRetirement->BeginRecording();
-    // A failed acquire may wait on the same fence again. Count only recorded frames.
-    FlushRetiredCompute(false);
     mComputeQueue.RecordAll(frame.cmd);
 
     //---------------------------------------------------------
@@ -580,7 +578,11 @@ VkCommandBuffer VKRenderer::BeginOneTimeCommands()
     bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 
-    vkBeginCommandBuffer(cmd, &bi);
+    if (vkBeginCommandBuffer(cmd, &bi) != VK_SUCCESS)
+    {
+        vkFreeCommandBuffers(mDevice, mCommandPool, 1, &cmd);
+        return VK_NULL_HANDLE;
+    }
     return cmd;
 }
 
@@ -617,40 +619,39 @@ void VKRenderer::FinishComputeForReadback()
     toy::vkutil::CmdMemoryBarrier(cmd,
         VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT,
         VK_PIPELINE_STAGE_2_HOST_BIT, VK_ACCESS_2_HOST_READ_BIT);
-    EndOneTimeCommands(cmd);
+    if (!EndOneTimeCommands(cmd))
+        throw std::runtime_error("Compute snapshot did not complete");
 }
 
-void VKRenderer::EndOneTimeCommands(VkCommandBuffer cmd)
+bool VKRenderer::EndOneTimeCommands(VkCommandBuffer cmd)
 {
-    if (!cmd)
-    {
-        return;
-    }
-
-    vkEndCommandBuffer(cmd);
-
+    if (!cmd) return false;
+    VkResult result = vkEndCommandBuffer(cmd);
     VkFence fence = VK_NULL_HANDLE;
-    VkFenceCreateInfo fci{};
-    fci.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-    if (vkCreateFence(mDevice, &fci, nullptr, &fence) != VK_SUCCESS)
-    {
-        // フェンス生成失敗時は GPU 完了を vkQueueWaitIdle で保証してから解放
-        toy::LogError("[VK] EndOneTimeCommands: vkCreateFence failed, falling back to vkQueueWaitIdle");
-        vkutil::SubmitCommands(mQueueGraphics, cmd, VK_NULL_HANDLE);
-        vkQueueWaitIdle(mQueueGraphics);
-        vkFreeCommandBuffers(mDevice, mCommandPool, 1, &cmd);
-        return;
-    }
-
-    const VkResult result = vkutil::SubmitCommands(mQueueGraphics, cmd, fence);
     if (result == VK_SUCCESS)
-        vkWaitForFences(mDevice, 1, &fence, VK_TRUE, UINT64_MAX);
-    else
-        toy::LogError("[VKRenderer] One-time vkQueueSubmit2 failed: %d", static_cast<int>(result));
+    {
+        VkFenceCreateInfo info{};
+        info.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+        if (vkCreateFence(mDevice, &info, nullptr, &fence) != VK_SUCCESS)
+            fence = VK_NULL_HANDLE;
 
-    vkDestroyFence(mDevice, fence, nullptr);
-
+        result = vkutil::SubmitCommands(mQueueGraphics, cmd, fence);
+        if (result == VK_SUCCESS)
+        {
+            // Synchronous submissions do not consume a frame serial.
+            if (fence) result = vkWaitForFences(mDevice, 1, &fence, VK_TRUE, UINT64_MAX);
+            if (!fence || (result != VK_SUCCESS && result != VK_ERROR_DEVICE_LOST))
+                result = vkQueueWaitIdle(mQueueGraphics);
+        }
+    }
+    if (result != VK_SUCCESS)
+    {
+        toy::LogError("[VKRenderer] One-time command failed: %d", static_cast<int>(result));
+        mDeviceLost = true;
+    }
+    if (fence) vkDestroyFence(mDevice, fence, nullptr);
     vkFreeCommandBuffers(mDevice, mCommandPool, 1, &cmd);
+    return result == VK_SUCCESS;
 }
 
 } // namespace toy

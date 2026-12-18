@@ -201,7 +201,6 @@ void VKRenderer::Shutdown()
     // Capture references may own render targets. Drop them after waiting, before destroying the device.
     mSceneCaptureQueue.clear();
     mComputeQueue = {};
-    FlushRetiredCompute(true);
     ClearGeometryStreams();
 
     DestroyShadowResources();
@@ -391,25 +390,7 @@ void VKRenderer::SetVSync(bool enable)
 void VKRenderer::RetireComputeResources(std::unique_ptr<VKComputePipeline> pipeline,
                                         std::vector<ComputeBuffer> buffers)
 {
-    const auto frames = std::max(1u, static_cast<uint32_t>(mFrames.size()));
-    mRetiredCompute.push_back({std::move(pipeline), std::move(buffers), frames});
-}
-
-void VKRenderer::FlushRetiredCompute(bool force)
-{
-    std::erase_if(mRetiredCompute, [&](RetiredCompute& item) {
-        if (!force && --item.framesRemaining != 0)
-            return false;
-
-        for (const auto& [buffer, memory] : item.buffers)
-        {
-            if (buffer)
-                vkDestroyBuffer(mDevice, buffer, nullptr);
-            if (memory)
-                vkFreeMemory(mDevice, memory, nullptr);
-        }
-        return true;
-    });
+    mRetirement->RetireCompute(std::move(pipeline), std::move(buffers));
 }
 
 } // namespace toy
