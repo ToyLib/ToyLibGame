@@ -55,7 +55,7 @@ struct VKComputeOutput
 
 inline constexpr uint32_t MaxComputeBindings = 4;
 void RecordComputeDispatch(VkCommandBuffer cmd, const VKComputePipeline& pipeline,
-                           VkDescriptorSet set, std::span<const std::byte> constants,
-                           VkExtent3D groups, std::span<const VKComputeOutput> outputs,
-                           std::span<const VkDescriptorBufferInfo> bindings = {});
+                           std::span<const VkDescriptorBufferInfo> bindings,
+                           std::span<const std::byte> constants, VkExtent3D groups,
+                           std::span<const VKComputeOutput> outputs);
 } // namespace toy

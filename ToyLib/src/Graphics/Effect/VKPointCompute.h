@@ -29,7 +29,7 @@ private:
     VKRenderer& mRenderer;
     std::unique_ptr<VKComputePipeline> mPipeline;
     std::array<VKRenderer::ComputeBuffer, 2> mBuffers{};
-    std::array<VkDescriptorSet, 2> mSets{};
+    unsigned mQueuedRead{}; // 予約済みの最終出力。mRead は記録完了後に進める。
     uint32_t mCount{};
     unsigned mRead{};
 };

@@ -602,6 +602,7 @@ VKComputePipelineDesc MakeParticleUpdateCompute(const std::string& base)
 {
     VKComputePipelineDesc d{};
     d.csPath = base + "ParticleUpdate.comp.spv";
+    d.pushDescriptorSet = 0;
 
     //==========================================================
     // set=0

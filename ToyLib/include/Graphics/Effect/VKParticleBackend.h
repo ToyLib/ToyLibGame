@@ -52,7 +52,6 @@ private:
     VkDeviceMemory CurrentDstMemory() const;
 
     bool CreateUpdatePipeline();
-    bool CreateUpdateDescriptorSets();
 
 private:
     ParticleDesc mDesc {};
@@ -71,7 +70,6 @@ private:
     float mPendingComputeDeltaTime { 0.0f };
 
     std::string mRenderPipelineName { "Particle" };
-    std::string mUpdatePipelineName { "ParticleUpdateCompute" };
 
     VkBuffer       mParticleBufferA { VK_NULL_HANDLE };
     VkDeviceMemory mParticleMemoryA { VK_NULL_HANDLE };
@@ -79,9 +77,6 @@ private:
     VkDeviceMemory mParticleMemoryB { VK_NULL_HANDLE };
 
     std::unique_ptr<VKComputePipeline> mUpdatePipeline;
-    VkDescriptorSetLayout mUpdateSetLayout { VK_NULL_HANDLE };
-    VkDescriptorSet       mUpdateSetAtoB   { VK_NULL_HANDLE };
-    VkDescriptorSet       mUpdateSetBtoA   { VK_NULL_HANDLE };
 };
 
 } // namespace toy

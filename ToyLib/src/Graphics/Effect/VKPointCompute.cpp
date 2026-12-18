@@ -32,10 +32,9 @@ void VKPointCompute::ReleaseBuffers(bool releasePipeline)
     mRenderer.ComputeQueue().Cancel(this);
     if (releasePipeline || mBuffers[0].buffer || mBuffers[1].buffer)
         mRenderer.RetireComputeResources(releasePipeline ? std::move(mPipeline) : nullptr,
-                                         {mBuffers[0], mBuffers[1]}, {mSets[0], mSets[1]});
+                                         {mBuffers[0], mBuffers[1]});
     mBuffers = {};
-    mSets = {};
-    mRead = mCount = 0;
+    mQueuedRead = mRead = mCount = 0;
 }
 
 void VKPointCompute::Reset(std::span<const CloudPoint> initial)
@@ -67,32 +66,6 @@ void VKPointCompute::Reset(std::span<const CloudPoint> initial)
     std::memcpy(mapped, initial.data(), bytes);
     vkUnmapMemory(device, mBuffers[0].memory);
 
-    const auto layout = mPipeline->GetSetLayout(0);
-    const VkDescriptorSetLayout layouts[] = {layout, layout};
-    VkDescriptorSetAllocateInfo allocate{};
-    allocate.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-    allocate.descriptorPool = mRenderer.GetDescriptorPool();
-    allocate.descriptorSetCount = 2;
-    allocate.pSetLayouts = layouts;
-    if (vkAllocateDescriptorSets(device, &allocate, mSets.data()) != VK_SUCCESS)
-        throw std::runtime_error("Cannot allocate point descriptor sets");
-
-    // Descriptors remain immutable until all frames that refer to them finish.
-    for (unsigned read : {0u, 1u})
-    {
-        for (uint32_t binding : {0u, 1u})
-        {
-            VkDescriptorBufferInfo info{mBuffers[read ^ binding].buffer, 0, bytes};
-            VkWriteDescriptorSet write{};
-            write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-            write.dstSet = mSets[read];
-            write.dstBinding = binding;
-            write.descriptorCount = 1;
-            write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-            write.pBufferInfo = &info;
-            vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
-        }
-    }
     mCount = static_cast<uint32_t>(initial.size());
 }
 
@@ -103,17 +76,21 @@ void VKPointCompute::Dispatch(float deltaTime)
     if (!mCount || deltaTime == 0)
         return;
 
-    mRenderer.ComputeQueue().Enqueue(this, [this, step = Step{deltaTime, mCount}](VkCommandBuffer cmd) {
-        const auto next = mRead ^ 1u;
+    const auto next = mQueuedRead ^ 1u;
+    const auto src = mBuffers[mQueuedRead].buffer;
+    const auto dst = mBuffers[next].buffer;
+    mRenderer.ComputeQueue().Enqueue(this, [this, src, dst, next, step = Step{deltaTime, mCount}](VkCommandBuffer cmd) {
+        const VkDescriptorBufferInfo bindings[] = {{src, 0, VK_WHOLE_SIZE}, {dst, 0, VK_WHOLE_SIZE}};
         const VKComputeOutput output{
-            mBuffers[next].buffer,
+            dst,
             VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,
             VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT
         };
-        RecordComputeDispatch(cmd, *mPipeline, mSets[mRead], std::as_bytes(std::span{&step, 1}),
+        RecordComputeDispatch(cmd, *mPipeline, bindings, std::as_bytes(std::span{&step, 1}),
                               {(step.count + GroupSize - 1) / GroupSize, 1, 1}, std::span{&output, 1});
         mRead = next;
     });
+    mQueuedRead = next;
 }
 
 } // namespace toy

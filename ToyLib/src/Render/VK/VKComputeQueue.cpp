@@ -31,34 +31,31 @@ void SynchronizeOutput(VkCommandBuffer cmd, const VKComputeOutput& output, bool 
 } // namespace
 
 void RecordComputeDispatch(VkCommandBuffer cmd, const VKComputePipeline& pipeline,
-                           VkDescriptorSet set, std::span<const std::byte> constants,
-                           VkExtent3D groups, std::span<const VKComputeOutput> outputs,
-                           std::span<const VkDescriptorBufferInfo> bindings)
+                           std::span<const VkDescriptorBufferInfo> bindings,
+                           std::span<const std::byte> constants, VkExtent3D groups,
+                           std::span<const VKComputeOutput> outputs)
 {
-    if (!set && (bindings.empty() || bindings.size() > MaxComputeBindings))
+    if (bindings.empty() || bindings.size() > MaxComputeBindings)
         throw std::invalid_argument("Invalid compute storage binding count");
     for (const auto& output : outputs)
         SynchronizeOutput(cmd, output, true);
 
     pipeline.Bind(cmd);
     const auto layout = pipeline.GetPipelineLayout();
-    if (set)
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &set, 0, nullptr);
-    else
+
+    VkWriteDescriptorSet writes[MaxComputeBindings]{};
+    for (uint32_t i = 0; i < bindings.size(); ++i)
     {
-        VkWriteDescriptorSet writes[MaxComputeBindings]{};
-        for (uint32_t i = 0; i < bindings.size(); ++i)
-        {
-            auto& write = writes[i];
-            write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-            write.dstBinding = i;
-            write.descriptorCount = 1;
-            write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-            write.pBufferInfo = &bindings[i];
-        }
-        vkCmdPushDescriptorSet(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0,
-                               static_cast<uint32_t>(bindings.size()), writes);
+        auto& write = writes[i];
+        write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        write.dstBinding = i;
+        write.descriptorCount = 1;
+        write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+        write.pBufferInfo = &bindings[i];
     }
+    vkCmdPushDescriptorSet(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0,
+                           static_cast<uint32_t>(bindings.size()), writes);
+
     if (!constants.empty())
         vkCmdPushConstants(cmd, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0,
                            static_cast<uint32_t>(constants.size()), constants.data());

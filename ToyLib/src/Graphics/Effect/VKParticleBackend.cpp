@@ -184,16 +184,6 @@ void VKParticleBackend::Update(float deltaTime)
         if (mInitialized)
         {
             InitParticleBuffers(mDesc.studio && mDesc.warmStart);
-
-            // バッファを作り直したので descriptor set も張り直す
-            if (mUseComputeUpdate)
-            {
-                if (!CreateUpdateDescriptorSets())
-                {
-                    toy::LogError("[VKParticleBackend] Update: CreateUpdateDescriptorSets failed after hard reset");
-                    mUseComputeUpdate = false;
-                }
-            }
         }
         return;
     }
@@ -330,16 +320,7 @@ void VKParticleBackend::InitIfNeeded()
     
     InitParticleBuffers(mDesc.warmStart);
     
-    mUseComputeUpdate = false;
-    
-    if (CreateUpdatePipeline())
-    {
-        if (CreateUpdateDescriptorSets())
-        {
-            mUseComputeUpdate = true;
-        }
-    }
-    
+    mUseComputeUpdate = CreateUpdatePipeline();
     mInitialized = true;
     mPingPong = false;
 }
@@ -351,10 +332,6 @@ void VKParticleBackend::ReleaseVK()
     mNeedsComputeDispatch = false;
 
     VkDevice device = renderer->GetVKDevice();
-
-    mUpdateSetLayout = VK_NULL_HANDLE;
-    const auto setA = std::exchange(mUpdateSetAtoB, VkDescriptorSet{});
-    const auto setB = std::exchange(mUpdateSetBtoA, VkDescriptorSet{});
 
     if (device == VK_NULL_HANDLE)
     {
@@ -371,8 +348,7 @@ void VKParticleBackend::ReleaseVK()
     //   参照されている可能性があるため、即destroyせずrendererの遅延破棄
     //   キューに委ねる(GPU使用完了後にまとめて破棄される。device lost対策)。
     renderer->RetireComputeResources(std::move(mUpdatePipeline),
-        {{mParticleBufferA, mParticleMemoryA}, {mParticleBufferB, mParticleMemoryB}},
-        {setA, setB});
+        {{mParticleBufferA, mParticleMemoryA}, {mParticleBufferB, mParticleMemoryB}});
 
     mParticleBufferA = VK_NULL_HANDLE;
     mParticleMemoryA = VK_NULL_HANDLE;
@@ -423,11 +399,8 @@ void VKParticleBackend::InitParticleBuffers(bool warmStart)
     {
         backend->ComputeQueue().Cancel(this);
         mNeedsComputeDispatch = false;
-        // Never rewrite descriptors still referenced by a submitted frame.
         backend->RetireComputeResources(nullptr,
-            {{mParticleBufferA, mParticleMemoryA}, {mParticleBufferB, mParticleMemoryB}},
-            {mUpdateSetAtoB, mUpdateSetBtoA});
-        mUpdateSetAtoB = mUpdateSetBtoA = VK_NULL_HANDLE;
+            {{mParticleBufferA, mParticleMemoryA}, {mParticleBufferB, mParticleMemoryB}});
         mParticleBufferA = VK_NULL_HANDLE;
         mParticleMemoryA = VK_NULL_HANDLE;
         mParticleBufferB = VK_NULL_HANDLE;
@@ -819,123 +792,12 @@ bool VKParticleBackend::CreateUpdatePipeline()
         return false;
     }
     
-    mUpdateSetLayout = mUpdatePipeline->GetSetLayout(0);
-    if (mUpdateSetLayout == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKParticleBackend] CreateUpdatePipeline: set0 layout null");
-        mUpdatePipeline.reset();
-        return false;
-    }
-    
-    return true;
-}
-
-bool VKParticleBackend::CreateUpdateDescriptorSets()
-{
-    auto* app = GetOwner() ? GetOwner()->GetApp() : nullptr;
-    if (!app)
-    {
-        return false;
-    }
-
-    auto* renderer = app->GetRenderer();
-    auto* backend = static_cast<VKRenderer*>(renderer);
-    if (!backend)
-    {
-        return false;
-    }
-
-    VkDevice device = backend->GetVKDevice();
-    VkDescriptorPool descPool = backend->GetDescriptorPool();
-
-    if (device == VK_NULL_HANDLE || descPool == VK_NULL_HANDLE)
-    {
-        return false;
-    }
-
-    if (mUpdateSetLayout == VK_NULL_HANDLE)
-    {
-        return false;
-    }
-
-    //----------------------------------------------------------
-    // 初回だけ allocate
-    //----------------------------------------------------------
-    if (mUpdateSetAtoB == VK_NULL_HANDLE || mUpdateSetBtoA == VK_NULL_HANDLE)
-    {
-        VkDescriptorSetLayout layouts[2] =
-        {
-            mUpdateSetLayout,
-            mUpdateSetLayout
-        };
-
-        VkDescriptorSet sets[2] = { VK_NULL_HANDLE, VK_NULL_HANDLE };
-
-        VkDescriptorSetAllocateInfo ai{};
-        ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-        ai.descriptorPool = descPool;
-        ai.descriptorSetCount = 2;
-        ai.pSetLayouts = layouts;
-
-        if (vkAllocateDescriptorSets(device, &ai, sets) != VK_SUCCESS)
-        {
-            toy::LogError("[VKParticleBackend] CreateUpdateDescriptorSets: allocate failed");
-            return false;
-        }
-
-        mUpdateSetAtoB = sets[0];
-        mUpdateSetBtoA = sets[1];
-    }
-
-    //----------------------------------------------------------
-    // 毎回 update
-    //----------------------------------------------------------
-    if (mParticleBufferA == VK_NULL_HANDLE || mParticleBufferB == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKParticleBackend] CreateUpdateDescriptorSets: particle buffers not ready");
-        return false;
-    }
-
-    auto writeSet = [&](VkDescriptorSet ds, VkBuffer srcBuf, VkBuffer dstBuf)
-    {
-        VkDescriptorBufferInfo srcInfo{};
-        srcInfo.buffer = srcBuf;
-        srcInfo.offset = 0;
-        srcInfo.range  = VK_WHOLE_SIZE;
-
-        VkDescriptorBufferInfo dstInfo{};
-        dstInfo.buffer = dstBuf;
-        dstInfo.offset = 0;
-        dstInfo.range  = VK_WHOLE_SIZE;
-
-        VkWriteDescriptorSet writes[2]{};
-
-        writes[0].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        writes[0].dstSet = ds;
-        writes[0].dstBinding = 0;
-        writes[0].descriptorCount = 1;
-        writes[0].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-        writes[0].pBufferInfo = &srcInfo;
-
-        writes[1].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        writes[1].dstSet = ds;
-        writes[1].dstBinding = 1;
-        writes[1].descriptorCount = 1;
-        writes[1].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-        writes[1].pBufferInfo = &dstInfo;
-
-        vkUpdateDescriptorSets(device, 2, writes, 0, nullptr);
-    };
-
-    writeSet(mUpdateSetAtoB, mParticleBufferA, mParticleBufferB);
-    writeSet(mUpdateSetBtoA, mParticleBufferB, mParticleBufferA);
-
     return true;
 }
 
 void VKParticleBackend::QueueParticleUpdate(VKRenderer& renderer, float deltaTime)
 {
-    if (!mUpdatePipeline || !mUpdatePipeline->IsValid() || !mUpdateSetAtoB || !mUpdateSetBtoA)
+    if (!mUpdatePipeline || !mUpdatePipeline->IsValid() || !mParticleBufferA || !mParticleBufferB)
         return;
 
     const float lifeMax = std::max(0.01f, mDesc.particleLife);
@@ -997,15 +859,18 @@ void VKParticleBackend::QueueParticleUpdate(VKRenderer& renderer, float deltaTim
     constexpr uint32_t kLocalSizeX = 64;
     const uint32_t groups = (mDesc.maxParticles + kLocalSizeX - 1) / kLocalSizeX;
 
-    // Snapshot parameters now. Resolve A/B only when the frame is actually recorded.
-    renderer.ComputeQueue().Enqueue(this, [this, pc, groups](VkCommandBuffer cmd) {
+    // Gather は今の入力を描画する。次のフレームで記録されるまで描画側を切り替えない。
+    const auto src = CurrentSrcBuffer();
+    const auto dst = CurrentDstBuffer();
+    renderer.ComputeQueue().Enqueue(this, [this, pc, groups, src, dst](VkCommandBuffer cmd) {
+        const VkDescriptorBufferInfo bindings[] = {{src, 0, VK_WHOLE_SIZE}, {dst, 0, VK_WHOLE_SIZE}};
         const VKComputeOutput output{
-            CurrentDstBuffer(),
+            dst,
             VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | VK_PIPELINE_STAGE_VERTEX_SHADER_BIT |
                 VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
             VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_SHADER_READ_BIT
         };
-        RecordComputeDispatch(cmd, *mUpdatePipeline, mPingPong ? mUpdateSetBtoA : mUpdateSetAtoB,
+        RecordComputeDispatch(cmd, *mUpdatePipeline, bindings,
                               std::as_bytes(std::span{&pc, 1}), {groups, 1, 1},
                               std::span{&output, 1});
         mPingPong = !mPingPong;

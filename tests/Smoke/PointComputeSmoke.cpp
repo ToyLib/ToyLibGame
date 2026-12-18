@@ -140,7 +140,6 @@ struct ComputeSmoke final : toygen::App
                 break;
             case 16:
                 CHECK(draws == activeDraws);
-                if (vk) vk->WaitIdle(); // Isolate descriptor recreation from in-flight work.
                 emitter->Reset();
                 break;
             case 17:

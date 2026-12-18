@@ -32,7 +32,7 @@ public:
     VKComputePipeline& operator=(const VKComputePipeline&) = delete;
 
     bool Create(VkDevice device, const VKComputePipelineDesc& desc);
-    bool CreateStorage(VkDevice device, const std::string& path, uint32_t bindings, uint32_t bytes, bool push = false);
+    bool CreateStorage(VkDevice device, const std::string& path, uint32_t bindings, uint32_t bytes);
     void Destroy();
 
     bool IsValid() const { return mPipeline != VK_NULL_HANDLE; }
@@ -41,20 +41,6 @@ public:
     VkPipelineLayout GetPipelineLayout() const { return mLayout;   }
 
     void Bind(VkCommandBuffer cmd) const;
-
-    VkDescriptorSetLayout GetSetLayout(uint32_t setIndex) const
-    {
-        if (setIndex >= static_cast<uint32_t>(mSetLayouts.size()))
-        {
-            return VK_NULL_HANDLE;
-        }
-        return mSetLayouts[setIndex];
-    }
-
-    uint32_t GetSetLayoutCount() const
-    {
-        return static_cast<uint32_t>(mSetLayouts.size());
-    }
 
 private:
     static VkShaderModule LoadShaderModule(VkDevice device, const std::string& spvPath);

@@ -56,7 +56,7 @@ struct ComputeProgramComponent::Impl
         renderer.ComputeQueue().Cancel(this);
         if (final || !buffers.empty())
             renderer.RetireComputeResources(final ? std::move(pipeline) : nullptr,
-                                            std::move(buffers), {});
+                                            std::move(buffers));
         buffers.clear();
         streams.clear();
         outputs.clear();
@@ -73,7 +73,7 @@ ComputeProgramComponent::ComputeProgramComponent(Actor* owner, const std::filesy
         constantBytes > 128 || constantBytes % 4)
         throw std::invalid_argument("Expected Vulkan, 1-4 storage buffers and 4-128 aligned constant bytes");
     m = std::make_unique<Impl>(*renderer, bindingCount, constantBytes);
-    if (!m->pipeline->CreateStorage(renderer->GetVKDevice(), shader.string(), bindingCount, constantBytes, true))
+    if (!m->pipeline->CreateStorage(renderer->GetVKDevice(), shader.string(), bindingCount, constantBytes))
         throw std::runtime_error("Cannot create compute pipeline: " + shader.string());
 }
 
@@ -138,8 +138,8 @@ void ComputeProgramComponent::Dispatch(uint32_t groups, std::span<const std::byt
         VkDescriptorBufferInfo bindings[MaxComputeBindings]{};
         for (size_t i = 0; i < state->buffers.size(); ++i)
             bindings[i] = {state->buffers[i].buffer, 0, state->sizes[i]};
-        RecordComputeDispatch(cmd, *state->pipeline, VK_NULL_HANDLE, data, {groups, 1, 1},
-                              state->outputs, {bindings, state->buffers.size()});
+        RecordComputeDispatch(cmd, *state->pipeline, {bindings, state->buffers.size()},
+                              data, {groups, 1, 1}, state->outputs);
     });
 }
 

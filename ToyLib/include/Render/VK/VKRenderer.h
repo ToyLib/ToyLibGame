@@ -405,8 +405,7 @@ public:
         VkDeviceMemory memory;
     };
     void RetireComputeResources(std::unique_ptr<VKComputePipeline> pipeline,
-                                std::vector<ComputeBuffer> buffers,
-                                std::vector<VkDescriptorSet> sets);
+                                std::vector<ComputeBuffer> buffers);
 
     void FinishComputeForReadback();
     VKComputeQueue& ComputeQueue() { return mComputeQueue; }
@@ -417,7 +416,6 @@ private:
     {
         std::unique_ptr<VKComputePipeline> pipeline;
         std::vector<ComputeBuffer> buffers;
-        std::vector<VkDescriptorSet> sets;
         uint32_t framesRemaining;
     };
     std::vector<RetiredCompute> mRetiredCompute;

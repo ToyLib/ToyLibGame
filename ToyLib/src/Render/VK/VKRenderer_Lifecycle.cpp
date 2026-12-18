@@ -507,12 +507,10 @@ void VKRenderer::FlushRetiredTextures(bool force)
 // Compute resources: deferred destroy
 //--------------------------------------------------------------
 void VKRenderer::RetireComputeResources(std::unique_ptr<VKComputePipeline> pipeline,
-                                        std::vector<ComputeBuffer> buffers,
-                                        std::vector<VkDescriptorSet> sets)
+                                        std::vector<ComputeBuffer> buffers)
 {
-    std::erase(sets, VkDescriptorSet{});
     const auto frames = std::max(1u, static_cast<uint32_t>(mFrames.size()));
-    mRetiredCompute.push_back({std::move(pipeline), std::move(buffers), std::move(sets), frames});
+    mRetiredCompute.push_back({std::move(pipeline), std::move(buffers), frames});
 }
 
 void VKRenderer::FlushRetiredCompute(bool force)
@@ -521,9 +519,6 @@ void VKRenderer::FlushRetiredCompute(bool force)
         if (!force && --item.framesRemaining != 0)
             return false;
 
-        if (!item.sets.empty())
-            vkFreeDescriptorSets(mDevice, mDescPool, static_cast<uint32_t>(item.sets.size()),
-                                 item.sets.data());
         for (const auto& [buffer, memory] : item.buffers)
         {
             if (buffer)
