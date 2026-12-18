@@ -62,3 +62,22 @@
 
 - M4 Pro / KosmicKrisp の Release で Field 3 枚と First Light 7 枚が一致。Field の描画回数は 441・443・279、RTT は各 14。比較フレームの後に影の再有効化と 0 → 1 → 2 → 0 段の切替を追加し、2 段中に 2 回リサイズする。
 - Mesh の set 0 を使う Capture はフレーム数とレイアウト定義が変わらない画面再作成では継続利用する。Shadow は set 3 と深度画像を再作成する。両者は終了時に共通 Pool より先に解放する。PostEffectMid は通常 Pipeline の再構築で失効するため、次回の 2 段描画前に再確認する。
+
+### Phase 1
+
+`VKSceneCaptureResources` は確保元の Pool を借用し、8 枠の Uniform をまとめて管理する。Slot のスコープを抜けると使用中の印だけを解除し、記録済みの枠は次のフレーム開始まで再利用しない。RenderTests で 0・1・8・9・8 件、入れ子の拒否とスコープ終了を模擬した。Field の画像 3 枚と描画回数が一致した。
+
+### Phase 2
+
+`VKShadowResources` が画像ごとのレイアウトを追跡する。初期化時には両カスケードを 1 回の一時コマンドでサンプリング可能にする。Sprite の set 0 と Mesh の set 3 は確保時に借り、ライト行列と描画順は Renderer に残した。初回と画面再作成時の影 Pipeline 構築を一本化した。RenderTests と基準画像 10 枚の比較が通った。
+
+### Phase 3
+
+GLRenderer が GL の描画先を保持し、VK は `VKPostEffectResources` が画面の色形式と寸法に合わせてシーン画像を準備する。中間画像は固有の色形式で 2 段時に用意する。Pipeline の準備済みフラグを廃止し、画像取得前にライブラリを確認する。RenderTests と Field の比較が通った。First Light の初回比較では全 7 枚に差が出た。コードと基準画像を変更せず再実行し、同一実行ファイルでの追加 3 回を含め 4 回連続で一致した。初回の原因は未特定。
+
+### Phase 4
+
+- 各クラスの実装を専用ファイルに置き、使われていないカスケード番号と旧メンバーを削除した。無効な Capture 画像は枠の取得前に除外する。
+- ScenePostEffect が毎フレーム設定を適用するため、GraphicsBaseline と OverlaySmoke はシーン更新後に対象期間の効果を指定する。Field の影 OFF・再有効化と連続リサイズの前後で Capture 2 件、RTT 描画 14 回、影描画の有無を検査した。最終版の Release で基準画像 10 枚と所定の描画回数が一致した。
+- M4 Pro で CMake Debug の両対応版・VK 専用版とも CTest 20/20、Xcode Debug も両構成でビルド成功。PointComputeSmoke、OverlaySmoke、FirstLightSmoke は両対応版 GL・VK と専用版 VK の計 9 件成功。同期検証エラーなし。各 VK 構成で回収は PointCompute 96/96 件を 2 回、Overlay 16/16 件、First Light 8/8 件、各保留 0 件。
+- ビルド内の検証用コピーで初回の影を無効にし、VSync 変更時に第 2 カスケードのビュー生成直後と中間 RT の初回準備時に失敗を模擬した。画面世代の更新、同じデバイスでの 2 段描画の再開、10/10 件の回収を確認した。実際のメモリ枯渇、同寸法での画面色形式変更、Windows・Linux は未検証。

@@ -315,8 +315,6 @@ private:
 
     bool BuildShadowPipelinesOnly();
 
-    int mShadowCascadeIndex { -1 };
-
     VKShadowResources mShadow{mContext};
     static constexpr int kShadowCascadeCount = VKShadowResources::Count;
     std::array<Matrix4, kShadowCascadeCount> mLightVP{Matrix4::Identity, Matrix4::Identity};

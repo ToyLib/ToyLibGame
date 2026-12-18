@@ -4,6 +4,7 @@
 #include "Render/RenderQueue.h"
 #include "Render/RenderBackendState.h"
 #include <array>
+#include <cstdio>
 
 struct Field final : toy::kit::IScene
 {
@@ -73,6 +74,18 @@ struct Probe final : toy::Application
     }
     void UpdateGame(float dt) override
     {
+        // Inspect the previous completed draw, away from resize events.
+        if (frame == 104 || frame == 112 || frame == 120 || frame == 126 || frame == 130)
+        {
+            const auto& stats = GetRenderer()->GetRenderStats();
+            if (stats.captureCount != 2 || stats.capture.drawCallCount != 14 ||
+                (stats.shadowDrawCallCount > 0) != (frame != 104))
+            {
+                std::fprintf(stderr, "Pass mismatch at %d: captures=%u RTT=%u shadow=%u\n",
+                             frame, stats.captureCount, stats.capture.drawCallCount, stats.shadowDrawCallCount);
+                std::abort();
+            }
+        }
         ++frame;
         field.Tick(dt);
         if (frame == 51)
@@ -83,10 +96,10 @@ struct Probe final : toy::Application
         if (frame == 101) GetRenderer()->SetShadowEnabled(false);
         // Exercise both capture targets, shadow reactivation and post targets together.
         if (frame == 105) GetRenderer()->SetShadowEnabled(true);
-        if (frame == 106) GetRenderer()->SetPostEffect({{toy::PostEffectType::Sepia}});
-        if (frame == 110)
+        if (frame >= 106 && frame < 110) GetRenderer()->SetPostEffect({{toy::PostEffectType::Sepia}});
+        if (frame >= 110 && frame < 128)
             GetRenderer()->SetPostEffect({{toy::PostEffectType::Sepia}, {toy::PostEffectType::CRT}});
-        if (frame == 128) GetRenderer()->SetPostEffect({});
+        if (frame >= 128) GetRenderer()->SetPostEffect({});
         // Reuse a Texture while earlier submissions still reference its previous image.
         if (frame >= 106 && frame < 114)
         {

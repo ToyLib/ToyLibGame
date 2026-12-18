@@ -129,27 +129,11 @@ void VKShadowResources::Destroy()
     mShadowMapSet.clear();
     for (auto& uniform : mShadowUniform) uniform.Destroy(mContext.Device(), mDescPool);
     mDescPool = VK_NULL_HANDLE;
-    for (auto& c : mShadowCascades)
+    for (const auto& c : mShadowCascades)
     {
-
-        if (c.depthView)
-        {
-            vkDestroyImageView(mContext.Device(), c.depthView, nullptr);
-        }
-        c.depthView = VK_NULL_HANDLE;
-
-        if (c.depthImg)
-        {
-            vkDestroyImage(mContext.Device(), c.depthImg, nullptr);
-        }
-        c.depthImg = VK_NULL_HANDLE;
-
-        if (c.depthMem)
-        {
-            vkFreeMemory(mContext.Device(), c.depthMem, nullptr);
-        }
-        c.depthMem = VK_NULL_HANDLE;
-
+        if (c.depthView) vkDestroyImageView(mContext.Device(), c.depthView, nullptr);
+        if (c.depthImg) vkDestroyImage(mContext.Device(), c.depthImg, nullptr);
+        if (c.depthMem) vkFreeMemory(mContext.Device(), c.depthMem, nullptr);
     }
     mShadowCascades.clear();
 
@@ -252,6 +236,7 @@ void VKShadowResources::UpdateShadowSampleSet()
         vkUpdateDescriptorSets(mContext.Device(), 2, w, 0, nullptr);
     }
 }
+
 void VKShadowResources::Upload(int index, uint32_t frame, const VKShadowSceneUBO& ubo)
 {
     mShadowUniform[index].Upload(mContext.Device(), frame, &ubo, sizeof(ubo));

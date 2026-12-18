@@ -165,6 +165,9 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `VKDeviceContext` | [`Render/VK/VKDeviceContext.h`](../../../ToyLib/include/Render/VK/VKDeviceContext.h) | デバイスの初期化・終了と回収キューの公開 |
 | `VKSwapchain` | [`Render/VK/VKSwapchain.h`](../../../ToyLib/include/Render/VK/VKSwapchain.h) | 画面画像・深度・提示用セマフォの管理 |
 | `VKFrameContext` | [`Render/VK/VKFrameContext.h`](../../../ToyLib/include/Render/VK/VKFrameContext.h) | 画像取得、フレーム同期、送信・提示 |
+| `VKSceneCaptureResources` | [`Render/VK/VKSceneCaptureResources.h`](../../../ToyLib/include/Render/VK/VKSceneCaptureResources.h) | フレームごとのキャプチャ枠と Uniform |
+| `VKShadowResources` | [`Render/VK/VKShadowResources.h`](../../../ToyLib/include/Render/VK/VKShadowResources.h) | カスケードの深度画像、同期、影用の Descriptor Set |
+| `VKPostEffectResources` | [`Render/VK/VKPostEffectResources.h`](../../../ToyLib/include/Render/VK/VKPostEffectResources.h) | ポスト処理のシーン画像・中間画像の準備と再利用 |
 | `VKRenderer` | [`Render/VK/VKRenderer.h`](../../../ToyLib/include/Render/VK/VKRenderer.h) | Vulkan の描画パスの記録と画面再作成の制御 |
 | `VKSceneRenderTarget` | [`Render/VK/VKSceneRenderTarget.h`](../../../ToyLib/include/Render/VK/VKSceneRenderTarget.h) | — |
 | `VKPointLight`, `VKSceneUBO`, `VKSkyUBO`, `VKOverlayUBO`, `VKShadowSceneUBO` | [`Render/VK/VKShaderTypes.h`](../../../ToyLib/include/Render/VK/VKShaderTypes.h) | — |

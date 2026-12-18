@@ -8,7 +8,6 @@
 #include "Utils/Log.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Render/LightingManager.h"
-#include "Render/VK/Pipeline/VKPipeline.h"
 #include "Render/VK/VKRenderer.h"
 #include "Render/VK/VKUtil.h"
 #include "Render/VK/VKSceneRenderTarget.h"
@@ -23,40 +22,6 @@ namespace toy
 static void StoreMat4(float out16[16], const Matrix4& m)
 {
     std::memcpy(out16, &m, sizeof(float) * 16);
-}
-
-bool VKSceneCaptureResources::Create(const VKDeviceContext& context, VkDescriptorPool pool,
-                                     VkDescriptorSetLayout layout, uint32_t frames)
-{
-    Destroy();
-    if (!context.Device() || !pool || !layout || !frames) return false;
-    mDevice = context.Device();
-    mPool = pool;
-    for (auto& uniform : mUniform)
-    {
-        if (!uniform.Create(mDevice, context.PhysicalDevice(), pool, layout, sizeof(VKSceneUBO), frames))
-        {
-            toy::LogError("[VKSceneCaptureResources] Uniform creation failed");
-            Destroy();
-            return false;
-        }
-    }
-    return true;
-}
-
-void VKSceneCaptureResources::Destroy()
-{
-    if (mDevice)
-        for (auto& uniform : mUniform) uniform.Destroy(mDevice, mPool);
-    mDevice = VK_NULL_HANDLE;
-    mPool = VK_NULL_HANDLE;
-    mNext = 0;
-    mActive = Capacity;
-}
-
-void VKSceneCaptureResources::Upload(uint32_t frame, const VKSceneUBO& ubo)
-{
-    if (Active()) mUniform[mActive].Upload(mDevice, frame, &ubo, sizeof(ubo));
 }
 
 void VKRenderer::UpdateSceneUBO_Capture(const Matrix4& viewProj)
@@ -205,7 +170,7 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
     }
 
     auto* vkrt = dynamic_cast<VKSceneRenderTarget*>(req.rt.get());
-    if (!vkrt)
+    if (!vkrt || !vkrt->GetColorImage() || !vkrt->GetColorView() || !vkrt->GetDepthView())
     {
         return;
     }

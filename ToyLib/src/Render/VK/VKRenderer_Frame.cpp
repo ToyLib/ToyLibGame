@@ -6,7 +6,6 @@
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
 
-#include "Render/IRenderTarget.h"
 #include "Render/VK/VKUtil.h"
 
 #include <stdexcept>

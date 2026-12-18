@@ -155,8 +155,6 @@ void VKRenderer::DrawShadowPass()
 
     for (int ci = 0; ci < kShadowCascadeCount; ++ci)
     {
-        mShadowCascadeIndex = ci;
-
         mShadow.BeginWrite(cmd, ci);
         UpdateShadowSceneUBO(ci);
 
@@ -206,7 +204,6 @@ void VKRenderer::DrawShadowPass()
         vkCmdEndRendering(cmd);
         mShadow.FinishWrite(cmd, ci);
     }
-    mShadowCascadeIndex = -1;
 }
 
 void VKRenderer::RestoreAfterShadowPass()
