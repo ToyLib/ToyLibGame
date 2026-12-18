@@ -122,6 +122,7 @@ void EnvironmentSkies()
     d.weather = toy::WeatherType::SNOW;
     auto saved = EncodeEnvironment(d);
     CHECK(saved["weather"]["dome"] == false);
+    CHECK(!saved.contains("nameBoard"));
     CHECK(!saved.contains("postEffect"));
     const auto copy = DecodeEnvironment(saved);
     CHECK(copy.sky == SkyType::Space && copy.weather == toy::WeatherType::SNOW);

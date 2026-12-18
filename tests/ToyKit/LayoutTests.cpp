@@ -609,12 +609,18 @@ void RunLayoutTests()
         SceneDesc scene{.sourceJson = "{}"};
         LayoutDraft draft(scene);
         CHECK(!draft.background2D.enabled);
+        draft.nameBoard = {30, 5};
+        auto invalid = draft.Serialize();
+        invalid["nameBoard"]["fadeDistance"] = -1;
+        std::string boardError;
+        CHECK(!ParseSceneLayout("Layout.json", invalid.dump(), boardError));
         std::string error;
         for (auto fit : {BackgroundFit::Cover, BackgroundFit::Contain, BackgroundFit::Stretch})
         {
             draft.background2D = {true, "Studio/Textures/Forest.jpg", fit};
             auto json = draft.Serialize();
             auto loaded = ParseSceneLayout("Layout.json", json.dump(), error);
+            CHECK(loaded && loaded->nameBoard.maxDistance == 30 && loaded->nameBoard.fadeDistance == 5);
             CHECK(loaded && loaded->background2D == draft.background2D);
             CHECK(LayoutDraft(*loaded).Serialize() == json);
         }

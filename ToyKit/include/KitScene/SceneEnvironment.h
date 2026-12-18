@@ -1,5 +1,4 @@
 #pragma once
-#include "Graphics/Billboard/NameBoardDistance.h"
 #include "KitParticle/ParticleDefinition.h"
 
 #include "Environment/WeatherTypes.h"
@@ -65,7 +64,6 @@ struct EnvironmentDesc
         return sky == SkyType::Weather && weatherFogEnabled ? WeatherFogFactor(type) : 1.f;
     }
     float FogFar(WeatherType type) const;
-    NameBoardDistance nameBoard;
     std::vector<EnvironmentLight> pointLights;
 };
 

@@ -44,10 +44,6 @@
       ]
     }
   },
-  "nameBoard": {
-    "fadeDistance": 5.0,
-    "maxDistance": 30.0
-  },
   "particles": [],
   "pointLights": [],
   "sky": {

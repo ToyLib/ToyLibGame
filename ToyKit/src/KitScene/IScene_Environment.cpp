@@ -27,10 +27,6 @@ void IScene::ReleaseEnvironment()
     {
         return;
     }
-    if (mApp->GetNameBoardDistance() == &mEnvironment->Settings().nameBoard)
-    {
-        mApp->SetNameBoardDistance(nullptr);
-    }
     if (mLightingEditor)
     {
         mLightingEditor->SetEnabled(false);
@@ -41,7 +37,6 @@ void IScene::ReleaseEnvironment()
 
 void IScene::BindEnvironment()
 {
-    mApp->SetNameBoardDistance(&mEnvironment->Settings().nameBoard);
     if (!ImGuiSystem::Get(*mApp) || !mApp->IsDeveloperMode() || !StudioPaths::IsManaged(*mApp->GetAssetManager()))
     {
         return;

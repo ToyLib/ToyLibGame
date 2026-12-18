@@ -16,8 +16,21 @@ namespace toy::kit {
 
 IScene::IScene() = default;
 
+void IScene::ApplyNameBoardDistance(NameBoardDistance distance)
+{
+    mNameBoard = distance;
+    mApp->SetNameBoardDistance(&mNameBoard);
+}
+
+void IScene::ReleaseNameBoard()
+{
+    if (mApp && mApp->GetNameBoardDistance() == &mNameBoard)
+        mApp->SetNameBoardDistance(nullptr);
+}
+
 IScene::~IScene()
 {
+    ReleaseNameBoard();
     mPostEffect.Release();
     ReleaseEnvironment();
 }
@@ -75,7 +88,11 @@ void IScene::InitScene()
     if (!dir.empty())
     {
         ReadLayout(dir);
-        if (mLayout) mPostEffect.SetSettings(mLayout->postEffect);
+        if (mLayout)
+        {
+            ApplyNameBoardDistance(mLayout->nameBoard);
+            mPostEffect.SetSettings(mLayout->postEffect);
+        }
     }
     RefreshCharacters();
     SceneDiagnostics report{*mApp->GetAssetManager()};
@@ -134,6 +151,7 @@ void IScene::Unload()
     mStageBackground = nullptr;
     mTerrainArea.reset();
     mPlayArea.reset();
+    ReleaseNameBoard();
     mPostEffect.Release();
     ReleaseEnvironment();
     mWeather.SetLayers(false, false);

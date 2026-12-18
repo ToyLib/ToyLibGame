@@ -1,4 +1,5 @@
 {
+  "nameBoard": {"fadeDistance": 5.0, "maxDistance": 30.0},
   "postEffect": {
     "stage0": {
       "intensity": 0.30000001192092896,

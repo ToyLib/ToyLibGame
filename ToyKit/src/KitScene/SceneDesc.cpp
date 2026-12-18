@@ -340,6 +340,12 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
             throw std::invalid_argument("expected object");
         }
         SceneDesc scene;
+        if (root.contains("nameBoard"))
+        {
+            location = "nameBoard";
+            const auto& board = root.at("nameBoard");
+            scene.nameBoard = {ReadNonNegative(board, "maxDistance"), ReadNonNegative(board, "fadeDistance")};
+        }
         if (root.contains("postEffect"))
         {
             location = "postEffect";

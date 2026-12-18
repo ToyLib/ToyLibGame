@@ -1,4 +1,5 @@
 {
+  "nameBoard": {"maxDistance": 0, "fadeDistance": 0},
   "postEffect": {
     "stage0": {
       "animation": {

@@ -5,10 +5,6 @@
     "volume": 1.0,
     "fadeInSec": 1.0
   },
-  "nameBoard": {
-    "maxDistance": 30.0,
-    "fadeDistance": 5.0
-  },
   "time": {
     "hour": 22,
     "minute": 0,

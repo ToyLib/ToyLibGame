@@ -461,15 +461,6 @@ void LightingEditor::DrawContents(bool showFileControls)
     {
         mEnvironment->RestartParticles();
     }
-    if (ImGui::CollapsingHeader("Name board"))
-    {
-        auto& settings = env->Settings();
-        ImGui::DragFloat("Max Distance", &settings.nameBoard.maxDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::BeginDisabled(settings.nameBoard.maxDistance <= 0);
-        ImGui::DragFloat("Fade Distance", &settings.nameBoard.fadeDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::EndDisabled();
-        ImGui::TextWrapped("0 max = always visible. Characters with custom distances are unaffected.");
-    }
     ShowEnvironment(*lighting);
     ImGui::Separator();
     // ライトの生成・破棄に追従するため、フレームをまたいで参照を保持しない。

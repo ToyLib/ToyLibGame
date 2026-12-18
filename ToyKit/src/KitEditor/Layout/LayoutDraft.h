@@ -78,6 +78,7 @@ public:
         return result;
     }
 
+    NameBoardDistance nameBoard;
     Background2DDesc background2D;
     ScenePostEffectSettings postEffect{};
     std::optional<PlayArea> playArea;
@@ -90,7 +91,8 @@ public:
     bool selected           { false };
 
     explicit LayoutDraft(const SceneDesc& scene)
-        : background2D(scene.background2D), postEffect(scene.postEffect), playArea(scene.playArea), root(Json::parse(scene.sourceJson))
+        : nameBoard(scene.nameBoard), background2D(scene.background2D), postEffect(scene.postEffect),
+          playArea(scene.playArea), root(Json::parse(scene.sourceJson))
     {
         if (root.contains("ground"))
         {
@@ -188,6 +190,7 @@ public:
     Json Serialize() const
     {
         auto out = root;
+        out["nameBoard"] = {{"maxDistance", nameBoard.maxDistance}, {"fadeDistance", nameBoard.fadeDistance}};
         out["postEffect"] = {{"stage0", WriteStage(postEffect[0])}, {"stage1", WriteStage(postEffect[1])}};
         out["background2D"] = {{"enabled", background2D.enabled}, {"texture", background2D.texture},
                                {"fit", BackgroundFitNames[static_cast<int>(background2D.fit)]}};
