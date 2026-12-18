@@ -65,3 +65,11 @@ FrameSync とコマンドプールを VKFrameContext に移す。フェンス待
 - 同一環境の Release で基準画像 10 枚と描画回数を比較する。同期検証エラーなし、正常終了時の登録数と回収数が一致、保留ゼロを確認する。実機確認と模擬テスト、未検証の OS・GPU を区別して記録する。
 
 各 Phase で関連するテストを実行する。画像差や同期エラーが出た場合は、その段階で原因を切り分ける。次の候補は Shadow、SceneCapture、PostEffect のパスごとの資源管理とする。
+
+## 実施記録
+
+### Phase 0
+
+- ImGuiRenderer は GetOverlayDevice、GetOverlayFrame、WaitIdle を通じてデバイスとフレームを借用する。ComputeProgram、PointCompute、VKParticleBackend は GetVKDevice、GetVKPhysicalDevice、ComputeQueue、RetireComputeResources を利用する。RenderResourceFactory はバックエンドを選び、Texture・頂点バッファ・描画先は RenderBackendState から生成元のハンドルと回収キューの弱参照を得る。
+- 初期化順はデバイス → 画面と深度 → コマンドと同期 → 共通ジオメトリ → Pipeline → 定数・影。再作成時には画面と深度、通常 Pipeline、影資源、影 Pipeline を更新する。終了時は待機後に描画側の参照を外し、子資源を破棄してからデバイスを閉じる。上表を各ハンドルの所有権の基準とする。
+- M4 Pro / KosmicKrisp で移行前の Field 3 枚、First Light 7 枚が保存済み基準と一致。Field の描画回数は 441・443・279、RTT は各 14。OverlaySmoke に連続リサイズ後の VSync 切り替えと復元、世代更新とデバイス同一性の確認を追加した。

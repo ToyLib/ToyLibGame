@@ -19,6 +19,8 @@ struct OverlaySmoke final : toy::Application
     int draws = 0;
     int hiddenDraws = 0;
     uint64_t generation = 0;
+    VkDevice device{};
+    bool vsync{};
 
     OverlaySmoke()
     {
@@ -39,7 +41,14 @@ struct OverlaySmoke final : toy::Application
         CHECK(flow.SetInitialScene("Room"));
         flow.Update(2.f);
         if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
-            generation = vk->GetOverlayDevice().generation;
+        {
+            const auto info = vk->GetOverlayDevice();
+            CHECK(info.device && info.queue && info.imageCount && info.framesInFlight);
+            CHECK(!vk->GetOverlayFrame().commands);
+            device = info.device;
+            generation = info.generation;
+            vsync = vk->IsVSyncEnabled();
+        }
     }
 
     void PressTab()
@@ -126,7 +135,12 @@ struct OverlaySmoke final : toy::Application
         case 18:
             CHECK(gui->IsEditorHidden() == !UsesEditorWindow());
             if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
-                CHECK(vk->GetOverlayDevice().generation > generation);
+            {
+                const auto info = vk->GetOverlayDevice();
+                CHECK(info.device == device && info.generation > generation);
+                generation = info.generation;
+                vk->SetVSync(!vsync);
+            }
             flow.ToggleSceneEditor();
             CHECK(!flow.IsSceneEditorOpen());
             panel.reset();
@@ -134,6 +148,12 @@ struct OverlaySmoke final : toy::Application
             ToggleVolume();
             break;
         case 22:
+            if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
+            {
+                CHECK(vk->GetOverlayDevice().generation > generation);
+                generation = vk->GetOverlayDevice().generation;
+                vk->SetVSync(vsync);
+            }
             CHECK(borderChecks >= 16);
             borderProbe.reset();
             CHECK(!gui->HasEditorWindow() && !gui->IsEditorHidden());
@@ -141,6 +161,12 @@ struct OverlaySmoke final : toy::Application
             break;
         case 26:
         {
+            if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
+            {
+                const auto info = vk->GetOverlayDevice();
+                CHECK(info.device == device && info.generation > generation);
+                CHECK(info.colorFormat != VK_FORMAT_UNDEFINED && info.depthFormat != VK_FORMAT_UNDEFINED);
+            }
             SDL_Event quit{};
             quit.type = SDL_EVENT_QUIT;
             CHECK(SDL_PushEvent(&quit));
