@@ -160,7 +160,7 @@ bool VKRenderer::Initialize(const Application* app)
         Shutdown();
         return false;
     }
-    if (!CreateSceneDescriptorSet())
+    if (!CreateFallbackWhiteTexture())
     {
         Shutdown();
         return false;
@@ -182,16 +182,9 @@ bool VKRenderer::Initialize(const Application* app)
         return false;
     }
 
-    // テクスチャアンロード通知を登録（BaseMapSetCache のダングリングポインタ対策）
-    RenderBackendState::Get().SetTextureUnloadCallback(
-        [this](const Texture* tex)
-        {
-            OnTextureUnloaded(tex);
-        });
-
     // VKTextureGPUのVulkanハンドル破棄を遅延させるためのコールバック。
     // 即destroyすると、in-flightな別フレームのコマンドバッファがまだ
-    // 参照しているDescriptorSet/Samplerを壊してしまう（テキストテクスチャの
+    // 参照している画像やサンプラーを壊してしまう（テキストテクスチャの
     // 再生成などで実際にAMD実機のdevice lostを引き起こしていた）。
     RenderBackendState::Get().SetGpuHandleRetireCallback(
         [this](void* sampler, void* view, void* image, void* mem)
@@ -229,7 +222,6 @@ void VKRenderer::Shutdown()
     ClearGeometryStreams();
 
     // コールバック解除（Texture デストラクタが Shutdown 後に走っても安全）
-    RenderBackendState::Get().ClearTextureUnloadCallback();
     RenderBackendState::Get().ClearGpuHandleRetireCallback();
 
     DestroyShadowResources();
@@ -254,6 +246,7 @@ void VKRenderer::Shutdown()
     DestroySceneUBO_Capture();
     DestroySceneUBO();
 
+    DestroyFallbackWhiteTexture();
     DestroyDescriptorPool();
 
     // IRenderer resources
@@ -400,16 +393,6 @@ void VKRenderer::SetVSync(bool enable)
 
     mVSync = enable;
     mNeedRecreateSwapchain = true;
-}
-
-//--------------------------------------------------------------
-// OnTextureUnloaded
-//  Texture::Unload() → RenderBackendState 経由で呼ばれる
-//  BaseMapSetCache からそのテクスチャのエントリを除去する
-//--------------------------------------------------------------
-void VKRenderer::OnTextureUnloaded(const Texture* tex)
-{
-    mBaseMapCache.RemoveTexture(tex, static_cast<uint32_t>(mFrames.size()));
 }
 
 //--------------------------------------------------------------

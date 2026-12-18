@@ -134,7 +134,6 @@ bool VKRenderer::BeginFrame()
     // このframeIndexのGPU使用完了が保証されたので、その時点までに
     // 積まれていたテクスチャの遅延破棄をここで1世代分進める。
     FlushRetiredTextures(/*force=*/false);
-    mBaseMapCache.AdvanceFrame();
 
     //---------------------------------------------------------
     // acquire swapchain image
@@ -220,9 +219,6 @@ bool VKRenderer::BeginFrame()
 
     mCaptureSlotCursor = 0;
     mActiveCaptureSlot = -1;
-
-    // mBaseMapCache はフレーム間で再利用する（毎フレームの clear は不要）
-    // テクスチャ破棄時は mBaseMapCache.RemoveTexture() で個別に解放すること
 
     mActiveColorImage = VK_NULL_HANDLE;
 

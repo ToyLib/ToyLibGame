@@ -1,7 +1,6 @@
 //======================================================================
 // Render/VK/VKRenderer_Descriptors.cpp
 //  ワールドと UI の定数を別々の VKUniformSet で管理する（set 0）。
-//  ベースマップと代替テクスチャの管理は VKBaseMapDescriptorCache に委ねる（set 1）。
 //======================================================================
 
 #include "Utils/Log.h"
@@ -94,11 +93,6 @@ void VKRenderer::DestroyDescriptorPool()
     }
 
     //----------------------------------------------------------
-    // BaseMap pools は mDescPool と独立
-    //----------------------------------------------------------
-    mBaseMapCache.Clear();
-
-    //----------------------------------------------------------
     // Skinned slot pool (UBO + DS)
     //----------------------------------------------------------
     DestroySkinnedSlots();
@@ -113,11 +107,6 @@ void VKRenderer::DestroyDescriptorPool()
         vkDestroyDescriptorPool(mDevice, mDescPool, nullptr);
         mDescPool = VK_NULL_HANDLE;
     }
-
-    //----------------------------------------------------------
-    // fallback image/sampler（pool所有ではない）
-    //----------------------------------------------------------
-    mBaseMapCache.DestroyFallbackWhiteTexture();
 }
 
 //==============================================================
@@ -319,30 +308,6 @@ void VKRenderer::UpdateSceneUBO_UI(const Matrix4& uiViewProj)
     ubo.fogParams[3] = 0.0f;
 
     mSceneUniformUI.Upload(mDevice, mFrameIndex, &ubo, sizeof(ubo));
-}
-
-//==============================================================
-// Scene Descriptor Set (set=0 binding=0 UBO)
-//==============================================================
-bool VKRenderer::CreateSceneDescriptorSet()
-{
-    if (!mDevice || !mDescPool)
-    {
-        return false;
-    }
-
-    //----------------------------------------------------------
-    // fallback texture（set=1）
-    //----------------------------------------------------------
-    mBaseMapCache.Init(mDevice, mPhysicalDevice);
-
-    if (!mBaseMapCache.CreateFallbackWhiteTexture([this]() { return BeginOneTimeCommands(); },
-                                                   [this](VkCommandBuffer cmd) { EndOneTimeCommands(cmd); }))
-    {
-        return false;
-    }
-
-    return true;
 }
 
 //==============================================================

@@ -6,8 +6,6 @@
 #include "Asset/Material/ITextureGPU.h"
 #include "../../Render/RenderResourceFactory.h"
 
-#include "Render/RenderBackendState.h"
-
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
 
@@ -353,13 +351,6 @@ bool Texture::CreateFromPixels(const void* pixels, int width, int height, bool h
         return false;
     }
 
-    // 同じ Texture に再転送すると GPU 側の画像とサンプラーが入れ替わる。
-    // Texture のアドレスをキーにした Vulkan の古い記述子を再利用させない。
-    if (mWidth > 0)
-    {
-        RenderBackendState::Get().NotifyTextureUnloaded(this);
-    }
-
     mWidth  = width;
     mHeight = height;
 
@@ -398,9 +389,6 @@ void Texture::Unload()
 
     mWidth  = 0;
     mHeight = 0;
-
-    // VKRenderer の BaseMapSetCache からこのテクスチャのエントリを削除させる
-    RenderBackendState::Get().NotifyTextureUnloaded(this);
 }
 
 } // namespace toy

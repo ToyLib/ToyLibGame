@@ -6,7 +6,6 @@
 
 namespace toy {
 
-class Texture; // forward decl（循環 include 回避）
 
 enum class RenderBackendType : uint8_t
 {
@@ -75,25 +74,9 @@ public:
     void* GetVKCommandPool() const { return mVKCommandPool; }
 
     //==============================================================
-    // Texture アンロード通知（VKRenderer が登録）
-    //==============================================================
-    using TextureUnloadCallback = std::function<void(const Texture*)>;
-
-    void SetTextureUnloadCallback(TextureUnloadCallback cb) { mTextureUnloadCallback = std::move(cb); }
-    void ClearTextureUnloadCallback()                       { mTextureUnloadCallback = nullptr; }
-
-    void NotifyTextureUnloaded(const Texture* tex)
-    {
-        if (mTextureUnloadCallback)
-        {
-            mTextureUnloadCallback(tex);
-        }
-    }
-
-    //==============================================================
     // GPUハンドルの遅延破棄（VKRenderer が登録）
     //  - VkSampler/VkImageView/VkImage/VkDeviceMemoryを即座にdestroyすると、
-    //    それを参照するDescriptorSetがまだ別フレームのin-flightな
+    //    まだ別フレームの実行中の
     //    コマンドバッファで使用中の場合に破棄済みオブジェクト参照になる
     //    (テキストテクスチャの毎フレーム再生成などで実際に発生)。
     //    登録されていれば、破棄はコールバック先(VKRenderer)に委譲し、
@@ -125,7 +108,6 @@ private:
     void* mVKGraphicsQueue  { nullptr }; // VkQueue
     void* mVKCommandPool    { nullptr }; // VkCommandPool
 
-    TextureUnloadCallback mTextureUnloadCallback;
     GpuHandleRetireCallback mGpuHandleRetireCallback;
 };
 

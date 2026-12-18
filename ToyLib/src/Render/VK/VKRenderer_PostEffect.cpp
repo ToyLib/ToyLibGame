@@ -295,13 +295,7 @@ void VKRenderer::DrawPostEffectPass()
 
         const VkDescriptorImageInfo image{gpu->GetSampler(), gpu->GetImageView(),
                                           VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        VkWriteDescriptorSet write{};
-        write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        write.dstBinding = 0;
-        write.descriptorCount = 1;
-        write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        write.pImageInfo = &image;
-        vkCmdPushDescriptorSet(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 1, &write);
+        vkutil::CmdPushSampledImage(cmd, pipe->GetPipelineLayout(), 0, image);
 
         VKPostEffectPC pc{};
         pc.params0[0] = static_cast<float>(stages[i].type);

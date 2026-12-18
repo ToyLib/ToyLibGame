@@ -170,6 +170,19 @@ namespace toy::vkutil
                               VkBuffer dstDeviceLocal,
                               VkDeviceSize dstOffsetBytes = 0);
 
+    // PostEffect (set 0) と BaseMap (set 1) はどちらも binding 0 に画像を 1 枚指定する。
+    inline void CmdPushSampledImage(VkCommandBuffer cmd, VkPipelineLayout layout, uint32_t setIndex,
+                                    const VkDescriptorImageInfo& image)
+    {
+        VkWriteDescriptorSet write{};
+        write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        write.dstBinding = 0;
+        write.descriptorCount = 1;
+        write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        write.pImageInfo = &image;
+        vkCmdPushDescriptorSet(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, setIndex, 1, &write);
+    }
+
     // ----------------------------------------------------------
     // Descriptor (legacy helpers you already use)
     // ----------------------------------------------------------

@@ -522,7 +522,7 @@ bool VKRenderer::BindTextured(VkCommandBuffer cmd, VKResolvedPipeline pipeline, 
         else
             vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 3, 1, &shadow, 0, nullptr);
     }
-    return mBaseMapCache.Push(cmd, layout, texture);
+    return PushBaseMap(cmd, layout, texture);
 }
 
 //==============================================================

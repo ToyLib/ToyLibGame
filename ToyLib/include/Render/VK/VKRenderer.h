@@ -11,7 +11,6 @@
 #include "Render/IRenderer.h"
 #include "Render/VK/VKComputeQueue.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
-#include "Render/VK/VKBaseMapDescriptorCache.h"
 #include "Render/VK/VKUniformSet.h"
 #include "Utils/MathUtil.h"
 
@@ -83,9 +82,6 @@ public:
     void OnWindowResized(int pixelW, int pixelH) override;
 
     void SetVSync(bool enable) override;
-
-    // Texture アンロード時にキャッシュから該当エントリを除去
-    void OnTextureUnloaded(const class Texture* tex);
 
     bool BeginFrame() override;
     void EndFrame() override;
@@ -163,9 +159,6 @@ public:
     // ワールド用と UI 用の定数を互いに上書きしないよう、更新先を明示する。
     void UpdateSceneUBO_World();                       // mSceneUniformWorld
     void UpdateSceneUBO_UI(const Matrix4& uiViewProj); // mSceneUniformUI
-
-    // fallback texture（set=1）のセットアップ
-    bool CreateSceneDescriptorSet();
 
     VkDescriptorPool GetDescriptorPool() const
     {
@@ -338,9 +331,14 @@ private:
 private:
     //==========================================================
     // BaseMap(set=1) + fallback(1x1 white)
-    //  - テクスチャ→DescriptorSetのキャッシュ/プール管理はVKBaseMapDescriptorCacheに委譲
     //==========================================================
-    VKBaseMapDescriptorCache mBaseMapCache;
+    VkImage mFallbackWhiteImg {};
+    VkDeviceMemory mFallbackWhiteMem {};
+    VkImageView mFallbackWhiteView {};
+    VkSampler mFallbackWhiteSampler {};
+    bool CreateFallbackWhiteTexture();
+    void DestroyFallbackWhiteTexture();
+    bool PushBaseMap(VkCommandBuffer cmd, VkPipelineLayout layout, const Texture* texture) const;
     bool BindTextured(VkCommandBuffer cmd, VKResolvedPipeline pipeline, VkDescriptorSet scene, const Texture* texture,
                       VkDescriptorSet shadow = VK_NULL_HANDLE, VkDescriptorSet palette = VK_NULL_HANDLE);
 

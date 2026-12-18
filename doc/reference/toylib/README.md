@@ -158,7 +158,6 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `VKDescriptorBindingDesc`, `VKDescriptorSetLayoutDesc`, `VKPushConstantDesc`, `VKPipelineDesc`, `VKPipeline` | [`Render/VK/Pipeline/VKPipeline.h`](../../../ToyLib/include/Render/VK/Pipeline/VKPipeline.h) | — |
 | `VKPipelineLibrary` | [`Render/VK/Pipeline/VKPipelineLibrary.h`](../../../ToyLib/include/Render/VK/Pipeline/VKPipelineLibrary.h) | — |
 | `VKPipelinePresets::MakeMesh`, `VKPipelinePresets::MakeSprite`, `VKPipelinePresets::MakeParticle` | [`Render/VK/Pipeline/VKPipelinePresets.h`](../../../ToyLib/include/Render/VK/Pipeline/VKPipelinePresets.h) | — |
-| `VKBaseMapDescriptorCache` | [`Render/VK/VKBaseMapDescriptorCache.h`](../../../ToyLib/include/Render/VK/VKBaseMapDescriptorCache.h) | — |
 | `VKPostMidTarget` | [`Render/VK/VKPostMidTarget.h`](../../../ToyLib/include/Render/VK/VKPostMidTarget.h) | — |
 | `VKSpritePC`, `VKMeshPC`, `VKShadowPC`, `VKUnlitQuadPC`, `VKDebugPC`, `VKSkyPC`, `VKFadePC`, `VKSurfacePC`, `VKPostEffectPC`, `VKParticlePC`, `VKParticleUpdatePC` | [`Render/VK/VKPushConstants.h`](../../../ToyLib/include/Render/VK/VKPushConstants.h) | — |
 | `ParticleComputeJob`, `VKRenderer` | [`Render/VK/VKRenderer.h`](../../../ToyLib/include/Render/VK/VKRenderer.h) | — |

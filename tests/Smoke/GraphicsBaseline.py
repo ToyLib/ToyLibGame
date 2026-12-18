@@ -36,12 +36,23 @@ for f in frames:
 with open("graphics.log", "w") as log:
     subprocess.run(["./PushCapture"], stderr=log, check=True, timeout=90)
 lines = Path("graphics.log").read_text().splitlines()
-print(sorted(set(l for l in lines if l.startswith("pipe "))))
+pipelines = {l.split()[1] for l in lines if l.startswith("pipe ")}
+required = {"Mesh", "Ocean", "Particle", "RenderSurface", "ShadowMesh", "ShadowSkinned",
+            "SkinnedMesh_Alpha", "Sprite", "UnlitQuad", "UnlitQuad_Add", "UnlitQuad_Mask"}
+if required - pipelines:
+    raise SystemExit(f"Missing pipelines: {required - pipelines}")
+if any("Validation Error" in l or "SYNC-HAZARD" in l for l in lines):
+    raise SystemExit("Check validation errors in graphics.log")
 samples = [list(map(int,l.split()[1:])) for l in lines if l.startswith("ui ")]
 for start in [11, 61]:
     values = sorted(ns for n,ns,*_ in samples if start <= n < start+40)
-    assert len(values) == 40
-    print(start, statistics.median(values), values[37], samples[start+36][2:])
+    if len(values) != 40:
+        raise SystemExit("Missing UI samples")
+    print(start, statistics.median(values), values[37])
+counts = {n: (draws, rtt) for n, _, draws, rtt in samples}
+for n, draws in [(48, 441), (98, 443), (104, 279)]:
+    if counts.get(n) != (draws, 14):
+        raise SystemExit(f"Unexpected draw counts at {n}: {counts.get(n)}")
 for f in frames:
     data = Path(f"Push{f}.raw").read_bytes()
     digest = hashlib.sha256(data).hexdigest()

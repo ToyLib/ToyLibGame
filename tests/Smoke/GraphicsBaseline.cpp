@@ -81,7 +81,16 @@ struct Probe final : toy::Application
                 sprites[i]->SetTexture(images[i == 2 ? 0 : i%images.size()]);
         }
         if (frame == 101) GetRenderer()->SetShadowEnabled(false);
-        if (frame == 106)
+        // Reuse a Texture while earlier submissions still reference its previous image.
+        if (frame >= 106 && frame < 114)
+        {
+            const unsigned char rgba[] = {255, static_cast<unsigned char>(frame), 0, 255};
+            if (frame % 2 == 0) images[0]->Unload();
+            if (!images[0]->CreateFromPixels(rgba, 1, 1, true)) std::abort();
+        }
+        if (frame == 114 && !SDL_SetWindowSize(GetSDLWindow(), 960, 540)) std::abort();
+        if (frame == 122 && !SDL_SetWindowSize(GetSDLWindow(), 1024, 576)) std::abort();
+        if (frame == 132)
         {
             SDL_Event quit{};
             quit.type = SDL_EVENT_QUIT;
@@ -102,5 +111,5 @@ int main()
     if (!app.Initialize()) return 1;
     app.RunLoop();
     app.Shutdown();
-    return app.frame >= 106 ? 0 : 2;
+    return app.frame >= 132 ? 0 : 2;
 }

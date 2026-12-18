@@ -1,6 +1,6 @@
 # Vulkan 描画パイプラインの Push Descriptors 移行計画
 
-起点は main の `5de5751a`。[前回の移行](push-descriptors.md)で PostEffect と Compute の set 0 を移行した。今回は描画ごとに変わる画像を set 1 に直接指定し、同じ画像を使う処理を同じ手順で読めるようにする。各 Phase を個別に検証・コミットする。現時点では計画のみ。
+起点は main の `5de5751a`。[前回の移行](push-descriptors.md)で PostEffect と Compute の set 0 を移行した。今回は描画ごとに変わる画像を set 1 に直接指定し、同じ画像を使う処理を同じ手順で読めるようにする。Phase 4 まで完了。各段階の結果は末尾の検証記録を参照。
 
 ## 採用範囲
 
@@ -57,3 +57,34 @@ OniTaiji を含む Release の Makefiles ビルド（compile_commands.json 出�
 M4 Pro、KosmicKrisp 26.3.2 で Field の時刻を 1/60 秒刻みに固定。UI 256 枚を同一画像から 32 画像へ切り替え、A→B→A、白代替、加算・マスク、Ocean、RTT、Particle、Mesh、SkinnedMesh と影を含む。48・98・104 フレーム目（最後は影なし）の BGRA ハッシュをスクリプトに保存した。描画回数は順に 441・443・279、RTT は各 14。同期検証の有無で全画像が一致した。
 
 Validation 無効で UI バケットの記録時間を各 40 フレーム計測。中央値 / p95 は同一画像で 217 / 259 µs、切り替え時で 216 / 257 µs。GPU 実行時間は含まない。
+
+### Phase 1〜3
+
+- Phase 1 で Sprite と UnlitQuad の派生版、Phase 2 で RenderSurface、Particle 描画、Ocean を移行した。画像の指定がなければ白を使い、指定された画像に有効な Vulkan ビューまたはサンプラーがなければ描画をスキップする。
+- Phase 3 で Mesh と SkinnedMesh を移行し、AddSet1_BaseMap で Push 用レイアウトを指定するようにした。Mesh の set 2 と ShadowSkinned の set 1 は空レイアウトだけ残し、空セットの確保・キャッシュ・解放を削除した。
+- 各段階で Field の 3 フレームが全画素一致し、同期検証エラーなし。Phase 2 では OverlaySmoke と PointComputeSmoke でリサイズ、エミッターの停止・再開も確認した。
+
+### Phase 4
+
+全 7 系統で BindTextured を使い、PostEffect と BaseMap の画像指定は vkutil::CmdPushSampledImage に集約した。専用プール、キャッシュ、Texture のアンロード通知を撤去。GPU ハンドルの遅延破棄と白画像の生成・破棄は維持した。Scene、Sky、Overlay、BonePalette、ShadowMap、ImGui は従来の管理を継続する。
+
+| Mac での検証 | GL・VK 両対応 | VK 専用 |
+| --- | --- | --- |
+| CMake Debug の CTest | 20/20 | 20/20 |
+| Xcode Debug | 成功 | 成功 |
+| PointComputeSmoke、OverlaySmoke、FirstLightSmoke | GL・VK とも全件成功 | VK 全件成功 |
+
+Release の VK で Field の 3 枚と First Light の 7 枚が移行前と全画素一致。Field の描画回数も一致した。最後の比較画像の後で同一 Texture への転送を 8 回（うち 4 回は明示的に Unload）、ウィンドウサイズの変更を 2 回実行した。Vulkan の同期検証エラーなし。Windows と Linux は未検証。
+
+### UI の記録時間と採用判断
+
+Phase 0 の単発測定は実行ごとのばらつきが大きいため、ビルドを止め、同じ Mac で移行前の実行ファイルと移行後の実行ファイルを交互に比較した。前・後・後・前・前・後の順と、その逆順で各版 6 回。検証レイヤーを無効にし、各回の 11〜50、61〜100 フレーム目から条件ごとに 240 サンプルを集計した。全実行で 3 枚の画像が一致した。
+
+| 追加した UI スプライト 256 枚の条件 | 移行前の中央値 / p95 | 移行後の中央値 / p95 | 中央値の差 |
+| --- | --- | --- | --- |
+| 同一画像 | 113.3 / 184.5 µs | 141.7 / 242.4 µs | +28.4 µs |
+| 32 画像を切り替え | 158.5 / 248.1 µs | 216.1 / 291.9 µs | +57.6 µs |
+
+測定対象は Field の既存 UI を含む DrawBucket_UI の CPU 記録時間。両方の実行順で中央値が増加した。Sprite でも Scene の bind と画像の Push が別のコマンドになったが、各処理の寄与は切り分けていない。フレーム全体の時間や他の GPU への影響はこの測定からは判断できない。
+
+Sprite だけを旧方式に戻すと専用プール、キャッシュの無効化、セットの再利用待ちが再び必要になる。今回の負荷では中央値の増加が 0.06 ms 未満であり、描画結果の一致と管理の簡素化を優先して 7 系統すべてに採用する。大量の UI がボトルネックとなる場合は、同じ状態で連続する Sprite の描画をまとめる方法を別途検討する。
