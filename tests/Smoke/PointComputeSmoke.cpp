@@ -18,6 +18,8 @@ struct ComputeSmoke final : toygen::App
 {
     static constexpr std::array<unsigned, 5> counts{0, 1, 63, 64, 65};
     unsigned frame{};
+    toy::ParticleComponent* emitter{};
+    unsigned activeDraws{};
     std::vector<toygen::Point> initial;
     toy::PointComputeComponent* probe{};
     toy::PointCloudComponent* display{};
@@ -48,6 +50,7 @@ struct ComputeSmoke final : toygen::App
         for (int i=0; i<2; ++i)
         {
             auto* p = AddObject().CreateComponent<toy::ParticleComponent>();
+            if (i == 0) emitter = p;
             p->SetTexture(material.GetDiffuseMap());
             p->Init({.maxParticles=64, .size=.05f, .studio=true});
         }
@@ -123,7 +126,32 @@ struct ComputeSmoke final : toygen::App
             else cloud->SetPoints(initial);
             CHECK(cloud->Count() == std::min<std::size_t>(64, initial.size()));
         }
-        if (group > 0 && phase != 0)
+        // Counts 64 and 65 have the same draw topology. Only one emitter changes.
+        const auto draws = GetRenderer()->GetDrawCallCount();
+        switch (frame)
+        {
+            case 14:
+                activeDraws = draws;
+                emitter->Stop();
+                break;
+            case 15:
+                CHECK(draws + 1 == activeDraws);
+                emitter->Start();
+                break;
+            case 16:
+                CHECK(draws == activeDraws);
+                if (vk) vk->WaitIdle(); // Isolate descriptor recreation from in-flight work.
+                emitter->Reset();
+                break;
+            case 17:
+                CHECK(draws + 1 == activeDraws);
+                emitter->Start();
+                break;
+            case 20:
+                CHECK(draws == activeDraws);
+                break;
+        }
+        if (group > 0 && phase != 0 && frame != 15 && frame != 18 && frame != 19)
         {
             // The two emitters keep rendering even when no simulation step is queued.
             CHECK(GetRenderer()->GetDrawCallCount() >= (vk ? 4u : 3u));

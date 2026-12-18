@@ -1,6 +1,6 @@
 # Vulkan Push Descriptors 移行計画
 
-起点は main の `10ad3666`（Vulkan 1.4）。現在は計画段階。
+起点は main の `10ad3666`（Vulkan 1.4）。[Phase 0 の比較基準](push-baseline/README.md)を記録済み。Phase 1 以降は未着手。
 
 描画や Dispatch の直前に、どの入力からどの出力へ処理するかをコード上で追えるようにする。採用の判断基準は、割り当て・更新・解放に必要な状態と分岐が減り、出力が変わらないこと。FPS の改善は完了条件に含めない。
 
