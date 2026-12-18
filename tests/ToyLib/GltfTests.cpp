@@ -3,11 +3,11 @@
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/Polygon.h"
 #include "Asset/Geometry/VertexArray.h"
-#include <SDL3/SDL_stdinc.h>
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
-#include <cstdlib>
+#include <fstream>
+#include <random>
 
 namespace tests {
 
@@ -50,11 +50,6 @@ static void TestHeadPoses(toy::AssetManager& assets)
 
 void RunGltfTests()
 {
-    // 切り戻し設定にかかわらず、環境変数未指定の既定経路を検証する。
-    const auto* env = std::getenv("TOYLIB_GLTF_LOADER");
-    const std::string previous = env ? env : "";
-    const bool hadValue = env != nullptr;
-    if (hadValue) CHECK(SDL_unsetenv_unsafe("TOYLIB_GLTF_LOADER") == 0);
     const auto root = std::filesystem::path(__FILE__).parent_path().parent_path();
     toy::AssetManager assets;
     toy::Mesh mesh;
@@ -84,6 +79,21 @@ void RunGltfTests()
             CHECK(pose[1].GetTranslation().x == 5.f && pose[1].GetTranslation().z == 0.f);
         }
     }
+    // 有効な OBJ でも拒否し、直前のモデルの状態を残さない。
+    const auto obj = std::filesystem::temp_directory_path() /
+                     ("ToyLibMesh_" + std::to_string(std::random_device{}()) + ".obj");
+    {
+        std::ofstream file(obj);
+        file << "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
+        file.close();
+        CHECK(file.good());
+    }
+    const bool loaded = mesh.Load(obj.string(), &assets);
+    std::filesystem::remove(obj);
+    CHECK(!loaded);
+    CHECK(mesh.GetVertexArray().empty() && mesh.SkinParts().empty());
+    CHECK(mesh.GetAnimationClips().empty());
+
     // 頂点0は未使用。1と4だけが完全一致し、5〜8は順に UV・法線・ID・重みが異なる。
     CHECK(mesh.Load((root / "fixtures/GltfVertices.gltf").string(), &assets));
     CHECK(mesh.GetVertexArray().size() == 1);
@@ -100,7 +110,6 @@ void RunGltfTests()
 
     assets.Mount("ToyKit", root.parent_path() / "ToyKit/Assets");
     TestHeadPoses(assets);
-    if (hadValue) CHECK(SDL_setenv_unsafe("TOYLIB_GLTF_LOADER", previous.c_str(), 1) == 0);
 }
 
 } // namespace tests

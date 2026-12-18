@@ -19,9 +19,9 @@ cd ToyLibStudio
 
 ビルドには C++20 対応コンパイラと CMake が必要です。CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、Assimp、OpenAL は以下の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。Dear ImGui は `ToyKit/External/imgui` にあり、ToyLib・ToyGen だけをビルドするときはコンパイルされません。
 
-glTF / GLB の読み込みには同梱の cgltf を使います。旧経路で動作を確認する場合は、環境変数 `TOYLIB_GLTF_LOADER=assimp` を設定して起動してください。移行期間中はビルドに引き続き Assimp が必要です。
+モデルの読み込みには同梱の cgltf を使います。移行期間中はビルド設定に Assimp が残っているため、引き続きインストールが必要です。
 
-Studio で選択できるモデルは glTF 2.0（`.gltf` / `.glb`）です。既存プロジェクトで OBJ・DAE などを使っている場合は、次の手順で移行してください。
+ToyLib と Studio が対応するモデル形式は glTF 2.0（`.gltf` / `.glb`）です。既存プロジェクトで OBJ・DAE などを使っている場合は、次の手順で移行してください。
 
 1. 元の制作ツールや Blender から glTF 2.0 で書き出します。`.gltf` の場合は外部バッファや画像の相対位置を保って配置します。
 2. 地形・キャラクター・オブジェクト定義のモデルパスを更新します。`Studio/Objects` の相対パスを配置 ID に使うシーンでは、配置済みの ID も新しい拡張子に更新します。

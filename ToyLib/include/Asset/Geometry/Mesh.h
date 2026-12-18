@@ -21,10 +21,10 @@ public:
     Mesh();
     ~Mesh();
 
-    // メッシュファイルを読み込む
+    // glTF 2.0（.gltf / .glb）を読み込む
     // isRightHanded = true のとき右手系 → 左手系などの変換を行う想定
     virtual bool Load(const std::string& fileName,
-                      class AssetManager* assetMamager,
+                      class AssetManager* assetManager,
                       bool isRightHanded = false);
 
     // メッシュとリソースの解放
@@ -82,7 +82,6 @@ public:
     void SetCancelRootTranslation(bool enabled) { mCancelRootTranslation = enabled; }
     void SetCancelNodeName(std::string name) { mCanselNodeName = name; }
 private:
-    struct AssimpLoader;
     struct GltfLoader;
     bool LoadGltf(const std::string& fileName, AssetManager& assets, bool isRightHanded);
 

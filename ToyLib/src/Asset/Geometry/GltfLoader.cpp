@@ -300,7 +300,7 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
     const auto* uv = cgltf_find_accessor(&primitive, cgltf_attribute_type_texcoord, 0);
     auto uvs = uv ? Read(uv, cgltf_type_vec2, count) : std::vector<float>(2*count, 0.f);
 
-    // Assimp の glTF 入力と FlipUVs の組み合わせでは元の UV がそのまま残る。
+    // 座標系の変換は位置と法線に適用し、UV は glTF の値をそのまま使う。
     for (size_t i = 2; i < positions.size(); i += 3)
     {
         positions[i] *= basis.z;
