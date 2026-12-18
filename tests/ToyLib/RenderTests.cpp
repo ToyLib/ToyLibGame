@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "../../ToyLib/src/Render/RenderGraph.h"
 #include "Render/ResolvedMeshMaterial.h"
 #include "Asset/Material/Texture.h"
 #include "Render/VK/VKComputeQueue.h"
@@ -480,6 +481,65 @@ static void TestFrameQueueBuilder()
     for (const auto& cascade : buckets.shadowCaster) CHECK(cascade.empty());
 }
 
+static void TestRenderGraph()
+{
+    using namespace toy;
+    using namespace toy::render;
+    RenderGraph graph;
+    SceneCaptureRequest requests[2];
+    auto events = [&]() {
+        std::string result;
+        for (auto id : graph.Order())
+        {
+            auto pass = graph.Get(id).pass;
+            if (pass != Pass::Queue) result += "C-HRBSWAPUFOE"[static_cast<int>(pass)];
+        }
+        return result;
+    };
+    CHECK(graph.Build({}, true, true, {}, false));
+    CHECK(events() == "HRBSWAUFE");
+    CHECK(graph.Build(requests, false, true, {{}, {PostEffectType::Sepia}}, true));
+    CHECK(events() == "CCRBSWAPUFOE");
+    CHECK(graph.Dump().find("Post[1] Scene[0]=sample Screen[0]=clear") != std::string::npos);
+    CHECK(graph.Build(requests, true, false, {{PostEffectType::CRT}, {PostEffectType::Sepia}}, false));
+    CHECK(events() == "CCHRBWAPPUFE");
+    auto dump = graph.Dump();
+    CHECK(dump.find("Capture[0] -> Capture[1] Capture[0]") != std::string::npos);
+    CHECK(dump.find("Capture[0] -> Shadow[0] Shadow[1]") != std::string::npos);
+    CHECK(dump.find("Post[0] -> Post[1] Mid[0]") != std::string::npos);
+    graph.Reset();
+    auto a = graph.Add(Pass::Queue);
+    auto b = graph.Add(Pass::Restore);
+    graph.After(a, b);
+    CHECK(graph.Compile());
+    CHECK(graph.Order().front() == b);
+    graph.After(b, a);
+    CHECK(!graph.Compile());
+    CHECK(graph.Error().find("cycle") != std::string::npos);
+    graph.Reset();
+    auto screen = graph.Register(Image::Screen);
+    graph.Add(Pass::UI);
+    graph.UseImage(screen, Access::Preserve);
+    CHECK(!graph.Compile());
+    CHECK(graph.Error() == "UI[0] Screen[0] undefined read");
+    graph.Reset();
+    screen = graph.Register(Image::Screen);
+    graph.Add(Pass::World);
+    graph.UseImage(screen, Access::Clear);
+    graph.Add(Pass::Present);
+    graph.UseImage(screen, Access::Present);
+    graph.Add(Pass::UI);
+    graph.UseImage(screen, Access::Clear);
+    CHECK(!graph.Compile());
+    CHECK(graph.Error().find("after present") != std::string::npos);
+    graph.Reset();
+    graph.Add(Pass::Post);
+    graph.UseImage(graph.Register(Image::Scene), Access::Clear);
+    graph.UseImage(0, Access::Sample);
+    CHECK(!graph.Compile());
+    CHECK(graph.Error().find("conflicting") != std::string::npos);
+}
+
 static void TestFinalOverlay()
 {
     using namespace toy;
@@ -714,6 +774,7 @@ void RunRenderTests()
     TestShadowCamera();
     TestBucketDrawItems();
     TestSceneCaptureScope();
+    TestRenderGraph();
     TestFinalOverlay();
     TestFrameQueueBuilder();
     using namespace toy;

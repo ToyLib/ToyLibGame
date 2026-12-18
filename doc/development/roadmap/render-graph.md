@@ -78,3 +78,7 @@ Capture は当該フレームの Shadow より先に走る。影参照はフレ�
 - GL は BeginFrame で画面または SceneRT をクリアし、Capture と Shadow は FBO と Viewport を復元する。VK は背景から同一の描画区間を使い、ポスト入力はサンプリングへ、画面は外部 Overlay 後に提示へ遷移する。RenderTests の模擬 Renderer に影、復元、画面効果、複数 Capture と開始失敗の順序検査を追加した。
 - M4 Pro で Field 3 枚・First Light 7 枚、Field の描画回数と RTT が一致。MaterialSmoke は GL・VK で成功。検証用 GL コードで BeginFrame の SceneRT 作成失敗を模擬し、描画 0 件、次フレームの Capture 1 件と復帰を確認した。
 - Debug の RenderTests で TOY_BENCH_DRAW=1 を指定。GPU 呼び出しのない模擬 Draw（Capture 2 件、影と Overlay あり）を 100 回ウォームアップし、1 万回ずつ 5 試行した平均時間の中央値は 1,115.9 ns/回。既存経路はパス計画の一時領域を確保しない。
+
+### Phase 1
+
+- RenderGraph に画像の版ごとの依存と安定した実行順、診断とダンプを追加。RenderTests で旧経路と同じイベント列、同一出力先の再利用、影の上書き、2 段の中間画像、逆順の依存とエラーを検査。GL・VK の MaterialSmoke も成功。

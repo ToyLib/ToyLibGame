@@ -1,0 +1,283 @@
+#pragma once
+
+#include "Render/PostEffect.h"
+#include "Render/SceneCaptureRequest.h"
+#include <algorithm>
+#include <cstdint>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace toy::render
+{
+enum class Pass { Capture, Queue, Shadow, Restore, Background, Sky, World, OverlayScreen,
+                  Post, UI, Fade, Overlay, Present };
+enum class Image { Screen, Depth, Scene, SceneDepth, Mid, Shadow, Capture, CaptureDepth };
+enum class Access { Sample, Clear, Preserve, Present };
+
+// Frame-local indices, never GPU objects. Storage is reused on the next build.
+class RenderGraph
+{
+public:
+    using Id = size_t;
+    static constexpr Id None = static_cast<Id>(-1);
+    struct Node { Pass pass; Id index; Id first; Id count; };
+    struct Use { Id image; Access access; };
+    struct Edge { Id from, to; Id image; };
+
+    void Reset()
+    {
+        mNodes.clear();
+        mImages.clear();
+        mUses.clear();
+        mEdges.clear();
+        mOrder.clear();
+        mError.clear();
+    }
+
+    Id Register(Image kind, Id index = 0, bool imported = false)
+    {
+        mImages.push_back({kind, index, imported});
+        return mImages.size() - 1;
+    }
+
+    Id Add(Pass pass, Id index = 0)
+    {
+        mNodes.push_back({pass, index, mUses.size(), 0});
+        return mNodes.size() - 1;
+    }
+
+    void UseImage(Id image, Access access)
+    {
+        mUses.push_back({image, access});
+        ++mNodes.back().count;
+    }
+
+    void After(Id node, Id prerequisite) { mEdges.push_back({prerequisite, node, None}); }
+
+    std::span<const Use> Uses(const Node& node) const
+    {
+        return std::span<const Use>(mUses).subspan(node.first, node.count);
+    }
+    const auto& Order() const { return mOrder; }
+    const auto& Edges() const { return mEdges; }
+    const Node& Get(Id id) const { return mNodes.at(id); }
+    const std::string& Error() const { return mError; }
+
+    bool Build(std::span<const SceneCaptureRequest> captures, bool shadows, bool sky,
+               const PostEffectDesc& post, bool overlay)
+    {
+        Reset();
+        const bool first = post.stage0.type != PostEffectType::None;
+        const bool second = post.stage1.type != PostEffectType::None;
+        const Id screen = Register(Image::Screen);
+        const Id color = first || second ? Register(Image::Scene) : screen;
+        const Id depth = Register(first || second ? Image::SceneDepth : Image::Depth);
+        const Id nearMap = Register(Image::Shadow, 0, true);
+        const Id farMap = Register(Image::Shadow, 1, true);
+        auto shadowMaps = [&](Access access) {
+            UseImage(nearMap, access);
+            UseImage(farMap, access);
+        };
+
+        Id previous = None;
+        mCaptures.clear();
+        for (Id i = 0; i < captures.size(); ++i)
+        {
+            auto it = std::find_if(mCaptures.begin(), mCaptures.end(), [&](auto target) {
+                return captures[target.request].rt == captures[i].rt;
+            });
+            if (it == mCaptures.end())
+            {
+                mCaptures.push_back({i, Register(Image::Capture, i), Register(Image::CaptureDepth, i)});
+                it = mCaptures.end() - 1;
+            }
+            Id capture = Add(Pass::Capture, i);
+            if (previous != None) After(capture, previous);
+            previous = capture;
+            shadowMaps(Access::Sample);
+            UseImage(it->color, Access::Clear);
+            UseImage(it->depth, Access::Clear);
+        }
+        Id queue = Add(Pass::Queue);
+        if (previous != None) After(queue, previous);
+        if (shadows)
+        {
+            Id shadow = Add(Pass::Shadow);
+            After(shadow, queue);
+            shadowMaps(Access::Clear);
+            queue = shadow;
+        }
+        Id restore = Add(Pass::Restore);
+        After(restore, queue);
+        auto scene = [&](Pass pass, Access access) {
+            Id id = Add(pass);
+            UseImage(color, access);
+            UseImage(depth, access);
+            return id;
+        };
+        After(scene(Pass::Background, Access::Clear), restore);
+        if (sky) scene(Pass::Sky, Access::Preserve);
+        scene(Pass::World, Access::Preserve);
+        shadowMaps(Access::Sample);
+        for (auto target : mCaptures) UseImage(target.color, Access::Sample);
+        scene(Pass::OverlayScreen, Access::Preserve);
+        Id input = color;
+        for (Id stage = 0; stage < 2; ++stage)
+        {
+            if (!(stage == 0 ? first : second)) continue;
+            Add(Pass::Post, stage);
+            UseImage(input, Access::Sample);
+            input = stage == 0 && second ? Register(Image::Mid) : screen;
+            UseImage(input, Access::Clear);
+        }
+        for (Pass pass : {Pass::UI, Pass::Fade, Pass::Overlay})
+        {
+            if (pass == Pass::Overlay && !overlay) continue;
+            Add(pass);
+            UseImage(screen, Access::Preserve);
+        }
+        Add(Pass::Present);
+        UseImage(screen, Access::Present);
+        return Compile();
+    }
+
+    bool Compile()
+    {
+        mOrder.clear();
+        mError.clear();
+        std::erase_if(mEdges, [](Edge e) { return e.image != None; });
+        for (auto& image : mImages)
+        {
+            image.writer = image.reader = image.last = None;
+            image.presented = false;
+        }
+        mPrevious.resize(mUses.size());
+        for (Id n = 0; n < mNodes.size(); ++n)
+        {
+            const auto& node = mNodes[n];
+            for (Id u = node.first; u < node.first + node.count; ++u)
+            {
+                const auto [id, access] = mUses[u];
+                if (id >= mImages.size()) return Fail(n, id, "unknown image");
+                auto& state = mImages[id];
+                if (state.last == n) return Fail(n, id, "conflicting uses");
+                if (state.presented) return Fail(n, id, "use after present");
+                if (access != Access::Clear && !state.imported && state.writer == None)
+                    return Fail(n, id, "undefined read");
+                state.last = n;
+                if (state.writer != None) mEdges.push_back({state.writer, n, id});
+                if (access == Access::Sample)
+                {
+                    mPrevious[u] = {n, state.reader};
+                    state.reader = u;
+                    continue;
+                }
+                // An overwrite (or presentation) must follow every reader of the old version.
+                for (Id r = state.reader; r != None; r = mPrevious[r].previous)
+                    mEdges.push_back({mPrevious[r].node, n, id});
+                state.reader = None;
+                state.writer = n;
+                state.presented = access == Access::Present;
+            }
+        }
+        return Sort();
+    }
+
+    std::string Dump() const
+    {
+        std::string out;
+        for (Id id : mOrder)
+        {
+            out += Label(id);
+            for (auto [image, access] : Uses(mNodes[id]))
+            {
+                constexpr const char* names[] = {"sample", "clear", "preserve", "present"};
+                out += " " + ImageLabel(image) + "=" + names[static_cast<int>(access)];
+            }
+            out += "\n";
+        }
+        for (auto [from, to, image] : mEdges)
+            out += Label(from) + " -> " + Label(to) + " " + ImageLabel(image) + "\n";
+        return out + mError;
+    }
+
+private:
+    struct Resource
+    {
+        Image kind;
+        Id index;
+        bool imported;
+        bool presented{};
+        Id writer{None}, reader{None}, last{None};
+    };
+    struct Reader { Id node, previous; };
+    struct CaptureTarget { Id request, color, depth; };
+    std::vector<CaptureTarget> mCaptures;
+    std::vector<Node> mNodes;
+    std::vector<Resource> mImages;
+    std::vector<Use> mUses;
+    std::vector<Reader> mPrevious;
+    std::vector<Edge> mEdges;
+    std::vector<Id> mOrder, mDegree;
+    std::string mError;
+
+    std::string Label(Id id) const
+    {
+        constexpr const char* names[] = {"Capture","Queue","Shadow","Restore","Background","Sky",
+            "World","OverlayScreen","Post","UI","Fade","Overlay","Present"};
+        const auto& node = mNodes[id];
+        return std::string(names[static_cast<int>(node.pass)]) + "[" + std::to_string(node.index) + "]";
+    }
+    std::string ImageLabel(Id id) const
+    {
+        if (id == None) return "order";
+        if (id >= mImages.size()) return "image " + std::to_string(id);
+        constexpr const char* names[] = {"Screen","Depth","Scene","SceneDepth","Mid","Shadow","Capture","CaptureDepth"};
+        return std::string(names[static_cast<int>(mImages[id].kind)]) + "[" + std::to_string(mImages[id].index) + "]";
+    }
+    bool Fail(Id node, Id image, const char* reason)
+    {
+        mError = Label(node) + " " + ImageLabel(image) + " " + reason;
+        mOrder.clear();
+        return false;
+    }
+    bool Sort()
+    {
+        bool forward = true;
+        for (const auto& edge : mEdges)
+        {
+            if (edge.from >= mNodes.size() || edge.to >= mNodes.size())
+            {
+                mError = "invalid pass dependency";
+                return false;
+            }
+            if (edge.from >= edge.to) forward = false;
+        }
+        // Declaration order is already the stable topological order for forward edges.
+        if (forward)
+        {
+            for (Id n = 0; n < mNodes.size(); ++n) mOrder.push_back(n);
+            return true;
+        }
+        mDegree.assign(mNodes.size(), 0);
+        for (const auto& edge : mEdges) ++mDegree[edge.to];
+        while (mOrder.size() < mNodes.size())
+        {
+            auto ready = std::find(mDegree.begin(), mDegree.end(), 0);
+            if (ready == mDegree.end())
+            {
+                for (auto e : mEdges)
+                    if (mDegree[e.from] != None && mDegree[e.to] != None)
+                        return Fail(e.to, e.image, "dependency cycle");
+                return false;
+            }
+            Id id = ready - mDegree.begin();
+            *ready = None;
+            mOrder.push_back(id);
+            for (auto e : mEdges) if (e.from == id) --mDegree[e.to];
+        }
+        return true;
+    }
+};
+}
