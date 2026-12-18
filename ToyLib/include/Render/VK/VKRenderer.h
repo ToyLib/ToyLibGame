@@ -89,6 +89,8 @@ public:
 
     void SetVSync(bool enable) override;
 
+    void BeginResourceUpdates() override;
+    void EndResourceUpdates() override;
     bool BeginFrame() override;
     void EndFrame() override;
     void KeepGeometryForFrame(const std::shared_ptr<VertexArray>& geometry) override

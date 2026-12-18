@@ -29,6 +29,8 @@ public:
     //========================
     // 新方式（段階導入）
     //========================
+    // Resolve lazy resources before the upload cutoff. Do not change visual registration here.
+    virtual void PrepareFrameResources() {}
     virtual void GatherRenderItems(RenderQueue& out) {}
     virtual void GatherShadowItems(RenderQueue& out) {} // 影を落とす描画要素だけが実装する。
 

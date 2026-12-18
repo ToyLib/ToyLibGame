@@ -1,6 +1,8 @@
 #include "TestSupport.h"
 #include "ToyLib.h"
 #include "Render/VK/VKRenderer.h"
+#include "Graphics/Billboard/TextBillboardComponent.h"
+#include "Graphics/Sprite/TextSpriteComponent.h"
 #include "Asset/Material/Texture.h"
 #include "Render/RenderBackendState.h"
 #include <array>
@@ -36,7 +38,6 @@ struct UploadSmoke final : toy::Application
             VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
             VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, image.image, image.memory, VK_IMAGE_LAYOUT_UNDEFINED));
 
-        queue->SetAccepting(true);
         uint32_t data = Word;
         CHECK(queue->Buffer(std::as_bytes(std::span(&data, 1)), readback.buffer, 8, 4,
                             VK_PIPELINE_STAGE_2_HOST_BIT, VK_ACCESS_2_HOST_READ_BIT));
@@ -45,7 +46,6 @@ struct UploadSmoke final : toy::Application
         CHECK(obsolete);
         queue->Cancel(obsolete);
         CHECK(queue->Image(&data, image.image, 1, 1));
-        queue->SetAccepting(false);
         renderer.ComputeQueue().Enqueue(this, [this](VkCommandBuffer cmd) {
             toy::vkutil::CmdTransitionImageLayout(cmd, image.image, VK_IMAGE_ASPECT_COLOR_BIT,
                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
@@ -75,6 +75,26 @@ struct UploadSmoke final : toy::Application
         readback.Destroy(device);
     }
 
+    void CheckImmediateReadback()
+    {
+        auto uploads = toy::RenderBackendState::Get().GetVKUploads().lock();
+        auto& renderer = dynamic_cast<toy::VKRenderer&>(*GetRenderer());
+        const auto before = uploads->Stats();
+        auto texture = std::make_shared<toy::Texture>();
+        CHECK(texture->CreateFromPixels(&Pixel, 1, 1, true));
+        CHECK(uploads->Pending());
+        texture.reset();
+        CHECK(uploads->Stats().cancelled == before.cancelled + 1);
+        texture = std::make_shared<toy::Texture>();
+        CHECK(texture->CreateFromPixels(&Pixel, 1, 1, true));
+        renderer.FinishComputeForReadback();
+        CHECK(!uploads->Pending());
+        CHECK(uploads->Stats().immediate == before.immediate + 1);
+    }
+
+    toy::TextBillboardComponent* board{};
+    toy::TextSpriteComponent* label{};
+    toy::VKUploadQueue::Counters baseline{};
     void InitGame() override
     {
         font = GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 22);
@@ -93,7 +113,32 @@ struct UploadSmoke final : toy::Application
             return;
         }
         if (frame == 0) QueueProbe();
+        if (frame == 1)
+        {
+            auto* actor = GetActorManager()->Create<toy::Actor>();
+            label = actor->CreateComponent<toy::TextSpriteComponent>();
+            board = actor->CreateComponent<toy::TextBillboardComponent>();
+            board->SetFont(font);
+            label->SetFont(font);
+            board->SetText("first");
+            board->SetText("latest");
+            label->SetText("first");
+            label->SetText("latest");
+            baseline = toy::RenderBackendState::Get().GetVKUploads().lock()->Stats();
+        }
+        if (frame == 2)
+        {
+            auto queue = toy::RenderBackendState::Get().GetVKUploads().lock();
+            CHECK(board->GetTexture() && label->GetTexture());
+            CHECK(queue->Stats().recorded == baseline.recorded + 2);
+            CHECK(queue->Stats().outsideUpdate == baseline.outsideUpdate);
+            board->SetText("");
+            label->SetText("");
+        }
         if (frame == 5) VerifyProbe();
+        if (frame == 6) CheckImmediateReadback();
+        if (frame == 10)
+            baseline = toy::RenderBackendState::Get().GetVKUploads().lock()->Stats();
         const int count = Counts[frame / Frames];
         const auto start = Clock::now();
         size_t bytes = 0;
@@ -112,6 +157,18 @@ struct UploadSmoke final : toy::Application
 
     void ShutdownGame() override
     {
+        auto uploads = toy::RenderBackendState::Get().GetVKUploads().lock();
+        CHECK(uploads && !uploads->Pending());
+        const auto stats = uploads->Stats();
+        CHECK(stats.recorded - baseline.recorded == 3330);
+        CHECK(stats.batches - baseline.batches == 90);
+        CHECK(stats.exhausted == baseline.exhausted);
+        CHECK(stats.outsideUpdate == baseline.outsideUpdate);
+        CHECK(stats.immediate == baseline.immediate);
+        CHECK(stats.peak <= toy::VKUploadQueue::Budget);
+        std::fprintf(stderr, "pages %llu peak %zu bytes %llu\n",
+                     static_cast<unsigned long long>(stats.allocations), stats.peak,
+                     static_cast<unsigned long long>(stats.bytes - baseline.bytes));
         textures = {};
         font.reset();
     }

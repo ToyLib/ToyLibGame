@@ -247,9 +247,11 @@ void Application::RunLoop()
 {
     while (mIsActive)
     {
+        mRenderer->BeginResourceUpdates();
         ProcessInput();
         UpdateFrame();
         if (mApplicationUI) mApplicationUI->Render();
+        mRenderer->EndResourceUpdates();
         {
             // 描画時間の計測開始
             Uint64 renderBegin = SDL_GetPerformanceCounter();

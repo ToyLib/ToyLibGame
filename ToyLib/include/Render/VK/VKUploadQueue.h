@@ -51,7 +51,7 @@ public:
 
     void Cancel(uint64_t ticket)
     {
-        if (!ticket) return;
+        if (!ticket || ticket <= mLastRecorded) return;
         for (auto& page : mPages)
             if (page.batch.Cancel(ticket))
             {
@@ -83,6 +83,7 @@ public:
     {
         if (!Pending()) return;
         ++mStats.batches;
+        mLastRecorded = mNext;
         VkPipelineStageFlags2 stages{};
         VkAccessFlags2 access{};
         for (auto& page : mPages)
@@ -119,6 +120,14 @@ public:
         for (auto& page : mPages) page.batch.Completed(serial);
         ReleaseOversized();
     }
+    // Synchronous readback used a separate command buffer, not a frame serial.
+    void FinishedImmediate()
+    {
+        ++mStats.immediate;
+        for (auto& page : mPages) page.batch.FinishedImmediate();
+        ReleaseOversized();
+    }
+
     void DiscardRecording()
     {
         for (auto& page : mPages) page.batch.DiscardRecording();
@@ -198,7 +207,7 @@ private:
     VkDevice mDevice;
     std::vector<Page> mPages;
     Counters mStats;
-    uint64_t mNext{};
+    uint64_t mNext{}, mLastRecorded{};
     bool mAccepting{};
 };
 }

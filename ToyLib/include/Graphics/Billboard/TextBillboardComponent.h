@@ -59,6 +59,7 @@ public:
     //----------------------------------------------------------
     // 新パス用：RenderItem 生成
     //----------------------------------------------------------
+    void PrepareFrameResources() override { if (mIsDirty) UpdateTexture(); }
     void GatherRenderItems(RenderQueue& out) override;
     bool GetCullingBounds(Cube& bounds) const override
     {

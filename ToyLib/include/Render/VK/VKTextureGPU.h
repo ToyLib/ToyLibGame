@@ -49,6 +49,8 @@ public:
 private:
     // Context (non-owning)
     VkPhysicalDevice mPhysicalDevice { VK_NULL_HANDLE };
+    std::weak_ptr<class VKUploadQueue> mUploads;
+    uint64_t mTicket{};
     std::weak_ptr<class VKDeviceRetirement> mRetirement;
     VkDevice         mDevice { VK_NULL_HANDLE };
     VkQueue          mGraphicsQueue { VK_NULL_HANDLE };
@@ -81,12 +83,6 @@ private:
 
     uint32_t FindMemoryType(uint32_t typeBits, VkMemoryPropertyFlags props) const;
 
-    void TransitionImageLayout(VkCommandBuffer cmd,
-                               VkImage image,
-                               VkImageLayout oldLayout,
-                               VkImageLayout newLayout);
-    void CopyBufferToImage(VkCommandBuffer cmd, VkBuffer buffer, VkImage image,
-                           uint32_t width, uint32_t height);
 };
 
 } // namespace toy

@@ -89,3 +89,9 @@ VKUploadBatch はマップ済みページの範囲を借り、入力を即時コ
 - VKDeviceContext がキューを所有し、既存のフレームフェンスで完了した送信番号に対応するページを回収。取得前の入力を直接コピーできるよう、スロットに固定せず送信時に関連付ける。標準ページは 2 MiB、全ページの論理容量上限は 32 MiB、大きなページは完了時に解放する。
 - 既存の CreateBuffer_HostVisible は HOST_COHERENT 必須。非コヒーレントなページは受け付けず、flush 不要。確保できない場合は要求を拒否し、呼び出し側で同期経路を使う。
 - UploadSmoke で同じページから画像とバッファの異なるオフセットへ転送し、同一フレームの Compute 記録位置で画像を読み戻し、双方の 32 bit 値を照合。キャンセル、同期検証、RenderTests が成功。GPU 計測の対象に Upload を追加した。
+
+### Phase 3
+
+- Application の ProcessInput から更新・UI 構築までを受付期間とした。VK では EndResourceUpdates で可視コンポーネントの遅延生成を先に解決する。TextBillboard は従来 Gather 時に作るため、ここで Dirty を解決して描画中の単発転送を回避する。GL は従来どおり Gather 時に処理。
+- Texture は View と Sampler の作成後にキューへ登録し、破棄時はチケットを取り消す。RGBA 入力の余分な一時コピーも削除。同期経路でも同じコピーとバリアを使用する。フレーム前に Compute の読み戻しがある場合は、その単発コマンドの先頭で保留分を転送し、既存の待機完了後に領域を解放する。
+- Debug UploadSmoke で TextSprite と TextBillboard の連続差し替え、転送前の解放、単発読み戻しを確認。通常更新 3,330 件は 90 フレームに集約、同期フォールバックと追加の読み戻しはともに 0 件。

@@ -1,5 +1,6 @@
 #include "Asset/Material/Texture.h"
 #include "Render/VK/VKUtil.h"
+#include "Render/VK/VKUploadQueue.h"
 // Render/VK/VKTextureGPU.cpp
 #include "Utils/Log.h"
 #include "Render/VK/VKTextureGPU.h"
@@ -61,6 +62,7 @@ static VkCommandPool GetVKCommandPool()
 
 VKTextureGPU::VKTextureGPU()
 {
+    mUploads = RenderBackendState::Get().GetVKUploads();
     mRetirement = RenderBackendState::Get().GetVKRetirement();
     mPhysicalDevice = GetVKPhysicalDevice();
     mDevice         = GetVKDevice();
@@ -80,6 +82,11 @@ void VKTextureGPU::Unload()
         return;
     }
 
+    if (mTicket)
+    {
+        if (auto uploads = mUploads.lock()) uploads->Cancel(mTicket);
+        mTicket = 0;
+    }
     if (mOwnsImage)
     {
         if (auto owner = mRetirement.lock())
@@ -132,13 +139,7 @@ bool VKTextureGPU::CreateFromPixels(const void* pixels, int width, int height, b
     std::vector<uint8_t> rgba;
     const uint8_t* src = reinterpret_cast<const uint8_t*>(pixels);
 
-    if (hasAlpha)
-    {
-        // 入力がRGBA8前提（4byte/pixel）
-        // ※ここが本当にRGBAか怪しい場合は “bytesPerPixel/format” を上位から渡す必要あり
-        rgba.assign(src, src + (size_t)width * (size_t)height * 4);
-    }
-    else
+    if (!hasAlpha)
     {
         // 入力がRGB8(3byte/pixel)前提 → RGBA8へ展開（A=255）
         rgba.resize((size_t)width * (size_t)height * 4);
@@ -153,7 +154,10 @@ bool VKTextureGPU::CreateFromPixels(const void* pixels, int width, int height, b
         }
     }
 
-    if (!UploadRGBA8(rgba.data(), width, height) || !CreateImageView(format) || !CreateSampler())
+    // Queue only fully constructed destinations. Both paths copy the input
+    // before returning, including pixels owned by a temporary SDL surface.
+    if (!CreateImageView(format) || !CreateSampler() ||
+        !UploadRGBA8(hasAlpha ? pixels : rgba.data(), width, height))
     {
         Unload();
         return false;
@@ -343,45 +347,13 @@ bool VKTextureGPU::CreateSampler()
     return true;
 }
 
-void VKTextureGPU::TransitionImageLayout(VkCommandBuffer cmd,
-                                         VkImage image,
-                                         VkImageLayout oldLayout,
-                                         VkImageLayout newLayout)
-{
-    const bool upload = newLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-    vkutil::CmdTransitionImageLayout(cmd, image, VK_IMAGE_ASPECT_COLOR_BIT, oldLayout, newLayout,
-        upload ? VK_PIPELINE_STAGE_2_NONE : VK_PIPELINE_STAGE_2_TRANSFER_BIT,
-        upload ? VK_PIPELINE_STAGE_2_TRANSFER_BIT : VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
-        upload ? VK_ACCESS_2_NONE : VK_ACCESS_2_TRANSFER_WRITE_BIT,
-        upload ? VK_ACCESS_2_TRANSFER_WRITE_BIT : VK_ACCESS_2_SHADER_READ_BIT);
-}
-
-void VKTextureGPU::CopyBufferToImage(VkCommandBuffer cmd, VkBuffer buffer, VkImage image,
-                                     uint32_t width, uint32_t height)
-{
-    VkBufferImageCopy region{};
-    region.bufferOffset = 0;
-    region.bufferRowLength = 0;
-    region.bufferImageHeight = 0;
-
-    region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    region.imageSubresource.mipLevel = 0;
-    region.imageSubresource.baseArrayLayer = 0;
-    region.imageSubresource.layerCount = 1;
-
-    region.imageOffset = { 0, 0, 0 };
-    region.imageExtent = { width, height, 1 };
-
-    vkCmdCopyBufferToImage(cmd,
-                           buffer,
-                           image,
-                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                           1,
-                           &region);
-}
-
 bool VKTextureGPU::UploadRGBA8(const void* pixels, int width, int height)
 {
+    if (auto uploads = mUploads.lock())
+    {
+        mTicket = uploads->Image(pixels, mImage, width, height);
+        if (mTicket) return true;
+    }
     const VkDeviceSize size = (VkDeviceSize)width * (VkDeviceSize)height * 4;
 
     VkBuffer staging = VK_NULL_HANDLE;
@@ -414,15 +386,7 @@ bool VKTextureGPU::UploadRGBA8(const void* pixels, int width, int height)
         return false;
     }
 
-    TransitionImageLayout(cmd, mImage,
-                          VK_IMAGE_LAYOUT_UNDEFINED,
-                          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-
-    CopyBufferToImage(cmd, staging, mImage, (uint32_t)width, (uint32_t)height);
-
-    TransitionImageLayout(cmd, mImage,
-                          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    VKUploadQueue::CopyImage(cmd, staging, 0, mImage, width, height);
 
     const auto result = vkutil::FinishOneTime(mDevice, mCommandPool, mGraphicsQueue, cmd);
 

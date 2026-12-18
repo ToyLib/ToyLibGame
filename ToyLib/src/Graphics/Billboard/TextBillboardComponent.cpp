@@ -68,11 +68,7 @@ void TextBillboardComponent::Refresh()
 //==============================================================
 void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
 {
-    // Dirty 解決
-    if (mIsDirty)
-    {
-        UpdateTexture();
-    }
+    PrepareFrameResources();
 
     if (!mFont || mText.empty() || !mTexture)
     {

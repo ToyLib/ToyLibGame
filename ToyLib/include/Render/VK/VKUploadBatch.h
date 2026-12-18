@@ -90,6 +90,10 @@ public:
     {
         if (mState == State::Submitted && mSerial <= serial) Reset();
     }
+    void FinishedImmediate()
+    {
+        if (mState == State::Recorded) Reset();
+    }
     void DiscardRecording()
     {
         if (mState == State::Recorded) Reset();

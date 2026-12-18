@@ -4,6 +4,7 @@
 //  スワップチェーンの再作成時には、深度画像や描画パイプラインなどの依存リソースも更新する。
 //======================================================================
 #include "../RenderGraph.h"
+#include "Graphics/VisualComponent.h"
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
 #include "VKGpuProfiler.h"
@@ -14,6 +15,19 @@
 
 namespace toy
 {
+
+void VKRenderer::BeginResourceUpdates()
+{
+    mContext.Uploads().SetAccepting(true);
+}
+
+void VKRenderer::EndResourceUpdates()
+{
+    // Dirty text must be ready before the first capture, even when paused.
+    for (auto* visual : mVisualComps)
+        if (visual && visual->IsVisible()) visual->PrepareFrameResources();
+    mContext.Uploads().SetAccepting(false);
+}
 
 bool VKRenderer::BeginFrame()
 {
@@ -219,12 +233,20 @@ void VKRenderer::FinishComputeForReadback()
     auto cmd = BeginOneTimeCommands();
     if (!cmd) throw std::runtime_error("Cannot record compute snapshot");
     // This one-time command buffer is outside the frame's timestamp range.
+    // CopyRGBA8 jobs may use a newly created texture before the next Draw.
+    auto& uploads = mContext.Uploads();
+    const bool flush = uploads.Pending();
+    if (flush) uploads.Record(cmd);
     mComputeQueue.RecordAll(cmd);
     toy::vkutil::CmdMemoryBarrier(cmd,
         VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT,
         VK_PIPELINE_STAGE_2_HOST_BIT, VK_ACCESS_2_HOST_READ_BIT);
     if (!EndOneTimeCommands(cmd))
+    {
+        if (flush) uploads.DiscardRecording();
         throw std::runtime_error("Compute snapshot did not complete");
+    }
+    if (flush) uploads.FinishedImmediate();
 }
 
 bool VKRenderer::EndOneTimeCommands(VkCommandBuffer cmd)
