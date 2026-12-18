@@ -11,6 +11,8 @@
 
 namespace tests {
 
+// 移行時に旧ローダーと差が出た 2 種類の Head を検証する。
+// 逆バインド行列の扱いと、同名ノードの取り違えを別々のモデルで検出する。
 static void TestHeadPoses(toy::AssetManager& assets)
 {
     toy::Mesh mesh;
@@ -48,6 +50,7 @@ static void TestHeadPoses(toy::AssetManager& assets)
     CHECK(std::abs(pose.at(face->paletteOffset).GetTranslation().y - 2.6623519f) < 1.e-5f);
 }
 
+// 小さな glTF で座標変換・補間・頂点共有の条件を個別に確かめ、最後に実モデルの姿勢を検証する。
 void RunGltfTests()
 {
     const auto root = std::filesystem::path(__FILE__).parent_path().parent_path();
@@ -62,6 +65,7 @@ void RunGltfTests()
         CHECK(mesh.GetVertexArray().size() == 2);
         const auto& triangles = mesh.GetVertexArray().front()->GetPolygons();
         CHECK(triangles.size() == 1);
+        // Z の符号で座標変換を、三角形の先頭頂点の Y で巻き順の反転を確認する。
         const float sign = rightHanded ? 1.f : -1.f;
         CHECK(triangles.front().a.z == sign);
         CHECK(triangles.front().a.y == (rightHanded ? 1.f : 0.f));
@@ -70,6 +74,7 @@ void RunGltfTests()
         CHECK(mesh.SkinParts().size() == 2);
         CHECK(mesh.SkinParts()[0].paletteOffset == 0 && mesh.SkinParts()[1].paletteOffset == 1);
         std::vector<Matrix4> pose;
+        // 1 秒の直前・境界・直後で、位置の STEP と拡縮の LINEAR が独立に働くことを確かめる。
         for (float t : {0.f, 0.999f, 1.f, 1.001f, 2.f})
         {
             mesh.ComputePoseAtTime(t, clip, pose);

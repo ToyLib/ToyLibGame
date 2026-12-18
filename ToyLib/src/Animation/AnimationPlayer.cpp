@@ -10,6 +10,7 @@ namespace toy {
 
 namespace
 {
+    // 再生秒数を 1 周の範囲 [0, duration) に収める。長さ 0 のクリップは常に先頭を評価する。
     float LoopTime(float seconds, float duration)
     {
         if (duration <= 0.0f || seconds <= 0.0f) return 0.0f;
@@ -201,6 +202,8 @@ void AnimationPlayer::UpdateBlend(float deltaTime)
     const auto& clips = mMesh->GetAnimationClips();
     const auto& fromAnim = clips[fromID];
     const auto& toAnim = clips[toID];
+    // 両クリップに同じ再生秒数を渡し、それぞれの長さで折り返す。
+    // ブレンド中に外部へ公開する正規化時刻は遷移元を基準にする。
     const float playSec = mPlayTime * mPlayRate;
     const float animTimeA = LoopTime(playSec, fromAnim.mDurationSeconds);
     const float animTimeB = LoopTime(playSec, toAnim.mDurationSeconds);
@@ -255,6 +258,8 @@ void AnimationPlayer::UpdateNormal(float deltaTime)
     const auto& clips = mMesh->GetAnimationClips();
     const auto& anim = clips[mAnimID];
     const float duration = anim.mDurationSeconds;
+    // 通常の姿勢は現在時刻で評価する。非ループ再生では次の更新で終端を越えるか先に調べ、
+    // 先頭に折り返す前に最終姿勢の保持または次のクリップへの遷移を行う。
     const float curSeconds = mPlayTime * mPlayRate;
     const float nextSeconds = (mPlayTime + deltaTime) * mPlayRate;
 

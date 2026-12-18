@@ -217,6 +217,8 @@ struct CharacterDesigner::Workspace
         if (!newModel && !next.appearance.rootBone.empty())
         {
             const auto mesh = app.GetAssetManager()->GetMesh(path);
+            // 移動キャンセルの対象にはジョイント以外の親ノードも指定できる。
+            // モデル交換後も同名のノードが階層にあれば設定を引き継ぐ。
             if (!mesh || !mesh->HasNode(next.appearance.rootBone))
             {
                 next.appearance.rootBone.clear();

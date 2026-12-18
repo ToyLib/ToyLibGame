@@ -34,6 +34,8 @@ std::vector<CharacterEntry> ListCharacters(const fs::path& directory)
     return entries;
 }
 
+// 選択した実ファイルを、キャラクター定義に保存する Studio/Models または ToyKit/Models の論理パスに戻す。
+// ファイルダイアログから直接選んだ場合も、解決後の拡張子と配置先をここで検査する。
 std::string ModelPath(const fs::path& game, const fs::path& file)
 {
     const toy::kit::StudioPaths paths(game);

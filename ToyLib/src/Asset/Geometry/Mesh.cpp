@@ -28,6 +28,8 @@ bool Mesh::HasNode(const std::string& name) const
 
 namespace
 {
+// 移動・回転・拡縮のうち 1 成分を評価する。キーが空のときだけ初期値を使う。
+// upper_bound で指定時刻より後のキーを探すため、STEP でもキー時刻ちょうどで新しい値に切り替わる。
 template<class T, class Interpolate>
 T Sample(const std::vector<AnimationClip::Key<T>>& keys, float seconds,
          const T& fallback, bool step, Interpolate interpolate)
@@ -45,6 +47,8 @@ T Sample(const std::vector<AnimationClip::Key<T>>& keys, float seconds,
 }
 }
 
+// 親から子へローカル変換を累積する。子には階層上の変換をそのまま渡し、
+// 逆バインドやルートの初期配置の補正はパレットへ書き出す時点でのみ適用する。
 void Mesh::ComputeBoneHierarchyCached(float animationTime,
                                       int evalNodeIndex,
                                       const Matrix4& parentTransform,
@@ -59,6 +63,7 @@ void Mesh::ComputeBoneHierarchyCached(float animationTime,
     if (channelIndex >= 0 && static_cast<size_t>(channelIndex) < clip->mChannels.size())
     {
         const auto& channel = clip->mChannels[channelIndex];
+        // 移動キャンセル時は指定ノードの位置だけを 0 秒の値に固定し、回転と拡縮は再生を続ける。
         const float positionTime = mCancelRootTranslation && node.name == mCanselNodeName
             ? 0.0f : animationTime;
         const auto translation = Sample(channel.positions, positionTime, node.defaultPosition, channel.stepPosition, Vector3::Lerp);
@@ -73,6 +78,7 @@ void Mesh::ComputeBoneHierarchyCached(float animationTime,
 
     const Matrix4 globalTransformation = nodeTransformation * parentTransform;
 
+    // 複数のスキンが同じノードを参照する場合、共通の姿勢にスキンごとの逆バインドを掛ける。
     for (const auto boneIndex : node.boneIndices)
     {
         pose[boneIndex] =
@@ -171,17 +177,8 @@ bool Mesh::BoneTransform(const std::string& name, const std::vector<Matrix4>& pa
     return true;
 }
 
-//-------------------------------------------------------------
-// ComputeBindPose
-//  clip = nullptr で ComputeBoneHierarchyCached を呼ぶと
-//  各ノードが node.defaultTransform（rest-pose の
-//  ローカル変換）を使うため、アニメーションとは独立した
-//  バインドポーズ（T-ポーズ等）が得られる。
-//
-//  GLB/FBX の場合「アニメ t=0 ≠ バインドポーズ」になることが
-//  あるため（Blender rigify DEF-only エクスポート等）、
-//  アニメ未再生時はこちらで初期姿勢を出力する。
-//-------------------------------------------------------------
+// クリップの 0 秒にすでに動きが付いている場合もある。clip を渡さず、
+// ファイルに保存された各ノードの初期行列から姿勢を組み立てる。
 void Mesh::ComputeBindPose(std::vector<Matrix4>& outTransforms)
 {
     if (mRootEvalNodeIndex < 0)

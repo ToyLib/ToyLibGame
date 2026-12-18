@@ -181,6 +181,8 @@ public:
         return result;
     }
 
+    // Stage・ObjectDesigner・CharacterDesigner の候補とシーンの静的オブジェクト登録で共有する。
+    // 相対パスが配置 ID にもなるため、Mesh::Load が受け付ける形式だけを列挙する。
     std::vector<std::string> Meshes(const char* folder) const
     {
         return AssetFiles(folder, {".glb", ".gltf"});

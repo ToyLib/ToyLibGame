@@ -179,6 +179,8 @@ struct GameplaySmoke
             {
                 const auto& part = parts[i];
                 CHECK(part.paletteOffset + part.paletteCount <= pose.size());
+                // 通常描画と輪郭の 2 件ずつに続いて全パーツの影が並ぶ。
+                // どのパスも同じ形状と、そのパーツ専用の行列範囲を参照することを確認する。
                 for (auto index : {2*i, 2*i + 1, 2*parts.size() + i})
                 {
                     CHECK(items[index].geometry.ptr == wizard->GetMesh()->GetVertexArray()[part.meshIndex].get());

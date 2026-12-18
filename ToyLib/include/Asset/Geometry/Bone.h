@@ -36,6 +36,8 @@ struct VertexBoneData
     // 頂点に影響するボーンIDとウェイトを追加
     // ウェイトが 0 の枠を先頭から使う。全枠が埋まっている場合は新しい影響を追加しない。
     void AddBoneData(unsigned int boneID, float weight);
+    // しきい値未満の影響を除き、ID と重みの組を重みの降順に並べる。
+    // 残った重みの合計を 1 に揃える。すべて 0 ならそのまま残す。
     void NormalizeWeights(float minWeightThreshold);
 };
 

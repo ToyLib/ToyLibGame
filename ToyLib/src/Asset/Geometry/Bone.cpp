@@ -30,6 +30,8 @@ void VertexBoneData::AddBoneData(unsigned int boneID, float weight)
 
 void VertexBoneData::NormalizeWeights(float minWeightThreshold)
 {
+    // 並べ替えてもジョイントと重みの対応を保つ。除外した枠は ID も 0 に揃え、
+    // 描画に影響しない ID の違いで頂点の共有が妨げられないようにする。
     struct Influence
     {
         unsigned int id;

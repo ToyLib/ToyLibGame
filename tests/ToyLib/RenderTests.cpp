@@ -331,6 +331,7 @@ static void TestFinalOverlay()
     CHECK(renderer.events == "WUFOE");
 }
 
+// Wizard のスキン付き本体と固定パーツ 5 個を同じ姿勢パレットで描けることを確認する。
 static void TestRigidAttachments()
 {
     toy::AssetManager assets;
@@ -379,6 +380,8 @@ static void TestRigidAttachments()
           Vector3(0.0f, 0.0f, 1.000000f), Vector3(0.330630f, 1.257722f, -0.092731f)}},
     };
     CHECK(!mesh->HasNode("MissingWizardNode"));
+    // 初期姿勢では記録済みの基準値と比較する。再生中は親ボーンの現在の変換から期待値を求める。
+    // 行列の先頭 3 行は方向、最後の行は位置なので、親の平行移動は最後の行だけに適用する。
     const auto checkPose = [&](const std::vector<Matrix4>& pose, bool rest) {
         for (const auto& attachment : attachments)
         {

@@ -5,6 +5,7 @@
 #include "Asset/AssetManager.h"
 #include "Utils/StringUtil.h"
 
+// cgltf の実装はこの翻訳単位だけで生成する。公開ヘッダーにはパーサーの型を出さない。
 #define CGLTF_IMPLEMENTATION
 #include "cgltf.h"
 
@@ -22,11 +23,15 @@
 
 namespace toy {
 namespace {
+// 変換途中でも同じ経路で読み込みを中断する。LoadGltf が理由にファイル名を添えて報告し、
+// 呼び出し元の Mesh::Load が途中まで構築した描画データを破棄する。
 void Require(bool ok, std::string_view reason)
 {
     if (!ok) throw std::runtime_error(std::string(reason));
 }
 
+// count は頂点数やキー数などの要素数。VEC3 なら戻り値は count × 3 個の float になる。
+// ストライドや整数値の正規化は cgltf に任せ、以降は連続した成分として扱う。
 std::vector<float> Read(const cgltf_accessor* accessor, cgltf_type type, size_t count)
 {
     Require(accessor && accessor->type == type && accessor->count == count, "invalid accessor");
@@ -39,7 +44,11 @@ std::vector<float> Read(const cgltf_accessor* accessor, cgltf_type type, size_t 
 // glTF の列優先行列を ToyLib の行ベクトル規約で読み、左手系では Z を反転する。
 struct Basis
 {
+    // 右手系を保つ場合は +1、左手系に変換する場合は -1。頂点、初期姿勢、
+    // 逆バインド行列、アニメーションキーに同じ基底変換を適用する。
     float z;
+    // 列優先の配列を行ごとに読むと行ベクトル用の転置が得られる。
+    // 前後から Z 反転行列を掛けると、行と列の片方だけが Z の成分で符号が変わる。
     Matrix4 Matrix(const float* v) const
     {
         Matrix4 result;
@@ -49,6 +58,7 @@ struct Basis
         return result;
     }
     Vector3 Position(const float* v) const { return Vector3(v[0], v[1], z*v[2]); }
+    // Z 軸を反転した基底で同じ回転を表すには、回転軸の X・Y 成分の符号を変える。
     Quaternion Rotation(const float* v) const
     {
         Quaternion q(z*v[0], z*v[1], v[2], v[3]);
@@ -59,6 +69,8 @@ struct Basis
 
 // 参照される頂点だけを元の順に詰める。描画属性のビット列を比較し、
 // UV の継ぎ目・法線の境界・スキンの違いは残す。三角形の順序は変えない。
+// 各属性配列の先頭に結果を詰め、indices を新しい頂点番号に書き換える。
+// 戻り値が有効な頂点数。スキン付きの場合は joints と weights を対で渡す。
 unsigned CompactVertices(std::vector<unsigned>& indices, float* positions, float* normals,
                          float* uvs, unsigned count, unsigned* joints = nullptr, float* weights = nullptr)
 {
@@ -112,6 +124,8 @@ unsigned CompactVertices(std::vector<unsigned>& indices, float* positions, float
     return written;
 }
 
+// NORMAL がない場合だけ、座標系や巻き順を変える前の三角形から法線を作る。
+// 外積を単位化せずに共有頂点へ加算し、面積の大きい面ほど強く反映する。
 std::vector<float> SmoothNormals(const std::vector<float>& positions,
                                  const std::vector<unsigned>& indices)
 {
@@ -139,6 +153,8 @@ std::vector<float> SmoothNormals(const std::vector<float>& positions,
 }
 }
 
+// 1 ファイルの変換中だけ使う作業領域。選択シーンの階層とスキンを先に確定し、
+// 頂点やクリップから参照できる状態にする。cgltf のポインターは Mesh に保存しない。
 struct Mesh::GltfLoader
 {
     Mesh& mesh;
@@ -146,7 +162,9 @@ struct Mesh::GltfLoader
     const std::string& path;
     const cgltf_data& data;
     Basis basis;
+    // glTF の skin 番号 → Mesh 全体の行列パレットの先頭。未登録は -1。
     std::vector<int> skinOffsets;
+    // 選択シーンのルートから到達したノードだけを描画対象にする。添字は glTF のノード番号。
     std::vector<bool> active;
 
     void Build();
@@ -158,6 +176,8 @@ struct Mesh::GltfLoader
     void Animations();
 };
 
+// ファイルの解析、外部バッファの読み込み、検証を済ませてから Mesh へ変換する。
+// cgltf_data はこの関数が所有し、例外で中断した場合もバッファごと解放する。
 bool Mesh::LoadGltf(const std::string& fileName, AssetManager& assets, bool isRightHanded)
 {
     try
@@ -184,6 +204,8 @@ bool Mesh::LoadGltf(const std::string& fileName, AssetManager& assets, bool isRi
     }
 }
 
+// 既定シーンの指定がなければ先頭を使う。ノード番号を詰め直さず、
+// スキンのジョイントとアニメーションの対象が同じ EvalNode を指せるようにする。
 void Mesh::GltfLoader::Build()
 {
     const auto* scene = data.scene ? data.scene : data.scenes;
@@ -195,12 +217,14 @@ void Mesh::GltfLoader::Build()
     {
         mesh.mRootEvalNodeIndex = static_cast<int>(scene->nodes[0] - data.nodes);
         Node(*scene->nodes[0], -1);
+        // 単一ルートでは初期配置の逆行列を保存し、姿勢評価と静的頂点の両方をルート相対に揃える。
         mesh.mGlobalInverseTransform = mesh.mEvalNodes[mesh.mRootEvalNodeIndex].defaultTransform;
         mesh.mGlobalInverseTransform.Invert();
         Require(std::isfinite(mesh.mGlobalInverseTransform.mat[3][3]), "singular root transform");
     }
     else
     {
+        // 複数ルートを単位行列の親にまとめる。末尾に追加すれば元のノード番号は変わらない。
         mesh.mRootEvalNodeIndex = static_cast<int>(data.nodes_count);
         mesh.mEvalNodes.emplace_back();
         for (size_t i = 0; i < scene->nodes_count; ++i)
@@ -232,6 +256,8 @@ void Mesh::GltfLoader::Build()
     Animations();
 }
 
+// 親から子へたどり、ローカル行列と移動・回転・拡縮（TRS）の初期値を保存する。
+// キーのないノードには行列全体を、部分的に動くノードには未指定成分の初期値を使う。
 void Mesh::GltfLoader::Node(const cgltf_node& node, int parent)
 {
     const int index = static_cast<int>(&node - data.nodes);
@@ -251,6 +277,8 @@ void Mesh::GltfLoader::Node(const cgltf_node& node, int parent)
         Node(*node.children[i], index);
 }
 
+// 同じ skin を使う複数のメッシュはパレットを共有する。別の skin では同じジョイントでも
+// 逆バインド行列が異なる場合があるため、skin ごとに joints の順で領域を確保する。
 void Mesh::GltfLoader::Skin(const cgltf_skin& skin)
 {
     auto& offset = skinOffsets[&skin - data.skins];
@@ -265,6 +293,7 @@ void Mesh::GltfLoader::Skin(const cgltf_skin& skin)
         Require(active[index], "joint outside active scene");
         auto& node = mesh.mEvalNodes[index];
         node.boneIndices.push_back(mesh.mNumBones);
+        // 名前検索用には最初の登録を残す。姿勢評価では同名ノードを区別できるよう boneIndices を使う。
         mesh.mBoneMapping.emplace(node.name, mesh.mNumBones);
         ++mesh.mNumBones;
         auto& bone = mesh.mBoneInfo.emplace_back();
@@ -272,6 +301,8 @@ void Mesh::GltfLoader::Skin(const cgltf_skin& skin)
     }
 }
 
+// 1 プリミティブを 1 個の VertexArray に変換する。インデックスのない入力も連番に揃え、
+// 法線生成、巻き順の調整、重複頂点の統合を同じ手順で処理する。
 void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_node& node)
 {
     Require(primitive.type == cgltf_primitive_type_triangles, "expected triangle list");
@@ -306,6 +337,7 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
         positions[i] *= basis.z;
         normals[i] *= basis.z;
     }
+    // Z 反転だけで面の向きが変わる。右手系を保つ場合だけ頂点順を逆にして表面を揃える。
     if (basis.z > 0)
         for (size_t i = 0; i < size; i += 3) std::swap(indices[i], indices[i+2]);
 
@@ -327,6 +359,7 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
             positions[i+2] = p.z;
             const Vector3 n(normals[i], normals[i+1], normals[i+2]);
             Vector3 transformed;
+            // 非等方スケールでも面と直交するよう、法線には逆転置行列の線形成分だけを掛ける。
             auto axis = [&](int row) {
                 return inverse.mat[row][0]*n.x + inverse.mat[row][1]*n.y + inverse.mat[row][2]*n.z;
             };
@@ -348,6 +381,8 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
         if (node.skin)
         {
             const auto& skin = *node.skin;
+            // JOINTS_0 はこの skin の joints 配列内の番号。描画時に SkinPart の範囲だけを渡すので、
+            // 頂点の ID には Mesh 全体のパレットオフセットを加算しない。
             const auto joints = Read(cgltf_find_accessor(&primitive, cgltf_attribute_type_joints, 0),
                                      cgltf_type_vec4, count);
             const auto values = Read(cgltf_find_accessor(&primitive, cgltf_attribute_type_weights, 0),
@@ -373,6 +408,8 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
         }
         else
         {
+            // スキン付きモデルに混在する固定パーツ。ノードごとに行列を 1 枚確保し、
+            // 同じノードの全プリミティブからローカル ID 0、重み 1 で参照する。
             auto& index = mesh.mEvalNodes[&node - data.nodes].attachmentIndex;
             if (index < 0) index = static_cast<int>(mesh.mNumBones + mesh.mAttachmentCount++);
             for (size_t i = 0; i < weights.size(); i += NUM_BONES_PER_VERTEX) weights[i] = 1.f;
@@ -383,11 +420,14 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
         mesh.mVertexArray.push_back(std::make_shared<VertexArray>(
             vertexCount, positions.data(), normals.data(), uvs.data(), ids.data(), weights.data(), size, indices.data()));
     }
+    // VertexArray の TextureID には mMaterials の添字を格納する。省略時は末尾の既定材質を使う。
     const size_t material = primitive.material
         ? static_cast<size_t>(primitive.material - data.materials) : data.materials_count;
     mesh.mVertexArray.back()->SetTextureID(static_cast<unsigned>(material));
 }
 
+// 外部画像はモデルの論理パスを基準に解決する。bufferView と data URI の画像は、
+// 別モデルの同じ画像番号と衝突しないようモデルパスと画像番号を組にしてキャッシュする。
 std::shared_ptr<Texture> Mesh::GltfLoader::Image(const cgltf_image& image)
 {
     const auto key = path + "_GLTF_IMAGE_" + std::to_string(&image - data.images);
@@ -416,6 +456,8 @@ std::shared_ptr<Texture> Mesh::GltfLoader::Image(const cgltf_image& image)
     return assets.GetEmbeddedTexture(key, static_cast<const uint8_t*>(bytes), length);
 }
 
+// glTF の material 番号を保って描画用の Material を作る。ベースカラーを拡散色に、
+// 粗さから求めた光沢度を既存シェーダーのスペキュラー指数に変換する。
 void Mesh::GltfLoader::Materials()
 {
     // 最後の1件は material を省略したプリミティブ用。
@@ -446,6 +488,8 @@ void Mesh::GltfLoader::Materials()
     }
 }
 
+// 再生側がクリップ番号で参照するため、ファイル内のアニメーション順を維持する。
+// glTF では移動・回転・拡縮が別々のチャンネルなので、対象ノードごとに 1 つにまとめる。
 void Mesh::GltfLoader::Animations()
 {
     mesh.mAnimationClips.reserve(data.animations_count);
@@ -467,6 +511,7 @@ void Mesh::GltfLoader::Animations()
             Require(!times.empty() && times.front() >= 0, "invalid key times");
             for (size_t k = 1; k < times.size(); ++k)
                 Require(times[k] > times[k-1], "key times must increase");
+            // 成分ごとにキーの時刻と個数が異なる。最も遅い終端をクリップ全体の長さとする。
             clip.mDurationSeconds = std::max(clip.mDurationSeconds, times.back());
             auto& index = clip.mChannelByEvalNode[src.target_node - data.nodes];
             if (index < 0)
