@@ -2,6 +2,47 @@
 
 基準は main の e62a7225。FirstLight の現行CPU版を比較用に残し、まず小さな作品で「作品の .comp を編集 → ビルド → 計算結果をそのまま描画」を通す。以下は実装前の計画。
 
+## 実装順と各段階の完了条件
+
+| 段階 | 確認してから次へ進むこと |
+|---|---|
+| 0. 実行基盤 | 既存 Particle が共通キューで動き、取消・同期・解放が正しく行われる |
+| 1. 描画 | CPU から点群を渡すだけで GL と VK の両方で表示できる |
+| 2. ビルド | 作品の .comp の変更が CMake と Xcode の次のビルドに反映される |
+| 3. 接続 | 同じ画面で Particle と作品の Compute が動き、後者の出力を直接描画できる |
+| 4. 応用 | FirstLight の重力計算を移し、CPU 版と結果・性能を比較できる |
+
+計算と描画の境界は点群データに置く。PointCloud は Compute ジョブを登録しない。
+
+```text
+VKParticleBackend → 共通キュー → Particle の状態 → Particle 描画
+作品の Compute    → 共通キュー → GPU 点群 ─┐
+作品の C++        → CPU から転送した点群 ──┴→ PointCloud 描画
+```
+
+## 0. 既存の Particle を最初の利用者として Compute の実行経路を共通化する
+
+Vulkan の描画前に実行する Compute のキューを一つに保つ。依存方向は Particle と作品側の両方から ToyLib の共通処理へ向ける。ToyLib から ToyGen への依存は作らない。
+
+| 担当 | 責務 |
+|---|---|
+| VKRenderer | ジョブの登録順、取消、描画前のコマンド記録、バッファの利用順に応じた同期、GPU 完了後の解放 |
+| VKComputePipeline | 既存の SPIR-V 読み込み、パイプラインとレイアウトの生成、バインド |
+| VKParticleBackend | ParticleUpdate.comp、発生・寿命、更新パラメータ、A/B の選択、既存の描画とフォールバック |
+| ToyGen の作品用 Compute API | 作品のシェーダーとデータを指定し、ToyLib に更新を予約する |
+| PointCloudComponent | CPU または GPU が用意した点群を描画する。計算の実行や所有は入力元に任せる |
+
+### 移行手順
+
+1. 現状の動作をテストで固定する。VKParticleBackend は描画項目に CurrentSrcBuffer() を記録してから更新を予約し、更新先に書き込んだ後で A/B を反転する。この表示タイミングと ParticleComponent の公開 API、GL の Transform Feedback を維持する。
+2. VKRenderer_Particle.cpp の登録・取消・記録を共通化し、VKRenderer_Frame.cpp の RecordQueuedParticleComputes の位置で全ジョブを処理する。まず Particle だけを移し、専用キューを置き換える。ジョブは所有者 ID、実行時に必要な入力値のコピー、参照するリソース、読み書きの用途を持つ。破棄時に未記録分を取り消し、記録済みのリソースは GPU 完了まで保持する。RetireParticleGpuResources の解放処理も共用する。
+3. バッファごとの読み書きと次の用途から同期を決める。既存の UpdateParticlesCompute 内のバリアは共通処理への移行と同時に置き換える。A/B の交換、バッファ数、定数の形式は各利用者が決める。作品の固定ステップ更新は描画項目の収集から独立させ、同じフレームで複数回実行できるようにする。
+4. Particle 単独で回帰確認後、段階3で作品のジョブを同じキューに追加する。PointCloud はそのフレームの最終出力を参照する。更新がない場合は直近の有効な出力を維持する。
+
+### 共存テスト
+
+同じ画面で Particle を2個と作品の Compute → PointCloud を動かす。作品側の更新が0回・1回・複数回の各場合に、Particle の更新回数と表示タイミングを確認する。登録後に片方を破棄した場合、フレームをスキップした場合、ランチャー復帰と再起動時に、別の所有者のジョブ消失、二重実行、解放済み参照がないことを検証する。
+
 ## 1. 共通の点群描画を作る
 
 - ToyLib に PointCloudComponent、RenderItemType、GL/VK の描画処理を追加する。既存の Particle のカメラ、四角形のインスタンス描画、加算合成と Bloom の経路を参考にする。発生や寿命の管理は Particle に残す。
