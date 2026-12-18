@@ -11,7 +11,6 @@
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 
-#include <filesystem>
 #include <vector>
 #include <memory>
 #include <iostream>
@@ -412,11 +411,11 @@ bool Mesh::Load(const std::string& fileName,
 {
     Unload();
 
-    // 比較期間中は明示した場合だけ新ローダーを使用。失敗を旧ローダーで隠さない。
+    // glTF は既定で cgltf を使う。移行中の切り戻しは明示指定に限る。
+    const auto ext = StringUtil::ToLower(StringUtil::GetExtension(fileName));
     const char* loaderName = std::getenv("TOYLIB_GLTF_LOADER");
-    const auto ext = std::filesystem::path(fileName).extension();
-    if (loaderName && std::string_view(loaderName) == "cgltf" &&
-        (ext == ".gltf" || ext == ".glb" || ext == ".GLTF" || ext == ".GLB"))
+    const bool forceAssimp = loaderName && std::string_view(loaderName) == "assimp";
+    if ((ext == "gltf" || ext == "glb") && !forceAssimp)
     {
         if (LoadGltf(fileName, *assetMamager, isRightHanded)) return true;
         Unload();

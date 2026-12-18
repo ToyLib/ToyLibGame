@@ -1,6 +1,6 @@
 # ToyLib から Assimp 依存を取り除く計画
 
-基準コミットは `a3bbfb96`。段階3まで実装済み。段階4-3で GL・VK の実機比較まで実施した。既定は Assimp。先に再生と姿勢評価を Assimp から独立させ、その完了後にローダーを移行する。
+基準コミットは `a3bbfb96`。段階4-4まで実装済み。glTF / GLB の既定は cgltf。Assimp のビルド依存は段階5で削除する。
 
 汎用の中間データ構造は導入しない。既存の Mesh、EvalNode、AnimationClip を使い、glTF 2.0（.gltf / .glb）を標準入力とし、モデルの読み込みが完了した時点でパーサーのデータを解放する。ゲーム側のモデル指定、クリップ名と順序、再生速度、描画結果を維持する。
 
@@ -55,7 +55,7 @@ GL・Vulkan のパイプラインとシェーダーは維持する。既存の�
 #### 段階3の使い方と検証記録
 
 - [cgltf v1.15](https://github.com/jkuhlmann/cgltf/tree/v1.15) を `ToyLib/External/cgltf.h` に配置した。MIT ライセンスは末尾に収録。実装マクロを定義するのは `GltfLoader.cpp` のみ。既存の CMake ソース収集と Xcode の同期グループを使用する。実機検証は macOS の CMake ビルドで実施した。
-- `TOYLIB_GLTF_LOADER=cgltf` を指定してプロセスを起動すると glTF / GLB に新ローダーを使う。失敗時はファイル名と理由を出力し、Assimp には再試行しない。未指定では従来どおり Assimp を使う。キャッシュを混在させないため比較は別プロセスで行う。
+- 段階3時点では `TOYLIB_GLTF_LOADER=cgltf` を指定してプロセスを起動すると glTF / GLB に新ローダーを使う。失敗時はファイル名と理由を出力し、Assimp には再試行しない。当時の既定は Assimp。キャッシュを混在させないため比較は別プロセスで行う。
 - `ctest --test-dir build --output-on-failure` と `TOYLIB_GLTF_LOADER=cgltf ctest --test-dir build --output-on-failure` で各17件が成功。GltfTests は両実行とも cgltf を使用する。検証用の外部 .bin、未対応の必須拡張、CUBICSPLINE も順に読み込み、拒否後の再読み込みを確認した。
 - cgltf で StarRelayRawSmoke が GL・VK ともに成功。OpenGL の検証用起動コードで全91モデルのテクスチャ参照139件の取得と CharacterDesigner の Hero → Wizard → Orc 差し替えが成功した。画像の一致や全描画パスの検証は段階4に残る。
 
@@ -70,7 +70,7 @@ GL・Vulkan のパイプラインとシェーダーは維持する。既存の�
 
 #### 4-1. Blob と Cleric の姿勢差（検証済み）
 
-**推奨方針は cgltf の現行処理を維持すること。** 旧経路の補正を移植せず、素材の改名や個別の補正も行わない。既定の切り替えは描画と性能の確認後に判断する。
+**推奨方針は cgltf の現行処理を維持すること。** 旧経路の補正を移植せず、素材の改名や個別の補正も行わない。
 
 ![Idle の中間時点での頭部比較。左から Assimp 経路、glTF の独立計算、cgltf 経路](assimp-head-poses.png)
 
@@ -114,9 +114,12 @@ macOS・Apple M4 Pro、1280 × 720。検証用ビルドで画面提示直前に 
 
 [Hero と Noriko の個別比較](hero-noriko.md) に、立ち・走り・斬撃、待機・歩行の追加検証と実機画像を掲載した。
 
-#### 4-4. 既定ローダーの変更（未着手）
+#### 4-4. 既定ローダーの変更（実装・検証済み）
 
-- [ ] 合格後に既定を変更する。問題があれば旧ローダーに戻せるよう、依存削除は別コミットにする。
+- [x] Mesh::Load は拡張子の大文字・小文字を区別せず glTF / GLB に cgltf を使う。読み込み失敗時は理由を出力して終了する。切り戻す場合は起動時に `TOYLIB_GLTF_LOADER=assimp` を指定する。その他の形式は引き続き Assimp を使う。
+- [x] 91件の読み込み結果は既定・切り戻しとも変更前の各経路と一致。混在表記の拡張子と OBJ の読み込み、未対応の補間・必須拡張の拒否も確認した。
+- [x] GL・VK とも既定で91モデル、空描画、効果比較5条件の計97枚が段階4-3の cgltf 出力とバイト単位で一致。両設定・両 API で StarRelayRawSmoke と CharacterDesigner のモデル切り替えを確認した。
+- [x] CTest は両設定で各17件合格。GltfTests は設定を一時解除して既定経路を検証する。
 
 ### 5. 依存を削除する
 

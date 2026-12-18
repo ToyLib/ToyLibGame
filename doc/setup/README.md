@@ -19,6 +19,8 @@ cd ToyLibStudio
 
 ビルドには C++20 対応コンパイラと CMake が必要です。CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、Assimp、OpenAL は以下の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。Dear ImGui は `ToyKit/External/imgui` にあり、ToyLib・ToyGen だけをビルドするときはコンパイルされません。
 
+glTF / GLB の読み込みには同梱の cgltf を使います。旧経路で動作を確認する場合は、環境変数 `TOYLIB_GLTF_LOADER=assimp` を設定して起動してください。OBJ・DAE などの読み込みには引き続き Assimp が必要です。
+
 以下の手順では `PrepareRun` ターゲットで `GameApp` をビルドし、実行に必要なシェーダーや設定、アセットを出力先にコピーします。起動コマンドは出力先のディレクトリで実行します。
 
 ## Windows

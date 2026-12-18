@@ -50,11 +50,11 @@ static void TestHeadPoses(toy::AssetManager& assets)
 
 void RunGltfTests()
 {
-    // CTest を経由しない ToyLibTests の一括実行でも新ローダーを選ぶ。
+    // 切り戻し設定にかかわらず、環境変数未指定の既定経路を検証する。
     const auto* env = std::getenv("TOYLIB_GLTF_LOADER");
     const std::string previous = env ? env : "";
     const bool hadValue = env != nullptr;
-    CHECK(SDL_setenv_unsafe("TOYLIB_GLTF_LOADER", "cgltf", 1) == 0);
+    if (hadValue) CHECK(SDL_unsetenv_unsafe("TOYLIB_GLTF_LOADER") == 0);
     const auto root = std::filesystem::path(__FILE__).parent_path().parent_path();
     toy::AssetManager assets;
     toy::Mesh mesh;
@@ -100,8 +100,7 @@ void RunGltfTests()
 
     assets.Mount("ToyKit", root.parent_path() / "ToyKit/Assets");
     TestHeadPoses(assets);
-    if (hadValue) SDL_setenv_unsafe("TOYLIB_GLTF_LOADER", previous.c_str(), 1);
-    else SDL_unsetenv_unsafe("TOYLIB_GLTF_LOADER");
+    if (hadValue) CHECK(SDL_setenv_unsafe("TOYLIB_GLTF_LOADER", previous.c_str(), 1) == 0);
 }
 
 } // namespace tests
