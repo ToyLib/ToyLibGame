@@ -517,6 +517,8 @@ bool VKPipeline::Create(VkDevice device,
 
             VkDescriptorSetLayoutCreateInfo linfo{};
             linfo.sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+            if (desc.pushDescriptorSet == sl.set)
+                linfo.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT;
             linfo.bindingCount = static_cast<uint32_t>(bindingsDesc.size());
             linfo.pBindings    = bindingsDesc.empty() ? nullptr : bindingsDesc.data();
 

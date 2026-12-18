@@ -541,6 +541,7 @@ VKPipelineDesc MakePostEffect(const std::string& base)
     d.colorAttachmentCount = 1;
 
     AddSet0_PostEffectTextures(d);
+    d.pushDescriptorSet = 0;
     AddPC_PostEffect(d);
 
     return d;

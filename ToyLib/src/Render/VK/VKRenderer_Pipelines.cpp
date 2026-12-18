@@ -40,10 +40,6 @@ bool VKRenderer::BuildDefaultPipelines()
     // DescriptorSet を vkUpdateDescriptorSets してクラッシュする）
     DestroySkinnedSlots();
 
-    // PostEffect は pipeline recreate 後に layout を取り直す
-    mPostEffectSets.clear();
-    mPostEffectSetLayout = VK_NULL_HANDLE;
-
     // "PostEffectMid"(2段目用パイプライン)も mPipelines.DestroyAll() で消えるため、
     // 次回 DrawPostEffectPass() で作り直させる
     mPostMidPipelineReady = false;
@@ -244,13 +240,6 @@ bool VKRenderer::BuildDefaultPipelines()
         if (!pipe || !pipe->IsValid())
         {
             toy::LogError("[VKRenderer] Invalid pipeline after create: PostEffect");
-            return false;
-        }
-
-        mPostEffectSetLayout = pipe->GetSetLayout(0);
-        if (mPostEffectSetLayout == VK_NULL_HANDLE)
-        {
-            toy::LogError("[VKRenderer] PostEffect set0 layout null");
             return false;
         }
     }

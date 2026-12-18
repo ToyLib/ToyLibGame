@@ -1,6 +1,6 @@
 # Vulkan Push Descriptors 移行計画
 
-起点は main の `10ad3666`（Vulkan 1.4）。[Phase 0 の比較基準](push-baseline/README.md)を記録済み。Phase 1 以降は未着手。
+起点は main の `10ad3666`（Vulkan 1.4）。[Phase 0 の比較基準](push-baseline/README.md)を記録済み。Phase 1 の PostEffect 移行まで完了。Phase 2 以降は未着手。
 
 描画や Dispatch の直前に、どの入力からどの出力へ処理するかをコード上で追えるようにする。採用の判断基準は、割り当て・更新・解放に必要な状態と分岐が減り、出力が変わらないこと。FPS の改善は完了条件に含めない。
 
@@ -24,6 +24,12 @@
 - VKRenderer_PostEffect で各段の入力画像とサンプラーを検証し、パイプラインを選んだ後に vkCmdPushDescriptorSet で指定する。各段で必要な全 binding を書く。入力が無効なら以前の状態で描画しない。
 - mPostEffectSets、更新関数、割り当て用のレイアウト参照と再作成処理を整理する。共有プールの他用途に影響させない。
 - 完了条件は基準画像との一致、リサイズ・効果切り替え・再起動後の正常描画。最初の段の Y 反転と中間画像の取り違えを重点的に確認する。
+
+### Phase 1 検証結果
+
+Apple M4 Pro、KosmicKrisp で [Phase 0](push-baseline/README.md) の 7 フレームと全画素一致。PostEffect と PostEffectMid は同じプリセットを使い、各段で set 0 の binding 0 に入力を記録する。フレーム数 × 2 の固定セット、レイアウトの保持、初期化・再作成時のセット割り当てを削除した。
+
+CMake の両対応版で CTest 20 件、VK の OverlaySmoke（2 段描画中に 2 回リサイズ）、PointComputeSmoke、FirstLightSmoke と GL の OverlaySmoke が成功。別プロセスでも VK の初期化と描画を確認し、同期検証エラーなし。Xcode の VK 専用ビルドも成功。Windows・Linux は未検証。
 
 ## Phase 2　ComputeProgram へ適用する
 

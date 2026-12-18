@@ -4,7 +4,7 @@
 // PostEffect
 //  1 段だけならシーン画像を直接画面に合成する。
 //  2 段の場合は stage0 の結果を中間画像に保存し、stage1 から参照する。
-//  ディスクリプタセットはフレームと処理段階の組ごとに確保する。
+//  各段の入力画像は描画直前にコマンドバッファへ記録する。
 //======================================================================
 
 #include "Utils/Log.h"
@@ -64,126 +64,6 @@ static bool BindVertexArrayVK_Post(VkCommandBuffer cmd, const GeometryHandle& gh
     }
 
     return true;
-}
-
-//--------------------------------------------------------------
-// CreatePostEffectDescriptorSets
-//  - frameCount * kPostStageSlots 分をまとめて確保する
-//--------------------------------------------------------------
-bool VKRenderer::CreatePostEffectDescriptorSets()
-{
-    mPostEffectSets.clear();
-
-    if (mDevice == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKRenderer] CreatePostEffectDescriptorSets: device null");
-        return false;
-    }
-
-    if (mDescPool == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKRenderer] CreatePostEffectDescriptorSets: desc pool null");
-        return false;
-    }
-
-    if (mPostEffectSetLayout == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKRenderer] CreatePostEffectDescriptorSets: set layout null");
-        return false;
-    }
-
-    if (mFrames.empty())
-    {
-        toy::LogError("[VKRenderer] CreatePostEffectDescriptorSets: no frames");
-        return false;
-    }
-
-    const uint32_t frameCount = static_cast<uint32_t>(mFrames.size());
-    const uint32_t setCount   = frameCount * kPostStageSlots;
-    mPostEffectSets.resize(setCount, VK_NULL_HANDLE);
-
-    std::vector<VkDescriptorSetLayout> layouts(setCount, mPostEffectSetLayout);
-
-    VkDescriptorSetAllocateInfo ai{};
-    ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-    ai.descriptorPool = mDescPool;
-    ai.descriptorSetCount = setCount;
-    ai.pSetLayouts = layouts.data();
-
-    VkResult vr = vkAllocateDescriptorSets(mDevice, &ai, mPostEffectSets.data());
-    if (vr != VK_SUCCESS)
-    {
-        toy::LogError("[VKRenderer] CreatePostEffectDescriptorSets failed: %d", static_cast<int>(vr));
-        mPostEffectSets.clear();
-        return false;
-    }
-
-    return true;
-}
-
-//--------------------------------------------------------------
-// UpdatePostEffectDescriptorSet
-//  - setIndex = frameIndex * kPostStageSlots + stageSlot
-//--------------------------------------------------------------
-void VKRenderer::UpdatePostEffectDescriptorSet(uint32_t setIndex, const Texture* inputTex)
-{
-    if (mDevice == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    if (setIndex >= mPostEffectSets.size())
-    {
-        return;
-    }
-
-    if (!inputTex)
-    {
-        toy::LogError("[VKRenderer] UpdatePostEffectDescriptorSet: inputTex null");
-        return;
-    }
-
-    const auto* inputGPU = dynamic_cast<const VKTextureGPU*>(inputTex->GetGPU());
-
-    if (!inputGPU)
-    {
-        toy::LogError("[VKRenderer] UpdatePostEffectDescriptorSet: inputGPU null");
-        return;
-    }
-
-    const VkSampler inputSampler = inputGPU->GetSampler();
-    const VkImageView inputView = inputGPU->GetImageView();
-
-    if (inputSampler == VK_NULL_HANDLE || inputView == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKRenderer] UpdatePostEffectDescriptorSet: sampler/view null");
-        return;
-    }
-
-    const VkDescriptorSet ds = mPostEffectSets[setIndex];
-    if (ds == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKRenderer] UpdatePostEffectDescriptorSet: descriptor set null");
-        return;
-    }
-
-    // sampler2D 用なので SHADER_READ_ONLY_OPTIMAL
-    VkDescriptorImageInfo inputII{};
-    inputII.sampler = inputSampler;
-    inputII.imageView = inputView;
-    inputII.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-
-    VkWriteDescriptorSet writes[1]{};
-
-    writes[0].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-    writes[0].dstSet = ds;
-    writes[0].dstBinding = 0;
-    writes[0].dstArrayElement = 0;
-    writes[0].descriptorCount = 1;
-    writes[0].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    writes[0].pImageInfo = &inputII;
-
-    vkUpdateDescriptorSets(mDevice, 1, writes, 0, nullptr);
 }
 
 //--------------------------------------------------------------
@@ -346,20 +226,10 @@ void VKRenderer::DrawPostEffectPass()
     for (int i = 0; i < stageCount; ++i)
     {
         const bool isLast = (i == stageCount - 1);
-        const uint32_t setIndex = mFrameIndex * kPostStageSlots + static_cast<uint32_t>(i);
-
-        if (setIndex >= mPostEffectSets.size())
+        const auto* gpu = input ? dynamic_cast<const VKTextureGPU*>(input->GetGPU()) : nullptr;
+        if (!gpu || !gpu->GetSampler() || !gpu->GetImageView())
         {
-            toy::LogError("[PostEffect] invalid descriptor set index");
-            return;
-        }
-
-        UpdatePostEffectDescriptorSet(setIndex, input.get());
-
-        VkDescriptorSet postSet = mPostEffectSets[setIndex];
-        if (postSet == VK_NULL_HANDLE)
-        {
-            toy::LogError("[VKRenderer] DrawPostEffectPass: postSet null");
+            toy::LogError("[PostEffect] Invalid input for stage %d", i);
             return;
         }
 
@@ -423,8 +293,15 @@ void VKRenderer::DrawPostEffectPass()
 
         pipe->Bind(cmd);
 
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 1, &postSet, 0,
-                                nullptr);
+        const VkDescriptorImageInfo image{gpu->GetSampler(), gpu->GetImageView(),
+                                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        VkWriteDescriptorSet write{};
+        write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        write.dstBinding = 0;
+        write.descriptorCount = 1;
+        write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        write.pImageInfo = &image;
+        vkCmdPushDescriptorSet(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 1, &write);
 
         VKPostEffectPC pc{};
         pc.params0[0] = static_cast<float>(stages[i].type);

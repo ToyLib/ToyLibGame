@@ -483,13 +483,6 @@ bool VKRenderer::RecreateSwapchain()
         return false;
     }
 
-    // PostEffect の descriptor は pipeline layout に依存するので作り直す
-    if (!CreatePostEffectDescriptorSets())
-    {
-        toy::LogError("[VKRenderer] RecreateSwapchain: CreatePostEffectDescriptorSets failed");
-        return false;
-    }
-
     // shadow resources は extent に依存
     DestroyShadowResources();
     if (!CreateShadowResources())

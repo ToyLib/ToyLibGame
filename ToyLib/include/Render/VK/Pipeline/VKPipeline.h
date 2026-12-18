@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 
 #include <vulkan/vulkan.h>
 #include <string>
@@ -96,6 +97,9 @@ struct VKPipelineDesc
     };
 
     VertexLayout layout { VertexLayout::Sprite_Pos3Nrm3Uv2 };
+
+    // パイプラインごとに Push Descriptor を使えるのは最大 1 セット。
+    std::optional<uint32_t> pushDescriptorSet;
 
     // pipeline layout (Desc-driven)
     std::vector<VKDescriptorSetLayoutDesc> setLayouts {};

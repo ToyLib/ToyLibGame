@@ -48,7 +48,7 @@ bool VKRenderer::CreateDescriptorPool()
     constexpr uint32_t kMaxSetsTotal = 8192;
     constexpr uint32_t kUBOCount = 8192;
 
-    // PostEffect等のtexture descriptor用
+    // 共有プールのテクスチャ用
     constexpr uint32_t kSamplerCount = 1024;
 
     // Skinned palette(set=2)用。UBOのmaxUniformBufferRange保証最小値(16KB)を

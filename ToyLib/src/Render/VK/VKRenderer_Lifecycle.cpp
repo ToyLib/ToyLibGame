@@ -170,11 +170,6 @@ bool VKRenderer::Initialize(const Application* app)
         Shutdown();
         return false;
     }
-    if (!CreatePostEffectDescriptorSets())
-    {
-        Shutdown();
-        return false;
-    }
 
     // Shadow
     // BuildDefaultPipelines() はこれより前に呼ばれており、その時点では

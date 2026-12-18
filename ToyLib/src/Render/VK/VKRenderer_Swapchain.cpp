@@ -220,12 +220,27 @@ bool VKRenderer::PickPhysicalDevice()
             continue;
         }
 
+        VkPhysicalDeviceVulkan14Properties limits14{};
+        limits14.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_4_PROPERTIES;
+        VkPhysicalDeviceProperties2 limits{};
+        limits.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+        limits.pNext = &limits14;
+        vkGetPhysicalDeviceProperties2(dev, &limits);
+
+        VkPhysicalDeviceVulkan14Features available14{};
+        available14.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_4_FEATURES;
         VkPhysicalDeviceVulkan13Features available{};
+        available.pNext = &available14;
         available.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
         VkPhysicalDeviceFeatures2 features{};
         features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
         features.pNext = &available;
         vkGetPhysicalDeviceFeatures2(dev, &features);
+        if (!available14.pushDescriptor || limits14.maxPushDescriptors < 1)
+        {
+            toy::LogError("[VKRenderer] %s cannot push the PostEffect input descriptor", props.deviceName);
+            continue;
+        }
         if (!available.dynamicRendering || !available.synchronization2 ||
             !available.shaderDemoteToHelperInvocation || !available.maintenance4)
         {
@@ -322,7 +337,11 @@ bool VKRenderer::CreateDeviceAndQueues()
         features.fragmentStoresAndAtomics = supported.fragmentStoresAndAtomics;
     }
 
+    VkPhysicalDeviceVulkan14Features core14{};
+    core14.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_4_FEATURES;
+    core14.pushDescriptor = VK_TRUE;
     VkPhysicalDeviceVulkan13Features core13{};
+    core13.pNext = &core14;
     core13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
     core13.dynamicRendering = VK_TRUE;
     core13.synchronization2 = VK_TRUE;

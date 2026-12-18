@@ -17,7 +17,7 @@ git clone https://github.com/ToyLib/ToyLibStudio.git
 cd ToyLibStudio
 ```
 
-Vulkan バックエンドには Vulkan 1.4 以上のローダーとドライバーが必要です。初期化時に `dynamicRendering`、`synchronization2`、`shaderDemoteToHelperInvocation`、`maintenance4` を確認して有効化します。Vulkan 1.3 以前のドライバーでは、両対応ビルドで OpenGL を選択してください。
+Vulkan バックエンドには Vulkan 1.4 以上のローダーとドライバーが必要です。初期化時に `dynamicRendering`、`synchronization2`、`shaderDemoteToHelperInvocation`、`maintenance4`、`pushDescriptor` を確認して有効化します。Vulkan 1.3 以前のドライバーでは、両対応ビルドで OpenGL を選択してください。
 
 ビルドには Vulkan 1.4 以上のヘッダーが必要です。本体と作品の Vulkan シェーダーは GLSL 460 で記述し、SPIR-V 1.6 で出力します。CMake・Xcode ともに `--target-env=vulkan1.4 --target-spv=spv1.6` を扱える `glslc` が必要です。
 
