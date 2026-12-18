@@ -9,6 +9,7 @@ struct LaunchRow
     const char* label;
     const char* badge { nullptr };
     bool separatorBefore { false };
+    const char* frameworkBadge { nullptr };
 };
 
 //=============================================================================

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Engine/Core/Application.h"
+#include "ToyGen/ToyGen.h"
 
 #include <array>
 
@@ -13,7 +13,7 @@ namespace spiralgalaxy {
 
 class StarField;
 
-class SpiralGalaxyApplication final : public toy::Application
+class SpiralGalaxyApplication final : public toygen::App
 {
 protected:
     const char* GetGameWindowTitle() const override { return "Spiral Galaxy"; }

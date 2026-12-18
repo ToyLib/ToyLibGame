@@ -56,29 +56,29 @@ void FermatApplication::ShutdownGame()
 
 void FermatApplication::ProcessInput(const toy::InputState& input)
 {
-    if (input.Keyboard.GetKeyState(SDL_SCANCODE_TAB) == toy::EPressed)
+    if (Pressed(input, SDL_SCANCODE_TAB))
     {
         ToggleAutoplay();
     }
-    if (input.Keyboard.GetKeyState(SDL_SCANCODE_G) == toy::EPressed)
+    if (Pressed(input, SDL_SCANCODE_G))
     {
         mField->ToggleGrid();
     }
-    if (input.Keyboard.GetKeyState(SDL_SCANCODE_S) == toy::EPressed)
+    if (Pressed(input, SDL_SCANCODE_S))
     {
         mField->ToggleSurface();
     }
-    if (input.Keyboard.GetKeyState(SDL_SCANCODE_H) == toy::EPressed)
+    if (Pressed(input, SDL_SCANCODE_H))
     {
         mHUD->ToggleVisible();
         RefreshSearchHUD();
     }
-    if (input.Keyboard.GetKeyState(SDL_SCANCODE_SPACE) == toy::EPressed)
+    if (Pressed(input, SDL_SCANCODE_SPACE))
     {
         mSearch->TogglePause();
         RefreshSearchHUD();
     }
-    if (input.Keyboard.GetKeyState(SDL_SCANCODE_R) == toy::EPressed)
+    if (Pressed(input, SDL_SCANCODE_R))
     {
         ResetSearch();
     }
@@ -93,7 +93,7 @@ void FermatApplication::ProcessInput(const toy::InputState& input)
     for (unsigned exponent = math::MinExponent; exponent <= math::MaxExponent; ++exponent)
     {
         const auto key = static_cast<SDL_Scancode>(SDL_SCANCODE_2 + exponent - math::MinExponent);
-        if (input.Keyboard.GetKeyState(key) == toy::EPressed)
+        if (Pressed(input, key))
         {
             SetExponent(exponent);
             refreshHUD = true;
@@ -101,7 +101,7 @@ void FermatApplication::ProcessInput(const toy::InputState& input)
         }
     }
 
-    if (input.Keyboard.GetKeyState(SDL_SCANCODE_M) == toy::EPressed)
+    if (Pressed(input, SDL_SCANCODE_M))
     {
         mField->CycleLatticeMode();
         refreshHUD = true;

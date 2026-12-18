@@ -9,6 +9,9 @@
 #include <optional>
 #include <string_view>
 #include <tuple>
+#include <type_traits>
+
+namespace toygen { class App; }
 
 namespace toy::launcher_defaults
 {

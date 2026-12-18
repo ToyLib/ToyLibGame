@@ -360,13 +360,7 @@ void SpiralGalaxyApplication::StartFilm()
 
 void SpiralGalaxyApplication::ProcessInput(const toy::InputState& input)
 {
-    const auto pressed = [&](SDL_Scancode key) { return input.Keyboard.GetKeyState(key) == toy::EPressed; };
-    const auto down = [&](SDL_Scancode key) {
-        const auto state = input.Keyboard.GetKeyState(key);
-        return state == toy::EPressed || state == toy::EHeld;
-    };
-
-    if (pressed(SDL_SCANCODE_H))
+    if (Pressed(input, SDL_SCANCODE_H))
     {
         const bool visible = !mHUD[0]->IsVisible();
         for (auto* text : mHUD)
@@ -374,22 +368,22 @@ void SpiralGalaxyApplication::ProcessInput(const toy::InputState& input)
             text->SetVisible(visible);
         }
     }
-    if (pressed(SDL_SCANCODE_TAB))
+    if (Pressed(input, SDL_SCANCODE_TAB))
     {
         StartFilm();
     }
-    if (pressed(SDL_SCANCODE_SPACE))
+    if (Pressed(input, SDL_SCANCODE_SPACE))
     {
         mPaused = !mPaused;
     }
 
     const bool drag = input.Mouse.GetButtonState(SDL_BUTTON_LEFT) == toy::EHeld;
     const float wheel = input.Mouse.GetWheelDelta().y;
-    const bool top = pressed(SDL_SCANCODE_T);
-    const bool ulam = pressed(SDL_SCANCODE_1);
-    const bool archimedes = pressed(SDL_SCANCODE_2);
-    const bool left = down(SDL_SCANCODE_LEFT);
-    const bool right = down(SDL_SCANCODE_RIGHT);
+    const bool top = Pressed(input, SDL_SCANCODE_T);
+    const bool ulam = Pressed(input, SDL_SCANCODE_1);
+    const bool archimedes = Pressed(input, SDL_SCANCODE_2);
+    const bool left = KeyDown(input, SDL_SCANCODE_LEFT);
+    const bool right = KeyDown(input, SDL_SCANCODE_RIGHT);
     if (drag || wheel != 0.0f || top || ulam || archimedes || left || right)
     {
         if (mFilm)

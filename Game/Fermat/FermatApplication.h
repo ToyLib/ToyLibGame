@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Engine/Core/Application.h"
+#include "ToyGen/ToyGen.h"
 #include "FermatCinematic.h"
 #include "Math/SearchWorker.h"
 
@@ -17,7 +17,7 @@ class FermatFieldComponent;
 class FermatHUD;
 
 // 入力、カメラ、自動演出を管理し、バックグラウンド探索の結果を画面と音に反映する。
-class FermatApplication final : public toy::Application
+class FermatApplication final : public toygen::App
 {
 protected:
     const char* GetGameWindowTitle() const override { return "FERMAT - The Infinite Search"; }

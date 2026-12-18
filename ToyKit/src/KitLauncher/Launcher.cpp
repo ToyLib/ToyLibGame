@@ -66,7 +66,7 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
             selected = static_cast<int>(rows.size());
         }
         rows.push_back(&game);
-        labels.push_back({game.label.data(), badge ? badge(game.id) : nullptr});
+        labels.push_back({game.label.data(), badge ? badge(game.id) : nullptr, false, game.frameworkBadge});
     }
     for (const auto& game : games)
     {

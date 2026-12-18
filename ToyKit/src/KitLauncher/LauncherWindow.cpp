@@ -265,14 +265,17 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
         const float pad = ImGui::GetStyle().FramePadding.x * 2;
         const float y = pos.y + (rowHeight - ImGui::GetTextLineHeight()) * .5f;
         float right = pos.x + width - pad;
-        if (item.badge)
+        const auto drawBadge = [&](const char* text, ImU32 background, ImU32 foreground)
         {
-            const float left = right - ImGui::CalcTextSize(item.badge).x - pad * 2;
+            if (!text) return;
+            const float left = right - ImGui::CalcTextSize(text).x - pad * 2;
             draw->AddRectFilled({left, y - 2}, {right, y + ImGui::GetTextLineHeight() + 2},
-                                IM_COL32(25, 72, 66, 255), rowHeight * .2f);
-            draw->AddText({left + pad, y}, IM_COL32(139, 239, 208, 255), item.badge);
+                                background, rowHeight * .2f);
+            draw->AddText({left + pad, y}, foreground, text);
             right = left - pad;
-        }
+        };
+        drawBadge(item.badge, IM_COL32(25, 72, 66, 255), IM_COL32(139, 239, 208, 255));
+        drawBadge(item.frameworkBadge, IM_COL32(55, 46, 105, 255), IM_COL32(209, 201, 255, 255));
         draw->PushClipRect(pos, {right, pos.y + rowHeight}, true);
         draw->AddText({pos.x + pad, y}, ImGui::GetColorU32(ImGuiCol_Text), item.label);
         draw->PopClipRect();
