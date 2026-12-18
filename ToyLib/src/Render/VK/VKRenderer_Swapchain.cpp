@@ -34,6 +34,13 @@ static const char* kValidationLayers[] = {"VK_LAYER_KHRONOS_validation"};
 //--------------------------------------------------------------
 bool VKRenderer::CreateInstance()
 {
+    uint32_t loaderVersion = 0;
+    if (vkEnumerateInstanceVersion(&loaderVersion) != VK_SUCCESS || loaderVersion < ApiVersion)
+    {
+        toy::LogError("[VKRenderer] Vulkan 1.4 or newer loader required");
+        return false;
+    }
+
     Uint32 sdlExtCount = 0;
     const char* const* sdlExts = SDL_Vulkan_GetInstanceExtensions(&sdlExtCount);
     if (!sdlExts || sdlExtCount == 0)
@@ -102,7 +109,7 @@ bool VKRenderer::CreateInstance()
     appInfo.applicationVersion = VK_MAKE_VERSION(0, 1, 0);
     appInfo.pEngineName = "ToyLib";
     appInfo.engineVersion = VK_MAKE_VERSION(0, 1, 0);
-    appInfo.apiVersion = VK_API_VERSION_1_3;
+    appInfo.apiVersion = ApiVersion;
 
     VkInstanceCreateInfo ici{};
     ici.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
@@ -207,9 +214,9 @@ bool VKRenderer::PickPhysicalDevice()
 #endif
         VkPhysicalDeviceProperties props{};
         vkGetPhysicalDeviceProperties(dev, &props);
-        if (props.apiVersion < VK_API_VERSION_1_3)
+        if (props.apiVersion < ApiVersion)
         {
-            toy::LogError("[VKRenderer] %s requires a Vulkan 1.3 driver", props.deviceName);
+            toy::LogError("[VKRenderer] %s requires a Vulkan 1.4 driver", props.deviceName);
             continue;
         }
 
@@ -249,7 +256,7 @@ bool VKRenderer::PickPhysicalDevice()
         mQueueFamilyPresent = q.present.value();
 
 
-        toy::Log("[VKRenderer] GPU: %s (Vulkan 1.3, dynamicRendering + synchronization2)", props.deviceName);
+        toy::Log("[VKRenderer] GPU: %s (Vulkan 1.4, dynamicRendering + synchronization2)", props.deviceName);
 #if TOY_KOSMICKRISP_ONLY
         toy::Log("[VKRenderer] Driver: %s (%s)", driver.driverName, driver.driverInfo);
 #endif

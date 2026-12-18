@@ -746,7 +746,7 @@ file(
 )
 
 set(VK_SHADER_SPV_FILES)
-set(VK_SHADER_TARGET --target-env=vulkan1.3 --target-spv=spv1.6)
+set(VK_SHADER_TARGET --target-env=vulkan1.4 --target-spv=spv1.6)
 
 foreach(SHADER ${VK_SHADER_SOURCES})
 

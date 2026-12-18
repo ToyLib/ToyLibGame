@@ -39,6 +39,8 @@ struct VKResolvedPipeline;
 class VKRenderer : public IRenderer
 {
 public:
+    static constexpr uint32_t ApiVersion = VK_API_VERSION_1_4;
+
     //==========================================================
     // ライフサイクル（IRenderer）
     //==========================================================

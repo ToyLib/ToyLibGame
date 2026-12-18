@@ -7,7 +7,7 @@
 | macOS | OpenGL 4.1 / Vulkan | Vulkan 専用 |
 | Windows・Linux | OpenGL 4.1 / Vulkan | OpenGL 4.5 Core 以上 / Vulkan |
 
-現行の Vulkan は 1.3 以上、Dynamic Rendering、Synchronization2 が必要。Apple Silicon の arm64 ビルドは macOS 26 以降と Mesa の KosmicKrisp を使う。移行前の要件は [環境構築](../../setup/README.md) を参照。
+現行の Vulkan は 1.4 以上、Dynamic Rendering、Synchronization2 が必要。Apple Silicon の arm64 ビルドは macOS 26 以降と Mesa の KosmicKrisp を使う。移行前の要件は [環境構築](../../setup/README.md) を参照。
 
 ## 1. 現行版で比較し、対応環境を決める
 

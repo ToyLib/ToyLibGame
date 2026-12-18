@@ -36,7 +36,7 @@ bool ImGuiRenderer::Initialize(IRenderer& renderer)
     if (!gpu.device || !gpu.colorFormat || !gpu.imageCount) return false;
 
     ImGui_ImplVulkan_InitInfo info{};
-    info.ApiVersion = VK_API_VERSION_1_3;
+    info.ApiVersion = VKRenderer::ApiVersion;
     info.Instance = gpu.instance;
     info.PhysicalDevice = gpu.physicalDevice;
     info.Device = gpu.device;
