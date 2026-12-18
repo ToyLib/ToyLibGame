@@ -10,6 +10,7 @@
 
 ## 構成と設計判断
 
+- [ToyLib から Assimp 依存を取り除く計画](roadmap/remove-assimp.md)
 - [ボーンに取り付けたメッシュの描画修正](roadmap/rigid-mesh-attachments.md)
 - [ToyKit への ImGui 分離と追加描画の仕組み](roadmap/toykit-imgui-overlay.md)
 - ToyLib の [Renderer リファクタリング記録（R1〜R7）](design/renderer-refactor.md)
