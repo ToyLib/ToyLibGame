@@ -108,6 +108,13 @@ bool VKRenderer::BeginFrame()
         return false;
     }
 
+    // フェンスを別の画像に再利用する前に、完了した送信との対応を解除する。
+    for (auto& owner : mImagesInFlight)
+    {
+        if (owner == frame.inFlight)
+            owner = VK_NULL_HANDLE;
+    }
+
     // The normal frame fence covers these copies, including the last frame before pause.
     for (size_t i=0; i<frame.usedCounters; ++i)
     {
@@ -151,9 +158,16 @@ bool VKRenderer::BeginFrame()
     //---------------------------------------------------------
     // image in flight check
     //---------------------------------------------------------
-    if (mImageIndex < mImagesInFlight.size() && mImagesInFlight[mImageIndex] != VK_NULL_HANDLE)
+    if (mImageIndex >= mImagesInFlight.size())
     {
-        VkResult iwr = vkWaitForFences(mDevice, 1, &mImagesInFlight[mImageIndex], VK_TRUE, kFenceTimeoutNs);
+        toy::LogError("[VKRenderer] Acquired image index out of range: %u", mImageIndex);
+        mDeviceLost = true;
+        return false;
+    }
+    auto& imageFence = mImagesInFlight[mImageIndex];
+    if (imageFence != VK_NULL_HANDLE)
+    {
+        VkResult iwr = vkWaitForFences(mDevice, 1, &imageFence, VK_TRUE, kFenceTimeoutNs);
 
         if (iwr != VK_SUCCESS)
         {
@@ -162,11 +176,7 @@ bool VKRenderer::BeginFrame()
             mDeviceLost = true;
             return false;
         }
-    }
-
-    if (mImageIndex < mImagesInFlight.size())
-    {
-        mImagesInFlight[mImageIndex] = frame.inFlight;
+        imageFence = VK_NULL_HANDLE;
     }
 
     Uint64 waitEnd = SDL_GetPerformanceCounter();
@@ -334,6 +344,10 @@ void VKRenderer::EndFrame()
         mDeviceLost = true;
         return;
     }
+
+    //---------------------------------------------------------
+    // 送信に成功した画像だけを追跡する。提示完了の同期は画像ごとのセマフォが担う。
+    mImagesInFlight[mImageIndex] = frame.inFlight;
 
     //---------------------------------------------------------
     // present
