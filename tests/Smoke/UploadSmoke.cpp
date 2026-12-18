@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 #include "ToyLib.h"
 #include "Render/VK/VKRenderer.h"
+#include "Render/IRenderTarget.h"
 #include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "Asset/Material/Texture.h"
@@ -8,6 +9,8 @@
 #include <array>
 #include <chrono>
 #include <cstdio>
+#include <cstring>
+#include <string_view>
 
 namespace
 {
@@ -18,6 +21,9 @@ struct UploadSmoke final : toy::Application
     std::shared_ptr<toy::TextFont> font;
     std::array<std::shared_ptr<toy::Texture>, 100> textures;
     int frame{};
+    bool profile{};
+    bool sawUpload{};
+    toy::SceneCaptureRequest capture;
 
     toy::VKRetiredBuffer readback{};
     toy::VKRetiredImage image{};
@@ -100,6 +106,11 @@ struct UploadSmoke final : toy::Application
         font = GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 22);
         CHECK(font);
         GetRenderer()->SetVSync(true);
+        if (profile) GetRenderer()->SetGpuProfileMode(toy::GpuProfileMode::Passes);
+        capture.rt = GetRenderer()->CreateRenderTarget();
+        CHECK(capture.rt && capture.rt->Create(128, 128));
+        capture.view = Matrix4::CreateLookAt(Vector3(0, 4, -9), Vector3(0, 1, 0), Vector3(0,1,0));
+        capture.proj = GetRenderer()->GetProjectionMatrix();
     }
 
     void UpdateGame(float) override
@@ -120,6 +131,7 @@ struct UploadSmoke final : toy::Application
             board = actor->CreateComponent<toy::TextBillboardComponent>();
             board->SetFont(font);
             label->SetFont(font);
+            GetRenderer()->RequestSceneCapture(capture);
             board->SetText("first");
             board->SetText("latest");
             label->SetText("first");
@@ -129,6 +141,7 @@ struct UploadSmoke final : toy::Application
         if (frame == 2)
         {
             auto queue = toy::RenderBackendState::Get().GetVKUploads().lock();
+            CHECK(GetRenderer()->GetRenderStats().captureCount == 1);
             CHECK(board->GetTexture() && label->GetTexture());
             CHECK(queue->Stats().recorded == baseline.recorded + 2);
             CHECK(queue->Stats().outsideUpdate == baseline.outsideUpdate);
@@ -139,6 +152,17 @@ struct UploadSmoke final : toy::Application
         if (frame == 6) CheckImmediateReadback();
         if (frame == 10)
             baseline = toy::RenderBackendState::Get().GetVKUploads().lock()->Stats();
+        if (profile)
+        {
+            const auto& gpu = GetRenderer()->GetGpuProfile();
+            const auto& result = gpu.latest;
+            if (result.count && std::string_view(result.passes[0].name) == "Upload")
+            {
+                sawUpload = true;
+                std::fprintf(stderr, "gpu-upload %llu %.6f\n",
+                    static_cast<unsigned long long>(result.frame), result.passes[0].ms);
+            }
+        }
         const int count = Counts[frame / Frames];
         const auto start = Clock::now();
         size_t bytes = 0;
@@ -169,16 +193,20 @@ struct UploadSmoke final : toy::Application
         std::fprintf(stderr, "pages %llu peak %zu bytes %llu\n",
                      static_cast<unsigned long long>(stats.allocations), stats.peak,
                      static_cast<unsigned long long>(stats.bytes - baseline.bytes));
+        if (profile && GetRenderer()->GetGpuProfile().mode == toy::GpuProfileMode::Passes)
+            CHECK(sawUpload);
+        capture.rt.reset();
         textures = {};
         font.reset();
     }
 };
 }
 
-int main()
+int main(int argc, char** argv)
 {
     toy::RenderBackendState::Get().Set(toy::ParseRenderBackend("VK"));
     UploadSmoke app;
+    app.profile = argc > 1 && std::string_view(argv[1]) == "--profile";
     CHECK(app.Initialize());
     app.RunLoop();
     app.Shutdown();

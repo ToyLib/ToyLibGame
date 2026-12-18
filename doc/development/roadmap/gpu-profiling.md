@@ -11,7 +11,8 @@
 
 | 表示区間 | 記録位置 |
 |---|---|
-| GPU Frame | VK は Compute 記録直前、GL は最初の描画区間の直前から、最終色区間を閉じた直後まで。EndFrame の送信・Swap は外す |
+| GPU Frame | VK は Upload または Compute 記録直前、GL は最初の描画区間の直前から、最終色区間を閉じた直後まで。EndFrame の送信・Swap は外す |
+| Upload | Vulkan の一括転送とバリア。保留中の要求がある通常フレームのみ。[転送管理](gpu-resource-uploads.md)を参照 |
 | Compute | VK の RecordAll と後続バリア。処理がある場合のみ。グラフ外の GL 更新は含めない |
 | Capture[n] / Shadow | 採用済み要求ごと、影はカスケードをまとめて 1 区間 |
 | Background / Sky / World / OverlayScreen | 実行されたノードごと。色区間を開く処理は先頭、閉じる処理は末尾に含める |

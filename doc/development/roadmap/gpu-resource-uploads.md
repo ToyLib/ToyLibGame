@@ -2,11 +2,11 @@
 
 起点は main の `5c872ade`、作業ブランチは `codex/gpu-resource-uploads`。計画書を先にコミットし、Phase 0〜4 を個別にビルド・検証してコミットする。
 
-## 目的と現状
+## 目的と移行前の構成
 
 Vulkan で通常のゲーム更新中に作成したテクスチャをまとめて転送し、同じフレームの最初の利用に間に合わせる。文字列の更新件数に比例する CPU 待機をなくす。ゲーム側の Texture API、GL の転送経路、描画結果を維持する。
 
-- [VKTextureGPU::UploadRGBA8](../../../ToyLib/src/Render/VK/VKTextureGPU.cpp) は画像ごとにステージング領域を確保し、単発コマンドでコピーする。[FinishOneTime](../../../ToyLib/src/Render/VK/VKUtil.cpp) は通常フェンスを待つ。vkQueueWaitIdle は代替経路。[以前の調査](todo.md)の文字更新 1 回約 0.48 ms は現行版で再測定する。
+- [VKTextureGPU::UploadRGBA8](../../../ToyLib/src/Render/VK/VKTextureGPU.cpp) は画像ごとにステージング領域を確保し、単発コマンドでコピーする。[FinishOneTime](../../../ToyLib/src/Render/VK/VKUtil.cpp) は通常フェンスを待つ。vkQueueWaitIdle は代替経路。以前の調査の文字更新 1 回約 0.48 ms は現行版で再測定する。
 - [VKVertexArrayBackend](../../../ToyLib/src/Asset/Geometry/VK/VKVertexArrayBackend.cpp) や PointCompute にはホスト可視メモリへの直接書き込みがある。既存の直接更新を維持し、デバイスローカルのバッファにコピーが必要な場合だけ転送基盤を使う。
 - VKUtil の UploadBuffer_Staging はコピー記録直後に転送元を解放している。リポジトリ内は宣言と定義のみ。再利用する前に除去し、安全なバッファ転送をテストする。
 
@@ -95,3 +95,30 @@ VKUploadBatch はマップ済みページの範囲を借り、入力を即時コ
 - Application の ProcessInput から更新・UI 構築までを受付期間とした。VK では EndResourceUpdates で可視コンポーネントの遅延生成を先に解決する。TextBillboard は従来 Gather 時に作るため、ここで Dirty を解決して描画中の単発転送を回避する。GL は従来どおり Gather 時に処理。
 - Texture は View と Sampler の作成後にキューへ登録し、破棄時はチケットを取り消す。RGBA 入力の余分な一時コピーも削除。同期経路でも同じコピーとバリアを使用する。フレーム前に Compute の読み戻しがある場合は、その単発コマンドの先頭で保留分を転送し、既存の待機完了後に領域を解放する。
 - Debug UploadSmoke で TextSprite と TextBillboard の連続差し替え、転送前の解放、単発読み戻しを確認。通常更新 3,330 件は 90 フレームに集約、同期フォールバックと追加の読み戻しはともに 0 件。
+
+### Phase 4
+
+#### 動作と寿命
+
+- M4 Pro の CMake Debug、Xcode Debug とも GL・VK 両対応と VK 専用で成功。CTest 各 20/20。MaterialSmoke、PointComputeSmoke、OverlaySmoke、FirstLightSmoke の 12 件と UploadSmoke の VK 2 件が成功。同期検証エラー、終了時の回収保留ともに 0。UploadSmoke は終了時に未記録要求がないことも検査する。
+- Release VK で Field 3 枚と First Light 7 枚が基準画像と完全一致。Field の描画回数は 441、443、279、RTT 各 14。専用テストでは同一フレームに画像とバッファの転送結果を検査し、文字更新時には最初の Capture も実行した。文字自体の画素比較は行っていない。
+- ビルド先の追加テストで 3 MiB の一時ページと 36 MiB の上限超過時の同期転送、同一プロセス内の初期化・終了 2 周を確認。画面サイズ 0 を 1 フレーム注入し、未記録要求の差し替えと復帰後の最新画像 1 件の記録を確認。描画記録中に生成した文字は同期経路を使用した。実際のウィンドウ最小化、ランチャー操作、Windows・Linux、別 GPU は未検証。
+
+#### 負荷比較
+
+Phase 0 と同じ条件で、GPU 計測 OFF、各区間の後半 20 件。単位は ms。文字生成全体には文字のラスタライズ、画像と View・Sampler の作成、CPU コピー、旧画像の解放依頼が含まれる。後続のフレーム記録や GPU 実行は含まない。軽量なシーン 1 回分の観測であり、一般のゲームの FPS 改善率には換算しない。
+
+| 件数 | 移行前 中央値/p95 | 移行後 中央値/p95 | 受付とコピー 中央値 | 移行後の終了間隔 中央値/p95 |
+|---|---:|---:|---:|---:|
+| 0 | 0/0 | 0/0 | 0 | 16.674/17.845 |
+| 1 | 0.607/0.631 | 0.249/0.300 | 0.003 | 16.678/16.909 |
+| 10 | 2.689/3.162 | 0.902/0.968 | 0.020 | 16.685/17.973 |
+| 100 | 17.467/18.570 | 2.867/3.235 | 0.074 | 16.697/16.975 |
+
+- 通常更新の単発送信・待機は各件数とも 0。合計 49,963,320 バイトを処理し、標準ページ 3 枚（6 MiB）を再利用した。プロセスのピークは約 362 MB。移行前から約 8 MB 増えたが、テスト用の描画先なども含む。32 MiB は転送ページの論理容量上限であり、同期経路の一時メモリやドライバーの割当量は含まない。
+- GPU 詳細計測を有効にした別試行では、KosmicKrisp の Upload の 89 サンプルすべてで開始と終了が同値。F3 の表示は unresolved。転送の GPU 時間を単独で評価できなかった。計測のための追加待機は導入していない。
+- BUILD_TESTING=ON のビルド先で `cmake --build . --target UploadSmoke` を実行し、`./UploadSmoke` で文字生成時間とページ統計、`./UploadSmoke --profile` で GPU 計測を確認できる。上表の転送内訳と終了間隔にはビルド先だけに追加したタイマーを使用した。
+
+#### 残した同期経路
+
+初期化、更新期間外、記録中の新規生成、キューの上限や確保失敗時は即時利用できるよう同期転送を試す。Compute の読み戻しは CPU が必要とする結果を返すため、既存の同期を維持する。直接マップして更新する頂点・Particle・Compute は今回のテクスチャごとの待機を発生させないため変更しない。
