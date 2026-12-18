@@ -10,7 +10,7 @@
 #include "Physics/PhysWorld.h"
 #include "Guides.h"
 #include "ToyLib.h"
-#include <assimp/scene.h>
+#include "Asset/Geometry/Mesh.h"
 #include "Render/LightingManager.h"
 #include "KitDeveloper/ImGuiSystem.h"
 #include "KitDeveloper/EditorUI.h"
@@ -217,8 +217,7 @@ struct CharacterDesigner::Workspace
         if (!newModel && !next.appearance.rootBone.empty())
         {
             const auto mesh = app.GetAssetManager()->GetMesh(path);
-            const auto* scene = mesh ? mesh->GetScene() : nullptr;
-            if (!scene || !scene->mRootNode || !scene->mRootNode->FindNode(next.appearance.rootBone.c_str()))
+            if (!mesh || !mesh->HasNode(next.appearance.rootBone))
             {
                 next.appearance.rootBone.clear();
                 removedRoot = true;

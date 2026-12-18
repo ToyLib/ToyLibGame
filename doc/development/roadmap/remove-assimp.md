@@ -1,6 +1,6 @@
 # ToyLib から Assimp 依存を取り除く計画
 
-基準コミットは `a3bbfb96`。実装は未着手。先に再生と姿勢評価を Assimp から独立させ、その完了後にローダーを移行する。
+基準コミットは `a3bbfb96`。段階2まで実装済み。先に再生と姿勢評価を Assimp から独立させ、その完了後にローダーを移行する。
 
 汎用の中間データ構造は導入しない。既存の Mesh、EvalNode、AnimationClip を使い、glTF 2.0（.gltf / .glb）を標準入力とし、モデルの読み込みが完了した時点でパーサーのデータを解放する。ゲーム側のモデル指定、クリップ名と順序、再生速度、描画結果を維持する。
 
@@ -18,20 +18,27 @@ StudioPaths は OBJ と DAE、CharacterDesigner は DAE も列挙する。リポ
 
 モデルの読み込みには引き続き Assimp を使う。変更はクリップの取り込みから姿勢評価までに絞り、頂点・素材・スキンの読み込み、座標変換、ビルド設定は維持する。
 
-- [ ] 変更前に Hero の顔とルート、Orc のブレンド、[Wizard の固定パーツ5点](rigid-mesh-attachments.md) の初期姿勢と再生中の代表時刻を記録する。比較許容差を決め、既存の RenderTests と作業用の比較プログラムで検証する。
-- [ ] Mesh::LoadAnimations で移動・回転・拡縮キーを AnimationClip にコピーし、既存の EvalNode の添字と対応付ける。キー時刻と長さを秒に変換し、レートが無効な場合の現行の補完値（25 ticks/秒）はここだけで使う。
-- [ ] Mesh::ComputePoseAtTime と補間処理をクリップと秒で動かす。aiAnimation と aiNodeAnim のポインタを保持するキャッシュを撤去する。キーがない成分は初期姿勢を使う。
-- [ ] AnimationPlayer の通常再生とブレンドをともに秒へ移す。ループ境界、再生倍率、正規化時刻、長さゼロ、次クリップへの遷移、非ループ終端の停止姿勢を確認する。現行の終端補正は tick 単位なので、秒への移行時に実際の停止姿勢を比較する。
+- [x] 変更前に Hero の顔とルート、Orc のブレンド、[Wizard の固定パーツ5点](rigid-mesh-attachments.md) の初期姿勢と再生中の代表時刻を記録する。比較許容差を決め、既存の RenderTests と作業用の比較プログラムで検証する。
+- [x] Mesh::LoadAnimations で移動・回転・拡縮キーを AnimationClip にコピーし、既存の EvalNode の添字と対応付ける。キー時刻と長さを秒に変換し、レートが無効な場合の現行の補完値（25 ticks/秒）はここだけで使う。
+- [x] Mesh::ComputePoseAtTime と補間処理をクリップと秒で動かす。aiAnimation と aiNodeAnim のポインタを保持するキャッシュを撤去する。キーがない成分は初期姿勢を使う。
+- [x] AnimationPlayer の通常再生とブレンドをともに秒へ移す。ループ境界、再生倍率、正規化時刻、長さゼロ、次クリップへの遷移、非ループ終端の停止姿勢を確認する。現行の終端補正は tick 単位なので、秒への移行時に実際の停止姿勢を比較する。
 
 **完了条件**　AnimationClip と AnimationPlayer のヘッダー・実装、および Mesh の姿勢評価が Assimp の型やシーンを参照せず、既存モデルの再生テストが通る。ToyKit・Studio・ゲームを無修正でビルドし、動作を確認する。読み込み側の Importer と Studio 用の GetScene() はこの段階では残す。
 
 ### 2. ローダーの比較基準を作り、シーン参照を外す
 
-- [ ] 91 件を現行ローダーに通し、成功・失敗、素材の解決先、クリップ名・順序・秒数をパスごとに記録する。Field の静的配置も記録し、既存の失敗と移行による回帰を区別する。
-- [ ] CharacterDesigner の rootBone 検査を EvalNode 全体の名前検索に移す。RenderTests の GetScene() 依存を段階1の基準値に置き換える。
-- [ ] Mesh::GetScene() を削除する。読み込み後も必要なデータの所有権を確認し、Importer の寿命を読み込み中に限定する。
+- [x] 91 件を現行ローダーに通し、成功・失敗、素材の解決先、クリップ名・順序・秒数をパスごとに記録する。Field の静的配置も記録し、既存の失敗と移行による回帰を区別する。
+- [x] CharacterDesigner の rootBone 検査を EvalNode 全体の名前検索に移す。RenderTests の GetScene() 依存を段階1完了時の基準値に置き換える。
+- [x] Mesh::GetScene() を削除する。読み込み後も必要なデータの所有権を確認し、Importer の寿命を読み込み中に限定する。
 
 **完了条件**　現行ローダーで Importer 破棄後の描画・再生・再読み込みと Studio のモデル差し替えが通る。
+
+#### 段階2の検証記録
+
+- 変更前の `8b27dd4d` と変更後で、同じ Mesh に Git 管理下の 91 ファイルを順に読み込んだ。全件成功。各メッシュの頂点数・索引数・素材番号、バインド姿勢、クリップ名・順序・秒数と各クリップの 37% 時点の姿勢行列が一致した。
+- GPU を使わない比較では、拡散テクスチャの参照先（外部パスまたは埋め込み番号）139 件が一致した。画像の描画比較は段階4で行う。ローカルの比較記録は `build/assimp-baseline/` に保存した。クリーンビルド時は段階2のローダーで再取得する。
+- macOS の CTest 全16件と OpenGL の StarRelayRawSmoke が成功。CharacterDesigner の ApplyModel を検証用起動コードから呼び、Hero → Wizard で Head が維持され、Wizard → Orc で Wizard_Staff が解除されることを確認した。
+- 外部の呼び出し側でノードの有無を調べる場合は `Mesh::HasNode(name)` を使う。旧 `GetScene()` は廃止した。ToyKit・ゲーム側とビルド設定に変更はない。
 
 ### 3. cgltf から既存の Mesh に直接読み込む
 

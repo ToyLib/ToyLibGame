@@ -342,33 +342,62 @@ static void TestRigidAttachments()
     mesh->ComputeBindPose(bind);
     CHECK(bind.size() == mesh->BoneIndices().size() + 5);
     CHECK(mesh->SkinParts().size() == 6);
-    const auto* scene = mesh->GetScene();
+    // Wizard.gltf の移行前の基準値。行ベクトル規約で X/Y/Z 軸と原点を記録。
+    struct Attachment
+    {
+        const char* name;
+        const char* parent;
+        unsigned meshIndex;
+        Vector3 local[4];
+        Vector3 world[4];
+    };
+    const Attachment attachments[] = {
+        {"Face", "Head", 1,
+         {Vector3(1.000000f, 0.0f, 0.000550f), Vector3(0.0f, 1.000000f, 0.0f),
+          Vector3(-0.000550f, 0.0f, 1.000000f), Vector3(0.000611f, 0.406938f, 0.050233f)},
+         {Vector3(1.000000f, 0.0f, 0.0f), Vector3(0.0f, 0.993699f, -0.112086f),
+          Vector3(0.0f, 0.112086f, 0.993698f), Vector3(0.0f, 2.509579f, -0.076622f)}},
+        {"ShoulderPad.L", "UpperArm.L", 2,
+         {Vector3(0.037773f, 0.653908f, 0.002358f), Vector3(0.040811f, 0.0f, -0.653730f),
+          Vector3(-0.652638f, 0.037847f, -0.040743f), Vector3(-0.004767f, 0.186583f, -0.125479f)},
+         {Vector3(0.314500f, -0.569728f, 0.074354f), Vector3(0.479596f, 0.306990f, 0.323686f),
+          Vector3(-0.316394f, -0.100976f, 0.564559f), Vector3(0.488834f, 1.736901f, 0.059914f)}},
+        {"ShoulderPad.R", "UpperArm.R", 4,
+         {Vector3(0.037773f, -0.653908f, -0.002358f), Vector3(-0.040811f, 0.0f, -0.653730f),
+          Vector3(0.652638f, 0.037847f, -0.040743f), Vector3(0.004767f, 0.186583f, -0.125479f)},
+         {Vector3(0.322763f, 0.566623f, -0.061568f), Vector3(-0.501093f, 0.315820f, 0.279629f),
+          Vector3(0.271584f, -0.090690f, 0.589106f), Vector3(-0.496872f, 1.739832f, 0.048763f)}},
+        {"Wizard_Staff", "Weapon.R", 3,
+         {Vector3(0.0f, -0.994002f, 0.109364f), Vector3(0.0f, -0.109364f, -0.994002f),
+          Vector3(1.000000f, 0.0f, 0.0f), Vector3(-0.062722f, 0.041233f, 0.046066f)},
+         {Vector3(0.128674f, 0.920596f, 0.368709f), Vector3(-0.991048f, 0.132719f, 0.014487f),
+          Vector3(-0.035598f, -0.367273f, 0.929432f), Vector3(-0.522054f, 0.958760f, -0.237259f)}},
+        {"Pouch", "Abdomen", 5,
+         {Vector3(1.000000f, 0.0f, -0.000001f), Vector3(0.0f, 0.971965f, 0.235124f),
+          Vector3(0.000001f, -0.235124f, 0.971965f), Vector3(0.331268f, 0.078621f, -0.169994f)},
+         {Vector3(1.000000f, 0.0f, 0.0f), Vector3(0.0f, 1.000000f, 0.0f),
+          Vector3(0.0f, 0.0f, 1.000000f), Vector3(0.330630f, 1.257722f, -0.092731f)}},
+    };
+    CHECK(!mesh->HasNode("MissingWizardNode"));
     const auto checkPose = [&](const std::vector<Matrix4>& pose, bool rest) {
-        for (const char* name : {"Face", "ShoulderPad.L", "ShoulderPad.R", "Wizard_Staff", "Pouch"})
+        for (const auto& attachment : attachments)
         {
-            const auto* node = scene->mRootNode->FindNode(name);
-            CHECK(node && node->mNumMeshes == 1 && node->mParent);
+            CHECK(mesh->HasNode(attachment.name));
+            CHECK(mesh->HasNode(attachment.parent));
             const auto& parts = mesh->SkinParts();
             auto part = std::find_if(parts.begin(), parts.end(), [&](const auto& p) {
-                return p.meshIndex == node->mMeshes[0];
+                return p.meshIndex == attachment.meshIndex;
             });
             CHECK(part != parts.end() && part->paletteCount == 1);
             const auto& actual = pose.at(part->paletteOffset);
             Matrix4 parent;
-            CHECK(mesh->BoneTransform(node->mParent->mName.C_Str(), pose, parent));
-            auto world = node->mTransformation;
-            for (auto* p = node->mParent; p; p = p->mParent) world = p->mTransformation * world;
-            // 原点と各軸を比較し、回転・スケールの欠落や逆バインドの二重適用も検出する。
-            for (auto v : {aiVector3D(), aiVector3D(1,0,0), aiVector3D(0,1,0), aiVector3D(0,0,1)})
+            CHECK(mesh->BoneTransform(attachment.parent, pose, parent));
+            for (int row = 0; row < 4; ++row)
             {
-                auto local = node->mTransformation * v;
-                auto expected = Vector3::Transform(Vector3(local.x, local.y, local.z), parent);
-                if (rest)
-                {
-                    const auto w = world * v;
-                    expected = Vector3(w.x, w.y, w.z);
-                }
-                CHECK((Vector3::Transform(Vector3(v.x, v.y, v.z), actual) - expected).LengthSq() < 1.e-6f);
+                const auto expected = rest ? attachment.world[row]
+                    : Vector3::Transform(attachment.local[row], parent, row == 3 ? 1.0f : 0.0f);
+                const Vector3 value(actual.mat[row][0], actual.mat[row][1], actual.mat[row][2]);
+                CHECK((value - expected).LengthSq() < 1.e-6f);
             }
         }
     };
@@ -398,6 +427,15 @@ static void TestRigidAttachments()
     }
     auto terrain = assets.GetMesh("ToyKit/Terrain/Field.glb");
     CHECK(terrain && terrain->SkinParts().empty() && terrain->GetShaderName() == "Mesh");
+
+    // 同じ Mesh に別モデルを読み込んでも以前のノードやクリップが残らない。
+    toy::Mesh reloaded;
+    CHECK(reloaded.Load("ToyKit/Models/RPGCharacters/Wizard.gltf", &assets));
+    CHECK(reloaded.HasNode("Wizard_Staff") && reloaded.HasAnimation());
+    CHECK(reloaded.Load("ToyKit/Terrain/Field.glb", &assets));
+    CHECK(!reloaded.HasNode("Wizard_Staff") && !reloaded.HasAnimation());
+    reloaded.ComputeBindPose(bind);
+    CHECK(bind.empty());
 }
 
 void RunRenderTests()

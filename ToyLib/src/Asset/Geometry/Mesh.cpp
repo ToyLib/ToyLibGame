@@ -111,21 +111,45 @@ Mesh::~Mesh()
     Unload();
 }
 
-void Mesh::BuildEvalNodes()
+bool Mesh::HasNode(const std::string& name) const
 {
-    mEvalNodes.clear();
-    mRootEvalNodeIndex = -1;
-
-    if (!mScene || !mScene->mRootNode)
-    {
-        return;
-    }
-
-    mEvalNodes.reserve(128);
-    mRootEvalNodeIndex = BuildEvalNodeRecursive(mScene->mRootNode, -1);
+    return std::any_of(mEvalNodes.begin(), mEvalNodes.end(),
+                       [&](const EvalNode& node) { return node.name == name; });
 }
 
-int Mesh::BuildEvalNodeRecursive(const aiNode* node, int parentIndex)
+// シーンを参照する処理は Load の呼び出し中に完結する。
+struct Mesh::AssimpLoader
+{
+    Mesh& mesh;
+    const aiScene& scene;
+
+    void LoadMeshData();
+    void LoadMaterials(AssetManager* assetManager, const std::string& meshFilename);
+    void LoadAnimations();
+
+    void BuildEvalNodes();
+    int  BuildEvalNodeRecursive(const aiNode* node, int parentIndex);
+
+    void FixBrokenChainBoneOffsets();
+    void FixBoneOffsetsRecursiveAi(const aiNode* node,
+                                   const aiMatrix4x4& parentWorldAi,
+                                   bool parentIsBone);
+
+    void CreateMesh(const aiMesh* m);
+    void CreateMeshBone(const aiMesh* m);
+    void LoadBones(const aiMesh* m, std::vector<VertexBoneData>& bones);
+};
+
+void Mesh::AssimpLoader::BuildEvalNodes()
+{
+    mesh.mEvalNodes.clear();
+    mesh.mRootEvalNodeIndex = -1;
+
+    mesh.mEvalNodes.reserve(128);
+    mesh.mRootEvalNodeIndex = BuildEvalNodeRecursive(scene.mRootNode, -1);
+}
+
+int Mesh::AssimpLoader::BuildEvalNodeRecursive(const aiNode* node, int parentIndex)
 {
     if (!node)
     {
@@ -145,32 +169,32 @@ int Mesh::BuildEvalNodeRecursive(const aiNode* node, int parentIndex)
     evalNode.defaultRotation.Set(rotation.x, rotation.y, rotation.z, rotation.w);
     evalNode.defaultPosition.Set(position.x, position.y, position.z);
 
-    auto it = mBoneMapping.find(evalNode.name);
-    if (it != mBoneMapping.end())
+    auto it = mesh.mBoneMapping.find(evalNode.name);
+    if (it != mesh.mBoneMapping.end())
     {
         evalNode.boneIndex = static_cast<int>(it->second);
     }
 
     // 同じ形状が複数のノードから参照される場合も、配置はノードごとに保持する。
-    for (unsigned int i = 0; mNumBones && i < node->mNumMeshes; ++i)
+    for (unsigned int i = 0; mesh.mNumBones && i < node->mNumMeshes; ++i)
     {
         const auto meshIndex = node->mMeshes[i];
-        if (mScene->mMeshes[meshIndex]->HasBones()) continue;
+        if (scene.mMeshes[meshIndex]->HasBones()) continue;
         if (evalNode.attachmentIndex < 0)
-            evalNode.attachmentIndex = static_cast<int>(mNumBones + mAttachmentCount++);
-        mSkinParts.push_back({meshIndex, static_cast<size_t>(evalNode.attachmentIndex), 1});
+            evalNode.attachmentIndex = static_cast<int>(mesh.mNumBones + mesh.mAttachmentCount++);
+        mesh.mSkinParts.push_back({meshIndex, static_cast<size_t>(evalNode.attachmentIndex), 1});
     }
 
-    const int myIndex = static_cast<int>(mEvalNodes.size());
-    mEvalNodes.emplace_back(std::move(evalNode));
+    const int myIndex = static_cast<int>(mesh.mEvalNodes.size());
+    mesh.mEvalNodes.emplace_back(std::move(evalNode));
 
-    mEvalNodes[myIndex].children.reserve(node->mNumChildren);
+    mesh.mEvalNodes[myIndex].children.reserve(node->mNumChildren);
     for (unsigned int i = 0; i < node->mNumChildren; ++i)
     {
         const int childIndex = BuildEvalNodeRecursive(node->mChildren[i], myIndex);
         if (childIndex >= 0)
         {
-            mEvalNodes[myIndex].children.emplace_back(childIndex);
+            mesh.mEvalNodes[myIndex].children.emplace_back(childIndex);
         }
     }
 
@@ -242,27 +266,27 @@ void Mesh::ComputeBoneHierarchyCached(float animationTime,
     }
 }
 
-void Mesh::LoadBones(const aiMesh* m, std::vector<VertexBoneData>& bones)
+void Mesh::AssimpLoader::LoadBones(const aiMesh* m, std::vector<VertexBoneData>& bones)
 {
     for (unsigned int i = 0; i < m->mNumBones; ++i)
     {
         unsigned int boneIndex = 0;
         std::string boneName(m->mBones[i]->mName.C_Str());
 
-        auto it = mBoneMapping.find(boneName);
-        if (it == mBoneMapping.end())
+        auto it = mesh.mBoneMapping.find(boneName);
+        if (it == mesh.mBoneMapping.end())
         {
-            boneIndex = mNumBones;
-            ++mNumBones;
+            boneIndex = mesh.mNumBones;
+            ++mesh.mNumBones;
 
             BoneInfo bi;
-            mBoneInfo.push_back(bi);
+            mesh.mBoneInfo.push_back(bi);
 
             Matrix4 mat;
             MatrixAi2Gl(mat, m->mBones[i]->mOffsetMatrix);
-            mBoneInfo[boneIndex].BoneOffset = mat;
+            mesh.mBoneInfo[boneIndex].BoneOffset = mat;
 
-            mBoneMapping.emplace(boneName, boneIndex);
+            mesh.mBoneMapping.emplace(boneName, boneIndex);
         }
         else
         {
@@ -278,7 +302,7 @@ void Mesh::LoadBones(const aiMesh* m, std::vector<VertexBoneData>& bones)
             {
                 continue;
             }
-            if (weight < mMinBoneWeightThreshold)
+            if (weight < mesh.mMinBoneWeightThreshold)
             {
                 continue;
             }
@@ -288,7 +312,7 @@ void Mesh::LoadBones(const aiMesh* m, std::vector<VertexBoneData>& bones)
     }
 }
 
-void Mesh::CreateMeshBone(const aiMesh* m)
+void Mesh::AssimpLoader::CreateMeshBone(const aiMesh* m)
 {
     std::vector<float>         vertexBuffer;
     std::vector<float>         normalBuffer;
@@ -312,7 +336,7 @@ void Mesh::CreateMeshBone(const aiMesh* m)
     for (unsigned int i = 0; i < m->mNumVertices; ++i)
     {
         if (m->HasBones())
-            NormalizeBoneWeights(bones[i], mMinBoneWeightThreshold);
+            NormalizeBoneWeights(bones[i], mesh.mMinBoneWeightThreshold);
         else
             bones[i].AddBoneData(0, 1.0f); // このパーツ専用の1枚の行列に全頂点を固定
 
@@ -360,7 +384,7 @@ void Mesh::CreateMeshBone(const aiMesh* m)
         indexBuffer.push_back(face.mIndices[2]);
     }
 
-    mVertexArray.push_back(
+    mesh.mVertexArray.push_back(
         std::make_shared<VertexArray>(
             static_cast<unsigned int>(vertexBuffer.size()) / 3,
             vertexBuffer.data(),
@@ -371,10 +395,10 @@ void Mesh::CreateMeshBone(const aiMesh* m)
             static_cast<unsigned int>(indexBuffer.size()),
             indexBuffer.data()));
 
-    mVertexArray.back()->SetTextureID(m->mMaterialIndex);
+    mesh.mVertexArray.back()->SetTextureID(m->mMaterialIndex);
 }
 
-void Mesh::CreateMesh(const aiMesh* m)
+void Mesh::AssimpLoader::CreateMesh(const aiMesh* m)
 {
     std::vector<float>         vertexBuffer;
     std::vector<float>         normalBuffer;
@@ -426,7 +450,7 @@ void Mesh::CreateMesh(const aiMesh* m)
         indexBuffer.push_back(face.mIndices[2]);
     }
 
-    mVertexArray.push_back(
+    mesh.mVertexArray.push_back(
         std::make_shared<VertexArray>(
             static_cast<unsigned int>(vertexBuffer.size()) / 3,
             vertexBuffer.data(),
@@ -435,7 +459,7 @@ void Mesh::CreateMesh(const aiMesh* m)
             static_cast<unsigned int>(indexBuffer.size()),
             indexBuffer.data()));
 
-    mVertexArray.back()->SetTextureID(m->mMaterialIndex);
+    mesh.mVertexArray.back()->SetTextureID(m->mMaterialIndex);
 }
 
 bool Mesh::Load(const std::string& fileName,
@@ -461,41 +485,37 @@ bool Mesh::Load(const std::string& fileName,
     }
 
     const std::string fullName = assetMamager->ResolvePath(fileName).string();
-    mScene = mImporter.ReadFile(fullName, ASSIMP_LOAD_FLAGS);
-    if (!mScene)
+    Assimp::Importer importer;
+    const aiScene* scene = importer.ReadFile(fullName, ASSIMP_LOAD_FLAGS);
+    if (!scene || !scene->mRootNode)
     {
-        std::cerr << "Assimp Load Error: " << mImporter.GetErrorString() << std::endl;
+        std::cerr << "Assimp Load Error: " << importer.GetErrorString() << std::endl;
         return false;
     }
 
-    aiMatrix4x4 inv = mScene->mRootNode->mTransformation;
-    inv = inv.Inverse();
+    aiMatrix4x4 inv = scene->mRootNode->mTransformation;
+    inv.Inverse();
     MatrixAi2Gl(mGlobalInverseTransform, inv);
 
-    mVertexArray.reserve(mScene->mNumMeshes);
-    mMaterials.reserve(mScene->mNumMaterials);
-    mAnimationClips.reserve(mScene->mNumAnimations);
+    mVertexArray.reserve(scene->mNumMeshes);
+    mMaterials.reserve(scene->mNumMaterials);
+    mAnimationClips.reserve(scene->mNumAnimations);
 
-    LoadMeshData();
-    BuildEvalNodes();
-    FixBrokenChainBoneOffsets(); // face ボーン等の IBM を正しく再計算
-    LoadMaterials(assetMamager, fileName);
-    LoadAnimations();
-
+    AssimpLoader loader{*this, *scene};
+    loader.LoadMeshData();
+    loader.BuildEvalNodes();
+    loader.FixBrokenChainBoneOffsets();
+    loader.LoadMaterials(assetMamager, fileName);
+    loader.LoadAnimations();
     return true;
 }
 
-void Mesh::LoadMeshData()
+void Mesh::AssimpLoader::LoadMeshData()
 {
-    if (!mScene)
-    {
-        return;
-    }
-
-    const auto meshes = mScene->mMeshes;
-    const bool hasSkinnedMesh = std::any_of(meshes, meshes + mScene->mNumMeshes,
+    const auto meshes = scene.mMeshes;
+    const bool hasSkinnedMesh = std::any_of(meshes, meshes + scene.mNumMeshes,
                                             [](const aiMesh* m) { return m->HasBones(); });
-    for (unsigned int i = 0; i < mScene->mNumMeshes; ++i)
+    for (unsigned int i = 0; i < scene.mNumMeshes; ++i)
     {
         if (hasSkinnedMesh)
             CreateMeshBone(meshes[i]);
@@ -504,22 +524,17 @@ void Mesh::LoadMeshData()
     }
 
     // 全メッシュのボーン登録後に共有パレットの長さが確定する。
-    for (unsigned int i = 0; i < mScene->mNumMeshes; ++i)
-        if (meshes[i]->HasBones()) mSkinParts.push_back({i, 0, mNumBones});
+    for (unsigned int i = 0; i < scene.mNumMeshes; ++i)
+        if (meshes[i]->HasBones()) mesh.mSkinParts.push_back({i, 0, mesh.mNumBones});
 
-    mShaderName = hasSkinnedMesh ? "Skinned" : "Mesh";
+    mesh.mShaderName = hasSkinnedMesh ? "Skinned" : "Mesh";
 }
 
-void Mesh::LoadMaterials(AssetManager* assetManager, const std::string& meshFilename)
+void Mesh::AssimpLoader::LoadMaterials(AssetManager* assetManager, const std::string& meshFilename)
 {
-    if (!mScene)
+    for (unsigned int i = 0; i < scene.mNumMaterials; ++i)
     {
-        return;
-    }
-
-    for (unsigned int i = 0; i < mScene->mNumMaterials; ++i)
-    {
-        aiMaterial* pMaterial = mScene->mMaterials[i];
+        aiMaterial* pMaterial = scene.mMaterials[i];
         std::shared_ptr<Material> mat = std::make_shared<Material>();
 
         aiColor3D color(0.0f, 0.0f, 0.0f);
@@ -551,9 +566,9 @@ void Mesh::LoadMaterials(AssetManager* assetManager, const std::string& meshFile
             if (!texPath.empty() && texPath[0] == '*')
             {
                 const int index = std::atoi(texPath.c_str() + 1);
-                if (index >= 0 && index < static_cast<int>(mScene->mNumTextures))
+                if (index >= 0 && index < static_cast<int>(scene.mNumTextures))
                 {
-                    aiTexture* aiTex = mScene->mTextures[index];
+                    aiTexture* aiTex = scene.mTextures[index];
                     const std::string key = meshFilename +  "_EMBED_" + std::to_string(index);
 
                     const uint8_t* imageData =
@@ -592,22 +607,21 @@ void Mesh::LoadMaterials(AssetManager* assetManager, const std::string& meshFile
             }
         }
 
-        mMaterials.push_back(mat);
+        mesh.mMaterials.push_back(mat);
     }
 }
 
-void Mesh::LoadAnimations()
+void Mesh::AssimpLoader::LoadAnimations()
 {
-    mAnimationClips.clear();
-    if (!mScene) return;
+    mesh.mAnimationClips.clear();
 
-    for (unsigned int i = 0; i < mScene->mNumAnimations; ++i)
+    for (unsigned int i = 0; i < scene.mNumAnimations; ++i)
     {
-        const auto& anim = *mScene->mAnimations[i];
+        const auto& anim = *scene.mAnimations[i];
         const double rate = anim.mTicksPerSecond > 1e-4 ? anim.mTicksPerSecond : 25.0;
         const auto seconds = [rate](double ticks) { return static_cast<float>(ticks / rate); };
 
-        auto& clip = mAnimationClips.emplace_back();
+        auto& clip = mesh.mAnimationClips.emplace_back();
         clip.mName = anim.mName.C_Str();
         clip.mDurationSeconds = seconds(anim.mDuration);
         // 従来の非ループ再生は終端の 0.001 tick 手前で停止する。
@@ -644,8 +658,8 @@ void Mesh::LoadAnimations()
             }
         }
 
-        clip.mChannelByEvalNode.reserve(mEvalNodes.size());
-        for (const auto& node : mEvalNodes)
+        clip.mChannelByEvalNode.reserve(mesh.mEvalNodes.size());
+        for (const auto& node : mesh.mEvalNodes)
         {
             const auto it = channelMap.find(node.name);
             clip.mChannelByEvalNode.push_back(it == channelMap.end() ? -1 : it->second);
@@ -679,19 +693,19 @@ void Mesh::LoadAnimations()
 //   GLTF は root = identity なので mGlobalInverseTransform = I であり:
 //     BoneOffset = inverse(globalTransformation) = MatrixAi2Gl(inverse(world_Assimp))
 //-------------------------------------------------------------
-void Mesh::FixBrokenChainBoneOffsets()
+void Mesh::AssimpLoader::FixBrokenChainBoneOffsets()
 {
-    if (!mScene || !mScene->mRootNode || mBoneMapping.empty())
+    if (mesh.mBoneMapping.empty())
     {
         return;
     }
 
     // aiMatrix4x4() はデフォルトで単位行列に初期化される
     // 修正対象: 親がジョイントセット外 (parentIsBone=false) のボーンのみ
-    FixBoneOffsetsRecursiveAi(mScene->mRootNode, aiMatrix4x4(), /*parentIsBone=*/false);
+    FixBoneOffsetsRecursiveAi(scene.mRootNode, aiMatrix4x4(), /*parentIsBone=*/false);
 }
 
-void Mesh::FixBoneOffsetsRecursiveAi(const aiNode* node,
+void Mesh::AssimpLoader::FixBoneOffsetsRecursiveAi(const aiNode* node,
                                      const aiMatrix4x4& parentWorldAi,
                                      bool parentIsBone)
 {
@@ -704,8 +718,8 @@ void Mesh::FixBoneOffsetsRecursiveAi(const aiNode* node,
     const aiMatrix4x4 worldAi = parentWorldAi * node->mTransformation;
 
     const std::string name = node->mName.C_Str();
-    const auto it = mBoneMapping.find(name);
-    const bool isBone = (it != mBoneMapping.end());
+    const auto it = mesh.mBoneMapping.find(name);
+    const bool isBone = (it != mesh.mBoneMapping.end());
 
     if (isBone && !parentIsBone)
     {
@@ -713,14 +727,14 @@ void Mesh::FixBoneOffsetsRecursiveAi(const aiNode* node,
         // body ボーン (親もボーン) は IBM とワールド変換の誤差が相殺されるため
         // 触らない。face DEF ボーン等の broken-chain だけ再計算する。
         const unsigned int boneIndex = it->second;
-        if (boneIndex < static_cast<unsigned int>(mBoneInfo.size()))
+        if (boneIndex < static_cast<unsigned int>(mesh.mBoneInfo.size()))
         {
             // BoneOffset = MatrixAi2Gl( inverse(world_Assimp) )
             // ・world_Assimp は MakeLeftHanded 適用済みのノード変換から積算
             // ・GLTF root ('rig') = identity なので mGlobalInverseTransform は無視
             aiMatrix4x4 inv = worldAi;
             inv = inv.Inverse();
-            MatrixAi2Gl(mBoneInfo[boneIndex].BoneOffset, inv);
+            MatrixAi2Gl(mesh.mBoneInfo[boneIndex].BoneOffset, inv);
         }
     }
 
@@ -732,8 +746,6 @@ void Mesh::FixBoneOffsetsRecursiveAi(const aiNode* node,
 
 void Mesh::Unload()
 {
-    mScene = nullptr;
-
     for (auto& v : mVertexArray)
     {
         if (v)
