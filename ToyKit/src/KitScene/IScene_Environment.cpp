@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "Engine/Core/Application.h"
 #include "Asset/AssetManager.h"
@@ -34,7 +35,7 @@ bool IScene::LoadEnvironment(const std::string& file)
     }
     if (!env->Reload())
     {
-        SDL_Log("Failed to load environment %s", env->Path().c_str());
+        toy::LogError("Failed to load environment %s", env->Path().c_str());
         return false;
     }
     mEnvironment = std::move(env);

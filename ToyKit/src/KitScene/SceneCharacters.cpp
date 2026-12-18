@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitBehavior/PatrolBehavior.h"
 #include "KitBehavior/MakeAgent.h"
@@ -131,7 +132,7 @@ void SceneCharacters::RegisterCompanion(std::string type, character::CompanionFa
         auto* player = Player();
         if (!player)
         {
-            SDL_Log("Companion %s requires a player in SpawnCharacters", item.type.c_str());
+            toy::LogWarn("Companion %s requires a player in SpawnCharacters", item.type.c_str());
             return;
         }
         auto companion = create(mScene.GetApp(), item.position, *player);

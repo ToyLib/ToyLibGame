@@ -1,10 +1,10 @@
+#include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/Behavior/CombatBehavior.h"
 #include "KitBehavior/MakeAgent.h"
 #include "Asset/Animation/AnimationClip.h"
-#include <iostream>
 
 namespace toy::kit::character {
 namespace {
@@ -95,7 +95,7 @@ std::optional<CharacterData> LoadCharacter(toy::Application& app, const std::fil
     }
     catch (const std::exception& e)
     {
-        std::cerr << relativePath << " : " << e.what() << '\n';
+        toy::LogError("%s : %s", relativePath.string().c_str(), e.what());
         return std::nullopt;
     }
 }
@@ -107,7 +107,7 @@ std::optional<CharacterData> LoadForRole(toy::Application& app, const std::files
     auto c = LoadCharacter(app, path);
     if (c && c->role != role)
     {
-        std::cerr << path << " : expected role " << RoleNames[static_cast<int>(role)] << '\n';
+        toy::LogError("%s : expected role %s", path.string().c_str(), RoleNames[static_cast<int>(role)]);
         return std::nullopt;
     }
     return c;
@@ -164,7 +164,7 @@ CombatBehaviorDesc MakeCombatBehaviorDesc(const CharacterData& c, RoutineData se
     const auto trigger = c.hasCombat ? settings.trigger : CombatTrigger::None;
     if (trigger != settings.trigger)
     {
-        std::cerr << c.id << " : no combat values, combat is disabled\n";
+        toy::LogWarn("%s : no combat values, combat is disabled", c.id.c_str());
     }
 
     CombatBehaviorDesc ai;

@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "KitPrefab/Prefab.h"
 
@@ -20,7 +21,7 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
     const auto& id = item && !item->type.empty() ? item->type : fallback;
     if (const auto* issue = PlayerIssue(id))
     {
-        SDL_Log("Scene %s [%s]: %s", GetSceneID(), id.c_str(), issue);
+        toy::LogError("Scene %s [%s]: %s", GetSceneID(), id.c_str(), issue);
         return nullptr;
     }
     auto data = character::LoadForRole(*mApp, Players().at(id).path, character::CharacterRole::Player);
@@ -28,7 +29,7 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
     // カタログ走査後に定義が編集された場合も生成前に確認する。
     if (desc.requiresCombat && !data->hasCombat)
     {
-        SDL_Log("Scene %s [%s]: Player requires combat", GetSceneID(), id.c_str());
+        toy::LogError("Scene %s [%s]: Player requires combat", GetSceneID(), id.c_str());
         return nullptr;
     }
     const auto placement = item ? AgentPlacement{item->position, item->rotation, item->scale}

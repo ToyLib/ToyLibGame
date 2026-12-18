@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitCore/GameFlow.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitEditor/SceneViewer.h"
@@ -123,7 +124,7 @@ std::unique_ptr<IScene> GameFlow::CreateScene(const std::string& id) const
         scene->SetEditorReloadFactory(std::move(create));
         return scene;
     }
-    SDL_Log("Cannot create scene: %s", id.c_str());
+    toy::LogError("Cannot create scene: %s", id.c_str());
     return nullptr;
 }
 

@@ -1,6 +1,6 @@
+#include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitCharacter/CharacterCatalog.h"
-#include <iostream>
 
 namespace toy::kit::character {
 
@@ -35,12 +35,12 @@ CharacterCatalog ScanCharacters(const std::filesystem::path& assets)
             const auto c = ReadCharacterAsset(assets, path);
             if (!result.emplace(c.id, CharacterEntry{c.name, c.role, path, c.hasCombat}).second)
             {
-                std::cerr << file << " : duplicate character ID " << c.id << '\n';
+                toy::LogWarn("%s : duplicate character ID %s", file.c_str(), c.id.c_str());
             }
         }
         catch (const std::exception& e)
         {
-            std::cerr << file << " : " << e.what() << '\n';
+            toy::LogError("%s : %s", file.c_str(), e.what());
         }
     }
     return result;

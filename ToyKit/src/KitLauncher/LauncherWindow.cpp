@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "Input/Shortcuts.h"
 #include "LauncherWindow.h"
 #include "../KitDeveloper/ImeOverlay.h"
@@ -12,7 +13,6 @@
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlrenderer3.h>
 
-#include <iostream>
 #include <string>
 
 namespace toy::launcher
@@ -129,7 +129,7 @@ public:
         if (!SDL_GetPathInfo(FONT_PATH, nullptr) ||
             !io.Fonts->AddFontFromFileTTF(FONT_PATH, FONT_SIZE))
         {
-            std::cerr << "[Launch] Font not found: " << FONT_PATH << '\n';
+            toy::LogWarn("[Launch] Font not found: %s", FONT_PATH);
             io.Fonts->AddFontDefault();
         }
 
@@ -433,7 +433,7 @@ int RunLauncherWindow(std::span<const LaunchRow> labels, std::span<const LaunchR
     GuiWindow window;
     if (!window.Initialize(title))
     {
-        std::cerr << "[Launch] " << SDL_GetError() << '\n';
+        toy::LogError("[Launch] %s", SDL_GetError());
         return -1;
     }
 

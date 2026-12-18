@@ -1,6 +1,6 @@
+#include "Utils/Log.h"
 #include "KitStudio/StudioSettings.h"
 #include <fstream>
-#include <iostream>
 #include <stdexcept>
 
 namespace toy::kit {
@@ -104,7 +104,7 @@ StudioPaths::StudioPaths(const Path& assets)
     }
     catch (const std::exception& e)
     {
-        std::cerr << mStudio.root << "/Settings.json: " << e.what() << " (using default directories)\n";
+        toy::LogWarn("%s/Settings.json: %s (using default directories)", mStudio.root.string().c_str(), e.what());
     }
 }
 } // namespace toy::kit

@@ -2,6 +2,7 @@
 #include "KitStudio/StudioPaths.h"
 #include "Audio/SoundMixer.h"
 #include "Utils/JsonHelper.h"
+#include "Utils/Log.h"
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -37,7 +38,7 @@ void SceneAudio::Init(SoundMixer* mixer, const std::string& path)
     mPath = path;
     std::error_code ec;
     if (!path.empty() && std::filesystem::exists(path, ec) && !Reload())
-        SDL_Log("Failed to load scene audio: %s", path.c_str());
+        toy::LogError("Failed to load scene audio: %s", path.c_str());
 }
 
 void SceneAudio::Release()
@@ -72,7 +73,7 @@ bool SceneAudio::Reload()
     }
     catch (const std::exception& e)
     {
-        SDL_Log("Scene audio %s: %s", mPath.c_str(), e.what());
+        toy::LogError("Scene audio %s: %s", mPath.c_str(), e.what());
         return false;
     }
 }
@@ -122,7 +123,7 @@ void SceneAudio::Apply()
         if (!mixer.PlaySceneBGM(bgm.file, bgm.volume, bgm.fadeInSec))
         {
             mixer.StopSceneBGM();
-            SDL_Log("BGM unavailable: %s", bgm.file.c_str());
+            toy::LogError("BGM unavailable: %s", bgm.file.c_str());
         }
         break;
     }

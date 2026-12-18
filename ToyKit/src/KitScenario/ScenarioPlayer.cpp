@@ -1,10 +1,10 @@
+#include "Utils/Log.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "UI/MessageBoxActor.h"
 #include "KitStudio/StudioPaths.h"
 #include "json.hpp"
 #include <cmath>
 #include <fstream>
-#include <iostream>
 #include <stdexcept>
 #include <utility>
 
@@ -131,15 +131,15 @@ void ScenarioCatalog::Load(const std::filesystem::path& assets)
             {
                 // 列挙順で別の会話が選ばれないよう、重複した ID は無効にする。
                 mEntries.erase(scenario.eventID);
-                std::cerr << "Duplicate scenario eventID " << scenario.eventID << ": "
-                          << source->second << " and " << file.path() << '\n';
+                toy::LogWarn("Duplicate scenario eventID %s: %s and %s",
+                             scenario.eventID.c_str(), source->second.string().c_str(), file.path().string().c_str());
                 continue;
             }
             mEntries.emplace(source->first, std::move(scenario));
         }
         catch (const std::exception& error)
         {
-            std::cerr << file.path() << ": " << error.what() << '\n';
+            toy::LogError("%s: %s", file.path().string().c_str(), error.what());
         }
     }
 }
@@ -192,8 +192,8 @@ void ScenarioPlayer::Show(const std::string& id)
 {
     const auto& line = mScenario.lines.at(id);
     if (line.environment && mOnEnvironment && !mOnEnvironment(*line.environment))
-        std::cerr << "Scenario " << mScenario.eventID << " / " << id
-                  << ": cannot switch environment to " << *line.environment << '\n';
+        toy::LogError("Scenario %s / %s: cannot switch environment to %s",
+                      mScenario.eventID.c_str(), id.c_str(), line.environment->c_str());
     if (line.camera && mOnCamera) mOnCamera(*line.camera);
     // Close() も通常の決定通知を送る。中断・再生し直し・二重決定では行を進めない。
     mPending = std::make_shared<Decide>([this, &line](int index) {

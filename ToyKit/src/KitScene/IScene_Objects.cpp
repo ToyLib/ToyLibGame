@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "KitStudio/StudioPaths.h"
 #include "Asset/AssetManager.h"
@@ -114,7 +115,7 @@ void IScene::BindCaptureTargets()
         if (!camera || camera->attachment.mode == CaptureMount::World) continue;
         if (auto it = targets.find(item.captureTarget); it != targets.end())
             camera->Bind(it->second);
-        else SDL_Log("Missing target %s for %s", item.captureTarget.c_str(), item.type.c_str());
+        else toy::LogWarn("Missing target %s for %s", item.captureTarget.c_str(), item.type.c_str());
     }
 }
 
@@ -162,7 +163,7 @@ void IScene::RefreshStudioObjects()
             });
             mStudioObjects.push_back(type);
         }
-        catch (const std::exception& e) { SDL_Log("%s: %s", file.c_str(), e.what()); }
+        catch (const std::exception& e) { toy::LogError("%s: %s", file.c_str(), e.what()); }
     }
     for (const auto& path : paths.Meshes(StudioPaths::Objects))
     {

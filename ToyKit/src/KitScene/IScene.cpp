@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "Camera/FixedCameraComponent.h"
@@ -100,7 +101,7 @@ void IScene::InitScene()
     SceneDiagnostics report{*mApp->GetAssetManager()};
     InspectLayout(report, nullptr);
     mLayoutBlocked = report.layoutBlocked;
-    for (const auto& issue : report.issues) SDL_Log("[Scene] %s", issue.c_str());
+    for (const auto& issue : report.issues) toy::LogWarn("[Scene] %s", issue.c_str());
     if (mLayout)
     {
         OnLayoutLoaded();

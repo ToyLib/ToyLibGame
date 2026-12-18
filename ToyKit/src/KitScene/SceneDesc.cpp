@@ -1,9 +1,9 @@
+#include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitScene/SceneDesc.h"
 #include "Utils/JsonHelper.h"
 
 #include <algorithm>
-#include <iostream>
 #include <fstream>
 #include <filesystem>
 #include <stdexcept>
@@ -489,7 +489,7 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
     {
         const auto reason = location + ": " + e.what();
         if (error) *error = reason;
-        else std::cerr << "[Scene] " << path << " " << reason << '\n';
+        else toy::LogError("[Scene] %s %s", path.c_str(), reason.c_str());
         return std::nullopt;
     }
 }
@@ -522,7 +522,7 @@ std::optional<SceneDesc> LoadSceneDesc(const std::string& path, std::string* err
     if (input) result = ParseSceneLayout(path, std::string(std::istreambuf_iterator<char>(input), {}), reason);
     else reason = "Cannot open layout";
     if (error) *error = reason;
-    else if (!result) std::cerr << "[Scene] " << path << " " << reason << '\n';
+    else if (!result) toy::LogError("[Scene] %s %s", path.c_str(), reason.c_str());
     return result;
 }
 
@@ -568,7 +568,7 @@ std::optional<std::vector<SpawnerDesc>> LoadSpawners(const std::string& path)
     }
     catch (const std::exception& e)
     {
-        std::cerr << "[Spawner] " << path << " " << location << ": " << e.what() << '\n';
+        toy::LogError("[Spawner] %s %s: %s", path.c_str(), location.c_str(), e.what());
         return std::nullopt;
     }
 }

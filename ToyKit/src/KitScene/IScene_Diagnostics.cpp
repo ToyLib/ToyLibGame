@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "KitStudio/StudioPaths.h"
@@ -98,7 +99,7 @@ void IScene::ReloadHud()
 {
     SceneDiagnostics report{*mApp->GetAssetManager()};
     auto layout = InspectHud(report, nullptr);
-    for (const auto& issue : report.issues) SDL_Log("[Scene] %s", issue.c_str());
+    for (const auto& issue : report.issues) toy::LogWarn("[Scene] %s", issue.c_str());
     mHud.SetLayout(std::move(layout), GetUIRootRect(mApp->GetRenderer()));
 }
 

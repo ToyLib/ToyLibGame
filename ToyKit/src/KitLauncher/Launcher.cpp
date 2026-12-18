@@ -1,4 +1,5 @@
 #include "KitLauncher/Launcher.h"
+#include "Utils/Log.h"
 #include "LauncherWindow.h"
 #include "KitDeveloper/ImGuiSystem.h"
 #include "Render/RenderBackendState.h"
@@ -96,7 +97,7 @@ std::unique_ptr<Application> CreateLauncherApplication(
 {
     if (games.empty())
     {
-        std::cerr << "[Launch] No games are registered\n";
+        toy::LogError("[Launch] No games are registered");
         return nullptr;
     }
 

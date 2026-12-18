@@ -1,4 +1,5 @@
 #include "KitCharacter/Character.h"
+#include "Utils/Log.h"
 #include "KitGameplay/MovementUtil.h"
 
 #include "Engine/Core/Actor.h"
@@ -246,7 +247,7 @@ void Character::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandl
     if (mDesc.maxHp <= 0)
     {
         // HP未設定のキャラは検知確認用ログのみ（従来動作のまま）
-        std::cout << "[Character] " << name << " took " << amount << " damage" << std::endl;
+        toy::LogDebug("[Character] %s took %d damage", name, amount);
         return;
     }
 
@@ -266,7 +267,8 @@ void Character::ApplyDamage(int amount, const Vector3& hitDirection, TargetHandl
         mLockOn->Reset();
     }
     RefreshNameBoard();
-	std::cout << "[Character] " << name << " took " << amount << " damage (HP " << mHp << "/" << mDesc.maxHp << ")" << (mHp == 0 ? " - defeated" : "") << std::endl;
+    toy::LogDebug("[Character] %s took %d damage (HP %d/%d)%s",
+                  name, amount, mHp, mDesc.maxHp, mHp == 0 ? " - defeated" : "");
     mOnDamaged.Emit(DamageEvent{appliedDamage, mHp, hitDirection, attacker});
 }
 

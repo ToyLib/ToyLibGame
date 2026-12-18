@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitScenario/DialogueController.h"
 #include "KitScene/IScene.h"
 #include "KitPrefab/Prefab.h"
@@ -16,7 +17,7 @@ DialogueController::DialogueController(IScene& scene, DialogueShot& shot, Displa
     }
     catch (const std::exception& error)
     {
-        SDL_Log("Scenarios: %s", error.what());
+        toy::LogError("Scenarios: %s", error.what());
     }
 }
 
@@ -30,14 +31,14 @@ const ScenarioDesc* DialogueController::FindPlayable(const std::string& eventID)
                 return !entry.second.choices.empty();
             }))
         {
-            SDL_Log("Scenario %s requires a choice list", eventID.c_str());
+            toy::LogError("Scenario %s requires a choice list", eventID.c_str());
             return nullptr;
         }
         return &scenario;
     }
     catch (const std::exception& error)
     {
-        SDL_Log("Scenario %s: %s", eventID.c_str(), error.what());
+        toy::LogError("Scenario %s: %s", eventID.c_str(), error.what());
         return nullptr;
     }
 }
@@ -71,7 +72,7 @@ bool DialogueController::Play(const std::string& eventID, DialogueActor first, D
     catch (const std::exception& error)
     {
         Cancel();
-        SDL_Log("Scenario %s: %s", eventID.c_str(), error.what());
+        toy::LogError("Scenario %s: %s", eventID.c_str(), error.what());
         return false;
     }
 }

@@ -1,8 +1,8 @@
+#include "Utils/Log.h"
 #include "SettingsFile.h"
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <system_error>
 
 namespace toy::launcher
@@ -132,7 +132,7 @@ bool SaveSettingsFile(SettingsFile& file)
         return false;
     }
 
-    std::cerr << "[Launch] Saved " << userPath.generic_string() << '\n';
+    toy::Log("[Launch] Saved %s", userPath.generic_string().c_str());
     file.dirty = false;
     return true;
 }

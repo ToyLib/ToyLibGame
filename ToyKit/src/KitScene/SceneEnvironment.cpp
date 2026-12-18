@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitParticle/ParticleJson.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "KitStudio/StudioPaths.h"
@@ -405,7 +406,7 @@ bool SceneEnvironment::LoadFile(const std::string& path)
     }
     catch (const std::exception& e)
     {
-        SDL_Log("Environment %s: %s", path.c_str(), e.what());
+        toy::LogError("Environment %s: %s", path.c_str(), e.what());
         return false;
     }
     Reset();
@@ -490,7 +491,7 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
     }
     catch (const std::exception& e)
     {
-        SDL_Log("Environment Save As: %s", e.what());
+        toy::LogError("Environment Save As: %s", e.what());
         return false;
     }
 }
@@ -524,7 +525,7 @@ bool SceneEnvironment::Save()
     }
     catch (const std::exception& e)
     {
-        SDL_Log("Environment %s: %s", mPath.c_str(), e.what());
+        toy::LogError("Environment %s: %s", mPath.c_str(), e.what());
     }
     return false;
 }

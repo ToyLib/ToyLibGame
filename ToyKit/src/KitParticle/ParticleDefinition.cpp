@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitParticle/ParticleJson.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Asset/AssetManager.h"
@@ -160,7 +161,7 @@ std::vector<std::string> ParticleIds(Application& app)
                 ids.push_back(id);
             }
         }
-        catch (const std::exception& e) { SDL_Log("%s: %s", file.c_str(), e.what()); }
+        catch (const std::exception& e) { toy::LogError("%s: %s", file.c_str(), e.what()); }
     }
     return ids;
 }
@@ -187,7 +188,7 @@ ParticleDefinition LoadParticle(Application& app, const std::string& id)
         }
         return ReadParticle(file);
     }
-    catch (const std::exception& e) { SDL_Log("Particle %s: %s",id.c_str(),e.what()); return {}; }
+    catch (const std::exception& e) { toy::LogError("Particle %s: %s",id.c_str(),e.what()); return {}; }
 }
 
 //=============================================================================

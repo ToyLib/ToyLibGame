@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "KitCore/GameFlow.h"
 #include "KitUI/HUD/HudWidgets.h"
@@ -82,7 +83,7 @@ Actor* IScene::EnsureHudCapture(const std::string& preset)
     if (data.attachment.mode != CaptureMount::World)
     {
         if (auto* player = mCharacters.Player()) capture->Bind(player->GetActorHandle());
-        else SDL_Log("Missing Player for HUD capture %s", preset.c_str());
+        else toy::LogWarn("Missing Player for HUD capture %s", preset.c_str());
     }
     return actor;
 }

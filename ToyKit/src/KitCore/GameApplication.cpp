@@ -1,7 +1,7 @@
+#include "Utils/Log.h"
 #include "KitCore/GameApplication.h"
 #include "KitStudio/StudioPaths.h"
 #include "Audio/SoundMixer.h"
-#include <iostream>
 #include <stdexcept>
 
 namespace toy::kit {
@@ -27,7 +27,7 @@ void GameApplication::InitGame()
             const auto dir = GetAssetManager()->ResolvePath(StudioPaths::Scene(id));
             std::error_code ec;
             std::filesystem::create_directories(dir, ec);
-            if (ec) std::cerr << "Cannot create scene directory " << dir << ": " << ec.message() << '\n';
+            if (ec) toy::LogError("Cannot create scene directory %s: %s", dir.string().c_str(), ec.message().c_str());
         }
     }
     // Studio 管理下で GameFlow.json があれば、その開始シーンを優先する。

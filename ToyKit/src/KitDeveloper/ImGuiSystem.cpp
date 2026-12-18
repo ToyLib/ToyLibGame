@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitDeveloper/ImGuiSystem.h"
 #include "ImeOverlay.h"
 #include "ImGuiRenderer.h"
@@ -99,7 +100,7 @@ struct ImGuiSystem::Backend
         ready = platformReady && overlay.Initialize(renderer);
         if (!ready)
         {
-            SDL_Log("ImGuiSystem: backend initialization failed: %s", SDL_GetError());
+            toy::LogError("ImGuiSystem: backend initialization failed: %s", SDL_GetError());
         }
     }
 
@@ -342,7 +343,7 @@ void ImGuiSystem::PrepareInput()
         mEditor = std::make_unique<EditorWindow>(mApp.GetSDLWindow(), mEditorWindowTitle, mPanelFallbackFont);
         if (!mEditor->ready)
         {
-            SDL_Log("%s: %s. Using game overlay.", mEditorWindowTitle.c_str(), SDL_GetError());
+            toy::LogWarn("%s: %s. Using game overlay.", mEditorWindowTitle.c_str(), SDL_GetError());
             mEditor.reset();
             mFallback = true;
             for (const auto& tool : mTools)

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <SDL3/SDL_log.h>
+#include "Utils/Log.h"
 
 namespace toy::kit::detail {
 
@@ -15,7 +15,7 @@ void PlaceRegistered(const auto& items, const Registry& factories)
         }
         else
         {
-            SDL_Log("Unregistered layout type: %s", item.type.c_str());
+            toy::LogWarn("Unregistered layout type: %s", item.type.c_str());
         }
     }
 }

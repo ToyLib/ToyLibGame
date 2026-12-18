@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitScenario/DialogueController.h"
@@ -35,7 +36,7 @@ void IScene::RegisterTalk(Prefab& target, NPCTalkDesc desc)
 {
     if (desc.scenario.empty() || desc.playerRole.empty() || desc.npcRole.empty() || desc.playerRole == desc.npcRole)
     {
-        SDL_Log("Scene %s: talk requires a scenario and two distinct roles", GetSceneID());
+        toy::LogError("Scene %s: talk requires a scenario and two distinct roles", GetSceneID());
         return;
     }
     mPendingTalks.emplace_back(target.GetTargetHandle(), std::move(desc));
@@ -57,7 +58,7 @@ void IScene::BindTalks()
         }
         if (!dialogue)
         {
-            SDL_Log("Scene %s [%s]: missing or ambiguous dialogue '%s'", GetSceneID(),
+            toy::LogError("Scene %s [%s]: missing or ambiguous dialogue '%s'", GetSceneID(),
                     desc.scenario.c_str(), desc.dialogue.c_str());
             continue;
         }

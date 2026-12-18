@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitScenario/DialogueShot.h"
 #include "Engine/Core/Application.h"
 #include "KitPrefab/Prefab.h"
@@ -70,7 +71,7 @@ ScenarioPlayer::OnCamera DialogueShot::CameraHandler(const IScene& scene, std::m
             const auto point = FocusPoint(*actor, cue.marker);
             if (!point)
             {
-                SDL_Log("DialogueShot: missing marker '%s' on '%s'", cue.marker.c_str(), cue.actor.c_str());
+                toy::LogWarn("DialogueShot: missing marker '%s' on '%s'", cue.marker.c_str(), cue.actor.c_str());
                 return;
             }
             const auto target = *point + offset;
@@ -81,7 +82,7 @@ ScenarioPlayer::OnCamera DialogueShot::CameraHandler(const IScene& scene, std::m
                 return;
             }
         }
-        SDL_Log("DialogueShot: cannot frame actor '%s' from marker '%s'", cue.actor.c_str(), cue.position.c_str());
+        toy::LogWarn("DialogueShot: cannot frame actor '%s' from marker '%s'", cue.actor.c_str(), cue.position.c_str());
     };
 }
 
