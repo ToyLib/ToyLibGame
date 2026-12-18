@@ -4,11 +4,49 @@
 #include "Asset/Geometry/Polygon.h"
 #include "Asset/Geometry/VertexArray.h"
 #include <SDL3/SDL_stdinc.h>
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <cstdlib>
 
 namespace tests {
+
+static void TestHeadPoses(toy::AssetManager& assets)
+{
+    toy::Mesh mesh;
+    std::vector<Matrix4> pose;
+    auto idleMidpoint = [&] {
+        const auto& clips = mesh.GetAnimationClips();
+        const auto idle = std::find_if(clips.begin(), clips.end(),
+            [](const auto& clip) { return clip.mName == "Idle"; });
+        CHECK(idle != clips.end());
+        mesh.ComputePoseAtTime(idle->mDurationSeconds * 0.5f, *idle, pose);
+    };
+
+    // glTF の初期 TRS と inverseBindMatrices から独立に計算した値。
+    // Blob の Head は初期状態で単位行列にならず、Idle 中央で回転が消える。
+    CHECK(mesh.Load("ToyKit/Models/Monsters/Blob/Alien.gltf", &assets));
+    const auto head = mesh.BoneIndices().at("Head");
+    mesh.ComputeBindPose(pose);
+    CHECK(std::abs(pose.at(head).mat[2][1] - 0.1744064f) < 1.e-5f);
+    idleMidpoint();
+    CHECK(std::abs(pose.at(head).mat[2][1]) < 1.e-5f);
+    CHECK(std::abs(pose.at(head).GetTranslation().y - 0.0555114f) < 1.e-5f);
+
+    // Cleric の Head ジョイント (node 2) と同名の固定メッシュ (node 1) は別物。
+    CHECK(mesh.Load("ToyKit/Models/RPGCharacters/Cleric.gltf", &assets));
+    const auto joint = mesh.BoneIndices().at("Head");
+    const auto& parts = mesh.SkinParts();
+    const auto face = std::find_if(parts.begin(), parts.end(),
+        [](const auto& part) { return part.meshIndex == 1; });
+    CHECK(face != parts.end() && face->paletteCount == 1);
+    mesh.ComputeBindPose(pose);
+    CHECK(std::abs(pose.at(joint).GetTranslation().y + 0.0145164f) < 1.e-5f);
+    CHECK(std::abs(pose.at(face->paletteOffset).GetTranslation().y - 2.6881678f) < 1.e-5f);
+    idleMidpoint();
+    CHECK(std::abs(pose.at(joint).GetTranslation().y + 0.0410781f) < 1.e-5f);
+    CHECK(std::abs(pose.at(face->paletteOffset).GetTranslation().y - 2.6623519f) < 1.e-5f);
+}
 
 void RunGltfTests()
 {
@@ -46,6 +84,8 @@ void RunGltfTests()
             CHECK(pose[1].GetTranslation().x == 5.f && pose[1].GetTranslation().z == 0.f);
         }
     }
+    assets.Mount("ToyKit", root.parent_path() / "ToyKit/Assets");
+    TestHeadPoses(assets);
     if (hadValue) SDL_setenv_unsafe("TOYLIB_GLTF_LOADER", previous.c_str(), 1);
     else SDL_unsetenv_unsafe("TOYLIB_GLTF_LOADER");
 }
