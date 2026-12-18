@@ -495,16 +495,9 @@ void VKRenderer::DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDe
             return;
         }
 
-        VkDescriptorSet emptySet1 = GetOrCreateEmptySet(pipelineName, 1);
-        if (emptySet1 == VK_NULL_HANDLE)
-        {
-            return;
-        }
-
-        VkDescriptorSet sets[3] = {sceneSet, emptySet1, skinnedSet};
-
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 3, sets, 0,
-                                nullptr);
+        const auto layout = pipe->GetPipelineLayout();
+        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &sceneSet, 0, nullptr);
+        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 2, 1, &skinnedSet, 0, nullptr);
 
         VKShadowPC pc{};
         StoreMat4(pc.world, it.world);
@@ -516,11 +509,19 @@ void VKRenderer::DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDe
 }
 
 bool VKRenderer::BindTextured(VkCommandBuffer cmd, VKResolvedPipeline pipeline, VkDescriptorSet scene,
-                              const Texture* texture)
+                              const Texture* texture, VkDescriptorSet shadow, VkDescriptorSet palette)
 {
     pipeline.pipe->Bind(cmd);
     const auto layout = pipeline.pipe->GetPipelineLayout();
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &scene, 0, nullptr);
+    if (shadow)
+    {
+        const VkDescriptorSet sets[] = {palette, shadow};
+        if (palette)
+            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 2, 2, sets, 0, nullptr);
+        else
+            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 3, 1, &shadow, 0, nullptr);
+    }
     return mBaseMapCache.Push(cmd, layout, texture);
 }
 
@@ -568,7 +569,7 @@ void VKRenderer::DrawItem_Sprite(VkCommandBuffer cmd, const RenderItem& it, VkDe
 void VKRenderer::DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
                                VKResolvedPipeline pipeline)
 {
-    const auto [pipelineName, pipe] = pipeline;
+    auto* pipe = pipeline.pipe;
     VkDescriptorSet shadowSet = GetShadowMapSetForCurrentFrame();
     if (shadowSet == VK_NULL_HANDLE)
     {
@@ -578,21 +579,7 @@ void VKRenderer::DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDesc
     Material* mat = it.material.ptr;
     const Texture* diffuseTex = mat ? mat->GetDiffuseMap().get() : nullptr;
 
-    VkDescriptorSet baseMapSet = GetOrCreateBaseMapSet(diffuseTex, pipelineName);
-    if (baseMapSet == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VkDescriptorSet emptySet2 = GetOrCreateEmptySet(pipelineName, 2);
-    if (emptySet2 == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VkDescriptorSet sets[4] = {sceneSet, baseMapSet, emptySet2, shadowSet};
-    pipe->Bind(cmd);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 4, sets, 0, nullptr);
+    if (!BindTextured(cmd, pipeline, sceneSet, diffuseTex, shadowSet)) return;
 
     Vector3 baseColor(1, 1, 1);
     float specPower = 64.0f, alpha = 1.0f;
@@ -695,15 +682,7 @@ void VKRenderer::DrawItem_Skinned(VkCommandBuffer cmd, const RenderItem& it, VkD
         diffuseTex = nullptr;
     }
 
-    VkDescriptorSet baseMapSet = GetOrCreateBaseMapSet(diffuseTex, pipelineName);
-    if (baseMapSet == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VkDescriptorSet sets[4] = {sceneSet, baseMapSet, skinnedSet, shadowSet};
-    pipe->Bind(cmd);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 4, sets, 0, nullptr);
+    if (!BindTextured(cmd, pipeline, sceneSet, diffuseTex, shadowSet, skinnedSet)) return;
 
     VKMeshPC pc{};
     StoreMat4(pc.world, it.world);
@@ -1015,83 +994,6 @@ void VKRenderer::DrawBucket_OverlayScreen(const std::vector<uint32_t>& bucket)
         }
         DrawItem(it, RenderPass::World, -1);
     });
-}
-
-VkDescriptorSet VKRenderer::GetOrCreateEmptySet(const char* pipelineName, uint32_t setIndex)
-{
-    if (!pipelineName)
-    {
-        return VK_NULL_HANDLE;
-    }
-    if (mDevice == VK_NULL_HANDLE)
-    {
-        return VK_NULL_HANDLE;
-    }
-    if (mDescPool == VK_NULL_HANDLE)
-    {
-        return VK_NULL_HANDLE;
-    }
-
-    VKPipeline* pipe = mPipelines.Get(pipelineName);
-    if (!pipe || !pipe->IsValid())
-    {
-        return VK_NULL_HANDLE;
-    }
-
-    VkDescriptorSetLayout layout = pipe->GetSetLayout(setIndex);
-    if (layout == VK_NULL_HANDLE)
-    {
-        return VK_NULL_HANDLE;
-    }
-
-    EmptySetKey key{};
-    key.setIndex = setIndex;
-    key.pipelineName = pipelineName;
-
-    auto it = mEmptySetCache.find(key);
-    if (it != mEmptySetCache.end())
-    {
-        return it->second;
-    }
-
-    VkDescriptorSetAllocateInfo ai{};
-    ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-    ai.descriptorPool = mDescPool;
-    ai.descriptorSetCount = 1;
-    ai.pSetLayouts = &layout;
-
-    VkDescriptorSet out = VK_NULL_HANDLE;
-    VkResult vr = vkAllocateDescriptorSets(mDevice, &ai, &out);
-    if (vr != VK_SUCCESS || out == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKRenderer] GetOrCreateEmptySet: vkAllocateDescriptorSets failed: %d pipe=%s set=%u",
-                      static_cast<int>(vr), pipelineName, setIndex);
-        return VK_NULL_HANDLE;
-    }
-
-    mEmptySetCache.emplace(std::move(key), out);
-    return out;
-}
-
-void VKRenderer::ClearEmptySetCache()
-{
-    if (mDevice && mDescPool && !mEmptySetCache.empty())
-    {
-        std::vector<VkDescriptorSet> sets;
-        sets.reserve(mEmptySetCache.size());
-        for (auto& kv : mEmptySetCache)
-        {
-            if (kv.second != VK_NULL_HANDLE)
-            {
-                sets.push_back(kv.second);
-            }
-        }
-        if (!sets.empty())
-        {
-            vkFreeDescriptorSets(mDevice, mDescPool, static_cast<uint32_t>(sets.size()), sets.data());
-        }
-    }
-    mEmptySetCache.clear();
 }
 
 } // namespace toy

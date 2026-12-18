@@ -342,28 +342,7 @@ bool VKRenderer::CreateSceneDescriptorSet()
         return false;
     }
 
-    // BaseMap 側は pool chain を使う（枯れ対策）
-    static const char* kFallbackPipelines[] = {
-        "Mesh", "Mesh_CW", "SkinnedMesh", "SkinnedMesh_CW", "SkinnedMesh_Add",
-        "SkinnedMesh_Alpha", "SkinnedMesh_Alpha_CW",
-    };
-    for (const char* pipelineName : kFallbackPipelines)
-    {
-        if (!mBaseMapCache.CreateFallbackBaseMapSet(mPipelines, pipelineName))
-        {
-            return false;
-        }
-    }
-
     return true;
-}
-
-//==============================================================
-// BaseMap(set=1) の管理は VKBaseMapDescriptorCache に委譲
-//==============================================================
-VkDescriptorSet VKRenderer::GetOrCreateBaseMapSet(const Texture* tex, const char* pipelineName)
-{
-    return mBaseMapCache.GetOrCreateBaseMapSet(mPipelines, tex, pipelineName);
 }
 
 //==============================================================

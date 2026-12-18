@@ -22,7 +22,6 @@
 #include <cstdint>
 #include <memory>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 namespace toy
@@ -167,9 +166,6 @@ public:
 
     // fallback texture（set=1）のセットアップ
     bool CreateSceneDescriptorSet();
-
-    // BaseMap(set=1)
-    VkDescriptorSet GetOrCreateBaseMapSet(const Texture* tex, const char* pipelineName);
 
     VkDescriptorPool GetDescriptorPool() const
     {
@@ -345,7 +341,8 @@ private:
     //  - テクスチャ→DescriptorSetのキャッシュ/プール管理はVKBaseMapDescriptorCacheに委譲
     //==========================================================
     VKBaseMapDescriptorCache mBaseMapCache;
-    bool BindTextured(VkCommandBuffer cmd, VKResolvedPipeline pipeline, VkDescriptorSet scene, const Texture* texture);
+    bool BindTextured(VkCommandBuffer cmd, VKResolvedPipeline pipeline, VkDescriptorSet scene, const Texture* texture,
+                      VkDescriptorSet shadow = VK_NULL_HANDLE, VkDescriptorSet palette = VK_NULL_HANDLE);
 
 private:
     //==========================================================
@@ -506,44 +503,6 @@ private:
     void UpdateOverlayUBO(const OverlayPayload& overlay);
 
     VKUniformSet mOverlayUniform;
-
-private:
-    //==========================================================
-    // 空 DescriptorSet（setの穴埋め用）
-    //==========================================================
-    struct EmptySetKey
-    {
-        // frame は含めない — 空セットはバインディングなしで全フレーム共用可能
-        std::string pipelineName;
-        uint32_t setIndex { 0 };
-
-        bool operator==(const EmptySetKey& o) const
-        {
-            return setIndex == o.setIndex && pipelineName == o.pipelineName;
-        }
-    };
-
-    struct EmptySetKeyHash
-    {
-        size_t operator()(const EmptySetKey& k) const noexcept
-        {
-            size_t h = 1469598103934665603ull;
-            auto mix = [&](size_t v)
-            {
-                h ^= v;
-                h *= 1099511628211ull;
-            };
-
-            mix(std::hash<std::string>{}(k.pipelineName));
-            mix(std::hash<uint32_t>{}(k.setIndex));
-            return h;
-        }
-    };
-
-    std::unordered_map<EmptySetKey, VkDescriptorSet, EmptySetKeyHash> mEmptySetCache;
-
-    VkDescriptorSet GetOrCreateEmptySet(const char* pipelineName, uint32_t setIndex);
-    void ClearEmptySetCache();
 
 private:
     //==========================================================
