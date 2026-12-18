@@ -80,12 +80,26 @@ void IRenderer::Draw(IRenderOverlay* overlay)
 
     using render::Pass;
     using render::Image;
+    const bool grouped = mProfiler && mProfiler->Profile().groupColorScopes;
+    bool timed = false;
     for (auto id : mGraph->Order())
     {
         const auto& node = mGraph->Get(id);
-        const bool timed = mProfiler && node.pass != Pass::Queue && node.pass != Pass::Restore &&
-            node.pass != Pass::Present && mProfiler->BeginPass(render::RenderGraph::Name(node.pass),
-                node.pass == Pass::Capture || node.pass == Pass::Post ? static_cast<int>(node.index) : -1);
+        if (mProfiler && node.pass != Pass::Queue && node.pass != Pass::Restore && node.pass != Pass::Present)
+        {
+            if (grouped && node.begin != Image::Invalid)
+            {
+                const char* label = node.pass == Pass::Background
+                    ? (node.begin == Image::Scene ? "Scene" : "Scene + UI")
+                    : (node.begin == Image::Mid ? "Post" : "Post + UI");
+                timed = mProfiler->BeginPass(label, node.pass == Pass::Post ? int(node.index) : -1);
+            }
+            else if (!grouped || node.pass == Pass::Capture || node.pass == Pass::Shadow)
+            {
+                timed = mProfiler->BeginPass(render::RenderGraph::Name(node.pass),
+                    node.pass == Pass::Capture || node.pass == Pass::Post ? int(node.index) : -1);
+            }
+        }
         if (node.begin != Image::Invalid) BeginColorScope(node.begin);
         switch (node.pass)
         {
@@ -118,7 +132,12 @@ void IRenderer::Draw(IRenderOverlay* overlay)
             break;
         }
         if (node.end != Image::Invalid) EndColorScope(node.end);
-        if (timed) mProfiler->EndPass();
+        if (timed && (!grouped || node.end != Image::Invalid ||
+                      node.pass == Pass::Capture || node.pass == Pass::Shadow))
+        {
+            mProfiler->EndPass();
+            timed = false;
+        }
     }
 }
 

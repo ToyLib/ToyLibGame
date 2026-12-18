@@ -76,3 +76,9 @@ Queue と Restore は独立した GPU 行にしない。計測のために描画
 ### Phase 1
 
 GpuProfiler は 32 区間と全体用の 2 点を確保する。描画番号とセッションで結果を選別し、RenderStats とは独立して保持。RenderTests で記録順、失敗、上限超過、OFF、遅着、有効ビットの折り返しを検査。GL・VK MaterialSmoke とも成功。
+
+### Phase 2
+
+- VK は各スロットのフェンス完了後、次の記録の冒頭で送信済みのクエリだけを取得する。ALL_COMMANDS で先行コマンドの完了側を観測。送信成功を Present の成否から分離し、OFF 時は既存の送信の結果を破棄する。
+- KosmicKrisp の MaterialSmoke では World が 0、Fade が 0.428 ms と同一描画区間の最後に時間が集中。誤った帰属を避け、このドライバーでは色描画区間ごとにまとめる。再測定例は全体 1.681、Capture 0.166、Shadow 1.341、Scene + UI 0.173 ms。追加の描画区間や待機は設けない。
+- RenderTests、MaterialSmoke、PointComputeSmoke で送信、Compute 計測、再作成と回収を確認。同期検証エラーなし。

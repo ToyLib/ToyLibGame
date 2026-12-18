@@ -5,6 +5,7 @@
 //======================================================================
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
+#include "VKGpuProfiler.h"
 #include "Pipeline/VKMeshPipelineNames.h"
 
 #include "Engine/Core/Application.h"
@@ -81,6 +82,8 @@ bool VKRenderer::Initialize(const Application* app)
         Shutdown();
         return false;
     }
+
+    mProfiler = std::make_unique<VKGpuProfiler>(mContext, mFrame);
 
     // common geometry (既存経路)
     CreateSpriteVerts();
@@ -191,6 +194,7 @@ void VKRenderer::Shutdown()
 
     mPipelines.DestroyAll();
 
+    mProfiler.reset();
     mFrame.Shutdown();
     mScreen.Destroy();
 

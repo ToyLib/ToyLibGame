@@ -239,8 +239,9 @@ VKFrameContext::Result VKFrameContext::Begin(float& waitMs)
     return Result::Success;
 }
 
-VKFrameContext::Result VKFrameContext::End(float& waitMs)
+VKFrameContext::Result VKFrameContext::End(float& waitMs, bool& submitted)
 {
+    submitted = false;
     mRecording = false;
     FrameSync& frame = mFrames[mFrameIndex];
     VkSemaphore renderFinished = mScreen.RenderFinished(mImageIndex);
@@ -288,6 +289,7 @@ VKFrameContext::Result VKFrameContext::End(float& waitMs)
 
     //---------------------------------------------------------
     // 送信に成功した画像だけを追跡する。提示完了の同期は画像ごとのセマフォが担う。
+    submitted = true;
     frame.submission = mContext.Retirement()->Submitted();
     mScreen.ImageFence(mImageIndex) = frame.inFlight;
 

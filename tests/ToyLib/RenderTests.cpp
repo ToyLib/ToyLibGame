@@ -700,6 +700,11 @@ static void TestFinalOverlay()
     CHECK(timer->sample.passes[1].index == 1);
     CHECK(timer->sample.passes[7].index == 1);
     CHECK(std::string_view(timer->sample.passes[10].name) == "Overlay");
+    timer->Configure(GpuProfileMode::Passes, true);
+    renderer.SetGpuProfileMode(GpuProfileMode::Passes);
+    renderer.Draw(&overlay);
+    CHECK(timer->sample.count == 3 && timer->writes == 8);
+    CHECK(std::string_view(timer->sample.passes[2].name) == "Post + UI");
     renderer.SetGpuProfileMode(GpuProfileMode::Off);
 
     if (std::getenv("TOY_BENCH_DRAW"))

@@ -30,6 +30,7 @@ struct GpuProfile
 {
     GpuProfileMode capability{}, mode{};
     uint64_t frame{}, session{}, missed{};
+    bool groupColorScopes{};
     GpuSample latest{};
 };
 
@@ -40,11 +41,12 @@ public:
     virtual ~GpuProfiler() = default;
     const GpuProfile& Profile() const { return mProfile; }
 
-    void Configure(GpuProfileMode capability)
+    void Configure(GpuProfileMode capability, bool groupColorScopes = false)
     {
         mActive = nullptr;
         mProfile = {};
         mProfile.capability = capability;
+        mProfile.groupColorScopes = groupColorScopes;
     }
 
     void SetMode(GpuProfileMode requested)

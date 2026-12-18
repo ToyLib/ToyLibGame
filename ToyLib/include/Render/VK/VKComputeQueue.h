@@ -28,6 +28,8 @@ public:
         std::erase_if(mJobs, [owner](const Job& job) { return job.owner == owner; });
     }
 
+    bool Empty() const { return mJobs.empty(); }
+
     void RecordAll(VkCommandBuffer cmd)
     {
         if (!cmd)

@@ -6,6 +6,7 @@
 #include "../RenderGraph.h"
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
+#include "VKGpuProfiler.h"
 
 #include "Render/VK/VKUtil.h"
 
@@ -109,6 +110,8 @@ bool VKRenderer::BeginFrame()
 
     //---------------------------------------------------------
     // Compute updates before rendering
+    static_cast<VKGpuProfiler&>(*mProfiler).Begin(mFrame);
+    const bool timed = !mComputeQueue.Empty() && mProfiler->BeginPass("Compute");
     mComputeQueue.RecordAll(mFrame.Commands());
 
     //---------------------------------------------------------
@@ -120,13 +123,16 @@ bool VKRenderer::BeginFrame()
             VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
         VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT);
 
+    if (timed) mProfiler->EndPass();
     return true;
 }
 
 void VKRenderer::EndFrame()
 {
     if (!mFrame.Recording()) return;
-    const auto result = mFrame.End(mFrameWaitTimeMs);
+    bool submitted = false;
+    const auto result = mFrame.End(mFrameWaitTimeMs, submitted);
+    if (submitted) static_cast<VKGpuProfiler&>(*mProfiler).Submitted();
     if (result == VKFrameContext::Result::Recreate) mNeedRecreateSwapchain = true;
     if (result == VKFrameContext::Result::Fatal) mDeviceLost = true;
 }
@@ -206,6 +212,8 @@ void VKRenderer::FinishComputeForReadback()
 {
     auto cmd = BeginOneTimeCommands();
     if (!cmd) throw std::runtime_error("Cannot record compute snapshot");
+    static_cast<VKGpuProfiler&>(*mProfiler).Begin(mFrame);
+    const bool timed = !mComputeQueue.Empty() && mProfiler->BeginPass("Compute");
     mComputeQueue.RecordAll(cmd);
     toy::vkutil::CmdMemoryBarrier(cmd,
         VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT,

@@ -19,7 +19,7 @@ public:
     bool Initialize();
     void Shutdown();
     Result Begin(float& waitMs);
-    Result End(float& waitMs);
+    Result End(float& waitMs, bool& submitted);
     bool Recording() const { return mRecording; }
     uint32_t Index() const { return mFrameIndex; }
     uint32_t ImageIndex() const { return mImageIndex; }

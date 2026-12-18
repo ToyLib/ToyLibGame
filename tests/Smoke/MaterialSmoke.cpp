@@ -134,6 +134,33 @@ struct MaterialSmoke final : toy::Application
     {
         GetRenderer()->RequestSceneCapture(capture);
         ++frame;
+        using toy::GpuProfileMode;
+        auto* renderer = GetRenderer();
+        if (frame == 1) renderer->SetGpuProfileMode(GpuProfileMode::Passes);
+        if (frame == 8)
+        {
+            const auto& profile = renderer->GetGpuProfile();
+            if (profile.capability != GpuProfileMode::Off)
+            {
+                const auto& sample = profile.latest;
+                CHECK(sample.frame && sample.frame <= profile.frame);
+                CHECK(sample.ms >= 0 && sample.ms < 60000);
+                CHECK((sample.count > 0) == (profile.mode == GpuProfileMode::Passes));
+                std::cout << "GPU " << sample.ms << " ms, missed " << profile.missed << std::endl;
+                for (unsigned i = 0; i < sample.count; ++i)
+                    std::cout << sample.passes[i].name << " " << sample.passes[i].ms << std::endl;
+            }
+            renderer->SetGpuProfileMode(GpuProfileMode::Off);
+            CHECK(!profile.latest.frame);
+        }
+        if (frame == 9) renderer->SetGpuProfileMode(GpuProfileMode::Frame);
+        if (frame == 16)
+        {
+            const auto& profile = renderer->GetGpuProfile();
+            if (profile.mode != GpuProfileMode::Off)
+                CHECK(profile.latest.frame && !profile.latest.count);
+            renderer->SetGpuProfileMode(GpuProfileMode::Passes);
+        }
         if (frame == 4)
         {
             CHECK(shared->GetOverrideColor());

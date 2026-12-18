@@ -1,3 +1,4 @@
+#include <string_view>
 #include "Render/VK/VKUtil.h"
 #include "Render/VK/VKSceneRenderTarget.h"
 #include "Render/VK/VKPostMidTarget.h"
@@ -69,6 +70,7 @@ struct ComputeSmoke final : toygen::App
         GetAssetManager()->Mount(toy::Mount::Shaders, "Fixtures");
         AddOrbitCamera({}).Aim(Vector3::Zero);
         vk = dynamic_cast<toy::VKRenderer*>(GetRenderer());
+        if (vk) vk->SetGpuProfileMode(toy::GpuProfileMode::Passes);
         if (vk) CheckOwnership();
         auto texture = std::make_shared<toy::Texture>();
         CHECK(!texture->GetGPU());
@@ -153,7 +155,16 @@ struct ComputeSmoke final : toygen::App
                 auto owner = toy::RenderBackendState::Get().GetVKRetirement().lock();
                 CHECK(owner);
                 if (frame == 22) registeredBeforeStress = owner->Stats().Registered();
-                if (frame == 53) CHECK(owner->Stats().Released() > registeredBeforeStress);
+                if (frame == 53)
+                {
+                    CHECK(owner->Stats().Released() > registeredBeforeStress);
+                    const auto& profile = vk->GetGpuProfile();
+                    if (profile.mode == toy::GpuProfileMode::Passes)
+                    {
+                        CHECK(profile.latest.count > 0);
+                        CHECK(std::string_view(profile.latest.passes[0].name) == "Compute");
+                    }
+                }
                 compute->Dispatch(.25f); // This queued job must be cancelled by Reset.
                 compute->Reset(initial);
                 compute->Dispatch(.125f);
