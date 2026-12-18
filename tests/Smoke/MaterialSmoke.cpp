@@ -48,6 +48,8 @@ struct MaterialSmoke final : toy::Application
         {
             CHECK(GetRenderer()->GetDrawCallCount() > 0);
             std::cout << "persistent override " << shared->GetOverrideColor() << std::endl;
+            CHECK(shared->GetOverrideColor() && shared->GetUniformColor().x == 1);
+            CHECK(GetRenderer()->GetRenderStats().captureCount == 1);
             shared->SetOverrideColor(false, Vector3(0,0,0));
         }
         if (frame == 12)

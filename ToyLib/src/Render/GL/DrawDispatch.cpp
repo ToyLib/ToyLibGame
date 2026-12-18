@@ -1,5 +1,6 @@
 // Render/GL/DrawDispatch.cpp
 #include "Render/GL/GLRenderer.h"
+#include "GLMaterial.h"
 #include "Utils/Log.h"
 #include "Render/RenderItem.h"
 
@@ -178,7 +179,7 @@ static bool DispatchOcean(IRenderer& r, const RenderItem& it, RenderPass, int)
     return false;
 }
 
-static bool DispatchMesh(IRenderer& r,
+static bool DispatchMesh(IRenderer& r, Texture* fallback,
                          const RenderItem& it,
                          RenderPass pass,
                          int)
@@ -200,19 +201,8 @@ static bool DispatchMesh(IRenderer& r,
     //  - Object::World は SetCommonUniforms() で設定済み
     //  - viewProj は SceneUBO（binding=1）で供給される
     //========================================================
-    float groundParam = 0.0f;
-    bool    toon          = false;
-    bool    overrideColor = false;
-    Vector3 overrideValue = Vector3(0.0f, 0.0f, 0.0f);
-
-    if (it.payloadIndex != RenderItem::kInvalidPayload)
-    {
-        const MeshPayload& mp = r.GetMeshPayload(it.payloadIndex);
-        groundParam = mp.GroundShaderParam();
-        toon          = mp.toon;
-        overrideColor = mp.overrideColor;
-        overrideValue = mp.overrideColorValue;
-    }
+    const auto material = ResolveMeshMaterial(it.material.ptr,
+        it.payloadIndex == RenderItem::kInvalidPayload ? nullptr : &r.GetMeshPayload(it.payloadIndex));
 
     // ライティング・シャドウパラメータは SceneUBO（binding=1）で供給される。
     // シャドウマップテクスチャのみ個別にバインドする（opaque 型は UBO に入れられない）。
@@ -228,33 +218,17 @@ static bool DispatchMesh(IRenderer& r,
     sh->SetTextureUniform(toy::glsl::Scene::ShadowMap0, 6);
     sh->SetTextureUniform(toy::glsl::Scene::ShadowMap1, 7);
 
-    sh->SetFloatUniform("uGroundTile", groundParam);
-    sh->SetFloatUniform("uMeshOpacity", 1.0f);
-    // Toon
-    sh->SetBooleanUniform(toy::glsl::Material::Toon, toon);
-
-    // Material（overrideColor 対応）
-    if (it.material.ptr)
-    {
-        if (overrideColor)
-        {
-            it.material.ptr->SetOverrideColor(true, overrideValue);
-            it.material.ptr->BindToShader(sh, 0);
-            it.material.ptr->SetOverrideColor(false, Vector3(0.0f, 0.0f, 0.0f));
-        }
-        else
-        {
-            it.material.ptr->BindToShader(sh, 0);
-        }
-    }
-
+    sh->SetFloatUniform("uGroundTile", material.groundParam);
+    sh->SetFloatUniform("uMeshOpacity", material.opacity);
+    sh->SetBooleanUniform(toy::glsl::Material::Toon, material.toon);
+    BindGLMaterial(*sh, material, 0, fallback);
     return false;
 }
 
 //============================================================
 // SkinnedMesh
 //============================================================
-static bool DispatchSkinnedMesh(IRenderer& r,
+static bool DispatchSkinnedMesh(IRenderer& r, Texture* fallback,
                                const RenderItem& it,
                                RenderPass pass,
                                int)
@@ -268,20 +242,6 @@ static bool DispatchSkinnedMesh(IRenderer& r,
     using namespace toy::glsl;
 
     // Payload（toon / override）
-    const SkinnedMeshPayload* p = nullptr;
-    if (it.payloadIndex != RenderItem::kInvalidPayload)
-    {
-        p = &r.GetSkinnedMeshPayload(it.payloadIndex);
-    }
-
-    const bool    toon = (p ? p->toon : false);
-    const bool    overrideColor = (p ? p->overrideColor : false);
-    const Vector3 overrideColorValue =
-        (p ? p->overrideColorValue : Vector3(0.0f, 0.0f, 0.0f));
-
-    //============================================================
-    // Shadow pass
-    //============================================================
     if (pass == RenderPass::Shadow)
     {
         sh->SetMatrixUniform(Object::World, it.world);
@@ -317,23 +277,11 @@ static bool DispatchSkinnedMesh(IRenderer& r,
     sh->SetTextureUniform(Scene::ShadowMap0, 6);
     sh->SetTextureUniform(Scene::ShadowMap1, 7);
 
-    sh->SetFloatUniform("uMeshOpacity", p ? p->opacity : 1.0f);
-    sh->SetBooleanUniform(toy::glsl::Material::Toon, toon);
-
-    if (it.material.ptr)
-    {
-        if (overrideColor)
-        {
-            it.material.ptr->SetOverrideColor(true, overrideColorValue);
-        }
-
-        it.material.ptr->BindToShader(sh, 0);
-
-        if (overrideColor)
-        {
-            it.material.ptr->SetOverrideColor(false, Vector3(0.0f, 0.0f, 0.0f));
-        }
-    }
+    const auto material = ResolveMeshMaterial(it.material.ptr,
+        it.payloadIndex == RenderItem::kInvalidPayload ? nullptr : &r.GetSkinnedMeshPayload(it.payloadIndex));
+    sh->SetFloatUniform("uMeshOpacity", material.opacity);
+    sh->SetBooleanUniform(toy::glsl::Material::Toon, material.toon);
+    BindGLMaterial(*sh, material, 0, fallback);
 
     if (it.matrixPalette && it.paletteCount > 0)
     {
@@ -699,8 +647,8 @@ bool GLRenderer::DispatchItem(const RenderItem& it, RenderPass pass, int cascade
     {
         case RenderItemType::Sprite:      return DispatchSprite(*this, it, pass, cascadeIndex);
         case RenderItemType::Ocean:       return DispatchOcean(*this, it, pass, cascadeIndex);
-        case RenderItemType::Mesh:        return DispatchMesh(*this, it, pass, cascadeIndex);
-        case RenderItemType::SkinnedMesh: return DispatchSkinnedMesh(*this, it, pass, cascadeIndex);
+        case RenderItemType::Mesh:        return DispatchMesh(*this, mMeshFallback.get(), it, pass, cascadeIndex);
+        case RenderItemType::SkinnedMesh: return DispatchSkinnedMesh(*this, mMeshFallback.get(), it, pass, cascadeIndex);
         case RenderItemType::UnlitMesh:
         case RenderItemType::UnlitQuad:   return DispatchUnlitQuad(*this, it, pass, cascadeIndex);
         case RenderItemType::PointCloud:  return DispatchPointCloud(*this, it, pass, cascadeIndex);

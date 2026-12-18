@@ -12,6 +12,7 @@
 #include "Render/VK/VKUtil.h"
 
 #include "Render/RenderItemPayloads.h"
+#include "Render/ResolvedMeshMaterial.h"
 #include "Render/VK/Pipeline/VKPipeline.h"
 #include "Render/VK/VKSceneRenderTarget.h"
 
@@ -558,6 +559,27 @@ void VKRenderer::DrawItem_Sprite(VkCommandBuffer cmd, const RenderItem& it, VkDe
     DrawGeometry(*this, cmd, it);
 }
 
+static void PushMeshMaterial(VkCommandBuffer cmd, VkPipelineLayout layout, const Matrix4& world,
+                             const ResolvedMeshMaterial& m)
+{
+    VKMeshPC pc{};
+    StoreMat4(pc.world, world);
+    pc.baseColor_useTex[0] = m.baseColor.x;
+    pc.baseColor_useTex[1] = m.baseColor.y;
+    pc.baseColor_useTex[2] = m.baseColor.z;
+    pc.baseColor_useTex[3] = m.useTexture ? 1.f : 0.f;
+    pc.misc[0] = m.specPower;
+    pc.misc[1] = m.toon ? 1.f : 0.f;
+    pc.misc[2] = m.overrideEnabled ? 1.f : 0.f;
+    pc.misc[3] = m.opacity;
+    pc.overrideColor[0] = m.overrideColor.x;
+    pc.overrideColor[1] = m.overrideColor.y;
+    pc.overrideColor[2] = m.overrideColor.z;
+    pc.overrideColor[3] = m.groundParam;
+    vkCmdPushConstants(cmd, layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                       0, sizeof(pc), &pc);
+}
+
 //==============================================================
 // DrawItem_Mesh
 //==============================================================
@@ -571,55 +593,11 @@ void VKRenderer::DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDesc
         return;
     }
 
-    Material* mat = it.material.ptr;
-    const Texture* diffuseTex = mat ? mat->GetDiffuseMap().get() : nullptr;
-
-    if (!BindTextured(cmd, pipeline, sceneSet, diffuseTex, shadowSet)) return;
-
-    Vector3 baseColor(1, 1, 1);
-    float specPower = 64.0f, alpha = 1.0f;
-    float toon = 0.0f, overrideEnabled = 0.0f;
-    float groundParam = 0.0f;
-    Vector3 overrideColor(0, 0, 0);
-
-    if (it.payloadIndex != RenderItem::kInvalidPayload)
-    {
-        const MeshPayload& mp = GetMeshPayload(it.payloadIndex);
-        toon = mp.toon ? 1.0f : 0.0f;
-        overrideEnabled = mp.overrideColor ? 1.0f : 0.0f;
-        groundParam = mp.GroundShaderParam();
-        overrideColor = mp.overrideColorValue;
-    }
-
-    float useTex = 0.0f;
-    if (mat)
-    {
-        baseColor = mat->GetDiffuseColor();
-        specPower = mat->GetSpecPower();
-        if (mat->WantsUseTexture() && diffuseTex)
-        {
-            useTex = 1.0f;
-        }
-    }
-
-    VKMeshPC pc{};
-    StoreMat4(pc.world, it.world);
-    pc.baseColor_useTex[0] = baseColor.x;
-    pc.baseColor_useTex[1] = baseColor.y;
-    pc.baseColor_useTex[2] = baseColor.z;
-    pc.baseColor_useTex[3] = useTex;
-    pc.misc[0] = specPower;
-    pc.misc[1] = toon;
-    pc.misc[2] = overrideEnabled;
-    pc.misc[3] = alpha;
-    pc.overrideColor[0] = overrideColor.x;
-    pc.overrideColor[1] = overrideColor.y;
-    pc.overrideColor[2] = overrideColor.z;
-    pc.overrideColor[3] = groundParam; // 未使用の w に地面のタイル幅を格納
-
-    vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
-                       sizeof(VKMeshPC), &pc);
-
+    const auto material = ResolveMeshMaterial(it.material.ptr,
+        it.payloadIndex == RenderItem::kInvalidPayload ? nullptr : &GetMeshPayload(it.payloadIndex));
+    if (!BindTextured(cmd, pipeline, sceneSet, material.useTexture ? material.map : nullptr,
+                      shadowSet)) return;
+    PushMeshMaterial(cmd, pipe->GetPipelineLayout(), it.world, material);
     DrawGeometry(*this, cmd, it);
 }
 
@@ -642,61 +620,11 @@ void VKRenderer::DrawItem_Skinned(VkCommandBuffer cmd, const RenderItem& it, VkD
         return;
     }
 
-    Material* mat = it.material.ptr;
-    const Texture* diffuseTex = mat ? mat->GetDiffuseMap().get() : nullptr;
-
-    Vector3 baseColor(1, 1, 1);
-    float specPower = 64.0f, alpha = 1.0f;
-    float toon = 0.0f, overrideEnabled = 0.0f;
-    Vector3 overrideColor(0, 0, 0);
-
-    if (it.payloadIndex != RenderItem::kInvalidPayload)
-    {
-        const SkinnedMeshPayload& sp = GetSkinnedMeshPayload(it.payloadIndex);
-        toon = sp.toon ? 1.0f : 0.0f;
-        overrideEnabled = sp.overrideColor ? 1.0f : 0.0f;
-        overrideColor = sp.overrideColorValue;
-        alpha = sp.opacity;
-    }
-
-    float useTex = 0.0f;
-    if (mat)
-    {
-        baseColor = mat->GetDiffuseColor();
-        specPower = mat->GetSpecPower();
-        if (mat->WantsUseTexture() && diffuseTex)
-        {
-            useTex = 1.0f;
-        }
-    }
-
-    if (overrideEnabled > 0.5f)
-    {
-        useTex = 0.0f;
-        baseColor = overrideColor;
-        diffuseTex = nullptr;
-    }
-
-    if (!BindTextured(cmd, pipeline, sceneSet, diffuseTex, shadowSet, skinnedSet)) return;
-
-    VKMeshPC pc{};
-    StoreMat4(pc.world, it.world);
-    pc.baseColor_useTex[0] = baseColor.x;
-    pc.baseColor_useTex[1] = baseColor.y;
-    pc.baseColor_useTex[2] = baseColor.z;
-    pc.baseColor_useTex[3] = useTex;
-    pc.misc[0] = specPower;
-    pc.misc[1] = toon;
-    pc.misc[2] = overrideEnabled;
-    pc.misc[3] = alpha;
-    pc.overrideColor[0] = overrideColor.x;
-    pc.overrideColor[1] = overrideColor.y;
-    pc.overrideColor[2] = overrideColor.z;
-    pc.overrideColor[3] = 0.0f;
-
-    vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
-                       sizeof(VKMeshPC), &pc);
-
+    const auto material = ResolveMeshMaterial(it.material.ptr,
+        it.payloadIndex == RenderItem::kInvalidPayload ? nullptr : &GetSkinnedMeshPayload(it.payloadIndex));
+    if (!BindTextured(cmd, pipeline, sceneSet, material.useTexture ? material.map : nullptr,
+                      shadowSet, skinnedSet)) return;
+    PushMeshMaterial(cmd, pipe->GetPipelineLayout(), it.world, material);
     DrawGeometry(*this, cmd, it);
 }
 

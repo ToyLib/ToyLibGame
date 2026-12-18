@@ -78,6 +78,11 @@ bool GLRenderer::Initialize(const Application* app)
         return false;
     }
 
+    // A complete sampler binding is required even for untextured mesh draws.
+    const unsigned char white[] = {255, 255, 255, 255};
+    mMeshFallback = std::make_shared<Texture>();
+    if (!mMeshFallback->CreateFromPixels(white, 1, 1, true)) return false;
+
     // Common geometry
     CreateSpriteVerts();
     CreateFullScreenQuad();
@@ -124,6 +129,8 @@ void GLRenderer::Shutdown()
     //   ここで先に空にしておく（VKRenderer::Shutdown()と同様の対策）。
     mSceneCaptureQueue.clear();
     ClearGeometryStreams();
+
+    mMeshFallback.reset();
 
     // Shadow textures
     for (auto& tex : mShadowMapTexture)
