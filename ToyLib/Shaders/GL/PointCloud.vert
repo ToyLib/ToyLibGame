@@ -1,0 +1,17 @@
+#version 410 core
+layout(std140, row_major) uniform SceneUBO { mat4 viewProj; };
+uniform vec3 uPointParams;
+layout(location=0) in vec4 positionSize;
+layout(location=1) in vec4 colorOpacity;
+layout(location=0) out vec2 uv;
+layout(location=1) out vec4 tint;
+
+void main()
+{
+    const vec2 corners[4] = vec2[4](vec2(-1,-1), vec2(1,-1), vec2(-1,1), vec2(1,1));
+    uv = corners[gl_VertexID];
+    vec4 clip = vec4(positionSize.xyz, 1.0) * viewProj;
+    clip.xy += uv * max(positionSize.w, 0.0) * uPointParams.xy * clip.w;
+    gl_Position = clip;
+    tint = vec4(colorOpacity.rgb, clamp(colorOpacity.a, 0.0, 1.0) * uPointParams.z);
+}

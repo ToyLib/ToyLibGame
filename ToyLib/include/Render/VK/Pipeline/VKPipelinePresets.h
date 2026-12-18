@@ -37,6 +37,7 @@ namespace VKPipelinePresets
     VKPipelineDesc MakePostEffect(const std::string& base);
 
 // Particle
+    VKPipelineDesc MakePointCloud(const std::string& base);
     VKPipelineDesc MakeParticle(const std::string& base);
 
     VKComputePipelineDesc MakeParticleUpdateCompute(const std::string& base);

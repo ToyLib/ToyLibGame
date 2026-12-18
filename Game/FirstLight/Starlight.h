@@ -64,21 +64,15 @@ public:
         for(int i=0;i<8192;++i) response[i]=static_cast<unsigned char>(255.f*i/(i+96));
     }
 
-    const unsigned char* render(const Cosmos& cosmos,float yaw,float pitch,float zoom,bool arms=true)
+    // Both renderers use the same stellar population, heat and spiral modulation.
+    template<class Emit>
+    static void emitStars(const Cosmos& cosmos, bool arms, Emit emit)
     {
-        std::fill(points.begin(),points.end(),Light{});
-        std::fill(haze.begin(),haze.end(),Light{});
         const float t=cosmos.time();
-        for(const auto& star:sky)
-        {
-            const float v=star.light*1.42f;
-            add(points[star.y*W+star.x],{.68f,.83f,1.f},v);
-        }
-        const float sy=std::sin(yaw),cy=std::cos(yaw),sp=std::sin(pitch),cp=std::cos(pitch);
         const float disk=std::clamp((t-10)*.085f,0.f,1.f);
         const float wave=arms ? std::clamp((t-16)*.11f,0.f,1.f) : 0.f;
         const float flash=std::max(0.f,1-t*.44f);
-        const float scale=zoom*cosmos.scale()*(276+268*disk);
+        const float scale=cosmos.scale()*(276+268*disk);
         for (const Star& star:cosmos.stars)
         {
             Vec p=star.p;
@@ -93,11 +87,6 @@ public:
                 ridge=band*band*band*band;
             }
             const float heat=std::max(flash,disk*std::clamp(1.34f-5.9f*r,0.f,1.f));
-            const float depth=p.x*sy+p.y*cy;
-            const float size=scale/std::max(.6f,1.f+.17f*(depth*cp+p.z*sp));
-            const float x=W*.5f+size*(p.x*cy-p.y*sy);
-            const float y=H*.5f-size*(depth*sp-p.z*cp);
-            if(x<8 || y<8 || x>=W-8 || y>=H-8) continue;
             const float m=star.tint;
             Light c={.23f+.33f*m,.45f+.35f*m,1.1f};
             if(m<.14f) c={1.14f,.16f,.42f};
@@ -106,6 +95,27 @@ public:
             c={c.red*fade+heat*1.48f,c.green*fade+heat*.78f,c.blue*fade+heat*.32f};
             const float weight=1+wave*fade*(3.5f*ridge-.78f);
             const float k=star.brightness*weight*(.83f+.17f*std::cos(t*(1+m)+128*m));
+            emit(star,scale,c,k,heat);
+        }
+    }
+
+    const unsigned char* render(const Cosmos& cosmos,float yaw,float pitch,float zoom,bool arms=true)
+    {
+        std::fill(points.begin(),points.end(),Light{});
+        std::fill(haze.begin(),haze.end(),Light{});
+        for(const auto& star:sky)
+        {
+            const float v=star.light*1.42f;
+            add(points[star.y*W+star.x],{.68f,.83f,1.f},v);
+        }
+        const float sy=std::sin(yaw),cy=std::cos(yaw),sp=std::sin(pitch),cp=std::cos(pitch);
+        emitStars(cosmos,arms,[&](const Star& star,float scale,Light c,float k,float heat) {
+            const Vec p=star.p;
+            const float depth=p.x*sy+p.y*cy;
+            const float size=zoom*scale/std::max(.6f,1.f+.17f*(depth*cp+p.z*sp));
+            const float x=W*.5f+size*(p.x*cy-p.y*sy);
+            const float y=H*.5f-size*(depth*sp-p.z*cp);
+            if(x<8 || y<8 || x>=W-8 || y>=H-8) return;
             spot(points.data(),W,x,y,c,k*2.05f);
             spot(haze.data(),w,x/Down,y/Down,c,k*(.57f-.19f*heat));
             if(star.brightness>5)
@@ -118,7 +128,7 @@ public:
                     add(center[d*W],c,v); add(center[-d*W],c,v);
                 }
             }
-        }
+        });
         blur(haze.data(),temp.data(),1,2);
         blur(temp.data(),haze.data(),w,2);
         blur(haze.data(),temp.data(),1,3);

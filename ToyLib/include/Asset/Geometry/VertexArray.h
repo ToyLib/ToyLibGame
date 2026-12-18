@@ -67,7 +67,7 @@ public:
 
     // Frame-owned interleaved geometry. The caller guarantees that the GPU
     // has finished reading the slot before updating it.
-    explicit VertexArray(unsigned int streamPointCapacity);
+    explicit VertexArray(unsigned int streamPointCapacity, bool instanced = false);
     bool UploadStream(std::span<const float> vertices, std::span<const unsigned int> indices);
 
     void Unload();

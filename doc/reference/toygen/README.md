@@ -9,6 +9,8 @@
 | `App::InitGame` / `ProcessInput` / `UpdateGame` | シーン初期化、入力、秒単位のフレーム更新をオーバーライドする |
 | `AddObject` / `AddSphere` | シーンに Actor を追加する。球体の標準半径は 1。戻り値に位置・回転・倍率を設定できる |
 | `SetSceneStyle` / `AddPointLight` | 背景、環境光、ブルームと点光源を指定する |
+| `AddPointCloud(maxPoints)` | ワールド座標に発光する点群を追加する。深度テストあり、深度書き込みなし、加算合成 |
+| `PointCloud::SetPoints` / `Count` / `SetVisible` | 先頭から上限までをコピーし、空なら消す。Count は保持中の点数。非表示にしても点列は保持する |
 | `AddLines` / `AddTriangles` | 2 頂点で線分、3 頂点で三角形を描く。線分の不透明度は第 3 引数で指定できる（既定値は 1） |
 | `Lines::SetPosition` / `SetVisible` | `AddLines` で作った線分群のワールド位置と表示を変える。頂点は位置からの相対座標 |
 | `Lines::SetEndpoints` | 線分の頂点を差し替える。空または奇数個の頂点を渡すと線分が消える。既存の頂点を差し替える際は GPU の完了を待つ |
@@ -59,3 +61,14 @@
 `Grid2D::CellAt` は左端と上端を含み、右端と下端を含みません。盤面外やセル間隔が正の有限値でない場合は空を返します。`Pointer()` で取得した仮想座標をそのまま渡せます。
 
 `AddCellGrid` には左上のセルの座標、列数、行数、セルの一辺、セル間の隙間、描画順を渡します。作成直後のセルはすべて空で、空のセルには背後の描画が見えます。盤面の外を指定した `Set` と `Clear` は何もしません。前回と同じ指定は描画を更新しないため、毎フレーム全セルに指定できます。`CellGrid2D` はムーブのみ可能です。
+
+## 点群の描画
+
+```cpp
+auto cloud = AddPointCloud(36000);
+std::vector<toygen::Point> stars;
+stars.push_back({Vector3{0, 0, 0}, 8.f, Vector3{.4f, .7f, 1.f}, .9f});
+cloud.SetPoints(stars);
+```
+
+各点の引数はワールド位置、直径（描画先のピクセル単位）、RGB、不透明度の順。カメラの距離で直径は変わりません。更新する作品は戻り値をメンバーに保持し、点列を変更したときに SetPoints を呼びます。描画時にフレーム用の領域に転送し、点群ごとにまとめて描画します。使用例は [FirstLight](../../../Game/FirstLight/FirstLight.cpp) にあります。

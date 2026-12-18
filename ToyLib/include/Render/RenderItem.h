@@ -23,7 +23,8 @@ enum class RenderItemType
     Debug,
     Surface,
     UnlitMesh,
-    Ocean
+    Ocean,
+    PointCloud
 };
 
 //=============================================================================
@@ -90,7 +91,8 @@ struct RenderItem
     size_t         paletteCount  { 0 };
 
     //========================
-    // GPUParticle-only (描画形態)
+    // Instanced geometry
+    float pointOpacity { 1.f };
     //========================
     uint32_t gpuVAO        { 0 };
     int      instanceCount { 0 };

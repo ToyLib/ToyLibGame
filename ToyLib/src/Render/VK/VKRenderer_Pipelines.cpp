@@ -207,6 +207,10 @@ bool VKRenderer::BuildDefaultPipelines()
         }
     }
 
+    if (!mPipelines.CreatePipeline("PointCloud", mDevice, mRenderPass, mSwapchainExtent,
+                                   VKPipelinePresets::MakePointCloud(base)))
+        return false;
+
     // Particle
     {
         VKPipelineDesc particle = toy::VKPipelinePresets::MakeParticle(base);
@@ -547,6 +551,10 @@ bool VKRenderer::BuildDefaultPipelines()
             return false;
         }
     }
+
+    if (!mPipelines.CreatePipeline("PointCloud", mDevice, mRenderPass, mSwapchainExtent,
+                                   VKPipelinePresets::MakePointCloud(base)))
+        return false;
 
     // Particle
     {

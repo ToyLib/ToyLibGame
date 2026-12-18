@@ -115,6 +115,12 @@ bool GLRenderer::LoadShaders()
         mShaders["ParticleUpdate"] = update;
     }
 
+    auto points = std::make_shared<GLShader>();
+    if (!points->Load((mShaderPath + "PointCloud.vert").c_str(),
+                      (mShaderPath + "PointCloud.frag").c_str()))
+        return false;
+    mShaders["PointCloud"] = points;
+
     // Particle render
     vShaderName = mShaderPath + "Particle.vert";
     fShaderName = mShaderPath + "Particle.frag";

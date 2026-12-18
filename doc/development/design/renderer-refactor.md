@@ -22,7 +22,7 @@
 | R4 | `08aaea60` | [SceneCaptureScope](../../../ToyLib/src/Render/IRenderer_DrawPass.cpp) でカメラ、キュー、キャプチャ中フラグを復元。GL の FBO 操作と VK の描画パス・同期処理は各実装に残した。 |
 | R5 | `a79becb9` | [ShadowCamera](../../../ToyLib/src/Render/ShadowCamera.h) でライトのビュー行列と2カスケードの平行投影を共通化。 |
 | R6 | `2549cc22` | [VKPipelineResolver](../../../ToyLib/src/Render/VK/Pipeline/VKPipelineResolver.cpp) に描画用パイプラインの選択、有効性確認、スキンメッシュの代替処理を集約。生成と所有は VKPipelineLibrary が担当。 |
-| R7 | `b00d0eb1` | [PolylineBufferPool](../../../ToyLib/src/Render/PolylineBufferPool.cpp) に折れ線バッファの再利用を移し、[SceneCaptureRequest](../../../ToyLib/include/Render/SceneCaptureRequest.h) を独立。IRenderer の設定 API とキュー構築名を整理。 |
+| R7 | `b00d0eb1` | [GeometryStreamPool](../../../ToyLib/src/Render/GeometryStreamPool.cpp) に折れ線バッファの再利用を移し、[SceneCaptureRequest](../../../ToyLib/include/Render/SceneCaptureRequest.h) を独立。IRenderer の設定 API とキュー構築名を整理。 |
 
 ### 維持したシャドウ設定の差
 

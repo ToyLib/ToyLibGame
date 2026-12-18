@@ -151,14 +151,17 @@ VertexArray::VertexArray(const float* verts,
 //==============================================================
 // dtor
 //==============================================================
-VertexArray::VertexArray(unsigned int streamPointCapacity)
+VertexArray::VertexArray(unsigned int streamPointCapacity, bool instanced)
     : mStreamPointCapacity(streamPointCapacity)
 {
     const unsigned int indexCapacity = 2 * streamPointCapacity;
     if (RenderBackendState::Get().IsGL())
     {
-        mBackend = std::make_unique<GLVertexArrayBackend>(
+        auto stream = std::make_unique<GLVertexArrayBackend>(
             nullptr, streamPointCapacity, nullptr, indexCapacity);
+        if (instanced)
+            stream->ConfigurePointInstances();
+        mBackend = std::move(stream);
     }
     else if (RenderBackendState::Get().IsVK())
     {

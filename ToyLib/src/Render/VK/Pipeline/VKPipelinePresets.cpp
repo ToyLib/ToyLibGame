@@ -555,6 +555,26 @@ static void AddPC_Particle(VKPipelineDesc& d)
     d.pushConstants.push_back(pc);
 }
 
+VKPipelineDesc MakePointCloud(const std::string& base)
+{
+    VKPipelineDesc d{};
+    d.vsPath = base + "PointCloud.vert.spv";
+    d.fsPath = base + "PointCloud.frag.spv";
+    d.layout = VKPipelineDesc::VertexLayout::PointCloud;
+    d.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    d.depthTest = true;
+    d.depthWrite = false;
+    d.blendMode = VKPipelineDesc::BlendMode::Additive;
+    d.cullMode = VK_CULL_MODE_NONE;
+    d.colorAttachmentCount = 1;
+    AddSet0_SceneUBO(d);
+    VKPushConstantDesc pc{};
+    pc.stages = VK_SHADER_STAGE_VERTEX_BIT;
+    pc.size = 4 * sizeof(float);
+    d.pushConstants.push_back(pc);
+    return d;
+}
+
 VKPipelineDesc MakeParticle(const std::string& base)
 {
     VKPipelineDesc d{};

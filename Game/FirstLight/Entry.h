@@ -18,7 +18,11 @@ private:
     void draw();
     void updateHud();
     Cosmos cosmos;
-    Starlight light;
+    std::unique_ptr<Starlight> light;
+    std::optional<toygen::PointCloud> cloud, haze;
+    std::vector<toygen::Point> points, glow;
+    toy::SpriteComponent* screen{};
+    bool usePoints=true;
     toygen::FixedStepper stepper{Cosmos::Step, 5};
     std::optional<toygen::OrbitCamera> camera;
     std::optional<toygen::HudText> title, phase, telemetry, controls;

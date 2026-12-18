@@ -484,6 +484,19 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
         case RenderItemType::Surface:
             DrawItem_Surface(cmd, it, sceneSet, pipeline);
             break;
+        case RenderItemType::PointCloud:
+        {
+            auto* pipe = pipeline.pipe;
+            pipe->Bind(cmd);
+            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(),
+                                    0, 1, &sceneSet, 0, nullptr);
+            const float params[] = {1.f / GetScreenWidth(), 1.f / GetScreenHeight(), it.pointOpacity, 0.f};
+            vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0,
+                               sizeof(params), params);
+            vkCmdDrawIndexed(cmd, it.indexCount, it.instanceCount, 0, 0, 0);
+            AddDrawCall();
+            break;
+        }
         case RenderItemType::Particle:
             DrawItem_Particle(cmd, it, sceneSet, pipeline);
             break;

@@ -86,6 +86,7 @@ struct VKPipelineDesc
         Mesh_Pos3Nrm3Uv2,   // same as sprite for now
         Skinned_Pos3Nrm3Uv2_Bone4U32_Weight4, // 64 bytes
         Vec2_Pos2,          // 2 floats interleaved (8 bytes)
+        PointCloud,
         Particle_Pos3Uv2_InstPos3Life1
     };
 

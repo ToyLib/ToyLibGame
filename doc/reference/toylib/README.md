@@ -112,6 +112,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `SurfaceMode`, `RenderSurfaceComponent` | [`Graphics/Effect/RenderSurfaceComponent.h`](../../../ToyLib/include/Graphics/Effect/RenderSurfaceComponent.h) | 直接 |
 | `CaptureMode`, `SurfaceInfo`, `SceneCaptureComponent`, `SceneCaptureComponent::Desc` | [`Graphics/Effect/SceneCaptureComponent.h`](../../../ToyLib/include/Graphics/Effect/SceneCaptureComponent.h) | 直接 |
 | `VKParticleBackend` | [`Graphics/Effect/VKParticleBackend.h`](../../../ToyLib/include/Graphics/Effect/VKParticleBackend.h) | — |
+| `CloudPoint`, `PointCloudComponent` | [`Graphics/Effect/PointCloudComponent.h`](../../../ToyLib/include/Graphics/Effect/PointCloudComponent.h) | — |
 | `PointLightComponent` | [`Graphics/Light/PointLightComponent.h`](../../../ToyLib/include/Graphics/Light/PointLightComponent.h) | 直接 |
 | `MeshComponent` | [`Graphics/Mesh/MeshComponent.h`](../../../ToyLib/include/Graphics/Mesh/MeshComponent.h) | 直接 |
 | `SkeletalMeshComponent` | [`Graphics/Mesh/SkeletalMeshComponent.h`](../../../ToyLib/include/Graphics/Mesh/SkeletalMeshComponent.h) | 直接 |
@@ -141,7 +142,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `DebugInfo`, `RenderStats` | [`Render/RenderStats.h`](../../../ToyLib/include/Render/RenderStats.h) | — |
 | `FrameQueue`, `FrameBuckets` | [`Render/FrameQueue.h`](../../../ToyLib/include/Render/FrameQueue.h) | — |
 | `SceneCaptureRequest` | [`Render/SceneCaptureRequest.h`](../../../ToyLib/include/Render/SceneCaptureRequest.h) | — |
-| `PolylineBufferPool` | [`Render/PolylineBufferPool.h`](../../../ToyLib/include/Render/PolylineBufferPool.h) | — |
+| `GeometryStreamPool` | [`Render/GeometryStreamPool.h`](../../../ToyLib/include/Render/GeometryStreamPool.h) | — |
 | `ScreenProjectResult`, `IRenderer` | [`Render/IRenderer.h`](../../../ToyLib/include/Render/IRenderer.h) | 直接 |
 | `PointLightData`, `SceneLightData`, `DirectionalLight`, `FogInfo`, `LightingManager` | [`Render/LightingManager.h`](../../../ToyLib/include/Render/LightingManager.h) | 直接 |
 | `PostEffectType`, `PostEffectStage`, `PostEffectDesc` | [`Render/PostEffect.h`](../../../ToyLib/include/Render/PostEffect.h) | — |

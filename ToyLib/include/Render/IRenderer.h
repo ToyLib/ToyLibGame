@@ -10,7 +10,7 @@
 #include "Utils/MathUtil.h"
 
 // Render
-#include "Render/PolylineBufferPool.h"
+#include "Render/GeometryStreamPool.h"
 #include "Render/PostEffect.h"
 #include "Render/FrameQueue.h"
 #include "Render/RenderStats.h"
@@ -215,9 +215,14 @@ public:
     //--------------------------------------------------------------------------
 
     // 戻り値は現在のフレーム内で有効。所有権はレンダラーにある。
+    VertexArray* UploadPointCloud(std::span<const float> instances)
+    {
+        return mGeometryStreams.UploadPoints(instances);
+    }
+
     VertexArray* UploadPolyline(std::span<const Vector3> points, bool closed)
     {
-        return mPolylineBuffers.Upload(points, closed);
+        return mGeometryStreams.Upload(points, closed);
     }
 
     std::shared_ptr<class VertexArray> GetSpriteQuad() const
@@ -449,9 +454,9 @@ protected:
     std::shared_ptr<class VertexArray> mSpriteQuad;
     std::shared_ptr<class VertexArray> mSurfaceQuad;
 
-    PolylineBufferPool mPolylineBuffers;
-    void BeginPolylineFrame(std::size_t frameIndex) { mPolylineBuffers.BeginFrame(frameIndex); }
-    void ClearPolylineBuffers() { mPolylineBuffers.Clear(); }
+    GeometryStreamPool mGeometryStreams;
+    void BeginGeometryFrame(std::size_t frameIndex) { mGeometryStreams.BeginFrame(frameIndex); }
+    void ClearGeometryStreams() { mGeometryStreams.Clear(); }
 
     void CreateFullScreenQuad();
     void CreateSpriteVerts();

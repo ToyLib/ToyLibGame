@@ -231,6 +231,11 @@ void App::AddPointLight(const Vector3& position, const PointLight& config)
     light->SetRadius(config.radius);
 }
 
+PointCloud App::AddPointCloud(std::size_t maxPoints)
+{
+    return PointCloud(*AddObject().CreateComponent<toy::PointCloudComponent>(maxPoints));
+}
+
 Lines App::AddLines(std::span<const Vector3> endpoints, const Vector3& color, float opacity)
 {
     auto* lines = AddObject().CreateComponent<toy::WireframeComponent>(20);

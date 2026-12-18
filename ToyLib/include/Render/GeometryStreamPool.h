@@ -11,25 +11,29 @@ namespace toy {
 class VertexArray;
 
 //=============================================================================
-// PolylineBufferPool
-//  折れ線の頂点・インデックス用バッファをフレームごとに保持する。
+// GeometryStreamPool
+//  折れ線・点群の頂点・インデックス用バッファをフレームごとに保持する。
 //  同じフレーム内では順に別のバッファを割り当て、次に同じスロットを使うときに再利用する。
 //=============================================================================
-class PolylineBufferPool
+class GeometryStreamPool
 {
 public:
-    PolylineBufferPool();
-    ~PolylineBufferPool();
+    GeometryStreamPool();
+    ~GeometryStreamPool();
 
     // GPU がこのスロットの使用を終えてから呼ぶ。
     void BeginFrame(std::size_t frameIndex);
     void Clear();
+    VertexArray* UploadPoints(std::span<const float> instances);
     VertexArray* Upload(std::span<const Vector3> points, bool closed);
 
 private:
+    VertexArray* UploadStream(std::span<const float> data, std::span<const unsigned> indices,
+                              bool instanced);
     struct Buffer
     {
         std::unique_ptr<VertexArray> geometry;
+        bool instanced{};
         unsigned int pointCapacity { 0 };
     };
     std::vector<std::vector<Buffer>> mFrames;

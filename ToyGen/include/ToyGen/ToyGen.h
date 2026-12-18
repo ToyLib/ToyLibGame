@@ -3,6 +3,7 @@
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
 #include "ToyGen/Gradient.h"
+#include "Graphics/Effect/PointCloudComponent.h"
 
 #include <array>
 #include <cstddef>
@@ -223,6 +224,20 @@ private:
     toy::TextSpriteComponent* mText;
 };
 
+using Point = toy::CloudPoint;
+
+class PointCloud
+{
+public:
+    void SetPoints(std::span<const Point> points) { mCloud->SetPoints(points); }
+    void SetVisible(bool visible) { mCloud->SetVisible(visible); }
+    std::size_t Count() const { return mCloud->Count(); }
+private:
+    friend class App;
+    explicit PointCloud(toy::PointCloudComponent& cloud) : mCloud(&cloud) {}
+    toy::PointCloudComponent* mCloud;
+};
+
 class Lines
 {
 public:
@@ -283,6 +298,7 @@ protected:
                                  std::shared_ptr<toy::VertexArray> geometry,
                                  const Appearance& appearance = {});
     void AddPointLight(const Vector3& position, const PointLight& light = {});
+    PointCloud AddPointCloud(std::size_t maxPoints);
     Lines AddLines(std::span<const Vector3> endpoints, const Vector3& color, float opacity = 1.0f);
     // maxPoints is the longest polyline SetPoints will draw in full. The line is drawn in bands
     // (at least 1); each band takes the gradient color and the tail-to-head opacity at its middle.

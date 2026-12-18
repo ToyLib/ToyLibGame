@@ -141,6 +141,9 @@ static void TestVKPipelineResolver()
     expect("UnlitQuad_Mask");
     item.depthWrite = false;
     item.blend = BlendMode::Additive;
+    item.type = RenderItemType::PointCloud;
+    expect("PointCloud");
+    CHECK(GetDispatch(item.type) != nullptr);
     item.type = RenderItemType::Particle;
     expect("Particle");
     item.blend = BlendMode::Alpha;
@@ -536,7 +539,7 @@ void RunRenderTests()
     buckets.worldOpaque = {add(RenderItemType::Mesh, 3), UINT32_MAX, add(RenderItemType::SkinnedMesh, 2)};
     buckets.effectPre = {add(RenderItemType::Particle, 4)};
     buckets.worldTransparent = {add(RenderItemType::UnlitMesh, 5)};
-    buckets.effectOverlay = {add(RenderItemType::UnlitQuad, 6)};
+    buckets.effectOverlay = {add(RenderItemType::UnlitQuad, 6), add(RenderItemType::PointCloud, 10)};
     // 別の分類に混入しても UI やキャプチャ自身の描画は除外する。
     buckets.worldOpaque.push_back(add(RenderItemType::Mesh, 7, RenderPass::UI));
     buckets.worldOpaque.push_back(add(RenderItemType::Mesh, 8, RenderPass::World, VisualLayer::UI));
@@ -550,9 +553,9 @@ void RunRenderTests()
             [&](const RenderItem& item) { order.push_back(item.drawOrder); });
         return order;
     };
-    CHECK(capture() == std::vector<int>({1, 3, 2, 4, 5, 6}));
+    CHECK(capture() == std::vector<int>({1, 3, 2, 4, 5, 6, 10}));
     request.drawSky = false;
-    CHECK(capture() == std::vector<int>({3, 2, 4, 5, 6}));
+    CHECK(capture() == std::vector<int>({3, 2, 4, 5, 6, 10}));
     request.drawWorld = false;
     CHECK(capture().empty());
     request.drawSky = true;

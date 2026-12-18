@@ -416,6 +416,19 @@ static bool DispatchUnlitQuad(IRenderer& r,
     return false;
 }
 
+static bool DispatchPointCloud(IRenderer& r, const RenderItem& it, RenderPass pass, int)
+{
+    if (pass != RenderPass::World)
+        return true;
+    it.pipeline.ptrGLShader->SetVectorUniform("uPointParams",
+        Vector3{1.f / r.GetScreenWidth(), 1.f / r.GetScreenHeight(), it.pointOpacity});
+    it.geometry.ptr->SetActive();
+    glDrawElementsInstanced(GL_TRIANGLES, it.indexCount, GL_UNSIGNED_INT, nullptr, it.instanceCount);
+    glBindVertexArray(0);
+    r.AddDrawCall();
+    return true;
+}
+
 //============================================================
 // GPUParticle
 //============================================================
@@ -689,6 +702,7 @@ RenderItem::DispatchFn GetDispatch(RenderItemType type)
         case RenderItemType::SkinnedMesh: return &DispatchSkinnedMesh;
         case RenderItemType::UnlitMesh:
         case RenderItemType::UnlitQuad:   return &DispatchUnlitQuad;
+        case RenderItemType::PointCloud:  return &DispatchPointCloud;
         case RenderItemType::Particle:    return &DispatchParticle;
         case RenderItemType::SkyDome:     return &DispatchSkyDome;
         case RenderItemType::Overlay:     return &DispatchOverlay;

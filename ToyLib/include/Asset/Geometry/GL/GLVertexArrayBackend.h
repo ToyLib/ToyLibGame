@@ -45,6 +45,7 @@ public:
                          unsigned int numIndices,
                          bool isVec2Only);
 
+    void ConfigurePointInstances();
     ~GLVertexArrayBackend() override;
 
     void Bind() override;

@@ -242,7 +242,7 @@ void VKRenderer::Shutdown()
     FlushRetiredTextures(/*force=*/true);
     mComputeQueue = {};
     FlushRetiredCompute(true);
-    ClearPolylineBuffers();
+    ClearGeometryStreams();
 
     // コールバック解除（Texture デストラクタが Shutdown 後に走っても安全）
     RenderBackendState::Get().ClearTextureUnloadCallback();

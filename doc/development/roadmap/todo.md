@@ -34,3 +34,9 @@ macOS、Apple M4 Pro、短い文字列 10 個を毎フレーム更新。描画�
 - 表示する値が変わったときだけ文字列を組み立てて更新する
 - タイマーなどは更新回数を減らす
 - 固定の見出しと変わる数値を分ける
+
+## CoolClock の狼と猫が読み込めない
+
+状態は保留。macOS の Vulkan と OpenGL で CoolClock 起動時に wolf.glb と cat.glb の cgltf parse error 6 を確認した。
+
+Game/CoolClock/GameApp.cpp の Model は Mount::Assets に固定され、ToyKit/Models/Animals/... も作品内の Assets から検索する。共通モデルだけ Mount::ToyKit と Models/Animals/... を分けて渡し、時計本体のモデルと両方の動物が表示されることを両バックエンドで確認する。

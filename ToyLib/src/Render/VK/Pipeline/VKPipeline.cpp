@@ -130,6 +130,12 @@ void VKPipeline::BuildVertexInput(
             break;
         }
             
+        case VKPipelineDesc::VertexLayout::PointCloud:
+            addBinding(0, 32, VK_VERTEX_INPUT_RATE_INSTANCE);
+            addAttr(0, 0, VK_FORMAT_R32G32B32A32_SFLOAT, 0);
+            addAttr(1, 0, VK_FORMAT_R32G32B32A32_SFLOAT, 16);
+            break;
+
         case VKPipelineDesc::VertexLayout::Particle_Pos3Uv2_InstPos3Life1:
         {
             addBinding(0, 32, VK_VERTEX_INPUT_RATE_VERTEX);

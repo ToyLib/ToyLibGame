@@ -263,6 +263,21 @@ GLVertexArrayBackend::GLVertexArrayBackend(const float* verts,
     glBindVertexArray(0);
 }
 
+void GLVertexArrayBackend::ConfigurePointInstances()
+{
+    glBindVertexArray(mVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, mVBO[0]);
+    glDisableVertexAttribArray(2);
+    for (unsigned i = 0; i < 2; ++i)
+    {
+        glVertexAttribPointer(i, 4, GL_FLOAT, GL_FALSE, 8 * sizeof(float),
+                              reinterpret_cast<void*>(i * 4 * sizeof(float)));
+        glVertexAttribDivisor(i, 1);
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindVertexArray(0);
+}
+
 bool GLVertexArrayBackend::UploadStream(std::span<const float> vertices,
                                         std::span<const unsigned int> indices,
                                         unsigned int pointCapacity)

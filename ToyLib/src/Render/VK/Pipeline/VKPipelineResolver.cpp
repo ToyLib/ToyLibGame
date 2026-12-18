@@ -55,6 +55,8 @@ const char* SelectName(const RenderItem& item, RenderPass pass)
         return "RenderSurface";
     case RenderItemType::Debug:
         return item.depthWrite ? "UnlitWire" : "UnlitWire_NoDepthWrite";
+    case RenderItemType::PointCloud:
+        return "PointCloud";
     case RenderItemType::Particle:
         return additive ? "Particle" : "Particle_Alpha";
     }

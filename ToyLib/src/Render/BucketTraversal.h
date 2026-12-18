@@ -27,6 +27,7 @@ inline void ForEachCaptureItem(const FrameQueue& frame,
         case RenderItemType::SkinnedMesh:
         case RenderItemType::UnlitMesh:
         case RenderItemType::UnlitQuad:
+        case RenderItemType::PointCloud:
         case RenderItemType::Particle:
             draw(item);
             break;

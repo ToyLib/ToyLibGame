@@ -123,7 +123,7 @@ void GLRenderer::Shutdown()
     //   破棄されるとGL関数が無効なコンテキストに対して呼ばれてしまうため、
     //   ここで先に空にしておく（VKRenderer::Shutdown()と同様の対策）。
     mSceneCaptureQueue.clear();
-    ClearPolylineBuffers();
+    ClearGeometryStreams();
 
     // Shadow textures
     for (auto& tex : mShadowMapTexture)
