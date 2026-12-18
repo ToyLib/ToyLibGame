@@ -52,12 +52,24 @@ ToyKit の `ImGuiSystem` は開発者モード有効時に `InitGame()` の後�
 F3 でゲーム画面左上のパネルを開閉します。タイトルバーをドラッグして移動できます。ゲーム起動中は F3 で閉じて開き直しても位置を保持します。ゲームを止めずに統計を確認でき、各見出しはクリックで折りたためます。
 
 - **Performance** のグラフは直近 180 フレームの実測 FPS を左から右へ表示します。下の数値は表示中のフレーム数と最低・最高 FPS です。F3 を開き直すと履歴をリセットします。見出しの FPS は平滑化した値で、ほかの統計値とともに約 0.25 秒ごとに更新します。
+- **Performance → GPU profiling** で GPU の計測を開始します。初期状態は OFF です。F3 を閉じると計測を停止し、結果を消去します。パス別計測に対応する環境では **Details** を外すと全体だけを測れます。
 - **Renderer** のチェックボックスで VSync（F2）、ワイヤ表示（F4）、登録したデバッグ線（F5）、影（F6）を切り替えます。ゲーム画面では F3 を閉じていても各キーを使用できます。設定ファイルには保存しません。
 - **Scene** には Actor 数や描画回数、**Update breakdown** には物理やゲーム更新などの処理時間を表示します。
 
 `DebugStats::DeltaTimeMs` と `FPS` は実際のフレーム間隔から算出します。ゲーム更新には従来どおり最大 25 ms の時間刻みを使用します。
 
 [Application.h](../../../ToyLib/include/Engine/Core/Application.h) · [DebugStats.h](../../../ToyLib/include/Engine/Developer/DebugStats.h) · [DebugMonitor.h](../../../ToyKit/include/KitDeveloper/DebugMonitor.h) · [DebugWireframeComponent.h](../../../ToyLib/include/Engine/Developer/DebugWireframeComponent.h)
+
+### GPU 時間の読み方
+
+**GPU Frame** は Vulkan では Compute 記録直前から、OpenGL では最初の描画直前から、最後の描画区間が閉じるまでの GPU 時刻差です。画面の提示待ちや GL の描画前の更新は含みません。CPU の Render と並行するため、両者の合計から FPS は求められません。F3 自体の描画は Overlay に含まれます。
+
+- **Frame** は計測対象の描画番号、**Delay** は統計を取得した時点での遅れ（描画フレーム数）です。結果は非同期で届き、初回取得後は約 0.25 秒ごとに表示を更新します。**Missed** は空き枠や結果がなく計測できなかった回数です。
+- **GPU passes** には実行した区間だけが並びます。Capture と Post の添字は 0 始まりです。32 区間を超えた分は omitted と表示します。全体時間には引き続き含まれます。**unresolved** は開始と終了が同じ値で、個別の所要時間を判別できなかったことを示します。
+- **Grouped by render target** が出る環境では同一描画区間をまとめます。例えば Scene + UI には背景から外部 Overlay までが含まれます。ポスト有効時は Scene と Post + UI に分かれます。GPU の並列実行や区間の隙間があるため各行の合計と全体は異なる場合があります。
+- **Frame timer only** は全体の経過時間だけが取得できる環境です。**GPU timing unavailable** は対応するタイマーがありません。
+
+ゲームからは `IRenderer::SetGpuProfileMode` に `toy::GpuProfileMode::Off`、`Frame`、`Passes` のいずれかを指定します。`GetGpuProfile()` の `mode` は実際のモード、`latest.frame` が 0 なら結果待ちです。保存するときは結果をコピーしてください。[計測仕様と検証記録](../../development/roadmap/gpu-profiling.md)
 
 ## 使用例
 

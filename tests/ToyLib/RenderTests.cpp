@@ -564,6 +564,15 @@ static void TestGpuProfile()
 {
     using namespace toy;
     MockGpuProfiler timer;
+    timer.SetMode(GpuProfileMode::Passes);
+    CHECK(timer.Profile().mode == GpuProfileMode::Off);
+    timer.Configure(GpuProfileMode::Frame);
+    timer.SetMode(GpuProfileMode::Passes);
+    CHECK(timer.Profile().mode == GpuProfileMode::Frame);
+    timer.Miss();
+    CHECK(timer.Profile().missed == 1);
+    timer.SetMode(GpuProfileMode::Off);
+    CHECK(timer.Profile().missed == 0);
     timer.Configure(GpuProfileMode::Passes);
     timer.Start(timer.sample);
     CHECK(!timer.BeginPass("Off"));

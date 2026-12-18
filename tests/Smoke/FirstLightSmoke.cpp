@@ -1,3 +1,4 @@
+#include "Render/IRenderer.h"
 #include "TestSupport.h"
 #include "../../Game/FirstLight/GpuCosmos.h"
 #if TOY_ENABLE_OPENGL
@@ -116,6 +117,7 @@ class Smoke final : public toygen::App
     void UpdateGame(float) override
     {
         if (step >= 880) return;
+        if (step == 0) GetRenderer()->SetGpuProfileMode(toy::GpuProfileMode::Passes);
 #if TOY_ENABLE_OPENGL
         if(!gpu) checkOpenGL();
         else
@@ -127,7 +129,9 @@ class Smoke final : public toygen::App
             ++step;
             if (step==201 || step==204 || step==480 || step==880)
             {
+                const auto frame = GetRenderer()->GetGpuProfile().frame;
                 compare();
+                CHECK(GetRenderer()->GetGpuProfile().frame == frame);
                 if (step==204) gpu->upload(snapshot);
             }
         }

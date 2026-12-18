@@ -87,3 +87,35 @@ GpuProfiler は 32 区間と全体用の 2 点を確保する。描画番号と�
 
 - GL は 4 枠を上限に空きスロットを再利用し、最後の結果が利用可能になってから読む。GL_TIMESTAMP が使えない M4 Pro は GL_TIME_ELAPSED で全体のみ。MaterialSmoke の取得例は 0.534 ms、欠測 0。
 - F3 の Performance に GPU profiling と Details を追加。最初の結果の後は約 0.25 秒ごとに更新し、同じ時刻は unresolved と表示。GL・VK の OverlaySmoke で有効化、F3 を閉じた際の停止と再表示時のリセットを確認。
+
+### Phase 4
+
+- First Light の GPU → CPU 切替で、単発の読み戻し中に通常フレーム用タイムスタンプを記録してクラッシュする問題を検出。FinishComputeForReadback を計測対象から外し、FirstLightSmoke で計測中の読み戻しが描画番号を進めないことを検査する。修正後は Release の同じ切替を通過し、詳細計測中も基準画像 10 枚が一致した。
+- MaterialSmoke では同一 RT への 2 件の Capture を別の添字で検査。RenderTests は非対応、全体のみへの切替、欠測カウンターのリセットを検査する。
+- [F3 の操作と読み方](../../reference/toylib/12-engine-developer.md#gpu-時間の読み方)。GPU クエリを使わない CPU の目安として、Debug の OverlaySmoke に計測を挿入。結果取得後に GPU 欄の ImGui コマンドを構築する時間の中央値は GL 4.90 µs（16 回）、VK 11.13 µs（15 回）。パネル全体や GPU の描画時間は含まない。
+
+#### 再計測手順
+
+1. Release の GraphicsBaseline.py と PushBaseline.py が作る検証用 Application の RunLoop 開始時に SetGpuProfileMode で Off、Frame、Passes をそれぞれ指定する。F3 は閉じておく。Field は固定ステップ、First Light は seed 42 とスクリプトの固定カメラを使う。
+2. Draw 終了時点を SDL_GetPerformanceCounter で記録し、前回終了からの間隔、RenderTimeMs、GetFrameWaitTimeMs を出す。20〜89 回目の 70 件について中央値と昇順 67 番目を取る。画像取得のための同期を含むため通常プレイの FPS とは区別する。
+3. 描画結果と GPU 時間のリグレッションを別々に確認する。GPU 計測の有効化で描画結果が変わらないか、画像と Field の描画回数を照合する。結果が返るまでの遅れと欠測は GetGpuProfile() から読む。
+
+#### 最終結果
+
+- CMake Debug、Xcode Debug は GL・VK 両対応版と VK 専用版で成功。CTest は各 20/20。MaterialSmoke、PointComputeSmoke、OverlaySmoke、FirstLightSmoke は 3 構成で 12/12。Vulkan の同期検証エラーなし。全終了ログで回収保留は 0。
+- Release VK の 3 モードを順方向と逆方向に実行。各回とも画像 10 枚の SHA-256 が一致し、Field の描画回数は 441、443、279、RTT 各 14。結果の取得遅延は通常 2 フレーム、ログの最終観測時点で欠測 0。M4 Pro 以外、Windows・Linux、GL のパス別タイマーは実機未検証。
+
+以下は 2 回分を合わせた 140 件の中央値/p95（ms）。GPU 列は 20、40、60、80 回目に取得済みの 2 回分計 8 件の中央値で、全フレームの統計ではない。
+
+| シーン | モード | 終了間隔 | CPU Render | 待ち | GPU |
+|---|---|---|---|---|---|
+| Field | OFF | 16.770/19.888 | 1.559/4.016 | 13.655/15.242 | — |
+| Field | 全体 | 16.712/19.943 | 1.407/4.203 | 13.858/15.255 | 2.169 |
+| Field | 詳細 | 16.692/20.069 | 1.446/4.321 | 13.714/15.142 | 2.832 |
+| First Light | OFF | 16.696/17.347 | 0.464/0.586 | 12.749/15.656 | — |
+| First Light | 全体 | 16.663/17.301 | 0.514/0.660 | 12.543/15.893 | 0.250 |
+| First Light | 詳細 | 16.643/17.386 | 0.532/0.632 | 12.031/15.866 | 0.434 |
+
+VSync ON の終了間隔は約 16.7 ms に集中した。詳細モードでは GPU 観測値が全体のみより Field で約 0.66 ms、First Light で約 0.18 ms 大きかった。区間の記録自体が実行に影響し得るため、全体の負荷を見るときは Details を外す。異なる試行間の差には負荷の変動も含む。
+
+Phase 0 に対して OFF 時も CPU Render が大きかったため、同じ最終版ライブラリで Draw と VKRenderer_Frame の実行部分だけを導入前のコードに差し替え、End の引数を合わせた対照ビルドを追加した。対照 → OFF の再測定で CPU Render 中央値は Field 1.572 → 0.998 ms、First Light 0.427 → 0.460 ms。導入前の実行部分でも Phase 0 との差が出た。今回の試行だけで OFF 時の差を計測処理に帰属することはできない。

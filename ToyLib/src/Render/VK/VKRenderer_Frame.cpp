@@ -212,8 +212,7 @@ void VKRenderer::FinishComputeForReadback()
 {
     auto cmd = BeginOneTimeCommands();
     if (!cmd) throw std::runtime_error("Cannot record compute snapshot");
-    static_cast<VKGpuProfiler&>(*mProfiler).Begin(mFrame);
-    const bool timed = !mComputeQueue.Empty() && mProfiler->BeginPass("Compute");
+    // This one-time command buffer is outside the frame's timestamp range.
     mComputeQueue.RecordAll(cmd);
     toy::vkutil::CmdMemoryBarrier(cmd,
         VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT,

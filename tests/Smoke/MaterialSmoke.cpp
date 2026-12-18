@@ -136,7 +136,13 @@ struct MaterialSmoke final : toy::Application
         ++frame;
         using toy::GpuProfileMode;
         auto* renderer = GetRenderer();
-        if (frame == 1) renderer->SetGpuProfileMode(GpuProfileMode::Passes);
+        if (frame == 1)
+        {
+            CHECK(renderer->GetGpuProfile().mode == GpuProfileMode::Off);
+            renderer->SetGpuProfileMode(GpuProfileMode::Passes);
+        }
+        // Reuse a target while keeping both capture labels distinct.
+        if (frame < 8) renderer->RequestSceneCapture(capture);
         if (frame == 8)
         {
             const auto& profile = renderer->GetGpuProfile();
@@ -146,6 +152,11 @@ struct MaterialSmoke final : toy::Application
                 CHECK(sample.frame && sample.frame <= profile.frame);
                 CHECK(sample.ms >= 0 && sample.ms < 60000);
                 CHECK((sample.count > 0) == (profile.mode == GpuProfileMode::Passes));
+                if (profile.mode == GpuProfileMode::Passes)
+                {
+                    CHECK(sample.count >= 2);
+                    CHECK(sample.passes[0].index == 0 && sample.passes[1].index == 1);
+                }
                 std::cout << "GPU " << sample.ms << " ms, missed " << profile.missed << std::endl;
                 for (unsigned i = 0; i < sample.count; ++i)
                     std::cout << sample.passes[i].name << " " << sample.passes[i].ms << std::endl;
@@ -172,7 +183,7 @@ struct MaterialSmoke final : toy::Application
             CHECK(GetRenderer()->GetRTTDrawCallCount() >= 6);
             std::cout << "persistent override " << shared->GetOverrideColor() << std::endl;
             CHECK(shared->GetOverrideColor() && shared->GetUniformColor().x == 1);
-            CHECK(GetRenderer()->GetRenderStats().captureCount == 1);
+            CHECK(GetRenderer()->GetRenderStats().captureCount == 2);
             shared->SetOverrideColor(false, Vector3(0,0,0));
         }
         if (frame == 12)
