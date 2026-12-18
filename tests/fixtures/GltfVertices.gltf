@@ -1,0 +1,29 @@
+{
+  "asset": {"version":"2.0"},
+  "scene": 0,
+  "scenes": [{"nodes":[0,1,2]}],
+  "nodes": [{"name":"A"}, {"name":"B"}, {"mesh":0,"skin":0}],
+  "skins": [{"joints":[0,1]}],
+  "meshes": [
+    {"primitives":[{"attributes":{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2,"JOINTS_0":3,"WEIGHTS_0":4},"indices":5}]}
+  ],
+  "buffers": [
+    {"byteLength":504,"uri":"data:application/octet-stream;base64,AAAQQQAAEEEAABBBAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAEAAAAAAQAAAABAPwAAgD4AAAAAAAAAAAAAQD8AAIA+AAAAAAAAAAAAAEA/AACAPgAAAAAAAAAAAABAPwAAgD4AAAAAAAAAAAAAQD8AAIA+AAAAAAAAAAAAAEA/AACAPgAAAAAAAAAAAABAPwAAgD4AAAAAAAAAAAAAQD8AAIA+AAAAAAAAAAAAACA/AADAPgAAAAAAAAAAAQACAAMABAACAAMABQACAAMABgACAAMABwACAAMACAACAAMA"}
+  ],
+  "bufferViews": [
+    {"buffer":0,"byteOffset":0,"byteLength":108},
+    {"buffer":0,"byteOffset":108,"byteLength":108},
+    {"buffer":0,"byteOffset":216,"byteLength":72},
+    {"buffer":0,"byteOffset":288,"byteLength":36},
+    {"buffer":0,"byteOffset":324,"byteLength":144},
+    {"buffer":0,"byteOffset":468,"byteLength":36}
+  ],
+  "accessors": [
+    {"bufferView":0,"componentType":5126,"type":"VEC3","count":9,"min":[0,0,0],"max":[9,9,9]},
+    {"bufferView":1,"componentType":5126,"type":"VEC3","count":9},
+    {"bufferView":2,"componentType":5126,"type":"VEC2","count":9},
+    {"bufferView":3,"componentType":5121,"type":"VEC4","count":9},
+    {"bufferView":4,"componentType":5126,"type":"VEC4","count":9},
+    {"bufferView":5,"componentType":5123,"type":"SCALAR","count":18}
+  ]
+}

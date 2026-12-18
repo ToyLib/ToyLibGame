@@ -84,6 +84,20 @@ void RunGltfTests()
             CHECK(pose[1].GetTranslation().x == 5.f && pose[1].GetTranslation().z == 0.f);
         }
     }
+    // 頂点0は未使用。1と4だけが完全一致し、5〜8は順に UV・法線・ID・重みが異なる。
+    CHECK(mesh.Load((root / "fixtures/GltfVertices.gltf").string(), &assets));
+    CHECK(mesh.GetVertexArray().size() == 1);
+    const auto& geometry = mesh.GetVertexArray().front();
+    CHECK(geometry->GetNumVerts() == 7);
+    CHECK(geometry->GetNumIndices() == 18);
+    CHECK(geometry->GetPolygons().size() == 6);
+    for (const auto& triangle : geometry->GetPolygons())
+    {
+        CHECK(triangle.a.LengthSq() == 0);
+        CHECK((triangle.b - Vector3::UnitX).LengthSq() == 0);
+        CHECK((triangle.c - Vector3::UnitY).LengthSq() == 0);
+    }
+
     assets.Mount("ToyKit", root.parent_path() / "ToyKit/Assets");
     TestHeadPoses(assets);
     if (hadValue) SDL_setenv_unsafe("TOYLIB_GLTF_LOADER", previous.c_str(), 1);

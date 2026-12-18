@@ -9,8 +9,11 @@
 #include "cgltf.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
+#include <functional>
 #include <iostream>
 #include <limits>
 #include <numeric>
@@ -53,6 +56,61 @@ struct Basis
         return q;
     }
 };
+
+// 参照される頂点だけを元の順に詰める。描画属性のビット列を比較し、
+// UV の継ぎ目・法線の境界・スキンの違いは残す。三角形の順序は変えない。
+unsigned CompactVertices(std::vector<unsigned>& indices, float* positions, float* normals,
+                         float* uvs, unsigned count, unsigned* joints = nullptr, float* weights = nullptr)
+{
+    constexpr unsigned unused = std::numeric_limits<unsigned>::max();
+    std::vector<unsigned> remap(count, unused);
+    for (auto i : indices) remap[i] = 0;
+
+    // 出力頂点は最大でも min(入力頂点数, 索引数)。空きが半分以上になるよう確保する。
+    const size_t capacity = std::bit_ceil(2 * std::min<size_t>(count, indices.size()));
+    const size_t mask = capacity - 1;
+    std::vector<unsigned> table(capacity, unused);
+    unsigned written = 0;
+    for (size_t i = 0; i < count; ++i)
+    {
+        if (remap[i] == unused) continue;
+        auto same = [&](size_t j) {
+            auto equal = [&](const auto* data, size_t width) {
+                return std::memcmp(data + width * i, data + width * j, width * sizeof(*data)) == 0;
+            };
+            return equal(positions, 3) && equal(normals, 3) && equal(uvs, 2) &&
+                   (!joints || (equal(joints, NUM_BONES_PER_VERTEX) && equal(weights, NUM_BONES_PER_VERTEX)));
+        };
+
+        // 座標は候補の検索だけに使い、同じ位置でも全属性が一致するまで探す。
+        const std::string_view xyz(reinterpret_cast<const char*>(positions + 3 * i), 3 * sizeof(float));
+        size_t slot = std::hash<std::string_view>{}(xyz) & mask;
+        while (table[slot] != unused && !same(table[slot]))
+            slot = (slot + 1) & mask;
+        if (table[slot] == unused)
+        {
+            // 常に written <= i なので未処理の入力を上書きしない。
+            if (written != i)
+            {
+                auto copy = [&](auto* data, size_t width) {
+                    std::copy_n(data + width * i, width, data + width * written);
+                };
+                copy(positions, 3);
+                copy(normals, 3);
+                copy(uvs, 2);
+                if (joints)
+                {
+                    copy(joints, NUM_BONES_PER_VERTEX);
+                    copy(weights, NUM_BONES_PER_VERTEX);
+                }
+            }
+            table[slot] = written++;
+        }
+        remap[i] = table[slot];
+    }
+    for (auto& i : indices) i = remap[i];
+    return written;
+}
 
 std::vector<float> SmoothNormals(const std::vector<float>& positions,
                                  const std::vector<unsigned>& indices)
@@ -278,8 +336,10 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
             normals[i+1] = transformed.y;
             normals[i+2] = transformed.z;
         }
+        const auto vertexCount = CompactVertices(indices, positions.data(), normals.data(),
+                                                 uvs.data(), count);
         mesh.mVertexArray.push_back(std::make_shared<VertexArray>(
-            count, positions.data(), normals.data(), uvs.data(), size, indices.data()));
+            vertexCount, positions.data(), normals.data(), uvs.data(), size, indices.data()));
     }
     else
     {
@@ -318,8 +378,10 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
             for (size_t i = 0; i < weights.size(); i += NUM_BONES_PER_VERTEX) weights[i] = 1.f;
             mesh.mSkinParts.push_back({part, static_cast<size_t>(index), 1});
         }
+        const auto vertexCount = CompactVertices(indices, positions.data(), normals.data(),
+                                                 uvs.data(), count, ids.data(), weights.data());
         mesh.mVertexArray.push_back(std::make_shared<VertexArray>(
-            count, positions.data(), normals.data(), uvs.data(), ids.data(), weights.data(), size, indices.data()));
+            vertexCount, positions.data(), normals.data(), uvs.data(), ids.data(), weights.data(), size, indices.data()));
     }
     const size_t material = primitive.material
         ? static_cast<size_t>(primitive.material - data.materials) : data.materials_count;
