@@ -58,3 +58,13 @@ ComputeProgram、PointCompute、Particle の順に移す。未記録の予約を
 - Mac、Windows、Linux の実施環境と未検証項目を区別する。特に AMD 実機でテキストの連続再生成を優先する。
 
 完了条件は専用カウントダウンの撤去、破棄順序と例外経路の記録、正常系の回帰なし。FPS 向上は採用条件に含めない。
+
+## 実施記録
+
+### Phase 0
+
+M4 Pro / KosmicKrisp で移行前の Field 3 枚、First Light 7 枚が保存済み基準と一致。VK の OverlaySmoke、FirstLightSmoke、PointComputeSmoke は同期検証エラーなし。PointComputeSmoke に読み戻しを挟まず毎フレーム Compute の再予約と Particle の再始動を繰り返す 32 フレームを追加した。
+
+Texture の再転送では旧画像を VKTextureGPU が手放す。Compute の 3 経路は予約の Cancel 後にハンドルを渡す。VKVertexArrayBackend の Unload と VKSceneRenderTarget の Unload は直接破棄するため、フレーム参照がない場合も含めて Phase 4 で扱う。
+
+回帰テストの期待値は次の通り。送信 1・2 の後で 1 のフェンス完了 → 取得失敗 → 同じフェンス再待機では 2 の所有物を保持する。次の記録中の解放は 2 完了でも保留し、記録破棄なら 2 に合流、送信成功なら Present 失敗でも 3 完了まで保持する。タイムアウトでは完了を通知しない。

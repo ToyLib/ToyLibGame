@@ -109,6 +109,16 @@ struct ComputeSmoke final : toygen::App
                 return;
             }
             if (vk) CHECK(display->Count() == 0);
+            // Keep replacing the previous submission's buffers without a readback or WaitIdle.
+            if (vk && frame < 54)
+            {
+                compute->Dispatch(.25f); // This queued job must be cancelled by Reset.
+                compute->Reset(initial);
+                compute->Dispatch(.125f);
+                emitter->Reset();
+                emitter->Start();
+                return;
+            }
             SDL_Event quit{};
             quit.type = SDL_EVENT_QUIT;
             CHECK(SDL_PushEvent(&quit));
@@ -181,7 +191,7 @@ int main(int argc, char** argv)
         if (!app.Initialize()) return 1;
         app.RunLoop();
         app.Shutdown();
-        CHECK(app.frame >= 22);
+        CHECK(app.frame >= (app.vk ? 54u : 22u));
     }
     std::cout << "Point compute smoke passed\n";
 }
