@@ -168,8 +168,8 @@ void FootSpriteComponent::GatherRenderItems(RenderQueue& queue)
     // Payload（Unlit の tint/alpha 用：後方互換）
     //==========================================================
     UnlitQuadPayload sp {};
-    sp.tint = mTint;   // もし FootSprite が tint を持ってないなら (1,1,1) 固定にしてOK
-    sp.alpha = mAlpha;  // 同上：無いなら 1.0f
+    sp.tint = mTint;
+    sp.alpha = mAlpha;
 
     const uint32_t payloadIndex = queue.PushUnlitQuad(sp);
 
@@ -181,7 +181,7 @@ void FootSpriteComponent::GatherRenderItems(RenderQueue& queue)
     it.layer     = mLayer;       // Effect3D をそのまま通す
     it.drawOrder = mDrawOrder;
 
-    // 3D板ポリ（Billboard 扱い：dispatch で texture/tint を流す想定）
+    // 足元の板はライティングの影響を受けない UnlitQuad として描画する。
     it.type     = RenderItemType::UnlitQuad;
     it.dispatch = GetDispatch(it.type);
 
@@ -193,13 +193,13 @@ void FootSpriteComponent::GatherRenderItems(RenderQueue& queue)
     // shader（Unlit 前提）
     it.pipeline = renderer->GetPipelineHandle(mPipelineName);
 
-    // transforms（ToyLib: row-vector規約なら view*proj でOK）
+    // 行ベクトルに対し、ビュー変換、射影変換の順に適用する。
     const Matrix4 view = renderer->GetViewMatrix();
     const Matrix4 proj = renderer->GetProjectionMatrix();
     it.viewProj = view * proj;
     it.world    = BuildWorldMatrix();
 
-    // render state（足元影/リング用途の“安全寄り”）
+    // 足元の影やリングを半透明で重ねる。
     it.blend      = (mIsBlendAdd ? BlendMode::Additive : BlendMode::Alpha);
     it.depthTest  = true;
     it.depthWrite = false;              // 後続の描画を遮らないよう、深度を書き込まない。

@@ -79,7 +79,7 @@ bool VKRenderer::CreateShadowResources()
         return false;
     }
 
-    // ここはあなたの既存メンバに合わせる（mShadowFBOWidth/Height が既にある前提）
+    // シャドウマップの幅と高さはそれぞれ最低 1 ピクセル確保する。
     const uint32_t w = (uint32_t)std::max(1, mShadowFBOWidth);
     const uint32_t h = (uint32_t)std::max(1, mShadowFBOHeight);
 
@@ -660,13 +660,10 @@ void VKRenderer::RestoreAfterShadowPass()
 //--------------------------------------------------------------
 // ShadowMap descriptor: set=3
 //
-// ここは「二重に allocate して上書き」事故が起きやすいので、
-//  - CreateShadowMapSetLayoutAndSets() は “互換ラッパー” にして
-//  - 実体は CreateShadowSampleSet()/UpdateShadowSampleSet() に寄せる
+// set=3 の二重確保を避けるため、互換 API からも CreateShadowSampleSet に委譲する。
 //--------------------------------------------------------------
 bool VKRenderer::CreateShadowMapSetLayoutAndSets()
 {
-    // 互換：外部から呼ばれても set=3 を作れるようにする
     return CreateShadowSampleSet();
 }
 
@@ -709,7 +706,7 @@ bool VKRenderer::CreateShadowSampleSet()
         return false;
     }
 
-    // Mesh pipeline の set=3 layout を使う（Skinned でも同じでOK）
+    // Mesh と Skinned で set=3 のレイアウトを共有する。
     VkDescriptorSetLayout set3 = VK_NULL_HANDLE;
     if (auto* p = mPipelines.Get("Mesh"))
     {

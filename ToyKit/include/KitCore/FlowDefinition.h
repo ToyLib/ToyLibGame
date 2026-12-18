@@ -5,11 +5,14 @@
 #include <vector>
 
 namespace toy::kit {
+// GameFlow.json に保存するシーン遷移図。scenes のキーがシーン ID になる。
 struct FlowDefinition
 {
+    // 遷移元のシーンで signal を受け取ると、target が指すシーンへ移る。
     struct Route { std::string signal, target; };
     struct Node
     {
+        // Flow Designer 上のノード位置。ゲーム内の座標とは独立している。
         float x = 0, y = 0;
         std::vector<Route> routes;
     };
@@ -17,8 +20,12 @@ struct FlowDefinition
     std::string initial;
     std::map<std::string, Node> scenes;
 
+    // 開始シーンと各遷移先が存在し、同じシーン内で信号名が重複しないことを確認する。
+    // 不正な定義は例外で通知する。Load と Save でもこの検査を行う。
     void Validate() const;
     static FlowDefinition Load(const std::filesystem::path& file);
+    // 新規作成時は original に nullptr を渡す。更新時は読み込み時点の定義を渡し、
+    // ディスク上の JSON と一致する場合に限り、バックアップを作成して置き換える。
     void Save(const std::filesystem::path& file, const FlowDefinition* original) const;
 };
 }

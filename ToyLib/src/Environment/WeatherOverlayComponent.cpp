@@ -71,7 +71,6 @@ void WeatherOverlayComponent::GatherRenderItems(RenderQueue& outQueue)
 
     if (mFlareIntensity > 0.001f)
     {
-        // 既存ロジックを維持
         if (mSunDir.y < 0.0f)
         {
             const Vector3 camPos      = renderer->GetCameraPosition();

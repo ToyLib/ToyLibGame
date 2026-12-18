@@ -36,7 +36,7 @@ Matrix4 GroundConformSpriteComponent::BuildWorldMatrix() const
 }
 
 //------------------------------------------------------------------------------
-// Ground sampling（あなたの元コードを忠実に維持）
+// 地面の高さのサンプリング
 //------------------------------------------------------------------------------
 bool GroundConformSpriteComponent::SampleGroundAtXZ(const Vector3& pos, GroundHit& outHit) const
 {
@@ -480,7 +480,7 @@ void GroundConformSpriteComponent::GatherRenderItems(RenderQueue& queue)
     const Matrix4 proj = renderer->GetProjectionMatrix();
     it.viewProj = view * proj;
 
-    // GroundConformSprite はワールド変形済み頂点を持つ想定なら Identity のままでOK
+    // 頂点はすでにワールド座標にあるため、描画時の二重変換を避ける。
     it.world = Matrix4::Identity;
 
     it.blend      = (mIsBlendAdd ? BlendMode::Additive : BlendMode::Alpha);

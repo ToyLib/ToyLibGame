@@ -155,10 +155,11 @@ bool MountedCapture::ApplyPose()
     auto angles = Quaternion::FromEulerDegrees(a.rotation);
     if (a.mode == CaptureMount::LookAt)
     {
-        // LookAt keeps the layout position and aims -Z at the target.
+        // 配置時の位置を保ち、カメラの前方（ローカルの −Z）を注視点に向ける。
         auto z = mPosition - (point + offset);
         if (z.LengthSq() < 1e-8f) return false;
         z.Normalize();
+        // 真上や真下を向くと Y 軸との外積がほぼゼロになるため、代わりに Z 軸を使う。
         auto up = std::abs(z.y) > .999f ? Vector3::UnitZ : Vector3::UnitY;
         auto x = Vector3::Normalize(Vector3::Cross(up, z));
         rotation = Quaternion::CreateFromMatrix(Matrix4::CreateFromAxes(x, Vector3::Cross(z, x), z));
@@ -177,7 +178,7 @@ bool MountedCapture::ApplyPose()
 void MountedCapture::Update(float dt)
 {
     SetHiddenActor(attachment.mode != CaptureMount::World && attachment.hideTarget ? mTarget : ActorHandle{});
-    ApplyPose(); // Keep the last valid pose if the target disappears.
+    ApplyPose(); // 追従先を失っても、最後に有効だった姿勢で撮影を続ける。
     SceneCaptureComponent::Update(dt);
 }
 

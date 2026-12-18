@@ -459,8 +459,6 @@ void Texture::Unload()
     {
         mGPU->Unload();
         // Texture の再利用に備えて GPU オブジェクト自体は保持する。
-        // ただし backend 切替の可能性を完全に排除したいなら reset() でも良い
-        // mGPU.reset();
     }
 
     mWidth  = 0;

@@ -21,9 +21,11 @@ struct InteractionDesc
 class InteractionList
 {
 public:
+    // 実行処理が未指定の場合や、半径が負または有限でない場合は登録しない。
     void Add(Prefab& target, InteractionDesc desc);
     // 候補がなければ nullptr。戻り値は次の Add や Clear をまたいで保持しない。
     const InteractionDesc* Find(const Prefab* player) const;
+    // 入力時に候補を選び直し、操作を実行できた場合に true を返す。
     bool TryInteract(const Prefab* player) const;
     void Clear() { mEntries.clear(); }
 

@@ -13,7 +13,7 @@ namespace toy::kit {
 
 //=============================================================================
 // StudioPaths
-//  ゲームと編集ツールが共有する マウント相対のパスを組み立てる。
+//  ゲームと編集ツールが共有する、マウント先を基準としたパスを組み立てる。
 //  Studio の利用可否は、対象のゲームのアセット構成に従う。
 //=============================================================================
 class StudioPaths
@@ -62,7 +62,7 @@ public:
         return assets.ResolvePath(Root).parent_path();
     }
 
-    // Studio を明示して参照する場合の マウント相対パス。
+    // Studio を明示して参照する場合のマウント相対パス。
     // Studio のないゲームにも対応する探索には Relative / Directory を使う。
     static Path Folder(const char* name) { return Path(Root) / name; }
     static std::string Prefix(const char* name) { return Folder(name).generic_string() + "/"; }
@@ -73,7 +73,7 @@ public:
     static std::string Texture(const Path& file) { return (Folder(Textures) / file).generic_string(); }
     static std::string SEPath(const Path& file) { return (Folder(SE) / file).generic_string(); }
 
-    // Studio の定義ファイル名に使える ID。先頭は英字、連続する _ は予約済み。
+    // Studio の定義ファイル名に使える ID。先頭は半角英字、以降は半角英数字と _ のみ。連続する _ は予約済み。
     static constexpr bool ValidId(std::string_view id)
     {
         constexpr auto letter = [](char c) { return ('A' <= c && c <= 'Z') || ('a' <= c && c <= 'z'); };
@@ -93,6 +93,7 @@ public:
     }
 
     explicit StudioPaths(const Path& assets);
+    // ToyKit/ は共通素材、Studio/ は設定を反映した保存先、それ以外は mAssets を基準に解決する。
     Path Resolve(const Path& logical) const
     {
         if (!logical.empty() && *logical.begin() == Standard)
@@ -130,6 +131,8 @@ public:
         return true;
     }
 
+    // 指定フォルダー以下を再帰的に検索し、論理パスを昇順で返す。
+    // 拡張子はドット付きの小文字で指定する。空のリストなら全種類を対象にする。
     std::vector<std::string> Files(const char* folder, std::initializer_list<std::string_view> extensions) const
     {
         namespace fs = std::filesystem;

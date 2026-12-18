@@ -169,14 +169,14 @@ void AnimationPlayer::PlayBlend(int fromAnimID, int toAnimID, float duration, An
     // 見た目上の「現在アニメ」は from にしておく（デバッグ用）
     mAnimID     = fromAnimID;
     mNormalizedTime = 0.0f;
-    mPlayTime   = 0.0f;      // ここは好み：遷移直前の時刻から繋ぎたいなら維持でもOK
+    mPlayTime   = 0.0f;      // ブレンド開始時に再生時刻を先頭へ戻す。
     mIsPaused   = false;
     mIsFinished = false;
 
     // PlayOnce 状態を必ずクリア（状態が混ざるのを防ぐ）
     mNextAnimID = -1;
 
-    // ブレンド後は基本ループで回す想定（必要なら外から Play() し直す）
+    // 遷移先はループ再生する。
     mIsLooping  = true;
 }
 
@@ -312,8 +312,7 @@ void AnimationPlayer::UpdateNormal(float deltaTime)
         }
         else
         {
-            // 「遷移なし」なら最後の姿勢を出して止める（好み）
-            // duration - tiny で評価して最終フレーム近辺を作る
+            // 遷移先がない場合は、終端の 1 ms 手前の姿勢で停止する。
             float endTime = duration - 1e-3f;
             if (endTime < 0.0f)
             {

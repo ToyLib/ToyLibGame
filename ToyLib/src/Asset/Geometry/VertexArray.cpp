@@ -125,10 +125,9 @@ VertexArray::VertexArray(const float* verts,
     mNumVerts   = numVerts;
     mNumIndices = numIndices;
 
-    // vec2-only はポリゴン生成しない（従来どおり）
+    // 2D 座標のみの頂点列からはポリゴンを生成しない。
 
-    // 必要ならCPUコピー保持（pos2のみ想定）
-    // もし vec2-only が「pos2+uv2」なら stride=4 / Pos2UV2_F32 に変えてOK
+    // CPU 側のコピーも 1 頂点につき x, y の 2 要素で保持する。
     StoreCpuGeometryIfSmall(
         verts,
         (uint32_t)numVerts,

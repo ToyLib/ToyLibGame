@@ -30,6 +30,8 @@ void GameApplication::InitGame()
             if (ec) std::cerr << "Cannot create scene directory " << dir << ": " << ec.message() << '\n';
         }
     }
+    // Studio 管理下で GameFlow.json があれば、その開始シーンを優先する。
+    // 定義が壊れている場合は起動を中断し、ConfigureGame の戻り値への切り替えは行わない。
     if (managed && std::filesystem::exists(file))
     {
         if (!mFlow.StartFlow(FlowDefinition::Load(file)))

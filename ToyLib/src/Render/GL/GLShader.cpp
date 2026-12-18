@@ -64,7 +64,7 @@ bool GLShader::LoadWithTransformFeedback(
     {
         return false;
     }
-    // fragment は optional（Update用はVSだけでOK）
+    // 更新用プログラムは頂点シェーダーだけで動作するため、フラグメントシェーダーは省略できる。
     bool hasFrag = !fragName.empty();
     if (hasFrag)
     {

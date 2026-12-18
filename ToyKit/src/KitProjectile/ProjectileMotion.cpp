@@ -19,12 +19,14 @@ ProjectileMotion::ProjectileMotion(Vector3 direction, ProjectileMotionDesc desc,
 Vector3 ProjectileMotion::Advance(const Vector3& position, float dt, const ColliderComponent* lockedTarget)
 {
     if (dt <= 0.f) return position;
+    // 生成時の対象とロック先が異なる間は、直前の進行方向を保つ。
     if (mHomingRate > 0.f && mTargetId && Prefab::TargetId(lockedTarget) == mTargetId)
     {
         Vector3 desired = lockedTarget->GetCenterPosition() - position;
         if (desired.LengthSq() > Math::NearZeroEpsilon)
         {
             desired.Normalize();
+            // 発射待ちの間は直接目標を向き、発射後は経過時間に応じて少しずつ向きを変える。
             const float t = IsCharging() ? 1.f : std::min(1.f, mHomingRate * dt);
             Vector3 direction = mDirection * (1.f - t) + desired * t;
             if (direction.LengthSq() > Math::NearZeroEpsilon)

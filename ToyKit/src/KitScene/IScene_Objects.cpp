@@ -129,7 +129,7 @@ void IScene::RefreshStudioObjects()
             {
                 return;
             }
-            // Layout targets must remain valid even after a one-shot has finished.
+            // 単発エフェクトの再生後も、レイアウトから参照される Actor を残す。
             auto* actor = CreateActor<Actor>();
             PlaceParticle(*actor, std::move(definition), item.position, item.scale.value_or(1));
             BindPreview(item.position, actor);

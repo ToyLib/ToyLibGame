@@ -184,7 +184,7 @@ void VKRenderer::UpdateSceneUBO_World()
 
     VKSceneUBO ubo{};
 
-    // ToyLib 規約: viewProj = View * Proj（row-vector想定でも “CPU側” と一致してればOK）
+    // CPU 側の行ベクトル規約に合わせ、View * Proj の順で合成する。
     const Matrix4 viewProj = mViewMatrix * mProjectionMatrix;
     std::memcpy(ubo.viewProj, &viewProj, sizeof(float) * 16);
 
@@ -368,7 +368,7 @@ VkDescriptorSet VKRenderer::GetOrCreateBaseMapSet(const Texture* tex, const char
 }
 
 //==============================================================
-// Host-visible buffer helpers（既存）
+// ホストからアクセスできるバッファの操作
 //==============================================================
 bool VKRenderer::CreateBufferHostVisible(VkDeviceSize size, VkBufferUsageFlags usage, VkBuffer& outBuf,
                                          VkDeviceMemory& outMem)

@@ -81,7 +81,7 @@ void OrbitMoveComponent::Update(float deltaTime)
     const auto* center = mResolveCenter ? mResolveCenter() : nullptr;
     if (!center)
     {
-        // 中心がいないときは何もしない or MoveComponent::Update を呼ぶかは好み
+        // 回転中心がない間は通常の移動処理も行わない。
         return;
     }
 

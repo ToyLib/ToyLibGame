@@ -54,7 +54,7 @@ void SpriteComponent::GatherRenderItems(RenderQueue& out)
     const float width  = texW * mScaleWidth  * scale;
     const float height = texH * mScaleHeight * scale;
 
-    // 位置（既存ロジック踏襲）
+    // オフセットを論理座標で加えてから、表示領域の倍率と原点を反映する。
     Vector3 pos;
     {
         const Vector3 logicalPos = GetOwner()->GetPosition() + mOffset;

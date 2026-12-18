@@ -127,7 +127,7 @@ bool MoveComponent::TryMoveWithRayCheck(const Vector3& moveVec, float deltaTime)
 
         Vector3 stop, n;
 
-        // 45度までを床扱い（調整したいなら 0.8f(≈36°) とかでもOK）
+        // 法線の向きにかかわらず、水平面からの傾きが約 45 度以内の面を壁判定から除く。
         constexpr float kCosFloorLike = 0.707f;
 
         const float cosFloorLike = filterFloorLike ? kCosFloorLike : 0.0f;

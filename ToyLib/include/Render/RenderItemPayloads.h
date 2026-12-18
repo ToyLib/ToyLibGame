@@ -117,7 +117,7 @@ struct SkyDomePayload
 
     Matrix4 world  { Matrix4::Identity };
 
-    // 旧GL互換を残すなら一旦保持してもOK
+    // 旧 OpenGL 経路で合成済みの MVP 行列を渡すための互換フィールド。
     Matrix4 mvp    { Matrix4::Identity };
     bool    useMVP { false };
 };

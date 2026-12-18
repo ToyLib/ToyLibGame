@@ -96,7 +96,7 @@ void VKTextureGPU::Unload()
 
 void VKTextureGPU::SetActive(int /*unit*/)
 {
-    // Vulkan では descriptor に image/sampler を詰めて bind するので no-op でOK
+    // 画像とサンプラーはディスクリプタ経由でバインドするため、ここでの操作は不要。
 }
 
 bool VKTextureGPU::CreateFromPixels(const void* pixels, int width, int height, bool hasAlpha)

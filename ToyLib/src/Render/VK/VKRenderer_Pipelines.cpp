@@ -625,8 +625,7 @@ bool VKRenderer::BuildShadowPipelinesOnly()
 
     const std::string base = mShaderPath + "VK/spv/"; // Vulkan 用のコンパイル済みシェーダー
 
-    // PipelineLibrary の API はあなたの実装に合わせる：
-    // ここは Core.cpp 上の CreatePipeline 呼びに揃える
+    // シャドウパス専用のレンダーパスと描画サイズでパイプラインを作成する。
     if (!mPipelines.CreatePipeline("ShadowMesh", mDevice, mShadowRenderPass, mShadowExtent,
                                    VKPipelinePresets::MakeShadowMesh(base)))
     {

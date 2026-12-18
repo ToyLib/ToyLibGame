@@ -89,8 +89,7 @@ void SceneCaptureComponent::Update(float deltaTime)
 
     if (mAcc >= interval)
     {
-        // 取りこぼし防止：interval分だけ進める
-        // （必要なければ mAcc=0 でもOK）
+        // 複数周期が経過しても撮影は一度にとどめ、端数を次の更新に持ち越す。
         mAcc = std::fmod(mAcc, interval);
         Capture();
     }
@@ -192,8 +191,7 @@ void SceneCaptureComponent::BuildMirrorView()
     const Vector3 reflPos = mainPos - 2.0f * d * N;
 
     //========================================================
-    // (A) ここは元の挙動に戻す：鏡中心を見る
-    //     → FOV計算が自然にハマる
+    // 反射した視点から鏡の中心へ向かう方向を、視線の基準にする。
     //========================================================
     Vector3 viewDir = mirrorPos - reflPos;
     const float vlen = viewDir.Length();
@@ -247,11 +245,10 @@ void SceneCaptureComponent::BuildMirrorView()
         }
     }
 
-    // 鏡中心へ LookAt（元の「自然に反射する」挙動）
     mView = Matrix4::CreateLookAt(reflPos, mirrorPos, up);
 
     //========================================================
-    // Proj：元の計算をそのまま
+    // 鏡までの距離に合わせて近クリップ面を鏡の手前に置く。
     //========================================================
     const float distance = (mirrorPos - reflPos).Length();
 

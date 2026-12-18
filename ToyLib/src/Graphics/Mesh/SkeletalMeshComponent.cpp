@@ -233,7 +233,7 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
         {
             // ---- payload (outline) ----
             SkinnedMeshPayload op {};
-            op.toon = false; // 輪郭は toon 無関係（必要なら mIsToon でもOK）
+            op.toon = false; // 輪郭パスではトゥーンシェーディングを無効にする。
             op.opacity = mOpacity;
             op.overrideColor = true;
             op.overrideColorValue = mContourColor;

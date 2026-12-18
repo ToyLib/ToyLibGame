@@ -2,7 +2,7 @@
 
 #include "Render/VisualLayer.h"
 #include "Engine/Core/Component.h"
-#include "Asset/Material/Texture.h"   // 既存 SetTexture を維持したいなら
+#include "Asset/Material/Texture.h"
 #include <memory>
 
 namespace toy {

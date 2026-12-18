@@ -407,7 +407,7 @@ void BoundingVolumeComponent::ComputeFromMeshComponent(const MeshComponent* mesh
     ComputeBoundingVolume(mesh->GetVertexArray());
 
     // 2) MeshComponent が持っているローカル補正を一回だけ焼き込む
-    const Vector3 offset = meshComp->GetLocalPosition(); // 使わないなら Zero でもOK
+    const Vector3 offset = meshComp->GetLocalPosition();
     const float   s      = meshComp->GetLocalScale();    // or Vector3 if非一様
 
     AdjustBoundingBox(offset, Vector3(s, s, s));

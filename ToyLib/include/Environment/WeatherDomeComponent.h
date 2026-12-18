@@ -34,7 +34,7 @@ private:
     void FillSkyPayload(SkyDomePayload& sky) const override;
     bool mWeatherEnabled { true };
     //==============================================================
-    // 元の内部状態（そのまま）
+    // 時刻、天体の方向、天候の状態
     //==============================================================
     float      mTime { 0.5f };                    // 0..1
     Vector3    mSunDir  { Vector3::UnitY };
@@ -48,7 +48,7 @@ private:
 
 private:
     //==============================================================
-    // 元の計算関数（内容は cpp にそのまま移植）
+    // 時刻に応じた空と霧の更新
     //==============================================================
     float SmoothStep(float edge0, float edge1, float x);
 
