@@ -2,6 +2,7 @@
 
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
+#include "ToyGen/Gradient.h"
 
 #include <array>
 #include <cstddef>
@@ -12,13 +13,16 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace toy {
 class FixedCameraComponent;
+class Material;
 class SpriteComponent;
 class Texture;
 class TextBillboardComponent;
 class TextSpriteComponent;
+class UnlitMeshComponent;
 class WireframeComponent;
 class VertexArray;
 class VisualComponent;
@@ -127,6 +131,13 @@ public:
     void SetPosition(const Vector3& position) const;
     void SetRotation(const Quaternion& rotation) const;
     void SetVisible(bool visible) const;
+    // Uniform scale of the whole Actor. Geometry sized for scale 1 grows or shrinks about its origin.
+    void SetScale(float scale) const;
+    // Procedural visuals only; models and textured visuals ignore it. Both lit and unlit visuals accept a color.
+    void SetColor(const Vector3& color) const;
+    // Unlit procedural visuals only (0 to 1). Lit visuals stay opaque.
+    // Copies of a handle keep their own color and opacity, so change them through one handle.
+    void SetOpacity(float opacity) const;
 
 private:
     friend ObjectVisual AttachObjectVisual(toy::Actor&, std::shared_ptr<toy::VertexArray>,
@@ -136,6 +147,10 @@ private:
 
     toy::VisualComponent* mVisual = nullptr;
     VisualSource mSource = VisualSource::None;
+    toy::UnlitMeshComponent* mUnlit = nullptr;
+    std::shared_ptr<toy::Material> mMaterial;
+    mutable Appearance::UnlitStyle mStyle;
+    mutable Vector3 mColor{1.0f, 1.0f, 1.0f};
 };
 
 ObjectVisual AttachObjectVisual(toy::Actor& actor, std::shared_ptr<toy::VertexArray> geometry,
@@ -221,6 +236,23 @@ private:
     toy::WireframeComponent* mLines;
 };
 
+// A polyline whose color and opacity change along its length. The newest point is the head.
+class Trail
+{
+public:
+    // Oldest point first. Points beyond the size given to AddTrail are ignored from the old end;
+    // fewer points fill from the head, leaving the tail bands empty.
+    void SetPoints(std::span<const Vector3> points);
+    void SetVisible(bool visible);
+private:
+    friend class App;
+    Trail(std::vector<Lines> bands, std::size_t segmentsPerBand)
+        : mBands(std::move(bands)), mSegmentsPerBand(segmentsPerBand) {}
+
+    std::vector<Lines> mBands;
+    std::size_t mSegmentsPerBand;
+};
+
 struct PixelColor
 {
     char symbol;
@@ -252,6 +284,10 @@ protected:
                                  const Appearance& appearance = {});
     void AddPointLight(const Vector3& position, const PointLight& light = {});
     Lines AddLines(std::span<const Vector3> endpoints, const Vector3& color, float opacity = 1.0f);
+    // maxPoints is the longest polyline SetPoints will draw in full. The line is drawn in bands
+    // (at least 1); each band takes the gradient color and the tail-to-head opacity at its middle.
+    Trail AddTrail(const Gradient& color, float tailOpacity, float headOpacity,
+                   std::size_t maxPoints, int bands = 6);
     void AddTriangles(std::span<const Vector3> vertices, const Vector3& color,
                       int drawOrder = 100, bool depthWrite = true);
     OrbitCamera AddOrbitCamera(OrbitView view = {});

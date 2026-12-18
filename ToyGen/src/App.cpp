@@ -152,6 +152,26 @@ void Lines::SetVisible(bool visible)
     mLines->SetVisible(visible);
 }
 
+void Trail::SetPoints(std::span<const Vector3> points)
+{
+    std::size_t remaining = points.empty() ? 0 : points.size() - 1;
+    // Adjacent bands share the point where their segments meet.
+    for (auto& band : mBands)
+    {
+        const std::size_t count = std::min(remaining, mSegmentsPerBand);
+        band.SetPolyline(points.subspan(remaining - count, count + 1));
+        remaining -= count;
+    }
+}
+
+void Trail::SetVisible(bool visible)
+{
+    for (auto& band : mBands)
+    {
+        band.SetVisible(visible);
+    }
+}
+
 void App::SetSceneStyle(const SceneStyle& style)
 {
     auto* renderer = GetRenderer();
@@ -219,6 +239,23 @@ Lines App::AddLines(std::span<const Vector3> endpoints, const Vector3& color, fl
     lines->SetAlphaMultiplier(opacity);
     lines->SetDepthWrite(false);
     return Lines(*lines);
+}
+
+Trail App::AddTrail(const Gradient& color, float tailOpacity, float headOpacity,
+                    std::size_t maxPoints, int bands)
+{
+    const auto count = static_cast<std::size_t>(std::max(1, bands));
+    const std::size_t segments = std::max<std::size_t>(1, maxPoints > 0 ? maxPoints - 1 : 0);
+    std::vector<Lines> lines;
+    lines.reserve(count);
+    // Bands are ordered head first, matching how SetPoints fills them.
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        const float along = 1.0f - (static_cast<float>(i) + 0.5f) / static_cast<float>(count);
+        lines.push_back(AddLines({}, color.At(along),
+                                 std::lerp(tailOpacity, headOpacity, along)));
+    }
+    return Trail(std::move(lines), (segments + count - 1) / count);
 }
 
 void App::AddTriangles(std::span<const Vector3> vertices, const Vector3& color,

@@ -1,5 +1,6 @@
 # 設計判断
 
+- 軌跡の色と不透明度の勾配は `Trail` にまとめた。ToyLib の `WireframeComponent` は 1 本に色 1 つ・不透明度 1 つなので、`Trail` が複数の帯に分けて描く。ToyLib は変更しない。ObjectVisual の `SetColor` と `SetOpacity` も同じ理由で、照明なしメッシュのスタイルをハンドル側が持ち、書き込みだけを ToyLib に渡す。
 - 起動と描画の責務は ToyLib に置く。ToyGen の `App` は既存のゲーム起動テーブルで選択でき、外部シーン形式や追加ライブラリを必要としない。
 - 形状生成と外観を分け、`AttachVisual` が採用結果を返す。土星のリングを表示する判断はサンプルに置く。
 - Orb Hop の足場と Vector Wing の機体・ドローンで使う面法線は、入力頂点の外積から求める。ToyLib の +Z ビュー空間に合わせた描画インデックスへの変換は `MakeFlatMesh` に集約し、`MakeBox` も同じ経路で生成する。
@@ -65,3 +66,9 @@ macOS で CMake のビルドに成功。セルの境界と無効な入力を検�
 Block Cascade と Sand Cascade は、矩形を配列で持って色を塗り直す処理をそれぞれ持っていたため、`CellGrid2D` にまとめた。ゲームは列・行と色を指定し、変化したセルの判定は ToyGen が行う。描画は 1 セル 1 矩形で、ToyLib は変更していない。描画方法を替えても、ゲーム側の呼び出しは変わらない。
 
 macOS で CMake のビルドに成功。Vulkan と OpenGL の両方で Block Cascade、Sand Cascade、Minesweeper を 6 秒間実行し、終了コード 0 を確認した。Vulkan で Block Cascade と Sand Cascade の画面を目視確認した。OpenGL の目視確認は未実施。
+
+## Ouroboros 由来の追加（Trail・Gradient・ObjectVisual の変更）
+
+Ouroboros と二重振り子で重複していた、帯ごとに `Lines` を作る処理を `Trail` に移した。二重振り子の軌跡の不透明度は 4 段階の固定値から、尾 0.06・頭 0.78 の勾配に変わり、各帯の値は元の 0.70・0.46・0.26・0.12 に近い 0.69・0.51・0.33・0.15 になる。Ouroboros は `Gradient` と `SmoothStep` を使い、シーン 3 の天体は `SetScale` と `SetColor` で 1 点に重なった時に全員が頭と同じ外観になる。
+
+macOS で `GameApp` のビルドに成功。`Gradient` の補間、並べ替え、端の保持、同位置の停止点、`SmoothStep` の境界を CPU で確認した。`Trail` と `ObjectVisual` の描画は未確認。

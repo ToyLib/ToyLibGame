@@ -259,6 +259,43 @@ void ObjectVisual::SetVisible(bool visible) const
     }
 }
 
+void ObjectVisual::SetScale(float scale) const
+{
+    if (mVisual && std::isfinite(scale))
+    {
+        mVisual->GetOwner()->SetScale(scale);
+    }
+}
+
+void ObjectVisual::SetColor(const Vector3& color) const
+{
+    if (mSource != VisualSource::Procedural)
+    {
+        return;
+    }
+    mColor = color;
+    if (mMaterial)
+    {
+        mMaterial->SetDiffuseColor(color);
+    }
+    else if (mUnlit)
+    {
+        mUnlit->SetStyle({.color = mColor, .opacity = mStyle.opacity,
+                          .depthWrite = mStyle.depthWrite, .cullBackFaces = mStyle.cullBackFaces});
+    }
+}
+
+void ObjectVisual::SetOpacity(float opacity) const
+{
+    if (mSource != VisualSource::Procedural || !mUnlit || !std::isfinite(opacity))
+    {
+        return;
+    }
+    mStyle.opacity = std::clamp(opacity, 0.0f, 1.0f);
+    mUnlit->SetStyle({.color = mColor, .opacity = mStyle.opacity,
+                      .depthWrite = mStyle.depthWrite, .cullBackFaces = mStyle.cullBackFaces});
+}
+
 ObjectVisual AttachObjectVisual(toy::Actor& actor, std::shared_ptr<toy::VertexArray> geometry,
                                 const Appearance& appearance)
 {
@@ -298,6 +335,7 @@ ObjectVisual AttachObjectVisual(toy::Actor& actor, std::shared_ptr<toy::VertexAr
         material->SetDiffuseColor(color);
         material->SetDiffuseMap(std::move(texture));
         material->SetSpecPower(24.0f);
+        auto shared = material;
         auto* visual = actor.CreateComponent<toy::MeshComponent>();
         if (!visual->SetGeometry(std::move(geometry), std::move(material)))
         {
@@ -305,7 +343,10 @@ ObjectVisual AttachObjectVisual(toy::Actor& actor, std::shared_ptr<toy::VertexAr
             return {};
         }
         visual->SetEnableShadow(false);
-        return ObjectVisual(*visual, source);
+        ObjectVisual handle(*visual, source);
+        handle.mMaterial = std::move(shared);
+        handle.mColor = color;
+        return handle;
     }
 
     auto* visual = actor.CreateComponent<toy::UnlitMeshComponent>();
@@ -314,7 +355,11 @@ ObjectVisual AttachObjectVisual(toy::Actor& actor, std::shared_ptr<toy::VertexAr
     visual->SetStyle({.color = color, .opacity = appearance.unlitStyle.opacity,
                       .depthWrite = appearance.unlitStyle.depthWrite,
                       .cullBackFaces = appearance.unlitStyle.cullBackFaces});
-    return ObjectVisual(*visual, source);
+    ObjectVisual handle(*visual, source);
+    handle.mUnlit = visual;
+    handle.mStyle = appearance.unlitStyle;
+    handle.mColor = color;
+    return handle;
 }
 
 VisualSource AttachVisual(toy::Actor& actor, std::shared_ptr<toy::VertexArray> geometry,

@@ -70,13 +70,11 @@ void Game::InitGame()
     }
 
     const std::array trailColors{Cyan * 0.70f, Amber * 0.68f};
-    constexpr std::array opacityScales{1.0f, ComparisonTrailOpacity / PrimaryTrailOpacities.front()};
+    constexpr std::array opacityScales{1.0f, ComparisonTrailOpacity / 0.70f};
     for (std::size_t i = 0; i < mTrails.size(); ++i)
     {
-        for (std::size_t band = 0; band < mTrails[i].size(); ++band)
-        {
-            mTrails[i][band] = AddLines({}, trailColors[i], PrimaryTrailOpacities[band] * opacityScales[i]);
-        }
+        mTrails[i] = AddTrail({{0.0f, trailColors[i]}, {1.0f, trailColors[i]}},
+                              0.06f * opacityScales[i], 0.78f * opacityScales[i], TrailPoints, 4);
     }
 
     mCamera = AddOrbitCamera({.yaw = 0.55f, .pitch = 0.30f, .distance = 12.0f,
@@ -170,19 +168,9 @@ void Game::UpdateGame(float deltaTime)
 
 void Game::RefreshTrails()
 {
-    constexpr std::size_t SegmentsPerBand =
-        (TrailPoints - 1 + PrimaryTrailOpacities.size() - 1) / PrimaryTrailOpacities.size();
     for (std::size_t i = 0; i < mTrails.size(); ++i)
     {
-        const std::span<const Vector3> points{mHistory[i]};
-        std::size_t remaining = points.size() - 1;
-        // Adjacent bands share the point where their line segments meet.
-        for (auto& band : mTrails[i])
-        {
-            const std::size_t count = std::min(remaining, SegmentsPerBand);
-            band->SetPolyline(points.subspan(remaining - count, count + 1));
-            remaining -= count;
-        }
+        mTrails[i]->SetPoints(mHistory[i]);
     }
 }
 
@@ -204,10 +192,7 @@ void Game::UpdateScene()
             rig.bobs[joint].SetVisible(visible);
             rig.rods[joint].SetVisible(visible);
         }
-        for (auto& band : mTrails[i])
-        {
-            band->SetVisible(visible && mShowTrails);
-        }
+        mTrails[i]->SetVisible(visible && mShowTrails);
     }
 
     char status[112];
