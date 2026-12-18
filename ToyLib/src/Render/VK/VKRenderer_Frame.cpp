@@ -208,29 +208,6 @@ bool VKRenderer::BeginFrame()
     UpdateSceneUBO_UI(Matrix4::CreateSimpleViewProj(mScreenWidth, mScreenHeight));
 
     //---------------------------------------------------------
-    // Compute updates before rendering
-    //---------------------------------------------------------
-    // A failed acquire may wait on the same fence again. Count only recorded frames.
-    FlushRetiredCompute(false);
-    mComputeQueue.RecordAll(frame.cmd);
-
-    //---------------------------------------------------------
-    // compute -> graphics barrier
-    //---------------------------------------------------------
-    VkMemoryBarrier mb{};
-    mb.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    mb.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    mb.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT;
-
-    // dstAccessMaskにVERTEX_ATTRIBUTE_READ_BITを含めているので、
-    //   dstStageMaskにもVERTEX_INPUT_BITが必要
-    //   (VUID-vkCmdPipelineBarrier-dstAccessMask-02816、Validation Layerで検出)。
-    vkCmdPipelineBarrier(frame.cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                         VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | VK_PIPELINE_STAGE_VERTEX_SHADER_BIT |
-                             VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                         0, 1, &mb, 0, nullptr, 0, nullptr);
-
-    //---------------------------------------------------------
     // SceneRT check
     //---------------------------------------------------------
     mRenderToSceneRTThisFrame = (mPost.stage0.type != PostEffectType::None ||
@@ -258,6 +235,29 @@ bool VKRenderer::BeginFrame()
             }
         }
     }
+
+    //---------------------------------------------------------
+    // Compute updates before rendering
+    //---------------------------------------------------------
+    // A failed acquire may wait on the same fence again. Count only recorded frames.
+    FlushRetiredCompute(false);
+    mComputeQueue.RecordAll(frame.cmd);
+
+    //---------------------------------------------------------
+    // compute -> graphics barrier
+    //---------------------------------------------------------
+    VkMemoryBarrier mb{};
+    mb.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    mb.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+    mb.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT;
+
+    // dstAccessMaskにVERTEX_ATTRIBUTE_READ_BITを含めているので、
+    //   dstStageMaskにもVERTEX_INPUT_BITが必要
+    //   (VUID-vkCmdPipelineBarrier-dstAccessMask-02816、Validation Layerで検出)。
+    vkCmdPipelineBarrier(frame.cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                         VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | VK_PIPELINE_STAGE_VERTEX_SHADER_BIT |
+                             VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                         0, 1, &mb, 0, nullptr, 0, nullptr);
 
     return true;
 }

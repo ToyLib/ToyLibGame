@@ -366,7 +366,13 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
         return;
     }
 
-    if (it.type != RenderItemType::Particle)
+    if (it.type == RenderItemType::PointCloud && it.gpuInstanceVB)
+    {
+        const auto buffer = reinterpret_cast<VkBuffer>(it.gpuInstanceVB);
+        constexpr VkDeviceSize offset = 0;
+        vkCmdBindVertexBuffers(cmd, 0, 1, &buffer, &offset);
+    }
+    else if (it.type != RenderItemType::Particle)
     {
         if (!BindVertexArrayVK(cmd, it.geometry))
         {
@@ -493,7 +499,7 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
             const float params[] = {1.f / GetScreenWidth(), 1.f / GetScreenHeight(), it.pointOpacity, 0.f};
             vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0,
                                sizeof(params), params);
-            vkCmdDrawIndexed(cmd, it.indexCount, it.instanceCount, 0, 0, 0);
+            vkCmdDraw(cmd, 6, it.instanceCount, 0, 0);
             AddDrawCall();
             break;
         }

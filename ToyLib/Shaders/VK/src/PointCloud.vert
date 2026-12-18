@@ -8,7 +8,8 @@ layout(location=1) out vec4 tint;
 
 void main()
 {
-    const vec2 corners[4] = vec2[4](vec2(-1,-1), vec2(1,-1), vec2(-1,1), vec2(1,1));
+    const vec2 corners[6] = vec2[6](vec2(-1,-1), vec2(1,-1), vec2(-1,1),
+                                    vec2(-1,1), vec2(1,-1), vec2(1,1));
     uv = corners[gl_VertexIndex];
     vec4 clip = vec4(positionSize.xyz, 1.0) * viewProj;
     clip.xy += uv * max(positionSize.w, 0.0) * uPointParams.xy * clip.w;

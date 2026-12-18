@@ -1,0 +1,144 @@
+#include "TestSupport.h"
+#include "ToyGen/ToyGen.h"
+#include "Asset/AssetManager.h"
+#include "Graphics/Effect/ParticleComponent.h"
+#include "Render/RenderBackendState.h"
+#include "Render/RenderQueue.h"
+#include "../../ToyLib/src/Graphics/Effect/VKPointCompute.h"
+#include <array>
+#include <cstring>
+#include <iostream>
+
+// Tests alone wait for and inspect GPU output. The game path only shares a vertex buffer.
+struct ComputeSmoke final : toygen::App
+{
+    static constexpr std::array<unsigned, 5> counts{0, 1, 63, 64, 65};
+    unsigned frame{};
+    std::vector<toygen::Point> initial;
+    toy::PointComputeComponent* probe{};
+    toy::PointCloudComponent* display{};
+    std::optional<toygen::PointCloud> cloud;
+    std::optional<toygen::PointCompute> compute;
+    toy::VKRenderer* vk{};
+
+    void InitGame() override
+    {
+        GetAssetManager()->Mount(toy::Mount::Shaders, "Fixtures");
+        AddOrbitCamera({}).Aim(Vector3::Zero);
+        for (int i=0; i<2; ++i)
+        {
+            auto* p = AddObject().CreateComponent<toy::ParticleComponent>();
+            p->SetTexture(GetAssetManager()->GetWhite1x1Texture());
+            p->Init({.maxParticles=64, .size=.05f, .studio=true});
+        }
+        vk = dynamic_cast<toy::VKRenderer*>(GetRenderer());
+        cloud = AddPointCloud(64);
+        compute = AddPointCompute("PointStep.comp", {});
+        CHECK(compute.has_value() == (vk != nullptr));
+        if (vk)
+        {
+            cloud->SetSource(*compute);
+            display = AddObject().CreateComponent<toy::PointCloudComponent>(65);
+            probe = AddObject().CreateComponent<toy::PointComputeComponent>(
+                ComputeShaderPath("PointStep.comp"), std::span<const toygen::Point>{});
+            display->SetSource(probe->Output());
+        }
+    }
+
+    void CheckResult(float elapsed)
+    {
+        auto state = std::dynamic_pointer_cast<const toy::VKPointCompute>(probe->Output().lock());
+        CHECK(state && state->Count() == initial.size());
+        toy::RenderQueue items;
+        display->GatherRenderItems(items);
+        if (initial.empty())
+        {
+            CHECK(items.Items().empty());
+            return;
+        }
+        CHECK(items.Items().size() == 1);
+        CHECK(items.Items()[0].gpuInstanceVB == state->InstanceBuffer());
+        CHECK(!items.Items()[0].geometry.ptr);
+        vk->WaitIdle();
+        void* data{};
+        const auto memory = state->Current().memory;
+        const auto bytes = initial.size() * sizeof(toygen::Point);
+        CHECK(vkMapMemory(vk->GetVKDevice(), memory, 0, bytes, 0, &data) == VK_SUCCESS);
+        auto expected = initial;
+        for (unsigned i = 0; i < expected.size(); ++i)
+            expected[i].position.x += elapsed * (i+1);
+        const bool equal = std::memcmp(expected.data(), data, bytes) == 0;
+        vkUnmapMemory(vk->GetVKDevice(), memory);
+        CHECK(equal);
+    }
+
+    void UpdateGame(float) override
+    {
+        const unsigned group = frame / 4, phase = frame++ % 4;
+        if (group >= counts.size())
+        {
+            if (group == counts.size() && phase == 0)
+            {
+                if (vk)
+                {
+                    probe->Dispatch(.25f);
+                    probe->GetOwner()->DestroyActor();
+                }
+                return;
+            }
+            if (vk) CHECK(display->Count() == 0);
+            SDL_Event quit{};
+            quit.type = SDL_EVENT_QUIT;
+            CHECK(SDL_PushEvent(&quit));
+            return;
+        }
+        if (phase == 0)
+        {
+            initial.assign(counts[group], {});
+            if (vk)
+            {
+                probe->Dispatch(1.f); // Must be cancelled by reset.
+                probe->Reset(initial);
+                compute->Reset(initial);
+            }
+            else cloud->SetPoints(initial);
+            CHECK(cloud->Count() == std::min<std::size_t>(64, initial.size()));
+        }
+        if (group > 0 && phase != 0)
+        {
+            // The two emitters keep rendering even when no simulation step is queued.
+            CHECK(GetRenderer()->GetDrawCallCount() >= (vk ? 4u : 3u));
+        }
+        if (!vk) return;
+        if (phase == 1 || phase == 2) CheckResult(.375f);
+        if (phase == 3) CheckResult(.5f);
+        if (phase == 0 || phase == 2)
+        {
+            if (phase == 0) probe->Dispatch(.25f);
+            probe->Dispatch(.125f);
+            compute->Dispatch(.125f);
+            vk->ComputeQueue().Enqueue(this, [](VkCommandBuffer cmd) {
+                VkMemoryBarrier host{};
+                host.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+                host.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+                host.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
+                vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                    VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &host, 0, nullptr, 0, nullptr);
+            });
+        }
+    }
+};
+
+int main(int argc, char** argv)
+{
+    for (int run = 0; run < 2; ++run)
+    {
+        toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argc > 1 ? argv[1] : "VK"));
+        ComputeSmoke app;
+        if (!app.Initialize()) return 1;
+        app.RunLoop();
+        app.Shutdown();
+        CHECK(app.frame >= 22);
+    }
+    std::cout << "Point compute smoke passed\n";
+}

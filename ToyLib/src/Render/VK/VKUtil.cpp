@@ -181,7 +181,9 @@ QueueFamilyIndices FindQueueFamilies(VkPhysicalDevice gpu, VkSurfaceKHR surface)
     
     for (uint32_t i = 0; i < count; ++i)
     {
-        if (props[i].queueCount > 0 && (props[i].queueFlags & VK_QUEUE_GRAPHICS_BIT))
+        // Particle and project compute jobs are recorded on the graphics queue.
+        constexpr VkQueueFlags required = VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT;
+        if (props[i].queueCount > 0 && (props[i].queueFlags & required) == required)
         {
             out.graphics = i;
         }

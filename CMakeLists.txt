@@ -959,3 +959,15 @@ if(BUILD_TESTING)
     target_link_libraries(StarterSmoke PRIVATE ToyKit)
     add_dependencies(StarterSmoke VulkanShaders CopyRuntimeResources)
 endif()
+
+if(BUILD_TESTING)
+    add_executable(PointComputeSmoke EXCLUDE_FROM_ALL tests/Smoke/PointComputeSmoke.cpp)
+    target_include_directories(PointComputeSmoke PRIVATE tests/Common)
+    target_link_libraries(PointComputeSmoke PRIVATE ToyGen ToyLib)
+    add_custom_target(PointComputeFixture
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${RUNTIME_OUTPUT_DIR}/Fixtures"
+        COMMAND "${GLSLC_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/fixtures/PointStep.comp"
+                -o "${RUNTIME_OUTPUT_DIR}/Fixtures/PointStep.comp.spv"
+        VERBATIM)
+    add_dependencies(PointComputeSmoke VulkanShaders CopyRuntimeResources PointComputeFixture)
+endif()

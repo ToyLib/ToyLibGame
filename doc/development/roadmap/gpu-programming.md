@@ -1,6 +1,6 @@
 # ToyGenからGPU計算と描画をつなぐ
 
-基準は main の e62a7225。FirstLight の現行CPU版を比較用に残し、まず小さな作品で「作品の .comp を編集 → ビルド → 計算結果をそのまま描画」を通す。段階0〜2は実装済み。作品側からの実行は段階3で扱う。
+基準は main の e62a7225。FirstLight の現行CPU版を比較用に残し、まず小さな作品で「作品の .comp を編集 → ビルド → 計算結果をそのまま描画」を通す。段階0〜3は実装済み。現在の Compute API は点群専用。
 
 ## 実装順と各段階の完了条件
 
@@ -67,6 +67,19 @@ macOS で FirstLight に一時配置した `Shaders/VK/Phase2Probe/Move.comp` �
 - VKParticleBackend の更新処理を参考に、状態を A/B で交互に読み書きする。描画用の出力は storage と vertex の両用途で確保し、PointCloud が直接参照する。CPU への読み戻しはテスト時だけにする。
 - 描画パス開始前に更新を記録する。連続更新間の読み書き、最後の書き込みから頂点入力、次フレームでの再利用に同期を入れる。実行中のバッファはフェンス完了後に解放する。
 - 0 件とワークグループ幅の前後で範囲チェックを検証する。停止、複数ステップ、再初期化、ランチャー復帰を試し、CPU の期待座標と照合する。GL 4.1 では CPU 更新と共通描画を使う。
+
+### 段階3の検証記録
+
+macOS（Apple M4 Pro）で CMake と Xcode の Debug ビルドを確認した。ローカルの Sandbox 作品 PhotonDrift は 12,289 点を一定速度で移動させ、Particle の発生器を2個同時に描画する。VK では Drift.comp、GL では作品側の C++ が更新を担当する。両方の描画画像を確認した。Sandbox は Git 管理外のため、共有用には次のテストと [PointStep.comp](../../../tests/fixtures/PointStep.comp) を使用する。
+
+```sh
+cmake --build build --target PointComputeSmoke
+cd build
+./PointComputeSmoke VK
+./PointComputeSmoke GL
+```
+
+実ウィンドウを開く任意のテスト。両バックエンドで初期化から終了を2回繰り返し、Particle との同時描画を確認した。VK では 0、1、63、64、65 点を使用し、停止、複数ステップ、リセット、所有者破棄を検査した。テストだけで GPU 完了を待ってデータを読み戻し、CPU の期待値と全要素を比較した。ランチャーの画面遷移と Vulkan 検証レイヤーは未確認。
 
 ## 4. FirstLightの重力計算を移す
 

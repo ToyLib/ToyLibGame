@@ -3,7 +3,7 @@
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
 #include "ToyGen/Gradient.h"
-#include "Graphics/Effect/PointCloudComponent.h"
+#include "Graphics/Effect/PointComputeComponent.h"
 
 #include <array>
 #include <cstddef>
@@ -227,9 +227,22 @@ private:
 
 using Point = toy::CloudPoint;
 
+class PointCompute
+{
+public:
+    void Dispatch(float deltaTime) { mCompute->Dispatch(deltaTime); }
+    void Reset(std::span<const Point> initial) { mCompute->Reset(initial); }
+private:
+    friend class App;
+    friend class PointCloud;
+    explicit PointCompute(toy::PointComputeComponent& compute) : mCompute(&compute) {}
+    toy::PointComputeComponent* mCompute;
+};
+
 class PointCloud
 {
 public:
+    void SetSource(const PointCompute& compute) { mCloud->SetSource(compute.mCompute->Output()); }
     void SetPoints(std::span<const Point> points) { mCloud->SetPoints(points); }
     void SetVisible(bool visible) { mCloud->SetVisible(visible); }
     std::size_t Count() const { return mCloud->Count(); }
@@ -300,6 +313,8 @@ protected:
                                  std::shared_ptr<toy::VertexArray> geometry,
                                  const Appearance& appearance = {});
     void AddPointLight(const Vector3& position, const PointLight& light = {});
+    std::optional<PointCompute> AddPointCompute(const std::filesystem::path& shader,
+                                                std::span<const Point> initial);
     PointCloud AddPointCloud(std::size_t maxPoints);
     Lines AddLines(std::span<const Vector3> endpoints, const Vector3& color, float opacity = 1.0f);
     // maxPoints is the longest polyline SetPoints will draw in full. The line is drawn in bands

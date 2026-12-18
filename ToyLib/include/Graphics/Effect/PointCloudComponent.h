@@ -18,15 +18,26 @@ struct CloudPoint
 static_assert(sizeof(CloudPoint) == 32 && offsetof(CloudPoint, size) == 12 &&
               offsetof(CloudPoint, color) == 16 && offsetof(CloudPoint, opacity) == 28);
 
+// PointCloud borrows the current instance stream, never its storage or the simulation.
+class PointStream
+{
+public:
+    virtual ~PointStream() = default;
+    virtual uint32_t Count() const = 0;
+    virtual uint64_t InstanceBuffer() const = 0;
+};
+
 class PointCloudComponent final : public VisualComponent
 {
 public:
     PointCloudComponent(Actor* owner, std::size_t maxPoints);
     void SetPoints(std::span<const CloudPoint> points);
-    std::size_t Count() const { return mVertices.size() / 8; }
+    void SetSource(std::weak_ptr<const PointStream> source);
+    std::size_t Count() const;
     void GatherRenderItems(RenderQueue& queue) override;
 
 private:
+    std::weak_ptr<const PointStream> mSource;
     std::size_t mLimit;
     std::vector<float> mVertices;
 };

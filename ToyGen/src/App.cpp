@@ -11,6 +11,7 @@
 #include "Graphics/Mesh/WireframeComponent.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "Render/IRenderer.h"
+#include "Render/RenderBackendState.h"
 #include "Render/LightingManager.h"
 
 #include <algorithm>
@@ -241,6 +242,15 @@ void App::AddPointLight(const Vector3& position, const PointLight& config)
     light->SetLinear(config.linearFalloff);
     light->SetQuadratic(0.0f);
     light->SetRadius(config.radius);
+}
+
+std::optional<PointCompute> App::AddPointCompute(const std::filesystem::path& shader,
+                                                 std::span<const Point> initial)
+{
+    if (!toy::RenderBackendState::Get().IsVK())
+        return std::nullopt;
+    auto path = ComputeShaderPath(shader);
+    return PointCompute(*AddObject().CreateComponent<toy::PointComputeComponent>(path, initial));
 }
 
 PointCloud App::AddPointCloud(std::size_t maxPoints)

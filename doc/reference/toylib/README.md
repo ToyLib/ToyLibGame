@@ -112,7 +112,8 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `SurfaceMode`, `RenderSurfaceComponent` | [`Graphics/Effect/RenderSurfaceComponent.h`](../../../ToyLib/include/Graphics/Effect/RenderSurfaceComponent.h) | 直接 |
 | `CaptureMode`, `SurfaceInfo`, `SceneCaptureComponent`, `SceneCaptureComponent::Desc` | [`Graphics/Effect/SceneCaptureComponent.h`](../../../ToyLib/include/Graphics/Effect/SceneCaptureComponent.h) | 直接 |
 | `VKParticleBackend` | [`Graphics/Effect/VKParticleBackend.h`](../../../ToyLib/include/Graphics/Effect/VKParticleBackend.h) | — |
-| `CloudPoint`, `PointCloudComponent` | [`Graphics/Effect/PointCloudComponent.h`](../../../ToyLib/include/Graphics/Effect/PointCloudComponent.h) | — |
+| `PointComputeComponent` | [`Graphics/Effect/PointComputeComponent.h`](../../../ToyLib/include/Graphics/Effect/PointComputeComponent.h) | — |
+| `CloudPoint`, `PointStream`, `PointCloudComponent` | [`Graphics/Effect/PointCloudComponent.h`](../../../ToyLib/include/Graphics/Effect/PointCloudComponent.h) | — |
 | `PointLightComponent` | [`Graphics/Light/PointLightComponent.h`](../../../ToyLib/include/Graphics/Light/PointLightComponent.h) | 直接 |
 | `MeshComponent` | [`Graphics/Mesh/MeshComponent.h`](../../../ToyLib/include/Graphics/Mesh/MeshComponent.h) | 直接 |
 | `SkeletalMeshComponent` | [`Graphics/Mesh/SkeletalMeshComponent.h`](../../../ToyLib/include/Graphics/Mesh/SkeletalMeshComponent.h) | 直接 |

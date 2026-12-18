@@ -9,6 +9,9 @@
 | `App::InitGame` / `ProcessInput` / `UpdateGame` | シーン初期化、入力、秒単位のフレーム更新をオーバーライドする |
 | `AddObject` / `AddSphere` | シーンに Actor を追加する。球体の標準半径は 1。戻り値に位置・回転・倍率を設定できる |
 | `SetSceneStyle` / `AddPointLight` | 背景、環境光、ブルームと点光源を指定する |
+| `AddPointCompute(name, initial)` | Vulkan で点群を初期化する。OpenGL は空の optional を返す |
+| `PointCompute::Dispatch(dt)` / `Reset(initial)` | 1 ステップの実行を予約する。Reset は未実行の予約を取り消して初期値を転送する |
+| `PointCloud::SetSource(compute)` | GPU の最新の点群を直接描画する。SetPoints で CPU 入力に戻せる |
 | `ComputeShaderPath(name)` | 作品内の .comp 名からビルド済み SPIR-V のパスを取得する |
 | `AddPointCloud(maxPoints)` | ワールド座標に発光する点群を追加する。深度テストあり、深度書き込みなし、加算合成 |
 | `PointCloud::SetPoints` / `Count` / `SetVisible` | 先頭から上限までをコピーし、空なら消す。Count は保持中の点数。非表示にしても点列は保持する |
@@ -85,3 +88,57 @@ const auto path = ComputeShaderPath("sim/Move.comp");
 戻り値は `std::filesystem::path` です。拡張子が .comp 以外の名前、ルート付きのパス、親ディレクトリ参照は `std::invalid_argument` になります。ファイルの存在確認、シェーダーのロード、GPU での実行は行いません。
 
 ToyLib 側の同等の呼び出しは `GetAssetManager()->ResolvePath(toy::Mount::Shaders, "sim/Move.comp.spv")` です。作品のマウント時に SDL の実行ファイル基準パスと作品 ID で解決するため、作業ディレクトリや Game / Sandbox の配置に依存しません。
+
+### 点群を Compute Shader で更新する
+
+`Shaders/VK/Move.comp` に次の GLSL を置きます。1点は `toygen::Point` と同じ32バイトです。先頭の vec4 が位置と直径、次の vec4 が色と不透明度です。
+
+```glsl
+#version 450
+layout(local_size_x=64) in;
+struct Point { vec4 positionSize; vec4 colorOpacity; };
+layout(std430,set=0,binding=0) readonly buffer InputPoints { Point src[]; };
+layout(std430,set=0,binding=1) writeonly buffer OutputPoints { Point dst[]; };
+layout(push_constant) uniform Step { float dt; uint count; } step;
+
+void main()
+{
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= step.count) return;
+    Point p = src[i];
+    p.positionSize.x += step.dt;
+    dst[i] = p;
+}
+```
+
+このレイアウトとワークグループ幅は固定です。末尾の余分な呼び出しはシェーダーで除外し、有効な点は全フィールドを書き込んでください。シェーダーのレイアウトは自動検査されません。
+
+```cpp
+// toygen::App の派生クラスのメンバー
+std::optional<toygen::PointCloud> cloud;
+std::optional<toygen::PointCompute> compute;
+std::vector<toygen::Point> points;
+
+void InitGame() override
+{
+    AddOrbitCamera({}).Aim(Vector3::Zero);
+    points.push_back({Vector3{-2,0,0}, 12.f, Vector3{.2f,.7f,1}, 1.f});
+    cloud = AddPointCloud(points.size());
+    compute = AddPointCompute("Move.comp", points);
+    if (compute) cloud->SetSource(*compute);
+    else cloud->SetPoints(points);
+}
+
+void UpdateGame(float dt) override
+{
+    if (compute) compute->Dispatch(dt);
+    else {
+        for (auto& p : points) p.position.x += dt;
+        cloud->SetPoints(points);
+    }
+}
+```
+
+Vulkan では初期化と Reset のときだけ点列を転送します。Dispatch は秒単位の有限かつ非負の値を受け取り、0 秒または空の点群なら何もしません。複数回呼ぶと描画前に順番に実行し、最後の出力を頂点バッファとして参照します。停止中は Dispatch を省略します。表示の上限は AddPointCloud で指定し、計算対象は初期化または Reset で渡した全点です。
+
+OpenGL では作品側が C++ の更新式を用意します。Vulkan でシェーダーの読み込みやパイプライン生成に失敗した場合は例外が発生します。

@@ -18,6 +18,7 @@ PointCloudComponent::PointCloudComponent(Actor* owner, std::size_t maxPoints)
 
 void PointCloudComponent::SetPoints(std::span<const CloudPoint> points)
 {
+    mSource.reset();
     static_assert(std::is_trivially_copyable_v<CloudPoint>);
     const auto count = std::min(points.size(), mLimit);
     mVertices.resize(count * 8);
@@ -25,23 +26,45 @@ void PointCloudComponent::SetPoints(std::span<const CloudPoint> points)
         std::memcpy(mVertices.data(), points.data(), count * sizeof(CloudPoint));
 }
 
+void PointCloudComponent::SetSource(std::weak_ptr<const PointStream> source)
+{
+    mVertices.clear();
+    mSource = std::move(source);
+}
+
+std::size_t PointCloudComponent::Count() const
+{
+    if (auto source = mSource.lock())
+        return std::min<std::size_t>(mLimit, source->Count());
+    return mVertices.size() / 8;
+}
+
 void PointCloudComponent::GatherRenderItems(RenderQueue& queue)
 {
-    if (!IsVisible() || mVertices.empty() || GetAlphaMultiplier() <= 0.f)
+    const auto count = Count();
+    if (!IsVisible() || !count || GetAlphaMultiplier() <= 0.f)
         return;
     auto* renderer = GetOwner()->GetApp()->GetRenderer();
-    auto* geometry = renderer->UploadPointCloud(mVertices);
-    if (!geometry)
-        return;
-
     RenderItem item{};
+    if (auto source = mSource.lock())
+    {
+        // BeginFrame has recorded all updates, including multiple fixed steps.
+        item.gpuInstanceVB = source->InstanceBuffer();
+        item.vertexCount = 6;
+    }
+    else
+    {
+        item.geometry.ptr = renderer->UploadPointCloud(mVertices);
+        if (!item.geometry.ptr)
+            return;
+        item.indexCount = 6;
+    }
+
     item.type = RenderItemType::PointCloud;
     item.dispatch = GetDispatch(item.type);
     item.layer = GetLayer();
     item.drawOrder = GetDrawOrder();
-    item.geometry.ptr = geometry;
-    item.instanceCount = static_cast<int>(Count());
-    item.indexCount = 6;
+    item.instanceCount = static_cast<int>(count);
     item.pipeline = renderer->GetPipelineHandle("PointCloud");
     item.blend = BlendMode::Additive;
     item.depthWrite = false;
