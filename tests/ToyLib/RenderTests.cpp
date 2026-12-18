@@ -3,6 +3,7 @@
 #include "Render/ResolvedMeshMaterial.h"
 #include "Asset/Material/Texture.h"
 #include "Render/VK/VKComputeQueue.h"
+#include "Render/VK/VKUploadBatch.h"
 #include "Render/VK/VKSceneCaptureResources.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
@@ -560,6 +561,45 @@ struct MockGpuProfiler final : toy::GpuProfiler
     void Stamp(unsigned query) override { CHECK(query == writes++); }
 };
 
+static void TestUploadBatch()
+{
+    using Batch = toy::VKUploadBatch;
+    std::array<std::byte, 16> memory{};
+    Batch batch(memory);
+    auto image = reinterpret_cast<VkImage>(uintptr_t(1));
+    auto buffer = reinterpret_cast<VkBuffer>(uintptr_t(2));
+    unsigned char pixel[4] = {17, 2, 3, 4};
+    CHECK(!batch.AddImage(1, pixel, image, UINT32_MAX, UINT32_MAX));
+    CHECK(!batch.AddImage(1, pixel, image, 0, 1));
+    CHECK(batch.AddImage(1, pixel, image, 1, 1));
+    pixel[0] = 8;
+    CHECK(memory[0] == std::byte{17});
+    CHECK(batch.Cancel(1));
+    CHECK(batch.AddImage(2, pixel, image, 1, 1));
+    CHECK(!batch.Cancel(1));
+    std::array<std::byte, 12> bytes{};
+    auto add = [&](VkDeviceSize offset) {
+        return batch.AddBuffer(3, bytes, buffer, 16, offset,
+            VK_PIPELINE_STAGE_2_VERTEX_INPUT_BIT, VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT);
+    };
+    CHECK(!add(2) && !add(8) && !add(UINT64_MAX));
+    CHECK(add(4));
+    CHECK(batch.Copies()[1].offset == 4 && !batch.Fits(4));
+    batch.Completed(1); // skipped acquisition leaves the pending copies intact
+    CHECK(batch.Copies().size() == 2);
+    batch.Recorded();
+    CHECK(!batch.Cancel(2));
+    batch.Submitted(3);
+    batch.Completed(2);
+    CHECK(batch.Status() == Batch::State::Submitted);
+    batch.Completed(3);
+    CHECK(batch.Fits(16) && batch.Copies().empty());
+    CHECK(batch.AddImage(4, pixel, image, 1, 1));
+    batch.Recorded();
+    batch.DiscardRecording();
+    CHECK(batch.Status() == Batch::State::Free);
+}
+
 static void TestGpuProfile()
 {
     using namespace toy;
@@ -900,6 +940,7 @@ void RunRenderTests()
     TestBucketDrawItems();
     TestSceneCaptureScope();
     TestRenderGraph();
+    TestUploadBatch();
     TestGpuProfile();
     TestFinalOverlay();
     TestFrameQueueBuilder();
