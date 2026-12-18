@@ -71,7 +71,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `Music` | [`Asset/Audio/Music.h`](../../../ToyLib/include/Asset/Audio/Music.h) | 直接 |
 | `SoundEffect` | [`Asset/Audio/SoundEffect.h`](../../../ToyLib/include/Asset/Audio/SoundEffect.h) | 直接 |
 | `TextFont` | [`Asset/Font/TextFont.h`](../../../ToyLib/include/Asset/Font/TextFont.h) | 直接 |
-| `VertexBoneData`, `BoneInfo` | [`Asset/Geometry/Bone.h`](../../../ToyLib/include/Asset/Geometry/Bone.h) | 直接 |
+| `VertexBoneData` | [`Asset/Geometry/Bone.h`](../../../ToyLib/include/Asset/Geometry/Bone.h) | 直接 |
 | `GLVertexArrayBackend` | [`Asset/Geometry/GL/GLVertexArrayBackend.h`](../../../ToyLib/include/Asset/Geometry/GL/GLVertexArrayBackend.h) | — |
 | `IVertexArrayBackend` | [`Asset/Geometry/IVertexArrayBackend.h`](../../../ToyLib/include/Asset/Geometry/IVertexArrayBackend.h) | — |
 | `Mesh` | [`Asset/Geometry/Mesh.h`](../../../ToyLib/include/Asset/Geometry/Mesh.h) | 直接 |

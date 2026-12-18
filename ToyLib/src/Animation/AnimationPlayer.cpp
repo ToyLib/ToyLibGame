@@ -277,7 +277,7 @@ void AnimationPlayer::UpdateNormal(float deltaTime)
         {
             mNormalizedTime = 1.0f;
             mFlags = AnimFlags::None; // 止まった姿勢に残像を重ねない
-            mMesh->ComputePoseAtTime(anim.mStopSeconds, anim, mFinalMatrices);
+            mMesh->ComputePoseAtTime(duration, anim, mFinalMatrices);
         }
         return;
     }

@@ -119,8 +119,8 @@ private:
 private:
     std::unordered_map<std::string, uint32_t> mBoneMapping {};
 
-    uint32_t mNumBones { 0 };
-    std::vector<struct BoneInfo> mBoneInfo;
+    // スキンごとの joints 順に格納する。同名のボーンも含め、この配列長が固定パーツの開始位置になる。
+    std::vector<Matrix4> mInverseBindMatrices;
 
     Matrix4 mGlobalInverseTransform { Matrix4::Identity };
 

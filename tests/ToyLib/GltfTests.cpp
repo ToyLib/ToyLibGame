@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "Animation/AnimationPlayer.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/Polygon.h"
@@ -7,6 +8,7 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <random>
 
 namespace tests {
@@ -50,16 +52,56 @@ static void TestHeadPoses(toy::AssetManager& assets)
     CHECK(std::abs(pose.at(face->paletteOffset).GetTranslation().y - 2.6623519f) < 1.e-5f);
 }
 
+// Move は長さ 2 秒、Hold は 0 秒のキーだけを持つ。再生時刻と実際の姿勢を対で確認する。
+static void TestPlaybackBoundaries(toy::AssetManager& assets, const std::filesystem::path& file)
+{
+    auto mesh = std::make_shared<toy::Mesh>();
+    CHECK(mesh->Load(file.string(), &assets, true));
+    const auto& clips = mesh->GetAnimationClips();
+    CHECK(clips.size() == 2 && clips[1].mName == "Hold" && clips[1].mDurationSeconds == 0.f);
+    toy::AnimationPlayer player(mesh);
+    const auto& pose = player.GetFinalMatrices();
+
+    // 通常再生は更新前の時刻を評価する。ちょうど 1 周進めてから先頭を再評価する。
+    player.Play(0, true);
+    player.Update(2.f);
+    CHECK(pose.size() == 2 && pose[0].GetTranslation().z == 1.f);
+    player.Update(0.f);
+    CHECK(player.GetNormalizedTime() == 0.f && pose[0].GetTranslation().z == 1.f);
+
+    player.PlayOnce(0, -1);
+    player.Update(1.5f);
+    CHECK(!player.IsFinished());
+    player.Update(.5f);
+    CHECK(player.IsFinished() && player.GetNormalizedTime() == 1.f);
+    CHECK(pose[0].GetTranslation().z == 4.f);
+    player.Update(.75f);
+    CHECK(pose[0].GetTranslation().z == 4.f);
+
+    // 終端を越えたら次のクリップへ移り、長さ 0 でも先頭の姿勢を維持する。
+    player.PlayOnce(0, 1);
+    player.Update(2.5f);
+    CHECK(player.GetAnimID() == 1 && player.IsLooping() && !player.IsFinished());
+    for (int i = 0; i < 2; ++i)
+    {
+        player.Update(.5f);
+        CHECK(player.GetNormalizedTime() == 0.f);
+        CHECK(pose.size() == 2 && pose[1].GetTranslation().z == 1.f);
+    }
+}
+
 // 小さな glTF で座標変換・補間・頂点共有の条件を個別に確かめ、最後に実モデルの姿勢を検証する。
 void RunGltfTests()
 {
     const auto root = std::filesystem::path(__FILE__).parent_path().parent_path();
     toy::AssetManager assets;
     toy::Mesh mesh;
+    const auto motion = root / "fixtures/GltfMotion.gltf";
+    TestPlaybackBoundaries(assets, motion);
     for (bool rightHanded : {false, true})
     {
-        CHECK(mesh.Load((root / "fixtures/GltfMotion.gltf").string(), &assets, rightHanded));
-        CHECK(mesh.GetAnimationClips().size() == 1);
+        CHECK(mesh.Load(motion.string(), &assets, rightHanded));
+        CHECK(mesh.GetAnimationClips().size() == 2);
         const auto& clip = mesh.GetAnimationClips().front();
         CHECK(clip.mName == "Move" && clip.mDurationSeconds == 2.f);
         CHECK(mesh.GetVertexArray().size() == 2);

@@ -1,5 +1,4 @@
 #include "Asset/Geometry/Mesh.h"
-#include "Asset/Geometry/Bone.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Utils/StringUtil.h"
 
@@ -82,7 +81,7 @@ void Mesh::ComputeBoneHierarchyCached(float animationTime,
     for (const auto boneIndex : node.boneIndices)
     {
         pose[boneIndex] =
-            mBoneInfo[boneIndex].BoneOffset *
+            mInverseBindMatrices[boneIndex] *
             globalTransformation *
             mGlobalInverseTransform;
     }
@@ -131,10 +130,9 @@ void Mesh::Unload()
     mMaterials.clear();
     mAnimationClips.clear();
     mEvalNodes.clear();
-    mBoneInfo.clear();
+    mInverseBindMatrices.clear();
     mBoneMapping.clear();
 
-    mNumBones = 0;
     mRootEvalNodeIndex = -1;
     mShaderName.clear();
     mGlobalInverseTransform = Matrix4::Identity;
@@ -161,7 +159,7 @@ void Mesh::ComputePoseAtTime(
     }
 
     const Matrix4 identity = Matrix4::Identity;
-    outTransforms.resize(mNumBones + mAttachmentCount);
+    outTransforms.resize(mInverseBindMatrices.size() + mAttachmentCount);
     ComputeBoneHierarchyCached(animationTime, mRootEvalNodeIndex, identity, &clip, outTransforms);
 }
 
@@ -170,7 +168,7 @@ bool Mesh::BoneTransform(const std::string& name, const std::vector<Matrix4>& pa
     auto it = mBoneMapping.find(name);
     if (it == mBoneMapping.end() || it->second >= palette.size()) return false;
     // 共有メッシュの直近の姿勢ではなく、この個体のスキニング行列から逆バインドを取り除く。
-    auto bind = mBoneInfo.at(it->second).BoneOffset;
+    auto bind = mInverseBindMatrices.at(it->second);
     bind.Invert();
     out = bind * palette[it->second];
     return true;
@@ -187,7 +185,7 @@ void Mesh::ComputeBindPose(std::vector<Matrix4>& outTransforms)
     }
 
     const Matrix4 identity = Matrix4::Identity;
-    outTransforms.resize(mNumBones + mAttachmentCount);
+    outTransforms.resize(mInverseBindMatrices.size() + mAttachmentCount);
     ComputeBoneHierarchyCached(0.0f, mRootEvalNodeIndex, identity, nullptr, outTransforms);
 }
 

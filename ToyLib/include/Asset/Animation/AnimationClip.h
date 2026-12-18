@@ -31,8 +31,8 @@ struct AnimationClip
     };
 
     std::string mName;
+    // 最後のキーの時刻。ループ時はここで先頭に戻り、非ループ時はこの時刻の姿勢を保持する。
     float mDurationSeconds { 0.0f };
-    float mStopSeconds { 0.0f }; // 非ループ再生で保持する最終姿勢の時刻
     // 動くノードだけに Channel を確保する。姿勢評価では EvalNode 番号から下の表を引き、
     // 毎フレームの名前検索を避ける。同名のノードにも別々のチャンネルを割り当てられる。
     std::vector<Channel> mChannels;

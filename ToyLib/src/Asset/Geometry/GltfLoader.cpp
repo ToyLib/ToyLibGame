@@ -252,7 +252,7 @@ void Mesh::GltfLoader::Build()
         }
     }
     Require(!mesh.mVertexArray.empty(), "no mesh in scene");
-    mesh.mShaderName = mesh.mNumBones ? "Skinned" : "Mesh";
+    mesh.mShaderName = mesh.mInverseBindMatrices.empty() ? "Mesh" : "Skinned";
     Animations();
 }
 
@@ -282,7 +282,8 @@ void Mesh::GltfLoader::Skin(const cgltf_skin& skin)
 {
     auto& offset = skinOffsets[&skin - data.skins];
     if (offset >= 0) return;
-    offset = static_cast<int>(mesh.mNumBones);
+    auto& inverseBinds = mesh.mInverseBindMatrices;
+    offset = static_cast<int>(inverseBinds.size());
     std::vector<float> matrices;
     if (skin.inverse_bind_matrices)
         matrices = Read(skin.inverse_bind_matrices, cgltf_type_mat4, skin.joints_count);
@@ -291,12 +292,11 @@ void Mesh::GltfLoader::Skin(const cgltf_skin& skin)
         const size_t index = skin.joints[i] - data.nodes;
         Require(active[index], "joint outside active scene");
         auto& node = mesh.mEvalNodes[index];
-        node.boneIndices.push_back(mesh.mNumBones);
+        const auto boneIndex = static_cast<uint32_t>(inverseBinds.size());
+        node.boneIndices.push_back(boneIndex);
         // 名前検索用には最初の登録を残す。姿勢評価では同名ノードを区別できるよう boneIndices を使う。
-        mesh.mBoneMapping.emplace(node.name, mesh.mNumBones);
-        ++mesh.mNumBones;
-        auto& bone = mesh.mBoneInfo.emplace_back();
-        bone.BoneOffset = matrices.empty() ? Matrix4::Identity : basis.Matrix(matrices.data()+16*i);
+        mesh.mBoneMapping.emplace(node.name, boneIndex);
+        inverseBinds.push_back(matrices.empty() ? Matrix4::Identity : basis.Matrix(matrices.data() + 16 * i));
     }
 }
 
@@ -341,7 +341,7 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
         for (size_t i = 0; i < size; i += 3) std::swap(indices[i], indices[i+2]);
 
     const unsigned part = static_cast<unsigned>(mesh.mVertexArray.size());
-    if (!mesh.mNumBones)
+    if (mesh.mInverseBindMatrices.empty())
     {
         // 静的モデルはノード別のパレットを持たないため、ルート相対の配置を頂点に反映。
         float world[16];
@@ -410,7 +410,8 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
             // スキン付きモデルに混在する固定パーツ。ノードごとに行列を 1 枚確保し、
             // 同じノードの全プリミティブからローカル ID 0、重み 1 で参照する。
             auto& index = mesh.mEvalNodes[&node - data.nodes].attachmentIndex;
-            if (index < 0) index = static_cast<int>(mesh.mNumBones + mesh.mAttachmentCount++);
+            if (index < 0)
+                index = static_cast<int>(mesh.mInverseBindMatrices.size() + mesh.mAttachmentCount++);
             for (size_t i = 0; i < weights.size(); i += NUM_BONES_PER_VERTEX) weights[i] = 1.f;
             mesh.mSkinParts.push_back({part, static_cast<size_t>(index), 1});
         }
@@ -543,7 +544,6 @@ void Mesh::GltfLoader::Animations()
                 }
             }
         }
-        clip.mStopSeconds = clip.mDurationSeconds;
     }
 }
 

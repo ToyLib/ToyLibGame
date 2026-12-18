@@ -25,7 +25,9 @@
     {"bufferView":2,"componentType":5121,"type":"VEC4","count":3,"normalized":true},
     {"bufferView":3,"componentType":5126,"type":"SCALAR","count":3,"min":[0],"max":[2]},
     {"bufferView":4,"componentType":5126,"type":"VEC3","count":3},
-    {"bufferView":5,"componentType":5126,"type":"VEC3","count":3}
+    {"bufferView":5,"componentType":5126,"type":"VEC3","count":3},
+    {"bufferView":3,"componentType":5126,"type":"SCALAR","count":1,"min":[0],"max":[0]},
+    {"bufferView":4,"componentType":5126,"type":"VEC3","count":1}
   ],
   "animations": [{
     "name":"Move",
@@ -37,5 +39,9 @@
       {"input":3,"output":4,"interpolation":"STEP"},
       {"input":3,"output":5,"interpolation":"LINEAR"}
     ]
+  },{
+    "name":"Hold",
+    "channels":[{"sampler":0,"target":{"node":1,"path":"translation"}}],
+    "samplers":[{"input":6,"output":7,"interpolation":"STEP"}]
   }]
 }
