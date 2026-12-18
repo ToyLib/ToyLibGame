@@ -1,0 +1,65 @@
+# Material・Shader の設計整理
+
+起点は main の `1d49720e`。作業ブランチは `codex/material-shader-design`。[パス別リソース分離](render-pass-resources.md)に続く計画。計画書を先にコミットし、各 Phase を個別に検証・コミットする。
+
+## 目的と対象
+
+Mesh と SkinnedMesh について、共有する材質、描画ごとの上書き、シェーダーの選択、GPU への転送を分ける。同じ Material を通常描画、輪郭、Capture で使い回しても描画順で色が変わらず、GL と VK で同じ材質の意図を表現できることを目標とする。
+
+- [Material](../../../ToyLib/include/Asset/Material/Material.h) はテクスチャと材質値を持つ。GL 有効時には GLShader を引数に取る BindToShader も公開する。[GL の描画処理](../../../ToyLib/src/Render/GL/DrawDispatch.cpp)は一時色を Material に書き込み、元の指定を保存せず解除している。
+- [VK の描画処理](../../../ToyLib/src/Render/VK/VKRenderer_Draw.cpp)は Mesh と SkinnedMesh で基底色、光沢、テクスチャ利用を別々に決定する。両方とも Payload の上書きを読むが、Material 自身の上書きは参照していない。単色時のテクスチャ処理にも差がある。
+- [SkeletalMeshComponent](../../../ToyLib/src/Graphics/Mesh/SkeletalMeshComponent.cpp) は通常描画で Skinned を要求する。[VKPipelineResolver](../../../ToyLib/src/Render/VK/Pipeline/VKPipelineResolver.cpp) は描画時に SkinnedMesh 系を選び直す。キューに入れるハンドルと実際の描画で別々に名前が決まるため、ソートへの影響を確認する。
+
+## 責務と優先順位
+
+| 担当（新設名は仮） | 責務 |
+| --- | --- |
+| Material | 共有する色、光沢、DiffuseMap の所有とテクスチャ使用設定。既存の編集 API を維持する |
+| MeshPayload・SkinnedMeshPayload | その描画だけの色、Toon、地面用パラメータ、透明度。変換行列とボーンは既存の経路に残す |
+| ResolvedMeshMaterial | 描画直前に読み取り専用の入力から作る値。GPU ハンドルを保持せず、テクスチャの借用は描画呼び出し内に限定する |
+| GL・VK の転送処理 | GL の Uniform・テクスチャ単位、VK の Push Constants・Descriptor に変換する。白テクスチャなどの代替資源は各バックエンドで管理する |
+| シェーダー選択 | 種類・パス・描画状態から用途を決め、GL のプログラム名と VK の Pipeline 名への対応を各バックエンドで管理する |
+
+色指定の優先順位案は **描画ごとの上書き → Material の上書き → 通常の材質**。単色指定中はテクスチャを色計算に使わない。通常時は使用指定と DiffuseMap の両方が必要。テクスチャ欠落と Material 欠落を区別する。既存のアルファ、マスク、影への影響は Phase 0 で確認し、意図した修正と既存動作の維持をテストで区別する。
+
+## Phase 0　現状の固定と差分の把握
+
+- Mesh・SkinnedMesh の収集から描画までを追い、Material、RenderItem.texture、Payload、シェーダー内の分岐を対照表にする。通常・輪郭・Capture・Shadow で使用する名前、ソートキー、代替処理も記録する。
+- 同一 Material を通常 → 輪郭 → 通常の順で描く小さな検証シーンを用意する。永続色指定、テクスチャなし、使用 OFF、半透明のスキン、材質なしを含める。GL と VK で個別に基準を採り、現状の差を記録する。
+- Field 3 枚と First Light 7 枚、描画回数、RenderTests を再確認する。基準比較では入力と更新・描画フレームの対応を記録し、前回の一時的な画像差を追跡できるようにする。
+
+完了条件は、意図的に直す差と維持する値を各バックエンドで特定できること。現状の不具合を恒久的な期待値にしない。
+
+## Phase 1　材質値の共通化
+
+- 描画 API に依存しない値型と解決関数を追加する。入力は const Material と描画ごとの値に絞る。既存の Mesh と SkinnedMesh の Payload は小さな変換処理で接続する。
+- 基底色、単色指定、テクスチャ利用、SpecPower、Toon、Opacity、地面用の値を検証する。Ambient・Specular 色など現在読み出されていない設定の有効化は別途扱う。
+- RenderTests に上書きの組合せ、同じ材質を繰り返し解決した場合、欠落時の既定値を追加する。
+
+完了条件は GPU なしで優先順位を検証でき、解決前後で共有 Material の値とテクスチャ所有権が変化しないこと。
+
+## Phase 2　GL・VK の転送処理を移行
+
+- GL の Mesh・SkinnedMesh は共通の値から Uniform を設定し、描画中の SetOverrideColor を除去する。材質なしでも直前の Uniform が残らないようにする。公開済みの BindToShader は互換用に同じ GL 転送処理へ委譲する。
+- VK は VKMeshPC などへの詰め替えとベースマップ選択をまとめる。既存のレイアウト、白テクスチャ、影、ボーンの Set 番号と寿命管理を維持する。
+- 先に GL、次に VK を切り替えて同じ検証シーンを比較する。描画順を逆にした場合や Capture を挟んだ場合も確認する。
+
+完了条件は通常描画が一致し、永続指定の消失とバックエンド間の上書き差が解消すること。意図した修正は対象ケースと理由を記録し、差分を基準画像の一括更新で吸収しない。
+
+## Phase 3　組み込みシェーダーの選択を整理
+
+- Mesh・SkinnedMesh の通常・影の用途を型で表し、名前の対応を集約する。既存の文字列 API とゲーム側の名称を維持する。GL の動的な描画状態と VK の事前生成したバリエーションはそれぞれの実装に残す。
+- VKPipelineResolver と登録処理の対応をテストする。CW・CCW、カリング、Alpha・Additive、深度書き込み、Shadow の分岐と SkinnedMesh の代替条件を確認する。未対応の組合せを暗黙に追加しない。
+- キュー収集時と描画時の選択を照合し、ソートに用いる識別子と実際のバリエーションの関係を明確にする。再作成前の Pipeline ポインタをキャッシュしない。透明描画の順番を維持する。
+
+完了条件は対象の組み込み用途に未登録の参照がなく、リサイズ・VSync 変更後も有効なシェーダーを選択できること。
+
+## Phase 4　回帰検証と利用方法の文書化
+
+- 旧分岐を整理し、材質の設定例、上書きの優先順位、GL・VK の対応表、組み込み用途を追加するときの変更箇所を開発ドキュメントに残す。
+- CMake Debug と Xcode Debug を両対応・VK 専用の両構成でビルドする。CTest は両構成で実行し、両対応版 GL・VK と専用版 VK で OverlaySmoke、PointComputeSmoke、FirstLightSmoke と材質検証シーンを確認する。
+- Release で GraphicsBaseline.py と PushBaseline.py を実行する。Field の描画回数 441・443・279、各 RTT 14、基準画像 10 枚、Vulkan 同期エラーなし、終了時の回収保留ゼロを確認する。実測環境と未検証の環境を明記する。
+
+## 今回の範囲外
+
+ゲーム独自の描画シェーダー登録、Shader Reflection、PBR 化、Render Graph、Compute・Particle の再設計、GL のバージョン変更、保留中の性能調査は別計画とする。今回の整理で得た用途と入出力の対応表を、将来の拡張 API の検討材料にする。
