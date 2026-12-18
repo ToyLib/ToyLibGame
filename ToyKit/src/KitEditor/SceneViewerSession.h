@@ -8,6 +8,7 @@
 #include "HUD/HudEditor.h"
 #include "Layout/StagePanel.h"
 #include "Common/SceneFileControls.h"
+#include "AudioPanel.h"
 #include "KitEditor/Environment/LightingEditor.h"
 #include "UI/UIStack.h"
 #include "KitScene/IScene.h"
@@ -75,6 +76,7 @@ struct SceneViewer::Session
     std::unique_ptr<IScene> reload;
 
     SceneEnvironment& environment;
+    AudioPanel audio;
     SceneFileControls files;
     StagePanel stagePanel;
     std::string layoutStatus;
@@ -94,7 +96,7 @@ struct SceneViewer::Session
     Session(IScene& owner, Application& app)
         : owner(&owner), assetRoot(StudioPaths::Base(*app.GetAssetManager()).string()), paths(assetRoot),
           scene(LayoutSource(owner)), draft(scene),
-          environment(owner.EnsureEditorEnvironment()), files(assetRoot) {}
+          environment(owner.EnsureEditorEnvironment()), audio(owner.GetAudio()), files(assetRoot) {}
 
     void Restore()
     {

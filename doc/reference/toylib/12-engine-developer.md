@@ -125,7 +125,7 @@ Studio 管理中のゲームを開発者モードで起動し、**F10** で Scen
 
 環境設定の編集には [LightingEditor](../../../ToyKit/include/KitEditor/Environment/LightingEditor.h) を使います。開発者モードが無効な場合や Studio 管理外のゲームでは、`IScene::GetLightingEditor()` は `nullptr` を返します。
 
-ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.h) は BGM を含む環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`Studio/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Studio/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Studio/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
+ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.h) は天候や照明などの環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`Studio/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Studio/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Studio/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
 
 - **Time & weather** の Start は保存する開始時刻です。操作すると現在時刻にも反映します。Now は進行中の時刻で、保存しても Start に上書きしません。Running を外すと時計だけが止まります。
 - **Fog distance** で霧の開始距離と基準終了距離を指定します。終了距離は **Distance scale × 天候係数 × 基準終了距離** で計算し、**Effective range** に表示します。開始距離は変わりません。終了距離が開始距離以下になる場合は、開始距離をわずかに上回る値に補正します。
@@ -139,7 +139,7 @@ ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.
 
 ### BGM
 
-**F10 → Environment → BGM** でシーン開始時の音楽を設定します。**Music** を開くたびに、ゲームの `Studio/BGM/` 以下にある Ogg Vorbis（`.ogg`）のファイルをサブフォルダーも含めて一覧にします。
+**F10 → Audio → BGM** でシーン開始時の音楽を設定します。**Music** を開くたびに、ゲームの `Studio/BGM/` 以下にある Ogg Vorbis（`.ogg`）のファイルをサブフォルダーも含めて一覧にします。
 
 | Mode | シーン開始時の動作 |
 |---|---|
@@ -151,7 +151,7 @@ ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.
 
 **Preview** で選択した曲を先頭から試聴できます。試聴中は Volume の変更をすぐに反映します。**Stop**、タブ切り替え、エディタを閉じる操作で元の曲の続きに戻ります。**Save** でシーンに反映します。
 
-以下は [Field](../../../Game/OniTaiji/Studio/Scenes/Field/Environment.json) の設定例です。`bgm` がない既存の JSON では Continue として扱います。
+以下は [Field](../../../Game/OniTaiji/Studio/Scenes/Field/Audio.json) の設定例です。[SceneAudio](../../../ToyKit/include/KitScene/SceneAudio.h) はシーン開始時に `Audio.json` を読み込みます。ファイルがなければ直前の曲を継続します。環境プリセットを切り替えても曲は変わりません。
 
 ```json
 {

@@ -30,6 +30,7 @@ void IScene::ReleaseNameBoard()
 
 IScene::~IScene()
 {
+    mAudio.Release();
     ReleaseNameBoard();
     mPostEffect.Release();
     ReleaseEnvironment();
@@ -83,6 +84,8 @@ void IScene::InitScene()
             LoadEnvironment(file);
         }
     }
+    const auto audioPath = dir.empty() ? std::string{} : mApp->GetAssetManager()->ResolvePath(dir + "Audio.json").string();
+    mAudio.Init(mApp->GetSoundMixer(), audioPath);
     DefineEnvironment();
     DefineWorld();
     if (!dir.empty())
@@ -151,6 +154,7 @@ void IScene::Unload()
     mStageBackground = nullptr;
     mTerrainArea.reset();
     mPlayArea.reset();
+    mAudio.Release();
     ReleaseNameBoard();
     mPostEffect.Release();
     ReleaseEnvironment();

@@ -26,23 +26,11 @@ struct EnvironmentLight
     PointLightData data { Vector3::Zero, Vector3(1, 1, 1), 3, 1, 0.09f, 0.032f, 28 };
 };
 
-enum class BGMMode { Play, Stop, Continue };
-inline constexpr const char* BGMModeNames[] = {"Play", "Stop", "Continue"};
-
-struct EnvironmentBGM
-{
-    BGMMode mode { BGMMode::Continue };
-    std::string file;
-    float volume    { 1 };
-    float fadeInSec { 0 };
-};
-
 enum class SkyType { None, Weather, Space };
 inline constexpr const char* SkyNames[] = {"None", "Weather", "Space"};
 
 struct EnvironmentDesc
 {
-    EnvironmentBGM bgm;
     std::vector<ParticleRef> particles;
     int hour            { 12 };
     int minute          { 0 };
@@ -71,7 +59,7 @@ inline constexpr const char* WeatherNames[] = {"SIMPLE", "CLEAR", "CLOUDY", "RAI
 
 //=============================================================================
 // SceneEnvironment
-//  シーンの照明、空、天候、BGMを管理する。
+//  シーンの照明、空、天候を管理する。
 //  保存する光源はシーンに固定したものに限り、移動するエフェクトの光源は含めない。
 //=============================================================================
 class SceneEnvironment
@@ -94,7 +82,6 @@ public:
     void Reset();
     WeatherType CurrentWeather() const;
     void Apply(bool setClock);
-    void ApplyBGM();
     void RestartParticles();
     void UpdateParticles(float deltaTime, const std::string& type = {});
     void Update(float deltaTime);

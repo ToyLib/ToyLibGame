@@ -20,19 +20,16 @@ public:
 
     // 親パネルに保存操作がある場合は false を渡し、ファイル操作の重複を避ける。
     void DrawContents(bool showFileControls = true); // 呼び出し元のウィンドウまたはタブに描画
-    // ファイルや BGM を操作しないツール用の環境プレビュー。
+    // ファイル を操作しないツール用の環境プレビュー。
     static void DrawPreview(Application& app, SceneEnvironment& environment);
     void SetEnabled(bool enabled);
     bool IsEnabled() const { return bool(mPanel); }
 
 private:
     void DrawPanel();
-    void DrawBGM();
     void DrawPresets();
     std::string mNewPreset, mPendingPreset;
     bool mCreateFailed = false, mSwitchFailed = false;
-    std::vector<std::string> mTracks;
-    bool mPreviewFailed { false };
 
     SceneEnvironment* mEnvironment { nullptr };
     const char* mStatus            { "" };

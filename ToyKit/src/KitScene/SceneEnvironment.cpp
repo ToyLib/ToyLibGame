@@ -11,7 +11,6 @@
 #include "Render/IRenderer.h"
 #include "Utils/JsonHelper.h"
 #include "Asset/AssetManager.h"
-#include "Audio/SoundMixer.h"
 #include <filesystem>
 #include <algorithm>
 #include <cmath>
@@ -55,35 +54,6 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
     {
         root.at("particles").get_to(d.particles);
     }
-    if (root.contains("bgm"))
-    {
-        const auto& b = root.at("bgm");
-        const auto mode = b.at("mode").get<std::string>();
-        const auto it = std::find(std::begin(BGMModeNames), std::end(BGMModeNames), mode);
-        Require(it != std::end(BGMModeNames), "bgm.mode");
-        d.bgm.mode = static_cast<BGMMode>(it - std::begin(BGMModeNames));
-        d.bgm.file = b.value("file", std::string{});
-        if (d.bgm.mode == BGMMode::Play || !d.bgm.file.empty())
-        {
-            const std::filesystem::path path(d.bgm.file);
-            const auto folder = std::filesystem::path(StudioPaths::BGM);
-            const auto studio = StudioPaths::Folder(StudioPaths::BGM);
-            Require((d.bgm.file.starts_with(folder.generic_string() + "/") ||
-                     d.bgm.file.starts_with(studio.generic_string() + "/")) && path.has_filename() &&
-                    path.lexically_normal().generic_string() == d.bgm.file &&
-                    d.bgm.file.find('\\') == std::string::npos, "bgm.file");
-        }
-        if (b.contains("volume"))
-        {
-            d.bgm.volume = Number(b.at("volume"));
-        }
-        Require(d.bgm.volume <= 1, "bgm.volume");
-        if (b.contains("fadeInSec"))
-        {
-            d.bgm.fadeInSec = Number(b.at("fadeInSec"));
-        }
-    }
-
     const auto& time = root.at("time");
     auto readTime = [&](const char* key, int maximum)
     {
@@ -185,8 +155,6 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
     const auto& s = d.sun;
     return {
         {"particles",d.particles},
-        {"bgm", {{"mode", BGMModeNames[static_cast<int>(d.bgm.mode)]}, {"file", d.bgm.file},
-                 {"volume", d.bgm.volume}, {"fadeInSec", d.bgm.fadeInSec}}},
         {"time", {{"hour", d.hour}, {"minute", d.minute}, {"running", d.running}, {"timeScale", d.timeScale}}},
         {"sky", {{"type", SkyNames[static_cast<int>(d.sky)]},
                  {"starDensity", d.space.starDensity}, {"starBrightness", d.space.starBrightness},
@@ -256,37 +224,12 @@ SceneEnvironment::SceneEnvironment(Application& app, WeatherManager& weather, st
 
 SceneEnvironment::~SceneEnvironment()
 {
-    // 通常曲は次のシーンが継続する場合がある。試聴と一時演出だけを終了する。
-    mApp.GetSoundMixer()->StopBGMPreview();
-    mApp.GetSoundMixer()->ClearBGMOverride();
     ApplyLighting(*mApp.GetRenderer()->GetLightingManager(), mPrevious);
     mApp.GetTimeOfDaySystem()->SetRunning(mPrevious.running);
     mApp.GetTimeOfDaySystem()->SetTimeScale(mPrevious.timeScale);
 }
 
 // 時刻や天候のプレビューでは曲を再適用しない。
-void SceneEnvironment::ApplyBGM()
-{
-    auto& mixer = *mApp.GetSoundMixer();
-    mixer.StopBGMPreview();
-    const auto& bgm = mSettings.bgm;
-    switch (bgm.mode)
-    {
-    case BGMMode::Continue:
-        break;
-    case BGMMode::Stop:
-        mixer.StopSceneBGM();
-        break;
-    case BGMMode::Play:
-        if (!mixer.PlaySceneBGM(bgm.file, bgm.volume, bgm.fadeInSec))
-        {
-            mixer.StopSceneBGM();
-            SDL_Log("BGM unavailable: %s", bgm.file.c_str());
-        }
-        break;
-    }
-}
-
 void SceneEnvironment::Apply(bool setClock)
 {
     const auto& d = mSettings;
@@ -471,7 +414,6 @@ bool SceneEnvironment::LoadFile(const std::string& path)
 
 void SceneEnvironment::Reset()
 {
-    mApp.GetSoundMixer()->ClearBGMOverride();
     mLights.clear();
     mSettings = mSaved;
     RestartParticles();
@@ -481,7 +423,6 @@ void SceneEnvironment::Reset()
         AddLight(l);
     }
     Apply(true);
-    ApplyBGM();
     Update(0);
 }
 
@@ -545,7 +486,6 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
         }
         mSaved = mSettings;
         mSource = root.dump();
-        ApplyBGM();
         return true;
     }
     catch (const std::exception& e)
@@ -580,7 +520,6 @@ bool SceneEnvironment::Save()
         }
         mSaved = mSettings;
         mSource = root.dump();
-        ApplyBGM();
         return true;
     }
     catch (const std::exception& e)

@@ -8,7 +8,7 @@
 
 | シーンの関数 | ここで設定するもの |
 |---|---|
-| `DefineEnvironment()` | 空、初期天候、時刻、BGMなど |
+| `DefineEnvironment()` | 空、初期天候、時刻など |
 | `DefineWorld()` | 地面、移動範囲、静的オブジェクト、エフェクト |
 | `SpawnCharacters()` | プレイヤーの生成と `SetPlayer` による登録 |
 | `DefineUI()` | HUD、操作説明、目標などの画面表示 |
@@ -355,7 +355,8 @@ F10 でゲームが一時停止し、最初に **Layout** が開きます。タ�
 |---|---|
 | **Stage** | 背景画像、ポストエフェクト、ネームボードの表示距離、地形メッシュ、当たり判定、移動範囲 |
 | **Layout** | プレイヤーの開始位置、静的オブジェクト、NPC、仲間、敵の出現地点、パーティクル、マーカー、NPC の巡回グループ |
-| **Environment** | 時刻、天候、照明、霧、BGM |
+| **Environment** | 時刻、天候、照明、霧 |
+| **Audio** | シーン曲、音量、フェードイン、試聴 |
 | **[HUD](../reference/toykit/08-kit-hud.md)** | ゲーム画面上の表示枠の移動・リサイズ。Save HUD で個別に保存 |
 
 **Stage と Layout は同じ下書きを使います。** どちらからも **Save JSON + restart** でまとめて保存し、シーンを再起動できます。**Reset All** も両方に作用します。Environment は別ファイルなので、変更があれば先に **Save** します。
@@ -392,6 +393,7 @@ const char* GetSceneID() const override { return "Meadow"; }
 
 | 設定 | ゲームの Assets からの相対パス | 読み込み |
 |---|---|---|
+| Audio | `Studio/Scenes/Meadow/Audio.json` | シーン開始時に自動読み込み |
 | Environment | `Studio/Scenes/Meadow/Environment.json` | `DefineEnvironment()` の前に自動読み込み |
 | Stage・Layout | `Studio/Scenes/Meadow/Layout.json` | `DefineWorld()` の直後、`SpawnCharacters()` の前に自動読み込み |
 
@@ -436,7 +438,7 @@ Studio 管理中のゲームを開発者モードで起動し、**F10 → Enviro
 
 ### JSON 読み込み後の演出
 
-シーン曲は [Environment → BGM](../reference/toylib/12-engine-developer.md#bgm) で設定します。OniTaiji の Field と Snow はそれぞれ同じ曲を指定しているため、どちらから始めても再生でき、移動時には曲の続きを再生します。タイトルでは停止し、Story は直前の状態を維持します。[演出中の一時的な曲変更](../reference/toylib/10-audio.md#bgm-と全体設定)もできます。
+シーン曲は [Audio → BGM](../reference/toylib/12-engine-developer.md#bgm) で設定します。OniTaiji の Prologue と Field は同じ曲を指定しているため、移動時には曲の続きを再生します。Snow では別の曲に切り替わります。タイトルでは停止し、Story は直前の状態を維持します。[演出中の一時的な曲変更](../reference/toylib/10-audio.md#bgm-と全体設定)もできます。
 
 OniTaiji の Story では、21 時の嵐を [Environment.json](../../Game/OniTaiji/Studio/Scenes/Story/Environment.json) に、Sepia → OldFilm を [Layout.json](../../Game/OniTaiji/Studio/Scenes/Story/Layout.json) に設定しています。イベント中の一時変更は次のように指定できます。
 

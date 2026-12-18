@@ -1,5 +1,4 @@
 {
-  "bgm": { "mode": "Continue" },
   "time": { "hour": 21, "minute": 0, "timeScale": 0, "running": true },
   "weather": { "type": "STORM", "dome": true, "overlay": true },
   "lighting": {

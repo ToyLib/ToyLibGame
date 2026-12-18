@@ -52,7 +52,7 @@ private:
 
 [IScene::InitScene](../../ToyKit/src/KitScene/IScene.cpp) には、ゲーム側で必要に応じて実装する主な処理が4つあります。
 
-1. `DefineEnvironment()` で時刻や BGM などを設定します。
+1. `DefineEnvironment()` で時刻や天候などを設定します。
 2. `DefineWorld()` で地形や静止物を配置します。Layout があれば続いて `OnLayoutLoaded()` が呼ばれます。
 3. `SpawnCharacters()` でプレイヤーを生成し、`SetPlayer(std::move(player))` で Agent を渡します。続いて ToyKit が `RefreshCharacters()` を呼び、Layout の NPC、仲間、敵のスポナーを順に配置します。
 4. `DefineUI()` で UI を生成します。

@@ -1,10 +1,4 @@
 {
-  "bgm": {
-    "mode": "Stop",
-    "fadeInSec": 0,
-    "volume": 1,
-    "file": ""
-  },
   "fog": {
     "color": [
       0.4,

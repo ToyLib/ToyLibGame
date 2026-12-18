@@ -199,11 +199,11 @@ void SceneViewer::DrawPanel()
     }
     ImGui::SameLine();
     const bool hudDirty = session.hud && session.hud->Dirty();
-    bool close = ImGui::Button((session.dirty || hudDirty) ? "Discard & close" : "Close");
-    ImGui::SetItemTooltip("エディタを閉じます。Stage、Layout、HUD の未保存の変更は破棄されます。");
+    bool close = ImGui::Button((session.dirty || session.audio.Dirty() || hudDirty) ? "Discard & close" : "Close");
+    ImGui::SetItemTooltip("エディタを閉じます。Stage、Layout、Audio、HUD の未保存の変更は破棄されます。");
     ImGui::Separator();
 
-    const float tabWidth = (ImGui::GetContentRegionAvail().x - 3 * ImGui::GetStyle().ItemSpacing.x) / 4;
+    const float tabWidth = (ImGui::GetContentRegionAvail().x - 4 * ImGui::GetStyle().ItemSpacing.x) / 5;
     ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, {.5f, .5f});
     ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(.09f, .42f, .44f, 1));
     auto tab = [&](const char* label, SceneEditorTab id, const char* help) {
@@ -217,7 +217,9 @@ void SceneViewer::DrawPanel()
     ImGui::SameLine();
     tab(session.dirty ? "Layout *" : "Layout", SceneEditorTab::Layout, "キャラクターやオブジェクトの配置を編集します。Stage と一緒に保存します。");
     ImGui::SameLine();
-    tab("Environment", SceneEditorTab::Environment, "時刻、天候、照明、BGM などを編集します。環境設定は個別に保存します。");
+    tab("Environment", SceneEditorTab::Environment, "時刻、天候、照明 などを編集します。環境設定は個別に保存します。");
+    ImGui::SameLine();
+    tab(session.audio.Dirty() ? "Audio *" : "Audio", SceneEditorTab::Audio, "シーンの BGM を試聴し、Audio.json に保存します。");
     ImGui::SameLine();
     tab(hudDirty ? "HUD *" : "HUD", SceneEditorTab::HUD, "ゲーム画面上で HUD の表示枠を移動・リサイズします。");
     ImGui::PopStyleColor();
@@ -227,6 +229,10 @@ void SceneViewer::DrawPanel()
     if (mTab == SceneEditorTab::HUD)
     {
         session.hud->DrawPanel(GetUIRootRect(GetApp()->GetRenderer()));
+    }
+    else if (mTab == SceneEditorTab::Audio)
+    {
+        session.audio.Draw(*GetApp(), session.files);
     }
     else if (mTab != SceneEditorTab::Environment)
     {

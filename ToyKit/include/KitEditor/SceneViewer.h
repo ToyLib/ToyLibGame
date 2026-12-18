@@ -25,7 +25,7 @@ public:
     void Close();
 
 private:
-    enum class SceneEditorTab { Stage, Layout, Environment, HUD };
+    enum class SceneEditorTab { Stage, Layout, Environment, Audio, HUD };
     void SelectTab(SceneEditorTab tab);
     void SetPaused(bool paused);
     void DrawPanel();

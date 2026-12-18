@@ -1,0 +1,124 @@
+#include "AudioPanel.h"
+#include "Common/SceneFileControls.h"
+#include "Engine/Core/Application.h"
+#include "Audio/SoundMixer.h"
+#include "Asset/AssetManager.h"
+
+namespace toy::kit {
+
+void AudioPanel::Draw(Application& app, SceneFileControls& files)
+{
+    ImGui::TextWrapped("%s", mAudio.Path().empty() ? "Current scene (unsaved)" : mAudio.Path().c_str());
+    ImGui::SeparatorText("BGM");
+    DrawBGM(app);
+    ImGui::Separator();
+    const bool hasPath = !mAudio.Path().empty();
+    if (hasPath && editor::FileButton("Save", editor::Action::FirstSave))
+    {
+        mStatus = mAudio.Save(bgm) ? "Saved" : "Save failed. Check file and values.";
+    }
+    files.SaveAs("Audio.json", mStatus, [&](const std::string& path) {
+        const auto dest = app.GetAssetManager()->ResolvePath(path).string();
+        if (dest != mAudio.Path()) return SceneAudio::SaveAs(dest, bgm);
+        return !std::filesystem::exists(dest) && mAudio.Save(bgm);
+    }, hasPath ? editor::Action::Next : editor::Action::First);
+    if (hasPath && editor::FileButton("Reload"))
+    {
+        if (mAudio.Reload())
+        {
+            bgm = mAudio.Settings();
+            mPreviewFailed = false;
+            mStatus = "Reloaded";
+        }
+        else mStatus = "Reload failed. Check Audio.json.";
+    }
+    if (editor::FileButton("Reset"))
+    {
+        app.GetSoundMixer()->StopBGMPreview();
+        mPreviewFailed = false;
+        bgm = mAudio.Settings();
+        mStatus = "Restored last saved settings";
+    }
+    ImGui::TextWrapped("%s", mStatus.c_str());
+}
+
+void AudioPanel::DrawBGM(Application& app)
+{
+    auto& mixer = *app.GetSoundMixer();
+    int mode = static_cast<int>(bgm.mode);
+    if (ImGui::Combo("Mode##bgm", &mode, BGMModeNames, IM_ARRAYSIZE(BGMModeNames)))
+    {
+        mixer.StopBGMPreview();
+        mPreviewFailed = false;
+        bgm.mode = static_cast<BGMMode>(mode);
+    }
+    if (bgm.mode != BGMMode::Play)
+    {
+        ImGui::TextDisabled(bgm.mode == BGMMode::Stop ? "Stop music on entry." : "Keep the previous music and volume.");
+        return;
+    }
+
+    if (ImGui::BeginCombo("Music", bgm.file.empty() ? "Select Ogg Vorbis..." : bgm.file.c_str()))
+    {
+        if (ImGui::IsWindowAppearing())
+        {
+            const StudioPaths paths(StudioPaths::Base(*app.GetAssetManager()).string());
+            mTracks = paths.Files(StudioPaths::BGM, {".ogg"});
+        }
+        if (mTracks.empty())
+        {
+            ImGui::TextDisabled("No .ogg files in the BGM folder");
+        }
+        for (const auto& file : mTracks)
+        {
+            if (ImGui::Selectable(file.c_str(), bgm.file == file))
+            {
+                mixer.StopBGMPreview();
+                mPreviewFailed = false;
+                bgm.file = file;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (ImGui::SliderFloat("Volume##bgm", &bgm.volume, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp))
+    {
+        mixer.SetPreviewVolume(bgm.volume);
+    }
+    ImGui::DragFloat("Fade In (sec)", &bgm.fadeInSec, .1f, 0, 60, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SetItemTooltip("曲の再生開始から設定音量に達するまでの秒数です。");
+    ImGui::BeginDisabled(bgm.file.empty());
+    if (ImGui::Button("Preview##bgm"))
+    {
+        mPreviewFailed = !mixer.PreviewBGM(bgm.file, bgm.volume, bgm.fadeInSec);
+    }
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+    {
+        ImGui::SetTooltip("曲を選択して試聴します。シーンに反映するには Audio を保存します。");
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!mixer.IsPreviewingBGM());
+    if (ImGui::Button("Stop##bgm"))
+    {
+        mixer.StopBGMPreview();
+    }
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+    {
+        ImGui::SetTooltip("試聴を終了し、元の BGM に戻します。");
+    }
+    if (bgm.file.empty())
+    {
+        ImGui::TextDisabled("Select music before saving.");
+    }
+    else
+    {
+        ImGui::TextDisabled(mixer.IsPreviewingBGM() ? "Previewing. Stop to resume." : "Save to apply. Fade in on track start.");
+    }
+    if (mPreviewFailed)
+    {
+        ImGui::TextWrapped("Cannot preview. Check the Ogg file and audio device.");
+    }
+}
+
+} // namespace toy::kit

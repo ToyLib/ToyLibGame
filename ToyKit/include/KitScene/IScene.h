@@ -5,6 +5,7 @@
 #include "Input/InputSystem.h"
 #include "Environment/WeatherManager.h"
 #include "KitScene/SceneEnvironment.h"
+#include "KitScene/SceneAudio.h"
 #include "KitUI/PauseMenu.h"
 
 #include "KitScene/SceneDesc.h"
@@ -76,6 +77,7 @@ public:
     // 空なら自動読込を行わず、コード設定を使う。
     virtual const char* GetSceneID() const { return ""; }
     LightingEditor* GetLightingEditor() const { return mLightingEditor.get(); }
+    SceneAudio& GetAudio() { return mAudio; }
     ScenePostEffect& GetPostEffect() { return mPostEffect; }
     SceneEnvironment* GetEnvironment() const { return mEnvironment.get(); }
 
@@ -359,7 +361,7 @@ protected:
     
     // シーン構築の4フェーズ（この順で呼ばれる。IScene::Init() → InitScene() が呼び出す）。
     // 必要なものだけ override すればよい（既定は何もしない）。
-    //   DefineEnvironment : 時刻/BGM等、見た目・雰囲気の設定
+    //   DefineEnvironment : 時刻/天候等、見た目・雰囲気の設定
     //   DefineWorld       : 地形・StaticObject の配置など、動かない世界の構築
     //   SpawnCharacters   : Player の生成と登録。続いて Layout のキャラクターを配置
     //   DefineUI          : UI Actor の構築
@@ -412,6 +414,7 @@ private:
     std::string mLayoutPath, mLayoutError;
     NameBoardDistance mNameBoard;
     void ReleaseNameBoard();
+    SceneAudio mAudio;
     ScenePostEffect mPostEffect;
     std::optional<SceneDesc> mLayout;
     class StageBackgroundSprite* mStageBackground = nullptr;

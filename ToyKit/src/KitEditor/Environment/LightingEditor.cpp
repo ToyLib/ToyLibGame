@@ -10,7 +10,6 @@
 #include "KitScene/SceneEnvironment.h"
 #include "Environment/TimeOfDaySystem.h"
 #include "Asset/AssetManager.h"
-#include "Audio/SoundMixer.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <algorithm>
@@ -205,11 +204,10 @@ void EditLight(PointLightComponent& light, bool fixed)
 
 } // namespace
 
-// シーンを切り替えたときに、前の環境の試聴エラーや保存結果を表示し続けないようにする。
+// シーンを切り替えたときに、前の環境の保存結果を表示し続けないようにする。
 void LightingEditor::SetEnvironment(SceneEnvironment* env)
 {
     mEnvironment = env;
-    mPreviewFailed = false;
     mStatus = "";
     if (!env)
     {
@@ -236,7 +234,6 @@ void LightingEditor::SetEnabled(bool enabled)
     }
     else
     {
-        mApp.GetSoundMixer()->StopBGMPreview();
         mPanel.reset();
     }
 }
@@ -263,94 +260,6 @@ void LightingEditor::DrawPanel()
     if (!open)
     {
         SetEnabled(false);
-    }
-}
-
-void LightingEditor::DrawBGM()
-{
-    auto& mixer = *mApp.GetSoundMixer();
-    if (!ImGui::CollapsingHeader("BGM"))
-    {
-        if (mixer.IsPreviewingBGM())
-        {
-            mixer.StopBGMPreview();
-        }
-        return;
-    }
-    auto& bgm = mEnvironment->Settings().bgm;
-    int mode = static_cast<int>(bgm.mode);
-    if (ImGui::Combo("Mode##bgm", &mode, BGMModeNames, IM_ARRAYSIZE(BGMModeNames)))
-    {
-        mixer.StopBGMPreview();
-        mPreviewFailed = false;
-        bgm.mode = static_cast<BGMMode>(mode);
-    }
-    if (bgm.mode != BGMMode::Play)
-    {
-        ImGui::TextDisabled(bgm.mode == BGMMode::Stop ? "Stop music on entry." : "Keep the previous music and volume.");
-        return;
-    }
-
-    if (ImGui::BeginCombo("Music", bgm.file.empty() ? "Select Ogg Vorbis..." : bgm.file.c_str()))
-    {
-        if (ImGui::IsWindowAppearing())
-        {
-            const StudioPaths paths(StudioPaths::Base(*mApp.GetAssetManager()).string());
-            mTracks = paths.Files(StudioPaths::BGM, {".ogg"});
-        }
-        if (mTracks.empty())
-        {
-            ImGui::TextDisabled("No .ogg files in the BGM folder");
-        }
-        for (const auto& file : mTracks)
-        {
-            if (ImGui::Selectable(file.c_str(), bgm.file == file))
-            {
-                mixer.StopBGMPreview();
-                mPreviewFailed = false;
-                bgm.file = file;
-            }
-        }
-        ImGui::EndCombo();
-    }
-    if (ImGui::SliderFloat("Volume##bgm", &bgm.volume, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp))
-    {
-        mixer.SetPreviewVolume(bgm.volume);
-    }
-    ImGui::DragFloat("Fade In (sec)", &bgm.fadeInSec, .1f, 0, 60, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-    ImGui::SetItemTooltip("曲の再生開始から設定音量に達するまでの秒数です。");
-    ImGui::BeginDisabled(bgm.file.empty());
-    if (ImGui::Button("Preview##bgm"))
-    {
-        mPreviewFailed = !mixer.PreviewBGM(bgm.file, bgm.volume, bgm.fadeInSec);
-    }
-    ImGui::EndDisabled();
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
-        {
-            ImGui::SetTooltip("曲を選択して試聴します。シーンに反映するには環境設定を保存します。");
-        }
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!mixer.IsPreviewingBGM());
-    if (ImGui::Button("Stop##bgm"))
-    {
-        mixer.StopBGMPreview();
-    }
-    ImGui::EndDisabled();
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
-    {
-        ImGui::SetTooltip("試聴を終了し、元の BGM に戻します。");
-    }
-    if (bgm.file.empty())
-    {
-        ImGui::TextDisabled("Select music before saving.");
-    }
-    else
-    {
-        ImGui::TextDisabled(mixer.IsPreviewingBGM() ? "Previewing. Stop to resume." : "Save to apply. Fade in on track start.");
-    }
-    if (mPreviewFailed)
-    {
-        ImGui::TextWrapped("Cannot preview. Check the Ogg file and audio device.");
     }
 }
 
@@ -394,7 +303,7 @@ void LightingEditor::DrawPresets()
             if (!mCreateFailed)
             {
                 mStatus = "";
-                mPreviewFailed = mSwitchFailed = false;
+                mSwitchFailed = false;
                 ImGui::CloseCurrentPopup();
             }
         }
@@ -427,7 +336,6 @@ void LightingEditor::DrawPresets()
     {
         mSwitchFailed = !env.SwitchPreset(selected);
         mStatus = "";
-        mPreviewFailed = false;
     }
     if (mSwitchFailed) ImGui::TextWrapped("環境を読み込めません。現在の設定を維持しています。");
 }
@@ -456,7 +364,6 @@ void LightingEditor::DrawContents(bool showFileControls)
     const bool unsaved = env->Path().empty();
     ImGui::TextWrapped("%s", unsaved ? "Current scene (unsaved)" : env->Path().c_str());
     EditEnvironment(*env, *mApp.GetTimeOfDaySystem());
-    DrawBGM();
     if (EditParticles(mApp, mEnvironment->Settings().particles, true))
     {
         mEnvironment->RestartParticles();

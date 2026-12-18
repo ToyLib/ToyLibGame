@@ -197,7 +197,7 @@ void SceneViewer::Session::Placements(Application& app, float scale)
     {
         ImGui::Spacing();
         ImGui::TextWrapped("No placement types or player start configured for this scene.");
-        ImGui::TextDisabled("Use Stage for terrain or Environment for lighting and BGM.");
+        ImGui::TextDisabled("Use Stage for terrain or Environment for lighting. Use Audio for BGM.");
         return;
     }
     if (noPlayer && !owner->LayoutPlayerDefault())
@@ -247,8 +247,8 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     }
     ImGui::EndChild();
     ImGui::Separator();
-    const bool hudDirty = hud && hud->Dirty();
-    const bool canRestart = !hudDirty && !scene.sourcePath.empty() && owner->CanEditorReload();
+    const bool unsavedTabs = (hud && hud->Dirty()) || audio.Dirty();
+    const bool canRestart = !unsavedTabs && !scene.sourcePath.empty() && owner->CanEditorReload();
     ImGui::BeginDisabled(!canRestart || (!dirty && !scene.newLayout));
     if (editor::FileButton("Save JSON + restart", editor::Action::FirstSave))
     {
@@ -266,7 +266,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
     {
-        ImGui::SetTooltip("Stage と Layout を一緒に保存して再起動します。\nEnvironment と HUD の変更は先に別途保存してください。\n%s", scene.sourcePath.c_str());
+        ImGui::SetTooltip("Stage と Layout を一緒に保存して再起動します。\nEnvironment、Audio、HUD の変更は先に別途保存してください。\n%s", scene.sourcePath.c_str());
     }
     files.SaveAs("Layout.json", layoutStatus, [&](const std::string& path) {
         SceneDesc copy;
@@ -294,7 +294,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
     {
-        ImGui::SetTooltip("%s", hudDirty ? "HUD を保存するか、HUD タブで再読み込みしてください。" :
+        ImGui::SetTooltip("%s", unsavedTabs ? "Audio と HUD の未保存の変更を保存または破棄してください。" :
             !canRestart || scene.newLayout ? "再読み込み可能な保存済みシーンが必要です。" :
             "未保存の変更を破棄し、ファイルからシーンを読み直します。");
     }
@@ -314,9 +314,9 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     {
         ImGui::TextWrapped("%s", layoutStatus.c_str());
     }
-    else if (hudDirty)
+    else if (unsavedTabs)
     {
-        ImGui::TextDisabled("Save or reload HUD before restarting the scene.");
+        ImGui::TextDisabled("Save or reset changes in Audio and HUD before restarting.");
     }
     else if (!canRestart)
     {

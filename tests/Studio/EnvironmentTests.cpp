@@ -11,6 +11,35 @@ namespace tests {
 namespace {
 using namespace toy::kit;
 
+void SceneAudioFiles()
+{
+    namespace fs = std::filesystem;
+    const auto dir = fs::temp_directory_path() / ("SceneAudio_" + std::to_string(SDL_GetTicksNS()));
+    const auto file = dir / "Audio.json";
+    SceneAudio audio;
+    audio.Init(nullptr, file.string());
+    CHECK(audio.Settings().mode == BGMMode::Continue);
+    SceneAudioSettings play{BGMMode::Play, "Studio/BGM/Music.ogg", .5f, 1.f};
+    CHECK(audio.Save(play));
+    CHECK(!SceneAudio::SaveAs(file.string(), play));
+    SceneAudio other;
+    other.Init(nullptr, file.string());
+    CHECK(other.Settings() == play);
+    CHECK(!audio.Save({BGMMode::Play, ""}));
+    CHECK(!audio.Save({BGMMode::Play, "Studio/BGM/../other.ogg"}));
+    CHECK(!audio.Save({BGMMode::Play, play.file, 2}));
+    CHECK(!audio.Save({BGMMode::Play, play.file, 1, -1}));
+    CHECK(audio.Save({BGMMode::Stop}));
+    CHECK(!other.Save(play));
+    CHECK(other.Reload() && other.Settings().mode == BGMMode::Stop);
+    CHECK(audio.Save({BGMMode::Continue}));
+    CHECK(other.Reload() && other.Settings().mode == BGMMode::Continue);
+    std::ofstream(file) << R"({"bgm":{"mode":"Unknown"}})";
+    CHECK(!other.Reload() && other.Settings().mode == BGMMode::Continue);
+    CHECK(!other.Save(play));
+    fs::remove_all(dir);
+}
+
 void EnvironmentPresets()
 {
     namespace fs = std::filesystem;
@@ -122,6 +151,7 @@ void EnvironmentSkies()
     d.weather = toy::WeatherType::SNOW;
     auto saved = EncodeEnvironment(d);
     CHECK(saved["weather"]["dome"] == false);
+    CHECK(!saved.contains("bgm"));
     CHECK(!saved.contains("nameBoard"));
     CHECK(!saved.contains("postEffect"));
     const auto copy = DecodeEnvironment(saved);
@@ -142,6 +172,7 @@ void EnvironmentSkies()
 
 void RunEnvironmentTests()
 {
+    SceneAudioFiles();
     EnvironmentPresets();
     EnvironmentSkies();
     EnvironmentFog();
