@@ -6,7 +6,6 @@
 #include "KitCore/GameFlow.h"
 #include "KitScenario/DialogueController.h"
 #include "UI/UIStack.h"
-#include "KitEditor/Environment/LightingEditor.h"
 #include "Asset/AssetManager.h"
 #include "KitPrefab/Prefab.h"
 #include "Physics/PhysWorld.h"
@@ -33,7 +32,7 @@ IScene::~IScene()
     mAudio.Release();
     ReleaseNameBoard();
     mPostEffect.Release();
-    ReleaseEnvironment();
+    mEnvironment.reset();
 }
 
 //============================================================
@@ -157,7 +156,7 @@ void IScene::Unload()
     mAudio.Release();
     ReleaseNameBoard();
     mPostEffect.Release();
-    ReleaseEnvironment();
+    mEnvironment.reset();
     mWeather.SetLayers(false, false);
     mWeather.SetWeatherDome(nullptr);
     mWeather.SetWeatherOverlay(nullptr);

@@ -1,7 +1,5 @@
-#include "KitEditor/EditorPanel.h"
-#include "KitDeveloper/EditorUI.h"
 #include "KitStudio/StudioPaths.h"
-#include "KitEditor/Environment/LightingEditor.h"
+#include "KitEditor/Environment/EnvironmentEditor.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
 #include "Graphics/Light/PointLightComponent.h"
@@ -9,7 +7,6 @@
 #include "Render/LightingManager.h"
 #include "KitScene/SceneEnvironment.h"
 #include "Environment/TimeOfDaySystem.h"
-#include "Asset/AssetManager.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <algorithm>
@@ -204,68 +201,8 @@ void EditLight(PointLightComponent& light, bool fixed)
 
 } // namespace
 
-// シーンを切り替えたときに、前の環境の保存結果を表示し続けないようにする。
-void LightingEditor::SetEnvironment(SceneEnvironment* env)
+void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
 {
-    mEnvironment = env;
-    mStatus = "";
-    if (!env)
-    {
-        SetEnabled(false);
-    }
-}
-
-void LightingEditor::SetEnabled(bool enabled)
-{
-    if (enabled && !mEnvironment)
-    {
-        return;
-    }
-    if (enabled == IsEnabled())
-    {
-        return;
-    }
-    if (enabled)
-    {
-        auto* gui = ImGuiSystem::Get(mApp);
-        if (!gui) return;
-        mPanel = toy::kit::RegisterStudioPanel(*gui, "Environment",
-            [this] { DrawPanel(); }, [this] { SetEnabled(false); });
-    }
-    else
-    {
-        mPanel.reset();
-    }
-}
-
-void LightingEditor::DrawPanel()
-{
-    ImGuiWindowFlags flags = ImGuiWindowFlags_NoSavedSettings;
-    if (toy::ImGuiSystem::Get(mApp)->HasEditorWindow())
-    {
-        flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse;
-    }
-    else
-    {
-        const auto size = ImGui::GetIO().DisplaySize;
-        ImGui::SetNextWindowPos({24, 28}, ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize({430, std::min(640.f, size.y - 48)}, ImGuiCond_FirstUseEver);
-    }
-    bool open = true;
-    if (ImGui::Begin("Environment Editor", &open, flags))
-    {
-        DrawContents();
-    }
-    ImGui::End();
-    if (!open)
-    {
-        SetEnabled(false);
-    }
-}
-
-void LightingEditor::DrawPresets()
-{
-    auto& env = *mEnvironment;
     if (!env.SupportsPresets()) return;
 
     std::string selected;
@@ -302,7 +239,6 @@ void LightingEditor::DrawPresets()
             mCreateFailed = !env.CreatePreset(mNewPreset);
             if (!mCreateFailed)
             {
-                mStatus = "";
                 mSwitchFailed = false;
                 ImGui::CloseCurrentPopup();
             }
@@ -335,44 +271,38 @@ void LightingEditor::DrawPresets()
     if (!selected.empty())
     {
         mSwitchFailed = !env.SwitchPreset(selected);
-        mStatus = "";
     }
     if (mSwitchFailed) ImGui::TextWrapped("環境を読み込めません。現在の設定を維持しています。");
 }
 
-void LightingEditor::DrawPreview(Application& app, SceneEnvironment& environment)
+void EnvironmentEditor::DrawPreview(Application& app, SceneEnvironment& environment)
 {
     EditEnvironment(environment, *app.GetTimeOfDaySystem());
     ShowEnvironment(*app.GetRenderer()->GetLightingManager());
 }
 
-void LightingEditor::DrawContents(bool showFileControls)
+void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
 {
-    auto* env = mEnvironment;
-    if (!env)
-    {
-        return;
-    }
-    auto lighting = mApp.GetRenderer()->GetLightingManager();
+    auto lighting = app.GetRenderer()->GetLightingManager();
     if (!lighting)
     {
         return;
     }
 
-    DrawPresets();
+    DrawPresets(env);
     ImGui::BeginChild("EnvironmentTab", {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8});
-    const bool unsaved = env->Path().empty();
-    ImGui::TextWrapped("%s", unsaved ? "Current scene (unsaved)" : env->Path().c_str());
-    EditEnvironment(*env, *mApp.GetTimeOfDaySystem());
-    if (EditParticles(mApp, mEnvironment->Settings().particles, true))
+    const bool unsaved = env.Path().empty();
+    ImGui::TextWrapped("%s", unsaved ? "Current scene (unsaved)" : env.Path().c_str());
+    EditEnvironment(env, *app.GetTimeOfDaySystem());
+    if (EditParticles(app, env.Settings().particles, true))
     {
-        mEnvironment->RestartParticles();
+        env.RestartParticles();
     }
     ShowEnvironment(*lighting);
     ImGui::Separator();
     // ライトの生成・破棄に追従するため、フレームをまたいで参照を保持しない。
     const auto& lights = lighting->GetPointLights();
-    const auto fixed = [&](auto* l) { return env->Owns(l); };
+    const auto fixed = [&](auto* l) { return env.Owns(l); };
     int used = 0, dynamic = 0;
     for (auto* l : lights)
     {
@@ -386,13 +316,13 @@ void LightingEditor::DrawContents(bool showFileControls)
             ++dynamic;
         }
     }
-    const auto count = env->Settings().pointLights.size();
+    const auto count = env.Settings().pointLights.size();
     ImGui::Text("Fixed %d   Dynamic %d   Free %d / %d", used - dynamic, dynamic,
                 std::max(0, kMaxScenePointLights - used), kMaxScenePointLights);
     ImGui::BeginDisabled(count >= kMaxScenePointLights || used >= kMaxScenePointLights);
     if (ImGui::Button("Add point light"))
     {
-        env->AddLight({});
+        env.AddLight({});
     }
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
@@ -440,11 +370,11 @@ void LightingEditor::DrawContents(bool showFileControls)
         ImGui::PopID();
         if (remove)
         {
-            for (size_t j = 0; j < env->Settings().pointLights.size(); ++j)
+            for (size_t j = 0; j < env.Settings().pointLights.size(); ++j)
             {
-                if (env->Light(j) == light)
+                if (env.Light(j) == light)
                 {
-                    env->RemoveLight(j);
+                    env.RemoveLight(j);
                     break;
                 }
             }
@@ -453,30 +383,6 @@ void LightingEditor::DrawContents(bool showFileControls)
     }
     ImGui::EndChild();
     ImGui::Separator();
-    if (!showFileControls)
-    {
-        return;
-    }
-    if (editor::FileButton("Save", editor::Action::FirstSave))
-    {
-        mStatus = env->Save() ? "Saved" : "Save failed - check file and values";
-    }
-    ImGui::SetItemTooltip("現在の環境設定をファイルに保存します。");
-    if (editor::FileButton("Reload"))
-    {
-        mStatus = env->Reload() ? "Reloaded" : "Reload failed - preview unchanged";
-    }
-    ImGui::SetItemTooltip("編集内容を破棄して環境設定をファイルから読み直します。");
-    if (editor::FileButton("Reset"))
-    {
-        env->Reset();
-        mStatus = "Restored last saved settings";
-    }
-    ImGui::SetItemTooltip("環境設定を最後に保存した状態か初期値に戻します。");
-    if (*mStatus)
-    {
-        ImGui::TextWrapped("%s", mStatus);
-    }
 }
 
 } // namespace toy::kit

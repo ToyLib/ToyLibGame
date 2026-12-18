@@ -49,7 +49,6 @@ struct NPCTalkDesc
 };
 
 class Prefab;
-class LightingEditor;
 class DialogueController;
 struct SceneDiagnostics;
 
@@ -76,7 +75,6 @@ public:
 
     // 空なら自動読込を行わず、コード設定を使う。
     virtual const char* GetSceneID() const { return ""; }
-    LightingEditor* GetLightingEditor() const { return mLightingEditor.get(); }
     SceneAudio& GetAudio() { return mAudio; }
     ScenePostEffect& GetPostEffect() { return mPostEffect; }
     SceneEnvironment* GetEnvironment() const { return mEnvironment.get(); }
@@ -134,7 +132,6 @@ public:
 
     // JSON がない場合は、最初の編集・演出時点の環境を初期値にする。
     SceneEnvironment& EnsureEnvironment();
-    SceneEnvironment& EnsureEditorEnvironment() { return EnsureEnvironment(); }
     auto EnvironmentHandler()
     {
         return [this](const std::string& id) { return ApplyScenarioEnvironment(id); };
@@ -431,10 +428,7 @@ private:
     std::map<std::string, std::function<void(Prefab&)>> mNPCInteractions;
     ReloadFactory mReload;
     WeatherManager mWeather;
-    void BindEnvironment();
-    void ReleaseEnvironment();
     std::unique_ptr<SceneEnvironment> mEnvironment;
-    std::unique_ptr<LightingEditor> mLightingEditor;
     class SkyWeatherActor;
     ActorHandle mSkyWeather;
     void UpdateHud();

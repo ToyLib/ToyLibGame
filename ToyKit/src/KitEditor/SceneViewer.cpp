@@ -132,7 +132,6 @@ void SceneViewer::DrawPanel()
     }
     auto& session = *mSession;
     const bool separate = toy::ImGuiSystem::Get(*GetApp())->HasEditorWindow();
-    auto* lighting = session.owner->GetLightingEditor();
     // 共通フレームのウィンドウ座標を使う。縮小時も中央の注視点を隠さず、
     // 左側の F3 パネルにはフォントや余白の変更を持ち越さない。
     const auto size = ImGui::GetIO().DisplaySize;
@@ -241,10 +240,11 @@ void SceneViewer::DrawPanel()
             close = true;
         }
     }
-    else if (lighting)
+    else
     {
-        lighting->DrawContents(false);
-        session.files.DrawEnvironment(session.owner->GetSceneID(), session.environment);
+        auto& environment = session.owner->EnsureEnvironment();
+        session.environmentEditor.DrawContents(*GetApp(), environment);
+        session.files.DrawEnvironment(session.owner->GetSceneID(), environment);
     }
     ImGui::End();
     ImGui::PopStyleVar(3);

@@ -123,7 +123,7 @@ private:
 
 Studio 管理中のゲームを開発者モードで起動し、**F10** で Scene Editor を開いて **Environment** タブを選びます。別のシーンを編集するときは **F9** で Scene Selector を開き、移動先で再び **F10 → Environment** を選びます。
 
-環境設定の編集には [LightingEditor](../../../ToyKit/include/KitEditor/Environment/LightingEditor.h) を使います。開発者モードが無効な場合や Studio 管理外のゲームでは、`IScene::GetLightingEditor()` は `nullptr` を返します。
+[EnvironmentEditor](../../../ToyKit/include/KitEditor/Environment/EnvironmentEditor.h) は SceneViewer の編集中だけ存在します。Environment タブを開くと `IScene::EnsureEnvironment()` から編集対象を取得します。
 
 ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.h) は天候や照明などの環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`Studio/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/Studio/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/Studio/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。従来の `SetSkyWeather()` も使用できます。
 

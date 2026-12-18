@@ -1,6 +1,5 @@
 #include "KitScene/IScene.h"
-#include "KitStudio/StudioPaths.h"
-#include "KitEditor/Environment/LightingEditor.h"
+#include "Engine/Core/Application.h"
 #include "Asset/AssetManager.h"
 
 namespace toy::kit {
@@ -21,30 +20,6 @@ private:
     WeatherManager& mWeather;
 };
 
-void IScene::ReleaseEnvironment()
-{
-    if (!mEnvironment)
-    {
-        return;
-    }
-    if (mLightingEditor)
-    {
-        mLightingEditor->SetEnabled(false);
-    }
-    mLightingEditor.reset();
-    mEnvironment.reset();
-}
-
-void IScene::BindEnvironment()
-{
-    if (!ImGuiSystem::Get(*mApp) || !mApp->IsDeveloperMode() || !StudioPaths::IsManaged(*mApp->GetAssetManager()))
-    {
-        return;
-    }
-    mLightingEditor = std::make_unique<LightingEditor>(*mApp);
-    mLightingEditor->SetEnvironment(mEnvironment.get());
-}
-
 bool IScene::LoadEnvironment(const std::string& file)
 {
     const auto path = (mApp->GetAssetManager()->ResolvePath(file)).string();
@@ -63,7 +38,6 @@ bool IScene::LoadEnvironment(const std::string& file)
         return false;
     }
     mEnvironment = std::move(env);
-    BindEnvironment();
     return true;
 }
 
@@ -79,7 +53,6 @@ SceneEnvironment& IScene::EnsureEnvironment()
         mWeather.SetLayers(false, false);
     }
     mEnvironment = std::make_unique<SceneEnvironment>(*mApp, mWeather, "", GetSceneID());
-    BindEnvironment();
     return *mEnvironment;
 }
 
