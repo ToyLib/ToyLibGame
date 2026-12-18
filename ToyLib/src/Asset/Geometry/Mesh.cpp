@@ -18,7 +18,7 @@
 #include <cassert>
 #include <string>
 #include <algorithm>
-#include <array>
+#include <string_view>
 #include <cstdlib>
 
 static void MatrixAi2Gl(Matrix4& mat, const aiMatrix4x4 aim)
@@ -42,62 +42,6 @@ static void MatrixAi2Gl(Matrix4& mat, const aiMatrix4x4 aim)
     mat.mat[3][1] = aim.b4;
     mat.mat[3][2] = aim.c4;
     mat.mat[3][3] = aim.d4;
-}
-
-namespace
-{
-    struct Influence
-    {
-        unsigned int id;
-        float weight;
-    };
-
-    // しきい値未満の影響を除き、残ったウェイトの合計が正なら 1 になるように揃える。
-    static void NormalizeBoneWeights(toy::VertexBoneData& boneData, float minWeightThreshold)
-    {
-        std::array<Influence, toy::NUM_BONES_PER_VERTEX> influences {};
-
-        for (unsigned int i = 0; i < toy::NUM_BONES_PER_VERTEX; ++i)
-        {
-            influences[i].id     = boneData.IDs[i];
-            influences[i].weight = boneData.Weights[i];
-
-            if (influences[i].weight < minWeightThreshold)
-            {
-                influences[i].id     = 0;
-                influences[i].weight = 0.0f;
-            }
-        }
-
-        std::sort(
-            influences.begin(),
-            influences.end(),
-            [](const Influence& a, const Influence& b)
-            {
-                return a.weight > b.weight;
-            });
-
-        float sum = 0.0f;
-        for (const auto& inf : influences)
-        {
-            sum += inf.weight;
-        }
-
-        if (sum > 0.0f)
-        {
-            const float inv = 1.0f / sum;
-            for (auto& inf : influences)
-            {
-                inf.weight *= inv;
-            }
-        }
-
-        for (unsigned int i = 0; i < toy::NUM_BONES_PER_VERTEX; ++i)
-        {
-            boneData.IDs[i]     = influences[i].id;
-            boneData.Weights[i] = influences[i].weight;
-        }
-    }
 }
 
 namespace toy {
@@ -172,7 +116,7 @@ int Mesh::AssimpLoader::BuildEvalNodeRecursive(const aiNode* node, int parentInd
     auto it = mesh.mBoneMapping.find(evalNode.name);
     if (it != mesh.mBoneMapping.end())
     {
-        evalNode.boneIndex = static_cast<int>(it->second);
+        evalNode.boneIndices.push_back(it->second);
     }
 
     // 同じ形状が複数のノードから参照される場合も、配置はノードごとに保持する。
@@ -205,7 +149,7 @@ namespace
 {
 template<class T, class Interpolate>
 T Sample(const std::vector<AnimationClip::Key<T>>& keys, float seconds,
-         const T& fallback, Interpolate interpolate)
+         const T& fallback, bool step, Interpolate interpolate)
 {
     if (keys.empty()) return fallback;
     const auto next = std::upper_bound(keys.begin(), keys.end(), seconds,
@@ -214,6 +158,7 @@ T Sample(const std::vector<AnimationClip::Key<T>>& keys, float seconds,
     if (next == keys.end()) return keys.back().value;
 
     const auto& prev = *(next - 1);
+    if (step) return prev.value;
     const float factor = (seconds - prev.seconds) / (next->seconds - prev.seconds);
     return interpolate(prev.value, next->value, factor);
 }
@@ -235,9 +180,9 @@ void Mesh::ComputeBoneHierarchyCached(float animationTime,
         const auto& channel = clip->mChannels[channelIndex];
         const float positionTime = mCancelRootTranslation && node.name == mCanselNodeName
             ? 0.0f : animationTime;
-        const auto translation = Sample(channel.positions, positionTime, node.defaultPosition, Vector3::Lerp);
-        const auto rotation = Sample(channel.rotations, animationTime, node.defaultRotation, Quaternion::Slerp);
-        const auto scale = Sample(channel.scales, animationTime, node.defaultScale, Vector3::Lerp);
+        const auto translation = Sample(channel.positions, positionTime, node.defaultPosition, channel.stepPosition, Vector3::Lerp);
+        const auto rotation = Sample(channel.rotations, animationTime, node.defaultRotation, channel.stepRotation, Quaternion::Slerp);
+        const auto scale = Sample(channel.scales, animationTime, node.defaultScale, channel.stepScale, Vector3::Lerp);
 
         // 行ベクトル規約。非等方スケールは回転・移動の前に適用する。
         nodeTransformation = Matrix4::CreateScale(scale) *
@@ -247,9 +192,8 @@ void Mesh::ComputeBoneHierarchyCached(float animationTime,
 
     const Matrix4 globalTransformation = nodeTransformation * parentTransform;
 
-    if (node.boneIndex >= 0)
+    for (const auto boneIndex : node.boneIndices)
     {
-        const unsigned int boneIndex = static_cast<unsigned int>(node.boneIndex);
         pose[boneIndex] =
             mBoneInfo[boneIndex].BoneOffset *
             globalTransformation *
@@ -336,7 +280,7 @@ void Mesh::AssimpLoader::CreateMeshBone(const aiMesh* m)
     for (unsigned int i = 0; i < m->mNumVertices; ++i)
     {
         if (m->HasBones())
-            NormalizeBoneWeights(bones[i], mesh.mMinBoneWeightThreshold);
+            bones[i].NormalizeWeights(mesh.mMinBoneWeightThreshold);
         else
             bones[i].AddBoneData(0, 1.0f); // このパーツ専用の1枚の行列に全頂点を固定
 
@@ -467,6 +411,17 @@ bool Mesh::Load(const std::string& fileName,
                 bool isRightHanded)
 {
     Unload();
+
+    // 比較期間中は明示した場合だけ新ローダーを使用。失敗を旧ローダーで隠さない。
+    const char* loaderName = std::getenv("TOYLIB_GLTF_LOADER");
+    const auto ext = std::filesystem::path(fileName).extension();
+    if (loaderName && std::string_view(loaderName) == "cgltf" &&
+        (ext == ".gltf" || ext == ".glb" || ext == ".GLTF" || ext == ".GLB"))
+    {
+        if (LoadGltf(fileName, *assetMamager, isRightHanded)) return true;
+        Unload();
+        return false;
+    }
 
     unsigned int ASSIMP_LOAD_FLAGS =
         aiProcess_Triangulate |

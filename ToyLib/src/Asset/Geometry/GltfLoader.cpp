@@ -1,0 +1,444 @@
+#include "Asset/Geometry/Mesh.h"
+#include "Asset/Geometry/Bone.h"
+#include "Asset/Geometry/VertexArray.h"
+#include "Asset/Material/Material.h"
+#include "Asset/AssetManager.h"
+#include "Utils/StringUtil.h"
+
+#define CGLTF_IMPLEMENTATION
+#include "cgltf.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+#include <limits>
+#include <numeric>
+#include <stdexcept>
+#include <string_view>
+
+namespace toy {
+namespace {
+void Require(bool ok, std::string_view reason)
+{
+    if (!ok) throw std::runtime_error(std::string(reason));
+}
+
+std::vector<float> Read(const cgltf_accessor* accessor, cgltf_type type, size_t count)
+{
+    Require(accessor && accessor->type == type && accessor->count == count, "invalid accessor");
+    std::vector<float> values(count * cgltf_num_components(type));
+    Require(cgltf_accessor_unpack_floats(accessor, values.data(), values.size()) == values.size(),
+            "cannot read accessor");
+    return values;
+}
+
+// glTF の列優先行列を ToyLib の行ベクトル規約で読み、左手系では Z を反転する。
+struct Basis
+{
+    float z;
+    Matrix4 Matrix(const float* v) const
+    {
+        Matrix4 result;
+        for (int i = 0; i < 4; ++i)
+            for (int j = 0; j < 4; ++j)
+                result.mat[i][j] = v[i*4+j] * ((i == 2) != (j == 2) ? z : 1.f);
+        return result;
+    }
+    Vector3 Position(const float* v) const { return Vector3(v[0], v[1], z*v[2]); }
+    Quaternion Rotation(const float* v) const
+    {
+        Quaternion q(z*v[0], z*v[1], v[2], v[3]);
+        q.Normalize();
+        return q;
+    }
+};
+
+std::vector<float> SmoothNormals(const std::vector<float>& positions,
+                                 const std::vector<unsigned>& indices)
+{
+    std::vector<Vector3> normals(positions.size()/3, Vector3::Zero);
+    auto point = [&](unsigned i) {
+        return Vector3(positions[3*i], positions[3*i+1], positions[3*i+2]);
+    };
+    for (size_t i = 0; i < indices.size(); i += 3)
+    {
+        const auto a = indices[i], b = indices[i+1], c = indices[i+2];
+        const auto n = Vector3::Cross(point(b)-point(a), point(c)-point(a));
+        normals[a] += n;
+        normals[b] += n;
+        normals[c] += n;
+    }
+    std::vector<float> result;
+    result.reserve(positions.size());
+    for (auto n : normals)
+    {
+        if (n.LengthSq() > 0) n.Normalize();
+        else n = Vector3::UnitZ;
+        result.insert(result.end(), {n.x, n.y, n.z});
+    }
+    return result;
+}
+}
+
+struct Mesh::GltfLoader
+{
+    Mesh& mesh;
+    AssetManager& assets;
+    const std::string& path;
+    const cgltf_data& data;
+    Basis basis;
+    std::vector<int> skinOffsets;
+    std::vector<bool> active;
+
+    void Build();
+    void Node(const cgltf_node& node, int parent);
+    void Skin(const cgltf_skin& skin);
+    void Primitive(const cgltf_primitive& primitive, const cgltf_node& node);
+    void Materials();
+    std::shared_ptr<Texture> Image(const cgltf_image& image);
+    void Animations();
+};
+
+bool Mesh::LoadGltf(const std::string& fileName, AssetManager& assets, bool isRightHanded)
+{
+    try
+    {
+        const auto fullName = assets.ResolvePath(fileName).string();
+        cgltf_options options{};
+        cgltf_data* raw = nullptr;
+        const auto result = cgltf_parse_file(&options, fullName.c_str(), &raw);
+        std::unique_ptr<cgltf_data, decltype(&cgltf_free)> data(raw, cgltf_free);
+        Require(result == cgltf_result_success, "parse error " + std::to_string(result));
+        if (data->extensions_required_count)
+            throw std::runtime_error(std::string("unsupported required extension: ") + data->extensions_required[0]);
+        Require(cgltf_load_buffers(&options, raw, fullName.c_str()) == cgltf_result_success,
+                "cannot load buffers");
+        Require(cgltf_validate(raw) == cgltf_result_success, "invalid glTF");
+        GltfLoader loader{*this, assets, fileName, *data, {isRightHanded ? 1.f : -1.f}, {}, {}};
+        loader.Build();
+        return true;
+    }
+    catch (const std::exception& error)
+    {
+        std::cerr << "cgltf: " << fileName << ": " << error.what() << '\n';
+        return false;
+    }
+}
+
+void Mesh::GltfLoader::Build()
+{
+    const auto* scene = data.scene ? data.scene : data.scenes;
+    Require(scene && scene->nodes_count, "missing scene roots");
+    mesh.mEvalNodes.resize(data.nodes_count);
+    active.resize(data.nodes_count);
+    skinOffsets.resize(data.skins_count, -1);
+    if (scene->nodes_count == 1)
+    {
+        mesh.mRootEvalNodeIndex = static_cast<int>(scene->nodes[0] - data.nodes);
+        Node(*scene->nodes[0], -1);
+        mesh.mGlobalInverseTransform = mesh.mEvalNodes[mesh.mRootEvalNodeIndex].defaultTransform;
+        mesh.mGlobalInverseTransform.Invert();
+        Require(std::isfinite(mesh.mGlobalInverseTransform.mat[3][3]), "singular root transform");
+    }
+    else
+    {
+        mesh.mRootEvalNodeIndex = static_cast<int>(data.nodes_count);
+        mesh.mEvalNodes.emplace_back();
+        for (size_t i = 0; i < scene->nodes_count; ++i)
+            Node(*scene->nodes[i], mesh.mRootEvalNodeIndex);
+    }
+
+    for (size_t i = 0; i < data.nodes_count; ++i)
+        if (active[i] && data.nodes[i].skin) Skin(*data.nodes[i].skin);
+
+    Materials();
+    // メッシュ順を維持し、同じ形状を参照するノードごとに配置を生成する。
+    std::vector<std::vector<const cgltf_node*>> instances(data.meshes_count);
+    for (size_t i = 0; i < data.nodes_count; ++i)
+    {
+        const auto& node = data.nodes[i];
+        if (active[i] && node.mesh) instances[node.mesh - data.meshes].push_back(&node);
+    }
+    for (size_t m = 0; m < data.meshes_count; ++m)
+    {
+        const auto& src = data.meshes[m];
+        for (const auto* node : instances[m])
+        {
+            for (size_t j = 0; j < src.primitives_count; ++j)
+                Primitive(src.primitives[j], *node);
+        }
+    }
+    Require(!mesh.mVertexArray.empty(), "no mesh in scene");
+    mesh.mShaderName = mesh.mNumBones ? "Skinned" : "Mesh";
+    Animations();
+}
+
+void Mesh::GltfLoader::Node(const cgltf_node& node, int parent)
+{
+    const int index = static_cast<int>(&node - data.nodes);
+    Require(!active[index], "duplicate scene node");
+    active[index] = true;
+    auto& dst = mesh.mEvalNodes[index];
+    if (parent >= 0) mesh.mEvalNodes[parent].children.push_back(index);
+    dst.parentIndex = parent;
+    if (node.name) dst.name = node.name;
+    float matrix[16];
+    cgltf_node_transform_local(&node, matrix);
+    dst.defaultTransform = basis.Matrix(matrix);
+    dst.defaultPosition = basis.Position(node.translation);
+    dst.defaultRotation = basis.Rotation(node.rotation);
+    dst.defaultScale.Set(node.scale[0], node.scale[1], node.scale[2]);
+    for (size_t i = 0; i < node.children_count; ++i)
+        Node(*node.children[i], index);
+}
+
+void Mesh::GltfLoader::Skin(const cgltf_skin& skin)
+{
+    auto& offset = skinOffsets[&skin - data.skins];
+    if (offset >= 0) return;
+    offset = static_cast<int>(mesh.mNumBones);
+    std::vector<float> matrices;
+    if (skin.inverse_bind_matrices)
+        matrices = Read(skin.inverse_bind_matrices, cgltf_type_mat4, skin.joints_count);
+    for (size_t i = 0; i < skin.joints_count; ++i)
+    {
+        const size_t index = skin.joints[i] - data.nodes;
+        Require(active[index], "joint outside active scene");
+        auto& node = mesh.mEvalNodes[index];
+        node.boneIndices.push_back(mesh.mNumBones);
+        mesh.mBoneMapping.emplace(node.name, mesh.mNumBones);
+        ++mesh.mNumBones;
+        auto& bone = mesh.mBoneInfo.emplace_back();
+        bone.BoneOffset = matrices.empty() ? Matrix4::Identity : basis.Matrix(matrices.data()+16*i);
+    }
+}
+
+void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_node& node)
+{
+    Require(primitive.type == cgltf_primitive_type_triangles, "expected triangle list");
+    Require(!primitive.targets_count, "morph targets are unsupported");
+    const auto* position = cgltf_find_accessor(&primitive, cgltf_attribute_type_position, 0);
+    Require(position && position->count && position->count <= std::numeric_limits<unsigned>::max(),
+            "invalid vertex count");
+    const auto count = static_cast<unsigned>(position->count);
+    auto positions = Read(position, cgltf_type_vec3, count);
+    const size_t indexCount = primitive.indices ? primitive.indices->count : count;
+    Require(indexCount && indexCount % 3 == 0 && indexCount <= std::numeric_limits<unsigned>::max(),
+            "invalid index count");
+    const auto size = static_cast<unsigned>(indexCount);
+    std::vector<unsigned> indices(size);
+    if (primitive.indices)
+    {
+        Require(primitive.indices->type == cgltf_type_scalar &&
+                cgltf_accessor_unpack_indices(primitive.indices, indices.data(), sizeof(unsigned), size) == size,
+                "unsupported index accessor");
+        Require(*std::max_element(indices.begin(), indices.end()) < count, "index out of range");
+    }
+    else std::iota(indices.begin(), indices.end(), 0u);
+
+    const auto* normal = cgltf_find_accessor(&primitive, cgltf_attribute_type_normal, 0);
+    auto normals = normal ? Read(normal, cgltf_type_vec3, count) : SmoothNormals(positions, indices);
+    const auto* uv = cgltf_find_accessor(&primitive, cgltf_attribute_type_texcoord, 0);
+    auto uvs = uv ? Read(uv, cgltf_type_vec2, count) : std::vector<float>(2*count, 0.f);
+
+    // Assimp の glTF 入力と FlipUVs の組み合わせでは元の UV がそのまま残る。
+    for (size_t i = 2; i < positions.size(); i += 3)
+    {
+        positions[i] *= basis.z;
+        normals[i] *= basis.z;
+    }
+    if (basis.z > 0)
+        for (size_t i = 0; i < size; i += 3) std::swap(indices[i], indices[i+2]);
+
+    const unsigned part = static_cast<unsigned>(mesh.mVertexArray.size());
+    if (!mesh.mNumBones)
+    {
+        // 静的モデルはノード別のパレットを持たないため、ルート相対の配置を頂点に反映。
+        float world[16];
+        cgltf_node_transform_world(&node, world);
+        const Matrix4 transform = basis.Matrix(world) * mesh.mGlobalInverseTransform;
+        Matrix4 inverse = transform;
+        inverse.Invert();
+        Require(std::isfinite(inverse.mat[3][3]), "singular mesh transform");
+        for (size_t i = 0; i < positions.size(); i += 3)
+        {
+            const auto p = Vector3::Transform(Vector3(positions[i], positions[i+1], positions[i+2]), transform);
+            positions[i] = p.x;
+            positions[i+1] = p.y;
+            positions[i+2] = p.z;
+            const Vector3 n(normals[i], normals[i+1], normals[i+2]);
+            Vector3 transformed;
+            auto axis = [&](int row) {
+                return inverse.mat[row][0]*n.x + inverse.mat[row][1]*n.y + inverse.mat[row][2]*n.z;
+            };
+            transformed.Set(axis(0), axis(1), axis(2));
+            if (transformed.LengthSq() > 0) transformed.Normalize();
+            normals[i] = transformed.x;
+            normals[i+1] = transformed.y;
+            normals[i+2] = transformed.z;
+        }
+        mesh.mVertexArray.push_back(std::make_shared<VertexArray>(
+            count, positions.data(), normals.data(), uvs.data(), size, indices.data()));
+    }
+    else
+    {
+        std::vector<unsigned> ids(count * NUM_BONES_PER_VERTEX);
+        std::vector<float> weights(ids.size());
+        if (node.skin)
+        {
+            const auto& skin = *node.skin;
+            const auto joints = Read(cgltf_find_accessor(&primitive, cgltf_attribute_type_joints, 0),
+                                     cgltf_type_vec4, count);
+            const auto values = Read(cgltf_find_accessor(&primitive, cgltf_attribute_type_weights, 0),
+                                     cgltf_type_vec4, count);
+            Require(!cgltf_find_accessor(&primitive, cgltf_attribute_type_joints, 1),
+                    "more than four influences per vertex");
+            for (size_t i = 0; i < ids.size(); i += NUM_BONES_PER_VERTEX)
+            {
+                VertexBoneData bone;
+                for (unsigned j = 0; j < NUM_BONES_PER_VERTEX; ++j)
+                {
+                    const float id = joints[i+j];
+                    Require(id >= 0 && id < skin.joints_count && std::floor(id) == id, "invalid joint index");
+                    bone.IDs[j] = static_cast<unsigned>(id);
+                    bone.Weights[j] = values[i+j];
+                }
+                bone.NormalizeWeights(mesh.mMinBoneWeightThreshold);
+                std::copy_n(bone.IDs, NUM_BONES_PER_VERTEX, ids.data()+i);
+                std::copy_n(bone.Weights, NUM_BONES_PER_VERTEX, weights.data()+i);
+            }
+            const auto offset = skinOffsets[&skin - data.skins];
+            mesh.mSkinParts.push_back({part, static_cast<size_t>(offset), skin.joints_count});
+        }
+        else
+        {
+            auto& index = mesh.mEvalNodes[&node - data.nodes].attachmentIndex;
+            if (index < 0) index = static_cast<int>(mesh.mNumBones + mesh.mAttachmentCount++);
+            for (size_t i = 0; i < weights.size(); i += NUM_BONES_PER_VERTEX) weights[i] = 1.f;
+            mesh.mSkinParts.push_back({part, static_cast<size_t>(index), 1});
+        }
+        mesh.mVertexArray.push_back(std::make_shared<VertexArray>(
+            count, positions.data(), normals.data(), uvs.data(), ids.data(), weights.data(), size, indices.data()));
+    }
+    const size_t material = primitive.material
+        ? static_cast<size_t>(primitive.material - data.materials) : data.materials_count;
+    mesh.mVertexArray.back()->SetTextureID(static_cast<unsigned>(material));
+}
+
+std::shared_ptr<Texture> Mesh::GltfLoader::Image(const cgltf_image& image)
+{
+    const auto key = path + "_GLTF_IMAGE_" + std::to_string(&image - data.images);
+    if (image.buffer_view)
+        return assets.GetEmbeddedTexture(key, cgltf_buffer_view_data(image.buffer_view), image.buffer_view->size);
+
+    Require(image.uri, "image has no source");
+    std::string uri(image.uri);
+    if (!uri.starts_with("data:"))
+    {
+        uri.resize(cgltf_decode_uri(uri.data()));
+        return assets.GetTexture(StringUtil::GetDirectory(path) + uri);
+    }
+
+    const auto comma = uri.find(',');
+    Require(comma != std::string::npos && std::string_view(uri).substr(0, comma).ends_with(";base64"),
+            "expected base64 image");
+    const std::string_view encoded(uri.data()+comma+1, uri.size()-comma-1);
+    Require(!encoded.empty() && encoded.size()%4 == 0, "invalid base64 length");
+    const size_t length = encoded.size()/4*3 - encoded.ends_with("=") - encoded.ends_with("==");
+    void* bytes = nullptr;
+    cgltf_options options{};
+    Require(cgltf_load_buffer_base64(&options, length, encoded.data(), &bytes) == cgltf_result_success,
+            "invalid base64 image");
+    std::unique_ptr<void, decltype(&std::free)> owner(bytes, std::free);
+    return assets.GetEmbeddedTexture(key, static_cast<const uint8_t*>(bytes), length);
+}
+
+void Mesh::GltfLoader::Materials()
+{
+    // 最後の1件は material を省略したプリミティブ用。
+    for (size_t i = 0; i <= data.materials_count; ++i)
+    {
+        auto material = std::make_shared<Material>();
+        const auto* src = i < data.materials_count ? &data.materials[i] : nullptr;
+        const cgltf_texture* texture = nullptr;
+        material->SetDiffuseColor(Vector3(1, 1, 1));
+        if (src && src->has_pbr_metallic_roughness)
+        {
+            const auto& pbr = src->pbr_metallic_roughness;
+            const auto& color = pbr.base_color_factor;
+            material->SetDiffuseColor(Vector3(color[0], color[1], color[2]));
+            const float gloss = 1.f - pbr.roughness_factor;
+            material->SetSpecPower(gloss * gloss * 1000.f);
+            texture = pbr.base_color_texture.texture;
+            Require(!texture || pbr.base_color_texture.texcoord == 0, "only TEXCOORD_0 is supported");
+        }
+        if (texture)
+        {
+            Require(texture->image, "missing base color image");
+            material->SetDiffuseMap(Image(*texture->image));
+        }
+        else material->SetDiffuseMap(assets.GetWhite1x1Texture());
+        material->SetUseTexture(texture != nullptr);
+        mesh.mMaterials.push_back(std::move(material));
+    }
+}
+
+void Mesh::GltfLoader::Animations()
+{
+    mesh.mAnimationClips.reserve(data.animations_count);
+    for (size_t i = 0; i < data.animations_count; ++i)
+    {
+        const auto& animation = data.animations[i];
+        auto& clip = mesh.mAnimationClips.emplace_back();
+        if (animation.name) clip.mName = animation.name;
+        clip.mChannelByEvalNode.resize(mesh.mEvalNodes.size(), -1);
+        for (size_t j = 0; j < animation.channels_count; ++j)
+        {
+            const auto& src = animation.channels[j];
+            Require(src.target_node && !src.target_node->has_matrix, "expected TRS animation target");
+            const auto& sampler = *src.sampler;
+            const bool step = sampler.interpolation == cgltf_interpolation_type_step;
+            Require(step || sampler.interpolation == cgltf_interpolation_type_linear,
+                    "unsupported interpolation in " + clip.mName);
+            const auto times = Read(sampler.input, cgltf_type_scalar, sampler.input->count);
+            Require(!times.empty() && times.front() >= 0, "invalid key times");
+            for (size_t k = 1; k < times.size(); ++k)
+                Require(times[k] > times[k-1], "key times must increase");
+            clip.mDurationSeconds = std::max(clip.mDurationSeconds, times.back());
+            auto& index = clip.mChannelByEvalNode[src.target_node - data.nodes];
+            if (index < 0)
+            {
+                index = static_cast<int>(clip.mChannels.size());
+                clip.mChannels.emplace_back();
+            }
+            auto& dst = clip.mChannels[index];
+            if (src.target_path == cgltf_animation_path_type_rotation)
+            {
+                dst.stepRotation = step;
+                const auto values = Read(sampler.output, cgltf_type_vec4, times.size());
+                dst.rotations.reserve(times.size());
+                for (size_t k = 0; k < times.size(); ++k)
+                    dst.rotations.push_back({times[k], basis.Rotation(values.data()+4*k)});
+            }
+            else
+            {
+                const bool translation = src.target_path == cgltf_animation_path_type_translation;
+                Require(translation || src.target_path == cgltf_animation_path_type_scale,
+                        "unsupported animation path");
+                (translation ? dst.stepPosition : dst.stepScale) = step;
+                auto& keys = translation ? dst.positions : dst.scales;
+                const auto values = Read(sampler.output, cgltf_type_vec3, times.size());
+                keys.reserve(times.size());
+                for (size_t k = 0; k < times.size(); ++k)
+                {
+                    const float* v = values.data()+3*k;
+                    keys.push_back({times[k], translation ? basis.Position(v) : Vector3(v[0], v[1], v[2])});
+                }
+            }
+        }
+        clip.mStopSeconds = clip.mDurationSeconds;
+    }
+}
+
+} // namespace toy

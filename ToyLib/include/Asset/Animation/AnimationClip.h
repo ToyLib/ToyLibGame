@@ -20,6 +20,9 @@ struct AnimationClip
         std::vector<Key<Vector3>> positions;
         std::vector<Key<Quaternion>> rotations;
         std::vector<Key<Vector3>> scales;
+        bool stepPosition { false };
+        bool stepRotation { false };
+        bool stepScale { false };
     };
 
     std::string mName;

@@ -1,4 +1,6 @@
 #include "Asset/Geometry/Bone.h"
+#include <algorithm>
+#include <array>
 #include <iostream>
 #include <cassert>
 
@@ -24,6 +26,58 @@ void VertexBoneData::AddBoneData(unsigned int boneID, float weight)
         }
     }
 
+}
+
+void VertexBoneData::NormalizeWeights(float minWeightThreshold)
+{
+    struct Influence
+    {
+        unsigned int id;
+        float weight;
+    };
+
+    std::array<Influence, NUM_BONES_PER_VERTEX> influences {};
+
+    for (unsigned int i = 0; i < NUM_BONES_PER_VERTEX; ++i)
+    {
+        influences[i].id     = IDs[i];
+        influences[i].weight = Weights[i];
+
+        if (influences[i].weight < minWeightThreshold)
+        {
+            influences[i].id     = 0;
+            influences[i].weight = 0.0f;
+        }
+    }
+
+    std::sort(
+        influences.begin(),
+        influences.end(),
+        [](const Influence& a, const Influence& b)
+        {
+            return a.weight > b.weight;
+        });
+
+    float sum = 0.0f;
+    for (const auto& inf : influences)
+    {
+        sum += inf.weight;
+    }
+
+    if (sum > 0.0f)
+    {
+        const float inv = 1.0f / sum;
+        for (auto& inf : influences)
+        {
+            inf.weight *= inv;
+        }
+    }
+
+    for (unsigned int i = 0; i < NUM_BONES_PER_VERTEX; ++i)
+    {
+        IDs[i]     = influences[i].id;
+        Weights[i] = influences[i].weight;
+    }
 }
 
 } // namespace toy

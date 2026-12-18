@@ -83,6 +83,8 @@ public:
     void SetCancelNodeName(std::string name) { mCanselNodeName = name; }
 private:
     struct AssimpLoader;
+    struct GltfLoader;
+    bool LoadGltf(const std::string& fileName, AssetManager& assets, bool isRightHanded);
 
     Mesh(const Mesh&) = delete;
     Mesh& operator=(const Mesh&) = delete;
@@ -99,7 +101,7 @@ private:
         std::string name;
         int         parentIndex { -1 };
         int         attachmentIndex { -1 };
-        int         boneIndex   { -1 };
+        std::vector<unsigned int> boneIndices; // 同じノードを複数のスキンが参照できる
         Matrix4     defaultTransform { Matrix4::Identity };
         Vector3 defaultPosition;
         Quaternion defaultRotation;
