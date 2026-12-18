@@ -186,6 +186,35 @@ struct GameplaySmoke
                     CHECK(items[index].paletteCount == part.paletteCount);
                 }
             }
+            // 残像にはブレンド中の記録時点の姿勢を使い、固定パーツも同じ時刻に揃える。
+            auto* owner = app.GetActorManager()->Create<toy::Actor>();
+            auto* trail = owner->CreateComponent<toy::SkeletalMeshComponent>();
+            trail->SetMesh(wizard->GetMesh());
+            trail->SetContourFactor(1.f);
+            trail->GetAnimPlayer()->PlayBlend(1, 9, 1.f, toy::AnimFlags::Trail);
+            trail->Update(.05f);
+            const auto recorded = trail->GetAnimPlayer()->GetFinalMatrices();
+            trail->Update(.05f);
+            toy::RenderQueue trailQueue;
+            trail->GatherRenderItems(trailQueue);
+            const auto& trailItems = trailQueue.Items();
+            CHECK(trailItems.size() == parts.size() * 2);
+            for (size_t i = 0; i < parts.size(); ++i)
+            {
+                const auto& part = parts[i];
+                const auto& ghost = trailItems[2*i + 1];
+                CHECK(ghost.blend == toy::BlendMode::Additive && !ghost.depthWrite);
+                CHECK(ghost.geometry.ptr == trailItems[2*i].geometry.ptr);
+                CHECK(ghost.matrixPalette && ghost.matrixPalette != trailItems[2*i].matrixPalette);
+                CHECK(ghost.paletteCount == part.paletteCount);
+                CHECK(part.paletteOffset + part.paletteCount <= recorded.size());
+                for (size_t j = 0; j < part.paletteCount; ++j)
+                    for (int row = 0; row < 4; ++row)
+                        for (int col = 0; col < 4; ++col)
+                            CHECK(ghost.matrixPalette[j].mat[row][col] ==
+                                  recorded[part.paletteOffset + j].mat[row][col]);
+            }
+            owner->DestroyActor();
             wizard->SetContourFactor(contour);
             wizard->SetEnableShadow(shadow);
         }
