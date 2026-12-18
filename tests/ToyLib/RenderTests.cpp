@@ -6,6 +6,9 @@
 #include "Asset/Geometry/Mesh.h"
 #include "Animation/AnimationPlayer.h"
 #include <algorithm>
+#include <chrono>
+#include <cstdlib>
+#include <cstdio>
 #include <filesystem>
 #include "Environment/OceanHeightMap.h"
 #include "Environment/GroundPlaneComponent.h"
@@ -488,13 +491,13 @@ static void TestFinalOverlay()
         PipelineHandle GetPipelineHandle(const std::string&) override { return {}; }
         bool BeginFrame() override { return ready; }
         void DrawToRenderTarget(const SceneCaptureRequest&) override { events += 'C'; }
-        void DrawShadowPass() override {}
-        void RestoreAfterShadowPass() override {}
+        void DrawShadowPass() override { events += 'H'; }
+        void RestoreAfterShadowPass() override { events += 'R'; }
         void DrawBackgroundPass() override { events += 'B'; }
         void DrawSkyPass() override { events += 'S'; }
         void DrawWorldPass() override { events += 'W'; }
-        void DrawOverlayScreenPass() override {}
-        void DrawPostEffectPass() override {}
+        void DrawOverlayScreenPass() override { events += 'A'; }
+        void DrawPostEffectPass() override { events += 'P'; }
         void DrawUIPass() override { events += 'U'; }
         void DrawFadePass() override { events += 'F'; }
         void EndFrame() override { events += 'E'; }
@@ -507,11 +510,11 @@ static void TestFinalOverlay()
     } overlay(renderer.events);
 
     renderer.Draw();
-    CHECK(renderer.events == "BSWUFE");
+    CHECK(renderer.events == "HRBSWAUFE");
     renderer.events.clear();
     renderer.QueueCapture();
     renderer.Draw(&overlay);
-    CHECK(renderer.events == "CBSWUFOE");
+    CHECK(renderer.events == "CHRBSWAUFOE");
     renderer.events.clear();
     renderer.ready = false;
     renderer.QueueCapture();
@@ -519,7 +522,35 @@ static void TestFinalOverlay()
     CHECK(renderer.events.empty());
     renderer.ready = true;
     renderer.Draw(&overlay);
-    CHECK(renderer.events == "BSWUFOE");
+    CHECK(renderer.events == "HRBSWAUFOE");
+    renderer.events.clear();
+    renderer.SetShadowEnabled(false);
+    renderer.SetPostEffect({{}, {PostEffectType::Sepia}});
+    renderer.QueueCapture();
+    renderer.QueueCapture();
+    renderer.Draw(&overlay);
+    CHECK(renderer.events == "CCRBSWAPUFOE");
+
+    if (std::getenv("TOY_BENCH_DRAW"))
+    {
+        renderer.SetShadowEnabled(true);
+        renderer.SetPostEffect({});
+        auto run = [&] {
+            renderer.events.clear();
+            renderer.QueueCapture();
+            renderer.QueueCapture();
+            renderer.Draw(&overlay);
+        };
+        for (int i = 0; i < 100; ++i) run();
+        for (int trial = 0; trial < 5; ++trial)
+        {
+            const auto start = std::chrono::steady_clock::now();
+            for (int i = 0; i < 10000; ++i) run();
+            const auto elapsed = std::chrono::steady_clock::now() - start;
+            std::fprintf(stderr, "mock draw %.1f ns\n",
+                         std::chrono::duration<double, std::nano>(elapsed).count() / 10000);
+        }
+    }
 }
 
 // Wizard のスキン付き本体と固定パーツ 5 個を同じ姿勢パレットで描けることを確認する。

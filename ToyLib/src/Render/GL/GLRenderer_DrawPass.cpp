@@ -251,6 +251,7 @@ bool GLRenderer::BeginFrame()
             {
                 toy::LogError("[GLRenderer] BeginFrame: SceneRT create failed");
                 mSceneRT.reset();
+                return false;
             }
         }
 
