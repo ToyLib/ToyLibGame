@@ -36,7 +36,14 @@ void RunActiveGamesTests()
     CHECK(!selection.games.at("First") && selection.games.at("Second"));
     CHECK(!selection.games.at("Third"));
 
+    const toy::launcher::LaunchRow current[] = {{"First", "First Game"}};
+    CHECK(selection.Pending({}) == std::vector<std::string>{"Second"});
+    CHECK(selection.Pending(current) == std::vector<std::string>{"Second"});
+    selection.games.at("First") = true;
+    CHECK(selection.Pending(current) == std::vector<std::string>{"Second"});
+    selection.games.at("First") = false;
     selection.games.at("Second") = false;
+    CHECK(selection.Pending(current).empty());
     CHECK(selection.Save());
     CHECK(fs::file_size(selection.file) == 0);
     CHECK(selection.Load(root));

@@ -1,9 +1,13 @@
 #pragma once
 
+#include "LauncherWindow.h"
+
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <map>
 #include <string>
+#include <vector>
 
 namespace toy::launcher
 {
@@ -56,6 +60,18 @@ struct ActiveGames
             if (auto game = games.find(id); game != games.end()) game->second = true;
         }
         return input.eof() && !input.bad();
+    }
+
+    std::vector<std::string> Pending(std::span<const LaunchRow> current) const
+    {
+        std::vector<std::string> pending;
+        for (const auto& [id, selected] : games)
+        {
+            if (selected && std::none_of(current.begin(), current.end(),
+                                         [&](const auto& row) { return row.id == id; }))
+                pending.push_back(id);
+        }
+        return pending;
     }
 
     bool Save() const

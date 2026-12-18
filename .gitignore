@@ -67,3 +67,4 @@ Icon?
 
 # Local launcher build selection
 /Game/ActiveGames.txt
+/cmake/ActiveGames.xcconfig

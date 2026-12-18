@@ -210,6 +210,8 @@ struct LauncherState
 {
     Category category { Category::Games };
     SettingsPage page { SettingsPage::Application };
+    std::span<const LaunchRow> currentGames;
+    std::vector<std::string> pending;
     ActiveGames build;
     const bool hasSource { ActiveGames::HasSource(gameDir) };
     bool buildLoaded { false };
@@ -224,10 +226,12 @@ struct LauncherState
 
     void SelectCategory(Category id)
     {
-        if (id == Category::Build)
+        if (hasSource && (id == Category::Build || id == Category::Games))
         {
             buildLoaded = build.Load(gameDir);
             saveFailed = false;
+            pending.clear();
+            if (id == Category::Games && buildLoaded) pending = build.Pending(currentGames);
         }
         category = id;
         scrollToSelected = true;
@@ -265,16 +269,23 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
 {
     ImGui::BeginChild(state.category == Category::Games ? "games" : "tools", ImVec2(0.0f, -ImGui::GetTextLineHeightWithSpacing()),
                       ImGuiChildFlags_Borders);
-    if (labels.empty()) ImGui::TextDisabled("起動できる項目がありません");
+    const bool games = state.category == Category::Games;
+    if (!games && labels.empty()) ImGui::TextDisabled("起動できる項目がありません");
     const float rowHeight = ImGui::GetFrameHeight() * 1.45f;
-    for (int row = 0; row < static_cast<int>(labels.size()); ++row)
+    // 起動可能な行の番号はそのまま保ち、次回追加分は表示だけ行う。
+    const int available = static_cast<int>(labels.size());
+    const int total = available + (games ? static_cast<int>(state.pending.size()) : 0);
+    for (int row = 0; row < total; ++row)
     {
         ImGui::PushID(row);
-        const auto& item = labels[row];
+        const bool pending = row >= available;
+        const auto item = pending ? LaunchRow{{}, state.pending[row - available].c_str()} : labels[row];
         if (row > 0 && item.separatorBefore) ImGui::Separator();
         const auto pos = ImGui::GetCursorScreenPos();
         const float width = ImGui::GetContentRegionAvail().x;
-        if (ImGui::Selectable("##item", row == selected, 0, ImVec2(0.0f, rowHeight)))
+        if (pending)
+            ImGui::Dummy({width, rowHeight});
+        else if (ImGui::Selectable("##item", row == selected, 0, ImVec2(0.0f, rowHeight)))
         {
             selected = row;
             state.launchRequest = offset + row;
@@ -293,12 +304,14 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
             draw->AddText({left + pad, y}, foreground, text);
             right = left - pad;
         };
+        if (pending)
+            drawBadge("次回ビルド", IM_COL32(60, 64, 74, 255), IM_COL32(193, 199, 210, 255));
         drawBadge(item.badge, IM_COL32(25, 72, 66, 255), IM_COL32(139, 239, 208, 255));
         drawBadge(item.frameworkBadge, IM_COL32(55, 46, 105, 255), IM_COL32(209, 201, 255, 255));
         draw->PushClipRect(pos, {right, pos.y + rowHeight}, true);
-        draw->AddText({pos.x + pad, y}, ImGui::GetColorU32(ImGuiCol_Text), item.label);
+        draw->AddText({pos.x + pad, y}, ImGui::GetColorU32(pending ? ImGuiCol_TextDisabled : ImGuiCol_Text), item.label);
         draw->PopClipRect();
-        if (row == selected && state.scrollToSelected)
+        if (!pending && row == selected && state.scrollToSelected)
         {
             ImGui::SetScrollHereY();
             state.scrollToSelected = false;
@@ -306,7 +319,10 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
         ImGui::PopID();
     }
     ImGui::EndChild();
-    ImGui::TextDisabled("クリックで起動   上下: 選択   Enter: 起動   Esc: 終了");
+    if (games && !state.pending.empty())
+        ImGui::TextDisabled("グレーのゲームは再ビルド後に起動できます。");
+    else
+        ImGui::TextDisabled("クリックで起動   上下: 選択   Enter: 起動   Esc: 終了");
 }
 
 void DrawMenu(LauncherState& state, bool unsaved)
@@ -476,8 +492,7 @@ void DrawLauncher(std::span<const LaunchRow> labels, std::span<const LaunchRow> 
         else DrawSettings(state, settings);
         if (canNavigate && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
         {
-            state.category = Category::Games;
-            state.scrollToSelected = true;
+            state.SelectCategory(Category::Games);
         }
     }
     else
@@ -487,7 +502,7 @@ void DrawLauncher(std::span<const LaunchRow> labels, std::span<const LaunchRow> 
         const int offset = studio ? static_cast<int>(labels.size()) : 0;
         int& selected = studio ? state.selectedTool : state.selectedGame;
         if (canNavigate) HandleListKeys(static_cast<int>(rows.size()), offset, selected, state);
-        if (!studio && rows.empty())
+        if (!studio && rows.empty() && state.pending.empty())
         {
             ImGui::Spacing();
             ImGui::TextUnformatted("このビルドにゲームは含まれていません。");
@@ -508,7 +523,7 @@ void DrawLauncher(std::span<const LaunchRow> labels, std::span<const LaunchRow> 
         else
         {
             ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted(studio ? "ツールを選択" : "ゲームを選択");
+            ImGui::TextUnformatted(studio ? "ツールを選択" : rows.empty() ? "次回ビルドするゲーム" : "ゲームを選択");
             DrawLaunchList(rows, offset, selected, state);
         }
     }
@@ -528,6 +543,8 @@ int RunLauncherWindow(std::span<const LaunchRow> labels, std::span<const LaunchR
     }
 
     LauncherState state;
+    state.currentGames = labels;
+    state.SelectCategory(Category::Games);
     state.selectedGame = selected;
     SettingsPanel settings;
     int result = -1;

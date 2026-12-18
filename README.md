@@ -52,7 +52,8 @@ ToyLib Studio は、軽量ゲームエンジン ToyLib を基盤に、C++20 で�
 
 - 初回は全作品が未選択です。ゲーム一覧の「ビルド対象を選択」から追加できます。新作も初期状態は未選択です。「全選択」は現在の全作品を保存します。
 - 「全解除」は空ファイルを保存し、ツールだけを残します。ファイルを削除しても全作品が未選択になります。設定は Git 管理外で、同じソースを使うビルド間で共有されます。
-- CMake は選択したゲームだけをコンパイル・リンクし、各作品の `Assets` と `Studio` をコピーします。以前コピーしたファイルは削除しません。付属の `ToyLibStudio.xcodeproj` ではランチャー登録だけを絞り込みます。ソースのルートを作業ディレクトリにしてください。
+- CMake は選択したゲームだけをコンパイル・リンクし、各作品の `Assets` と `Studio` をコピーします。以前コピーしたファイルは削除しません。ソースのルートを作業ディレクトリにしてください。
+- 付属の `ToyLibStudio.xcodeproj` では共有 Scheme の `ToyLibStudio` を選んで ⌘R でビルドします。Build の Pre-action が毎回 `Game/ActiveGames.txt` から `cmake/ActiveGames.xcconfig` を生成し、未選択作品の C++ ソースをコンパイル・リンク対象から外します。生成ファイルは Git 管理外です。コマンドラインでも `xcodebuild -project ToyLibStudio.xcodeproj -scheme ToyLibStudio -configuration Debug build` のように Scheme を指定してください。
 
 ## 参考情報
 

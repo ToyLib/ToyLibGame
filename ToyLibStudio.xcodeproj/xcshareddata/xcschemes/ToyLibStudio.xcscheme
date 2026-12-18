@@ -6,6 +6,24 @@
       parallelizeBuildables = "YES"
       buildImplicitDependencies = "YES"
       buildArchitectures = "Automatic">
+      <PreActions>
+         <ExecutionAction
+            ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent
+               title = "Generate Active Games Configuration"
+               scriptText = "export PATH=&quot;/opt/homebrew/bin:/usr/local/bin:$PATH&quot;&#10;cmake -DGAME_SOURCE_DIR=&quot;$SRCROOT/Game&quot; -DTOOL_SOURCE_DIR=&quot;$SRCROOT/tools/Studio&quot; -DGAME_XCCONFIG=&quot;$SRCROOT/cmake/ActiveGames.xcconfig&quot; -P &quot;$SRCROOT/cmake/GenerateGameFactories.cmake&quot;&#10;">
+               <EnvironmentBuildable>
+                  <BuildableReference
+                     BuildableIdentifier = "primary"
+                     BlueprintIdentifier = "7EDCE89F2ED72F7F0069EE3D"
+                     BuildableName = "ToyLibStudio"
+                     BlueprintName = "ToyLibStudio"
+                     ReferencedContainer = "container:ToyLibStudio.xcodeproj">
+                  </BuildableReference>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
+      </PreActions>
       <BuildActionEntries>
          <BuildActionEntry
             buildForTesting = "YES"

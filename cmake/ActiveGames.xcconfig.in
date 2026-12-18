@@ -1,0 +1,2 @@
+// Generated from Game/ActiveGames.txt. Changes will be overwritten.
+EXCLUDED_SOURCE_FILE_NAMES = $(inherited) @patterns@
