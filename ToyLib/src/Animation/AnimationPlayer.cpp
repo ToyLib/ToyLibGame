@@ -1,7 +1,6 @@
 #include "Animation/AnimationPlayer.h"
 #include "Asset/Geometry/Mesh.h"
 
-#include <algorithm>
 #include <cmath>     // std::fmod
 #include <utility>
 #include <limits>
@@ -68,7 +67,7 @@ void AnimationPlayer::Play(int animID, bool loop, AnimFlags flags)
     // （PlayOnce / Blend 中は下で再生し直すので、ここで更新してよい）
     mFlags = flags;
 
-    if (mAnimID == animID && mIsLooping == loop && !mIsPaused && !mBlend.isBlending && mNextAnimID < 0)
+    if (mAnimID == animID && mIsLooping == loop && !mIsPaused && !mIsFinished && !mBlend.isBlending && mNextAnimID < 0)
     {
         return;
     }
@@ -194,8 +193,9 @@ void AnimationPlayer::UpdateBlend(float deltaTime)
 
     if (!IsValidAnimID(fromID) || !IsValidAnimID(toID))
     {
-        // 不正になったらブレンド解除して安全側へ
+        // 再読み込みで対象が消えた場合も、旧モデルの姿勢を出力に残さない。
         mBlend.Reset();
+        UpdateNormal(deltaTime);
         return;
     }
 
@@ -210,19 +210,12 @@ void AnimationPlayer::UpdateBlend(float deltaTime)
     mNormalizedTime = fromAnim.mDurationSeconds > 0.0f
         ? animTimeA / fromAnim.mDurationSeconds : 0.0f;
 
-    std::vector<Matrix4> poseA;
-    std::vector<Matrix4> poseB;
-
-    mMesh->ComputePoseAtTime(animTimeA, fromAnim, poseA);
-    mMesh->ComputePoseAtTime(animTimeB, toAnim,   poseB);
-
-    // サイズ不一致の保険（基本は一致する想定）
-    const size_t count = std::min(poseA.size(), poseB.size());
-    mFinalMatrices.resize(count);
-
-    for (size_t i = 0; i < count; ++i)
+    // 両クリップは同じ Mesh のパレット配置を共有する。補間済みの行列から順に上書きできる。
+    mMesh->ComputePoseAtTime(animTimeA, fromAnim, mFinalMatrices);
+    mMesh->ComputePoseAtTime(animTimeB, toAnim, mBlendTarget);
+    for (size_t i = 0; i < mFinalMatrices.size(); ++i)
     {
-        mFinalMatrices[i] = LerpMatrix(poseA[i], poseB[i], t);
+        mFinalMatrices[i] = LerpMatrix(mFinalMatrices[i], mBlendTarget[i], t);
     }
 
     // 時間更新
@@ -245,56 +238,47 @@ void AnimationPlayer::UpdateBlend(float deltaTime)
 //-------------------------------------------------------------
 void AnimationPlayer::UpdateNormal(float deltaTime)
 {
+    const auto revision = mMesh->GetPoseRevision();
     if (!IsValidAnimID(mAnimID))
     {
-        // アニメ未設定ならバインドポーズにフォールバック
-        if (mMesh)
+        if (mHeldPoseRevision != revision)
         {
             mMesh->ComputeBindPose(mFinalMatrices);
+            mHeldPoseRevision = revision;
         }
         return;
     }
 
-    const auto& clips = mMesh->GetAnimationClips();
-    const auto& anim = clips[mAnimID];
+    // 終了後はフレーム間隔に関係なく終端を保持する。設定変更時だけ再評価する。
+    if (mIsFinished && mHeldPoseRevision == revision) return;
+
+    const auto& anim = mMesh->GetAnimationClips()[mAnimID];
     const float duration = anim.mDurationSeconds;
-    // 通常の姿勢は現在時刻で評価する。非ループ再生では次の更新で終端を越えるか先に調べ、
-    // 先頭に折り返す前に最終姿勢の保持または次のクリップへの遷移を行う。
-    const float curSeconds = mPlayTime * mPlayRate;
+    // 通常の姿勢は現在時刻で評価し、非ループ再生の終了判定だけ次の時刻で行う。
     const float nextSeconds = (mPlayTime + deltaTime) * mPlayRate;
-
-    // 非ループ（PlayOnce含む）が終了したか
-    if (!mIsLooping && duration > 0.0f && nextSeconds >= duration)
+    if (mIsFinished || (!mIsLooping && duration > 0.0f && nextSeconds >= duration))
     {
-        mIsFinished = true;
-
-        // 次が指定されていれば遷移（遷移した瞬間に finished は Play() 内で false に戻る）
-        if (mNextAnimID >= 0)
+        if (IsValidAnimID(mNextAnimID))
         {
             Play(mNextAnimID, true);
+            return;
         }
-        else
-        {
-            mNormalizedTime = 1.0f;
-            mFlags = AnimFlags::None; // 止まった姿勢に残像を重ねない
-            mMesh->ComputePoseAtTime(duration, anim, mFinalMatrices);
-        }
+
+        mNextAnimID = -1;
+        mIsFinished = true;
+        mNormalizedTime = 1.0f;
+        mFlags = AnimFlags::None; // 止まった姿勢に残像を重ねない
+        mMesh->ComputePoseAtTime(duration, anim, mFinalMatrices);
+        mHeldPoseRevision = revision;
         return;
     }
 
     // ループ/再生中：wrap して姿勢計算
-    const float animTime = LoopTime(curSeconds, duration);
+    const float animTime = LoopTime(mPlayTime * mPlayRate, duration);
     mNormalizedTime = duration > 0.0f ? animTime / duration : 0.0f;
     mMesh->ComputePoseAtTime(animTime, anim, mFinalMatrices);
 
-    // 時間更新
     mPlayTime += deltaTime;
-
-    // ループの時は finished を立てない
-    if (mIsLooping)
-    {
-        mIsFinished = false;
-    }
 }
 
 //-------------------------------------------------------------

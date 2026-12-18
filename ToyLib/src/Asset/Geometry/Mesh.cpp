@@ -7,6 +7,7 @@
 #include <iostream>
 #include <string>
 #include <algorithm>
+#include <utility>
 
 namespace toy {
 
@@ -114,8 +115,24 @@ bool Mesh::Load(const std::string& fileName,
     return false;
 }
 
+void Mesh::SetCancelRootTranslation(bool enabled)
+{
+    if (mCancelRootTranslation == enabled) return;
+    mCancelRootTranslation = enabled;
+    ++mPoseRevision;
+}
+
+void Mesh::SetCancelNodeName(std::string name)
+{
+    if (mCanselNodeName == name) return;
+    mCanselNodeName = std::move(name);
+    ++mPoseRevision;
+}
+
 void Mesh::Unload()
 {
+    // Load もここを通る。同じ数のボーンを持つ別モデルへの差し替えも検出する。
+    ++mPoseRevision;
     for (auto& v : mVertexArray)
     {
         if (v)

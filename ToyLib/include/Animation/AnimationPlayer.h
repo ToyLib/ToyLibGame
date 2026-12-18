@@ -3,6 +3,7 @@
 #include "Animation/AnimFlags.h"
 #include "Utils/MathUtil.h"
 
+#include <cstdint>
 #include <vector>
 #include <memory>
 
@@ -112,13 +113,17 @@ private:
 
     bool  mIsLooping   { true };
     bool  mIsPaused    { false };
+    bool  mIsFinished  { false };
     AnimFlags mFlags   { AnimFlags::None };
 
     // PlayOnce 用
     int   mNextAnimID  { -1 };     // >=0 なら PlayOnce 中
-    bool  mIsFinished  { false };
 
+    // 初期姿勢・終端姿勢を評価したときの Mesh の世代。0 は未評価。
+    uint32_t mHeldPoseRevision { 0 };
     std::vector<Matrix4> mFinalMatrices {};
+    // ブレンド元は出力に直接評価し、遷移先だけ作業領域を確保して再利用する。
+    std::vector<Matrix4> mBlendTarget {};
 
     BlendInfo mBlend {};
 };

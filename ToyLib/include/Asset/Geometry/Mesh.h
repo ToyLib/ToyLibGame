@@ -84,8 +84,12 @@ public:
     bool HasAnimation() const { return !mAnimationClips.empty(); }
     
     // ルートノードの移動をキャンセルするか
-    void SetCancelRootTranslation(bool enabled) { mCancelRootTranslation = enabled; }
-    void SetCancelNodeName(std::string name) { mCanselNodeName = name; }
+    void SetCancelRootTranslation(bool enabled);
+    void SetCancelNodeName(std::string name);
+
+    // 同じ Mesh を共有する各プレイヤーが、保持中の姿勢を再評価すべきか判断する。
+    uint32_t GetPoseRevision() const { return mPoseRevision; }
+
 private:
     struct GltfLoader;
     bool LoadGltf(const std::string& fileName, AssetManager& assets, bool isRightHanded);
@@ -132,6 +136,7 @@ private:
     size_t mAttachmentCount { 0 };
     std::vector<EvalNode> mEvalNodes;
     int mRootEvalNodeIndex { -1 };
+    uint32_t mPoseRevision { 1 };
 
     std::string mShaderName;
 

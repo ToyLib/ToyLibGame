@@ -75,8 +75,23 @@ static void TestPlaybackBoundaries(toy::AssetManager& assets, const std::filesys
     player.Update(.5f);
     CHECK(player.IsFinished() && player.GetNormalizedTime() == 1.f);
     CHECK(pose[0].GetTranslation().z == 4.f);
-    player.Update(.75f);
+    // 終了直後にフレーム間隔が短くなっても、終了前の 1.5 秒の姿勢に戻さない。
+    player.Update(.1f);
+    CHECK(player.IsFinished() && player.GetNormalizedTime() == 1.f);
     CHECK(pose[0].GetTranslation().z == 4.f);
+
+    // 位置のキャンセル設定が変わったときだけ、保持中の終端姿勢にも反映する。
+    mesh->SetCancelNodeName("Joint");
+    mesh->SetCancelRootTranslation(true);
+    player.Update(0.f);
+    CHECK(pose[0].GetTranslation().z == 1.f && pose[0].GetScale().x == 3.f);
+    mesh->SetCancelNodeName("Other");
+    player.Update(0.f);
+    CHECK(pose[0].GetTranslation().z == 4.f);
+    mesh->SetCancelRootTranslation(false);
+    player.Play(0, false);
+    player.Update(.1f);
+    CHECK(!player.IsFinished() && pose[0].GetTranslation().z == 1.f);
 
     // 終端を越えたら次のクリップへ移り、長さ 0 でも先頭の姿勢を維持する。
     player.PlayOnce(0, 1);
@@ -90,6 +105,40 @@ static void TestPlaybackBoundaries(toy::AssetManager& assets, const std::filesys
     }
 }
 
+// 同じ Mesh を再利用しても、要素数だけで前のモデルのパレットを使い回さない。
+static void TestPoseReuse(toy::AssetManager& assets, const std::filesystem::path& motion)
+{
+    auto mesh = std::make_shared<toy::Mesh>();
+    CHECK(mesh->Load(motion.string(), &assets, true));
+    toy::AnimationPlayer player(mesh);
+    const auto& pose = player.GetFinalMatrices();
+    player.PlayOnce(0, -1);
+    player.Update(2.f);
+    CHECK(pose.size() == 2 && pose[0].GetTranslation().z == 4.f);
+    CHECK(mesh->Load(motion.string(), &assets, false));
+    player.Update(0.f);
+    CHECK(pose.size() == 2 && pose[0].GetTranslation().z == -4.f);
+
+    // 遷移元を出力に直接書き込んでも、中間姿勢は両クリップの行列の中点になる。
+    player.PlayBlend(0, 1, 2.f);
+    player.Update(1.f);
+    player.Update(.25f);
+    CHECK(pose[0].GetTranslation().z == -1.5f);
+    CHECK(pose[1].GetTranslation().x == 2.5f && pose[1].GetTranslation().z == -.5f);
+
+    // ブレンド中にクリップのないモデルへ切り替えたら、そのフレームから初期姿勢を使う。
+    CHECK(mesh->Load((motion.parent_path() / "GltfVertices.gltf").string(), &assets));
+    for (int i = 0; i < 2; ++i)
+    {
+        player.Update(.1f);
+        CHECK(pose.size() == 2);
+        CHECK(pose[0].GetTranslation().z == 0.f && pose[1].GetTranslation().x == 0.f);
+    }
+    mesh->Unload();
+    player.Update(0.f);
+    CHECK(pose.empty());
+}
+
 // 小さな glTF で座標変換・補間・頂点共有の条件を個別に確かめ、最後に実モデルの姿勢を検証する。
 void RunGltfTests()
 {
@@ -98,6 +147,7 @@ void RunGltfTests()
     toy::Mesh mesh;
     const auto motion = root / "fixtures/GltfMotion.gltf";
     TestPlaybackBoundaries(assets, motion);
+    TestPoseReuse(assets, motion);
     for (bool rightHanded : {false, true})
     {
         CHECK(mesh.Load(motion.string(), &assets, rightHanded));
