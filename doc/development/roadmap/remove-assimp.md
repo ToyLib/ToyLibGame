@@ -14,14 +14,16 @@ StudioPaths は OBJ と DAE、CharacterDesigner は DAE も列挙する。リポ
 
 ### 1. アニメーション再生と姿勢評価から Assimp を外す
 
+実装変更は ToyLib/ 内に限定する。ToyKit・Studio・ゲームの呼び出し側と既存テストは変更しない。AnimationPlayer と SkeletalMeshComponent の公開 API、GetAnimationClips()、mName、クリップの件数と順序を維持する。ToyLib 内でのみ使用する Assimp 固有のクリップフィールドと ComputePoseAtTime の引数は変更対象とする。
+
 モデルの読み込みには引き続き Assimp を使う。変更はクリップの取り込みから姿勢評価までに絞り、頂点・素材・スキンの読み込み、座標変換、ビルド設定は維持する。
 
-- [ ] 変更前に Hero の顔とルート、Orc のブレンド、[Wizard の固定パーツ5点](rigid-mesh-attachments.md) の初期姿勢と再生中の代表時刻を記録する。比較許容差を決め、RenderTests で回帰を検出できるようにする。
+- [ ] 変更前に Hero の顔とルート、Orc のブレンド、[Wizard の固定パーツ5点](rigid-mesh-attachments.md) の初期姿勢と再生中の代表時刻を記録する。比較許容差を決め、既存の RenderTests と作業用の比較プログラムで検証する。
 - [ ] Mesh::LoadAnimations で移動・回転・拡縮キーを AnimationClip にコピーし、既存の EvalNode の添字と対応付ける。キー時刻と長さを秒に変換し、レートが無効な場合の現行の補完値（25 ticks/秒）はここだけで使う。
 - [ ] Mesh::ComputePoseAtTime と補間処理をクリップと秒で動かす。aiAnimation と aiNodeAnim のポインタを保持するキャッシュを撤去する。キーがない成分は初期姿勢を使う。
 - [ ] AnimationPlayer の通常再生とブレンドをともに秒へ移す。ループ境界、再生倍率、正規化時刻、長さゼロ、次クリップへの遷移、非ループ終端の停止姿勢を確認する。現行の終端補正は tick 単位なので、秒への移行時に実際の停止姿勢を比較する。
 
-**完了条件**　AnimationClip と AnimationPlayer のヘッダー・実装、および Mesh の姿勢評価が Assimp の型やシーンを参照せず、既存モデルの再生テストが通る。読み込み側の Importer と Studio 用の GetScene() はこの段階では残す。
+**完了条件**　AnimationClip と AnimationPlayer のヘッダー・実装、および Mesh の姿勢評価が Assimp の型やシーンを参照せず、既存モデルの再生テストが通る。ToyKit・Studio・ゲームを無修正でビルドし、動作を確認する。読み込み側の Importer と Studio 用の GetScene() はこの段階では残す。
 
 ### 2. ローダーの比較基準を作り、シーン参照を外す
 
