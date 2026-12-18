@@ -950,6 +950,11 @@ if(BUILD_TESTING)
     target_link_libraries(MaterialSmoke PRIVATE ToyLib)
     add_dependencies(MaterialSmoke VulkanShaders CopyRuntimeResources)
 
+    add_executable(UploadSmoke EXCLUDE_FROM_ALL tests/Smoke/UploadSmoke.cpp)
+    target_include_directories(UploadSmoke PRIVATE tests/Common)
+    target_link_libraries(UploadSmoke PRIVATE ToyLib)
+    add_dependencies(UploadSmoke VulkanShaders CopyRuntimeResources)
+
     add_executable(OverlaySmoke EXCLUDE_FROM_ALL tests/Smoke/OverlaySmoke.cpp)
     target_include_directories(OverlaySmoke PRIVATE tests/Common)
     target_link_libraries(OverlaySmoke PRIVATE ToyKit ToyKitImGui)

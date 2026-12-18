@@ -858,53 +858,6 @@ void CmdCopyBuffer(VkCommandBuffer cmd,
     vkCmdCopyBuffer(cmd, src, dst, 1, &copy);
 }
 
-bool UploadBuffer_Staging(VkPhysicalDevice phys,
-                          VkDevice device,
-                          VkCommandBuffer cmd,
-                          const void* srcData,
-                          VkDeviceSize sizeBytes,
-                          VkBuffer dstDeviceLocal,
-                          VkDeviceSize dstOffsetBytes)
-{
-    if (!srcData || sizeBytes == 0 || !dstDeviceLocal)
-    {
-        return false;
-    }
-    
-    VkBuffer staging = VK_NULL_HANDLE;
-    VkDeviceMemory stagingMem = VK_NULL_HANDLE;
-    
-    if (!CreateBuffer_HostVisible(
-                                  phys, device, sizeBytes,
-                                  VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-                                  staging, stagingMem))
-    {
-        return false;
-    }
-    
-    void* mapped = nullptr;
-    if (vkMapMemory(device, stagingMem, 0, sizeBytes, 0, &mapped) != VK_SUCCESS)
-    {
-        vkDestroyBuffer(device, staging, nullptr);
-        vkFreeMemory(device, stagingMem, nullptr);
-        return false;
-    }
-    
-    std::memcpy(mapped, srcData, (size_t)sizeBytes);
-    vkUnmapMemory(device, stagingMem);
-    
-    VkBufferCopy copy{};
-    copy.srcOffset = 0;
-    copy.dstOffset = dstOffsetBytes;
-    copy.size      = sizeBytes;
-    vkCmdCopyBuffer(cmd, staging, dstDeviceLocal, 1, &copy);
-    
-    // submitしてwaitする運用前提の簡易化（要改善）
-    vkDestroyBuffer(device, staging, nullptr);
-    vkFreeMemory(device, stagingMem, nullptr);
-    return true;
-}
-
 // ----------------------------------------------------------
 // Descriptor (legacy helpers)
 // ----------------------------------------------------------

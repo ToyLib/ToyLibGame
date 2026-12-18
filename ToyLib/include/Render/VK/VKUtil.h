@@ -165,14 +165,6 @@ namespace toy::vkutil
                        VkBuffer dst,
                        VkDeviceSize sizeBytes);
 
-    bool UploadBuffer_Staging(VkPhysicalDevice phys,
-                              VkDevice device,
-                              VkCommandBuffer cmd,
-                              const void* srcData,
-                              VkDeviceSize sizeBytes,
-                              VkBuffer dstDeviceLocal,
-                              VkDeviceSize dstOffsetBytes = 0);
-
     // PostEffect (set 0) と BaseMap (set 1) はどちらも binding 0 に画像を 1 枚指定する。
     inline void CmdPushSampledImage(VkCommandBuffer cmd, VkPipelineLayout layout, uint32_t setIndex,
                                     const VkDescriptorImageInfo& image)
