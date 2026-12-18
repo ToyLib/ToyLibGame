@@ -758,7 +758,7 @@ foreach(SHADER ${VK_SHADER_SOURCES})
 
     set(SHADER_INCLUDES)
     if(SHADER_NAME STREQUAL "WeatherDome.frag")
-        list(APPEND SHADER_INCLUDES "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/Shaders/GL/StarField.glsl")
+        list(APPEND SHADER_INCLUDES "${VK_SHADER_SRC_DIR}/StarField.glsl")
     endif()
 
     set(

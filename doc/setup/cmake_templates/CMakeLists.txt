@@ -734,6 +734,11 @@ foreach(SHADER ${VK_SHADER_SOURCES})
         NAME
     )
 
+    set(SHADER_INCLUDES)
+    if(SHADER_NAME STREQUAL "WeatherDome.frag")
+        list(APPEND SHADER_INCLUDES "${VK_SHADER_SRC_DIR}/StarField.glsl")
+    endif()
+
     set(
         SPV_FILE
         "${VK_SHADER_SPV_DIR}/${SHADER_NAME}.spv"
@@ -756,7 +761,7 @@ foreach(SHADER ${VK_SHADER_SOURCES})
         "${SPV_FILE}"
 
         DEPENDS
-        "${SHADER}"
+        "${SHADER}" ${SHADER_INCLUDES}
 
         COMMENT
         "Compiling Vulkan shader: ${SHADER_NAME}"

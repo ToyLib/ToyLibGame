@@ -167,7 +167,7 @@ float fbm3(vec3 p)
 #define uSpace int(uSky.timeParams.w)
 #define uSpaceParams uSky.spaceParams.xyz
 #define uSpaceAngle uSky.spaceParams.w
-#include "../../GL/StarField.glsl"
+#include "StarField.glsl"
 
 void main()
 {
