@@ -11,6 +11,7 @@
 //==============================================================================
 
 #include "Render/IRenderer.h"
+#include "RenderGraph.h"
 
 #include "Engine/Core/Application.h"
 
@@ -40,6 +41,7 @@ namespace toy {
 // コンストラクタ／デストラクタ
 //=============================================================
 IRenderer::IRenderer()
+    : mGraph(std::make_unique<render::RenderGraph>())
 {
     mLightingManager = std::make_shared<LightingManager>();
     LoadSettings("ToyLib/Settings/Renderer_Settings.json",

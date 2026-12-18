@@ -162,18 +162,21 @@ void VKRenderer::UpdateSceneUBO_Capture(const Matrix4& viewProj)
 //==============================================================
 // DrawToRenderTarget
 //==============================================================
+bool VKRenderer::AcceptCapture(const SceneCaptureRequest& req, size_t slot) const
+{
+    if (slot >= VKSceneCaptureResources::Capacity)
+    {
+        toy::LogWarn("[VKRenderer] SceneCapture slot exhausted. max=%u", VKSceneCaptureResources::Capacity);
+        return false;
+    }
+    auto* target = dynamic_cast<VKSceneRenderTarget*>(req.rt.get());
+    return target && target->GetColorImage() && target->GetColorView() && target->GetDepthView();
+}
+
 void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
 {
-    if (!req.rt)
-    {
-        return;
-    }
-
-    auto* vkrt = dynamic_cast<VKSceneRenderTarget*>(req.rt.get());
-    if (!vkrt || !vkrt->GetColorImage() || !vkrt->GetColorView() || !vkrt->GetDepthView())
-    {
-        return;
-    }
+    if (!AcceptCapture(req, 0)) return;
+    auto* vkrt = static_cast<VKSceneRenderTarget*>(req.rt.get());
 
     if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
     {

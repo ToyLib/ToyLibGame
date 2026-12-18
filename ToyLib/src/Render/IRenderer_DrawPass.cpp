@@ -4,6 +4,9 @@
 //==============================================================================
 
 #include "BucketTraversal.h"
+#include "RenderGraph.h"
+#include "Utils/Log.h"
+#include <cstdlib>
 #include "MeshShader.h"
 #include "FrameQueueBuilder.h"
 #include "Render/IRenderer.h"
@@ -52,50 +55,64 @@ void IRenderer::Draw(IRenderOverlay* overlay)
 {
     mRenderStats = {};
 
+    size_t accepted = 0;
+    std::erase_if(mSceneCaptureQueue, [&](const auto& req) {
+        if (!AcceptCapture(req, accepted)) return true;
+        ++accepted;
+        return false;
+    });
+    const bool sky = !mLightingManager || mLightingManager->IsAtmosphereEnabled();
+    if (!mGraph->Build(mSceneCaptureQueue, IsShadowEnabled(), sky, mPost, overlay != nullptr))
+    {
+        LogWarn("[RenderGraph] %s", mGraph->Error().c_str());
+        mSceneCaptureQueue.clear();
+        return;
+    }
+    if (std::getenv("TOY_DUMP_RENDER_GRAPH"))
+        Log("[RenderGraph] %s", mGraph->Dump().c_str());
+
+    // Finish validation before acquiring any swapchain image.
     if (!BeginFrame())
     {
-        // BeginFrame失敗時もキューは破棄する。
-        //   ここで残すと、次にレンダラーが破棄される際に mSceneCaptureQueue
-        //   (IRenderer基底クラスのメンバ)がVKRenderer::Shutdown()より後に
-        //   破棄され、そのshared_ptr<IRenderTarget>が既に破棄済みの
-        //   VkDeviceに対してvkDestroyFramebuffer等を呼んでクラッシュする。
         mSceneCaptureQueue.clear();
         return;
     }
 
-    for (const auto& req : mSceneCaptureQueue)
+    using render::Pass;
+    bool postStarted = false;
+    for (auto id : mGraph->Order())
     {
-        DrawToRenderTarget(req);
+        const auto& node = mGraph->Get(id);
+        switch (node.pass)
+        {
+        case Pass::Capture: DrawToRenderTarget(mSceneCaptureQueue[node.index]); break;
+        case Pass::Queue:
+            mSceneCaptureQueue.clear();
+            BuildFrameQueue();
+            break;
+        case Pass::Shadow:
+        {
+            const auto before = GetDrawCallCount();
+            DrawShadowPass();
+            mRenderStats.shadowDrawCallCount = GetDrawCallCount() - before;
+            break;
+        }
+        case Pass::Restore: RestoreAfterShadowPass(); break;
+        case Pass::Background: DrawBackgroundPass(); break;
+        case Pass::Sky: DrawSkyPass(); break;
+        case Pass::World: DrawWorldPass(); break;
+        case Pass::OverlayScreen: DrawOverlayScreenPass(); break;
+        case Pass::Post:
+            // Backends currently submit both stages together.
+            if (!postStarted) DrawPostEffectPass();
+            postStarted = true;
+            break;
+        case Pass::UI: DrawUIPass(); break;
+        case Pass::Fade: DrawFadePass(); break;
+        case Pass::Overlay: overlay->Submit(); break;
+        case Pass::Present: EndFrame(); break;
+        }
     }
-    mSceneCaptureQueue.clear();
-
-    BuildFrameQueue();
-
-    if (IsShadowEnabled())
-    {
-        const auto before = GetDrawCallCount();
-        DrawShadowPass();
-        mRenderStats.shadowDrawCallCount = GetDrawCallCount() - before;
-    }
-    RestoreAfterShadowPass();
-
-    DrawBackgroundPass();
-    if (!mLightingManager || mLightingManager->IsAtmosphereEnabled()) DrawSkyPass();
-    DrawWorldPass();
-    DrawOverlayScreenPass();
-
-    if (mPost.stage0.type != PostEffectType::None || mPost.stage1.type != PostEffectType::None)
-    {
-        DrawPostEffectPass();
-    }
-
-    DrawUIPass();
-    DrawFadePass();
-    if (overlay)
-    {
-        overlay->Submit();
-    }
-    EndFrame();
 }
 
 //==============================================================================

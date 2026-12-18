@@ -50,6 +50,7 @@ protected:
 
     bool InitializeShadowMapping() override;
     
+    bool AcceptCapture(const SceneCaptureRequest&, size_t) const override;
     void DrawToRenderTarget(const struct SceneCaptureRequest& req) override;
     
     bool BeginFrame() override;

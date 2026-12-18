@@ -347,6 +347,7 @@ private:
     //==========================================================
     VKSceneCaptureResources mCapture;
     void UpdateSceneUBO_Capture(const Matrix4& viewProj);
+    bool AcceptCapture(const SceneCaptureRequest&, size_t) const override;
     void DrawToRenderTarget(const SceneCaptureRequest& req) override;
 
 private:

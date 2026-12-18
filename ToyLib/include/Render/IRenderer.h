@@ -32,6 +32,7 @@
 
 namespace toy
 {
+namespace render { class RenderGraph; }
 
 //==============================================================================
 // ScreenProjectResult
@@ -370,6 +371,8 @@ protected:
     // Scene capture queue
     //--------------------------------------------------------------------------
 
+    std::unique_ptr<render::RenderGraph> mGraph;
+    virtual bool AcceptCapture(const SceneCaptureRequest&, size_t) const { return true; }
     std::vector<SceneCaptureRequest> mSceneCaptureQueue {};
 
     // DrawToRenderTarget() 実行中(true)かどうか。

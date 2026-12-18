@@ -691,6 +691,11 @@ void GLRenderer::DrawPostEffectPass()
 //==============================================================================
 // DrawToRenderTarget
 //==============================================================================
+bool GLRenderer::AcceptCapture(const SceneCaptureRequest& req, size_t) const
+{
+    return req.rt && req.rt->GetWidth() > 0 && req.rt->GetHeight() > 0;
+}
+
 void GLRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
 {
     if (!req.rt)

@@ -3,6 +3,7 @@
 #include "Render/ResolvedMeshMaterial.h"
 #include "Asset/Material/Texture.h"
 #include "Render/VK/VKComputeQueue.h"
+#include "Render/VK/VKSceneCaptureResources.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Animation/AnimationPlayer.h"
@@ -547,7 +548,11 @@ static void TestFinalOverlay()
     {
         bool ready = true;
         std::string events;
-        void QueueCapture() { mSceneCaptureQueue.emplace_back(); }
+        void QueueCapture(bool valid = true) { mSceneCaptureQueue.emplace_back().drawWorld = valid; }
+        bool AcceptCapture(const SceneCaptureRequest& req, size_t slot) const override
+        {
+            return req.drawWorld && slot < VKSceneCaptureResources::Capacity;
+        }
         PipelineHandle GetPipelineHandle(const std::string&) override { return {}; }
         bool BeginFrame() override { return ready; }
         void DrawToRenderTarget(const SceneCaptureRequest&) override { events += 'C'; }
@@ -590,6 +595,15 @@ static void TestFinalOverlay()
     renderer.QueueCapture();
     renderer.Draw(&overlay);
     CHECK(renderer.events == "CCRBSWAPUFOE");
+
+    renderer.events.clear();
+    renderer.QueueCapture(false);
+    for (int i = 0; i < 9; ++i) renderer.QueueCapture();
+    renderer.Draw();
+    CHECK(renderer.events == "CCCCCCCCRBSWAPUFE");
+    renderer.events.clear();
+    renderer.Draw();
+    CHECK(renderer.events == "RBSWAPUFE");
 
     if (std::getenv("TOY_BENCH_DRAW"))
     {
