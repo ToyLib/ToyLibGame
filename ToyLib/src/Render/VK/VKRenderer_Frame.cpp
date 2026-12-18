@@ -1,35 +1,22 @@
 //======================================================================
 // Render/VK/VKRenderer_Frame.cpp
-//  GPU の完了待ち、画像の取得、コマンドの送信、画面への提示を管理する。
+//  VKFrameContext の開始・終了に合わせて描画先を選択し、Compute を記録する。
 //  スワップチェーンの再作成時には、深度画像や描画パイプラインなどの依存リソースも更新する。
 //======================================================================
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
 
-#include "Engine/Core/Application.h"
-#include "Render/RenderBackendState.h"
-#include "Render/VK/Pipeline/VKPipelinePresets.h"
-#include "Render/VK/VKSceneRenderTarget.h"
+#include "Render/IRenderTarget.h"
 #include "Render/VK/VKUtil.h"
 
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_vulkan.h>
-#include <vulkan/vulkan.h>
-
-#include <algorithm>
-#include <set>
 #include <stdexcept>
-#include <vector>
 
 namespace toy
 {
 
-//--------------------------------------------------------------
-// ctor/dtor
-//--------------------------------------------------------------
 bool VKRenderer::BeginFrame()
 {
-    // mSwapchainが空でもここでは抜けない。再作成に失敗した直後は空になるので、
+    // 画面が未作成でもここでは抜けない。再作成に失敗した直後は空になるので、
     //   抜けてしまうと二度と作り直せなくなる。
     if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
     {
@@ -210,7 +197,7 @@ bool VKRenderer::RecreateSwapchain()
 
 VKRenderer::OverlayDevice VKRenderer::GetOverlayDevice() const
 {
-    if (!mScreen.Handle() || mDeviceLost) return {};
+    if (!mScreen.Handle() || !mFrame.Count() || mDeviceLost) return {};
     return {mContext.Instance(), mContext.PhysicalDevice(), mContext.Device(), mContext.GraphicsFamily(), mContext.GraphicsQueue(),
             mScreen.ImageCount(), mFrame.Count(),
             mScreen.ColorFormat(), mScreen.DepthFormat(), mSwapchainGeneration};
@@ -218,7 +205,8 @@ VKRenderer::OverlayDevice VKRenderer::GetOverlayDevice() const
 
 VKRenderer::OverlayFrame VKRenderer::GetOverlayFrame() const
 {
-    if (!mScreen.Handle() || !mActiveColorImage || mRenderToSceneRTThisFrame || mIsDrawingCapture || mDeviceLost) return {};
+    if (!mFrame.Recording() || !mScreen.Handle() || !mActiveColorImage ||
+        mRenderToSceneRTThisFrame || mIsDrawingCapture || mDeviceLost) return {};
     return {GetCurrentCommandBuffer(), mScreen.ColorFormat(), mScreen.DepthFormat(), mSwapchainGeneration};
 }
 

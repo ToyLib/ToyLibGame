@@ -169,10 +169,6 @@ public:
     }
     VkCommandBuffer GetCurrentCommandBuffer() const
     {
-        if (mFrame.Count() == 0)
-        {
-            return VK_NULL_HANDLE;
-        }
         return mFrame.Commands();
     }
 

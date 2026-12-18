@@ -162,7 +162,10 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `VKSpritePC`, `VKMeshPC`, `VKShadowPC`, `VKUnlitQuadPC`, `VKDebugPC`, `VKSkyPC`, `VKFadePC`, `VKSurfacePC`, `VKPostEffectPC`, `VKParticlePC`, `VKParticleUpdatePC` | [`Render/VK/VKPushConstants.h`](../../../ToyLib/include/Render/VK/VKPushConstants.h) | — |
 | `VKDeviceRetirement` | [`Render/VK/VKDeviceRetirement.h`](../../../ToyLib/include/Render/VK/VKDeviceRetirement.h) | Vulkan のデバイス単位のリソース回収 |
 | `VKRetirementQueue` | [`Render/VK/VKRetirementQueue.h`](../../../ToyLib/include/Render/VK/VKRetirementQueue.h) | 送信番号に基づく遅延破棄 |
-| `VKRenderer` | [`Render/VK/VKRenderer.h`](../../../ToyLib/include/Render/VK/VKRenderer.h) | — |
+| `VKDeviceContext` | [`Render/VK/VKDeviceContext.h`](../../../ToyLib/include/Render/VK/VKDeviceContext.h) | デバイスの初期化・終了と回収キューの公開 |
+| `VKSwapchain` | [`Render/VK/VKSwapchain.h`](../../../ToyLib/include/Render/VK/VKSwapchain.h) | 画面画像・深度・提示用セマフォの管理 |
+| `VKFrameContext` | [`Render/VK/VKFrameContext.h`](../../../ToyLib/include/Render/VK/VKFrameContext.h) | 画像取得、フレーム同期、送信・提示 |
+| `VKRenderer` | [`Render/VK/VKRenderer.h`](../../../ToyLib/include/Render/VK/VKRenderer.h) | Vulkan の描画パスの記録と画面再作成の制御 |
 | `VKSceneRenderTarget` | [`Render/VK/VKSceneRenderTarget.h`](../../../ToyLib/include/Render/VK/VKSceneRenderTarget.h) | — |
 | `VKPointLight`, `VKSceneUBO`, `VKSkyUBO`, `VKOverlayUBO`, `VKShadowSceneUBO` | [`Render/VK/VKShaderTypes.h`](../../../ToyLib/include/Render/VK/VKShaderTypes.h) | — |
 | `VKTextureGPU` | [`Render/VK/VKTextureGPU.h`](../../../ToyLib/include/Render/VK/VKTextureGPU.h) | — |

@@ -76,6 +76,9 @@ struct OverlaySmoke final : toy::Application
 
     void UpdateGame(float dt) override
     {
+        // Update runs outside the renderer's command recording interval.
+        if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
+            CHECK(!vk->GetOverlayFrame().commands);
         flow.Update(dt);
         auto* gui = toy::ImGuiSystem::Get(*this);
         CHECK(gui && gui->GetDebugMonitor());

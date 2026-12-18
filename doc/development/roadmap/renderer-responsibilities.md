@@ -1,6 +1,6 @@
 # Renderer の責務分離計画
 
-起点は main の `b87f6b8d`。作業ブランチは `codex/renderer-responsibilities`。計画段階。各 Phase を単独でビルド・検証可能にし、個別にコミットする。
+起点は main の `b87f6b8d`。作業ブランチは `codex/renderer-responsibilities`。Phase 4 まで実施。各 Phase を単独でビルド・検証可能にし、個別にコミットする。
 
 ## 分離の基準
 
@@ -73,3 +73,18 @@ FrameSync とコマンドプールを VKFrameContext に移す。フェンス待
 - ImGuiRenderer は GetOverlayDevice、GetOverlayFrame、WaitIdle を通じてデバイスとフレームを借用する。ComputeProgram、PointCompute、VKParticleBackend は GetVKDevice、GetVKPhysicalDevice、ComputeQueue、RetireComputeResources を利用する。RenderResourceFactory はバックエンドを選び、Texture・頂点バッファ・描画先は RenderBackendState から生成元のハンドルと回収キューの弱参照を得る。
 - 初期化順はデバイス → 画面と深度 → コマンドと同期 → 共通ジオメトリ → Pipeline → 定数・影。再作成時には画面と深度、通常 Pipeline、影資源、影 Pipeline を更新する。終了時は待機後に描画側の参照を外し、子資源を破棄してからデバイスを閉じる。上表を各ハンドルの所有権の基準とする。
 - M4 Pro / KosmicKrisp で移行前の Field 3 枚、First Light 7 枚が保存済み基準と一致。Field の描画回数は 441・443・279、RTT は各 14。OverlaySmoke に連続リサイズ後の VSync 切り替えと復元、世代更新とデバイス同一性の確認を追加した。
+
+### Phase 1〜3
+
+- `VKDeviceContext` がデバイスと回収キューの公開・解除を担当する。コマンドプールは `VKFrameContext` が同期オブジェクトまで作成してから登録し、破棄前に登録を解除する。
+- `VKSwapchain` が画面依存のハンドルを一括で破棄する。再作成中に Pipeline・影の準備に失敗すると画面を無効にして次回に再試行する。世代は全段成功後に更新する。
+- `VKFrameContext` はフレームスロットと取得画像を別々に追跡する。取得前に Renderer が SceneRT を準備し、取得後に記録を開始できなければ停止する。取得タイムアウトはスキップし、OUT_OF_DATE は再作成を要求する。SUBOPTIMAL で取得した画像は提示してから再作成する。
+- 送信成功時にだけ送信番号と画像のフェンスを登録する。提示失敗でも送信を取り消さない。リセット後に送信できなかったフェンスは再利用しない。通常描画にデバイス全体の待機は追加していない。
+- 各段階で RenderTests と Vulkan の PointComputeSmoke・OverlaySmoke・FirstLightSmoke を実施。回収キューの 1〜3 スロットの模擬テストに加え、画像を 2 → 0 → 1 の順に取得し、フェンス再利用と画面再作成を検査するテストを追加した。
+
+### Phase 4
+
+- Overlay はデバイスと有効な画面を借用する。コマンドの取得はフレーム記録中かつ画面への描画中に限定した。OverlaySmoke は初期化時と毎回の UpdateGame でコマンドが返らないことも検査する。
+- Apple M4 Pro / KosmicKrisp の Release で GraphicsBaseline.py と PushBaseline.py を実行。Field 3 枚と First Light 7 枚の全画素が基準と一致し、Field の描画回数・RTT 回数も Phase 0 と一致した。
+- ビルド内の検証用コピーで取得時の TIMEOUT、OUT_OF_DATE、SUBOPTIMAL と、4 回目の送信での DEVICE_LOST を順に模擬した。世代の更新、送信失敗後の描画停止、終了時の回収 6/6 件を確認した。実際のデバイス喪失、最小化による寸法ゼロ、Windows・Linux は未検証。
+- CMake Debug の GL・VK 両対応版と VK 専用版で CTest 各 20/20、Xcode Debug も両構成でビルド成功。両対応版の GL・VK と専用版の VK で 3 種のスモークテストが全 9 件成功。Vulkan の同期検証エラーなし。両構成とも PointCompute は 96/96 件を 2 回、Overlay は 16/16 件、First Light は 8/8 件を回収し、保留は各 0 件。
