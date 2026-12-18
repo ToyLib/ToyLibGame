@@ -553,6 +553,51 @@ static void TestRenderGraph()
     CHECK(graph.Error().find("conflicting") != std::string::npos);
 }
 
+struct MockGpuProfiler final : toy::GpuProfiler
+{
+    toy::GpuSample sample;
+    unsigned writes{};
+    void Stamp(unsigned query) override { CHECK(query == writes++); }
+};
+
+static void TestGpuProfile()
+{
+    using namespace toy;
+    MockGpuProfiler timer;
+    timer.Configure(GpuProfileMode::Passes);
+    timer.Start(timer.sample);
+    CHECK(!timer.BeginPass("Off"));
+    timer.Finish();
+    CHECK(timer.writes == 0);
+    timer.SetMode(GpuProfileMode::Passes);
+    timer.Advance();
+    timer.Start(timer.sample);
+    for (unsigned i = 0; i < 40; ++i)
+        if (timer.BeginPass("Capture", i)) timer.EndPass();
+    timer.Finish();
+    CHECK(timer.writes == GpuSample::MaxQueries && timer.sample.omitted == 8);
+    GpuProfiler::Ticks ticks{};
+    ticks[0] = 254;
+    ticks.back() = 2;
+    timer.Publish(timer.sample, ticks, 8, 1e6);
+    CHECK(timer.Profile().latest.ms == 4);
+    auto old = timer.sample;
+    timer.Advance();
+    timer.sample.frame++;
+    timer.Publish(timer.sample, ticks, 64, 1);
+    timer.Publish(old, ticks, 8, 1);
+    CHECK(timer.Profile().latest.frame == 2);
+    timer.SetMode(GpuProfileMode::Off);
+    timer.SetMode(GpuProfileMode::Frame);
+    timer.Publish(old, ticks, 8, 1);
+    CHECK(!timer.Profile().latest.frame);
+    timer.writes = 0;
+    timer.Start(timer.sample);
+    CHECK(!timer.BeginPass("World"));
+    timer.Finish();
+    CHECK(timer.writes == 2);
+}
+
 static void TestFinalOverlay()
 {
     using namespace toy;
@@ -566,7 +611,26 @@ static void TestFinalOverlay()
             return req.drawWorld && slot < VKSceneCaptureResources::Capacity;
         }
         PipelineHandle GetPipelineHandle(const std::string&) override { return {}; }
-        bool BeginFrame() override { return ready; }
+        MockGpuProfiler* EnableTimer()
+        {
+            auto timer = std::make_unique<MockGpuProfiler>();
+            auto* result = timer.get();
+            mProfiler = std::move(timer);
+            result->Configure(GpuProfileMode::Passes);
+            SetGpuProfileMode(GpuProfileMode::Passes);
+            return result;
+        }
+        bool BeginFrame() override
+        {
+            if (ready && mProfiler)
+            {
+                auto& timer = static_cast<MockGpuProfiler&>(*mProfiler);
+                timer.writes = 0;
+                timer.Advance();
+                timer.Start(timer.sample);
+            }
+            return ready;
+        }
         void DrawToRenderTarget(const SceneCaptureRequest&) override { events += 'C'; }
         void DrawShadowPass() override { events += 'H'; }
         void RestoreAfterShadowPass() override { events += 'R'; }
@@ -621,6 +685,22 @@ static void TestFinalOverlay()
     renderer.SetPostEffect({{PostEffectType::CRT}, {PostEffectType::Sepia}});
     renderer.Draw(&overlay);
     CHECK(renderer.events == "RBSWAPPUFOE");
+
+    auto* timer = renderer.EnableTimer();
+    renderer.events.clear();
+    renderer.ready = false;
+    renderer.Draw(&overlay);
+    CHECK(timer->writes == 0);
+    renderer.ready = true;
+    renderer.QueueCapture();
+    renderer.QueueCapture();
+    renderer.Draw(&overlay);
+    CHECK(renderer.events == "CCRBSWAPPUFOE");
+    CHECK(timer->sample.count == 11 && timer->writes == 24);
+    CHECK(timer->sample.passes[1].index == 1);
+    CHECK(timer->sample.passes[7].index == 1);
+    CHECK(std::string_view(timer->sample.passes[10].name) == "Overlay");
+    renderer.SetGpuProfileMode(GpuProfileMode::Off);
 
     if (std::getenv("TOY_BENCH_DRAW"))
     {
@@ -806,6 +886,7 @@ void RunRenderTests()
     TestBucketDrawItems();
     TestSceneCaptureScope();
     TestRenderGraph();
+    TestGpuProfile();
     TestFinalOverlay();
     TestFrameQueueBuilder();
     using namespace toy;

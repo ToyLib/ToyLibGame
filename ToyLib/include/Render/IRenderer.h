@@ -14,6 +14,7 @@
 #include "Render/PostEffect.h"
 #include "Render/FrameQueue.h"
 #include "Render/RenderStats.h"
+#include "Render/GpuProfile.h"
 #include "Render/SceneCaptureRequest.h"
 #include "Render/UIScaleInfo.h"
 #include "Render/VisualLayer.h"
@@ -91,6 +92,12 @@ public:
 
     // フレーム統計（メイン描画とキャプチャを分けて集計）
     void AddDrawCall() { mRenderStats.AddDrawCall(mIsDrawingCapture); }
+    void SetGpuProfileMode(GpuProfileMode mode) { if (mProfiler) mProfiler->SetMode(mode); }
+    const GpuProfile& GetGpuProfile() const
+    {
+        static const GpuProfile unsupported{};
+        return mProfiler ? mProfiler->Profile() : unsupported;
+    }
     const RenderStats& GetRenderStats() const { return mRenderStats; }
     unsigned int GetDrawCallCount() const { return mRenderStats.main.drawCallCount; }
     unsigned int GetRTTDrawCallCount() const { return mRenderStats.capture.drawCallCount; }
@@ -371,6 +378,7 @@ protected:
     // Scene capture queue
     //--------------------------------------------------------------------------
 
+    std::unique_ptr<GpuProfiler> mProfiler;
     std::unique_ptr<render::RenderGraph> mGraph;
     virtual bool AcceptCapture(const SceneCaptureRequest&, size_t) const { return true; }
     std::vector<SceneCaptureRequest> mSceneCaptureQueue {};

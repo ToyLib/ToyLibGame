@@ -275,12 +275,19 @@ private:
     std::vector<Id> mOrder, mDegree;
     std::string mError;
 
-    std::string Label(Id id) const
+public:
+    static const char* Name(Pass pass)
     {
         constexpr const char* names[] = {"Capture","Queue","Shadow","Restore","Background","Sky",
             "World","OverlayScreen","Post","UI","Fade","Overlay","Present"};
+        return names[static_cast<int>(pass)];
+    }
+
+private:
+    std::string Label(Id id) const
+    {
         const auto& node = mNodes[id];
-        return std::string(names[static_cast<int>(node.pass)]) + "[" + std::to_string(node.index) + "]";
+        return std::string(Name(node.pass)) + "[" + std::to_string(node.index) + "]";
     }
     std::string ImageLabel(Id id) const
     {

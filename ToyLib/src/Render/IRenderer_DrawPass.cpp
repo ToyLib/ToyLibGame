@@ -83,6 +83,9 @@ void IRenderer::Draw(IRenderOverlay* overlay)
     for (auto id : mGraph->Order())
     {
         const auto& node = mGraph->Get(id);
+        const bool timed = mProfiler && node.pass != Pass::Queue && node.pass != Pass::Restore &&
+            node.pass != Pass::Present && mProfiler->BeginPass(render::RenderGraph::Name(node.pass),
+                node.pass == Pass::Capture || node.pass == Pass::Post ? static_cast<int>(node.index) : -1);
         if (node.begin != Image::Invalid) BeginColorScope(node.begin);
         switch (node.pass)
         {
@@ -109,9 +112,13 @@ void IRenderer::Draw(IRenderOverlay* overlay)
         case Pass::UI: DrawUIPass(); break;
         case Pass::Fade: DrawFadePass(); break;
         case Pass::Overlay: overlay->Submit(); break;
-        case Pass::Present: EndFrame(); break;
+        case Pass::Present:
+            if (mProfiler) mProfiler->Finish();
+            EndFrame();
+            break;
         }
         if (node.end != Image::Invalid) EndColorScope(node.end);
+        if (timed) mProfiler->EndPass();
     }
 }
 
