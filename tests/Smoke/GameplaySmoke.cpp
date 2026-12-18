@@ -651,7 +651,9 @@ struct SmokeApp : toy::Application
 
     void InitGame() override
     {
+#if TOY_ENABLE_OPENGL
         if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
+#endif
         CheckSimpleShadow(*this);
         CheckOcean(*this);
         CheckFieldBoundary(*this);

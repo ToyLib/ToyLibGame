@@ -288,7 +288,7 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
         const float gap = ImGui::GetStyle().ItemSpacing.x;
         const float buttonWidth = ImGui::GetFontSize() * 2.6f;
         // VK 専用の行も GL 列を空け、バッジと選択背景の右端を揃える。
-        const float titleWidth = buttons ? std::max(1.f, width - 2 * (buttonWidth + gap)) : width;
+        const float titleWidth = buttons ? std::max(1.f, width - (OpenGLEnabled ? 2 : 1) * (buttonWidth + gap)) : width;
         if (pending)
             ImGui::Dummy({width, rowHeight});
         else if (ImGui::Selectable("##item", row == selected, 0, ImVec2(titleWidth, rowHeight)))
@@ -301,7 +301,7 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
         {
             const auto launch = [&](const char* label, RenderBackendType backend, const char* hint)
             {
-                ImGui::SameLine(0.f, item.vulkanOnly ? buttonWidth + 2 * gap : gap);
+                ImGui::SameLine(0.f, OpenGLEnabled && item.vulkanOnly ? buttonWidth + 2 * gap : gap);
                 ImGui::SetCursorScreenPos({ImGui::GetCursorScreenPos().x,
                                            pos.y + (rowHeight - ImGui::GetFrameHeight()) * .5f});
                 if (ImGui::Button(label, {buttonWidth, 0.f}))
@@ -311,8 +311,8 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
                 }
                 ImGui::SetItemTooltip("%s", hint);
             };
-            if (!item.vulkanOnly) launch("GL", RenderBackendType::OpenGL, "今回だけ OpenGL で起動");
-            launch("VK", RenderBackendType::Vulkan, item.vulkanOnly ? "Vulkan 専用" : "今回だけ Vulkan で起動");
+            if (OpenGLEnabled && !item.vulkanOnly) launch("GL", RenderBackendType::OpenGL, "今回だけ OpenGL で起動");
+            launch("VK", RenderBackendType::Vulkan, !OpenGLEnabled || item.vulkanOnly ? "Vulkan 専用" : "今回だけ Vulkan で起動");
         }
         auto* draw = ImGui::GetWindowDrawList();
         const float pad = ImGui::GetStyle().FramePadding.x * 2;
@@ -348,7 +348,8 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
     if (games && !state.pending.empty())
         ImGui::TextDisabled("グレーのゲームは再ビルド後に起動できます。");
     else if (games)
-        ImGui::TextDisabled("タイトル・Enter で通常起動   GL / VK で今回の描画 API を指定");
+        ImGui::TextDisabled(OpenGLEnabled ? "タイトル・Enter で通常起動   GL / VK で今回の描画 API を指定"
+                                          : "タイトル・Enter・VK で Vulkan 起動");
     else
         ImGui::TextDisabled("クリックで起動   上下: 選択   Enter: 起動   Esc: 終了");
 }

@@ -2,7 +2,7 @@
 #include <SDL3/SDL_log.h>
 #include <vector>
 #include "ToyLib.h"
-#include "Render/GL/GLRenderer.h"
+#include "Render/VK/VKRenderer.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include <cmath>
 #include "Input/Shortcuts.h"
@@ -275,7 +275,7 @@ void TemporaryCameraView()
     };
     using State = toy::CameraManager::ViewState;
     toy::Application app;
-    toy::GLRenderer renderer;
+    toy::VKRenderer renderer;
     auto& manager = *app.GetCameraManager();
     const auto start = Matrix4::CreateLookAt(Vector3(0, 1, -8), Vector3::Zero, Vector3::UnitY);
     renderer.SetViewMatrix(start);

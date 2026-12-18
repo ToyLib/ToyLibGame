@@ -10,7 +10,13 @@ class Game final : public toygen::App
 protected:
     const char* GetGameWindowTitle() const override { return "First Light  /  Galaxy Formation"; }
     void InitGame() override;
-    void ShutdownGame() override { glLight.reset(); frame.reset(); }
+    void ShutdownGame() override
+    {
+#if TOY_ENABLE_OPENGL
+        glLight.reset();
+#endif
+        frame.reset();
+    }
     void ProcessInput(const toy::InputState& input) override;
     void UpdateGame(float deltaTime) override;
 
@@ -25,7 +31,9 @@ private:
     bool gpuEnabled=false;
     bool simulatingOnGpu() const { return gpuRendering && gpuEnabled; }
     std::unique_ptr<Starlight> light;
+#if TOY_ENABLE_OPENGL
     std::shared_ptr<class GLStarlight> glLight;
+#endif
     toy::SpriteComponent* screen{};
     bool gpuRendering=true;
     toygen::FixedStepper stepper{Cosmos::Step, 5};

@@ -49,7 +49,11 @@ endif()
 # OpenGL
 # ============================================================
 
-find_package(OpenGL REQUIRED)
+option(TOY_ENABLE_OPENGL "Build the OpenGL backend alongside Vulkan" ON)
+add_compile_definitions(TOY_ENABLE_OPENGL=$<BOOL:${TOY_ENABLE_OPENGL}>)
+if(TOY_ENABLE_OPENGL)
+    find_package(OpenGL REQUIRED)
+endif()
 
 # ============================================================
 # Vulkan
@@ -109,17 +113,11 @@ endforeach()
 # GLAD
 # ============================================================
 
-add_library(
-    glad
-    STATIC
-    "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/External/glad/src/glad.c"
-)
-
-target_include_directories(
-    glad
-    PUBLIC
-    "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/External/glad/include"
-)
+if(TOY_ENABLE_OPENGL)
+    add_library(glad STATIC "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/External/glad/src/glad.c")
+    target_include_directories(glad PUBLIC "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/External/glad/include")
+    set(TOY_GL_LIBRARIES OpenGL::GL glad)
+endif()
 
 # ============================================================
 # stb_vorbis
@@ -142,12 +140,17 @@ set(
     "${IMGUI_DIR}/imgui_draw.cpp"
     "${IMGUI_DIR}/imgui_tables.cpp"
     "${IMGUI_DIR}/imgui_widgets.cpp"
-    "${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp"
     "${IMGUI_DIR}/backends/imgui_impl_vulkan.cpp"
     "${IMGUI_DIR}/backends/imgui_impl_sdl3.cpp"
     "${IMGUI_DIR}/backends/imgui_impl_sdlrenderer3.cpp"
     "${IMGUI_DIR}/misc/cpp/imgui_stdlib.cpp"
 )
+if(TOY_ENABLE_OPENGL)
+    list(APPEND IMGUI_SOURCES "${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp")
+else()
+    list(FILTER TOYLIB_SOURCES EXCLUDE REGEX "/(Render/GL/|Asset/Geometry/GL/|Graphics/Effect/GLParticleBackend[.]cpp$)")
+endif()
+
 
 # ============================================================
 # エンジンとキットの公開ヘッダーは依存先から利用側へだけ伝える。
@@ -453,13 +456,12 @@ if(WIN32)
     target_link_libraries(
         ToyLib
         PUBLIC
-        OpenGL32
+        ${TOY_GL_LIBRARIES}
         Vulkan::Vulkan
         SDL3::SDL3
         SDL3_image::SDL3_image
         SDL3_ttf::SDL3_ttf
         OpenAL::OpenAL
-        glad
         stb_vorbis
     )
 
@@ -551,13 +553,12 @@ elseif(UNIX AND NOT APPLE)
     target_link_libraries(
         ToyLib
         PUBLIC
-        OpenGL::GL
+        ${TOY_GL_LIBRARIES}
         Vulkan::Vulkan
         SDL3::SDL3
         SDL3_image::SDL3_image
         SDL3_ttf::SDL3_ttf
         OpenAL::OpenAL
-        glad
         stb_vorbis
     )
 
@@ -625,14 +626,13 @@ elseif(APPLE)
         ToyLib
         PUBLIC
 
-        OpenGL::GL
+        ${TOY_GL_LIBRARIES}
         Vulkan::Vulkan
 
         SDL3::SDL3
         SDL3_image::SDL3_image
         SDL3_ttf::SDL3_ttf
 
-        glad
         stb_vorbis
 
         ${OPENAL_LIBRARY}
@@ -819,12 +819,16 @@ add_dependencies(
 # ============================================================
 
 set(RUNTIME_RESOURCE_PATHS
-    "${TOYLIB_PATH}/Shaders"
+    "${TOYLIB_PATH}/Shaders/VK"
     "${TOYKIT_PATH}/Assets"
     "${GAME_PATH}/Settings"
     "${TOYLIB_PATH}/Settings"
     ${GAME_ASSET_PATHS}
 )
+
+if(TOY_ENABLE_OPENGL)
+    list(APPEND RUNTIME_RESOURCE_PATHS "${TOYLIB_PATH}/Shaders/GL")
+endif()
 
 function(make_runtime_copy_commands output destination)
     set(commands)

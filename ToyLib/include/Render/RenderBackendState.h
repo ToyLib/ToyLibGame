@@ -15,9 +15,17 @@ enum class RenderBackendType : uint8_t
     Vulkan
 };
 
+inline constexpr bool OpenGLEnabled = TOY_ENABLE_OPENGL != 0;
+
+inline constexpr RenderBackendType AvailableBackend(RenderBackendType requested)
+{
+    return !OpenGLEnabled && requested == RenderBackendType::OpenGL
+        ? RenderBackendType::Vulkan : requested;
+}
+
 inline RenderBackendType ParseRenderBackend(std::string_view name)
 {
-    return name == "VK" || name == "Vulkan" || name == "VULKAN"
+    return !OpenGLEnabled || name == "VK" || name == "Vulkan" || name == "VULKAN"
         ? RenderBackendType::Vulkan : RenderBackendType::OpenGL;
 }
 
@@ -44,7 +52,7 @@ public:
     // Backend selection (Application only)
     //==============================================================
 
-    void Set(RenderBackendType t) { mType = t; }
+    void Set(RenderBackendType t) { mType = AvailableBackend(t); }
 
     //==============================================================
     // Vulkan Context (set by VKRenderer::Initialize)

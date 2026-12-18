@@ -21,7 +21,7 @@ Vulkan バックエンドには Vulkan 1.3 以上と、次の機能に対応し�
 
 本体と作品の Vulkan シェーダーは GLSL 460 で記述し、SPIR-V 1.6 で出力します。CMake・Xcode ともに `--target-env=vulkan1.3 --target-spv=spv1.6` を扱える `glslc` が必要です。
 
-ビルドには C++20 対応コンパイラと CMake が必要です。CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、OpenAL は以下の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。Dear ImGui は `ToyKit/External/imgui` にあり、ToyLib・ToyGen だけをビルドするときはコンパイルされません。
+ビルドには C++20 対応コンパイラと CMake が必要です。既定では CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、OpenAL は以下の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。Dear ImGui は `ToyKit/External/imgui` にあり、ToyLib・ToyGen だけをビルドするときはコンパイルされません。
 
 モデルの読み込みには同梱の cgltf を使います。
 
@@ -32,6 +32,23 @@ ToyLib と Studio が対応するモデル形式は glTF 2.0（`.gltf` / `.glb`�
 3. Studio で位置・向き・縮尺とテクスチャを確認します。アニメーション付きモデルはクリップ名と再生動作も確認します。
 
 以下の手順では `PrepareRun` ターゲットで `GameApp` をビルドし、実行に必要なシェーダーや設定、アセットを出力先にコピーします。起動コマンドはリポジトリのルートで実行します。初回はツールだけが使えます。ゲームを起動するには「ビルド対象を選択」で作品を選び、ランチャーを終了してから同じ手順で再ビルドしてください。
+
+## Vulkan 専用ビルド
+
+全 OS で `TOY_ENABLE_OPENGL` の既定値は ON です。OFF にすると OpenGL の開発ファイル、GLAD、GL 描画実装、ImGui の OpenGL バックエンドが不要になります。CMake では過去にコピーした GL シェーダーが混ざらないよう、専用のビルド先を使います。
+
+```sh
+cmake -S . -B build/vk-only -DTOY_ENABLE_OPENGL=OFF
+cmake --build build/vk-only --target PrepareRun
+```
+
+Xcode ではプロジェクトの Build Settings で `TOY_ENABLE_OPENGL` を `NO` にするか、次のようにビルド時だけ上書きします。既定値は [RenderBackends.xcconfig](../../cmake/RenderBackends.xcconfig) で定義しています。
+
+```sh
+xcodebuild -project ToyLibStudio.xcodeproj -scheme ToyLibStudio -configuration Debug TOY_ENABLE_OPENGL=NO build
+```
+
+専用ビルドではランチャーの起動ボタンは VK のみになり、設定画面のバックエンドは VK 固定です。保存済みの `renderer_backend` が `GL` でも設定値を変更せず、直接起動を含め Vulkan を使います。Vulkan が利用できない環境では起動できません。両対応に戻すには CMake では `-DTOY_ENABLE_OPENGL=ON`、Xcode では `YES` を指定します。
 
 ## Windows
 

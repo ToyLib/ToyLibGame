@@ -150,6 +150,7 @@ bool DrawField(ordered_json& data, const Field& field)
     }
     case Kind::Backend:
     {
+#if TOY_ENABLE_OPENGL
         const std::string value = ReadValue(data, path, std::string());
         bool changed = false;
         if (ImGui::BeginCombo(field.label, value.c_str()))
@@ -164,6 +165,10 @@ bool DrawField(ordered_json& data, const Field& field)
             ImGui::EndCombo();
         }
         return changed;
+#else
+        ImGui::TextDisabled("%s  VK", field.label);
+        return false;
+#endif
     }
     case Kind::Vector3:
     {

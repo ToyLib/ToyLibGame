@@ -32,7 +32,9 @@ struct OverlaySmoke final : toy::Application
         CHECK(IsDeveloperMode());
         CHECK(GetRenderer()->GetVirtualWidth() == 320 && GetRenderer()->GetVirtualHeight() == 240);
         // macOS で画面がスリープ中でも GL のフレーム提示待ちで停止しないようにする。
+#if TOY_ENABLE_OPENGL
         if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
+#endif
         CHECK(flow.RegisterScene<toy::kit::IScene>("Room"));
         CHECK(flow.SetInitialScene("Room"));
         flow.Update(2.f);

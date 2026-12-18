@@ -28,7 +28,9 @@
 // Engine Render
 //======================================
 #include "Render/IRenderer.h"
+#if TOY_ENABLE_OPENGL
 #include "Render/GL/GLShader.h"
+#endif
 #include "Render/LightingManager.h"
 
 //======================================

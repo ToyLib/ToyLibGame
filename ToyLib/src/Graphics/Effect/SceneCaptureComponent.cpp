@@ -11,7 +11,6 @@
 //------------------------------------------------------------------------------
 #include "Render/IRenderer.h"
 #include "Render/IRenderTarget.h"
-#include "Render/GL/GLRenderTarget.h"
 
 //------------------------------------------------------------------------------
 // Asset

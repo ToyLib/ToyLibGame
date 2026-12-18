@@ -17,6 +17,9 @@
 #include <vector>
 
 namespace toy {
+#if !TOY_ENABLE_OPENGL
+unsigned int Texture::GetTextureID() const { return 0; }
+#endif
 
 //============================================================
 // 内部：必要なら GPU を作る（Unknown の場合は失敗）

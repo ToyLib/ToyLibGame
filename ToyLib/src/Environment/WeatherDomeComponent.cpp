@@ -4,7 +4,6 @@
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
-#include "Render/GL/GLRenderer.h"
 #include "Render/RenderItem.h"
 #include "Render/RenderQueue.h"
 #include "Environment/TimeOfDaySystem.h"

@@ -1,0 +1,16 @@
+// Project defaults shared by ToyLib, ToyKit and the app.
+TOY_ENABLE_OPENGL = YES
+TOY_GL_VALUE_YES = 1
+TOY_GL_VALUE_ON = 1
+TOY_GL_VALUE_1 = 1
+TOY_GL_VALUE_NO = 0
+TOY_GL_VALUE_OFF = 0
+TOY_GL_VALUE_0 = 0
+TOY_GL_ENABLED = $(TOY_GL_VALUE_$(TOY_ENABLE_OPENGL))
+GCC_PREPROCESSOR_DEFINITIONS = $(inherited) TOY_ENABLE_OPENGL=$(TOY_GL_ENABLED)
+
+TOY_GL_HEADERS_1 = $(SRCROOT)/ToyLib/External/glad/include
+TOY_GL_LINK_1 = -framework OpenGL
+OTHER_LDFLAGS = $(inherited) $(TOY_GL_LINK_$(TOY_GL_ENABLED))
+TOY_GL_EXCLUDE_0 = glad.c imgui_impl_opengl3.cpp GLParticleBackend.cpp GLVertexArrayBackend.cpp GLMaterial.cpp GLRenderTarget.cpp GLRenderer_*.cpp GLShader.cpp GLTextureGpu.cpp DrawDispatch.cpp
+EXCLUDED_SOURCE_FILE_NAMES = $(inherited) $(TOY_GL_EXCLUDE_$(TOY_GL_ENABLED))

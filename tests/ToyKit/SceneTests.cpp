@@ -4,7 +4,7 @@
 #include "KitScenario/DialogueShot.h"
 #include "KitScenario/DialogueController.h"
 #include "ToyLib.h"
-#include "Render/GL/GLRenderer.h"
+#include "Render/VK/VKRenderer.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include <cmath>
 #include "Input/Shortcuts.h"
@@ -365,7 +365,7 @@ void SceneActorLifetime()
 void DialogueShotLifecycle()
 {
     toy::Application app;
-    toy::GLRenderer renderer;
+    toy::VKRenderer renderer;
     renderer.SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 2, -8), Vector3::Zero, Vector3::UnitY));
     Body first(app), bystander(app);
     first.SetPosition(Vector3(-1, 0, 0));
@@ -420,7 +420,7 @@ void DialogueShotLifecycle()
 void DialoguePlayback()
 {
     toy::Application app;
-    toy::GLRenderer renderer;
+    toy::VKRenderer renderer;
     renderer.SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 2, -8), Vector3::Zero, Vector3::UnitY));
     IScene scene;
     DialogueShot shot(&app, &renderer);

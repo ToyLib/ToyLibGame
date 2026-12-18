@@ -19,6 +19,8 @@
 
 ## 2. macOS を Vulkan 専用にする
 
+[切り替え用のビルド設定](../../setup/README.md#vulkan-専用ビルド) を導入済み。現在も全 OS で両対応を既定とし、macOS の既定値を切り替える時期は未定。
+
 1. まずビルドで GL を無効にできるようにし、検証中は現行の両対応ビルドへ戻せるようにする。利用できる API を起動処理とランチャーで共有する。
 2. macOS のゲーム一覧は VK のみ表示し、設定画面の「デフォルトバックエンド」から GL を外す。旧設定が GL でも、タイトル、Enter、ツール、`--game`、単独アプリの全経路で初期化前に VK を選ぶ。設定ファイルは自動で書き換えない。初期化失敗時は必要な環境と確認手順を示す。
 3. CMake と Xcode の両方で GL レンダラー、GLAD、OpenGL.framework、GL 用シェーダーの依存を外す。Application、Texture、Material、Particle、SceneCapture、ImGui、FirstLight の GLStarlight とテストに残る GL 参照も確認する。OS 共通の作品に一律で `VulkanOnly` を付けない。

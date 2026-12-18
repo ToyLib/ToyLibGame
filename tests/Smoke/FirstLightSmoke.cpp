@@ -1,6 +1,8 @@
 #include "TestSupport.h"
 #include "../../Game/FirstLight/GpuCosmos.h"
+#if TOY_ENABLE_OPENGL
 #include "../../Game/FirstLight/GLStarlight.h"
+#endif
 #include "Asset/Material/Texture.h"
 #include "Asset/AssetManager.h"
 #include "Render/RenderBackendState.h"
@@ -79,6 +81,7 @@ class Smoke final : public toygen::App
         CHECK(cpu.clouds.size() == snapshot.clouds.size());
     }
 
+#if TOY_ENABLE_OPENGL
     void checkOpenGL()
     {
         GLStarlight renderer;
@@ -109,11 +112,15 @@ class Smoke final : public toygen::App
         }
     }
 
+#endif
     void UpdateGame(float) override
     {
         if (step >= 880) return;
+#if TOY_ENABLE_OPENGL
         if(!gpu) checkOpenGL();
-        else for (int i=0; i<5; ++i)
+        else
+#endif
+        for (int i=0; i<5; ++i)
         {
             cpu.advance();
             gpu->advance(snapshot);

@@ -77,7 +77,9 @@ public:
     void SetVisibleDebuWire(const bool b)    { mVisibleDebugWire = b; }
     
     SDL_Window* GetSDLWindow() const { return mWindow; }
+#if TOY_ENABLE_OPENGL
     const SDL_GLContext GetGLContext() const { return mGLContext; }
+#endif
     
 protected:
     //-----------------------------------------
@@ -115,7 +117,9 @@ private:
     int   mScreenHeight { 720 };
 
     SDL_Window* mWindow { nullptr };   // SDLウィンドウ
+#if TOY_ENABLE_OPENGL
     SDL_GLContext mGLContext { nullptr }; // GLコンテキスト
+#endif
 
     // ウィンドウモード時の「論理ウィンドウサイズ」（復帰用）
     int   mWindowedWidth  { 1600 };

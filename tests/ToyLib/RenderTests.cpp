@@ -14,7 +14,7 @@
 #include <string_view>
 #include <type_traits>
 #include "../../ToyLib/src/Render/ShadowCamera.h"
-#include "Render/GL/GLRenderer.h"
+#include "Render/VK/VKRenderer.h"
 #include "../../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../../ToyLib/src/Render/BucketTraversal.h"
 
@@ -69,14 +69,14 @@ static void TestGroundPlane()
 
 static void TestRendererSettings()
 {
-    toy::GLRenderer renderer;
+    toy::VKRenderer renderer;
     static_assert(std::is_same_v<decltype(renderer.IsShadowEnabled()), bool>);
     static_assert(std::is_same_v<decltype(renderer.IsVSyncEnabled()), bool>);
     for (bool enabled : {false, true})
     {
         renderer.SetShadowEnabled(enabled);
         CHECK(renderer.IsShadowEnabled() == enabled);
-        // GL コンテキストなしで基底の設定値だけを確認する。
+        // GPU 初期化なしで基底の設定値だけを確認する。
         renderer.IRenderer::SetVSync(enabled);
         CHECK(renderer.IsVSyncEnabled() == enabled);
     }
@@ -188,7 +188,7 @@ static void TestShadowCamera()
 static void TestBucketDrawItems()
 {
     using namespace toy;
-    struct Probe : GLRenderer
+    struct Probe : VKRenderer
     {
         using IRenderer::DrawBucket_World;
         using IRenderer::DrawBucket_Shadow;
@@ -223,7 +223,7 @@ static void TestBucketDrawItems()
 static void TestSceneCaptureScope()
 {
     using namespace toy;
-    struct TestRenderer : GLRenderer
+    struct TestRenderer : VKRenderer
     {
         using IRenderer::SceneCaptureScope;
         using IRenderer::BuildFrameQueue;

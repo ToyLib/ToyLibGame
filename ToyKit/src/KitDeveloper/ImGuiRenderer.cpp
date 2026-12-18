@@ -1,8 +1,12 @@
 #include "ImGuiRenderer.h"
+#if TOY_ENABLE_OPENGL
 #include "Render/GL/GLRenderer.h"
+#endif
 #include "Render/VK/VKRenderer.h"
 #include <imgui.h>
+#if TOY_ENABLE_OPENGL
 #include <imgui_impl_opengl3.h>
+#endif
 #include <imgui_impl_vulkan.h>
 #include <algorithm>
 
@@ -21,9 +25,11 @@ static ImGui_ImplVulkan_PipelineInfo OverlayPipeline(const VkFormat& color, VkFo
 
 bool ImGuiRenderer::Initialize(IRenderer& renderer)
 {
+#if TOY_ENABLE_OPENGL
     if (dynamic_cast<GLRenderer*>(&renderer))
         return ImGui_ImplOpenGL3_Init("#version 410 core");
 
+#endif
     mVulkan = dynamic_cast<VKRenderer*>(&renderer);
     if (!mVulkan) return false;
     const auto gpu = mVulkan->GetOverlayDevice();
@@ -50,14 +56,18 @@ bool ImGuiRenderer::Initialize(IRenderer& renderer)
 void ImGuiRenderer::BeginFrame()
 {
     if (mVulkan) ImGui_ImplVulkan_NewFrame();
+#if TOY_ENABLE_OPENGL
     else ImGui_ImplOpenGL3_NewFrame();
+#endif
 }
 
 void ImGuiRenderer::Submit()
 {
     if (!mVulkan)
     {
+#if TOY_ENABLE_OPENGL
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+#endif
         return;
     }
 
@@ -80,7 +90,9 @@ void ImGuiRenderer::Shutdown()
         mVulkan->WaitIdle();
         ImGui_ImplVulkan_Shutdown();
     }
+#if TOY_ENABLE_OPENGL
     else ImGui_ImplOpenGL3_Shutdown();
+#endif
 }
 
 } // namespace toy

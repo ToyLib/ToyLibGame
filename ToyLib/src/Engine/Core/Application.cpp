@@ -3,7 +3,9 @@
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
 #include "Render/IRenderer.h"
+#if TOY_ENABLE_OPENGL
 #include "Render/GL/GLRenderer.h"
+#endif
 #include "Render/VK/VKRenderer.h"
 #include "Render/RenderBackendState.h"
 #include "Input/InputSystem.h"
@@ -88,6 +90,9 @@ bool Application::Initialize()
 
     LoadSettings("ToyLib/Settings/Application_Settings.json",
                  "Game/Settings/System/Application_Settings.json");
+    // 設定ファイルを読み込めない場合も、描画リソースの生成前に API を確定する。
+    if (RenderBackendState::Get().Type() == RenderBackendType::Unknown)
+        RenderBackendState::Get().Set(ParseRenderBackend({}));
     if (mScreenWidth  <= 0)
     {
         mScreenWidth  = 1280;
@@ -119,18 +124,12 @@ bool Application::Initialize()
 
     const auto* gameTitle = GetGameWindowTitle();
     std::string windowTitle = gameTitle ? gameTitle : "ToyLib Game";
-    Uint32 windowFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
-    
-    if (RenderBackendState::Get().IsVK())
-    {
-        mRenderer = std::make_unique<VKRenderer>();
-        windowFlags = SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE;
-        windowTitle += " (Vulkan)";
-    }
-    else
+    Uint32 windowFlags = SDL_WINDOW_RESIZABLE;
+#if TOY_ENABLE_OPENGL
+    if (!RenderBackendState::Get().IsVK())
     {
         mRenderer = std::make_unique<GLRenderer>();
-        windowFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
+        windowFlags |= SDL_WINDOW_OPENGL;
         windowTitle += " (OpenGL)";
 
         //-------------------------------------------------------
@@ -153,6 +152,13 @@ bool Application::Initialize()
         SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 8);
 
         SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
+    }
+    else
+#endif
+    {
+        mRenderer = std::make_unique<VKRenderer>();
+        windowFlags |= SDL_WINDOW_VULKAN;
+        windowTitle += " (Vulkan)";
     }
 
 #ifdef __linux__
@@ -292,12 +298,14 @@ void Application::Shutdown()
     mRenderer->Shutdown();
     mRenderer.reset();
 
+#if TOY_ENABLE_OPENGL
     // GL Context 破棄
     if (mGLContext)
     {
         SDL_GL_DestroyContext(mGLContext);
         mGLContext = nullptr;
     }
+#endif
 
     if (mWindow)
     {

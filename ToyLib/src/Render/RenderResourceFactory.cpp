@@ -1,41 +1,53 @@
 #include "RenderResourceFactory.h"
 #include "Render/RenderBackendState.h"
-#include "Asset/Geometry/GL/GLVertexArrayBackend.h"
 #include "Asset/Geometry/VK/VKVertexArrayBackend.h"
-#include "Graphics/Effect/GLParticleBackend.h"
 #include "Graphics/Effect/VKParticleBackend.h"
-#include "Render/GL/GLTextureGPU.h"
 #include "Render/VK/VKTextureGPU.h"
+
+#if TOY_ENABLE_OPENGL
+#include "Asset/Geometry/GL/GLVertexArrayBackend.h"
+#include "Graphics/Effect/GLParticleBackend.h"
+#include "Render/GL/GLTextureGPU.h"
+#endif
 
 namespace toy::render {
 namespace {
-template<class Interface, class GL, class VK, class... Args>
-std::unique_ptr<Interface> CreateBackend(Args... args)
-{
-    switch (RenderBackendState::Get().Type())
-    {
-        case RenderBackendType::OpenGL: return std::make_unique<GL>(args...);
-        case RenderBackendType::Vulkan: return std::make_unique<VK>(args...);
-        case RenderBackendType::Unknown: return nullptr;
-    }
-    return nullptr;
-}
-
 template<class... Args>
 std::unique_ptr<IVertexArrayBackend> CreateGeometry(Args... args)
 {
-    return CreateBackend<IVertexArrayBackend, GLVertexArrayBackend, VKVertexArrayBackend>(args...);
+    const auto& backend = RenderBackendState::Get();
+#if TOY_ENABLE_OPENGL
+    if (backend.IsGL())
+        return std::make_unique<GLVertexArrayBackend>(args...);
+#endif
+    if (backend.IsVK())
+        return std::make_unique<VKVertexArrayBackend>(args...);
+    return nullptr;
 }
 } // namespace
 
 std::unique_ptr<ITextureGPU> CreateTextureGPU()
 {
-    return CreateBackend<ITextureGPU, GLTextureGPU, VKTextureGPU>();
+    const auto& backend = RenderBackendState::Get();
+#if TOY_ENABLE_OPENGL
+    if (backend.IsGL())
+        return std::make_unique<GLTextureGPU>();
+#endif
+    if (backend.IsVK())
+        return std::make_unique<VKTextureGPU>();
+    return nullptr;
 }
 
 std::unique_ptr<IParticleBackend> CreateParticleBackend(Actor* owner)
 {
-    return CreateBackend<IParticleBackend, GLParticleBackend, VKParticleBackend>(owner);
+    const auto& backend = RenderBackendState::Get();
+#if TOY_ENABLE_OPENGL
+    if (backend.IsGL())
+        return std::make_unique<GLParticleBackend>(owner);
+#endif
+    if (backend.IsVK())
+        return std::make_unique<VKParticleBackend>(owner);
+    return nullptr;
 }
 
 std::unique_ptr<IVertexArrayBackend> CreateMesh(
@@ -68,6 +80,7 @@ std::unique_ptr<IVertexArrayBackend> CreatePointStream(unsigned capacity, bool i
 {
     const unsigned indexCapacity = 2 * capacity;
     const auto& backend = RenderBackendState::Get();
+#if TOY_ENABLE_OPENGL
     if (backend.IsGL())
     {
         auto stream = std::make_unique<GLVertexArrayBackend>(nullptr, capacity, nullptr, indexCapacity);
@@ -75,6 +88,7 @@ std::unique_ptr<IVertexArrayBackend> CreatePointStream(unsigned capacity, bool i
             stream->ConfigurePointInstances();
         return stream;
     }
+#endif
     if (backend.IsVK())
         return std::make_unique<VKVertexArrayBackend>(capacity, indexCapacity);
     return nullptr;

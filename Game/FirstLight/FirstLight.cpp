@@ -1,5 +1,8 @@
 #include "Entry.h"
+#include "Render/RenderBackendState.h"
+#if TOY_ENABLE_OPENGL
 #include "GLStarlight.h"
+#endif
 #include "Asset/Material/Texture.h"
 #include "Graphics/Sprite/SpriteComponent.h"
 #include "Input/InputSystem.h"
@@ -33,7 +36,11 @@ void Game::InitGame()
         gpu.emplace(*kernel);
         gpuEnabled=true;
     }
+#if TOY_ENABLE_OPENGL
     else glLight=std::make_shared<GLStarlight>();
+#else
+    else gpuRendering=false;
+#endif
     restart();
     draw();
     title=AddHudText(Vector2{32,28},"FIRST LIGHT",Vector3{.93f,.94f,1.f},25);
@@ -73,7 +80,7 @@ void Game::ProcessInput(const toy::InputState& input)
     if(Pressed(input,SDL_SCANCODE_R)) restart();
     if(Pressed(input,SDL_SCANCODE_N)) { ++seed; restart(); }
     if(Pressed(input,SDL_SCANCODE_H)) showHud=!showHud;
-    if(Pressed(input,SDL_SCANCODE_P)) setMode(!gpuRendering,gpuEnabled);
+    if((toy::OpenGLEnabled || gpu) && Pressed(input,SDL_SCANCODE_P)) setMode(!gpuRendering,gpuEnabled);
     if(gpu && Pressed(input,SDL_SCANCODE_G)) setMode(true,!simulatingOnGpu());
     if(Pressed(input,SDL_SCANCODE_W)) { arms=!arms; dirty=true; }
     if(Pressed(input,SDL_SCANCODE_1)) speed=0;
@@ -129,11 +136,13 @@ void Game::draw()
             gpu->sampleVisible(visibleStars);
             gpu->present(frame);
         }
+#if TOY_ENABLE_OPENGL
         else
         {
             *visibleStars=glLight->render(cosmos,view.yaw,view.pitch,10.f/view.distance,
                                           arms,frame->GetTextureID());
         }
+#endif
     }
     else
     {
