@@ -304,6 +304,12 @@ bool VKRenderer::BuildDefaultPipelines()
             std::cerr << "[VKRenderer] Failed pipeline: Sprite\n";
             return false;
         }
+        sprite.blendMode = VKPipelineDesc::BlendMode::Additive;
+        if (!mPipelines.CreatePipeline("Sprite_Add", mDevice, mRenderPass, mSwapchainExtent, sprite))
+        {
+            std::cerr << "[VKRenderer] Failed pipeline: Sprite_Add\n";
+            return false;
+        }
     }
 
     // UnlitQuad

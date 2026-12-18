@@ -98,8 +98,12 @@ static void TestVKPipelineResolver()
     expect("Ocean");
     CHECK(!VKPipelineResolver::SelectName(item, RenderPass::Shadow));
     item.type = RenderItemType::Sprite;
+    item.blend = BlendMode::Alpha;
     expect("Sprite", RenderPass::UI);
+    item.blend = BlendMode::Additive;
+    expect("Sprite_Add", RenderPass::UI);
     CHECK(!VKPipelineResolver::SelectName(item, RenderPass::Shadow));
+    item.blend = BlendMode::Opaque;
     item.type = RenderItemType::Mesh;
     expect("Mesh");
     item.frontFace = FrontFace::CW;

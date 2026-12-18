@@ -21,7 +21,7 @@ const char* SelectName(const RenderItem& item, RenderPass pass)
     switch (item.type)
     {
     case RenderItemType::Sprite:
-        return "Sprite";
+        return additive ? "Sprite_Add" : "Sprite";
     case RenderItemType::Mesh:
         if (item.cull == CullMode::None) return "Mesh_NoCull";
         return ccw ? "Mesh" : "Mesh_CW";
