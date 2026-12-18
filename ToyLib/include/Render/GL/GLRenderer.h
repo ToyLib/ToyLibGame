@@ -65,7 +65,8 @@ protected:
     void DrawWorldPass() override;
     void DrawOverlayScreenPass() override;
     void DrawFadePass() override;
-    void DrawPostEffectPass() override;
+    void BeginColorScope(render::Image) override;
+    void DrawPostEffectPass(const PostEffectStage&, render::Image, render::Image) override;
     void DrawUIPass() override;
 
 private:

@@ -3,6 +3,7 @@
 //  VKFrameContext の開始・終了に合わせて描画先を選択し、Compute を記録する。
 //  スワップチェーンの再作成時には、深度画像や描画パイプラインなどの依存リソースも更新する。
 //======================================================================
+#include "../RenderGraph.h"
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
 
@@ -71,12 +72,9 @@ bool VKRenderer::BeginFrame()
     }
 
     // Prepare all targets before acquiring an image, so failure can safely skip a frame.
-    const bool first = mPost.stage0.type != PostEffectType::None;
-    const bool second = mPost.stage1.type != PostEffectType::None;
-    mRenderToSceneRTThisFrame = first || second;
-    if (mRenderToSceneRTThisFrame &&
+    if (mGraph->Has(render::Image::Scene) &&
         !mPostResources.Prepare(mContext.Device(), mScreen.Extent(), mScreen.ColorFormat(),
-                                first && second, mPipelines, mShaderPath))
+                                mGraph->Has(render::Image::Mid), mPipelines, mShaderPath))
     {
         toy::LogError("[VKRenderer] Post effect preparation failed");
         return false;
@@ -128,7 +126,6 @@ bool VKRenderer::BeginFrame()
 void VKRenderer::EndFrame()
 {
     if (!mFrame.Recording()) return;
-    EndColorRenderingIfNeeded();
     const auto result = mFrame.End(mFrameWaitTimeMs);
     if (result == VKFrameContext::Result::Recreate) mNeedRecreateSwapchain = true;
     if (result == VKFrameContext::Result::Fatal) mDeviceLost = true;
@@ -187,7 +184,7 @@ VKRenderer::OverlayDevice VKRenderer::GetOverlayDevice() const
 VKRenderer::OverlayFrame VKRenderer::GetOverlayFrame() const
 {
     if (!mFrame.Recording() || !mScreen.Handle() || !mActiveColorImage ||
-        mRenderToSceneRTThisFrame || mIsDrawingCapture || mDeviceLost) return {};
+        mActiveColorImage != mScreen.Image(mFrame.ImageIndex()) || mIsDrawingCapture || mDeviceLost) return {};
     return {GetCurrentCommandBuffer(), mScreen.ColorFormat(), mScreen.DepthFormat(), mSwapchainGeneration};
 }
 

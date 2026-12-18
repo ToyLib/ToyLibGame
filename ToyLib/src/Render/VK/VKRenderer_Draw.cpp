@@ -4,6 +4,8 @@
 //  スワップチェーンへ直接描く場合はワールドと UI で同じレンダーパスを共有する。
 //  後続の描画が終わるまでパスを閉じず、フレーム終了前にまとめて閉じる。
 //======================================================================
+#include "../RenderGraph.h"
+#include "Render/VK/VKPostMidTarget.h"
 #include "Utils/Log.h"
 #include "../BucketTraversal.h"
 #include "Pipeline/VKPipelineResolver.h"
@@ -95,25 +97,17 @@ static inline bool IsValidExtent(const VkExtent2D& e)
     return e.width > 0 && e.height > 0;
 }
 
-void VKRenderer::BeginColorRenderingIfNeeded()
+void VKRenderer::BeginColorScope(render::Image output)
 {
-    if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
-    {
-        return;
-    }
-    if (mActiveColorImage)
-    {
-        return;
-    }
-
     VkCommandBuffer cmd = mFrame.Commands();
-    if (cmd == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
     vkutil::ColorTarget target{};
-    if (mRenderToSceneRTThisFrame)
+    const bool mid = output == render::Image::Mid;
+    if (mid)
+    {
+        auto* rt = mPostResources.Mid();
+        target = {rt->GetColorImage(), rt->GetColorView(), rt->GetExtent()};
+    }
+    else if (output == render::Image::Scene)
     {
         auto* rt = mPostResources.Scene();
         if (!rt) return;
@@ -132,9 +126,9 @@ void VKRenderer::BeginColorRenderingIfNeeded()
 
     VkViewport vp{};
     vp.x = 0.0f;
-    vp.y = (float)extent.height;
+    vp.y = mid ? 0.0f : (float)extent.height;
     vp.width = (float)extent.width;
-    vp.height = -(float)extent.height;
+    vp.height = mid ? (float)extent.height : -(float)extent.height;
     vp.minDepth = 0.0f;
     vp.maxDepth = 1.0f;
     vkCmdSetViewport(cmd, 0, 1, &vp);
@@ -145,24 +139,9 @@ void VKRenderer::BeginColorRenderingIfNeeded()
     vkCmdSetScissor(cmd, 0, 1, &sc);
 }
 
-void VKRenderer::EndColorRenderingIfNeeded()
+void VKRenderer::EndColorScope(render::Image output)
 {
-    if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
-    {
-        return;
-    }
-    if (!mActiveColorImage)
-    {
-        return;
-    }
-
-    VkCommandBuffer cmd = mFrame.Commands();
-    if (cmd == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    vkutil::EndColorRendering(cmd, mActiveColorImage, mActiveColorImage == mScreen.Image(mFrame.ImageIndex()));
+    vkutil::EndColorRendering(mFrame.Commands(), mActiveColorImage, output == render::Image::Screen);
     mActiveColorImage = VK_NULL_HANDLE;
 }
 
@@ -172,7 +151,6 @@ void VKRenderer::EndColorRenderingIfNeeded()
 void VKRenderer::DrawBackgroundPass()
 {
     if (mFrameQueue.buckets.background2D.empty()) return;
-    BeginColorRenderingIfNeeded();
     if (mActiveColorImage) DrawBucket_UI(mFrameQueue.buckets.background2D);
 }
 
@@ -188,7 +166,6 @@ void VKRenderer::DrawSkyPass()
         return;
     }
 
-    BeginColorRenderingIfNeeded();
     if (!mActiveColorImage)
     {
         return;
@@ -204,7 +181,6 @@ void VKRenderer::DrawWorldPass()
         return;
     }
 
-    BeginColorRenderingIfNeeded();
 
     if (!mActiveColorImage)
     {
@@ -229,7 +205,6 @@ void VKRenderer::DrawOverlayScreenPass()
         return;
     }
 
-    BeginColorRenderingIfNeeded();
     if (!mActiveColorImage)
     {
         return;
@@ -250,7 +225,6 @@ void VKRenderer::DrawFadePass()
         return;
     }
 
-    BeginColorRenderingIfNeeded();
     if (!mActiveColorImage)
     {
         return;
@@ -298,7 +272,6 @@ void VKRenderer::DrawFadePass()
 
 void VKRenderer::DrawUIPass()
 {
-    BeginColorRenderingIfNeeded();
     if (!mActiveColorImage)
     {
         return;

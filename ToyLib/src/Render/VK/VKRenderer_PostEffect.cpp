@@ -7,6 +7,7 @@
 //  各段の入力画像は描画直前にコマンドバッファへ記録する。
 //======================================================================
 
+#include "../RenderGraph.h"
 #include "Utils/Log.h"
 #include "Render/VK/VKPushConstants.h"
 #include "Render/VK/VKRenderer.h"
@@ -68,172 +69,45 @@ static bool BindVertexArrayVK_Post(VkCommandBuffer cmd, const GeometryHandle& gh
 //--------------------------------------------------------------
 // DrawPostEffectPass
 //--------------------------------------------------------------
-void VKRenderer::DrawPostEffectPass()
+void VKRenderer::DrawPostEffectPass(const PostEffectStage& stage, render::Image source, render::Image output)
 {
-    if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
+    auto input = source == render::Image::Mid ? mPostResources.Mid()->GetColorTexture()
+                                               : mPostResources.Scene()->GetColorTexture();
+    const auto* gpu = input ? dynamic_cast<const VKTextureGPU*>(input->GetGPU()) : nullptr;
+    auto* pipe = mPipelines.Get(output == render::Image::Mid ? "PostEffectMid" : "PostEffect");
+    if (!gpu || !gpu->GetSampler() || !gpu->GetImageView() || !pipe || !pipe->IsValid())
     {
+        toy::LogError("[PostEffect] Invalid stage resources");
         return;
     }
-
-    if (!mPostResources.Scene())
-    {
-        return;
-    }
-
-    auto sceneTex = mPostResources.Scene()->GetColorTexture();
-    if (!sceneTex)
-    {
-        return;
-    }
-
-    if (!mFullScreenQuad)
-    {
-        return;
-    }
-
-    // 有効なステージだけを順番に並べる(最大2段)
-    struct StageRun { PostEffectType type; float intensity; };
-    StageRun stages[2];
-    int stageCount = 0;
-    if (mPost.stage0.type != PostEffectType::None)
-    {
-        stages[stageCount++] = { mPost.stage0.type, mPost.stage0.intensity };
-    }
-    if (mPost.stage1.type != PostEffectType::None)
-    {
-        stages[stageCount++] = { mPost.stage1.type, mPost.stage1.intensity };
-    }
-    if (stageCount == 0)
-    {
-        return;
-    }
-
-    if (mFrame.Index() >= mFrame.Count())
-    {
-        toy::LogError("[PostEffect] invalid frame index");
-        return;
-    }
-
     VkCommandBuffer cmd = mFrame.Commands();
-    if (cmd == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    // World/Overlay は SceneRT に描いているので閉じる
-    EndColorRenderingIfNeeded();
-
-    // 以降は swapchain に描く
-    mRenderToSceneRTThisFrame = false;
-
-    VKPipeline* postPipe = mPipelines.Get("PostEffect");
-    if (!postPipe || !postPipe->IsValid())
-    {
-        toy::LogError("[VKRenderer] DrawPostEffectPass: PostEffect pipeline missing");
-        return;
-    }
-
     GeometryHandle gh{};
     gh.ptr = mFullScreenQuad.get();
-
     const float timeSec = static_cast<float>(SDL_GetTicks()) * 0.001f;
-
-    std::shared_ptr<Texture> input = sceneTex;
-
-    for (int i = 0; i < stageCount; ++i)
+    if (!BindVertexArrayVK_Post(cmd, gh))
     {
-        const bool isLast = (i == stageCount - 1);
-        const auto* gpu = input ? dynamic_cast<const VKTextureGPU*>(input->GetGPU()) : nullptr;
-        if (!gpu || !gpu->GetSampler() || !gpu->GetImageView())
-        {
-            toy::LogError("[PostEffect] Invalid input for stage %d", i);
-            return;
-        }
-
-        VKPipeline* pipe = nullptr;
-
-        if (isLast)
-        {
-            BeginColorRenderingIfNeeded();
-            if (!mActiveColorImage)
-            {
-                return;
-            }
-            pipe = postPipe;
-        }
-        else
-        {
-            auto* midRT = mPostResources.Mid();
-            if (!midRT)
-            {
-                return;
-            }
-
-            VkClearValue clear{};
-            clear.color.float32[0] = 0.0f;
-            clear.color.float32[1] = 0.0f;
-            clear.color.float32[2] = 0.0f;
-            clear.color.float32[3] = 1.0f;
-
-            mActiveColorImage = midRT->GetColorImage();
-            vkutil::BeginColorRendering(cmd, {mActiveColorImage, midRT->GetColorView(), midRT->GetExtent()}, clear.color);
-
-            // このパスは通常の(非反転)ビューポートで焼く。
-            // 次段でサンプルするときflip不要にするため。
-            VkViewport vp{};
-            vp.x = 0.0f;
-            vp.y = 0.0f;
-            vp.width  = static_cast<float>(midRT->GetExtent().width);
-            vp.height = static_cast<float>(midRT->GetExtent().height);
-            vp.minDepth = 0.0f;
-            vp.maxDepth = 1.0f;
-            vkCmdSetViewport(cmd, 0, 1, &vp);
-
-            VkRect2D sc{};
-            sc.offset = { 0, 0 };
-            sc.extent = midRT->GetExtent();
-            vkCmdSetScissor(cmd, 0, 1, &sc);
-
-            pipe = mPipelines.Get("PostEffectMid");
-        }
-
-        if (!pipe || !pipe->IsValid())
-        {
-            toy::LogError("[VKRenderer] DrawPostEffectPass: stage pipeline missing");
-            return;
-        }
-
-        if (!BindVertexArrayVK_Post(cmd, gh))
-        {
-            return;
-        }
-
-        pipe->Bind(cmd);
-
-        const VkDescriptorImageInfo image{gpu->GetSampler(), gpu->GetImageView(),
-                                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        vkutil::CmdPushSampledImage(cmd, pipe->GetPipelineLayout(), 0, image);
-
-        VKPostEffectPC pc{};
-        pc.params0[0] = static_cast<float>(stages[i].type);
-        pc.params0[1] = stages[i].intensity;
-        pc.params0[2] = timeSec;
-        // flipY: SceneRTを直接サンプルする最初のステージだけ補正が要る。
-        // 中間RTは非反転ビューポートで焼いているので、それを読む後段はflip不要。
-        pc.params0[3] = (i == 0) ? 1.0f : 0.0f;
-
-        vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(VKPostEffectPC), &pc);
-
-        vkCmdDrawIndexed(cmd, 6, 1, 0, 0, 0);
-
-        AddDrawCall();
-
-        if (!isLast)
-        {
-            EndColorRenderingIfNeeded();
-            input = mPostResources.Mid()->GetColorTexture();
-        }
+        return;
     }
+
+    pipe->Bind(cmd);
+
+    const VkDescriptorImageInfo image{gpu->GetSampler(), gpu->GetImageView(),
+                                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    vkutil::CmdPushSampledImage(cmd, pipe->GetPipelineLayout(), 0, image);
+
+    VKPostEffectPC pc{};
+    pc.params0[0] = static_cast<float>(stage.type);
+    pc.params0[1] = stage.intensity;
+    pc.params0[2] = timeSec;
+    // flipY: SceneRTを直接サンプルする最初のステージだけ補正が要る。
+    // 中間RTは非反転ビューポートで焼いているので、それを読む後段はflip不要。
+    pc.params0[3] = (source == render::Image::Scene) ? 1.0f : 0.0f;
+
+    vkCmdPushConstants(cmd, pipe->GetPipelineLayout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(VKPostEffectPC), &pc);
+
+    vkCmdDrawIndexed(cmd, 6, 1, 0, 0, 0);
+
+    AddDrawCall();
 }
 
 } // namespace toy

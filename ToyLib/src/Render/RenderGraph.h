@@ -12,7 +12,7 @@ namespace toy::render
 {
 enum class Pass { Capture, Queue, Shadow, Restore, Background, Sky, World, OverlayScreen,
                   Post, UI, Fade, Overlay, Present };
-enum class Image { Screen, Depth, Scene, SceneDepth, Mid, Shadow, Capture, CaptureDepth };
+enum class Image { Screen, Depth, Scene, SceneDepth, Mid, Shadow, Capture, CaptureDepth, Invalid };
 enum class Access { Sample, Clear, Preserve, Present };
 
 // Frame-local indices, never GPU objects. Storage is reused on the next build.
@@ -21,7 +21,13 @@ class RenderGraph
 public:
     using Id = size_t;
     static constexpr Id None = static_cast<Id>(-1);
-    struct Node { Pass pass; Id index; Id first; Id count; };
+    struct Node
+    {
+        Pass pass;
+        Id index, first, count;
+        Image begin{Image::Invalid}, end{Image::Invalid};
+        Image input{Image::Invalid};
+    };
     struct Use { Id image; Access access; };
     struct Edge { Id from, to; Id image; };
 
@@ -63,6 +69,11 @@ public:
     const auto& Edges() const { return mEdges; }
     const Node& Get(Id id) const { return mNodes.at(id); }
     const std::string& Error() const { return mError; }
+
+    bool Has(Image kind) const
+    {
+        return std::any_of(mImages.begin(), mImages.end(), [kind](auto& r) { return r.kind == kind; });
+    }
 
     bool Build(std::span<const SceneCaptureRequest> captures, bool shadows, bool sky,
                const PostEffectDesc& post, bool overlay)
@@ -130,6 +141,7 @@ public:
             UseImage(input, Access::Sample);
             input = stage == 0 && second ? Register(Image::Mid) : screen;
             UseImage(input, Access::Clear);
+            if (input == screen) UseImage(Register(Image::Depth), Access::Clear);
         }
         for (Pass pass : {Pass::UI, Pass::Fade, Pass::Overlay})
         {
@@ -139,7 +151,7 @@ public:
         }
         Add(Pass::Present);
         UseImage(screen, Access::Present);
-        return Compile();
+        return Compile() && PlanColorScopes();
     }
 
     bool Compile()
@@ -190,11 +202,14 @@ public:
         for (Id id : mOrder)
         {
             out += Label(id);
+            if (mNodes[id].begin != Image::Invalid) out += " begin";
             for (auto [image, access] : Uses(mNodes[id]))
             {
                 constexpr const char* names[] = {"sample", "clear", "preserve", "present"};
                 out += " " + ImageLabel(image) + "=" + names[static_cast<int>(access)];
             }
+            if (mNodes[id].end != Image::Invalid)
+                out += mNodes[id].end == Image::Screen ? " end:present" : " end:sample";
             out += "\n";
         }
         for (auto [from, to, image] : mEdges)
@@ -203,6 +218,40 @@ public:
     }
 
 private:
+    // Capture and Shadow are self-contained. Main color scopes extend across
+    // consecutive preserving passes, including the external overlay.
+    bool PlanColorScopes()
+    {
+        Id last = None;
+        Id active = None;
+        for (Id id : mOrder)
+        {
+            auto& node = mNodes[id];
+            Id output = None;
+            for (auto [image, access] : Uses(node))
+            {
+                const Image kind = mImages[image].kind;
+                if (kind != Image::Screen && kind != Image::Scene && kind != Image::Mid) continue;
+                if (access == Access::Sample) node.input = kind;
+                if (access == Access::Clear)
+                {
+                    node.begin = kind;
+                    output = image;
+                }
+                if (access == Access::Preserve)
+                {
+                    if (active != image) return Fail(id, image, "disconnected attachment");
+                    output = image;
+                }
+            }
+            if (active != None && (active != output || node.begin != Image::Invalid))
+                mNodes[last].end = mImages[active].kind;
+            active = output;
+            last = id;
+        }
+        return active == None || Fail(last, active, "unclosed attachment");
+    }
+
     struct Resource
     {
         Image kind;

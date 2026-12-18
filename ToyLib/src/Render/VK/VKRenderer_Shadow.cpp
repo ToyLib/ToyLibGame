@@ -143,9 +143,6 @@ void VKRenderer::DrawShadowPass()
         return;
     }
 
-    // swapchain pass 中なら閉じる（shadowは別renderpass）
-    EndColorRenderingIfNeeded();
-
     VkCommandBuffer cmd = mFrame.Commands();
     if (cmd == VK_NULL_HANDLE)
     {
@@ -209,8 +206,6 @@ void VKRenderer::DrawShadowPass()
 
 void VKRenderer::RestoreAfterShadowPass()
 {
-    if (!mShadow.Ready() || !mFrame.Recording()) return;
-    for (int i = 0; i < kShadowCascadeCount; ++i)
-        mShadow.FinishWrite(mFrame.Commands(), i);
+    // Each cascade is already sampleable when DrawShadowPass returns.
 }
 } // namespace toy

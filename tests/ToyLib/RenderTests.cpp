@@ -501,9 +501,19 @@ static void TestRenderGraph()
     CHECK(events() == "HRBSWAUFE");
     CHECK(graph.Build(requests, false, true, {{}, {PostEffectType::Sepia}}, true));
     CHECK(events() == "CCRBSWAPUFOE");
-    CHECK(graph.Dump().find("Post[1] Scene[0]=sample Screen[0]=clear") != std::string::npos);
+    CHECK(graph.Dump().find("Overlay[0] Screen[0]=preserve end:present") != std::string::npos);
+    CHECK(graph.Dump().find("Post[1] begin Scene[0]=sample Screen[0]=clear") != std::string::npos);
     CHECK(graph.Build(requests, true, false, {{PostEffectType::CRT}, {PostEffectType::Sepia}}, false));
     CHECK(events() == "CCHRBWAPPUFE");
+    std::vector<render::Image> opened, closed;
+    for (auto id : graph.Order())
+    {
+        const auto& node = graph.Get(id);
+        if (node.begin != Image::Invalid) opened.push_back(node.begin);
+        if (node.end != Image::Invalid) closed.push_back(node.end);
+    }
+    CHECK((opened == std::vector<Image>{Image::Scene, Image::Mid, Image::Screen}));
+    CHECK(opened == closed);
     auto dump = graph.Dump();
     CHECK(dump.find("Capture[0] -> Capture[1] Capture[0]") != std::string::npos);
     CHECK(dump.find("Capture[0] -> Shadow[0] Shadow[1]") != std::string::npos);
@@ -562,7 +572,7 @@ static void TestFinalOverlay()
         void DrawSkyPass() override { events += 'S'; }
         void DrawWorldPass() override { events += 'W'; }
         void DrawOverlayScreenPass() override { events += 'A'; }
-        void DrawPostEffectPass() override { events += 'P'; }
+        void DrawPostEffectPass(const PostEffectStage&, render::Image, render::Image) override { events += 'P'; }
         void DrawUIPass() override { events += 'U'; }
         void DrawFadePass() override { events += 'F'; }
         void EndFrame() override { events += 'E'; }

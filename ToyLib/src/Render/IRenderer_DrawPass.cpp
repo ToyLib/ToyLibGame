@@ -79,10 +79,11 @@ void IRenderer::Draw(IRenderOverlay* overlay)
     }
 
     using render::Pass;
-    bool postStarted = false;
+    using render::Image;
     for (auto id : mGraph->Order())
     {
         const auto& node = mGraph->Get(id);
+        if (node.begin != Image::Invalid) BeginColorScope(node.begin);
         switch (node.pass)
         {
         case Pass::Capture: DrawToRenderTarget(mSceneCaptureQueue[node.index]); break;
@@ -103,15 +104,14 @@ void IRenderer::Draw(IRenderOverlay* overlay)
         case Pass::World: DrawWorldPass(); break;
         case Pass::OverlayScreen: DrawOverlayScreenPass(); break;
         case Pass::Post:
-            // Backends currently submit both stages together.
-            if (!postStarted) DrawPostEffectPass();
-            postStarted = true;
+            DrawPostEffectPass(node.index == 0 ? mPost.stage0 : mPost.stage1, node.input, node.begin);
             break;
         case Pass::UI: DrawUIPass(); break;
         case Pass::Fade: DrawFadePass(); break;
         case Pass::Overlay: overlay->Submit(); break;
         case Pass::Present: EndFrame(); break;
         }
+        if (node.end != Image::Invalid) EndColorScope(node.end);
     }
 }
 

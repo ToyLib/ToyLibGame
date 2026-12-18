@@ -32,7 +32,7 @@
 
 namespace toy
 {
-namespace render { class RenderGraph; }
+namespace render { class RenderGraph; enum class Image; }
 
 //==============================================================================
 // ScreenProjectResult
@@ -518,7 +518,9 @@ protected:
     virtual void DrawWorldPass() = 0;
     virtual void DrawOverlayScreenPass() = 0;
     virtual void DrawFadePass() = 0;
-    virtual void DrawPostEffectPass() = 0;
+    virtual void BeginColorScope(render::Image) {}
+    virtual void EndColorScope(render::Image) {}
+    virtual void DrawPostEffectPass(const PostEffectStage&, render::Image input, render::Image output) = 0;
     virtual void DrawUIPass() = 0;
 
     virtual void EndFrame() = 0;

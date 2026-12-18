@@ -1,3 +1,4 @@
+#include "../RenderGraph.h"
 #include "Utils/Log.h"
 #include "Render/GL/GLRenderer.h"
 #include "Render/GL/GLRenderTarget.h"
@@ -233,44 +234,36 @@ void GLRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
 bool GLRenderer::BeginFrame()
 {
     BeginGeometryFrame(0);
-    const bool usePost = (mPost.stage0.type != PostEffectType::None) ||
-                          (mPost.stage1.type != PostEffectType::None);
-
-    if (usePost)
+    const int width = static_cast<int>(mScreenWidth);
+    const int height = static_cast<int>(mScreenHeight);
+    auto prepare = [&](std::shared_ptr<IRenderTarget>& target) {
+        if (target && target->GetWidth() == width && target->GetHeight() == height) return true;
+        if (target) target->Unload();
+        target = std::make_shared<GLRenderTarget>();
+        if (target->Create(width, height)) return true;
+        target.reset();
+        return false;
+    };
+    if (mGraph->Has(render::Image::Scene) &&
+        (!prepare(mSceneRT) || !mFullScreenQuad || !GetShader("PostEffect") ||
+         (mGraph->Has(render::Image::Mid) && !prepare(mPostMidRT))))
     {
-        if (!mSceneRT ||
-            mSceneRT->GetWidth()  != (int)mScreenWidth ||
-            mSceneRT->GetHeight() != (int)mScreenHeight)
-        {
-            if (mSceneRT)
-            {
-                mSceneRT->Unload();
-            }
-            mSceneRT = std::make_shared<GLRenderTarget>();
-            if (!mSceneRT->Create((int)mScreenWidth, (int)mScreenHeight))
-            {
-                toy::LogError("[GLRenderer] BeginFrame: SceneRT create failed");
-                mSceneRT.reset();
-                return false;
-            }
-        }
-
-        mSceneRT->Bind();
+        toy::LogError("[GLRenderer] Post effect preparation failed");
+        return false;
     }
-    else
-    {
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glViewport(0, 0, (GLsizei)mScreenWidth, (GLsizei)mScreenHeight);
-    }
+    return true;
+}
 
+void GLRenderer::BeginColorScope(render::Image output)
+{
+    if (output == render::Image::Scene) mSceneRT->Bind();
+    else if (output == render::Image::Mid) mPostMidRT->Bind();
+    else glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, (GLsizei)mScreenWidth, (GLsizei)mScreenHeight);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
     glDepthMask(GL_TRUE);
-
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    
-    
-    return true;
 }
 
 void GLRenderer::EndFrame()
@@ -583,114 +576,35 @@ void GLRenderer::DrawUIPass()
     glFrontFace(GL_CCW);
 }
 
-void GLRenderer::DrawPostEffectPass()
+void GLRenderer::DrawPostEffectPass(const PostEffectStage& stage, render::Image source, render::Image)
 {
-    if (!mSceneRT)
-    {
-        return;
-    }
-
-    auto sceneTex = mSceneRT->GetColorTexture();
-    if (!sceneTex)
-    {
-        return;
-    }
-
-    // 有効なステージだけを順番に並べる（最大2段）
-    const PostEffectStage* stages[2] = { nullptr, nullptr };
-    int stageCount = 0;
-    if (mPost.stage0.type != PostEffectType::None)
-    {
-        stages[stageCount++] = &mPost.stage0;
-    }
-    if (mPost.stage1.type != PostEffectType::None)
-    {
-        stages[stageCount++] = &mPost.stage1;
-    }
-    if (stageCount == 0)
-    {
-        return;
-    }
-
-    auto sh = GetShader("PostEffect");
-    if (!sh)
-    {
-        return;
-    }
-
-    if (!mFullScreenQuad)
-    {
-        return;
-    }
-
     using namespace toy::glsl;
+    auto input = (source == render::Image::Mid ? mPostMidRT : mSceneRT)->GetColorTexture();
+    auto sh = GetShader("PostEffect");
+    if (!input || !sh) return;
+    const float timeSec = static_cast<float>(SDL_GetTicks()) * 0.001f;
+    glDisable(GL_BLEND);
+    glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
 
-    const float timeSec = (float)SDL_GetTicks() * 0.001f;
+    sh->SetActive();
 
-    std::shared_ptr<Texture> input = sceneTex;
+    input->SetActive(0);
+    sh->SetTextureUniform(Post::SceneTex, 0);
 
-    for (int i = 0; i < stageCount; ++i)
-    {
-        const bool isLast = (i == stageCount - 1);
+    sh->SetIntUniform  (Post::PostType,   (int)stage.type);
+    sh->SetFloatUniform(Post::Intensity,  stage.intensity);
+    sh->SetFloatUniform(Post::Time,       timeSec);
+    sh->SetIntUniform  (Post::FlipY,      0);
 
-        if (isLast)
-        {
-            glBindFramebuffer(GL_FRAMEBUFFER, 0);
-            glViewport(0, 0, (GLsizei)mScreenWidth, (GLsizei)mScreenHeight);
-        }
-        else
-        {
-            // 2段目の入力となる中間RenderTarget
-            if (!mPostMidRT ||
-                mPostMidRT->GetWidth()  != (int)mScreenWidth ||
-                mPostMidRT->GetHeight() != (int)mScreenHeight)
-            {
-                if (mPostMidRT)
-                {
-                    mPostMidRT->Unload();
-                }
-                mPostMidRT = std::make_shared<GLRenderTarget>();
-                if (!mPostMidRT->Create((int)mScreenWidth, (int)mScreenHeight))
-                {
-                    toy::LogError("[GLRenderer] DrawPostEffectPass: mid RT create failed");
-                    mPostMidRT.reset();
-                    return;
-                }
-            }
-            mPostMidRT->Bind();
-        }
-
-        glDisable(GL_BLEND);
-        glDisable(GL_DEPTH_TEST);
-        glDepthMask(GL_FALSE);
-
-        sh->SetActive();
-
-        input->SetActive(0);
-        sh->SetTextureUniform(Post::SceneTex, 0);
-
-        sh->SetIntUniform  (Post::PostType,   (int)stages[i]->type);
-        sh->SetFloatUniform(Post::Intensity,  stages[i]->intensity);
-        sh->SetFloatUniform(Post::Time,       timeSec);
-        sh->SetIntUniform  (Post::FlipY,      0);
-
-        mFullScreenQuad->SetActive();
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
-        AddDrawCall();
-
-        if (!isLast)
-        {
-            input = mPostMidRT->GetColorTexture();
-        }
-    }
+    mFullScreenQuad->SetActive();
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
+    AddDrawCall();
 
     glDepthMask(GL_TRUE);
     glEnable(GL_DEPTH_TEST);
 }
 
-//==============================================================================
-// DrawToRenderTarget
-//==============================================================================
 bool GLRenderer::AcceptCapture(const SceneCaptureRequest& req, size_t) const
 {
     return req.rt && req.rt->GetWidth() > 0 && req.rt->GetHeight() > 0;

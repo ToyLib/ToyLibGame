@@ -109,7 +109,8 @@ public:
     void DrawWorldPass() override;
     void DrawOverlayScreenPass() override;
     void DrawFadePass() override;
-    void DrawPostEffectPass() override;
+    void BeginColorScope(render::Image) override;
+    void DrawPostEffectPass(const PostEffectStage&, render::Image, render::Image) override;
     void DrawUIPass() override;
 
     // “描画1単位”
@@ -210,8 +211,7 @@ private:
     // Color rendering 制御
     //  - World と UI を 同じ描画区間 で描くための補助
     //==========================================================
-    void BeginColorRenderingIfNeeded();
-    void EndColorRenderingIfNeeded();
+    void EndColorScope(render::Image) override;
 
 private:
     //==========================================================
@@ -352,7 +352,6 @@ private:
 
 private:
     VKPostEffectResources mPostResources;
-    bool mRenderToSceneRTThisFrame { false };
 };
 
 } // namespace toy
