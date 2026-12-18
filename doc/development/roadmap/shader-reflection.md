@@ -1,0 +1,64 @@
+# Shader Reflection 導入計画
+
+起点は main の `e8bb20c9`。作業ブランチは `codex/shader-reflection`。計画書を先にコミットし、Phase 0〜4 を個別にビルド・検証してコミットする。
+
+## 目的と範囲
+
+シェーダー変更時に、C++ 側の設定漏れを GPU 実行前に特定する。対象は Vulkan の組み込み Graphics・Compute と、選択した Game・Sandbox の Compute。実際の SPIR-V から使用するインターフェースを取り出し、既存のパイプライン記述と照合する。ゲーム側 API、GL、シェーダーの出力、Push Descriptor の採用方針は維持する。
+
+- [CMake](../../../CMakeLists.txt) と Xcode の組み込みシェーダーは glslc で Vulkan 1.4・SPIR-V 1.6 に変換している。作品用には両方が [BuildProjectShaders.cmake](../../../cmake/BuildProjectShaders.cmake) を使う。ソースの正規表現解析や別ビルドの成果物を介さず、対象のバイト列とエントリーポイントを基準にする。
+- Debug のパイプライン作成時と GPU 不要のテストで検査する。Release は既定で解析処理と依存を外す。毎フレームの解析、パイプライン設定の自動生成、GLSL の書き換え、ゲーム向け独自描画 API は今回の範囲外。
+- 結果は ToyLib 内部の値型にコピーし、解析ライブラリのポインタを保持しない。解析失敗、未対応、互換性エラー、未使用の宣言を区別する。診断にはパイプライン名、相対ファイル名、ステージ、対象位置、シェーダー側の要求と C++ 側の値を含める。
+
+## 照合の基準
+
+| 対象 | 確認する内容 |
+|---|---|
+| Descriptor | set・binding ごとの種類、配列要素数、必要な stageFlags。複数ステージの要求を統合し、競合も検出する。共有レイアウトの余分な binding や広い可視範囲は許容する |
+| Push Constants | ステージごとに必要なバイト範囲が宣言に収まること。オフセット、隙間、末尾のパディングを区別する |
+| UBO・SSBO | 対応付けた構造体のメンバー位置、配列・行列の stride、行列の格納方向、実際のバインド範囲。可変長配列の要素数は実行時情報として扱う |
+| Vertex Input | location、数値種別、成分数、Vulkan の頂点フォーマット変換規則。組み込み変数を除き、行列・配列による複数 location を考慮する |
+| Compute | Storage Buffer、Push Constants、ローカルサイズ。LocalSizeId、既定値と特殊化後の値を区別する |
+
+Push Descriptor の有無、動的オフセット、CPU 側の頂点 stride、実際のバッファ容量や同期方法は C++ 側が管理する。SPIR-V だけで判定できない項目を検証済みにしない。
+
+## Phase 0　棚卸しと比較基準
+
+- [VKPipelinePresets](../../../ToyLib/src/Render/VK/Pipeline/VKPipelinePresets.cpp)、[VKPipeline](../../../ToyLib/src/Render/VK/Pipeline/VKPipeline.cpp)、[VKComputePipeline](../../../ToyLib/src/Render/VK/Pipeline/VKComputePipeline.cpp) から、シェーダーとレイアウトの対応表を作る。遅延生成、共有、未使用、テスト用の区別を付ける。
+- SPIRV-Reflect を第一候補に、SPIRV-Cross と依存サイズ、ライセンス、SPIR-V 1.6、LocalSizeId、CMake・Xcode への組み込みを比較する。版を固定し、通常ビルドで外部 CLI やネットワーク取得が不要な方法を選ぶ。
+- M4 Pro で Release の Field・First Light の画像と描画回数、Debug の起動・パイプライン作成時間を記録する。GL・VK のスモークテストを採る。
+
+完了条件は採用方式、対象一覧、未対応項目、移行前からある差異が記録されること。
+
+## Phase 1　SPIR-V 解析と診断の共通化
+
+- Debug・テスト用の解析器と内部データ型を導入し、両ビルド方式で有効化条件を揃える。解析対象をエントリーポイント単位に絞り、名前のないバイナリでも識別できるようにする。
+- ファイル長、ヘッダー、解析エラーを処理する。検査内容は開発用の明示指定で決定的な順にダンプする。シェーダーモジュールの作成・破棄とは寿命を分ける。
+- glslc で小さなテスト用シェーダーを生成し、正常系、空入力、切れたデータ、対象エントリーなし、名前情報なし、配列とブロックを GPU なしで検査する。
+
+完了条件は CTest で解析結果と失敗時の診断を再現でき、Release の通常ビルドが解析器なしで通ること。
+
+## Phase 2　Descriptor・Push Constants・Compute
+
+- [VKPipelineDesc](../../../ToyLib/include/Render/VK/Pipeline/VKPipeline.h) と Compute の既存記述を同じ比較器に渡す。Graphics はステージを統合し、Compute は組み込みと作品用の両経路でレイアウト作成前に検査する。
+- 作品用の連番 Storage Buffer、Push Constants の範囲と、実行側が仮定するワークグループ寸法を確認する。Particle の 64 といった固定値は照合対象を明示する。特殊化値が未確定なら推測しない。
+- binding 欠落、型違い、要素数不足、ステージ不足、Push Constants の範囲不足、ローカルサイズ違いを故意に作る。既存資産はまず診断のみで走査し、本当の不一致と合法な差を分類する。
+
+完了条件は First Light、Particle、PointCompute と通常の描画経路で診断を確認し、誤検出を除いたうえで Debug の確実な不一致を作成失敗として返せること。
+
+## Phase 3　メモリレイアウトと頂点入力
+
+- [VKShaderTypes](../../../ToyLib/include/Render/VK/VKShaderTypes.h) の Scene、Sky、Overlay、Shadow から順に、標準レイアウト型の sizeof・offsetof と実際のバインド範囲を登録する。ネストしたライト配列、行列、代表的な Push Constants と SSBO まで広げる。
+- BuildVertexInput が生成する実際の属性を比較器に渡す。正規化形式、整数属性、インスタンス入力、頂点バッファを使わないパスも検査する。
+- メンバー位置、行列・配列 stride、頂点 location と型をずらした負例を作る。C++ 型の情報が渡らない作品用バッファでは検査可能な範囲と未検査の範囲を分ける。
+
+完了条件は異常箇所をメンバーや location まで絞り込め、対応表に検査範囲が明記されること。
+
+## Phase 4　統合・回帰検証と利用手順
+
+- 実行中に作られなかったパイプラインも対象一覧から検査する。作品の選択変更、同名ファイル、インクルード変更、クリーンビルドで古い SPIR-V を参照しないことを確認する。
+- CMake Debug と Xcode Debug で GL・VK 両対応版と VK 専用版をビルド。CTest は両構成。MaterialSmoke、PointComputeSmoke、OverlaySmoke、FirstLightSmoke は両対応 GL・VK と専用 VK、UploadSmoke は両構成の VK で実行する。
+- Release VK は Field 3 枚、First Light 7 枚、Field の描画回数 441・443・279、RTT 各 14 を照合する。同期検証エラーと終了時回収保留がないことを確認する。Debug の解析回数と起動時間、Release の依存とバイナリサイズを比較する。
+- [Material・Shader 設計](material-shader-design.md) と開発者向けリファレンスに、新規シェーダーの追加、検査の実行、エラーの読み方、依存更新と未検証環境を記載する。
+
+完了条件は既存作品の描画結果が維持され、意図した不一致がテストと Debug の両方で検出されること。未対応の型や環境は独立した課題として残す。
