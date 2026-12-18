@@ -1,0 +1,60 @@
+#pragma once
+
+#include <vulkan/vulkan.h>
+#include <algorithm>
+#include <functional>
+#include <span>
+#include <utility>
+#include <vector>
+
+namespace toy
+{
+class VKComputePipeline;
+
+// Render-thread only. Owners cancel pending work before replacing resources.
+class VKComputeQueue
+{
+public:
+    using Record = std::function<void(VkCommandBuffer)>;
+
+    void Enqueue(const void* owner, Record record)
+    {
+        if (owner && record)
+            mJobs.push_back({owner, std::move(record)});
+    }
+
+    void Cancel(const void* owner)
+    {
+        std::erase_if(mJobs, [owner](const Job& job) { return job.owner == owner; });
+    }
+
+    void RecordAll(VkCommandBuffer cmd)
+    {
+        if (!cmd)
+            return;
+        for (const auto& job : mJobs)
+            job.record(cmd);
+        mJobs.clear();
+    }
+
+private:
+    struct Job
+    {
+        const void* owner;
+        Record record;
+    };
+    std::vector<Job> mJobs;
+};
+
+struct VKComputeOutput
+{
+    VkBuffer buffer;
+    VkPipelineStageFlags nextStages;
+    VkAccessFlags nextAccess;
+};
+
+// One descriptor set, optional push constants, one or more storage outputs.
+void RecordComputeDispatch(VkCommandBuffer cmd, const VKComputePipeline& pipeline,
+                           VkDescriptorSet set, std::span<const std::byte> constants,
+                           VkExtent3D groups, std::span<const VKComputeOutput> outputs);
+} // namespace toy

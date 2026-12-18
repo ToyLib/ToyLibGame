@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "Render/VK/VKComputeQueue.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Animation/AnimationPlayer.h"
@@ -456,8 +457,34 @@ static void TestRigidAttachments()
     CHECK(bind.empty());
 }
 
+static void TestComputeQueue()
+{
+    toy::VKComputeQueue queue;
+    int a{}, b{};
+    auto cmd = reinterpret_cast<VkCommandBuffer>(&a);
+    std::vector<int> order;
+    auto enqueue = [&](int* owner, int value) {
+        queue.Enqueue(owner, [&, value](VkCommandBuffer recorded) {
+            CHECK(recorded == cmd);
+            order.push_back(value);
+        });
+    };
+    enqueue(&a, 1);
+    enqueue(&b, 2);
+    enqueue(&a, 3);
+    queue.RecordAll(VK_NULL_HANDLE);
+    CHECK(order.empty());
+    queue.Cancel(&a);
+    enqueue(&a, 4);
+    enqueue(&b, 5);
+    queue.RecordAll(cmd);
+    queue.RecordAll(cmd);
+    CHECK(order == std::vector<int>({2, 4, 5}));
+}
+
 void RunRenderTests()
 {
+    TestComputeQueue();
     TestRigidAttachments();
     toy::LightingManager lights;
     lights.SetFogMinDist(10);

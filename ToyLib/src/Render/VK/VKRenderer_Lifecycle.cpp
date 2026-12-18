@@ -240,7 +240,8 @@ void VKRenderer::Shutdown()
 
     // vkDeviceWaitIdle済みなので、遅延中の破棄は全て即座に実行してよい。
     FlushRetiredTextures(/*force=*/true);
-    FlushRetiredParticleGpu(/*force=*/true);
+    mComputeQueue = {};
+    FlushRetiredCompute(true);
     ClearPolylineBuffers();
 
     // コールバック解除（Texture デストラクタが Shutdown 後に走っても安全）
@@ -514,99 +515,35 @@ void VKRenderer::FlushRetiredTextures(bool force)
 }
 
 //--------------------------------------------------------------
-// Particle compute pipeline/buffer: deferred destroy
+// Compute resources: deferred destroy
 //--------------------------------------------------------------
-void VKRenderer::RetireParticleGpuResources(std::unique_ptr<VKComputePipeline> pipeline,
-                                             VkBuffer bufferA, VkDeviceMemory memoryA,
-                                             VkBuffer bufferB, VkDeviceMemory memoryB)
+void VKRenderer::RetireComputeResources(std::unique_ptr<VKComputePipeline> pipeline,
+                                        std::vector<ComputeBuffer> buffers,
+                                        std::vector<VkDescriptorSet> sets)
 {
-    if (!mDevice)
-    {
-        // deviceが既に無いなら遅延させる意味が無い（待つ相手が居ない）
-        pipeline.reset();
-        if (bufferA)
-        {
-            vkDestroyBuffer(mDevice, bufferA, nullptr);
-        }
-        if (memoryA)
-        {
-            vkFreeMemory(mDevice, memoryA, nullptr);
-        }
-        if (bufferB)
-        {
-            vkDestroyBuffer(mDevice, bufferB, nullptr);
-        }
-        if (memoryB)
-        {
-            vkFreeMemory(mDevice, memoryB, nullptr);
-        }
-        return;
-    }
-
-    RetiredParticleGpu r{};
-    r.pipeline = std::move(pipeline);
-    r.bufferA = bufferA;
-    r.memoryA = memoryA;
-    r.bufferB = bufferB;
-    r.memoryB = memoryB;
-    // mFrames.size()回分のBeginFrame()(=fence wait)を経れば、
-    // このハンドルが積まれた時点で記録されていたin-flightな
-    // コマンドバッファは全て完了していることが保証される。
-    r.framesRemaining = static_cast<uint32_t>(mFrames.size() > 0 ? mFrames.size() : 1);
-
-    mRetiredParticleGpu.push_back(std::move(r));
+    std::erase(sets, VkDescriptorSet{});
+    const auto frames = std::max(1u, static_cast<uint32_t>(mFrames.size()));
+    mRetiredCompute.push_back({std::move(pipeline), std::move(buffers), std::move(sets), frames});
 }
 
-void VKRenderer::FlushRetiredParticleGpu(bool force)
+void VKRenderer::FlushRetiredCompute(bool force)
 {
-    if (mRetiredParticleGpu.empty())
-    {
-        return;
-    }
-    if (!mDevice)
-    {
-        mRetiredParticleGpu.clear();
-        return;
-    }
+    std::erase_if(mRetiredCompute, [&](RetiredCompute& item) {
+        if (!force && --item.framesRemaining != 0)
+            return false;
 
-    for (auto it = mRetiredParticleGpu.begin(); it != mRetiredParticleGpu.end();)
-    {
-        bool ready = force;
-        if (!ready)
+        if (!item.sets.empty())
+            vkFreeDescriptorSets(mDevice, mDescPool, static_cast<uint32_t>(item.sets.size()),
+                                 item.sets.data());
+        for (const auto& [buffer, memory] : item.buffers)
         {
-            if (it->framesRemaining > 0)
-            {
-                --it->framesRemaining;
-            }
-            ready = (it->framesRemaining == 0);
+            if (buffer)
+                vkDestroyBuffer(mDevice, buffer, nullptr);
+            if (memory)
+                vkFreeMemory(mDevice, memory, nullptr);
         }
-
-        if (ready)
-        {
-            it->pipeline.reset();
-            if (it->bufferA)
-            {
-                vkDestroyBuffer(mDevice, it->bufferA, nullptr);
-            }
-            if (it->memoryA)
-            {
-                vkFreeMemory(mDevice, it->memoryA, nullptr);
-            }
-            if (it->bufferB)
-            {
-                vkDestroyBuffer(mDevice, it->bufferB, nullptr);
-            }
-            if (it->memoryB)
-            {
-                vkFreeMemory(mDevice, it->memoryB, nullptr);
-            }
-            it = mRetiredParticleGpu.erase(it);
-        }
-        else
-        {
-            ++it;
-        }
-    }
+        return true;
+    });
 }
 
 } // namespace toy

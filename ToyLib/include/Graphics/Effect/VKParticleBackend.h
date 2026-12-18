@@ -31,9 +31,8 @@ public:
     void GatherRenderItems(RenderQueue& outQueue,
                            const VisualComponent& host) override;
     
-    void UpdateParticlesCompute(VkCommandBuffer cmd, float deltaTime);
-
 private:
+    void QueueParticleUpdate(class VKRenderer& renderer, float deltaTime);
     struct ParticleGPU
     {
         float px, py, pz, life;

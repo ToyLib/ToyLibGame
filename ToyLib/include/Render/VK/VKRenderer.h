@@ -9,6 +9,7 @@
 #pragma once
 
 #include "Render/IRenderer.h"
+#include "Render/VK/VKComputeQueue.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
 #include "Render/VK/VKBaseMapDescriptorCache.h"
 #include "Render/VK/VKUniformSet.h"
@@ -29,15 +30,8 @@ namespace toy
 
 class Application;
 class Texture;
-class VKParticleBackend;
 class VKComputePipeline;
 struct VKResolvedPipeline;
-
-struct ParticleComputeJob
-{
-    VKParticleBackend* backend { nullptr };
-    float deltaTime            { 0.0f };
-};
 
 //======================================================================
 // VKRenderer
@@ -399,32 +393,29 @@ private:
 
 public:
     //==========================================================
-    // Particle compute pipeline/buffer(VKParticleBackend)の遅延破棄キュー
-    //  - Actor破棄やReset()でエフェクトが再構築されるたびにcompute update用
-    //    pipeline/ping-pong bufferが即destroyされていたが、in-flightな
-    //    別フレームのコマンドバッファがまだ参照している可能性があり、
-    //    device lostの原因となっていた（Validation Layerで実際に検出）。
-    //    テクスチャと同様、BeginFrame()を経由してmFrames.size()回分
-    //    待ってから実際に破棄することで、GPU使用完了を保証する。
-    //==========================================================
-    void RetireParticleGpuResources(std::unique_ptr<VKComputePipeline> pipeline,
-                                     VkBuffer bufferA, VkDeviceMemory memoryA,
-                                     VkBuffer bufferB, VkDeviceMemory memoryB);
+    // Compute resources stay alive until all in-flight frames have completed.
+    struct ComputeBuffer
+    {
+        VkBuffer buffer;
+        VkDeviceMemory memory;
+    };
+    void RetireComputeResources(std::unique_ptr<VKComputePipeline> pipeline,
+                                std::vector<ComputeBuffer> buffers,
+                                std::vector<VkDescriptorSet> sets);
+
+    VKComputeQueue& ComputeQueue() { return mComputeQueue; }
 
 private:
-    struct RetiredParticleGpu
+    VKComputeQueue mComputeQueue;
+    struct RetiredCompute
     {
         std::unique_ptr<VKComputePipeline> pipeline;
-        VkBuffer bufferA         { VK_NULL_HANDLE };
-        VkDeviceMemory memoryA   { VK_NULL_HANDLE };
-        VkBuffer bufferB         { VK_NULL_HANDLE };
-        VkDeviceMemory memoryB   { VK_NULL_HANDLE };
-        uint32_t framesRemaining { 0 };
+        std::vector<ComputeBuffer> buffers;
+        std::vector<VkDescriptorSet> sets;
+        uint32_t framesRemaining;
     };
-
-    std::vector<RetiredParticleGpu> mRetiredParticleGpu;
-
-    void FlushRetiredParticleGpu(bool force);
+    std::vector<RetiredCompute> mRetiredCompute;
+    void FlushRetiredCompute(bool force);
 
 private:
     //==========================================================
@@ -592,14 +583,6 @@ private:
     bool EnsurePostMidTarget();
 
     bool mRenderToSceneRTThisFrame { false };
-
-public:
-    void EnqueueParticleCompute(VKParticleBackend* backend, float deltaTime);
-    void DequeueParticleCompute(VKParticleBackend* backend);
-    void RecordQueuedParticleComputes(VkCommandBuffer cmd);
-
-private:
-    std::vector<ParticleComputeJob> mParticleComputeJobs{};
 };
 
 } // namespace toy

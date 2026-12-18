@@ -317,7 +317,7 @@ void VKParticleBackend::GatherRenderItems(RenderQueue& outQueue,
     if (mNeedsComputeDispatch)
     {
         auto* vkRenderer = static_cast<VKRenderer*>(renderer);
-        vkRenderer->EnqueueParticleCompute(this, mPendingComputeDeltaTime);
+        QueueParticleUpdate(*vkRenderer, mPendingComputeDeltaTime);
         mNeedsComputeDispatch = false;
     }
 }
@@ -348,13 +348,14 @@ void VKParticleBackend::InitIfNeeded()
 void VKParticleBackend::ReleaseVK()
 {
     auto renderer = static_cast<VKRenderer*>(GetOwner()->GetApp()->GetRenderer());
-    renderer->DequeueParticleCompute(this);
+    renderer->ComputeQueue().Cancel(this);
+    mNeedsComputeDispatch = false;
 
     VkDevice device = renderer->GetVKDevice();
 
     mUpdateSetLayout = VK_NULL_HANDLE;
-    mUpdateSetAtoB = VK_NULL_HANDLE;
-    mUpdateSetBtoA = VK_NULL_HANDLE;
+    const auto setA = std::exchange(mUpdateSetAtoB, VkDescriptorSet{});
+    const auto setB = std::exchange(mUpdateSetBtoA, VkDescriptorSet{});
 
     if (device == VK_NULL_HANDLE)
     {
@@ -370,9 +371,9 @@ void VKParticleBackend::ReleaseVK()
     // pipeline/bufferはまだin-flightな別フレームのコマンドバッファから
     //   参照されている可能性があるため、即destroyせずrendererの遅延破棄
     //   キューに委ねる(GPU使用完了後にまとめて破棄される。device lost対策)。
-    renderer->RetireParticleGpuResources(std::move(mUpdatePipeline),
-                                         mParticleBufferA, mParticleMemoryA,
-                                         mParticleBufferB, mParticleMemoryB);
+    renderer->RetireComputeResources(std::move(mUpdatePipeline),
+        {{mParticleBufferA, mParticleMemoryA}, {mParticleBufferB, mParticleMemoryB}},
+        {setA, setB});
 
     mParticleBufferA = VK_NULL_HANDLE;
     mParticleMemoryA = VK_NULL_HANDLE;
@@ -421,9 +422,13 @@ void VKParticleBackend::InitParticleBuffers(bool warmStart)
     //----------------------------------------------------------
     if (mParticleBufferA != VK_NULL_HANDLE || mParticleBufferB != VK_NULL_HANDLE)
     {
-        backend->RetireParticleGpuResources(nullptr,
-                                            mParticleBufferA, mParticleMemoryA,
-                                            mParticleBufferB, mParticleMemoryB);
+        backend->ComputeQueue().Cancel(this);
+        mNeedsComputeDispatch = false;
+        // Never rewrite descriptors still referenced by a submitted frame.
+        backend->RetireComputeResources(nullptr,
+            {{mParticleBufferA, mParticleMemoryA}, {mParticleBufferB, mParticleMemoryB}},
+            {mUpdateSetAtoB, mUpdateSetBtoA});
+        mUpdateSetAtoB = mUpdateSetBtoA = VK_NULL_HANDLE;
         mParticleBufferA = VK_NULL_HANDLE;
         mParticleMemoryA = VK_NULL_HANDLE;
         mParticleBufferB = VK_NULL_HANDLE;
@@ -929,23 +934,10 @@ bool VKParticleBackend::CreateUpdateDescriptorSets()
     return true;
 }
 
-void VKParticleBackend::UpdateParticlesCompute(VkCommandBuffer cmd, float deltaTime)
+void VKParticleBackend::QueueParticleUpdate(VKRenderer& renderer, float deltaTime)
 {
-    if (cmd == VK_NULL_HANDLE)
-    {
+    if (!mUpdatePipeline || !mUpdatePipeline->IsValid() || !mUpdateSetAtoB || !mUpdateSetBtoA)
         return;
-    }
-
-    if (!mUpdatePipeline || !mUpdatePipeline->IsValid())
-    {
-        return;
-    }
-
-    VkDescriptorSet updateSet = mPingPong ? mUpdateSetBtoA : mUpdateSetAtoB;
-    if (updateSet == VK_NULL_HANDLE)
-    {
-        return;
-    }
 
     const float lifeMax = std::max(0.01f, mDesc.particleLife);
 
@@ -1003,57 +995,22 @@ void VKParticleBackend::UpdateParticlesCompute(VkCommandBuffer cmd, float deltaT
     pc.wind[2] = mDesc.wind.z;
     pc.wind[3] = 0.0f;
 
-    mUpdatePipeline->Bind(cmd);
-
-    vkCmdBindDescriptorSets(
-        cmd,
-        VK_PIPELINE_BIND_POINT_COMPUTE,
-        mUpdatePipeline->GetPipelineLayout(),
-        0,
-        1,
-        &updateSet,
-        0,
-        nullptr);
-
-    vkCmdPushConstants(
-        cmd,
-        mUpdatePipeline->GetPipelineLayout(),
-        VK_SHADER_STAGE_COMPUTE_BIT,
-        0,
-        sizeof(VKParticleUpdatePC),
-        &pc);
-
     constexpr uint32_t kLocalSizeX = 64;
-    const uint32_t groupCountX =
-        (mDesc.maxParticles + kLocalSizeX - 1) / kLocalSizeX;
+    const uint32_t groups = (mDesc.maxParticles + kLocalSizeX - 1) / kLocalSizeX;
 
-    vkCmdDispatch(cmd, groupCountX, 1, 1);
-
-    // compute 書き込み → vertex input / shader read へ
-    VkBuffer barrierBuffer = CurrentDstBuffer();
-
-    VkBufferMemoryBarrier barrier{};
-    barrier.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
-    barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    barrier.dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_SHADER_READ_BIT;
-    barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    barrier.buffer = barrierBuffer;
-    barrier.offset = 0;
-    barrier.size   = VK_WHOLE_SIZE;
-
-    vkCmdPipelineBarrier(
-        cmd,
-        VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-        VK_PIPELINE_STAGE_VERTEX_INPUT_BIT |
-        VK_PIPELINE_STAGE_VERTEX_SHADER_BIT |
-        VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-        0,
-        0, nullptr,
-        1, &barrier,
-        0, nullptr);
-
-    mPingPong = !mPingPong;
+    // Snapshot parameters now. Resolve A/B only when the frame is actually recorded.
+    renderer.ComputeQueue().Enqueue(this, [this, pc, groups](VkCommandBuffer cmd) {
+        const VKComputeOutput output{
+            CurrentDstBuffer(),
+            VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | VK_PIPELINE_STAGE_VERTEX_SHADER_BIT |
+                VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+            VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_SHADER_READ_BIT
+        };
+        RecordComputeDispatch(cmd, *mUpdatePipeline, mPingPong ? mUpdateSetBtoA : mUpdateSetAtoB,
+                              std::as_bytes(std::span{&pc, 1}), {groups, 1, 1},
+                              std::span{&output, 1});
+        mPingPong = !mPingPong;
+    });
 }
 
 } // namespace toy

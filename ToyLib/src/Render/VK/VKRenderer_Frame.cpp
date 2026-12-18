@@ -112,7 +112,6 @@ bool VKRenderer::BeginFrame()
     // 積まれていたテクスチャの遅延破棄をここで1世代分進める。
     FlushRetiredTextures(/*force=*/false);
     mBaseMapCache.AdvanceFrame();
-    FlushRetiredParticleGpu(/*force=*/false);
 
     //---------------------------------------------------------
     // acquire swapchain image
@@ -209,9 +208,11 @@ bool VKRenderer::BeginFrame()
     UpdateSceneUBO_UI(Matrix4::CreateSimpleViewProj(mScreenWidth, mScreenHeight));
 
     //---------------------------------------------------------
-    // compute particle update
+    // Compute updates before rendering
     //---------------------------------------------------------
-    RecordQueuedParticleComputes(frame.cmd);
+    // A failed acquire may wait on the same fence again. Count only recorded frames.
+    FlushRetiredCompute(false);
+    mComputeQueue.RecordAll(frame.cmd);
 
     //---------------------------------------------------------
     // compute -> graphics barrier
