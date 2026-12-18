@@ -8,6 +8,9 @@ frames = [96, 176, 180, 184, 186, 188, 192]
 capture(frames)
 code='''    static int n=0;
     ++n;
+    if(n>1 && !GetRenderer()->GetDrawCallCount())
+        SDL_Log("First Light update %d had no draws", n-1);
+    if(n==96 || n==176 || n>=180) SDL_Log("First Light update %d, seed %u", n, seed);
     autoOrbit=false;
     unsigned steps=n<=176?5:0;
     if(n==179) setMode(false,false);
@@ -18,7 +21,10 @@ code='''    static int n=0;
     if(n==189) GetRenderer()->SetPostEffect({{toy::PostEffectType::Grayscale,1.f},{toy::PostEffectType::Sepia,1.f}});
     if(n==194) { SDL_Event e{};e.type=SDL_EVENT_QUIT;SDL_PushEvent(&e); }
 '''
-compilefile('FirstLight/FirstLight.cpp','PushGame',[('    const unsigned steps=paused ? 0 : stepper.Advance(deltaTime*Rates[speed]);',code)])
+compilefile('FirstLight/FirstLight.cpp','PushGame',[
+    ('void Game::ProcessInput(const toy::InputState& input)\n{',
+     'void Game::ProcessInput(const toy::InputState& input)\n{\n    return; // Fixed camera and seed.'),
+    ('    const unsigned steps=paused ? 0 : stepper.Advance(deltaTime*Rates[speed]);',code)])
 
 main = next(x for x in commands if x["file"].endswith("/RegisterGame.cpp"))
 compile_source(main, "PushMain", r"""#include "KitStudio/StudioPaths.h"

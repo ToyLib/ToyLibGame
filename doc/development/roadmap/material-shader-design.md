@@ -63,3 +63,18 @@ Mesh と SkinnedMesh について、共有する材質、描画ごとの上書�
 ## 今回の範囲外
 
 ゲーム独自の描画シェーダー登録、Shader Reflection、PBR 化、Render Graph、Compute・Particle の再設計、GL のバージョン変更、保留中の性能調査は別計画とする。今回の整理で得た用途と入出力の対応表を、将来の拡張 API の検討材料にする。
+
+## 実施記録
+
+### Phase 0
+
+| 経路 | GL | VK |
+| --- | --- | --- |
+| Mesh / SkinnedMesh | Mesh / Skinned。単色を共有材質に書き込んでから解除 | Mesh / SkinnedMesh 系。Payload の単色のみ反映 |
+| 色とテクスチャ | DiffuseMap と使用指定を参照。材質なしでは前回の Uniform が残る | 材質なしで白・光沢 64。DiffuseMap を参照 |
+| Shadow | ShadowMesh / ShadowSkinned | 同名の専用 Pipeline |
+| Capture | World と同じ材質を使用 | World と同じ材質を使用 |
+
+両 MeshPhong.frag は単色時に照明とテクスチャを経由せず霧と透明度を適用する。地面のタイル値と通常テクスチャのアルファを維持する。FrameQueueBuilder の Pipeline キーは影のグループ化に使用される。静的メッシュが RenderItem.texture にも設定するマップは材質の参照元としては使わない。
+
+M4 Pro で RenderTests、Field 3 枚、First Light 7 枚と所定の描画回数を確認。MaterialSmoke の共有材質は輪郭と Capture の後で GL が上書き無効、VK が有効になった。これは CPU 側の状態の観測であり、画素の一致を示すものではない。First Light の比較用ビルドは手動入力を無効化し、更新番号・seed と描画の欠落をログに残す。
