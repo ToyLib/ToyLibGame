@@ -423,12 +423,7 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
         case RenderItemType::Ocean:
         {
             auto* pipe = pipeline.pipe;
-            auto heightSet = GetOrCreateBaseMapSet(it.texture.ptr, pipeline.name);
-            if (heightSet == VK_NULL_HANDLE) return;
-            VkDescriptorSet sets[] = {sceneSet, heightSet};
-            pipe->Bind(cmd);
-            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(),
-                                    0, 2, sets, 0, nullptr);
+            if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr)) return;
             const auto center = it.world.GetTranslation();
             VKOceanPC pc{{center.x, center.y, center.z, it.world.GetScale().x}, {}};
             pc.surface = GetOceanPayload(it.payloadIndex);
@@ -857,16 +852,8 @@ void VKRenderer::DrawItem_Debug(VkCommandBuffer cmd, const RenderItem& it, VkDes
 void VKRenderer::DrawItem_Surface(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
                                   VKResolvedPipeline pipeline)
 {
-    const auto [pipelineName, pipe] = pipeline;
-    VkDescriptorSet baseMapSet = GetOrCreateBaseMapSet(it.texture.ptr, pipelineName);
-    if (baseMapSet == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VkDescriptorSet sets[2] = {sceneSet, baseMapSet};
-    pipe->Bind(cmd);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 2, sets, 0, nullptr);
+    auto* pipe = pipeline.pipe;
+    if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr)) return;
 
     SurfacePayload sp{};
     if (it.payloadIndex != RenderItem::kInvalidPayload)
@@ -904,7 +891,7 @@ void VKRenderer::DrawItem_Surface(VkCommandBuffer cmd, const RenderItem& it, VkD
 void VKRenderer::DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
                                    VKResolvedPipeline pipeline)
 {
-    const auto [pipelineName, pipe] = pipeline;
+    auto* pipe = pipeline.pipe;
     if (sceneSet == VK_NULL_HANDLE)
     {
         return;
@@ -914,12 +901,6 @@ void VKRenderer::DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, Vk
         return;
     }
     if (it.gpuInstanceVB == 0)
-    {
-        return;
-    }
-
-    VkDescriptorSet baseMapSet = GetOrCreateBaseMapSet(it.texture.ptr, pipelineName);
-    if (baseMapSet == VK_NULL_HANDLE)
     {
         return;
     }
@@ -946,9 +927,7 @@ void VKRenderer::DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, Vk
 
     const ParticlePayload& pp = GetParticlePayload(it.payloadIndex);
 
-    VkDescriptorSet sets[2] = {sceneSet, baseMapSet};
-    pipe->Bind(cmd);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 2, sets, 0, nullptr);
+    if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr)) return;
 
     struct VKParticlePC
     {

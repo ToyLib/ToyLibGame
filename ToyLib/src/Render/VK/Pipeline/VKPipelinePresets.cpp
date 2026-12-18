@@ -281,6 +281,7 @@ VKPipelineDesc MakeOcean(const std::string& base)
     d.colorAttachmentCount = 1;
     AddSet0_SceneUBO(d);
     AddSet1_BaseMap(d);
+    d.pushDescriptorSet = 1;
     VKPushConstantDesc pc{};
     pc.stages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     pc.size = sizeof(VKOceanPC);
@@ -498,6 +499,7 @@ VKPipelineDesc MakeRenderSurface(const std::string& base)
 
     AddSet0_SceneUBO(d);
     AddSet1_BaseMap(d);
+    d.pushDescriptorSet = 1;
     AddPC_Surface(d);
 
     return d;
@@ -595,6 +597,7 @@ VKPipelineDesc MakeParticle(const std::string& base)
 
     AddSet0_SceneUBO(d);
     AddSet1_BaseMap(d);
+    d.pushDescriptorSet = 1;
     AddPC_Particle(d);
 
     return d;
