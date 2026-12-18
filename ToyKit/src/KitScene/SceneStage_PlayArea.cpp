@@ -1,15 +1,13 @@
+#include "KitScene/SceneStage.h"
 #include "KitScene/IScene.h"
 #include "Graphics/Mesh/UnlitMeshComponent.h"
 #include "KitPrefab/Prefab.h"
-#include "Physics/PhysWorld.h"
-#include "Physics/ColliderComponent.h"
-#include "Physics/BoundingVolumeComponent.h"
 #include <algorithm>
 #include <cmath>
 
 namespace toy::kit {
 
-void IScene::ConstrainToPlayArea(Prefab& prefab) const
+void SceneStage::ConstrainToPlayArea(Prefab& prefab) const
 {
     if (mPlayArea)
     {
@@ -17,13 +15,13 @@ void IScene::ConstrainToPlayArea(Prefab& prefab) const
     }
 }
 
-void IScene::FollowBoundaryPlayer()
+void SceneStage::FollowBoundaryPlayer(const Prefab* player)
 {
-    if (mFollowPlayer && mCharacters.Player())
-        UpdatePlayAreaBoundary(mCharacters.Player()->GetPosition());
+    if (mFollowPlayer && player)
+        UpdatePlayAreaBoundary(player->GetPosition());
 }
 
-void IScene::CreatePlayAreaBoundary(const Vector3& color, bool followPlayer)
+void SceneStage::CreatePlayAreaBoundary(const Vector3& color, bool followPlayer)
 {
     if (!mPlayArea || !mPlayAreaBoundary.empty())
     {
@@ -44,7 +42,7 @@ void IScene::CreatePlayAreaBoundary(const Vector3& color, bool followPlayer)
     constexpr float stripWidth = 0.28f;
     constexpr float heightOffset = 0.08f;
 
-    auto* actor = CreateActor<Actor>();
+    auto* actor = mScene.CreateActor<Actor>();
     const auto addEdge = [&](const Vector3& start, const Vector3& along,
                              const Vector3& inward, float length)
     {
@@ -99,7 +97,7 @@ void IScene::CreatePlayAreaBoundary(const Vector3& color, bool followPlayer)
     addEdge(Vector3(max.x, 0.0f, min.z), Vector3::UnitZ, Vector3::UnitX * -1.0f, depth);
 }
 
-void IScene::UpdatePlayAreaBoundary(const Vector3& observerPosition)
+void SceneStage::UpdatePlayAreaBoundary(const Vector3& observerPosition)
 {
     constexpr float visibleDistance = 22.0f;
     constexpr float fullOpacityDistance = 6.0f;

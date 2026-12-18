@@ -18,6 +18,7 @@
 // KitScene
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDesc.h"
+#include "KitScene/SceneStage.h"
 #include "KitScene/SceneDiagnostics.h"
 
 // KitUI

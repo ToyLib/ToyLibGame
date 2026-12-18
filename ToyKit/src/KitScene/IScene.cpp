@@ -9,29 +9,16 @@
 #include "UI/UIStack.h"
 #include "Asset/AssetManager.h"
 #include "KitPrefab/Prefab.h"
-#include "Physics/PhysWorld.h"
 #include <filesystem>
 
 namespace toy::kit {
 
 IScene::IScene() = default;
 
-void IScene::ApplyNameBoardDistance(NameBoardDistance distance)
-{
-    mNameBoard = distance;
-    mApp->SetNameBoardDistance(&mNameBoard);
-}
-
-void IScene::ReleaseNameBoard()
-{
-    if (mApp && mApp->GetNameBoardDistance() == &mNameBoard)
-        mApp->SetNameBoardDistance(nullptr);
-}
-
 IScene::~IScene()
 {
     mAudio.Release();
-    ReleaseNameBoard();
+    mStage.Release();
     mPostEffect.Release();
     mEnvironment.reset();
 }
@@ -93,7 +80,6 @@ void IScene::InitScene()
         ReadLayout(dir);
         if (mLayout)
         {
-            ApplyNameBoardDistance(mLayout->nameBoard);
             mPostEffect.SetSettings(mLayout->postEffect);
         }
     }
@@ -107,7 +93,7 @@ void IScene::InitScene()
         OnLayoutLoaded();
     }
     SpawnCharacters();
-    FollowBoundaryPlayer();
+    mStage.FollowBoundaryPlayer(mCharacters.Player());
     if (mLayout)
     {
         mCharacters.PlaceLayout(*mLayout);
@@ -142,20 +128,9 @@ void IScene::Unload()
     UnloadScene();
     mDialogues.clear();
 
-    if (mHasGround)
-    {
-        mApp->GetPhysWorld()->SetGroundPolygons({});
-        mHasGround = false;
-    }
-
-    mFollowPlayer = false;
-    mPlayAreaBoundary.clear();
     mFixedCamera = nullptr;
-    mStageBackground = nullptr;
-    mTerrainArea.reset();
-    mPlayArea.reset();
     mAudio.Release();
-    ReleaseNameBoard();
+    mStage.Release();
     mPostEffect.Release();
     mEnvironment.reset();
     mWeather.SetLayers(false, false);

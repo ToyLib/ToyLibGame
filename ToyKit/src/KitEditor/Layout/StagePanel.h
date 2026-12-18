@@ -35,13 +35,13 @@ public:
             if (changed) dirty = true;
             ImGui::TextWrapped("0 max = always visible. Characters with custom distances are unaffected.");
         }
-        scene.ApplyNameBoardDistance(draft.nameBoard);
+        scene.GetStage().ApplyNameBoardDistance(draft.nameBoard);
         ImGui::SeparatorText("Play Area");
         bool custom = draft.playArea.has_value();
         if (ImGui::Checkbox("Custom bounds", &custom))
         {
             if (custom)
-                draft.playArea = scene.GetPlayArea().value_or(PlayArea{Vector3(-10,0,-10), Vector3(10,0,10)});
+                draft.playArea = scene.GetStage().GetPlayArea().value_or(PlayArea{Vector3(-10,0,-10), Vector3(10,0,10)});
             else
                 draft.playArea.reset();
             dirty = true;
@@ -71,7 +71,7 @@ public:
             const bool plane = entry.contains("planeSize");
             bool ocean = plane && entry.value("ocean", false);
             const auto* source = i < draft.groundSources.size() ? draft.groundSources[i] : nullptr;
-            auto* preview = source ? FindOcean(scene, *source) : nullptr;
+            auto* preview = source ? scene.GetStage().FindOcean(*source) : nullptr;
             if (plane)
             {
                 float size = entry.at("planeSize").get<float>();
@@ -188,17 +188,17 @@ public:
 
     void Restore(IScene& scene, const SceneDesc& layout)
     {
-        scene.ApplyNameBoardDistance(layout.nameBoard);
+        scene.GetStage().ApplyNameBoardDistance(layout.nameBoard);
         if (previewPost)
         {
             scene.GetPostEffect().Preview(std::nullopt);
             previewPost.reset();
         }
         if (previewBackground && *previewBackground != layout.background2D)
-            scene.ApplyStageBackground(layout.background2D);
+            scene.GetStage().ApplyBackground(layout.background2D);
         previewBackground.reset();
         for (const auto& ground : layout.grounds)
-            if (auto* ocean = FindOcean(scene, ground)) ocean->ClearPreview();
+            if (auto* ocean = scene.GetStage().FindOcean(ground)) ocean->ClearPreview();
     }
 
 private:
@@ -348,7 +348,7 @@ private:
         ImGui::SetItemTooltip("Cover は画面を埋め、Contain は画像全体を表示します。Stretch は縦横を別々に伸縮します。");
         if (!previewBackground || *previewBackground != bg || dirty)
         {
-            imageLoaded = scene.ApplyStageBackground(bg);
+            imageLoaded = scene.GetStage().ApplyBackground(bg);
             previewBackground = bg;
         }
         if (!imageLoaded)
@@ -357,14 +357,6 @@ private:
             ImGui::TextWrapped("空が背景を覆う場合は Environment の Sky を None にしてください。");
         ImGui::PopID();
         return dirty;
-    }
-
-    static OceanComponent* FindOcean(IScene& scene, const GroundDesc& ground)
-    {
-        if (!ground.ocean) return nullptr;
-        const auto* target = scene.FindPreviewTarget(ground.position);
-        auto* actor = target ? target->actor.Resolve() : nullptr;
-        return actor ? actor->GetComponent<OceanComponent>() : nullptr;
     }
 
     static bool OceanControls(LayoutDraft::Json& entry, const std::array<float, 3>& deep,

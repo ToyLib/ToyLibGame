@@ -57,6 +57,8 @@ private:
 3. `SpawnCharacters()` でプレイヤーを生成し、`SetPlayer(std::move(player))` で Agent を渡します。続いて ToyKit が `RefreshCharacters()` を呼び、Layout の NPC、仲間、敵のスポナーを順に配置します。
 4. `DefineUI()` で UI を生成します。
 
+[SceneStage](../../ToyKit/include/KitScene/SceneStage.h) は `Layout.json` の地形・海・移動範囲・背景画像・ネームボードの表示距離を管理します。`GetStage()` で取得できます。地形は配置物の接地処理より先に登録し、退出時には `UnloadScene()` の後で解除します。Actor の破棄は `IScene` がまとめて行います。画面効果は同じファイルから `ScenePostEffect` に読み込みます。
+
 [SceneCharacters](../../ToyKit/src/KitScene/SceneCharacters.cpp) が所有する Agent は、プレイヤー、ゲーム側の `Update()`、NPC、仲間、敵の順で更新します。退出時は NPC・仲間・敵を先に破棄し、プレイヤーを破棄してから `UnloadScene()` を呼びます。ゲームが所有を続ける場合は `SetCharacterPlayer(player->GetBody())` で参照だけを渡します。
 
 Scene Editor で `RefreshCharacters()` を呼ぶと、Studio のキャラクター定義から自動登録した項目を読み直します。手動登録した生成関数と配置済みの個体は維持されます。

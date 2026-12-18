@@ -40,7 +40,7 @@ void SceneCharacters::PlaceCharacter(Prefab& body, const ScenePlacement& item)
     {
         body.SetScale(*item.scale);
     }
-    mScene.ConstrainToPlayArea(body);
+    mScene.GetStage().ConstrainToPlayArea(body);
     mScene.BindPreview(item.position, &body);
 }
 
@@ -56,7 +56,7 @@ void SceneCharacters::SetPlayer(Prefab& body, bool placed)
         // OnStart の後に配置を上書きしない。
         mScene.BindPreview(layout->player->position, &body);
     }
-    mScene.ConstrainToPlayArea(body);
+    mScene.GetStage().ConstrainToPlayArea(body);
 }
 
 bool SceneCharacters::OwnPlayer(std::unique_ptr<IAgent> player, bool placed)
@@ -256,7 +256,7 @@ void SceneCharacters::SpawnEnemies(SpawnerDesc desc, character::EnemyFactory cre
                 return enemy;
             }
             enemy->GetBody().EnableSensorDebugLines();
-            mScene.ConstrainToPlayArea(enemy->GetBody());
+            mScene.GetStage().ConstrainToPlayArea(enemy->GetBody());
             return enemy;
         });
         spawner.AddPoint(point);

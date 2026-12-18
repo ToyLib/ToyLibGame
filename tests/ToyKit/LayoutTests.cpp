@@ -233,6 +233,7 @@ void LayoutTopSurface()
     const auto dir = assets / "Studio/Scenes/Top";
     fs::create_directories(dir);
     std::ofstream(dir / "Layout.json") << R"({
+        "nameBoard":{"maxDistance":30,"fadeDistance":5},
         "playArea":{"min":[-16,-9],"max":[16,9]},
         "markers":[{"id":"Eye","position":[0,5,1]}, {"id":"Target","position":[1,2,3]}],
         "player":{"position":[1,-10,1],"onTop":true},
@@ -277,6 +278,10 @@ void LayoutTopSurface()
     CHECK(layout->player->position.y == 7);
     CHECK(scene.GetPlayArea() && scene.GetPlayArea()->min == Vector3(-16,0,-9));
     CHECK(scene.GetPlayArea()->max == Vector3(16,0,9));
+    const auto& stage = scene.GetStage();
+    CHECK(!stage.GetTerrainArea() && stage.GetPlayArea()->max == Vector3(16,0,9));
+    CHECK(app.GetNameBoardDistance() && app.GetNameBoardDistance()->maxDistance == 30);
+    CHECK(stage.TerrainPoint(1,1,1) == Vector3(1,3,1));
     CHECK(scene.TerrainPoint(1,1,1) == Vector3(1,3,1));
     auto missing = Vector3(40,8,40);
     CHECK(!scene.SnapToTerrain(missing) && missing.y == 8);
@@ -299,6 +304,10 @@ void LayoutTopSurface()
     CHECK(saved["player"]["position"][1] == -10 && saved["player"]["onTop"] == true);
     CHECK(saved["staticObjects"][0]["position"][1] == -30);
     scene.Unload();
+    CHECK(!stage.GetPlayArea() && !app.GetNameBoardDistance());
+    // シーン外で登録された地形は解除しない。
+    toy::GroundHit hit;
+    CHECK(app.GetPhysWorld()->GetGroundHitAt(Vector3(1,1,1), hit) && hit.y == 2);
     fs::remove_all(assets);
 }
 

@@ -9,6 +9,7 @@
 #include "KitUI/PauseMenu.h"
 
 #include "KitScene/SceneDesc.h"
+#include "KitScene/SceneStage.h"
 #include "KitUI/HUD/HudLayout.h"
 #include "UI/MessageBoxActor.h"
 #include "KitScene/SceneCharacters.h"
@@ -24,7 +25,7 @@
 #include <functional>
 #include <type_traits>
 
-namespace toy { class FixedCameraComponent; class UnlitMeshComponent; class NineSliceSpriteComponent; }
+namespace toy { class FixedCameraComponent; class NineSliceSpriteComponent; }
 
 namespace toy::kit {
 
@@ -75,6 +76,8 @@ public:
 
     // 空なら自動読込を行わず、コード設定を使う。
     virtual const char* GetSceneID() const { return ""; }
+    SceneStage& GetStage() { return mStage; }
+    const SceneStage& GetStage() const { return mStage; }
     SceneAudio& GetAudio() { return mAudio; }
     ScenePostEffect& GetPostEffect() { return mPostEffect; }
     SceneEnvironment* GetEnvironment() const { return mEnvironment.get(); }
@@ -115,7 +118,7 @@ public:
         mCharacters.UpdatePlayer(deltaTime);
         Update(deltaTime);
         mCharacters.Update(deltaTime);
-        FollowBoundaryPlayer();
+        mStage.FollowBoundaryPlayer(mCharacters.Player());
         mHud.UpdateValues();
         UpdateHud();
     }
@@ -140,8 +143,8 @@ public:
     // レイアウトの再読み込み後は ID から取得し直す。
     MarkerView Markers() const { return mLayout ? mLayout->Markers() : MarkerView{}; }
     const SceneMarker* FindMarker(std::string_view id) const { return Markers().Find(id); }
-    const std::optional<PlayArea>& GetTerrainArea() const { return mTerrainArea; }
-    const std::optional<PlayArea>& GetPlayArea() const { return mPlayArea; }
+    const std::optional<PlayArea>& GetTerrainArea() const { return mStage.GetTerrainArea(); }
+    const std::optional<PlayArea>& GetPlayArea() const { return mStage.GetPlayArea(); }
     const SceneDesc* GetSceneDesc() const { return mLayout ? &*mLayout : nullptr; }
     using PlacementFactory = detail::SceneCharacters::PlacementFactory;
     using EnemyFactory = detail::SceneCharacters::EnemyFactory;
@@ -206,14 +209,18 @@ public:
         void set(const PreviewTransform& t) const;
     };
     // 地形ポリゴンだけを参照する。地形がなければ座標を維持する。
-    bool SnapToTerrain(Vector3& position, float offset = 0.f) const;
+    bool SnapToTerrain(Vector3& position, float offset = 0.f) const
+    { return mStage.SnapToTerrain(position, offset); }
     // 地形がない地点では Y = offset。
-    Vector3 TerrainPoint(float x, float z, float offset = 0.f) const;
+    Vector3 TerrainPoint(float x, float z, float offset = 0.f) const
+    { return mStage.TerrainPoint(x, z, offset); }
 
     // 地形と Ground 属性の配置物のうち最上面を使う。未検出なら入力値を維持。
     bool SnapToTop(Vector3& position, const Vector3* source = nullptr) const;
-    void ApplyNameBoardDistance(NameBoardDistance distance);
-    bool ApplyStageBackground(const Background2DDesc& background);
+    void ApplyNameBoardDistance(NameBoardDistance distance)
+    { mStage.ApplyNameBoardDistance(distance); }
+    bool ApplyStageBackground(const Background2DDesc& background)
+    { return mStage.ApplyBackground(background); }
     const PreviewTarget* FindPreviewTarget(const Vector3& position) const
     {
         auto it = mPreviewTargets.find(&position);
@@ -322,15 +329,19 @@ protected:
     // 地面を描画し、メッシュのポリゴンで物理ワールドの地形を置き換える。
     // 登録した地形はシーン終了時に解除する。
     // Auto 対象の XZ 外接矩形から端の余白を引いた移動範囲を返す。
-    std::optional<PlayArea> PlaceGround(const GroundDesc& desc);
+    std::optional<PlayArea> PlaceGround(const GroundDesc& desc)
+    { return mStage.PlaceGround(desc); }
 
     // スポーン時に ConstrainToPlayArea() で指定した Actor に適用する。
-    void SetPlayArea(std::optional<PlayArea> area) { mPlayArea = area; }
-    void ConstrainToPlayArea(Prefab& prefab) const;
+    void SetPlayArea(std::optional<PlayArea> area) { mStage.SetPlayArea(area); }
+    void ConstrainToPlayArea(Prefab& prefab) const
+    { mStage.ConstrainToPlayArea(prefab); }
 
     // 地形と PlayArea の設定後に点線を生成し、登録した Player に追従する。
-    void CreatePlayAreaBoundary(const Vector3& color, bool followPlayer = true);
-    void UpdatePlayAreaBoundary(const Vector3& observerPosition);
+    void CreatePlayAreaBoundary(const Vector3& color, bool followPlayer = true)
+    { mStage.CreatePlayAreaBoundary(color, followPlayer); }
+    void UpdatePlayAreaBoundary(const Vector3& observerPosition)
+    { mStage.UpdatePlayAreaBoundary(observerPosition); }
 
     // 同一シーンではカメラを再利用。マーカー不足や視点と注視点の一致は false。
     bool UseFixedCamera(const Vector3& eye, const Vector3& target);
@@ -388,6 +399,7 @@ protected:
 
 private:
     friend class GameFlow;
+    friend class SceneStage;
     friend class detail::SceneCharacters;
     // unique_ptr<IScene> へ変換する前に、初期シーンと遷移先の具体型を記録する。
     template<class Scene>
@@ -403,18 +415,15 @@ private:
         return next;
     }
 
-    std::optional<PlayArea> PlaceGrounds(std::span<const GroundDesc> grounds);
     bool ReadLayout(const std::string& dir);
     bool mLayoutBlocked = false;
     void InspectLayout(SceneDiagnostics& report, const std::string* layoutDraft) const;
     HudLayout InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft) const;
     std::string mLayoutPath, mLayoutError;
-    NameBoardDistance mNameBoard;
-    void ReleaseNameBoard();
+    SceneStage mStage{*this};
     SceneAudio mAudio;
     ScenePostEffect mPostEffect;
     std::optional<SceneDesc> mLayout;
-    class StageBackgroundSprite* mStageBackground = nullptr;
     std::optional<std::string> mLayoutPlayerDefault;
     bool mPlayerRequiresCombat { false };
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;
@@ -440,20 +449,8 @@ private:
     toy::Actor* mHudImageActor = nullptr;
     std::vector<toy::NineSliceSpriteComponent*> mHudSprites;
     toy::Application* mApp { nullptr };
-    bool mHasGround        { false };
     toy::FixedCameraComponent* mFixedCamera { nullptr };
-    std::optional<PlayArea> mTerrainArea, mPlayArea;
-
-    bool mFollowPlayer = false;
-    void FollowBoundaryPlayer();
     void BindCaptureTargets();
-    struct PlayAreaBoundarySection
-    {
-        UnlitMeshComponent* mesh;
-        Vector3 start;
-        Vector3 end;
-    };
-    std::vector<PlayAreaBoundarySection> mPlayAreaBoundary;
     // Scene が生成した Actor 一覧
     struct TimedParticle { std::unique_ptr<Actor> actor; float remaining; };
     std::vector<TimedParticle> mTimedParticles;

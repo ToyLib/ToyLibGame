@@ -335,7 +335,7 @@ void CheckMenus(toy::Application& app)
     CHECK(!app.GetPhysWorld()->GetGroundHitAt(Vector3(16,5,3), hit));
     CHECK(app.GetPhysWorld()->GetGroundHitAt(Vector3(14.5f,5,3), hit));
     plane.planeSize = 1;
-    area = run->PlaceGround(plane);
+    area = run->GetStage().PlaceGround(plane);
     CHECK(area && area->Valid() && std::abs(area->max.x - area->min.x - .8f) < .0001f);
     auto* ui = app.GetUIStack();
     auto top = [&] { return dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()); };
@@ -397,6 +397,8 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     CHECK(target && target->actor.Resolve());
     auto* ocean = target->actor.Resolve()->GetComponent<toy::OceanComponent>();
     CHECK(ocean && ocean->HasHeightMap());
+    CHECK(field.GetStage().FindOcean(*it) == ocean);
+    draft.nameBoard = {73, 7};
     auto sample = [&] {
         toy::RenderQueue queue;
         ocean->GatherRenderItems(queue);
@@ -431,7 +433,9 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     CHECK(preview.depthRange == 5);
     CHECK(preview.waveStrength == .37f && preview.waveScale == 1.5f && preview.reflection == .35f);
     CHECK(preview.glitter == 2 && preview.time == original.time + .25f && preview.wind.y > .999f);
-    StagePanel::RestoreOceans(field, scene);
+    CHECK(app.GetNameBoardDistance() && app.GetNameBoardDistance()->maxDistance == 73);
+    panel.Restore(field, scene);
+    CHECK(app.GetNameBoardDistance()->maxDistance == scene.nameBoard.maxDistance);
     const auto restored = sample();
     CHECK(restored.foamTime == original.foamTime && restored.depthRange == original.depthRange);
     CHECK(restored.time == original.time && restored.waveStrength == original.waveStrength);
@@ -544,6 +548,10 @@ void CheckFieldBoundary(toy::Application& app)
     field.Tick(0);
     CHECK(!field.HudCaptureActor("FieldMirror") && field.CaptureActor("FieldMirror"));
     field.Unload();
+    CHECK(!field.GetStage().GetTerrainArea() && !field.GetPlayArea());
+    CHECK(!app.GetNameBoardDistance());
+    toy::GroundHit removed;
+    CHECK(!app.GetPhysWorld()->GetGroundHitAt(area.min, removed));
     CHECK(!field.CaptureActor("FieldMirror"));
     app.GetActorManager()->Finalize();
 
