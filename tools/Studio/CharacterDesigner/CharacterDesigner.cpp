@@ -1044,7 +1044,7 @@ void CharacterDesigner::ShowGameList()
         {
             if (!mGameList->error.empty()) ImGui::TextWrapped("%s", mGameList->error.c_str());
             if (mGameList->games.empty())
-                ImGui::TextUnformatted("Game/<ゲーム名>/Studio を作成して Refresh を押してください。");
+                ImGui::TextUnformatted("Game または Sandbox の作品内に Studio を作成して Refresh を押してください。");
             for (const auto& game : mGameList->games)
                 if (ImGui::Button(Utf8(game.filename()).c_str(), {240, 0})) mGameList->selected = game;
             if (ImGui::Button("Refresh")) mGameList->games = FindGames();

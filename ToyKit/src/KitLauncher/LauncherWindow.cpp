@@ -280,6 +280,7 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
         ImGui::PushID(row);
         const bool pending = row >= available;
         const auto item = pending ? LaunchRow{{}, state.pending[row - available].c_str()} : labels[row];
+        const bool sandbox = pending ? state.build.sandbox.contains(state.pending[row - available]) : item.sandbox;
         if (row > 0 && item.separatorBefore) ImGui::Separator();
         const auto pos = ImGui::GetCursorScreenPos();
         const float width = ImGui::GetContentRegionAvail().x;
@@ -306,6 +307,8 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
         };
         if (pending)
             drawBadge("次回ビルド", IM_COL32(60, 64, 74, 255), IM_COL32(193, 199, 210, 255));
+        if (sandbox)
+            drawBadge("Sandbox", IM_COL32(96, 53, 21, 255), IM_COL32(255, 189, 116, 255));
         drawBadge(item.badge, IM_COL32(25, 72, 66, 255), IM_COL32(139, 239, 208, 255));
         drawBadge(item.frameworkBadge, IM_COL32(55, 46, 105, 255), IM_COL32(209, 201, 255, 255));
         draw->PushClipRect(pos, {right, pos.y + rowHeight}, true);
@@ -353,7 +356,10 @@ void DrawBuildSelection(LauncherState& state, std::span<const LaunchRow> labels)
     ImGui::TextUnformatted("次回ビルドするゲーム");
     if (!state.buildLoaded)
     {
-        ImGui::TextWrapped("ゲーム一覧を読み込めません。ソースと ActiveGames.txt を確認してください。");
+        if (!build.duplicate.empty())
+            ImGui::TextWrapped("Game と Sandbox で ID が重複しています: %s", build.duplicate.c_str());
+        else
+            ImGui::TextWrapped("ゲーム一覧を読み込めません。ソースと ActiveGames.txt を確認してください。");
         return;
     }
     ImGui::TextDisabled("変更は自動保存されます。IDE で再ビルドすると反映されます。");
@@ -373,6 +379,11 @@ void DrawBuildSelection(LauncherState& state, std::span<const LaunchRow> labels)
     {
         if (selectAll || clear) selected = selectAll;
         if (ImGui::Checkbox(id.c_str(), &selected)) changed = true;
+        if (build.sandbox.contains(id))
+        {
+            ImGui::SameLine();
+            ImGui::TextColored({1, .74f, .45f, 1}, "Sandbox");
+        }
         const auto current = std::find_if(labels.begin(), labels.end(),
                                           [&](const auto& row) { return row.id == id; });
         if (selected != (current != labels.end()))

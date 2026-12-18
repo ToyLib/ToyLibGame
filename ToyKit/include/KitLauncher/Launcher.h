@@ -2,6 +2,7 @@
 
 #include "Engine/Core/ApplicationEntry.h"
 
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <span>
@@ -20,6 +21,12 @@ struct GameRegistration
     bool isTool { false };         // ゲーム一覧ではなく、メニューの「ToyLib Studio」に出す
     bool separatorBefore { false }; // ツール項目の前に区切り線を表示する
     const char* frameworkBadge { nullptr }; // 制作に使用したライブラリの表示名
+    bool sandbox { false };
+
+    std::filesystem::path ProjectDirectory() const
+    {
+        return std::filesystem::path(sandbox ? "Sandbox" : "Game") / id;
+    }
 };
 
 // 一覧を開くたびにゲーム ID から行末のラベルを取得する。表示しない場合は nullptr。

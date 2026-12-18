@@ -254,7 +254,7 @@ struct ObjectDesigner::Workspace
         }
         if (!actor)
         {
-            ImGui::TextWrapped("Create Game/<name>/Studio and reopen the Game list.");
+            ImGui::TextWrapped("Create a Studio folder in the Game or Sandbox project and reopen the Game list.");
             return;
         }
         if (ImGui::BeginCombo("Object", opened.empty() ? "New object" : draft.id.c_str()))

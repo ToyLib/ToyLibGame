@@ -14,13 +14,11 @@ inline bool CanInitialize(const fs::path& game)
 }
 
 // Designer は管理中のゲームのみ、Config は未導入のゲームも一覧に出す。
-inline std::vector<fs::path> Projects(const fs::path& root = "Game")
+inline std::vector<fs::path> Projects(const fs::path& root = {})
 {
     std::vector<fs::path> managed, candidates;
-    std::error_code ec;
-    for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
+    for (const auto& game : ProjectFolders(root))
     {
-        const auto& game = it->path();
         std::error_code check;
         if (fs::is_directory(game / StudioPaths::Root, check))
             managed.push_back(fs::absolute(game));

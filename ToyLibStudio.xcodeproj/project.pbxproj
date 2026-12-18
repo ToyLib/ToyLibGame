@@ -50,12 +50,12 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		FC82D5A2F6514B32BFAC5097 /* ToyLibStudio.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = cmake/ToyLibStudio.xcconfig; sourceTree = SOURCE_ROOT; };
 		7EDCE8A02ED72F7F0069EE3D /* ToyLibStudio */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = ToyLibStudio; sourceTree = BUILT_PRODUCTS_DIR; };
 		7EDCE9C12ED72FE00069EE3D /* OpenGL.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = OpenGL.framework; path = System/Library/Frameworks/OpenGL.framework; sourceTree = SDKROOT; };
 		B70F00000000000000000001 /* ToyLib/src/Engine/Core/main.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ToyLib/src/Engine/Core/main.cpp; sourceTree = SOURCE_ROOT; };
 		B70F0000000000000000000B /* libToyLib.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyLib.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		B70F00000000000000000015 /* libToyKit.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyKit.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		FC82D5A2F6514B32BFAC5097 /* cmake/ToyLibStudio.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = cmake/ToyLibStudio.xcconfig; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -115,6 +115,11 @@
 			path = ToyGen;
 			sourceTree = "<group>";
 		};
+		EB00A52F99114C91A80340D5 /* Sandbox */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sandbox;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -143,6 +148,7 @@
 			isa = PBXGroup;
 			children = (
 				7EDCE8F52ED72FC00069EE3D /* Game */,
+				EB00A52F99114C91A80340D5 /* Sandbox */,
 				7A1C5E0130D0000000000001 /* tools */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
 				7EE8FF072EE1D352002844FB /* ToyKit */,
@@ -150,7 +156,7 @@
 				7EDCE9BE2ED72FD00069EE3D /* Frameworks */,
 				7EDCE8A12ED72F7F0069EE3D /* Products */,
 				7E0377422EFE21FC005A8DE2 /* doc */,
-				FC82D5A2F6514B32BFAC5097 /* ToyLibStudio.xcconfig */,
+				FC82D5A2F6514B32BFAC5097 /* cmake/ToyLibStudio.xcconfig */,
 				7E347F0330D2780B00F1591E /* Recovered References */,
 			);
 			sourceTree = "<group>";
@@ -196,6 +202,7 @@
 				7A1C5E0130D0000000000001 /* tools */,
 				7EDCE8F52ED72FC00069EE3D /* Game */,
 				7EF13EA430C18ADC007FC7B5 /* ToyGen */,
+				EB00A52F99114C91A80340D5 /* Sandbox */,
 			);
 			name = ToyLibStudio;
 			packageProductDependencies = (
@@ -494,7 +501,7 @@
 		};
 		7EDCE8A82ED72F7F0069EE3D /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = FC82D5A2F6514B32BFAC5097 /* ToyLibStudio.xcconfig */;
+			baseConfigurationReference = FC82D5A2F6514B32BFAC5097 /* cmake/ToyLibStudio.xcconfig */;
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
@@ -508,6 +515,7 @@
 					"$(SRCROOT)/ToyKit/External/imgui/backends",
 					"$(SRCROOT)/ToyKit/External/imgui/misc/cpp",
 					"$(SRCROOT)/Game",
+					"$(SRCROOT)/Sandbox",
 					"$(SRCROOT)/tools/Studio",
 					"$(DERIVED_FILE_DIR)",
 				);
@@ -531,7 +539,7 @@
 		};
 		7EDCE8A92ED72F7F0069EE3D /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = FC82D5A2F6514B32BFAC5097 /* ToyLibStudio.xcconfig */;
+			baseConfigurationReference = FC82D5A2F6514B32BFAC5097 /* cmake/ToyLibStudio.xcconfig */;
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
@@ -545,6 +553,7 @@
 					"$(SRCROOT)/ToyKit/External/imgui/backends",
 					"$(SRCROOT)/ToyKit/External/imgui/misc/cpp",
 					"$(SRCROOT)/Game",
+					"$(SRCROOT)/Sandbox",
 					"$(SRCROOT)/tools/Studio",
 					"$(DERIVED_FILE_DIR)",
 				);

@@ -8,11 +8,11 @@ ToyLib を基盤に、AI コーディングでゲームやシミュレーショ�
 
 [環境構築](../setup/README.md) を済ませ、リポジトリのルートでコーディングエージェントに作りたいもの、操作方法、動作確認の条件を伝えます。
 
-> ToyGen を使って、原点に水色の球体を表示する Sphere Demo を作ってください。Game/SphereDemo/Entry.h に起動クラスと登録情報をまとめてください。外部素材は使わず、球体の上に「Sphere」と表示し、左ドラッグでカメラを回転、ホイールでズームできるようにしてください。PrepareRun をビルドし、起動 ID SphereDemo で確認できたことを報告してください。
+> ToyGen を使って、原点に水色の球体を表示する Sphere Demo を作ってください。Sandbox/SphereDemo/Entry.h に起動クラスと登録情報をまとめてください。外部素材は使わず、球体の上に「Sphere」と表示し、左ドラッグでカメラを回転、ホイールでズームできるようにしてください。Game/ActiveGames.txt の既存の選択を残して SphereDemo を追加し、PrepareRun をビルドして、起動 ID SphereDemo で確認できたことを報告してください。
 
 ## 最小例
 
-生成結果と見比べるための例です。このまま `Game/SphereDemo/Entry.h` に保存しても試せます。シーン初期化は `InitGame`、入力は `ProcessInput`、毎フレームの更新は `UpdateGame` に書きます。
+生成結果と見比べるための例です。このまま `Sandbox/SphereDemo/Entry.h` に保存し、「次回のビルド」で選択して試せます。共有するときは作品フォルダを `Game/` へ移動します。シーン初期化は `InitGame`、入力は `ProcessInput`、毎フレームの更新は `UpdateGame` に書きます。
 
 ```cpp
 #pragma once

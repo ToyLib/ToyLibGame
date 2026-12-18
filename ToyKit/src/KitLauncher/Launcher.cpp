@@ -1,5 +1,6 @@
 #include "KitLauncher/Launcher.h"
 #include "Utils/Log.h"
+#include "KitStudio/StudioPaths.h"
 #include "LauncherWindow.h"
 #include "KitDeveloper/ImGuiSystem.h"
 #include "Render/RenderBackendState.h"
@@ -66,7 +67,7 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
             selected = static_cast<int>(rows.size());
         }
         rows.push_back(&game);
-        labels.push_back({game.id, game.label.data(), badge ? badge(game.id) : nullptr, false, game.frameworkBadge});
+        labels.push_back({game.id, game.label.data(), badge ? badge(game.id) : nullptr, false, game.frameworkBadge, game.sandbox});
     }
     for (const auto& game : games)
     {
@@ -86,6 +87,11 @@ std::unique_ptr<Application> CreateGameApplication(const GameRegistration& game)
     // 前のゲームで決まった値が残るので、起動のたびに設定ファイルから読み直す
     RenderBackendState::Get().Set(ReadPreferredBackend());
     auto app = game.create();
+    if (app && !game.isTool)
+    {
+        // Entry.h の所属先を使い、以前のビルドで残った同名フォルダは参照しない。
+        kit::StudioPaths::MountProject(*app->GetAssetManager(), game.ProjectDirectory());
+    }
     if (app) ImGuiSystem::Attach(*app);
     return app;
 }

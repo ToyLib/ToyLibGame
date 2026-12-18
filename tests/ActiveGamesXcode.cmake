@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 set(root "${CMAKE_CURRENT_BINARY_DIR}/Active Games Fixture")
 set(game "${root}/Game")
+set(sandbox "${root}/Sandbox")
+file(REMOVE_RECURSE "${sandbox}")
 set(config "${root}/ActiveGames.xcconfig")
 file(MAKE_DIRECTORY "${game}/First" "${game}/Second/Scenes/UI" "${root}/tools/Editor")
 foreach(path IN ITEMS Game/First Game/Second tools/Editor)
@@ -34,3 +36,19 @@ file(WRITE "${game}/ActiveGames.txt" "First\nSecond\n")
 check_patterns("")
 file(WRITE "${game}/ActiveGames.txt" "")
 check_patterns("${all}")
+
+file(MAKE_DIRECTORY "${sandbox}/Trial/Scenes")
+file(WRITE "${sandbox}/Trial/Entry.h" "")
+file(WRITE "${sandbox}/Trial/Scenes/GameApp.cpp" "")
+check_patterns("${all} Sandbox/Trial/*/*.cpp")
+file(WRITE "${game}/ActiveGames.txt" "Trial\n")
+check_patterns("${all}")
+file(MAKE_DIRECTORY "${sandbox}/First")
+file(WRITE "${sandbox}/First/Entry.h" "")
+execute_process(COMMAND "${CMAKE_COMMAND}" "-DGAME_SOURCE_DIR=${game}"
+    "-DTOOL_SOURCE_DIR=${root}/tools" "-DGAME_XCCONFIG=${config}"
+    -P "${CMAKE_CURRENT_LIST_DIR}/../cmake/GenerateGameFactories.cmake"
+    RESULT_VARIABLE status ERROR_VARIABLE error)
+if(status EQUAL 0 OR NOT error MATCHES "Duplicate game or tool ID 'First'")
+    message(FATAL_ERROR "Expected a duplicate ID error, got: ${error}")
+endif()

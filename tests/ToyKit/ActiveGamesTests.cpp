@@ -1,13 +1,16 @@
 #include "TestSupport.h"
 #include "../../ToyKit/src/KitLauncher/ActiveGames.h"
+#include "KitLauncher/Launcher.h"
+#include "KitStudio/StudioPaths.h"
 #include <SDL3/SDL_timer.h>
 
 namespace tests {
 void RunActiveGamesTests()
 {
     namespace fs = std::filesystem;
-    const auto root = fs::temp_directory_path() / ("ActiveGames_" + std::to_string(SDL_GetTicksNS()));
-    CHECK(fs::create_directory(root));
+    const auto workspace = fs::temp_directory_path() / ("ActiveGames_" + std::to_string(SDL_GetTicksNS()));
+    const auto root = workspace / "Game";
+    CHECK(fs::create_directories(root));
     const auto addGame = [&](const char* id) {
         fs::create_directory(root / id);
         std::ofstream(root / id / "Entry.h").put('\n');
@@ -52,6 +55,34 @@ void RunActiveGamesTests()
     fs::remove(selection.file);
     CHECK(selection.Load(root));
     for (const auto& game : selection.games) CHECK(!game.second);
-    fs::remove_all(root);
+    const auto sandbox = workspace / "Sandbox";
+    fs::create_directories(sandbox / "Trial");
+    std::ofstream(sandbox / "Trial/Entry.h").put('\n');
+    CHECK(selection.Load(root));
+    CHECK(selection.sandbox.contains("Trial"));
+    CHECK(!selection.games.at("Trial"));
+    selection.games.at("Trial") = true;
+    CHECK(selection.Save());
+    CHECK(selection.file == root / "ActiveGames.txt");
+    CHECK(selection.Load(root));
+    CHECK(selection.Pending(current) == std::vector<std::string>{"Trial"});
+    addGame("Trial");
+    CHECK(!selection.Load(root));
+    CHECK(selection.duplicate == "Trial");
+    fs::remove_all(root / "Trial");
+    fs::rename(sandbox / "Trial", root / "Trial");
+    CHECK(selection.Load(root));
+    CHECK(selection.sandbox.empty() && selection.games.at("Trial"));
+
+    toy::GameRegistration trial{.id = "Trial", .label = "Trial", .create = nullptr,
+                                .priority = {}, .sandbox = true};
+    toy::AssetManager assets;
+    toy::kit::StudioPaths::MountProject(assets, workspace / trial.ProjectDirectory());
+    CHECK(assets.ResolvePath("clip.wav") == sandbox / "Trial/Assets/clip.wav");
+    CHECK(assets.ResolvePath("Studio/Settings.json") == sandbox / "Trial/Studio/Settings.json");
+    trial.sandbox = false;
+    toy::kit::StudioPaths::MountProject(assets, workspace / trial.ProjectDirectory());
+    CHECK(assets.ResolvePath("clip.wav") == root / "Trial/Assets/clip.wav");
+    fs::remove_all(workspace);
 }
 } // namespace tests

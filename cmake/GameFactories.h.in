@@ -1,6 +1,6 @@
 #pragma once
 
-// Generated from Game/*/Entry.h and tools/Studio/*/Entry.h.
+// Generated from Game/*/Entry.h, Sandbox/*/Entry.h and tools/Studio/*/Entry.h.
 #include "KitLauncher/Launcher.h"
 @includes@
 #include <algorithm>
@@ -40,8 +40,8 @@ constexpr auto games = []
 @factories@    }};
     std::sort(entries.begin(), entries.end(), [](const auto& left, const auto& right)
     {
-        return std::tuple{!left.priority.has_value(), left.priority.value_or(0), left.id} <
-               std::tuple{!right.priority.has_value(), right.priority.value_or(0), right.id};
+        return std::tuple{left.sandbox, !left.priority.has_value(), left.priority.value_or(0), left.id} <
+               std::tuple{right.sandbox, !right.priority.has_value(), right.priority.value_or(0), right.id};
     });
     return entries;
 }();

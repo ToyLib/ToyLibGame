@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -17,6 +18,9 @@ struct ActiveGames
     std::filesystem::path file;
     std::map<std::string, bool> games;
 
+    std::set<std::string> sandbox;
+    std::string duplicate;
+
     static bool IsGameDirectory(const std::filesystem::directory_entry& item)
     {
         std::error_code ec;
@@ -25,11 +29,12 @@ struct ActiveGames
 
     static bool HasSource(const std::filesystem::path& root)
     {
-        std::error_code ec;
-        std::filesystem::directory_iterator it(root, ec);
-        for (; !ec && it != std::filesystem::directory_iterator{}; it.increment(ec))
+        namespace fs = std::filesystem;
+        for (const auto& dir : {root, root.parent_path() / "Sandbox"})
         {
-            if (IsGameDirectory(*it)) return true;
+            std::error_code ec;
+            for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+                if (IsGameDirectory(*it)) return true;
         }
         return false;
     }
@@ -38,16 +43,27 @@ struct ActiveGames
     {
         namespace fs = std::filesystem;
         games.clear();
+        sandbox.clear();
+        duplicate.clear();
         file = root / "ActiveGames.txt";
         std::error_code ec;
-
-        fs::directory_iterator it(root, ec);
-        for (; !ec && it != fs::directory_iterator{}; it.increment(ec))
+        for (const auto& dir : {root, root.parent_path() / "Sandbox"})
         {
-            if (IsGameDirectory(*it))
-                games.emplace(it->path().filename().string(), false);
+            if (!fs::exists(dir, ec) && !ec) continue;
+            for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+            {
+                if (!IsGameDirectory(*it)) continue;
+                const auto id = it->path().filename().string();
+                if (!games.emplace(id, false).second)
+                {
+                    duplicate = id;
+                    return false;
+                }
+                if (dir != root) sandbox.insert(id);
+            }
+            if (ec) return false;
         }
-        if (ec || games.empty()) return false;
+        if (games.empty()) return false;
         if (!fs::exists(file, ec)) return !ec;
 
         std::ifstream input(file);
