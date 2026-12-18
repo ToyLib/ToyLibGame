@@ -1,4 +1,5 @@
 #include "Project.h"
+#include "Utils/StringUtil.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <cctype>
@@ -38,6 +39,9 @@ std::string ModelPath(const fs::path& game, const fs::path& file)
     const toy::kit::StudioPaths paths(game);
     using toy::kit::StudioPaths;
     const auto model = fs::canonical(file);
+    const auto ext = StringUtil::ToLower(Utf8(model.extension()));
+    if (ext != ".gltf" && ext != ".glb")
+        throw std::runtime_error("glTF または GLB 形式のモデルを指定してください。");
     if (fs::is_regular_file(model))
     {
         for (const auto* mount : {StudioPaths::Root, StudioPaths::Standard})

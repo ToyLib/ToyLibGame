@@ -170,7 +170,7 @@ struct CharacterDesigner::Workspace
         newModel = create;
         auto reply = std::make_unique<std::promise<std::string>>();
         selection = reply->get_future();
-        static constexpr SDL_DialogFileFilter filter{"Animated model", "gltf;glb;dae"};
+        static constexpr SDL_DialogFileFilter filter{"Animated model", "gltf;glb"};
         SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, Utf8(project.Paths().Directory(toy::kit::StudioPaths::Models)).c_str(), false);
     }
 
@@ -284,7 +284,7 @@ struct CharacterDesigner::Workspace
     {
         if (!ImGui::BeginPopup(id)) return;
         if (ImGui::IsWindowAppearing())
-            models = project.Paths().AssetFiles(toy::kit::StudioPaths::Models, {".gltf", ".glb", ".dae"});
+            models = project.Paths().Meshes(toy::kit::StudioPaths::Models);
         if (ImGui::Selectable("Browse...")) choose(fs::path{});
         ImGui::Separator();
         if (models.empty()) ImGui::TextDisabled("Place animated models in %s", Utf8(project.Paths().Directory(toy::kit::StudioPaths::Models)).c_str());

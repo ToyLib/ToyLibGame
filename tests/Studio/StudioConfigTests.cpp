@@ -144,6 +144,8 @@ void StandardAssets()
     CHECK(paths.Resolve(hero) == mesh && assets.ResolvePath(hero) == mesh);
     CHECK(character_designer::ModelPath(game, mesh) == hero);
     CHECK(paths.Resolve("ToyKit/../escape").empty());
+    std::ofstream(standard / "Terrain/legacy.obj") << "mesh";
+    std::ofstream(standard / "Terrain/legacy.dae") << "mesh";
     CHECK(paths.Meshes(StudioPaths::Terrain) == std::vector<std::string>{"ToyKit/Terrain/Field.glb"});
     const auto sounds = paths.AssetFiles(StudioPaths::SE, {".wav"});
     for (const auto* sound : {StandardUI::DecideSound, StandardUI::CancelSound, "ToyKit/SE/Walk.wav",
@@ -414,6 +416,15 @@ void StudioDirectorySettings()
     std::ofstream(mesh) << "mesh";
     CHECK(assets.ResolvePath(hero.model) == mesh);
     CHECK(character_designer::ModelPath(game, mesh) == hero.model);
+    for (const auto* name : {"legacy.obj", "legacy.DAE", "legacy.fbx"})
+    {
+        const auto legacy = mesh.parent_path() / name;
+        std::ofstream(legacy) << "mesh";
+        bool rejected = false;
+        try { character_designer::ModelPath(game, legacy); }
+        catch (const std::runtime_error&) { rejected = true; }
+        CHECK(rejected);
+    }
     CHECK(paths.Meshes(StudioPaths::Models) == std::vector<std::string>{hero.model});
     SaveCharacter(project.Characters(), hero, false);
     CHECK(ScanCharacters(game).at("Hero").path == StudioPaths::Character("Hero"));
