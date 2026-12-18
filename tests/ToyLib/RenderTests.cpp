@@ -252,6 +252,9 @@ static void TestVKPipelineResolver()
     item.type = RenderItemType::SkinnedMesh;
     item.blend = BlendMode::Alpha;
     expect("SkinnedMesh_Alpha_CW");
+    item.frontFace = FrontFace::CCW;
+    expect("SkinnedMesh_Alpha");
+    item.frontFace = FrontFace::CW;
     item.blend = BlendMode::Additive;
     expect("SkinnedMesh_CW");
     item.depthWrite = false;

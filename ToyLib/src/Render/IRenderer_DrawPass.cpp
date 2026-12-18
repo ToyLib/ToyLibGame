@@ -4,6 +4,7 @@
 //==============================================================================
 
 #include "BucketTraversal.h"
+#include "MeshShader.h"
 #include "FrameQueueBuilder.h"
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
@@ -11,6 +12,13 @@
 #include <utility>
 
 namespace toy {
+
+PipelineHandle IRenderer::GetMeshPipeline(const RenderItem& item)
+{
+    const auto* name = MeshProgramName(SelectMeshShader(item.type, item.pass));
+    return name ? GetPipelineHandle(name) : PipelineHandle{};
+}
+
 
 //==============================================================================
 // Bucket draw helpers

@@ -73,7 +73,7 @@ void GroundPlaneComponent::PrepareSurface(RenderItem& item, RenderQueue& queue)
     payload.groundFog = mFogEnabled;
     item.type = RenderItemType::Mesh;
     item.payloadIndex = queue.PushMeshPayload(payload);
-    item.pipeline = renderer->GetPipelineHandle("Mesh");
+    item.pipeline = renderer->GetMeshPipeline(item);
     mMaterial->SetDiffuseMap(mTexture);
     item.material = renderer->ToHandle(mMaterial);
     item.texture.ptr = mTexture.get();

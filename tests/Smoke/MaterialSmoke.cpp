@@ -13,8 +13,45 @@ struct MaterialSmoke final : toy::Application
     toy::SceneCaptureRequest capture;
     std::shared_ptr<toy::Material> shared;
     int frame{};
+    void CheckPipelines()
+    {
+        using namespace toy;
+        auto* renderer = GetRenderer();
+        RenderItem item{};
+        auto expect = [&](const char* gl, const char* vk) {
+            const auto handle = renderer->GetMeshPipeline(item);
+            const auto registered = renderer->GetPipelineHandle(RenderBackendState::Get().IsVK() ? vk : gl);
+            CHECK(handle.IsValid() && registered.IsValid());
+            CHECK(handle.ptrGLShader == registered.ptrGLShader);
+            CHECK(handle.ptrVKPipeline == registered.ptrVKPipeline);
+        };
+        item.type = RenderItemType::Mesh;
+        expect("Mesh", "Mesh");
+        item.frontFace = FrontFace::CW;
+        expect("Mesh", "Mesh_CW");
+        item.cull = CullMode::None;
+        expect("Mesh", "Mesh_NoCull");
+        item.pass = RenderPass::Shadow;
+        expect("ShadowMesh", "ShadowMesh");
+        item.type = RenderItemType::SkinnedMesh;
+        expect("ShadowSkinned", "ShadowSkinned");
+        item.pass = RenderPass::World;
+        item.cull = CullMode::Back;
+        expect("Skinned", "SkinnedMesh_CW");
+        item.blend = BlendMode::Alpha;
+        expect("Skinned", "SkinnedMesh_Alpha_CW");
+        item.frontFace = FrontFace::CCW;
+        expect("Skinned", "SkinnedMesh_Alpha");
+        item.blend = BlendMode::Additive;
+        item.depthWrite = true;
+        expect("Skinned", "SkinnedMesh");
+        item.depthWrite = false;
+        expect("Skinned", "SkinnedMesh_Add");
+    }
+
     void InitGame() override
     {
+        CheckPipelines();
         capture.rt = GetRenderer()->CreateRenderTarget();
         CHECK(capture.rt && capture.rt->Create(256, 256));
         capture.view = Matrix4::CreateLookAt(Vector3(0, 4, -9), Vector3(0, 1, 0), Vector3(0,1,0));
@@ -62,6 +99,8 @@ struct MaterialSmoke final : toy::Application
         }
         if (frame == 16) shared->SetUseTexture(true);
         if (frame == 20) CHECK(SDL_SetWindowSize(GetSDLWindow(), 960, 540));
+        if (frame == 22) GetRenderer()->SetVSync(!GetRenderer()->IsVSyncEnabled());
+        if (frame == 25) CheckPipelines();
         if (frame == 26)
         {
             SDL_Event quit{};

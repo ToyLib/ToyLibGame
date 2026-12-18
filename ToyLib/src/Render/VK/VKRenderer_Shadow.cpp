@@ -17,6 +17,7 @@
 
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
+#include "Pipeline/VKMeshPipelineNames.h"
 #include "Render/VK/VKShaderTypes.h"
 
 #include "../ShadowCamera.h"
@@ -36,7 +37,7 @@ namespace toy
 bool VKRenderer::CreateShadowResources()
 {
     auto* sprite = mPipelines.Get("Sprite");
-    auto* mesh = mPipelines.Get("Mesh");
+    auto* mesh = mPipelines.Get(vkmesh::Mesh);
     const VkExtent2D extent{static_cast<uint32_t>(std::max(1, mShadowFBOWidth)),
                             static_cast<uint32_t>(std::max(1, mShadowFBOHeight))};
     if (!sprite || !mesh ||

@@ -6,6 +6,7 @@
 
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
+#include "Pipeline/VKMeshPipelineNames.h"
 
 #include "Asset/Material/ITextureGPU.h"
 #include "Asset/Material/Texture.h"
@@ -41,9 +42,9 @@ static const char* NormalizePipelineNameForSet2(const char* pipelineName)
     }
 
     // 影生成には ShadowSkinned 自身の set 2 レイアウトを使う。
-    if (std::strcmp(pipelineName, "ShadowSkinned") == 0)
+    if (std::strcmp(pipelineName, vkmesh::ShadowSkinned) == 0)
     {
-        return "ShadowSkinned";
+        return vkmesh::ShadowSkinned;
     }
 
 
@@ -137,7 +138,7 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
             if (set2 == VK_NULL_HANDLE)
             {
                 // 最後の保険（運用上 set=2 layout は SkinnedMesh と共通であるべき）
-                set2 = GetPipelineSetLayout(mPipelines, "SkinnedMesh", 2);
+                set2 = GetPipelineSetLayout(mPipelines, vkmesh::Skinned, 2);
             }
 
             if (set2 == VK_NULL_HANDLE)

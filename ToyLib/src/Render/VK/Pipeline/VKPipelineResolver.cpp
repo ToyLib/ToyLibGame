@@ -1,3 +1,5 @@
+#include "../../MeshShader.h"
+#include "VKMeshPipelineNames.h"
 #include "VKPipelineResolver.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
 
@@ -6,35 +8,29 @@ namespace toy::VKPipelineResolver {
 // 描画先のパスを優先する。同じメッシュでも影生成時は深度用のパイプラインを選ぶ。
 const char* SelectName(const RenderItem& item, RenderPass pass)
 {
-    if (pass == RenderPass::Shadow)
-    {
-        switch (item.type)
-        {
-        case RenderItemType::Mesh:        return "ShadowMesh";
-        case RenderItemType::SkinnedMesh: return "ShadowSkinned";
-        default:                          return nullptr;
-        }
-    }
-
     const bool ccw = item.frontFace == FrontFace::CCW;
     const bool additive = item.blend == BlendMode::Additive;
+    switch (SelectMeshShader(item.type, pass))
+    {
+    case MeshShader::ShadowMesh: return vkmesh::ShadowMesh;
+    case MeshShader::ShadowSkinned: return vkmesh::ShadowSkinned;
+    case MeshShader::Mesh:
+        if (item.cull == CullMode::None) return vkmesh::MeshNoCull;
+        return ccw ? vkmesh::Mesh : vkmesh::MeshCW;
+    case MeshShader::Skinned:
+        if (additive && !item.depthWrite) return vkmesh::Add;
+        if (item.blend == BlendMode::Alpha) return ccw ? vkmesh::Alpha : vkmesh::AlphaCW;
+        return ccw ? vkmesh::Skinned : vkmesh::SkinnedCW;
+    case MeshShader::None: break;
+    }
+    if (pass == RenderPass::Shadow) return nullptr;
     switch (item.type)
     {
+    case RenderItemType::Mesh:
+    case RenderItemType::SkinnedMesh:
+        return nullptr; // handled above
     case RenderItemType::Sprite:
         return additive ? "Sprite_Add" : "Sprite";
-    case RenderItemType::Mesh:
-        if (item.cull == CullMode::None) return "Mesh_NoCull";
-        return ccw ? "Mesh" : "Mesh_CW";
-    case RenderItemType::SkinnedMesh:
-        if (additive && !item.depthWrite)
-        {
-            return "SkinnedMesh_Add";
-        }
-        if (item.blend == BlendMode::Alpha)
-        {
-            return ccw ? "SkinnedMesh_Alpha" : "SkinnedMesh_Alpha_CW";
-        }
-        return ccw ? "SkinnedMesh" : "SkinnedMesh_CW";
     case RenderItemType::UnlitMesh:
         if (item.cull == CullMode::Back)
         {
@@ -80,7 +76,7 @@ VKResolvedPipeline Resolve(const VKPipelineLibrary& library, const RenderItem& i
     // 通常描画のスキンメッシュだけは基本パイプラインで代替できる。
     if (pass != RenderPass::Shadow && item.type == RenderItemType::SkinnedMesh)
     {
-        name = "SkinnedMesh";
+        name = vkmesh::Skinned;
         pipe = library.Get(name);
         if (pipe && pipe->IsValid())
         {

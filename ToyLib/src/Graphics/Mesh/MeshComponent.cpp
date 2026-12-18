@@ -118,8 +118,6 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
             it.geometry.ptr = &geometry;
             it.indexCount   = static_cast<int>(geometry.GetNumIndices());
 
-            it.pipeline = renderer->GetPipelineHandle("Mesh");
-
             it.world    = worldMatrix;
             it.viewProj = viewProj;
 
@@ -132,6 +130,7 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
             it.material = renderer->ToHandle(material);
             it.texture.ptr = material->GetDiffuseMap().get();
 
+            it.pipeline = renderer->GetMeshPipeline(it);
             queue.Push(it);
         }
 
@@ -160,8 +159,6 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
             o.geometry.ptr = &geometry;
             o.indexCount   = static_cast<int>(geometry.GetNumIndices());
 
-            o.pipeline = renderer->GetPipelineHandle("Mesh");
-
             const Matrix4 scaleOutline = Matrix4::CreateScale(mContourFactor);
             o.world = scaleOutline * worldMatrix;
 
@@ -178,7 +175,7 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
             o.material = renderer->ToHandle(material);
             o.texture.ptr = material->GetDiffuseMap().get();
 
-
+            o.pipeline = renderer->GetMeshPipeline(o);
             queue.Push(o);
         }
     };
@@ -244,8 +241,7 @@ void MeshComponent::GatherShadowItems(RenderQueue& queue)
         it.cull       = CullMode::Back;
         it.frontFace  = FrontFace::CCW;
 
-        it.pipeline = renderer->GetPipelineHandle("ShadowMesh");
-
+        it.pipeline = renderer->GetMeshPipeline(it);
         queue.Push(it);
     };
 

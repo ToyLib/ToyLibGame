@@ -5,6 +5,7 @@
 //==============================================================================
 
 #include "Render/GL/GLRenderer.h"
+#include "../MeshShader.h"
 
 #include "Render/GL/GLShader.h"
 #include "glad/glad.h"
@@ -52,8 +53,8 @@ bool GLRenderer::LoadShaders()
     // Mesh (Phong)
     vShaderName = mShaderPath + "StaticMesh.vert";
     fShaderName = mShaderPath + "MeshPhong.frag";
-    mShaders["Mesh"] = std::make_shared<GLShader>();
-    if (!mShaders["Mesh"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    mShaders[MeshProgramName(MeshShader::Mesh)] = std::make_shared<GLShader>();
+    if (!mShaders[MeshProgramName(MeshShader::Mesh)]->Load(vShaderName.c_str(), fShaderName.c_str()))
     {
         return false;
     }
@@ -70,8 +71,8 @@ bool GLRenderer::LoadShaders()
     // Skinned
     vShaderName = mShaderPath + "SkinnedMesh.vert";
     fShaderName = mShaderPath + "MeshPhong.frag";
-    mShaders["Skinned"] = std::make_shared<GLShader>();
-    if (!mShaders["Skinned"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    mShaders[MeshProgramName(MeshShader::Skinned)] = std::make_shared<GLShader>();
+    if (!mShaders[MeshProgramName(MeshShader::Skinned)]->Load(vShaderName.c_str(), fShaderName.c_str()))
     {
         return false;
     }
@@ -142,8 +143,8 @@ bool GLRenderer::LoadShaders()
     // Shadow (Skinned)
     vShaderName = mShaderPath + "ShadowMapping_Skinned.vert";
     fShaderName = mShaderPath + "ShadowMapping.frag";
-    mShaders["ShadowSkinned"] = std::make_shared<GLShader>();
-    if (!mShaders["ShadowSkinned"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    mShaders[MeshProgramName(MeshShader::ShadowSkinned)] = std::make_shared<GLShader>();
+    if (!mShaders[MeshProgramName(MeshShader::ShadowSkinned)]->Load(vShaderName.c_str(), fShaderName.c_str()))
     {
         return false;
     }
@@ -151,8 +152,8 @@ bool GLRenderer::LoadShaders()
     // Shadow (Mesh)
     vShaderName = mShaderPath + "ShadowMapping_Mesh.vert";
     fShaderName = mShaderPath + "ShadowMapping.frag";
-    mShaders["ShadowMesh"] = std::make_shared<GLShader>();
-    if (!mShaders["ShadowMesh"]->Load(vShaderName.c_str(), fShaderName.c_str()))
+    mShaders[MeshProgramName(MeshShader::ShadowMesh)] = std::make_shared<GLShader>();
+    if (!mShaders[MeshProgramName(MeshShader::ShadowMesh)]->Load(vShaderName.c_str(), fShaderName.c_str()))
     {
         return false;
     }

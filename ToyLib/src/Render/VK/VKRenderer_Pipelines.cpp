@@ -5,6 +5,7 @@
 //======================================================================
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
+#include "Pipeline/VKMeshPipelineNames.h"
 
 #include "Engine/Core/Application.h"
 #include "Render/RenderBackendState.h"
@@ -127,7 +128,7 @@ bool VKRenderer::BuildDefaultPipelines()
         mesh.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
         mesh.cullMode = VK_CULL_MODE_BACK_BIT;
 
-        if (!mPipelines.CreatePipeline("Mesh", mContext.Device(), sceneFormats, mScreen.Extent(), mesh))
+        if (!mPipelines.CreatePipeline(vkmesh::Mesh, mContext.Device(), sceneFormats, mScreen.Extent(), mesh))
         {
             toy::LogError("[VKRenderer] Failed pipeline: Mesh");
             return false;
@@ -135,7 +136,7 @@ bool VKRenderer::BuildDefaultPipelines()
 
         VKPipelineDesc meshNoCull = mesh;
         meshNoCull.cullMode = VK_CULL_MODE_NONE;
-        if (!mPipelines.CreatePipeline("Mesh_NoCull", mContext.Device(), sceneFormats, mScreen.Extent(), meshNoCull))
+        if (!mPipelines.CreatePipeline(vkmesh::MeshNoCull, mContext.Device(), sceneFormats, mScreen.Extent(), meshNoCull))
         {
             return false;
         }
@@ -143,7 +144,7 @@ bool VKRenderer::BuildDefaultPipelines()
         VKPipelineDesc meshCW = mesh;
         meshCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
 
-        if (!mPipelines.CreatePipeline("Mesh_CW", mContext.Device(), sceneFormats, mScreen.Extent(), meshCW))
+        if (!mPipelines.CreatePipeline(vkmesh::MeshCW, mContext.Device(), sceneFormats, mScreen.Extent(), meshCW))
         {
             toy::LogError("[VKRenderer] Failed pipeline: Mesh_CW");
             return false;
@@ -244,7 +245,7 @@ bool VKRenderer::BuildDefaultPipelines()
         sk.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
         sk.cullMode = VK_CULL_MODE_BACK_BIT;
 
-        if (!mPipelines.CreatePipeline("SkinnedMesh", mContext.Device(), sceneFormats, mScreen.Extent(), sk))
+        if (!mPipelines.CreatePipeline(vkmesh::Skinned, mContext.Device(), sceneFormats, mScreen.Extent(), sk))
         {
             toy::LogError("[VKRenderer] Failed pipeline: SkinnedMesh");
             return false;
@@ -253,7 +254,7 @@ bool VKRenderer::BuildDefaultPipelines()
         VKPipelineDesc skCW = sk;
         skCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
 
-        if (!mPipelines.CreatePipeline("SkinnedMesh_CW", mContext.Device(), sceneFormats, mScreen.Extent(), skCW))
+        if (!mPipelines.CreatePipeline(vkmesh::SkinnedCW, mContext.Device(), sceneFormats, mScreen.Extent(), skCW))
         {
             toy::LogError("[VKRenderer] Failed pipeline: SkinnedMesh_CW");
             return false;
@@ -262,14 +263,14 @@ bool VKRenderer::BuildDefaultPipelines()
         // 本体で深度を書き、輪郭はその深度を参照する。
         VKPipelineDesc skAlpha = sk;
         skAlpha.blendMode = VKPipelineDesc::BlendMode::Alpha;
-        if (!mPipelines.CreatePipeline("SkinnedMesh_Alpha", mContext.Device(), sceneFormats, mScreen.Extent(), skAlpha))
+        if (!mPipelines.CreatePipeline(vkmesh::Alpha, mContext.Device(), sceneFormats, mScreen.Extent(), skAlpha))
         {
             return false;
         }
 
         skAlpha.frontFace = VK_FRONT_FACE_CLOCKWISE;
         skAlpha.depthWrite = false;
-        if (!mPipelines.CreatePipeline("SkinnedMesh_Alpha_CW", mContext.Device(), sceneFormats, mScreen.Extent(), skAlpha))
+        if (!mPipelines.CreatePipeline(vkmesh::AlphaCW, mContext.Device(), sceneFormats, mScreen.Extent(), skAlpha))
         {
             return false;
         }
@@ -279,7 +280,7 @@ bool VKRenderer::BuildDefaultPipelines()
         skAdd.blendMode  = VKPipelineDesc::BlendMode::Additive;
         skAdd.depthWrite = false;
 
-        if (!mPipelines.CreatePipeline("SkinnedMesh_Add", mContext.Device(), sceneFormats, mScreen.Extent(), skAdd))
+        if (!mPipelines.CreatePipeline(vkmesh::Add, mContext.Device(), sceneFormats, mScreen.Extent(), skAdd))
         {
             toy::LogError("[VKRenderer] Failed pipeline: SkinnedMesh_Add");
             return false;
@@ -321,7 +322,7 @@ bool VKRenderer::BuildShadowPipelinesOnly()
         desc.frontFace = VK_FRONT_FACE_CLOCKWISE;
         return mPipelines.CreatePipeline(name + "_CW", mContext.Device(), formats, mShadow.Extent(), desc);
     };
-    return build("ShadowMesh", VKPipelinePresets::MakeShadowMesh(base)) &&
-           build("ShadowSkinned", VKPipelinePresets::MakeShadowSkinnedMesh(base));
+    return build(vkmesh::ShadowMesh, VKPipelinePresets::MakeShadowMesh(base)) &&
+           build(vkmesh::ShadowSkinned, VKPipelinePresets::MakeShadowSkinnedMesh(base));
 }
 } // namespace toy

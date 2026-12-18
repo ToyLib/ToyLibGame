@@ -5,6 +5,7 @@
 //======================================================================
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
+#include "Pipeline/VKMeshPipelineNames.h"
 
 #include "Engine/Core/Application.h"
 #include "Render/RenderBackendState.h"
@@ -116,7 +117,7 @@ bool VKRenderer::Initialize(const Application* app)
         Shutdown();
         return false;
     }
-    auto* mesh = mPipelines.Get("Mesh");
+    auto* mesh = mPipelines.Get(vkmesh::Mesh);
     if (!mesh || !mesh->IsValid() ||
         !mCapture.Create(mContext, mDescPool, mesh->GetSetLayout(0), mFrame.Count()))
     {

@@ -139,6 +139,7 @@ public:
     void DrawBucket_Sky(const std::vector<uint32_t>& bucket);
     void DrawBucket_OverlayScreen(const std::vector<uint32_t>& bucket);
 
+    PipelineHandle GetMeshPipeline(const RenderItem& item) override;
     PipelineHandle GetPipelineHandle(const std::string& name) override;
     uint64_t GetPipelineSortKey(const PipelineHandle& h) const override;
 

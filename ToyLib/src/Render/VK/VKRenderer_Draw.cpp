@@ -865,9 +865,20 @@ void VKRenderer::DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, Vk
     AddDrawCall();
 }
 
+PipelineHandle VKRenderer::GetMeshPipeline(const RenderItem& item)
+{
+    if (item.type != RenderItemType::Mesh && item.type != RenderItemType::SkinnedMesh) return {};
+    const auto selected = VKPipelineResolver::Resolve(mPipelines, item, item.pass);
+    PipelineHandle handle{};
+    handle.backend = PipelineBackend::VK;
+    handle.ptrVKPipeline = selected.pipe;
+    return handle;
+}
+
 PipelineHandle VKRenderer::GetPipelineHandle(const std::string& name)
 {
     PipelineHandle h{};
+    h.backend = PipelineBackend::VK;
     h.ptrVKPipeline = mPipelines.Get(name.c_str());
     return h;
 }
