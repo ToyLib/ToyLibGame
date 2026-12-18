@@ -517,7 +517,6 @@
 					"-lSDL3",
 					"-lSDL3_image",
 					"-lSDL3_ttf",
-					"-lassimp",
 					"-lopenal",
 					"-lvulkan",
 				);
@@ -554,7 +553,6 @@
 					"-lSDL3",
 					"-lSDL3_image",
 					"-lSDL3_ttf",
-					"-lassimp",
 					"-lopenal",
 					"-lvulkan",
 				);

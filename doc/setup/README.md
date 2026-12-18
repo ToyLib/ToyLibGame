@@ -17,9 +17,9 @@ git clone https://github.com/ToyLib/ToyLibStudio.git
 cd ToyLibStudio
 ```
 
-ビルドには C++20 対応コンパイラと CMake が必要です。CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、Assimp、OpenAL は以下の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。Dear ImGui は `ToyKit/External/imgui` にあり、ToyLib・ToyGen だけをビルドするときはコンパイルされません。
+ビルドには C++20 対応コンパイラと CMake が必要です。CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、OpenAL は以下の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。Dear ImGui は `ToyKit/External/imgui` にあり、ToyLib・ToyGen だけをビルドするときはコンパイルされません。
 
-モデルの読み込みには同梱の cgltf を使います。移行期間中はビルド設定に Assimp が残っているため、引き続きインストールが必要です。
+モデルの読み込みには同梱の cgltf を使います。
 
 ToyLib と Studio が対応するモデル形式は glTF 2.0（`.gltf` / `.glb`）です。既存プロジェクトで OBJ・DAE などを使っている場合は、次の手順で移行してください。
 
@@ -41,7 +41,7 @@ PowerShell で vcpkg を用意し、x64 用の依存ライブラリをインス�
 git clone https://github.com/microsoft/vcpkg.git "$env:USERPROFILE/vcpkg"
 $env:TOYLIBGAME_VCPKG_ROOT = "$env:USERPROFILE/vcpkg"
 & "$env:TOYLIBGAME_VCPKG_ROOT/bootstrap-vcpkg.bat"
-& "$env:TOYLIBGAME_VCPKG_ROOT/vcpkg.exe" install sdl3 sdl3-image sdl3-ttf assimp openal-soft shaderc vulkan --triplet x64-windows
+& "$env:TOYLIBGAME_VCPKG_ROOT/vcpkg.exe" install sdl3 sdl3-image sdl3-ttf openal-soft shaderc vulkan --triplet x64-windows
 ```
 
 `$env:TOYLIBGAME_VCPKG_ROOT` は現在の PowerShell に適用されます。別のターミナルや IDE からビルドする場合は、Windows のユーザー環境変数にも同じ値を設定し、対象のアプリを起動し直してください。
@@ -65,7 +65,7 @@ Release 版は、リポジトリのルートで `cmake --build --preset windows-
 Xcode Command Line Tools が未導入の場合は、ターミナルで `xcode-select --install` を実行します。Homebrew を用意し、次のコマンドで依存ライブラリをインストールします。MoltenVK は Metal 上で Vulkan を実行するために使います。 [Homebrew](https://brew.sh/) · [MoltenVK](https://formulae.brew.sh/formula/molten-vk)
 
 ```sh
-brew install cmake sdl3 sdl3_image sdl3_ttf assimp openal-soft shaderc vulkan-loader vulkan-headers molten-vk
+brew install cmake sdl3 sdl3_image sdl3_ttf openal-soft shaderc vulkan-loader vulkan-headers molten-vk
 ```
 
 ### ビルドして起動する
@@ -80,7 +80,7 @@ cmake --build build --target PrepareRun
 
 ### ツールとライブラリをインストールする
 
-C++20 対応の GCC または Clang、CMake、OpenGL と Vulkan の開発ファイル、Assimp、OpenAL、`glslc` を用意します。
+C++20 対応の GCC または Clang、CMake、OpenGL と Vulkan の開発ファイル、OpenAL、`glslc` を用意します。
 
 #### Debian 系（APT）
 
@@ -88,7 +88,7 @@ C++20 対応の GCC または Clang、CMake、OpenGL と Vulkan の開発ファ�
 
 ```sh
 sudo apt update
-sudo apt install build-essential cmake libgl-dev libvulkan-dev glslc libassimp-dev libopenal-dev
+sudo apt install build-essential cmake libgl-dev libvulkan-dev glslc libopenal-dev
 sudo apt install libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev
 ```
 
@@ -96,7 +96,7 @@ sudo apt install libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev
 
 ```sh
 sudo pacman -Syu --needed base-devel cmake libglvnd vulkan-headers vulkan-icd-loader shaderc \
-  assimp openal sdl3 sdl3_image sdl3_ttf
+  openal sdl3 sdl3_image sdl3_ttf
 ```
 
 `glslc` は `shaderc` に含まれます。Vulkan で起動する場合は、GPU に対応する Vulkan ドライバーも必要です。 [shaderc のファイル一覧](https://archlinux.org/packages/extra/x86_64/shaderc/files/) · [Vulkan ドライバー一覧](https://archlinux.org/packages/extra/x86_64/vulkan-icd-loader/#pkgdeps)

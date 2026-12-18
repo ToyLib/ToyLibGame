@@ -405,7 +405,6 @@ if(WIN32)
     find_package(SDL3 CONFIG REQUIRED)
     find_package(SDL3_image CONFIG REQUIRED)
     find_package(SDL3_ttf CONFIG REQUIRED)
-    find_package(assimp CONFIG REQUIRED)
     find_package(OpenAL CONFIG REQUIRED)
 
     target_include_directories(
@@ -422,7 +421,6 @@ if(WIN32)
         SDL3::SDL3
         SDL3_image::SDL3_image
         SDL3_ttf::SDL3_ttf
-        assimp::assimp
         OpenAL::OpenAL
         glad
         stb_vorbis
@@ -465,7 +463,6 @@ if(WIN32)
         "${VCPKG_BIN_DIR}/z.dll"
         "${VCPKG_BIN_DIR}/SDL3_ttf.dll"
 
-        "${VCPKG_BIN_DIR}/assimp-vc145-mt.dll"
         "${VCPKG_BIN_DIR}/fmt.dll"
 
         "${VCPKG_BIN_DIR}/freetype.dll"
@@ -509,7 +506,6 @@ elseif(UNIX AND NOT APPLE)
 
     toy_linux_find_or_vendored_sdl3()
 
-    find_package(assimp REQUIRED)
     find_package(OpenAL REQUIRED)
 
     target_link_libraries(
@@ -520,7 +516,6 @@ elseif(UNIX AND NOT APPLE)
         SDL3::SDL3
         SDL3_image::SDL3_image
         SDL3_ttf::SDL3_ttf
-        assimp::assimp
         OpenAL::OpenAL
         glad
         stb_vorbis
@@ -568,14 +563,6 @@ elseif(APPLE)
     )
 
     find_package(
-        ASSIMP
-        REQUIRED
-        HINTS
-        /opt/homebrew/opt/assimp
-        /usr/local/opt/assimp
-    )
-
-    find_package(
         OpenAL
         REQUIRED
         HINTS
@@ -590,7 +577,6 @@ elseif(APPLE)
         /opt/homebrew/include
         /usr/local/include
 
-        ${ASSIMP_INCLUDE_DIRS}
         ${OPENAL_INCLUDE_DIR}
         ${MPG123_INCLUDE_DIR}
     )
@@ -605,8 +591,6 @@ elseif(APPLE)
         SDL3::SDL3
         SDL3_image::SDL3_image
         SDL3_ttf::SDL3_ttf
-
-        assimp::assimp
 
         glad
         stb_vorbis
