@@ -4,6 +4,7 @@
 //  同じフレームで複数の個体を描いても行列が上書きされないよう、描画ごとにスロットを割り当てる。
 //======================================================================
 
+#include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
 
 #include "Asset/Material/ITextureGPU.h"
@@ -14,7 +15,6 @@
 #include "Render/VK/VKUtil.h"
 
 #include <cstring>
-#include <iostream>
 #include <unordered_map>
 
 namespace toy
@@ -70,8 +70,8 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
         static bool s_warned = false;
         if (!s_warned)
         {
-            std::cerr << "[VK] AcquireSkinnedSet: paletteCount=" << paletteCount
-                      << " exceeds sanity cap (" << kPaletteSanityCap << "), clamped. Data may be corrupted.\n";
+            toy::LogWarn("[VK] AcquireSkinnedSet: paletteCount=%u exceeds sanity cap (%u), clamped. Data may be corrupted.",
+                         paletteCount, kPaletteSanityCap);
             s_warned = true;
         }
         paletteCount = kPaletteSanityCap;
@@ -142,8 +142,8 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
 
             if (set2 == VK_NULL_HANDLE)
             {
-                std::cerr << "[VK] AcquireSkinnedSet: set2 layout null pipe=" << pipelineName
-                          << " (normalized=" << (set2PipeName ? set2PipeName : "null") << ")\n";
+                toy::LogError("[VK] AcquireSkinnedSet: set2 layout null pipe=%s (normalized=%s)",
+                              pipelineName, (set2PipeName ? set2PipeName : "null"));
                 vkDestroyBuffer(mDevice, s.ubo, nullptr);
                 vkFreeMemory(mDevice, s.mem, nullptr);
                 s.ubo = VK_NULL_HANDLE;

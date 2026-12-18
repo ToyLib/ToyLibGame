@@ -15,6 +15,7 @@
 //      (which calls VKRenderer::DrawItem(it, Shadow, cascadeIndex)).
 //======================================================================
 
+#include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
 #include "Render/VK/VKShaderTypes.h"
 
@@ -25,7 +26,6 @@
 
 #include <algorithm>
 #include <cstring>
-#include <iostream>
 
 namespace toy
 {
@@ -75,7 +75,7 @@ bool VKRenderer::CreateShadowResources()
     }
     if (!mDescPool)
     {
-        std::cerr << "[VKRenderer] Shadow: descriptor pool is null.\n";
+        toy::LogError("[VKRenderer] Shadow: descriptor pool is null.");
         return false;
     }
 
@@ -116,7 +116,7 @@ bool VKRenderer::CreateShadowResources()
     mShadowDepthFormat = ChooseDepthFormat(mPhysicalDevice);
     if (mShadowDepthFormat == VK_FORMAT_UNDEFINED)
     {
-        std::cerr << "[VKRenderer] Shadow: no supported depth format.\n";
+        toy::LogError("[VKRenderer] Shadow: no supported depth format.");
         return false;
     }
 
@@ -162,7 +162,7 @@ bool VKRenderer::CreateShadowResources()
 
     if (vkCreateRenderPass(mDevice, &rpci, nullptr, &mShadowRenderPass) != VK_SUCCESS)
     {
-        std::cerr << "[VKRenderer] Shadow: vkCreateRenderPass failed.\n";
+        toy::LogError("[VKRenderer] Shadow: vkCreateRenderPass failed.");
         DestroyShadowResources();
         return false;
     }
@@ -189,7 +189,7 @@ bool VKRenderer::CreateShadowResources()
 
     if (vkCreateSampler(mDevice, &sci, nullptr, &mShadowSampler) != VK_SUCCESS)
     {
-        std::cerr << "[VKRenderer] Shadow: vkCreateSampler failed.\n";
+        toy::LogError("[VKRenderer] Shadow: vkCreateSampler failed.");
         DestroyShadowResources();
         return false;
     }
@@ -208,7 +208,7 @@ bool VKRenderer::CreateShadowResources()
                                         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, c.depthImg, c.depthMem,
                                         VK_IMAGE_LAYOUT_UNDEFINED))
         {
-            std::cerr << "[VKRenderer] Shadow: CreateImage2D failed cascade=" << i << "\n";
+            toy::LogError("[VKRenderer] Shadow: CreateImage2D failed cascade=%d", i);
             DestroyShadowResources();
             return false;
         }
@@ -218,7 +218,7 @@ bool VKRenderer::CreateShadowResources()
 
         if (c.depthView == VK_NULL_HANDLE)
         {
-            std::cerr << "[VKRenderer] Shadow: CreateImageView2D failed cascade=" << i << "\n";
+            toy::LogError("[VKRenderer] Shadow: CreateImageView2D failed cascade=%d", i);
             DestroyShadowResources();
             return false;
         }
@@ -234,7 +234,7 @@ bool VKRenderer::CreateShadowResources()
 
         if (vkCreateFramebuffer(mDevice, &fbci, nullptr, &c.fb) != VK_SUCCESS)
         {
-            std::cerr << "[VKRenderer] Shadow: vkCreateFramebuffer failed cascade=" << i << "\n";
+            toy::LogError("[VKRenderer] Shadow: vkCreateFramebuffer failed cascade=%d", i);
             DestroyShadowResources();
             return false;
         }
@@ -394,7 +394,7 @@ bool VKRenderer::CreateShadowSceneUBOAndSet()
     }
     if (set0 == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] Shadow: set0 layout null (Sprite pipeline missing?)\n";
+        toy::LogError("[VKRenderer] Shadow: set0 layout null (Sprite pipeline missing?)");
         return false;
     }
 
@@ -403,7 +403,7 @@ bool VKRenderer::CreateShadowSceneUBOAndSet()
         if (!mShadowUniform[ci].Create(mDevice, mPhysicalDevice, mDescPool, set0, sizeof(VKShadowSceneUBO),
                                        frameCount))
         {
-            std::cerr << "[VKRenderer] Shadow: CreateShadowSceneUBOAndSet failed cascade=" << ci << "\n";
+            toy::LogError("[VKRenderer] Shadow: CreateShadowSceneUBOAndSet failed cascade=%d", ci);
             return false;
         }
     }
@@ -714,7 +714,7 @@ bool VKRenderer::CreateShadowSampleSet()
     }
     if (set3 == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] Shadow: set=3 layout null (Mesh pipeline missing?)\n";
+        toy::LogError("[VKRenderer] Shadow: set=3 layout null (Mesh pipeline missing?)");
         return false;
     }
 
@@ -737,7 +737,7 @@ bool VKRenderer::CreateShadowSampleSet()
             if (vkAllocateDescriptorSets(mDevice, &ai, &mShadowMapSet[i]) != VK_SUCCESS ||
                 mShadowMapSet[i] == VK_NULL_HANDLE)
             {
-                std::cerr << "[VKRenderer] Shadow: alloc set=3 failed frame=" << i << "\n";
+                toy::LogError("[VKRenderer] Shadow: alloc set=3 failed frame=%zu", i);
                 return false;
             }
         }

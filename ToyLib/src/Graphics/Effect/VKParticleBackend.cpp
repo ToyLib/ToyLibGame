@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "Graphics/Effect/VKParticleBackend.h"
 
 #include "Graphics/VisualComponent.h"
@@ -16,7 +17,6 @@
 
 #include "Asset/Material/Texture.h"
 
-#include <iostream>
 #include <algorithm>
 #include <cstring>
 
@@ -190,7 +190,7 @@ void VKParticleBackend::Update(float deltaTime)
             {
                 if (!CreateUpdateDescriptorSets())
                 {
-                    std::cerr << "[VKParticleBackend] Update: CreateUpdateDescriptorSets failed after hard reset\n";
+                    toy::LogError("[VKParticleBackend] Update: CreateUpdateDescriptorSets failed after hard reset");
                     mUseComputeUpdate = false;
                 }
             }
@@ -548,26 +548,26 @@ void VKParticleBackend::InitParticleBuffers(bool warmStart)
     if (!CreateSimpleBuffer(physicalDevice, device, bufSize, usage, memProps,
                             mParticleBufferA, mParticleMemoryA))
     {
-        std::cerr << "[VKParticleBackend] Create buffer A failed\n";
+        toy::LogError("[VKParticleBackend] Create buffer A failed");
         return;
     }
 
     if (!CreateSimpleBuffer(physicalDevice, device, bufSize, usage, memProps,
                             mParticleBufferB, mParticleMemoryB))
     {
-        std::cerr << "[VKParticleBackend] Create buffer B failed\n";
+        toy::LogError("[VKParticleBackend] Create buffer B failed");
         return;
     }
 
     if (!UploadWholeBuffer(device, mParticleMemoryA, init.data(), bufSize))
     {
-        std::cerr << "[VKParticleBackend] Upload buffer A failed\n";
+        toy::LogError("[VKParticleBackend] Upload buffer A failed");
         return;
     }
 
     if (!UploadWholeBuffer(device, mParticleMemoryB, init.data(), bufSize))
     {
-        std::cerr << "[VKParticleBackend] Upload buffer B failed\n";
+        toy::LogError("[VKParticleBackend] Upload buffer B failed");
         return;
     }
 
@@ -756,7 +756,7 @@ void VKParticleBackend::UpdateParticlesCPU(float deltaTime)
     // 次フレームは更新後を読む
     mPingPong = !mPingPong;
     
-    std::cerr << "Particle Updated by CPU " << std::endl;
+    toy::LogDebug("Particle updated by CPU");
 }
 
 VkBuffer VKParticleBackend::CurrentSrcBuffer() const
@@ -810,7 +810,7 @@ bool VKParticleBackend::CreateUpdatePipeline()
     mUpdatePipeline = std::make_unique<VKComputePipeline>();
     if (!mUpdatePipeline->Create(device, desc))
     {
-        std::cerr << "[VKParticleBackend] CreateUpdatePipeline failed\n";
+        toy::LogError("[VKParticleBackend] CreateUpdatePipeline failed");
         mUpdatePipeline.reset();
         return false;
     }
@@ -818,7 +818,7 @@ bool VKParticleBackend::CreateUpdatePipeline()
     mUpdateSetLayout = mUpdatePipeline->GetSetLayout(0);
     if (mUpdateSetLayout == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKParticleBackend] CreateUpdatePipeline: set0 layout null\n";
+        toy::LogError("[VKParticleBackend] CreateUpdatePipeline: set0 layout null");
         mUpdatePipeline.reset();
         return false;
     }
@@ -875,7 +875,7 @@ bool VKParticleBackend::CreateUpdateDescriptorSets()
 
         if (vkAllocateDescriptorSets(device, &ai, sets) != VK_SUCCESS)
         {
-            std::cerr << "[VKParticleBackend] CreateUpdateDescriptorSets: allocate failed\n";
+            toy::LogError("[VKParticleBackend] CreateUpdateDescriptorSets: allocate failed");
             return false;
         }
 
@@ -888,7 +888,7 @@ bool VKParticleBackend::CreateUpdateDescriptorSets()
     //----------------------------------------------------------
     if (mParticleBufferA == VK_NULL_HANDLE || mParticleBufferB == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKParticleBackend] CreateUpdateDescriptorSets: particle buffers not ready\n";
+        toy::LogError("[VKParticleBackend] CreateUpdateDescriptorSets: particle buffers not ready");
         return false;
     }
 

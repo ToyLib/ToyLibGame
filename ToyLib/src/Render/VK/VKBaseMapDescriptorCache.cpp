@@ -1,6 +1,7 @@
 //======================================================================
 // Render/VK/VKBaseMapDescriptorCache.cpp
 //======================================================================
+#include "Utils/Log.h"
 #include "Render/VK/VKBaseMapDescriptorCache.h"
 
 #include "Asset/Material/ITextureGPU.h"
@@ -11,7 +12,6 @@
 #include "Render/VK/VKUtil.h"
 
 #include <cstring>
-#include <iostream>
 
 namespace toy
 {
@@ -76,7 +76,7 @@ VkDescriptorPool VKBaseMapDescriptorCache::CreatePool(uint32_t maxSets, uint32_t
     VkResult vr = vkCreateDescriptorPool(mDevice, &ci, nullptr, &pool);
     if (vr != VK_SUCCESS)
     {
-        std::cerr << "[VKBaseMapDescriptorCache] CreatePool failed vr=" << vr << "\n";
+        toy::LogError("[VKBaseMapDescriptorCache] CreatePool failed vr=%d", static_cast<int>(vr));
         return VK_NULL_HANDLE;
     }
     return pool;
@@ -181,7 +181,7 @@ VkDescriptorSet VKBaseMapDescriptorCache::GetOrCreateBaseMapSet(VKPipelineLibrar
 {
     if (!mDevice || !pipelineName)
     {
-        std::cerr << "[VK] BaseMapSet: invalid state dev/name\n";
+        toy::LogError("[VK] BaseMapSet: invalid state dev/name");
         return VK_NULL_HANDLE;
     }
 
@@ -191,7 +191,7 @@ VkDescriptorSet VKBaseMapDescriptorCache::GetOrCreateBaseMapSet(VKPipelineLibrar
     // ここに来たら呼び出し側の設計ミスなので弾く。
     if (IsShadowPipelineName(pipelineName))
     {
-        std::cerr << "[VK] BaseMapSet: Shadow pipeline requested set=1 (BUG) name=" << pipelineName << "\n";
+        toy::LogError("[VK] BaseMapSet: Shadow pipeline requested set=1 (BUG) name=%s", pipelineName);
         return VK_NULL_HANDLE;
     }
 
@@ -215,7 +215,7 @@ VkDescriptorSet VKBaseMapDescriptorCache::GetOrCreateBaseMapSet(VKPipelineLibrar
             }
         }
 
-        std::cerr << "[VK] BaseMapSet: fallback missing (" << pipelineName << ")\n";
+        toy::LogError("[VK] BaseMapSet: fallback missing (%s)", pipelineName);
         return VK_NULL_HANDLE;
     }
 
@@ -237,7 +237,7 @@ VkDescriptorSet VKBaseMapDescriptorCache::GetOrCreateBaseMapSet(VKPipelineLibrar
     VkDescriptorSetLayout set1 = GetPipelineSetLayout(pipelines, pipelineName, 1);
     if (set1 == VK_NULL_HANDLE)
     {
-        std::cerr << "[VK] BaseMapSet: set1 layout NULL (" << pipelineName << ")\n";
+        toy::LogError("[VK] BaseMapSet: set1 layout NULL (%s)", pipelineName);
         return VK_NULL_HANDLE;
     }
 
@@ -247,14 +247,14 @@ VkDescriptorSet VKBaseMapDescriptorCache::GetOrCreateBaseMapSet(VKPipelineLibrar
     ITextureGPU* gpu = (ITextureGPU*)tex->GetGPU();
     if (!gpu)
     {
-        std::cerr << "[VK] BaseMapSet: tex GPU NULL (" << pipelineName << ")\n";
+        toy::LogError("[VK] BaseMapSet: tex GPU NULL (%s)", pipelineName);
         return VK_NULL_HANDLE;
     }
 
     auto* vkgpu = dynamic_cast<VKTextureGPU*>(gpu);
     if (!vkgpu)
     {
-        std::cerr << "[VK] BaseMapSet: GPU not VKTextureGPU (" << pipelineName << ")\n";
+        toy::LogError("[VK] BaseMapSet: GPU not VKTextureGPU (%s)", pipelineName);
         return VK_NULL_HANDLE;
     }
 
@@ -262,7 +262,7 @@ VkDescriptorSet VKBaseMapDescriptorCache::GetOrCreateBaseMapSet(VKPipelineLibrar
     const VkImageView view = vkgpu->GetImageView();
     if (sampler == VK_NULL_HANDLE || view == VK_NULL_HANDLE)
     {
-        std::cerr << "[VK] BaseMapSet: sampler/view NULL (" << pipelineName << ")\n";
+        toy::LogError("[VK] BaseMapSet: sampler/view NULL (%s)", pipelineName);
         return VK_NULL_HANDLE;
     }
 
@@ -283,7 +283,7 @@ VkDescriptorSet VKBaseMapDescriptorCache::GetOrCreateBaseMapSet(VKPipelineLibrar
         pool = GetActivePool();
         if (pool == VK_NULL_HANDLE)
         {
-            std::cerr << "[VK] BaseMapSet: baseMap pool null (" << pipelineName << ")\n";
+            toy::LogError("[VK] BaseMapSet: baseMap pool null (%s)", pipelineName);
             return VK_NULL_HANDLE;
         }
 
@@ -306,7 +306,7 @@ VkDescriptorSet VKBaseMapDescriptorCache::GetOrCreateBaseMapSet(VKPipelineLibrar
             pool = GrowPoolAndGet();
             if (pool == VK_NULL_HANDLE)
             {
-                std::cerr << "[VK] BaseMapSet: grow pool failed (" << pipelineName << ")\n";
+                toy::LogError("[VK] BaseMapSet: grow pool failed (%s)", pipelineName);
                 return VK_NULL_HANDLE;
             }
 
@@ -316,7 +316,7 @@ VkDescriptorSet VKBaseMapDescriptorCache::GetOrCreateBaseMapSet(VKPipelineLibrar
 
         if (vr != VK_SUCCESS || ds == VK_NULL_HANDLE)
         {
-            std::cerr << "[VK] BaseMapSet: alloc failed vr=" << vr << " (" << pipelineName << ")\n";
+            toy::LogError("[VK] BaseMapSet: alloc failed vr=%d (%s)", static_cast<int>(vr), pipelineName);
             return VK_NULL_HANDLE;
         }
     }
@@ -378,7 +378,7 @@ bool VKBaseMapDescriptorCache::CreateFallbackWhiteTexture(std::function<VkComman
     if (!toy::vkutil::CreateBuffer_HostVisible(mPhysicalDevice, mDevice, sizeof(uint32_t),
                                                VK_BUFFER_USAGE_TRANSFER_SRC_BIT, staging, stagingMem))
     {
-        std::cerr << "[VKBaseMapDescriptorCache] CreateFallbackWhiteTexture: staging buffer create failed\n";
+        toy::LogError("[VKBaseMapDescriptorCache] CreateFallbackWhiteTexture: staging buffer create failed");
         return false;
     }
 
@@ -399,7 +399,7 @@ bool VKBaseMapDescriptorCache::CreateFallbackWhiteTexture(std::function<VkComman
     {
         vkDestroyBuffer(mDevice, staging, nullptr);
         vkFreeMemory(mDevice, stagingMem, nullptr);
-        std::cerr << "[VKBaseMapDescriptorCache] CreateFallbackWhiteTexture: CreateImage2D failed\n";
+        toy::LogError("[VKBaseMapDescriptorCache] CreateFallbackWhiteTexture: CreateImage2D failed");
         return false;
     }
 
@@ -444,7 +444,7 @@ bool VKBaseMapDescriptorCache::CreateFallbackWhiteTexture(std::function<VkComman
 
     if (mFallbackWhiteView == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKBaseMapDescriptorCache] CreateFallbackWhiteTexture: CreateImageView2D failed\n";
+        toy::LogError("[VKBaseMapDescriptorCache] CreateFallbackWhiteTexture: CreateImageView2D failed");
         DestroyFallbackWhiteTexture();
         return false;
     }
@@ -463,7 +463,7 @@ bool VKBaseMapDescriptorCache::CreateFallbackWhiteTexture(std::function<VkComman
 
     if (vkCreateSampler(mDevice, &sci, nullptr, &mFallbackWhiteSampler) != VK_SUCCESS)
     {
-        std::cerr << "[VKBaseMapDescriptorCache] CreateFallbackWhiteTexture: vkCreateSampler failed\n";
+        toy::LogError("[VKBaseMapDescriptorCache] CreateFallbackWhiteTexture: vkCreateSampler failed");
         DestroyFallbackWhiteTexture();
         return false;
     }
@@ -528,7 +528,7 @@ bool VKBaseMapDescriptorCache::CreateFallbackBaseMapSet(VKPipelineLibrary& pipel
     VkDescriptorSetLayout set1 = GetPipelineSetLayout(pipelines, pipelineName, 1);
     if (set1 == VK_NULL_HANDLE)
     {
-        std::cerr << "[VK] FallbackBaseMapSet: set1 layout null (" << pipelineName << ")\n";
+        toy::LogError("[VK] FallbackBaseMapSet: set1 layout null (%s)", pipelineName);
         return false;
     }
 
@@ -564,7 +564,7 @@ bool VKBaseMapDescriptorCache::CreateFallbackBaseMapSet(VKPipelineLibrary& pipel
 
     if (vr != VK_SUCCESS || ds == VK_NULL_HANDLE)
     {
-        std::cerr << "[VK] FallbackBaseMapSet: alloc failed vr=" << vr << " (" << pipelineName << ")\n";
+        toy::LogError("[VK] FallbackBaseMapSet: alloc failed vr=%d (%s)", static_cast<int>(vr), pipelineName);
         return false;
     }
 

@@ -4,6 +4,7 @@
 //  ベースマップと代替テクスチャの管理は VKBaseMapDescriptorCache に委ねる（set 1）。
 //======================================================================
 
+#include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
 
 #include "Render/LightingManager.h"
@@ -12,7 +13,6 @@
 #include "Render/VK/VKUtil.h"
 
 #include <cstring>
-#include <iostream>
 
 namespace toy
 {
@@ -77,7 +77,7 @@ bool VKRenderer::CreateDescriptorPool()
 
     if (vr != VK_SUCCESS)
     {
-        std::cerr << "[VKRenderer] vkCreateDescriptorPool failed: " << vr << "\n";
+        toy::LogError("[VKRenderer] vkCreateDescriptorPool failed: %d", static_cast<int>(vr));
 
         mDescPool = VK_NULL_HANDLE;
         return false;
@@ -145,20 +145,20 @@ bool VKRenderer::CreateSceneUBO()
     VkDescriptorSetLayout set0 = GetPipelineSetLayout(mPipelines, "Sprite", 0);
     if (set0 == VK_NULL_HANDLE)
     {
-        std::cerr << "[VK] CreateSceneUBO: set0 null\n";
+        toy::LogError("[VK] CreateSceneUBO: set0 null");
         return false;
     }
 
     if (!mSceneUniformWorld.Create(mDevice, mPhysicalDevice, mDescPool, set0, sizeof(VKSceneUBO), frameCount))
     {
-        std::cerr << "[VKRenderer] CreateSceneUBO(World) failed\n";
+        toy::LogError("[VKRenderer] CreateSceneUBO(World) failed");
         DestroySceneUBO();
         return false;
     }
 
     if (!mSceneUniformUI.Create(mDevice, mPhysicalDevice, mDescPool, set0, sizeof(VKSceneUBO), frameCount))
     {
-        std::cerr << "[VKRenderer] CreateSceneUBO(UI) failed\n";
+        toy::LogError("[VKRenderer] CreateSceneUBO(UI) failed");
         DestroySceneUBO();
         return false;
     }
@@ -512,13 +512,13 @@ bool VKRenderer::CreateSkyUBO()
     VkDescriptorSetLayout set1 = GetPipelineSetLayout(mPipelines, "SkyDome", 1);
     if (set1 == VK_NULL_HANDLE)
     {
-        std::cerr << "[VK] CreateSkyUBO: SkyDome set1 null\n";
+        toy::LogError("[VK] CreateSkyUBO: SkyDome set1 null");
         return false;
     }
 
     if (!mSkyUniform.Create(mDevice, mPhysicalDevice, mDescPool, set1, sizeof(VKSkyUBO), frameCount))
     {
-        std::cerr << "[VKRenderer] CreateSkyUBO failed\n";
+        toy::LogError("[VKRenderer] CreateSkyUBO failed");
         return false;
     }
 
@@ -624,13 +624,13 @@ bool VKRenderer::CreateOverlayUBO()
     VkDescriptorSetLayout set1 = GetPipelineSetLayout(mPipelines, "WeatherOverlay", 1);
     if (set1 == VK_NULL_HANDLE)
     {
-        std::cerr << "[VK] CreateOverlayUBO: WeatherOverlay set1 null\n";
+        toy::LogError("[VK] CreateOverlayUBO: WeatherOverlay set1 null");
         return false;
     }
 
     if (!mOverlayUniform.Create(mDevice, mPhysicalDevice, mDescPool, set1, sizeof(VKOverlayUBO), frameCount))
     {
-        std::cerr << "[VKRenderer] CreateOverlayUBO failed\n";
+        toy::LogError("[VKRenderer] CreateOverlayUBO failed");
         return false;
     }
 

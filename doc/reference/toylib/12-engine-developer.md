@@ -6,6 +6,24 @@ ToyKit のランチャーの **設定 → Application → 開発機能 → 開�
 
 統計とデバッグ描画は ToyLib の `Engine/Developer/`、ImGui のパネルとモニターは ToyKit の `KitDeveloper/` にあります。
 
+## 共通ログ
+
+[ToyLib のログ関数](../../../ToyLib/include/Utils/Log.h) は SDL のアプリケーションカテゴリに出力します。
+`SetLogLevel` を呼ぶまでは SDL の設定に従います。指定したレベル以上のメッセージが表示されます。
+
+```cpp
+#include "Utils/Log.h"
+
+toy::SetLogLevel(toy::LogLevel::Debug);
+toy::LogDebug("frame %d", frame);
+toy::Log("Loaded %s", file.c_str());
+toy::LogWarn("Using default settings");
+toy::LogError("Cannot open %s", file.c_str());
+```
+
+重要度は `Debug`、`Info`、`Warn`、`Error` の順です。`Log` は Info に対応します。実行時に重要度を選ぶ場合は `LogAt(level, "%s", text)` を使います。書式は printf 形式で、末尾の改行は不要です。
+Windows の未処理例外、多重起動防止、コマンドライン引数の診断は標準エラー出力を使います。
+
 ## デバッグ描画
 
 | API | 挙動 |

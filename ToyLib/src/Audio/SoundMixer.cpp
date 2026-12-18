@@ -1,4 +1,5 @@
 // Audio/SoundMixer.cpp
+#include "Utils/Log.h"
 #include "Audio/SoundMixer.h"
 #include "SourcePosition.h"
 
@@ -129,7 +130,7 @@ void SoundMixer::InitOpenAL()
     mDevice = alcOpenDevice(nullptr);
     if (!mDevice)
     {
-        printf("[SoundMixer] Failed to open device\n");
+        toy::LogError("[SoundMixer] Failed to open device");
         return;
     }
 
@@ -137,7 +138,7 @@ void SoundMixer::InitOpenAL()
     mContext = alcCreateContext(mDevice, nullptr);
     if (!mContext)
     {
-        printf("[SoundMixer] Failed to create context\n");
+        toy::LogError("[SoundMixer] Failed to create context");
         alcCloseDevice(mDevice);
         mDevice = nullptr;
         return;
@@ -152,7 +153,7 @@ void SoundMixer::InitOpenAL()
     ALenum err = alGetError();
     if (err != AL_NO_ERROR)
     {
-        printf("[SoundMixer] OpenAL error after init: 0x%x\n", err);
+        toy::LogError("[SoundMixer] OpenAL error after init: 0x%x", static_cast<unsigned>(err));
     }
 }
 

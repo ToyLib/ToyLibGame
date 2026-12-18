@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "Render/GL/GLRenderer.h"
 #include "Render/GL/GLRenderTarget.h"
 
@@ -254,7 +255,7 @@ bool GLRenderer::BeginFrame()
             mSceneRT = std::make_shared<GLRenderTarget>();
             if (!mSceneRT->Create((int)mScreenWidth, (int)mScreenHeight))
             {
-                std::cerr << "[GLRenderer] BeginFrame: SceneRT create failed\n";
+                toy::LogError("[GLRenderer] BeginFrame: SceneRT create failed");
                 mSceneRT.reset();
             }
         }
@@ -656,7 +657,7 @@ void GLRenderer::DrawPostEffectPass()
                 mPostMidRT = std::make_shared<GLRenderTarget>();
                 if (!mPostMidRT->Create((int)mScreenWidth, (int)mScreenHeight))
                 {
-                    std::cerr << "[GLRenderer] DrawPostEffectPass: mid RT create failed\n";
+                    toy::LogError("[GLRenderer] DrawPostEffectPass: mid RT create failed");
                     mPostMidRT.reset();
                     return;
                 }

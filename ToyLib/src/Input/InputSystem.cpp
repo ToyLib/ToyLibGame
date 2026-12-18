@@ -1,9 +1,9 @@
+#include "Utils/Log.h"
 #include "Input/InputSystem.h"
 #include "Utils/JsonHelper.h"
 
 #include <SDL3/SDL.h>
 #include <cstring>
-#include <iostream>
 
 namespace toy {
 
@@ -55,8 +55,7 @@ static SDL_Scancode StringToScancode(const std::string& name)
         return it->second;
     }
 
-    std::cerr << "[InputSystem] Unknown key name in config: "
-              << name << std::endl;
+    toy::LogWarn("[InputSystem] Unknown key name in config: %s", name.c_str());
     return SDL_SCANCODE_UNKNOWN;
 }
 
@@ -90,8 +89,7 @@ static SDL_GamepadButton StringToPadButton(const std::string& name)
         return it->second;
     }
     
-    std::cerr << "[InputSystem] Unknown gamepad button name in config: "
-              << name << std::endl;
+    toy::LogWarn("[InputSystem] Unknown gamepad button name in config: %s", name.c_str());
     return SDL_GAMEPAD_BUTTON_INVALID;
 }
 
@@ -508,15 +506,13 @@ bool InputSystem::LoadButtonConfig(const std::string& defaultPath, const std::st
     nlohmann::json root;
     if (!JsonHelper::LoadWithUserOverride(defaultPath, userPath, root))
     {
-        std::cerr << "[InputSystem] Failed to open button config: "
-                  << defaultPath << std::endl;
+        toy::LogError("[InputSystem] Failed to open button config: %s", defaultPath.c_str());
         return false;
     }
 
     if (!root.contains("buttons") || !root["buttons"].is_object())
     {
-        std::cerr << "[InputSystem] 'buttons' object not found in: "
-                  << defaultPath << std::endl;
+        toy::LogError("[InputSystem] 'buttons' object not found in: %s", defaultPath.c_str());
         return false;
     }
 
@@ -539,8 +535,7 @@ bool InputSystem::LoadButtonConfig(const std::string& defaultPath, const std::st
         GameButton gb;
         if (!StringToGameButton(buttonName, gb))
         {
-            std::cerr << "[InputSystem] Unknown GameButton in config: "
-                      << buttonName << std::endl;
+            toy::LogWarn("[InputSystem] Unknown GameButton in config: %s", buttonName.c_str());
             continue;
         }
 
@@ -582,8 +577,7 @@ bool InputSystem::LoadButtonConfig(const std::string& defaultPath, const std::st
         }
     }
 
-    std::cerr << "[InputSystem] Loaded button config: "
-              << defaultPath << " (override: " << userPath << ")" << std::endl;
+    toy::Log("[InputSystem] Loaded button config: %s (override: %s)", defaultPath.c_str(), userPath.c_str());
     return true;
 }
 

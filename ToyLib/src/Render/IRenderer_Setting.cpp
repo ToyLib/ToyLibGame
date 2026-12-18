@@ -1,7 +1,7 @@
+#include "Utils/Log.h"
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
 #include "Utils/JsonHelper.h"
-#include <iostream>
 
 namespace toy {
 
@@ -20,8 +20,7 @@ bool IRenderer::LoadSettings(const std::string& defaultPath, const std::string& 
     // 既定値にユーザー設定を反映してから、画面や照明など各項目を読み取る。
     if (!JsonHelper::LoadWithUserOverride(defaultPath, userPath, data))
     {
-        std::cerr << "Failed to open Renderer settings file: "
-                  << defaultPath.c_str() << std::endl;
+        toy::LogError("Failed to open Renderer settings file: %s", defaultPath.c_str());
         return false;
     }
 
@@ -155,8 +154,7 @@ bool IRenderer::LoadSettings(const std::string& defaultPath, const std::string& 
         JsonHelper::GetBool(data["validation"], "gpu_assisted", mEnableGpuAssistedValidation);
     }
 
-    std::cerr << "Loaded Renderer settings from "
-              << defaultPath.c_str() << " (override: " << userPath.c_str() << ")" << std::endl;
+    toy::Log("Loaded Renderer settings from %s (override: %s)", defaultPath.c_str(), userPath.c_str());
     return true;
 }
 

@@ -1,12 +1,12 @@
 //======================================================================
 // GLRenderTarget.cpp
 //======================================================================
+#include "Utils/Log.h"
 #include "Render/GL/GLRenderTarget.h"
 
 #include "Asset/Material/Texture.h"
 #include "glad/glad.h"
 
-#include <iostream>
 
 namespace toy {
 
@@ -49,8 +49,7 @@ bool GLRenderTarget::Create(int w, int h)
 {
     if (w <= 0 || h <= 0)
     {
-        std::cerr << "[GLRenderTarget] Create failed: invalid size "
-                  << w << "x" << h << "\n";
+        toy::LogError("[GLRenderTarget] Create failed: invalid size %dx%d", w, h);
         return false;
     }
 
@@ -65,7 +64,7 @@ bool GLRenderTarget::Create(int w, int h)
 
     auto fail = [&](const char* msg)
     {
-        std::cerr << "[GLRenderTarget] " << msg << "\n";
+        toy::LogError("[GLRenderTarget] %s", msg);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glBindRenderbuffer(GL_RENDERBUFFER, 0);
         Unload();

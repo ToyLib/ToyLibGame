@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "Asset/Material/Texture.h"
 
 #include "Asset/AssetManager.h"
@@ -13,7 +14,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <iostream>
 #include <limits>
 #include <vector>
 
@@ -50,7 +50,7 @@ static bool EnsureGPU(std::unique_ptr<ITextureGPU>& gpu)
     gpu = CreateTextureGPU();
     if (!gpu)
     {
-        std::cerr << "[Texture] EnsureGPU failed: backend is not ready (Unknown?)\n";
+        toy::LogError("[Texture] EnsureGPU failed: backend is not ready (Unknown?)");
         return false;
     }
     return true;
@@ -76,7 +76,7 @@ bool Texture::Load(const std::string& fileName, AssetManager* assetManager)
 {
     if (!assetManager)
     {
-        std::cerr << "[Texture] Load failed: assetManager is null\n";
+        toy::LogError("[Texture] Load failed: assetManager is null");
         return false;
     }
     if (!EnsureGPU(mGPU))
@@ -90,8 +90,7 @@ bool Texture::Load(const std::string& fileName, AssetManager* assetManager)
     SDL_Surface* image = IMG_Load(fullName.c_str());
     if (!image)
     {
-        std::cerr << "[Texture] Failed to load image: "
-                  << fullName << " : " << SDL_GetError() << "\n";
+        toy::LogError("[Texture] Failed to load image: %s : %s", fullName.c_str(), SDL_GetError());
         return false;
     }
 
@@ -101,8 +100,7 @@ bool Texture::Load(const std::string& fileName, AssetManager* assetManager)
 
     if (!conv)
     {
-        std::cerr << "[Texture] SDL_ConvertSurface failed: "
-                  << SDL_GetError() << "\n";
+        toy::LogError("[Texture] SDL_ConvertSurface failed: %s", SDL_GetError());
         return false;
     }
 
@@ -135,23 +133,21 @@ bool Texture::LoadFromMemory(const void* data, int size)
     }
     if (!data || size <= 0)
     {
-        std::cerr << "[Texture] LoadFromMemory failed: invalid args\n";
+        toy::LogError("[Texture] LoadFromMemory failed: invalid args");
         return false;
     }
 
     SDL_IOStream* io = SDL_IOFromConstMem(data, size);
     if (!io)
     {
-        std::cerr << "[Texture] SDL_IOFromConstMem failed: "
-                  << SDL_GetError() << "\n";
+        toy::LogError("[Texture] SDL_IOFromConstMem failed: %s", SDL_GetError());
         return false;
     }
 
     SDL_Surface* image = IMG_Load_IO(io, true);
     if (!image)
     {
-        std::cerr << "[Texture] IMG_Load_IO failed: "
-                  << SDL_GetError() << "\n";
+        toy::LogError("[Texture] IMG_Load_IO failed: %s", SDL_GetError());
         return false;
     }
 
@@ -161,8 +157,7 @@ bool Texture::LoadFromMemory(const void* data, int size)
 
     if (!conv)
     {
-        std::cerr << "[Texture] SDL_ConvertSurface failed: "
-                  << SDL_GetError() << "\n";
+        toy::LogError("[Texture] SDL_ConvertSurface failed: %s", SDL_GetError());
         return false;
     }
 
@@ -387,7 +382,7 @@ bool Texture::CreateFromPixels(const void* pixels, int width, int height, bool h
     }
     if (!pixels || width <= 0 || height <= 0)
     {
-        std::cerr << "[Texture] CreateFromPixels invalid args\n";
+        toy::LogError("[Texture] CreateFromPixels invalid args");
         return false;
     }
 

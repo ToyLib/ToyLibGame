@@ -1,13 +1,13 @@
 //======================================================================
 // VKSceneRenderTarget.cpp
 //======================================================================
+#include "Utils/Log.h"
 #include "Render/VK/VKSceneRenderTarget.h"
 
 #include "Render/RenderBackendState.h"
 #include "Render/VK/VKUtil.h"
 #include "Asset/Material/Texture.h"
 
-#include <iostream>
 #include <vector>
 #include <algorithm>
 
@@ -63,8 +63,7 @@ bool VKSceneRenderTarget::Create(int w, int h)
 {
     if (w <= 0 || h <= 0)
     {
-        std::cerr << "[VKSceneRenderTarget] Create failed: invalid size "
-                  << w << "x" << h << "\n";
+        toy::LogError("[VKSceneRenderTarget] Create failed: invalid size %dx%d", w, h);
         return false;
     }
 
@@ -74,7 +73,7 @@ bool VKSceneRenderTarget::Create(int w, int h)
 
     if (mPhysicalDevice == VK_NULL_HANDLE || mDevice == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKSceneRenderTarget] Create failed: device/physical is null.\n";
+        toy::LogError("[VKSceneRenderTarget] Create failed: device/physical is null.");
         return false;
     }
 
@@ -87,14 +86,14 @@ bool VKSceneRenderTarget::Create(int w, int h)
     mDepthFormat = ChooseDepthFormat();
     if (mDepthFormat == VK_FORMAT_UNDEFINED)
     {
-        std::cerr << "[VKSceneRenderTarget] ChooseDepthFormat failed.\n";
+        toy::LogError("[VKSceneRenderTarget] ChooseDepthFormat failed.");
         Unload();
         return false;
     }
 
     if (!CreateImages())
     {
-        std::cerr << "[VKSceneRenderTarget] CreateImages failed.\n";
+        toy::LogError("[VKSceneRenderTarget] CreateImages failed.");
         Unload();
         return false;
     }
@@ -109,28 +108,28 @@ bool VKSceneRenderTarget::Create(int w, int h)
 
     if (!CreateColorSampler())
     {
-        std::cerr << "[VKSceneRenderTarget] CreateColorSampler failed.\n";
+        toy::LogError("[VKSceneRenderTarget] CreateColorSampler failed.");
         Unload();
         return false;
     }
 
     if (!CreateRenderPass())
     {
-        std::cerr << "[VKSceneRenderTarget] CreateRenderPass failed.\n";
+        toy::LogError("[VKSceneRenderTarget] CreateRenderPass failed.");
         Unload();
         return false;
     }
 
     if (!CreateFramebuffer())
     {
-        std::cerr << "[VKSceneRenderTarget] CreateFramebuffer failed.\n";
+        toy::LogError("[VKSceneRenderTarget] CreateFramebuffer failed.");
         Unload();
         return false;
     }
 
     if (!CreateWrappedColorTexture())
     {
-        std::cerr << "[VKSceneRenderTarget] CreateWrappedColorTexture failed.\n";
+        toy::LogError("[VKSceneRenderTarget] CreateWrappedColorTexture failed.");
         Unload();
         return false;
     }
@@ -341,7 +340,7 @@ bool VKSceneRenderTarget::CreateColorSampler()
     const VkResult vr = vkCreateSampler(mDevice, &ci, nullptr, &mColorSampler);
     if (vr != VK_SUCCESS || mColorSampler == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKSceneRenderTarget] vkCreateSampler failed: " << vr << "\n";
+        toy::LogError("[VKSceneRenderTarget] vkCreateSampler failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -448,7 +447,7 @@ bool VKSceneRenderTarget::CreateRenderPass()
     const VkResult vr = vkCreateRenderPass(mDevice, &rpci, nullptr, &mRenderPass);
     if (vr != VK_SUCCESS || mRenderPass == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKSceneRenderTarget] vkCreateRenderPass failed: " << vr << "\n";
+        toy::LogError("[VKSceneRenderTarget] vkCreateRenderPass failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -474,7 +473,7 @@ bool VKSceneRenderTarget::CreateFramebuffer()
     const VkResult vr = vkCreateFramebuffer(mDevice, &fci, nullptr, &mFramebuffer);
     if (vr != VK_SUCCESS || mFramebuffer == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKSceneRenderTarget] vkCreateFramebuffer failed: " << vr << "\n";
+        toy::LogError("[VKSceneRenderTarget] vkCreateFramebuffer failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -512,7 +511,7 @@ bool VKSceneRenderTarget::CreateImage2D(
     VkResult vr = vkCreateImage(mDevice, &ici, nullptr, &outImage);
     if (vr != VK_SUCCESS || outImage == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKSceneRenderTarget] vkCreateImage failed: " << vr << "\n";
+        toy::LogError("[VKSceneRenderTarget] vkCreateImage failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -526,21 +525,21 @@ bool VKSceneRenderTarget::CreateImage2D(
 
     if (mai.memoryTypeIndex == UINT32_MAX)
     {
-        std::cerr << "[VKSceneRenderTarget] FindMemoryType failed.\n";
+        toy::LogError("[VKSceneRenderTarget] FindMemoryType failed.");
         return false;
     }
 
     vr = vkAllocateMemory(mDevice, &mai, nullptr, &outMem);
     if (vr != VK_SUCCESS || outMem == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKSceneRenderTarget] vkAllocateMemory failed: " << vr << "\n";
+        toy::LogError("[VKSceneRenderTarget] vkAllocateMemory failed: %d", static_cast<int>(vr));
         return false;
     }
 
     vr = vkBindImageMemory(mDevice, outImage, outMem, 0);
     if (vr != VK_SUCCESS)
     {
-        std::cerr << "[VKSceneRenderTarget] vkBindImageMemory failed: " << vr << "\n";
+        toy::LogError("[VKSceneRenderTarget] vkBindImageMemory failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -559,7 +558,7 @@ bool VKSceneRenderTarget::CreateImage2D(
     vr = vkCreateImageView(mDevice, &ivci, nullptr, &outView);
     if (vr != VK_SUCCESS || outView == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKSceneRenderTarget] vkCreateImageView failed: " << vr << "\n";
+        toy::LogError("[VKSceneRenderTarget] vkCreateImageView failed: %d", static_cast<int>(vr));
         return false;
     }
 

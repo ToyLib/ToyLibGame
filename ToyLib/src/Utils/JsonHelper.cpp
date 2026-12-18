@@ -1,6 +1,6 @@
+#include "Utils/Log.h"
 #include "Utils/JsonHelper.h"
 #include <cstdio>
-#include <iostream>
 #include <fstream>
 #include <filesystem>
 
@@ -159,7 +159,7 @@ namespace JsonHelper
         std::ifstream ifs(path);
         if (!ifs)
         {
-            std::cerr << "[JsonHelper] Failed to open json file: " << path << std::endl;
+            toy::LogError("[JsonHelper] Failed to open json file: %s", path.c_str());
             return false;
         }
 
@@ -169,8 +169,7 @@ namespace JsonHelper
         }
         catch (const std::exception& e)
         {
-            std::cerr << "[JsonHelper] JSON parse error in " << path
-                      << ": " << e.what() << std::endl;
+            toy::LogError("[JsonHelper] JSON parse error in %s: %s", path.c_str(), e.what());
             return false;
         }
 
@@ -376,7 +375,7 @@ namespace JsonHelper
         std::ofstream ofs(path);
         if (!ofs)
         {
-            std::cerr << "[JsonHelper] Failed to open json file for write: " << path << std::endl;
+            toy::LogError("[JsonHelper] Failed to open json file for write: %s", path.c_str());
             return false;
         }
 

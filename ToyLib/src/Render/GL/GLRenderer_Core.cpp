@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "Render/GL/GLRenderer.h"
 #include "Engine/Core/Application.h"
 #include "Render/GL/GLShader.h"
@@ -9,7 +10,6 @@
 
 #include <algorithm>
 #include <cstring>
-#include <iostream>
 
 
 namespace toy {
@@ -38,10 +38,10 @@ bool GLRenderer::Initialize(const Application* app)
     mGLContext = SDL_GL_CreateContext(mWindow);
     if (!mGLContext)
     {
-        std::cerr << "Failed to create GL context: " << SDL_GetError() << std::endl;
+        toy::LogError("Failed to create GL context: %s", SDL_GetError());
         return false;
     }
-    std::cerr << "[Renderer] GL context created." << std::endl;
+    toy::Log("[Renderer] GL context created.");
 
 
     // VSync
@@ -64,13 +64,13 @@ bool GLRenderer::Initialize(const Application* app)
     // GLAD
     if (!gladLoadGLLoader((GLADloadproc)SDL_GL_GetProcAddress))
     {
-        std::cerr << "Failed to initialize GLAD!" << std::endl;
+        toy::LogError("Failed to initialize GLAD!");
         return false;
     }
     
     const GLubyte* deviceName = glGetString(GL_RENDERER);
     mDeviceName = std::string(reinterpret_cast<const char*>(deviceName));
-    std::cerr << "GPU: " << mDeviceName << std::endl;
+    toy::Log("GPU: %s", mDeviceName.c_str());
 
     // Shaders
     if (!LoadShaders())
@@ -101,10 +101,7 @@ bool GLRenderer::Initialize(const Application* app)
     // Size-dependent updates
     OnWindowResized(pixelW, pixelH);
 
-    std::cerr << "[Renderer] GL Init Complete. "
-              << "Pixels(" << pixelW << "x" << pixelH << ") "
-              << "Scale="  << mWindowDisplayScale
-              << std::endl;
+    toy::Log("[Renderer] GL Init Complete. Pixels(%dx%d) Scale=%g", pixelW, pixelH, mWindowDisplayScale);
 
     return true;
 }
@@ -232,7 +229,7 @@ void GLRenderer::OnWindowResized(int pixelW, int pixelH)
 
     if (mSceneRT && !mSceneRT->Create(pixelW, pixelH))
     {
-        std::cerr << "[Renderer] Failed to create/recreate SceneRT\n";
+        toy::LogError("[Renderer] Failed to create/recreate SceneRT");
         mSceneRT.reset();
     }
 
@@ -292,7 +289,7 @@ bool GLRenderer::InitializeShadowMapping()
 
         if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
         {
-            std::cerr << "Error: Shadow framebuffer[" << i << "] is not complete!\n";
+            toy::LogError("Error: Shadow framebuffer[%d] is not complete!", i);
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
             return false;
         }

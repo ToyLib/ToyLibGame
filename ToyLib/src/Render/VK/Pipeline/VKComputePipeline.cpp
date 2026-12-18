@@ -1,7 +1,7 @@
+#include "Utils/Log.h"
 #include "Render/VK/Pipeline/VKComputePipeline.h"
 
 #include <fstream>
-#include <iostream>
 #include <vector>
 
 namespace toy
@@ -74,14 +74,14 @@ VkShaderModule VKComputePipeline::LoadShaderModule(VkDevice device, const std::s
     std::ifstream ifs(spvPath, std::ios::binary | std::ios::ate);
     if (!ifs.is_open())
     {
-        std::cerr << "[VKComputePipeline] Failed to open shader: " << spvPath << "\n";
+        toy::LogError("[VKComputePipeline] Failed to open shader: %s", spvPath.c_str());
         return VK_NULL_HANDLE;
     }
 
     const std::streamsize size = ifs.tellg();
     if (size <= 0)
     {
-        std::cerr << "[VKComputePipeline] Shader file is empty: " << spvPath << "\n";
+        toy::LogError("[VKComputePipeline] Shader file is empty: %s", spvPath.c_str());
         return VK_NULL_HANDLE;
     }
 
@@ -90,7 +90,7 @@ VkShaderModule VKComputePipeline::LoadShaderModule(VkDevice device, const std::s
     std::vector<char> bytes(static_cast<size_t>(size));
     if (!ifs.read(bytes.data(), size))
     {
-        std::cerr << "[VKComputePipeline] Failed to read shader: " << spvPath << "\n";
+        toy::LogError("[VKComputePipeline] Failed to read shader: %s", spvPath.c_str());
         return VK_NULL_HANDLE;
     }
 
@@ -102,7 +102,7 @@ VkShaderModule VKComputePipeline::LoadShaderModule(VkDevice device, const std::s
     VkShaderModule mod = VK_NULL_HANDLE;
     if (vkCreateShaderModule(device, &ci, nullptr, &mod) != VK_SUCCESS)
     {
-        std::cerr << "[VKComputePipeline] vkCreateShaderModule failed: " << spvPath << "\n";
+        toy::LogError("[VKComputePipeline] vkCreateShaderModule failed: %s", spvPath.c_str());
         return VK_NULL_HANDLE;
     }
 
@@ -115,13 +115,13 @@ bool VKComputePipeline::Create(VkDevice device, const VKComputePipelineDesc& des
 
     if (device == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKComputePipeline] Create failed: device is null\n";
+        toy::LogError("[VKComputePipeline] Create failed: device is null");
         return false;
     }
 
     if (desc.csPath.empty())
     {
-        std::cerr << "[VKComputePipeline] Create failed: csPath is empty\n";
+        toy::LogError("[VKComputePipeline] Create failed: csPath is empty");
         return false;
     }
 
@@ -133,7 +133,7 @@ bool VKComputePipeline::Create(VkDevice device, const VKComputePipelineDesc& des
     VkShaderModule cs = LoadShaderModule(device, desc.csPath);
     if (cs == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKComputePipeline] LoadShaderModule failed: " << desc.csPath << "\n";
+        toy::LogError("[VKComputePipeline] LoadShaderModule failed: %s", desc.csPath.c_str());
         return false;
     }
 
@@ -179,7 +179,7 @@ bool VKComputePipeline::Create(VkDevice device, const VKComputePipelineDesc& des
             VkResult lres = vkCreateDescriptorSetLayout(device, &linfo, nullptr, &layout);
             if (lres != VK_SUCCESS)
             {
-                std::cerr << "[VKComputePipeline] vkCreateDescriptorSetLayout failed: " << lres << "\n";
+                toy::LogError("[VKComputePipeline] vkCreateDescriptorSetLayout failed: %d", static_cast<int>(lres));
                 vkDestroyShaderModule(device, cs, nullptr);
                 Destroy();
                 return false;
@@ -217,7 +217,7 @@ bool VKComputePipeline::Create(VkDevice device, const VKComputePipelineDesc& des
 
     if (vkCreatePipelineLayout(device, &pl, nullptr, &mLayout) != VK_SUCCESS)
     {
-        std::cerr << "[VKComputePipeline] vkCreatePipelineLayout failed\n";
+        toy::LogError("[VKComputePipeline] vkCreatePipelineLayout failed");
         vkDestroyShaderModule(device, cs, nullptr);
         Destroy();
         return false;
@@ -252,7 +252,7 @@ bool VKComputePipeline::Create(VkDevice device, const VKComputePipelineDesc& des
 
     if (vr != VK_SUCCESS)
     {
-        std::cerr << "[VKComputePipeline] vkCreateComputePipelines failed: " << vr << "\n";
+        toy::LogError("[VKComputePipeline] vkCreateComputePipelines failed: %d", static_cast<int>(vr));
         Destroy();
         return false;
     }

@@ -3,6 +3,7 @@
 //  レンダラーの初期化と終了、画面サイズや垂直同期の変更を扱う。
 //  使用中のテクスチャや粒子用リソースは、GPU の参照が終わるまで解放を遅らせる。
 //======================================================================
+#include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
 
 #include "Engine/Core/Application.h"
@@ -16,7 +17,6 @@
 #include <vulkan/vulkan.h>
 
 #include <algorithm>
-#include <iostream>
 #include <set>
 #include <vector>
 
@@ -42,14 +42,14 @@ bool VKRenderer::Initialize(const Application* app)
 {
     if (!app)
     {
-        std::cerr << "[VKRenderer] Initialize failed: app is null\n";
+        toy::LogError("[VKRenderer] Initialize failed: app is null");
         return false;
     }
 
     mWindow = app->GetSDLWindow();
     if (!mWindow)
     {
-        std::cerr << "[VKRenderer] Initialize failed: SDL window is null\n";
+        toy::LogError("[VKRenderer] Initialize failed: SDL window is null");
         return false;
     }
 
@@ -216,8 +216,8 @@ bool VKRenderer::Initialize(const Application* app)
                                   static_cast<VkImage>(image), static_cast<VkDeviceMemory>(mem));
         });
 
-    std::cerr << "[VKRenderer] Init OK. Swapchain(" << mSwapchainExtent.width << "x" << mSwapchainExtent.height
-              << ") Scale=" << mWindowDisplayScale << " Images=" << (int)mSwapchainImages.size() << "\n";
+    toy::Log("[VKRenderer] Init OK. Swapchain(%ux%u) Scale=%g Images=%d",
+             mSwapchainExtent.width, mSwapchainExtent.height, mWindowDisplayScale, (int)mSwapchainImages.size());
 
     return true;
 }
@@ -375,7 +375,7 @@ void VKRenderer::OnWindowResized(int width, int height)
 {
     if (width <= 0 || height <= 0)
     {
-        std::cerr << "[VKRenderer] OnWindowResized ignored: " << width << "x" << height << "\n";
+        toy::LogDebug("[VKRenderer] OnWindowResized ignored: %dx%d", width, height);
         return;
     }
 

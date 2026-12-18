@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include <stdexcept>
 #include "Asset/AssetManager.h"
 #include "Asset/Material/Texture.h"
@@ -7,7 +8,6 @@
 #include "Asset/Font/TextFont.h"
 #include <algorithm>
 #include <cmath>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -173,7 +173,7 @@ std::shared_ptr<class Texture> AssetManager::GetWhite1x1Texture()
         mTextures[nameKey] = tex;
         return tex;
     }
-    std::cerr << "[Texture] White 1x1 Texture Cereate Error" << std::endl;
+    toy::LogError("[Texture] White 1x1 Texture Cereate Error");
     return nullptr;
 }
 
@@ -249,7 +249,7 @@ std::shared_ptr<class Texture> AssetManager::GetRoundedRectTexture(int radius, i
         mTextures[nameKey] = tex;
         return tex;
     }
-    std::cerr << "[Texture] RoundedRect Texture Create Error" << std::endl;
+    toy::LogError("[Texture] RoundedRect Texture Create Error");
     return nullptr;
 }
 
@@ -342,9 +342,7 @@ std::shared_ptr<TextFont> AssetManager::GetFont(const std::string& fileName,
 
     if (!font->Load(fullPath, pointSize))
     {
-        std::cerr << "[AssetManager] Failed to load font: "
-                  << fullPath << " (size: " << pointSize << ")"
-                  << std::endl;
+        toy::LogError("[AssetManager] Failed to load font: %s (size: %d)", fullPath.c_str(), pointSize);
         return nullptr;
     }
 

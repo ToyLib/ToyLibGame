@@ -1,6 +1,6 @@
+#include "Utils/Log.h"
 #include "Render/VK/Pipeline/VKPipeline.h"
 #include "Render/VK/VKUtil.h" // ReadFileBinary / CreateShaderModule
-#include <iostream>
 #include <vector>
 #include <cstring>
 
@@ -55,14 +55,14 @@ VkShaderModule VKPipeline::LoadShaderModule(VkDevice device, const std::string& 
     std::vector<uint8_t> bytes;
     if (!toy::vkutil::ReadFileBinary(spvPath, bytes))
     {
-        std::cerr << "[VKPipeline] Failed to read spv: " << spvPath << "\n";
+        toy::LogError("[VKPipeline] Failed to read spv: %s", spvPath.c_str());
         return VK_NULL_HANDLE;
     }
 
     VkShaderModule mod = toy::vkutil::CreateShaderModule(device, bytes);
     if (!mod)
     {
-        std::cerr << "[VKPipeline] CreateShaderModule failed: " << spvPath << "\n";
+        toy::LogError("[VKPipeline] CreateShaderModule failed: %s", spvPath.c_str());
     }
     return mod;
 }
@@ -186,7 +186,7 @@ bool VKPipeline::CreateDescriptorSetLayouts(const VKPipelineDesc& desc)
 
     if (!mDevice)
     {
-        std::cerr << "[VKPipeline] CreateDescriptorSetLayouts: mDevice is null\n";
+        toy::LogError("[VKPipeline] CreateDescriptorSetLayouts: mDevice is null");
         return false;
     }
 
@@ -255,8 +255,8 @@ bool VKPipeline::CreateDescriptorSetLayouts(const VKPipelineDesc& desc)
         VkResult vr = vkCreateDescriptorSetLayout(mDevice, &ci, nullptr, &out);
         if (vr != VK_SUCCESS || !out)
         {
-            std::cerr << "[VKPipeline] vkCreateDescriptorSetLayout failed: " << vr
-                      << " (set=" << s.set << ")\n";
+            toy::LogError("[VKPipeline] vkCreateDescriptorSetLayout failed: %d (set=%u)",
+                          static_cast<int>(vr), s.set);
             cleanupOnFail();
             return false;
         }
@@ -281,8 +281,8 @@ bool VKPipeline::CreateDescriptorSetLayouts(const VKPipelineDesc& desc)
         VkResult vr = vkCreateDescriptorSetLayout(mDevice, &ci, nullptr, &empty);
         if (vr != VK_SUCCESS || !empty)
         {
-            std::cerr << "[VKPipeline] vkCreateDescriptorSetLayout(empty) failed: " << vr
-                      << " (set=" << si << ")\n";
+            toy::LogError("[VKPipeline] vkCreateDescriptorSetLayout(empty) failed: %d (set=%u)",
+                          static_cast<int>(vr), si);
             cleanupOnFail();
             return false;
         }
@@ -302,19 +302,19 @@ bool VKPipeline::Create(VkDevice device,
 
     if (device == VK_NULL_HANDLE || renderPass == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKPipeline] Create failed: invalid device/renderPass\n";
+        toy::LogError("[VKPipeline] Create failed: invalid device/renderPass");
         return false;
     }
 
     if (extent.width == 0 || extent.height == 0)
     {
-        std::cerr << "[VKPipeline] Create failed: invalid extent\n";
+        toy::LogError("[VKPipeline] Create failed: invalid extent");
         return false;
     }
 
     if (desc.vsPath.empty() || desc.fsPath.empty())
     {
-        std::cerr << "[VKPipeline] Create failed: shader path is empty\n";
+        toy::LogError("[VKPipeline] Create failed: shader path is empty");
         return false;
     }
 
@@ -326,14 +326,14 @@ bool VKPipeline::Create(VkDevice device,
     VkShaderModule vs = LoadShaderModule(device, desc.vsPath);
     if (vs == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKPipeline] LoadShaderModule failed: " << desc.vsPath << "\n";
+        toy::LogError("[VKPipeline] LoadShaderModule failed: %s", desc.vsPath.c_str());
         return false;
     }
 
     VkShaderModule fs = LoadShaderModule(device, desc.fsPath);
     if (fs == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKPipeline] LoadShaderModule failed: " << desc.fsPath << "\n";
+        toy::LogError("[VKPipeline] LoadShaderModule failed: %s", desc.fsPath.c_str());
         vkDestroyShaderModule(device, vs, nullptr);
         return false;
     }
@@ -526,7 +526,7 @@ bool VKPipeline::Create(VkDevice device,
             VkResult lres = vkCreateDescriptorSetLayout(device, &linfo, nullptr, &layout);
             if (lres != VK_SUCCESS)
             {
-                std::cerr << "[VKPipeline] vkCreateDescriptorSetLayout failed: " << lres << "\n";
+                toy::LogError("[VKPipeline] vkCreateDescriptorSetLayout failed: %d", static_cast<int>(lres));
                 vkDestroyShaderModule(device, vs, nullptr);
                 vkDestroyShaderModule(device, fs, nullptr);
                 Destroy();
@@ -565,7 +565,7 @@ bool VKPipeline::Create(VkDevice device,
 
     if (vkCreatePipelineLayout(device, &pl, nullptr, &mLayout) != VK_SUCCESS)
     {
-        std::cerr << "[VKPipeline] vkCreatePipelineLayout failed\n";
+        toy::LogError("[VKPipeline] vkCreatePipelineLayout failed");
         vkDestroyShaderModule(device, vs, nullptr);
         vkDestroyShaderModule(device, fs, nullptr);
         Destroy();
@@ -603,7 +603,7 @@ bool VKPipeline::Create(VkDevice device,
 
     if (vr != VK_SUCCESS)
     {
-        std::cerr << "[VKPipeline] vkCreateGraphicsPipelines failed: " << vr << "\n";
+        toy::LogError("[VKPipeline] vkCreateGraphicsPipelines failed: %d", static_cast<int>(vr));
         Destroy();
         return false;
     }

@@ -1,4 +1,6 @@
 #include "TestSupport.h"
+#include <SDL3/SDL_log.h>
+#include <vector>
 #include "ToyLib.h"
 #include "Render/GL/GLRenderer.h"
 #include "Physics/BoundingVolumeComponent.h"
@@ -10,6 +12,36 @@
 
 namespace tests {
 namespace {
+
+void LogLevels()
+{
+    using Entry = std::pair<SDL_LogPriority, std::string>;
+    std::vector<Entry> messages;
+    SDL_LogOutputFunction previous;
+    void* userdata;
+    SDL_GetLogOutputFunction(&previous, &userdata);
+    const auto priority = SDL_GetLogPriority(SDL_LOG_CATEGORY_APPLICATION);
+    SDL_SetLogOutputFunction([](void* data, int category, SDL_LogPriority level, const char* text) {
+        if (category == SDL_LOG_CATEGORY_APPLICATION)
+            static_cast<std::vector<Entry>*>(data)->emplace_back(level, text);
+    }, &messages);
+    toy::SetLogLevel(toy::LogLevel::Debug);
+    toy::LogDebug("frame %d", 42);
+    toy::Log("load %s", "100%");
+    toy::SetLogLevel(toy::LogLevel::Warn);
+    toy::LogDebug("hidden");
+    toy::Log("hidden");
+    toy::LogWarn("fallback");
+    toy::LogError("failed");
+    toy::LogAt(toy::LogLevel::Warn, "validation %d", 7);
+    SDL_SetLogOutputFunction(previous, userdata);
+    SDL_SetLogPriority(SDL_LOG_CATEGORY_APPLICATION, priority);
+    const std::vector<Entry> expected{
+        {SDL_LOG_PRIORITY_DEBUG, "frame 42"}, {SDL_LOG_PRIORITY_INFO, "load 100%"},
+        {SDL_LOG_PRIORITY_WARN, "fallback"}, {SDL_LOG_PRIORITY_ERROR, "failed"},
+        {SDL_LOG_PRIORITY_WARN, "validation 7"}};
+    CHECK(messages == expected);
+}
 
 void TweenTiming()
 {
@@ -383,6 +415,7 @@ void CameraWallCollision()
 
 void RunRuntimeTests()
 {
+    LogLevels();
     TweenTiming();
     QuitShortcut();
     DeveloperModeSettings();

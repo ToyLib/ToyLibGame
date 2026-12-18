@@ -1,13 +1,13 @@
 //======================================================================
 // VKPostMidTarget.cpp
 //======================================================================
+#include "Utils/Log.h"
 #include "Render/VK/VKPostMidTarget.h"
 
 #include "Render/RenderBackendState.h"
 #include "Render/VK/VKUtil.h"
 #include "Asset/Material/Texture.h"
 
-#include <iostream>
 
 namespace toy {
 
@@ -59,7 +59,7 @@ bool VKPostMidTarget::Create(int w, int h)
 {
     if (w <= 0 || h <= 0)
     {
-        std::cerr << "[VKPostMidTarget] Create failed: invalid size " << w << "x" << h << "\n";
+        toy::LogError("[VKPostMidTarget] Create failed: invalid size %dx%d", w, h);
         return false;
     }
 
@@ -68,7 +68,7 @@ bool VKPostMidTarget::Create(int w, int h)
 
     if (mPhysicalDevice == VK_NULL_HANDLE || mDevice == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKPostMidTarget] Create failed: device/physical is null.\n";
+        toy::LogError("[VKPostMidTarget] Create failed: device/physical is null.");
         return false;
     }
 
@@ -80,14 +80,14 @@ bool VKPostMidTarget::Create(int w, int h)
 
     if (!EnsureRenderPass())
     {
-        std::cerr << "[VKPostMidTarget] EnsureRenderPass failed.\n";
+        toy::LogError("[VKPostMidTarget] EnsureRenderPass failed.");
         Unload();
         return false;
     }
 
     if (!CreateImage())
     {
-        std::cerr << "[VKPostMidTarget] CreateImage failed.\n";
+        toy::LogError("[VKPostMidTarget] CreateImage failed.");
         Unload();
         return false;
     }
@@ -98,21 +98,21 @@ bool VKPostMidTarget::Create(int w, int h)
 
     if (!CreateColorSampler())
     {
-        std::cerr << "[VKPostMidTarget] CreateColorSampler failed.\n";
+        toy::LogError("[VKPostMidTarget] CreateColorSampler failed.");
         Unload();
         return false;
     }
 
     if (!CreateFramebuffer())
     {
-        std::cerr << "[VKPostMidTarget] CreateFramebuffer failed.\n";
+        toy::LogError("[VKPostMidTarget] CreateFramebuffer failed.");
         Unload();
         return false;
     }
 
     if (!CreateWrappedColorTexture())
     {
-        std::cerr << "[VKPostMidTarget] CreateWrappedColorTexture failed.\n";
+        toy::LogError("[VKPostMidTarget] CreateWrappedColorTexture failed.");
         Unload();
         return false;
     }
@@ -245,7 +245,7 @@ bool VKPostMidTarget::EnsureRenderPass()
     const VkResult vr = vkCreateRenderPass(mDevice, &rpci, nullptr, &mRenderPass);
     if (vr != VK_SUCCESS || mRenderPass == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKPostMidTarget] vkCreateRenderPass failed: " << vr << "\n";
+        toy::LogError("[VKPostMidTarget] vkCreateRenderPass failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -279,7 +279,7 @@ bool VKPostMidTarget::CreateImage()
     VkResult vr = vkCreateImage(mDevice, &ici, nullptr, &mColorImage);
     if (vr != VK_SUCCESS || mColorImage == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKPostMidTarget] vkCreateImage failed: " << vr << "\n";
+        toy::LogError("[VKPostMidTarget] vkCreateImage failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -293,21 +293,21 @@ bool VKPostMidTarget::CreateImage()
 
     if (mai.memoryTypeIndex == UINT32_MAX)
     {
-        std::cerr << "[VKPostMidTarget] FindMemoryType failed.\n";
+        toy::LogError("[VKPostMidTarget] FindMemoryType failed.");
         return false;
     }
 
     vr = vkAllocateMemory(mDevice, &mai, nullptr, &mColorMem);
     if (vr != VK_SUCCESS || mColorMem == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKPostMidTarget] vkAllocateMemory failed: " << vr << "\n";
+        toy::LogError("[VKPostMidTarget] vkAllocateMemory failed: %d", static_cast<int>(vr));
         return false;
     }
 
     vr = vkBindImageMemory(mDevice, mColorImage, mColorMem, 0);
     if (vr != VK_SUCCESS)
     {
-        std::cerr << "[VKPostMidTarget] vkBindImageMemory failed: " << vr << "\n";
+        toy::LogError("[VKPostMidTarget] vkBindImageMemory failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -326,7 +326,7 @@ bool VKPostMidTarget::CreateImage()
     vr = vkCreateImageView(mDevice, &ivci, nullptr, &mColorView);
     if (vr != VK_SUCCESS || mColorView == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKPostMidTarget] vkCreateImageView failed: " << vr << "\n";
+        toy::LogError("[VKPostMidTarget] vkCreateImageView failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -416,7 +416,7 @@ bool VKPostMidTarget::CreateColorSampler()
     const VkResult vr = vkCreateSampler(mDevice, &ci, nullptr, &mColorSampler);
     if (vr != VK_SUCCESS || mColorSampler == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKPostMidTarget] vkCreateSampler failed: " << vr << "\n";
+        toy::LogError("[VKPostMidTarget] vkCreateSampler failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -440,7 +440,7 @@ bool VKPostMidTarget::CreateFramebuffer()
     const VkResult vr = vkCreateFramebuffer(mDevice, &fci, nullptr, &mFramebuffer);
     if (vr != VK_SUCCESS || mFramebuffer == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKPostMidTarget] vkCreateFramebuffer failed: " << vr << "\n";
+        toy::LogError("[VKPostMidTarget] vkCreateFramebuffer failed: %d", static_cast<int>(vr));
         return false;
     }
 

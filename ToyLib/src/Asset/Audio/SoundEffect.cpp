@@ -1,10 +1,10 @@
+#include "Utils/Log.h"
 #include "Asset/Audio/SoundEffect.h"
 #include "Asset/AssetManager.h"
 
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
-#include <iostream>
 
 namespace toy {
 
@@ -29,7 +29,7 @@ bool SoundEffect::Load(const std::string& fileName, AssetManager* manager)
     // モノラルまたはステレオの 16 ビット PCM に対応する。形式を確認してから OpenAL バッファを確保する。
     if (!LoadWav16(fullPath, data, format, freq))
     {
-        std::cerr << "[SoundEffect] Failed to load wav: " << fullPath.c_str() << std::endl;
+        toy::LogError("[SoundEffect] Failed to load wav: %s", fullPath.c_str());
         return false;
     }
 
@@ -38,7 +38,7 @@ bool SoundEffect::Load(const std::string& fileName, AssetManager* manager)
     ALenum err = alGetError();
     if (err != AL_NO_ERROR)
     {
-        std::cerr << "[SoundEffect] alGenBuffers error: " << err << std::endl;
+        toy::LogError("[SoundEffect] alGenBuffers error: %d", err);
         mBuffer = 0;
         return false;
     }
@@ -55,8 +55,7 @@ bool SoundEffect::Load(const std::string& fileName, AssetManager* manager)
     err = alGetError();
     if (err != AL_NO_ERROR)
     {
-        std::cerr << "[SoundEffect] alBufferData error: " << err
-                  << "(file=" << fullPath.c_str() << std::endl;
+        toy::LogError("[SoundEffect] alBufferData error: %d (file=%s)", err, fullPath.c_str());
         alDeleteBuffers(1, &mBuffer);
         mBuffer = 0;
         return false;
@@ -100,7 +99,7 @@ bool SoundEffect::LoadWav16(const std::string& fullPath,
     FILE* fp = std::fopen(fullPath.c_str(), "rb");
     if (!fp)
     {
-        std::cerr << "[SoundEffect] fopen failed: " << fullPath.c_str() << std::endl;
+        toy::LogError("[SoundEffect] fopen failed: %s", fullPath.c_str());
         return false;
     }
 
@@ -115,7 +114,7 @@ bool SoundEffect::LoadWav16(const std::string& fullPath,
     if (std::strncmp(riff.id, "RIFF", 4) != 0 ||
         std::strncmp(riff.wave, "WAVE", 4) != 0)
     {
-        std::cerr << "[SoundEffect] Not a RIFF/WAVE file: " << fullPath.c_str() << std::endl;
+        toy::LogError("[SoundEffect] Not a RIFF/WAVE file: %s", fullPath.c_str());
         std::fclose(fp);
         return false;
     }
@@ -180,8 +179,7 @@ bool SoundEffect::LoadWav16(const std::string& fullPath,
             // --- data チャンク（サンプル本体） ---
             if (!foundFmt)
             {
-                std::cerr << "[SoundEffect] data chunk before fmt chunk: "
-                          << fullPath.c_str() << std::endl;
+                toy::LogError("[SoundEffect] data chunk before fmt chunk: %s", fullPath.c_str());
                 std::fclose(fp);
                 return false;
             }
@@ -209,32 +207,28 @@ bool SoundEffect::LoadWav16(const std::string& fullPath,
 
     if (!foundFmt || !foundData)
     {
-        std::cerr << "[SoundEffect] Missing fmt or data chunk: "
-                  << fullPath.c_str() << std::endl;
+        toy::LogError("[SoundEffect] Missing fmt or data chunk: %s", fullPath.c_str());
         return false;
     }
 
     // PCM 以外は対象外
     if (audioFormat != 1)
     {
-        std::cerr << "[SoundEffect] Non-PCM format not supported: "
-                  << fullPath.c_str() << std::endl;
+        toy::LogError("[SoundEffect] Non-PCM format not supported: %s", fullPath.c_str());
         return false;
     }
 
     // 対応ビット数チェック
     if (bitsPerSample != 8 && bitsPerSample != 16)
     {
-        std::cerr << "[SoundEffect] Only 8/16bit supported: "
-                  << fullPath.c_str() << " (" << bitsPerSample << " bits)" << std::endl;
+        toy::LogError("[SoundEffect] Only 8/16bit supported: %s (%d bits)", fullPath.c_str(), bitsPerSample);
         return false;
     }
 
     // モノラル／ステレオのみ対応
     if (numChannels < 1 || numChannels > 2)
     {
-        std::cerr << "[SoundEffect] Only mono/stereo supported: "
-                  << fullPath.c_str() << " (ch=" << numChannels << ")" << std::endl;
+        toy::LogError("[SoundEffect] Only mono/stereo supported: %s (ch=%d)", fullPath.c_str(), numChannels);
         return false;
     }
 

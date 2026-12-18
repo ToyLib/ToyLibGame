@@ -7,6 +7,7 @@
 //  ディスクリプタセットはフレームと処理段階の組ごとに確保する。
 //======================================================================
 
+#include "Utils/Log.h"
 #include "Render/VK/VKPushConstants.h"
 #include "Render/VK/VKRenderer.h"
 
@@ -20,7 +21,6 @@
 #include "Render/VK/VKTextureGPU.h"
 
 #include <SDL3/SDL.h>
-#include <iostream>
 
 namespace toy
 {
@@ -75,25 +75,25 @@ bool VKRenderer::CreatePostEffectDescriptorSets()
 
     if (mDevice == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] CreatePostEffectDescriptorSets: device null\n";
+        toy::LogError("[VKRenderer] CreatePostEffectDescriptorSets: device null");
         return false;
     }
 
     if (mDescPool == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] CreatePostEffectDescriptorSets: desc pool null\n";
+        toy::LogError("[VKRenderer] CreatePostEffectDescriptorSets: desc pool null");
         return false;
     }
 
     if (mPostEffectSetLayout == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] CreatePostEffectDescriptorSets: set layout null\n";
+        toy::LogError("[VKRenderer] CreatePostEffectDescriptorSets: set layout null");
         return false;
     }
 
     if (mFrames.empty())
     {
-        std::cerr << "[VKRenderer] CreatePostEffectDescriptorSets: no frames\n";
+        toy::LogError("[VKRenderer] CreatePostEffectDescriptorSets: no frames");
         return false;
     }
 
@@ -112,7 +112,7 @@ bool VKRenderer::CreatePostEffectDescriptorSets()
     VkResult vr = vkAllocateDescriptorSets(mDevice, &ai, mPostEffectSets.data());
     if (vr != VK_SUCCESS)
     {
-        std::cerr << "[VKRenderer] CreatePostEffectDescriptorSets failed: " << vr << "\n";
+        toy::LogError("[VKRenderer] CreatePostEffectDescriptorSets failed: %d", static_cast<int>(vr));
         mPostEffectSets.clear();
         return false;
     }
@@ -138,7 +138,7 @@ void VKRenderer::UpdatePostEffectDescriptorSet(uint32_t setIndex, const Texture*
 
     if (!inputTex)
     {
-        std::cerr << "[VKRenderer] UpdatePostEffectDescriptorSet: inputTex null\n";
+        toy::LogError("[VKRenderer] UpdatePostEffectDescriptorSet: inputTex null");
         return;
     }
 
@@ -146,7 +146,7 @@ void VKRenderer::UpdatePostEffectDescriptorSet(uint32_t setIndex, const Texture*
 
     if (!inputGPU)
     {
-        std::cerr << "[VKRenderer] UpdatePostEffectDescriptorSet: inputGPU null\n";
+        toy::LogError("[VKRenderer] UpdatePostEffectDescriptorSet: inputGPU null");
         return;
     }
 
@@ -155,14 +155,14 @@ void VKRenderer::UpdatePostEffectDescriptorSet(uint32_t setIndex, const Texture*
 
     if (inputSampler == VK_NULL_HANDLE || inputView == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] UpdatePostEffectDescriptorSet: sampler/view null\n";
+        toy::LogError("[VKRenderer] UpdatePostEffectDescriptorSet: sampler/view null");
         return;
     }
 
     const VkDescriptorSet ds = mPostEffectSets[setIndex];
     if (ds == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] UpdatePostEffectDescriptorSet: descriptor set null\n";
+        toy::LogError("[VKRenderer] UpdatePostEffectDescriptorSet: descriptor set null");
         return;
     }
 
@@ -209,7 +209,7 @@ bool VKRenderer::EnsurePostMidTarget()
 
     if (!mPostMidRT->Resize(static_cast<int>(mSwapchainExtent.width), static_cast<int>(mSwapchainExtent.height)))
     {
-        std::cerr << "[VKRenderer] EnsurePostMidTarget: resize failed\n";
+        toy::LogError("[VKRenderer] EnsurePostMidTarget: resize failed");
         mPostMidRT.reset();
         return false;
     }
@@ -245,14 +245,14 @@ bool VKRenderer::EnsurePostMidPipeline()
 
     if (!mPipelines.CreatePipeline("PostEffectMid", mDevice, midRT->GetRenderPass(), midRT->GetExtent(), post))
     {
-        std::cerr << "[VKRenderer] EnsurePostMidPipeline: CreatePipeline failed\n";
+        toy::LogError("[VKRenderer] EnsurePostMidPipeline: CreatePipeline failed");
         return false;
     }
 
     VKPipeline* pipe = mPipelines.Get("PostEffectMid");
     if (!pipe || !pipe->IsValid())
     {
-        std::cerr << "[VKRenderer] EnsurePostMidPipeline: pipeline invalid\n";
+        toy::LogError("[VKRenderer] EnsurePostMidPipeline: pipeline invalid");
         return false;
     }
 
@@ -305,7 +305,7 @@ void VKRenderer::DrawPostEffectPass()
 
     if (mFrameIndex >= mFrames.size())
     {
-        std::cerr << "[PostEffect] invalid frame index\n";
+        toy::LogError("[PostEffect] invalid frame index");
         return;
     }
 
@@ -318,7 +318,7 @@ void VKRenderer::DrawPostEffectPass()
     // 2段目が要るなら中間RTと専用パイプラインを用意しておく
     if (stageCount > 1 && !EnsurePostMidPipeline())
     {
-        std::cerr << "[VKRenderer] DrawPostEffectPass: mid pipeline unavailable\n";
+        toy::LogError("[VKRenderer] DrawPostEffectPass: mid pipeline unavailable");
         return;
     }
 
@@ -335,7 +335,7 @@ void VKRenderer::DrawPostEffectPass()
     VKPipeline* postPipe = mPipelines.Get("PostEffect");
     if (!postPipe || !postPipe->IsValid())
     {
-        std::cerr << "[VKRenderer] DrawPostEffectPass: PostEffect pipeline missing\n";
+        toy::LogError("[VKRenderer] DrawPostEffectPass: PostEffect pipeline missing");
         return;
     }
 
@@ -353,7 +353,7 @@ void VKRenderer::DrawPostEffectPass()
 
         if (setIndex >= mPostEffectSets.size())
         {
-            std::cerr << "[PostEffect] invalid descriptor set index\n";
+            toy::LogError("[PostEffect] invalid descriptor set index");
             return;
         }
 
@@ -362,7 +362,7 @@ void VKRenderer::DrawPostEffectPass()
         VkDescriptorSet postSet = mPostEffectSets[setIndex];
         if (postSet == VK_NULL_HANDLE)
         {
-            std::cerr << "[VKRenderer] DrawPostEffectPass: postSet null\n";
+            toy::LogError("[VKRenderer] DrawPostEffectPass: postSet null");
             return;
         }
 
@@ -424,7 +424,7 @@ void VKRenderer::DrawPostEffectPass()
 
         if (!pipe || !pipe->IsValid())
         {
-            std::cerr << "[VKRenderer] DrawPostEffectPass: stage pipeline missing\n";
+            toy::LogError("[VKRenderer] DrawPostEffectPass: stage pipeline missing");
             return;
         }
 

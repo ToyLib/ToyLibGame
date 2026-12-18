@@ -1,8 +1,8 @@
 //======================================================================
 // Render/VK/Pipeline/VKPipelineLibrary.cpp
 //======================================================================
+#include "Utils/Log.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
-#include <iostream>
 
 namespace toy
 {
@@ -19,7 +19,7 @@ bool VKPipelineLibrary::CreatePipeline(const std::string& name,
     }
     if (!device || !renderPass || extent.width == 0 || extent.height == 0)
     {
-        std::cerr << "[VKPipelineLibrary] CreatePipeline invalid args: " << name << "\n";
+        toy::LogError("[VKPipelineLibrary] CreatePipeline invalid args: %s", name.c_str());
         return false;
     }
 
@@ -28,7 +28,7 @@ bool VKPipelineLibrary::CreatePipeline(const std::string& name,
     auto fresh = std::make_shared<VKPipeline>();
     if (!fresh->Create(device, renderPass, extent, desc))
     {
-        std::cerr << "[VKPipelineLibrary] CreatePipeline failed: " << name << "\n";
+        toy::LogError("[VKPipelineLibrary] CreatePipeline failed: %s", name.c_str());
         return false;
     }
 

@@ -1,9 +1,9 @@
+#include "Utils/Log.h"
 #include "Render/GL/GLTextureGPU.h"
 
 #include "glad/glad.h"
 
 #include <algorithm>
-#include <iostream>
 
 namespace toy {
 namespace {
@@ -58,8 +58,7 @@ bool GLTextureGPU::LogGLError(const char* tag)
     {
         return false;
     }
-    std::cerr << "[GL ERROR] " << tag << " : 0x"
-              << std::hex << err << std::dec << "\n";
+    toy::LogError("[GL ERROR] %s : 0x%x", tag, err);
     return true;
 }
 
@@ -70,7 +69,7 @@ bool GLTextureGPU::CreateFromPixels(const void* pixels,
 {
     if (!pixels || width <= 0 || height <= 0)
     {
-        std::cerr << "[GLTextureGPU] CreateFromPixels invalid args\n";
+        toy::LogError("[GLTextureGPU] CreateFromPixels invalid args");
         return false;
     }
 
@@ -88,7 +87,7 @@ bool GLTextureGPU::CreateFromPixels(const void* pixels,
     }
     if (mTextureID == 0)
     {
-        std::cerr << "[GLTextureGPU] glGenTextures returned 0\n";
+        toy::LogError("[GLTextureGPU] glGenTextures returned 0");
         return false;
     }
 
@@ -123,7 +122,7 @@ void GLTextureGPU::CreateShadowMap(int width, int height)
 {
     if (width <= 0 || height <= 0)
     {
-        std::cerr << "[GLTextureGPU] CreateShadowMap invalid args\n";
+        toy::LogError("[GLTextureGPU] CreateShadowMap invalid args");
         return;
     }
 
@@ -156,7 +155,7 @@ void GLTextureGPU::CreateRenderColorRGBA8(int w, int h)
 {
     if (w <= 0 || h <= 0)
     {
-        std::cerr << "[GLTextureGPU] CreateRenderColorRGBA8 invalid args\n";
+        toy::LogError("[GLTextureGPU] CreateRenderColorRGBA8 invalid args");
         return;
     }
 

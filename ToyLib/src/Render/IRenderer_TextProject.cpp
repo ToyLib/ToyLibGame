@@ -4,13 +4,13 @@
 //  - WorldToScreen
 //==============================================================================
 
+#include "Utils/Log.h"
 #include "Render/IRenderer.h"
 
 #include "Asset/Font/TextFont.h"
 #include "Asset/Material/Texture.h"
 
 #include <algorithm>
-#include <iostream>
 #include <string>
 #include <vector>
 #include <cmath> // isfinite
@@ -27,7 +27,7 @@ std::shared_ptr<Texture> IRenderer::CreateTextTexture(
 {
     if (!font || !font->IsValid())
     {
-        std::cerr << "[Renderer] CreateTextTexture: invalid font" << std::endl;
+        toy::LogError("[Renderer] CreateTextTexture: invalid font");
         return nullptr;
     }
     if (text.empty())
@@ -54,8 +54,7 @@ std::shared_ptr<Texture> IRenderer::CreateTextTexture(
         );
         if (!surface)
         {
-            std::cerr << "[Renderer] TTF_RenderText_Blended failed: "
-                      << SDL_GetError() << std::endl;
+            toy::LogError("[Renderer] TTF_RenderText_Blended failed: %s", SDL_GetError());
             return nullptr;
         }
 
@@ -64,8 +63,7 @@ std::shared_ptr<Texture> IRenderer::CreateTextTexture(
 
         if (!conv)
         {
-            std::cerr << "[Renderer] SDL_ConvertSurface failed: "
-                      << SDL_GetError() << std::endl;
+            toy::LogError("[Renderer] SDL_ConvertSurface failed: %s", SDL_GetError());
             return nullptr;
         }
 
@@ -73,7 +71,7 @@ std::shared_ptr<Texture> IRenderer::CreateTextTexture(
         if (!tex->CreateFromPixels(conv->pixels, conv->w, conv->h, true))
         {
             SDL_DestroySurface(conv);
-            std::cerr << "[Renderer] CreateFromPixels failed" << std::endl;
+            toy::LogError("[Renderer] CreateFromPixels failed");
             return nullptr;
         }
 
@@ -119,8 +117,7 @@ std::shared_ptr<Texture> IRenderer::CreateTextTexture(
 
         if (!s)
         {
-            std::cerr << "[Renderer] TTF_RenderText_Blended (multi-line) failed: "
-                      << SDL_GetError() << std::endl;
+            toy::LogError("[Renderer] TTF_RenderText_Blended (multi-line) failed: %s", SDL_GetError());
             continue;
         }
 
@@ -131,15 +128,14 @@ std::shared_ptr<Texture> IRenderer::CreateTextTexture(
 
     if (lineSurfaces.empty())
     {
-        std::cerr << "[Renderer] CreateTextTexture: no valid line surfaces" << std::endl;
+        toy::LogError("[Renderer] CreateTextTexture: no valid line surfaces");
         return nullptr;
     }
 
     SDL_Surface* combined = SDL_CreateSurface(maxW, totalH, SDL_PIXELFORMAT_RGBA32);
     if (!combined)
     {
-        std::cerr << "[Renderer] SDL_CreateSurface (combined) failed: "
-                  << SDL_GetError() << std::endl;
+        toy::LogError("[Renderer] SDL_CreateSurface (combined) failed: %s", SDL_GetError());
         for (auto* s : lineSurfaces)
         {
             SDL_DestroySurface(s);
@@ -162,8 +158,7 @@ std::shared_ptr<Texture> IRenderer::CreateTextTexture(
 
     if (!conv)
     {
-        std::cerr << "[Renderer] SDL_ConvertSurface (combined) failed: "
-                  << SDL_GetError() << std::endl;
+        toy::LogError("[Renderer] SDL_ConvertSurface (combined) failed: %s", SDL_GetError());
         return nullptr;
     }
 
@@ -171,7 +166,7 @@ std::shared_ptr<Texture> IRenderer::CreateTextTexture(
     if (!tex->CreateFromPixels(conv->pixels, conv->w, conv->h, true))
     {
         SDL_DestroySurface(conv);
-        std::cerr << "[Renderer] CreateFromPixels (combined) failed" << std::endl;
+        toy::LogError("[Renderer] CreateFromPixels (combined) failed");
         return nullptr;
     }
 

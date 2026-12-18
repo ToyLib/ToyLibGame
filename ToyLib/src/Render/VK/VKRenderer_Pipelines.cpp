@@ -3,6 +3,7 @@
 //  通常描画と影生成のパイプラインを構築する。
 //  影用のレンダーパスに合わせ、影生成に必要なパイプラインだけを再構築できる。
 //======================================================================
+#include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
 
 #include "Engine/Core/Application.h"
@@ -15,7 +16,6 @@
 #include <vulkan/vulkan.h>
 
 #include <algorithm>
-#include <iostream>
 #include <set>
 #include <vector>
 
@@ -181,7 +181,7 @@ bool VKRenderer::BuildDefaultPipelines()
         mPostEffectSetLayout = pipe->GetSetLayout(0);
         if (mPostEffectSetLayout == VK_NULL_HANDLE)
         {
-            std::cerr << "[VKRenderer] PostEffect set0 layout null\n";
+            toy::LogError("[VKRenderer] PostEffect set0 layout null");
             return false;
         }
     }
@@ -301,13 +301,13 @@ bool VKRenderer::BuildDefaultPipelines()
         VKPipelineDesc sprite = toy::VKPipelinePresets::MakeSprite(base);
         if (!mPipelines.CreatePipeline("Sprite", mDevice, mRenderPass, mSwapchainExtent, sprite))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: Sprite\n";
+            toy::LogError("[VKRenderer] Failed pipeline: Sprite");
             return false;
         }
         sprite.blendMode = VKPipelineDesc::BlendMode::Additive;
         if (!mPipelines.CreatePipeline("Sprite_Add", mDevice, mRenderPass, mSwapchainExtent, sprite))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: Sprite_Add\n";
+            toy::LogError("[VKRenderer] Failed pipeline: Sprite_Add");
             return false;
         }
     }
@@ -317,7 +317,7 @@ bool VKRenderer::BuildDefaultPipelines()
         VKPipelineDesc uq = toy::VKPipelinePresets::MakeUnlitQuad(base);
         if (!mPipelines.CreatePipeline("UnlitQuad", mDevice, mRenderPass, mSwapchainExtent, uq))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: UnlitQuad\n";
+            toy::LogError("[VKRenderer] Failed pipeline: UnlitQuad");
             return false;
         }
         auto masked = uq;
@@ -325,7 +325,7 @@ bool VKRenderer::BuildDefaultPipelines()
         masked.blendMode = VKPipelineDesc::BlendMode::Opaque;
         if (!mPipelines.CreatePipeline("UnlitQuad_Mask", mDevice, mRenderPass, mSwapchainExtent, masked))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: UnlitQuad_Mask\n";
+            toy::LogError("[VKRenderer] Failed pipeline: UnlitQuad_Mask");
             return false;
         }
         // 同じ UnlitQuad シェーダーを使い、深度書き込みと背面カリングの組み合わせを用意する。
@@ -348,14 +348,14 @@ bool VKRenderer::BuildDefaultPipelines()
             mesh.cullMode = state.cullMode;
             if (!mPipelines.CreatePipeline(state.name, mDevice, mRenderPass, mSwapchainExtent, mesh))
             {
-                std::cerr << "[VKRenderer] Failed pipeline: " << state.name << '\n';
+                toy::LogError("[VKRenderer] Failed pipeline: %s", state.name);
                 return false;
             }
         }
         uq.blendMode = VKPipelineDesc::BlendMode::Additive;
         if (!mPipelines.CreatePipeline("UnlitQuad_Add", mDevice, mRenderPass, mSwapchainExtent, uq))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: UnlitQuad_Add\n";
+            toy::LogError("[VKRenderer] Failed pipeline: UnlitQuad_Add");
             return false;
         }
     }
@@ -365,7 +365,7 @@ bool VKRenderer::BuildDefaultPipelines()
         VKPipelineDesc wire = toy::VKPipelinePresets::MakeUnlitWire(base);
         if (!mPipelines.CreatePipeline("UnlitWire", mDevice, mRenderPass, mSwapchainExtent, wire))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: UnlitWire\n";
+            toy::LogError("[VKRenderer] Failed pipeline: UnlitWire");
             return false;
         }
         wire.depthWrite = false;
@@ -384,7 +384,7 @@ bool VKRenderer::BuildDefaultPipelines()
 
         if (!mPipelines.CreatePipeline("Mesh", mDevice, mRenderPass, mSwapchainExtent, mesh))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: Mesh\n";
+            toy::LogError("[VKRenderer] Failed pipeline: Mesh");
             return false;
         }
 
@@ -400,14 +400,14 @@ bool VKRenderer::BuildDefaultPipelines()
 
         if (!mPipelines.CreatePipeline("Mesh_CW", mDevice, mRenderPass, mSwapchainExtent, meshCW))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: Mesh_CW\n";
+            toy::LogError("[VKRenderer] Failed pipeline: Mesh_CW");
             return false;
         }
 
         auto ocean = VKPipelinePresets::MakeOcean(base);
         if (!mPipelines.CreatePipeline("Ocean", mDevice, mRenderPass, mSwapchainExtent, ocean))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: Ocean\n";
+            toy::LogError("[VKRenderer] Failed pipeline: Ocean");
             return false;
         }
     }
@@ -421,17 +421,15 @@ bool VKRenderer::BuildDefaultPipelines()
 
         if (!mPipelines.CreatePipeline("RenderSurface", mDevice, mRenderPass, mSwapchainExtent, surf))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: RenderSurface\n";
+            toy::LogError("[VKRenderer] Failed pipeline: RenderSurface");
             return false;
         }
 
         // 必要になったら CW 版も追加可能
-        // std::cerr << "[VKRenderer] Creating pipeline: RenderSurface_CW\n";
         // VKPipelineDesc surfCW = surf;
         // surfCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
         // if (!mPipelines.CreatePipeline("RenderSurface_CW", mDevice, mRenderPass, mSwapchainExtent, surfCW))
         // {
-        //     std::cerr << "[VKRenderer] Failed pipeline: RenderSurface_CW\n";
         //     return false;
         // }
     }
@@ -441,7 +439,7 @@ bool VKRenderer::BuildDefaultPipelines()
         VKPipelineDesc sky = toy::VKPipelinePresets::MakeSkyDome(base);
         if (!mPipelines.CreatePipeline("SkyDome", mDevice, mRenderPass, mSwapchainExtent, sky))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: SkyDome\n";
+            toy::LogError("[VKRenderer] Failed pipeline: SkyDome");
             return false;
         }
     }
@@ -451,7 +449,7 @@ bool VKRenderer::BuildDefaultPipelines()
         VKPipelineDesc ov = toy::VKPipelinePresets::MakeWeatherOverlay(base);
         if (!mPipelines.CreatePipeline("WeatherOverlay", mDevice, mRenderPass, mSwapchainExtent, ov))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: WeatherOverlay\n";
+            toy::LogError("[VKRenderer] Failed pipeline: WeatherOverlay");
             return false;
         }
     }
@@ -461,7 +459,7 @@ bool VKRenderer::BuildDefaultPipelines()
         VKPipelineDesc ovAdd = toy::VKPipelinePresets::MakeWeatherOverlayAdd(base);
         if (!mPipelines.CreatePipeline("WeatherOverlayAdd", mDevice, mRenderPass, mSwapchainExtent, ovAdd))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: WeatherOverlayAdd\n";
+            toy::LogError("[VKRenderer] Failed pipeline: WeatherOverlayAdd");
             return false;
         }
     }
@@ -471,7 +469,7 @@ bool VKRenderer::BuildDefaultPipelines()
         VKPipelineDesc fade = toy::VKPipelinePresets::MakeFade(base);
         if (!mPipelines.CreatePipeline("Fade", mDevice, mRenderPass, mSwapchainExtent, fade))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: Fade\n";
+            toy::LogError("[VKRenderer] Failed pipeline: Fade");
             return false;
         }
     }
@@ -482,21 +480,21 @@ bool VKRenderer::BuildDefaultPipelines()
         VKPipelineDesc post = toy::VKPipelinePresets::MakePostEffect(base);
         if (!mPipelines.CreatePipeline("PostEffect", mDevice, mRenderPass, mSwapchainExtent, post))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: PostEffect\n";
+            toy::LogError("[VKRenderer] Failed pipeline: PostEffect");
             return false;
         }
 
         VKPipeline* pipe = mPipelines.Get("PostEffect");
         if (!pipe || !pipe->IsValid())
         {
-            std::cerr << "[VKRenderer] Invalid pipeline after create: PostEffect\n";
+            toy::LogError("[VKRenderer] Invalid pipeline after create: PostEffect");
             return false;
         }
 
         mPostEffectSetLayout = pipe->GetSetLayout(0);
         if (mPostEffectSetLayout == VK_NULL_HANDLE)
         {
-            std::cerr << "[VKRenderer] PostEffect set0 layout null\n";
+            toy::LogError("[VKRenderer] PostEffect set0 layout null");
             return false;
         }
     }
@@ -510,7 +508,7 @@ bool VKRenderer::BuildDefaultPipelines()
 
         if (!mPipelines.CreatePipeline("SkinnedMesh", mDevice, mRenderPass, mSwapchainExtent, sk))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: SkinnedMesh\n";
+            toy::LogError("[VKRenderer] Failed pipeline: SkinnedMesh");
             return false;
         }
 
@@ -519,7 +517,7 @@ bool VKRenderer::BuildDefaultPipelines()
 
         if (!mPipelines.CreatePipeline("SkinnedMesh_CW", mDevice, mRenderPass, mSwapchainExtent, skCW))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: SkinnedMesh_CW\n";
+            toy::LogError("[VKRenderer] Failed pipeline: SkinnedMesh_CW");
             return false;
         }
 
@@ -545,7 +543,7 @@ bool VKRenderer::BuildDefaultPipelines()
 
         if (!mPipelines.CreatePipeline("SkinnedMesh_Add", mDevice, mRenderPass, mSwapchainExtent, skAdd))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: SkinnedMesh_Add\n";
+            toy::LogError("[VKRenderer] Failed pipeline: SkinnedMesh_Add");
             return false;
         }
     }
@@ -555,13 +553,13 @@ bool VKRenderer::BuildDefaultPipelines()
         VKPipelineDesc particle = toy::VKPipelinePresets::MakeParticle(base);
         if (!mPipelines.CreatePipeline("Particle", mDevice, mRenderPass, mSwapchainExtent, particle))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: Particle\n";
+            toy::LogError("[VKRenderer] Failed pipeline: Particle");
             return false;
         }
         particle.blendMode = VKPipelineDesc::BlendMode::Alpha;
         if (!mPipelines.CreatePipeline("Particle_Alpha", mDevice, mRenderPass, mSwapchainExtent, particle))
         {
-            std::cerr << "[VKRenderer] Failed pipeline: Particle_Alpha\n";
+            toy::LogError("[VKRenderer] Failed pipeline: Particle_Alpha");
             return false;
         }
     }
@@ -580,7 +578,7 @@ bool VKRenderer::BuildDefaultPipelines()
 
             if (!mPipelines.CreatePipeline("ShadowMesh", mDevice, mShadowRenderPass, mShadowExtent, sd))
             {
-                std::cerr << "[VKRenderer] Failed pipeline: ShadowMesh\n";
+                toy::LogError("[VKRenderer] Failed pipeline: ShadowMesh");
                 return false;
             }
 
@@ -589,7 +587,7 @@ bool VKRenderer::BuildDefaultPipelines()
 
             if (!mPipelines.CreatePipeline("ShadowMesh_CW", mDevice, mShadowRenderPass, mShadowExtent, sdCW))
             {
-                std::cerr << "[VKRenderer] Failed pipeline: ShadowMesh_CW\n";
+                toy::LogError("[VKRenderer] Failed pipeline: ShadowMesh_CW");
                 return false;
             }
         }
@@ -603,7 +601,7 @@ bool VKRenderer::BuildDefaultPipelines()
 
             if (!mPipelines.CreatePipeline("ShadowSkinned", mDevice, mShadowRenderPass, mShadowExtent, sd))
             {
-                std::cerr << "[VKRenderer] Failed pipeline: ShadowSkinned\n";
+                toy::LogError("[VKRenderer] Failed pipeline: ShadowSkinned");
                 return false;
             }
 
@@ -612,7 +610,7 @@ bool VKRenderer::BuildDefaultPipelines()
 
             if (!mPipelines.CreatePipeline("ShadowSkinned_CW", mDevice, mShadowRenderPass, mShadowExtent, sdCW))
             {
-                std::cerr << "[VKRenderer] Failed pipeline: ShadowSkinned_CW\n";
+                toy::LogError("[VKRenderer] Failed pipeline: ShadowSkinned_CW");
                 return false;
             }
         }

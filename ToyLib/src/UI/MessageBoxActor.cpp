@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "UI/MessageBoxActor.h"
 
 #include "Engine/Core/Application.h"
@@ -13,7 +14,6 @@
 #include "Render/IRenderer.h"
 
 #include <cmath>
-#include <iostream>
 
 namespace toy {
 
@@ -156,7 +156,7 @@ void MessageBoxActor::OpenWithChoices(const std::string& text,
 {
     if (!mChoiceList)
     {
-        std::cerr << "[MessageBox] OpenWithChoices: ChoiceList is not attached. Opened as a plain message.\n";
+        toy::LogWarn("[MessageBox] OpenWithChoices: ChoiceList is not attached. Opened as a plain message.");
     }
 
     Open(text);

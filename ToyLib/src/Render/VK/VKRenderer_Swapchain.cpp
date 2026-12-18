@@ -3,6 +3,7 @@
 //  Vulkan のインスタンス、サーフェス、デバイス、キューを準備する。
 //  表示用の画像に合わせて深度バッファ、レンダーパス、フレームバッファを作成する。
 //======================================================================
+#include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
 
 #include "Engine/Core/Application.h"
@@ -15,7 +16,6 @@
 #include <vulkan/vulkan.h>
 
 #include <algorithm>
-#include <iostream>
 #include <set>
 #include <vector>
 
@@ -33,7 +33,7 @@ bool VKRenderer::CreateInstance()
     const char* const* sdlExts = SDL_Vulkan_GetInstanceExtensions(&sdlExtCount);
     if (!sdlExts || sdlExtCount == 0)
     {
-        std::cerr << "[VKRenderer] SDL_Vulkan_GetInstanceExtensions failed: " << SDL_GetError() << "\n";
+        toy::LogError("[VKRenderer] SDL_Vulkan_GetInstanceExtensions failed: %s", SDL_GetError());
         return false;
     }
 
@@ -154,7 +154,7 @@ bool VKRenderer::CreateInstance()
     VkResult vr = vkCreateInstance(&ici, nullptr, &mInstance);
     if (vr != VK_SUCCESS || mInstance == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] vkCreateInstance failed: " << vr << "\n";
+        toy::LogError("[VKRenderer] vkCreateInstance failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -172,7 +172,7 @@ bool VKRenderer::CreateSurface()
 {
     if (!SDL_Vulkan_CreateSurface(mWindow, mInstance, nullptr, &mSurface))
     {
-        std::cerr << "[VKRenderer] SDL_Vulkan_CreateSurface failed: " << SDL_GetError() << "\n";
+        toy::LogError("[VKRenderer] SDL_Vulkan_CreateSurface failed: %s", SDL_GetError());
         return false;
     }
     return true;
@@ -184,7 +184,7 @@ bool VKRenderer::PickPhysicalDevice()
     VkResult vr = vkEnumeratePhysicalDevices(mInstance, &count, nullptr);
     if (vr != VK_SUCCESS || count == 0)
     {
-        std::cerr << "[VKRenderer] No Vulkan physical devices. vr=" << vr << "\n";
+        toy::LogError("[VKRenderer] No Vulkan physical devices. vr=%d", static_cast<int>(vr));
         return false;
     }
 
@@ -192,7 +192,7 @@ bool VKRenderer::PickPhysicalDevice()
     vr = vkEnumeratePhysicalDevices(mInstance, &count, devs.data());
     if (vr != VK_SUCCESS)
     {
-        std::cerr << "[VKRenderer] vkEnumeratePhysicalDevices(list) failed. vr=" << vr << "\n";
+        toy::LogError("[VKRenderer] vkEnumeratePhysicalDevices(list) failed. vr=%d", static_cast<int>(vr));
         return false;
     }
 
@@ -222,13 +222,13 @@ bool VKRenderer::PickPhysicalDevice()
 
         VkPhysicalDeviceProperties props{};
         vkGetPhysicalDeviceProperties(mPhysicalDevice, &props);
-        std::cerr << "[VKRenderer] GPU: " << props.deviceName << "\n";
+        toy::Log("[VKRenderer] GPU: %s", props.deviceName);
         mDeviceName = props.deviceName;
 
         return true;
     }
 
-    std::cerr << "[VKRenderer] No suitable GPU found.\n";
+    toy::LogError("[VKRenderer] No suitable GPU found.");
     return false;
 }
 
@@ -236,14 +236,14 @@ bool VKRenderer::CreateDeviceAndQueues()
 {
     if (mPhysicalDevice == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] CreateDeviceAndQueues failed: physical device is null\n";
+        toy::LogError("[VKRenderer] CreateDeviceAndQueues failed: physical device is null");
         return false;
     }
 
     if (mQueueFamilyGraphics == UINT32_MAX || mQueueFamilyPresent == UINT32_MAX)
     {
-        std::cerr << "[VKRenderer] CreateDeviceAndQueues failed: invalid queue family "
-                  << "(graphics=" << mQueueFamilyGraphics << ", present=" << mQueueFamilyPresent << ")\n";
+        toy::LogError("[VKRenderer] CreateDeviceAndQueues failed: invalid queue family (graphics=%u, present=%u)",
+                      mQueueFamilyGraphics, mQueueFamilyPresent);
         return false;
     }
 
@@ -302,7 +302,7 @@ bool VKRenderer::CreateDeviceAndQueues()
     VkResult vr = vkCreateDevice(mPhysicalDevice, &dci, nullptr, &mDevice);
     if (vr != VK_SUCCESS || mDevice == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] vkCreateDevice failed: " << vr << "\n";
+        toy::LogError("[VKRenderer] vkCreateDevice failed: %d", static_cast<int>(vr));
         mDevice = VK_NULL_HANDLE;
         return false;
     }
@@ -312,7 +312,7 @@ bool VKRenderer::CreateDeviceAndQueues()
 
     if (mQueueGraphics == VK_NULL_HANDLE || mQueuePresent == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] CreateDeviceAndQueues failed: device queues are null\n";
+        toy::LogError("[VKRenderer] CreateDeviceAndQueues failed: device queues are null");
 
         vkDestroyDevice(mDevice, nullptr);
         mDevice = VK_NULL_HANDLE;
@@ -328,7 +328,7 @@ bool VKRenderer::CreateSwapchainAndViews()
 {
     if (mDevice == VK_NULL_HANDLE || mPhysicalDevice == VK_NULL_HANDLE || mSurface == VK_NULL_HANDLE || !mWindow)
     {
-        std::cerr << "[VKRenderer] CreateSwapchainAndViews failed: invalid state\n";
+        toy::LogError("[VKRenderer] CreateSwapchainAndViews failed: invalid state");
         return false;
     }
 
@@ -338,14 +338,14 @@ bool VKRenderer::CreateSwapchainAndViews()
 
     if (pixelW <= 0 || pixelH <= 0)
     {
-        std::cerr << "[VKRenderer] CreateSwapchainAndViews: invalid window size " << pixelW << "x" << pixelH << "\n";
+        toy::LogError("[VKRenderer] CreateSwapchainAndViews: invalid window size %dx%d", pixelW, pixelH);
         return false;
     }
 
     const auto sc = toy::vkutil::QuerySwapchainSupport(mPhysicalDevice, mSurface);
     if (sc.formats.empty() || sc.presentModes.empty())
     {
-        std::cerr << "[VKRenderer] Swapchain support incomplete.\n";
+        toy::LogError("[VKRenderer] Swapchain support incomplete.");
         return false;
     }
 
@@ -355,8 +355,8 @@ bool VKRenderer::CreateSwapchainAndViews()
 
     if (mSwapchainExtent.width == 0 || mSwapchainExtent.height == 0)
     {
-        std::cerr << "[VKRenderer] CreateSwapchainAndViews: invalid extent " << mSwapchainExtent.width << "x"
-                  << mSwapchainExtent.height << " (window=" << pixelW << "x" << pixelH << ")\n";
+        toy::LogError("[VKRenderer] CreateSwapchainAndViews: invalid extent %ux%u (window=%dx%d)",
+                      mSwapchainExtent.width, mSwapchainExtent.height, pixelW, pixelH);
         return false;
     }
 
@@ -364,8 +364,8 @@ bool VKRenderer::CreateSwapchainAndViews()
     mScreenWidth = static_cast<float>(mSwapchainExtent.width);
     mScreenHeight = static_cast<float>(mSwapchainExtent.height);
 
-    std::cerr << "[VKRenderer] CreateSwapchainAndViews: window=" << pixelW << "x" << pixelH
-              << " extent=" << mSwapchainExtent.width << "x" << mSwapchainExtent.height << "\n";
+    toy::LogDebug("[VKRenderer] CreateSwapchainAndViews: window=%dx%d extent=%ux%u",
+                  pixelW, pixelH, mSwapchainExtent.width, mSwapchainExtent.height);
 
     uint32_t imageCount = sc.caps.minImageCount + 1;
     if (sc.caps.maxImageCount > 0 && imageCount > sc.caps.maxImageCount)
@@ -406,7 +406,7 @@ bool VKRenderer::CreateSwapchainAndViews()
     VkResult vr = vkCreateSwapchainKHR(mDevice, &sci, nullptr, &mSwapchain);
     if (vr != VK_SUCCESS || mSwapchain == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] vkCreateSwapchainKHR failed: " << vr << "\n";
+        toy::LogError("[VKRenderer] vkCreateSwapchainKHR failed: %d", static_cast<int>(vr));
         mSwapchain = VK_NULL_HANDLE;
         return false;
     }
@@ -415,7 +415,7 @@ bool VKRenderer::CreateSwapchainAndViews()
     vr = vkGetSwapchainImagesKHR(mDevice, mSwapchain, &scImgCount, nullptr);
     if (vr != VK_SUCCESS || scImgCount == 0)
     {
-        std::cerr << "[VKRenderer] vkGetSwapchainImagesKHR(count) failed: " << vr << "\n";
+        toy::LogError("[VKRenderer] vkGetSwapchainImagesKHR(count) failed: %d", static_cast<int>(vr));
         vkDestroySwapchainKHR(mDevice, mSwapchain, nullptr);
         mSwapchain = VK_NULL_HANDLE;
         return false;
@@ -425,7 +425,7 @@ bool VKRenderer::CreateSwapchainAndViews()
     vr = vkGetSwapchainImagesKHR(mDevice, mSwapchain, &scImgCount, mSwapchainImages.data());
     if (vr != VK_SUCCESS)
     {
-        std::cerr << "[VKRenderer] vkGetSwapchainImagesKHR(list) failed: " << vr << "\n";
+        toy::LogError("[VKRenderer] vkGetSwapchainImagesKHR(list) failed: %d", static_cast<int>(vr));
         mSwapchainImages.clear();
         vkDestroySwapchainKHR(mDevice, mSwapchain, nullptr);
         mSwapchain = VK_NULL_HANDLE;
@@ -442,7 +442,7 @@ bool VKRenderer::CreateSwapchainAndViews()
         semCI.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
         if (vkCreateSemaphore(mDevice, &semCI, nullptr, &mRenderFinishedByImage[i]) != VK_SUCCESS)
         {
-            std::cerr << "[VKRenderer] vkCreateSemaphore(renderFinished) failed (index=" << i << ")\n";
+            toy::LogError("[VKRenderer] vkCreateSemaphore(renderFinished) failed (index=%u)", i);
 
             for (VkSemaphore& s : mRenderFinishedByImage)
             {
@@ -479,7 +479,7 @@ bool VKRenderer::CreateSwapchainAndViews()
         vr = vkCreateImageView(mDevice, &iv, nullptr, &mSwapchainImageViews[i]);
         if (vr != VK_SUCCESS || mSwapchainImageViews[i] == VK_NULL_HANDLE)
         {
-            std::cerr << "[VKRenderer] vkCreateImageView failed: " << vr << " (index=" << i << ")\n";
+            toy::LogError("[VKRenderer] vkCreateImageView failed: %d (index=%u)", static_cast<int>(vr), i);
 
             for (VkImageView& view : mSwapchainImageViews)
             {
@@ -525,7 +525,7 @@ bool VKRenderer::CreateDepthForSwapchain()
     mDepthFormat = toy::vkutil::ChooseDepthFormat(mPhysicalDevice);
     if (mDepthFormat == VK_FORMAT_UNDEFINED)
     {
-        std::cerr << "[VKRenderer] ChooseDepthFormat returned UNDEFINED\n";
+        toy::LogError("[VKRenderer] ChooseDepthFormat returned UNDEFINED");
         return false;
     }
 
@@ -536,7 +536,7 @@ bool VKRenderer::CreateDepthForSwapchain()
                                     VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, mDepthImage, mDepthMemory,
                                     VK_IMAGE_LAYOUT_UNDEFINED))
     {
-        std::cerr << "[VKRenderer] CreateImage2D(depth) failed\n";
+        toy::LogError("[VKRenderer] CreateImage2D(depth) failed");
         return false;
     }
 
@@ -549,7 +549,7 @@ bool VKRenderer::CreateDepthForSwapchain()
     mDepthImageView = toy::vkutil::CreateImageView2D(mDevice, mDepthImage, mDepthFormat, aspect);
     if (mDepthImageView == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] CreateImageView2D(depth) failed\n";
+        toy::LogError("[VKRenderer] CreateImageView2D(depth) failed");
         return false;
     }
 
@@ -591,12 +591,12 @@ bool VKRenderer::CreateRenderPass()
     }
     if (!mDevice)
     {
-        std::cerr << "[VKRenderer] CreateRenderPass: mDevice is null\n";
+        toy::LogError("[VKRenderer] CreateRenderPass: mDevice is null");
         return false;
     }
     if (mDepthFormat == VK_FORMAT_UNDEFINED)
     {
-        std::cerr << "[VKRenderer] CreateRenderPass: depth format undefined\n";
+        toy::LogError("[VKRenderer] CreateRenderPass: depth format undefined");
         return false;
     }
 
@@ -665,7 +665,7 @@ bool VKRenderer::CreateRenderPass()
     VkResult vr = vkCreateRenderPass(mDevice, &rpci, nullptr, &mRenderPass);
     if (vr != VK_SUCCESS || mRenderPass == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] vkCreateRenderPass failed: " << vr << "\n";
+        toy::LogError("[VKRenderer] vkCreateRenderPass failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -676,22 +676,22 @@ bool VKRenderer::CreateFramebuffers()
 {
     if (!mDevice)
     {
-        std::cerr << "[VKRenderer] CreateFramebuffers: mDevice is null\n";
+        toy::LogError("[VKRenderer] CreateFramebuffers: mDevice is null");
         return false;
     }
     if (mRenderPass == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] CreateFramebuffers: mRenderPass is null\n";
+        toy::LogError("[VKRenderer] CreateFramebuffers: mRenderPass is null");
         return false;
     }
     if (mSwapchainImageViews.empty())
     {
-        std::cerr << "[VKRenderer] CreateFramebuffers: no swapchain image views\n";
+        toy::LogError("[VKRenderer] CreateFramebuffers: no swapchain image views");
         return false;
     }
     if (mDepthImageView == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] CreateFramebuffers: depth view is null\n";
+        toy::LogError("[VKRenderer] CreateFramebuffers: depth view is null");
         return false;
     }
 
@@ -722,7 +722,7 @@ bool VKRenderer::CreateFramebuffers()
         VkResult vr = vkCreateFramebuffer(mDevice, &fci, nullptr, &mFramebuffers[i]);
         if (vr != VK_SUCCESS || mFramebuffers[i] == VK_NULL_HANDLE)
         {
-            std::cerr << "[VKRenderer] vkCreateFramebuffer failed: " << vr << " (i=" << i << ")\n";
+            toy::LogError("[VKRenderer] vkCreateFramebuffer failed: %d (i=%zu)", static_cast<int>(vr), i);
             return false;
         }
     }

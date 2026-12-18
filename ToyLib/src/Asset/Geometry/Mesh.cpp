@@ -1,10 +1,10 @@
+#include "Utils/Log.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Utils/StringUtil.h"
 
 #include <vector>
 #include <memory>
-#include <iostream>
 #include <string>
 #include <algorithm>
 #include <utility>
@@ -106,7 +106,7 @@ bool Mesh::Load(const std::string& fileName,
     const auto ext = StringUtil::ToLower(StringUtil::GetExtension(fileName));
     if (ext != "gltf" && ext != "glb")
     {
-        std::cerr << "Mesh: unsupported format (expected .gltf or .glb): " << fileName << '\n';
+        toy::LogError("Mesh: unsupported format (expected .gltf or .glb): %s", fileName.c_str());
         return false;
     }
 

@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/Bone.h"
 #include "Asset/Geometry/VertexArray.h"
@@ -15,7 +16,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <functional>
-#include <iostream>
 #include <limits>
 #include <numeric>
 #include <stdexcept>
@@ -199,7 +199,7 @@ bool Mesh::LoadGltf(const std::string& fileName, AssetManager& assets, bool isRi
     }
     catch (const std::exception& error)
     {
-        std::cerr << "cgltf: " << fileName << ": " << error.what() << '\n';
+        toy::LogError("cgltf: %s: %s", fileName.c_str(), error.what());
         return false;
     }
 }

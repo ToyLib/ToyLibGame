@@ -1,8 +1,8 @@
+#include "Utils/Log.h"
 #include "Engine/Core/Application.h"
 #include "Utils/JsonHelper.h"
 #include "Render/RenderBackendState.h"
 #include "Audio/SoundMixer.h"
-#include <iostream>
 
 namespace toy {
 
@@ -19,14 +19,13 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
     nlohmann::json data;
     if (!JsonHelper::LoadWithUserOverride(defaultPath, userPath, data))
     {
-        std::cerr << "Failed to open Application settings file: "
-                  << defaultPath.c_str() << std::endl;
+        toy::LogError("Failed to open Application settings file: %s", defaultPath.c_str());
         return false;
     }
 
     if (data.contains("debug"))
     {
-        std::cerr << defaultPath << " / " << userPath << ": replace debug with developerMode.\n";
+        toy::LogWarn("%s / %s: replace debug with developerMode.", defaultPath.c_str(), userPath.c_str());
         return false;
     }
     
@@ -93,8 +92,7 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
     JsonHelper::GetBool(data["developerMode"], "editorWindow", mEditorWindow);
 
     
-    std::cerr << "Loaded Application settings from "
-              << defaultPath.c_str() << " (override: " << userPath.c_str() << ")" << std::endl;
+    toy::Log("Loaded Application settings from %s (override: %s)", defaultPath.c_str(), userPath.c_str());
     return true;
 }
 

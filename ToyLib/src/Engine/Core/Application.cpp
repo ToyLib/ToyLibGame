@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "Input/Shortcuts.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
@@ -20,7 +21,6 @@
 
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
-#include <iostream>
 #include <algorithm>
 #include <string>
 
@@ -76,15 +76,13 @@ bool Application::Initialize()
     if (mApplicationUI) mApplicationUI->BeforeSDLInit();
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
     {
-        std::cerr << "[Application] SDL_Init failed: "
-                  << SDL_GetError() << std::endl;
+        toy::LogError("[Application] SDL_Init failed: %s", SDL_GetError());
         return false;
     }
 
     if (!TTF_Init())
     {
-        std::cerr << "[Application] TTF_Init failed: "
-                  << SDL_GetError() << std::endl;
+        toy::LogError("[Application] TTF_Init failed: %s", SDL_GetError());
         return false;
     }
 
@@ -177,22 +175,20 @@ bool Application::Initialize()
     );
     if (!mWindow)
     {
-        std::cerr << "[Application] SDL_CreateWindow failed: "
-                  << SDL_GetError() << std::endl;
+        toy::LogError("[Application] SDL_CreateWindow failed: %s", SDL_GetError());
         return false;
     }
     
     
     SDL_SetWindowPosition(mWindow, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
 
-    std::cerr << "[Application] SDL_CreateWindow OK (backend="
-              << (RenderBackendState::Get().IsVK() ? "VK" : "GL") << ")" << std::endl;
+    toy::Log("[Application] SDL_CreateWindow OK (backend=%s)", (RenderBackendState::Get().IsVK() ? "VK" : "GL"));
 
     // 最初のシーンや UI が作られる前にゲーム固有の座標系を確定する。
     mRenderer->SetVirtualResolution(mVirtualWidth, mVirtualHeight);
     if (!mRenderer->Initialize(this))
     {
-        std::cerr << "[Application] Renderer::Initialize failed." << std::endl;
+        toy::LogError("[Application] Renderer::Initialize failed.");
         return false;
     }
 
@@ -693,7 +689,7 @@ void Application::HandleWindowResized()
 
     // UI ルート矩形が変わるので、アンカー配置を解決し直す
     mActorManager->ApplyScreenLayouts();
-    std::cerr << "[Application] Window Resiezed : Width = " << mScreenWidth << " : Height = " << mScreenHeight << std::endl;
+    toy::LogDebug("[Application] Window resized: %dx%d", mScreenWidth, mScreenHeight);
     
 }
 
@@ -754,8 +750,7 @@ void Application::SetFullscreen(bool enable)
 
     if (!SDL_SetWindowFullscreen(mWindow, enable))
     {
-        std::cerr << "[Application] SDL_SetWindowFullscreen failed: "
-                  << SDL_GetError() << std::endl;
+        toy::LogError("[Application] SDL_SetWindowFullscreen failed: %s", SDL_GetError());
         return;
     }
 

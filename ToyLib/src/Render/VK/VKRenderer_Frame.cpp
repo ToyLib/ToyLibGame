@@ -3,6 +3,7 @@
 //  GPU の完了待ち、画像の取得、コマンドの送信、画面への提示を管理する。
 //  スワップチェーンの再作成時には、深度画像や描画パイプラインなどの依存リソースも更新する。
 //======================================================================
+#include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
 
 #include "Engine/Core/Application.h"
@@ -16,7 +17,6 @@
 #include <vulkan/vulkan.h>
 
 #include <algorithm>
-#include <iostream>
 #include <set>
 #include <vector>
 
@@ -101,8 +101,8 @@ bool VKRenderer::BeginFrame()
 
     if (wr != VK_SUCCESS)
     {
-        std::cerr << "[VKRenderer] vkWaitForFences failed/timeout: " << wr
-                   << " -- treating device as lost, halting VK rendering.\n";
+        toy::LogError("[VKRenderer] vkWaitForFences failed/timeout: %d -- treating device as lost, halting VK rendering.",
+                      static_cast<int>(wr));
         mDeviceLost = true;
         return false;
     }
@@ -129,7 +129,7 @@ bool VKRenderer::BeginFrame()
 
     if (ar != VK_SUCCESS && ar != VK_SUBOPTIMAL_KHR)
     {
-        std::cerr << "[VKRenderer] vkAcquireNextImageKHR failed: " << ar << "\n";
+        toy::LogError("[VKRenderer] vkAcquireNextImageKHR failed: %d", static_cast<int>(ar));
         return false;
     }
 
@@ -142,8 +142,8 @@ bool VKRenderer::BeginFrame()
 
         if (iwr != VK_SUCCESS)
         {
-            std::cerr << "[VKRenderer] image fence wait failed/timeout: " << iwr
-                       << " -- treating device as lost, halting VK rendering.\n";
+            toy::LogError("[VKRenderer] image fence wait failed/timeout: %d -- treating device as lost, halting VK rendering.",
+                          static_cast<int>(iwr));
             mDeviceLost = true;
             return false;
         }
@@ -164,7 +164,7 @@ bool VKRenderer::BeginFrame()
     VkResult cr = vkResetCommandBuffer(frame.cmd, 0);
     if (cr != VK_SUCCESS)
     {
-        std::cerr << "[VKRenderer] vkResetCommandBuffer failed\n";
+        toy::LogError("[VKRenderer] vkResetCommandBuffer failed");
         return false;
     }
 
@@ -178,7 +178,7 @@ bool VKRenderer::BeginFrame()
     VkResult br = vkBeginCommandBuffer(frame.cmd, &bi);
     if (br != VK_SUCCESS)
     {
-        std::cerr << "[VKRenderer] vkBeginCommandBuffer failed\n";
+        toy::LogError("[VKRenderer] vkBeginCommandBuffer failed");
         return false;
     }
 
@@ -244,7 +244,7 @@ bool VKRenderer::BeginFrame()
 
         if (!mSceneRT)
         {
-            std::cerr << "[VKRenderer] SceneRT create failed\n";
+            toy::LogError("[VKRenderer] SceneRT create failed");
             return false;
         }
 
@@ -252,7 +252,7 @@ bool VKRenderer::BeginFrame()
         {
             if (!mSceneRT->Create((int)mScreenWidth, (int)mScreenHeight))
             {
-                std::cerr << "[VKRenderer] SceneRT resize failed\n";
+                toy::LogError("[VKRenderer] SceneRT resize failed");
                 return false;
             }
         }
@@ -272,7 +272,7 @@ void VKRenderer::EndFrame()
 
     if (mImageIndex >= mRenderFinishedByImage.size())
     {
-        std::cerr << "[VKRenderer] EndFrame: mImageIndex out of range for mRenderFinishedByImage\n";
+        toy::LogError("[VKRenderer] EndFrame: mImageIndex out of range for mRenderFinishedByImage");
         return;
     }
     VkSemaphore renderFinished = mRenderFinishedByImage[mImageIndex];
@@ -288,7 +288,7 @@ void VKRenderer::EndFrame()
     VkResult er = vkEndCommandBuffer(frame.cmd);
     if (er != VK_SUCCESS)
     {
-        std::cerr << "[VKRenderer] vkEndCommandBuffer failed\n";
+        toy::LogError("[VKRenderer] vkEndCommandBuffer failed");
         return;
     }
 
@@ -320,7 +320,7 @@ void VKRenderer::EndFrame()
     VkResult rr = vkResetFences(mDevice, 1, &frame.inFlight);
     if (rr != VK_SUCCESS)
     {
-        std::cerr << "[VKRenderer] vkResetFences failed: " << rr << "\n";
+        toy::LogError("[VKRenderer] vkResetFences failed: %d", static_cast<int>(rr));
         mDeviceLost = true;
         return;
     }
@@ -333,8 +333,8 @@ void VKRenderer::EndFrame()
         //   GPUからsignalされることは無くなった。以前はここでmDeviceLostを
         //   立てていなかったため、次フレームのBeginFrame()がこのfenceを
         //   UINT64_MAXで待ち続け、エラーも出さずにアプリごとフリーズしていた。
-        std::cerr << "[VKRenderer] vkQueueSubmit failed: " << sr
-                   << " -- treating device as lost, halting VK rendering.\n";
+        toy::LogError("[VKRenderer] vkQueueSubmit failed: %d -- treating device as lost, halting VK rendering.",
+                      static_cast<int>(sr));
         mDeviceLost = true;
         return;
     }
@@ -371,7 +371,7 @@ void VKRenderer::EndFrame()
     }
     else if (pr != VK_SUCCESS)
     {
-        std::cerr << "[VKRenderer] vkQueuePresentKHR failed\n";
+        toy::LogError("[VKRenderer] vkQueuePresentKHR failed");
     }
 
     //---------------------------------------------------------
@@ -393,7 +393,7 @@ bool VKRenderer::CreateCommandPoolAndBuffers()
     VkResult vr = vkCreateCommandPool(mDevice, &pci, nullptr, &mCommandPool);
     if (vr != VK_SUCCESS)
     {
-        std::cerr << "[VKRenderer] vkCreateCommandPool failed: " << vr << "\n";
+        toy::LogError("[VKRenderer] vkCreateCommandPool failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -411,7 +411,7 @@ bool VKRenderer::CreateCommandPoolAndBuffers()
     vr = vkAllocateCommandBuffers(mDevice, &ai, cmds.data());
     if (vr != VK_SUCCESS)
     {
-        std::cerr << "[VKRenderer] vkAllocateCommandBuffers failed: " << vr << "\n";
+        toy::LogError("[VKRenderer] vkAllocateCommandBuffers failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -437,7 +437,7 @@ bool VKRenderer::CreateSyncObjects()
         if (vkCreateSemaphore(mDevice, &sci, nullptr, &f.imageAvailable) != VK_SUCCESS ||
             vkCreateFence(mDevice, &fci, nullptr, &f.inFlight) != VK_SUCCESS)
         {
-            std::cerr << "[VKRenderer] Create sync objects failed.\n";
+            toy::LogError("[VKRenderer] Create sync objects failed.");
             return false;
         }
     }
@@ -490,7 +490,7 @@ bool VKRenderer::RecreateSwapchain()
     // PostEffect の descriptor は pipeline layout に依存するので作り直す
     if (!CreatePostEffectDescriptorSets())
     {
-        std::cerr << "[VKRenderer] RecreateSwapchain: CreatePostEffectDescriptorSets failed\n";
+        toy::LogError("[VKRenderer] RecreateSwapchain: CreatePostEffectDescriptorSets failed");
         return false;
     }
 
@@ -622,7 +622,7 @@ void VKRenderer::EndOneTimeCommands(VkCommandBuffer cmd)
     if (vkCreateFence(mDevice, &fci, nullptr, &fence) != VK_SUCCESS)
     {
         // フェンス生成失敗時は GPU 完了を vkQueueWaitIdle で保証してから解放
-        std::cerr << "[VK] EndOneTimeCommands: vkCreateFence failed, falling back to vkQueueWaitIdle\n";
+        toy::LogError("[VK] EndOneTimeCommands: vkCreateFence failed, falling back to vkQueueWaitIdle");
         VkSubmitInfo si{};
         si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
         si.commandBufferCount = 1;

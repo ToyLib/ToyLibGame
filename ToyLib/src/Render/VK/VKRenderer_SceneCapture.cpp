@@ -5,6 +5,7 @@
 //  - capture ごとの SceneUBO / SceneSet slot を使う
 //======================================================================
 
+#include "Utils/Log.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Render/LightingManager.h"
 #include "Render/VK/Pipeline/VKPipeline.h"
@@ -14,7 +15,6 @@
 
 #include <algorithm>
 #include <cstring>
-#include <iostream>
 
 namespace toy
 {
@@ -47,14 +47,14 @@ bool VKRenderer::CreateSceneUBO_Capture()
     VKPipeline* meshPipe = mPipelines.Get("Mesh");
     if (!meshPipe || !meshPipe->IsValid())
     {
-        std::cerr << "[VKRenderer] CreateSceneUBO_Capture: Mesh pipeline not found.\n";
+        toy::LogError("[VKRenderer] CreateSceneUBO_Capture: Mesh pipeline not found.");
         return false;
     }
 
     VkDescriptorSetLayout set0 = meshPipe->GetSetLayout(0);
     if (set0 == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] CreateSceneUBO_Capture: set0 layout is null.\n";
+        toy::LogError("[VKRenderer] CreateSceneUBO_Capture: set0 layout is null.");
         return false;
     }
 
@@ -63,7 +63,7 @@ bool VKRenderer::CreateSceneUBO_Capture()
         if (!mCaptureUniform[si].Create(mDevice, mPhysicalDevice, mDescPool, set0, sizeof(VKSceneUBO),
                                         mFrames.size()))
         {
-            std::cerr << "[VKRenderer] CreateSceneUBO_Capture: slot=" << si << " failed\n";
+            toy::LogError("[VKRenderer] CreateSceneUBO_Capture: slot=%u failed", si);
             DestroySceneUBO_Capture();
             return false;
         }
@@ -258,7 +258,7 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
 
     if (mCaptureSlotCursor >= kMaxSceneCaptureSlots)
     {
-        std::cerr << "[VKRenderer] SceneCapture slot exhausted. max=" << kMaxSceneCaptureSlots << "\n";
+        toy::LogWarn("[VKRenderer] SceneCapture slot exhausted. max=%u", kMaxSceneCaptureSlots);
         return;
     }
 

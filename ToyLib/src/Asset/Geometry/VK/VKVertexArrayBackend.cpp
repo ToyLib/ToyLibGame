@@ -1,8 +1,8 @@
 // Asset/Geometry/VK/VKVertexArrayBackend.cpp
+#include "Utils/Log.h"
 #include "Asset/Geometry/VK/VKVertexArrayBackend.h"
 #include "Render/RenderBackendState.h"
 
-#include <iostream>
 #include <cstring>
 #include <vector>
 #include <cstdint>
@@ -71,7 +71,7 @@ bool VKVertexArrayBackend::CreateBufferHostVisible(VkDeviceSize size,
     VkPhysicalDevice gpu = GetVKPhysicalDevice();
     if (!gpu)
     {
-        std::cerr << "[VKVertexArrayBackend] PhysicalDevice is null (store it in RenderBackendState)\n";
+        toy::LogError("[VKVertexArrayBackend] PhysicalDevice is null (store it in RenderBackendState)");
         vkDestroyBuffer(mDevice, outBuf, nullptr);
         outBuf = VK_NULL_HANDLE;
         return false;
@@ -87,7 +87,7 @@ bool VKVertexArrayBackend::CreateBufferHostVisible(VkDeviceSize size,
 
     if (typeIndex == UINT32_MAX)
     {
-        std::cerr << "[VKVertexArrayBackend] No suitable HOST_VISIBLE memory type\n";
+        toy::LogError("[VKVertexArrayBackend] No suitable HOST_VISIBLE memory type");
         vkDestroyBuffer(mDevice, outBuf, nullptr);
         outBuf = VK_NULL_HANDLE;
         return false;
@@ -153,7 +153,7 @@ VKVertexArrayBackend::VKVertexArrayBackend(unsigned int numVerts,
     if (!mDevice || numVerts == 0 || numIndices == 0 ||
         !verts || !norms || !uvs || !boneids || !weights || !indices)
     {
-        std::cerr << "[VKVertexArrayBackend] Skinned mesh invalid args\n";
+        toy::LogError("[VKVertexArrayBackend] Skinned mesh invalid args");
         return;
     }
 
@@ -209,14 +209,14 @@ VKVertexArrayBackend::VKVertexArrayBackend(unsigned int numVerts,
     // VB
     if (!CreateBufferHostVisible(vbSize, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, mVB, mVBMem))
     {
-        std::cerr << "[VKVertexArrayBackend] Create VB failed (skinned)\n";
+        toy::LogError("[VKVertexArrayBackend] Create VB failed (skinned)");
         return;
     }
 
     // IB
     if (!CreateBufferHostVisible(ibSize, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, mIB, mIBMem))
     {
-        std::cerr << "[VKVertexArrayBackend] Create IB failed (skinned)\n";
+        toy::LogError("[VKVertexArrayBackend] Create IB failed (skinned)");
         Unload();
         return;
     }
@@ -225,7 +225,7 @@ VKVertexArrayBackend::VKVertexArrayBackend(unsigned int numVerts,
     if (!UploadToBuffer(mVBMem, interleaved.data(), vbSize) ||
         !UploadToBuffer(mIBMem, indices, ibSize))
     {
-        std::cerr << "[VKVertexArrayBackend] Upload failed (skinned)\n";
+        toy::LogError("[VKVertexArrayBackend] Upload failed (skinned)");
         Unload();
         return;
     }
@@ -244,7 +244,7 @@ VKVertexArrayBackend::VKVertexArrayBackend(unsigned int numVerts,
 
     if (!mDevice || !verts || !norms || !uvs || !indices || numVerts == 0 || numIndices == 0)
     {
-        std::cerr << "[VKVertexArrayBackend] Static mesh invalid args\n";
+        toy::LogError("[VKVertexArrayBackend] Static mesh invalid args");
         return;
     }
 
@@ -271,13 +271,13 @@ VKVertexArrayBackend::VKVertexArrayBackend(unsigned int numVerts,
 
     if (!CreateBufferHostVisible(vbSize, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, mVB, mVBMem))
     {
-        std::cerr << "[VKVertexArrayBackend] Create VB failed (static)\n";
+        toy::LogError("[VKVertexArrayBackend] Create VB failed (static)");
         return;
     }
 
     if (!CreateBufferHostVisible(ibSize, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, mIB, mIBMem))
     {
-        std::cerr << "[VKVertexArrayBackend] Create IB failed (static)\n";
+        toy::LogError("[VKVertexArrayBackend] Create IB failed (static)");
         Unload();
         return;
     }
@@ -285,7 +285,7 @@ VKVertexArrayBackend::VKVertexArrayBackend(unsigned int numVerts,
     if (!UploadToBuffer(mVBMem, interleaved.data(), vbSize) ||
         !UploadToBuffer(mIBMem, indices, ibSize))
     {
-        std::cerr << "[VKVertexArrayBackend] Upload failed (static)\n";
+        toy::LogError("[VKVertexArrayBackend] Upload failed (static)");
         Unload();
         return;
     }
@@ -303,7 +303,7 @@ VKVertexArrayBackend::VKVertexArrayBackend(const float* verts,
 
     if (!mDevice || !verts || !indices || numVerts == 0 || numIndices == 0)
     {
-        std::cerr << "[VKVertexArrayBackend] Sprite ctor invalid args\n";
+        toy::LogError("[VKVertexArrayBackend] Sprite ctor invalid args");
         return;
     }
 
@@ -312,13 +312,13 @@ VKVertexArrayBackend::VKVertexArrayBackend(const float* verts,
 
     if (!CreateBufferHostVisible(vbSize, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, mVB, mVBMem))
     {
-        std::cerr << "[VKVertexArrayBackend] Create VB failed (sprite)\n";
+        toy::LogError("[VKVertexArrayBackend] Create VB failed (sprite)");
         return;
     }
 
     if (!CreateBufferHostVisible(ibSize, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, mIB, mIBMem))
     {
-        std::cerr << "[VKVertexArrayBackend] Create IB failed (sprite)\n";
+        toy::LogError("[VKVertexArrayBackend] Create IB failed (sprite)");
         Unload();
         return;
     }
@@ -326,7 +326,7 @@ VKVertexArrayBackend::VKVertexArrayBackend(const float* verts,
     if (!UploadToBuffer(mVBMem, verts, vbSize) ||
         !UploadToBuffer(mIBMem, indices, ibSize))
     {
-        std::cerr << "[VKVertexArrayBackend] Upload failed (sprite)\n";
+        toy::LogError("[VKVertexArrayBackend] Upload failed (sprite)");
         Unload();
         return;
     }
@@ -364,7 +364,7 @@ VKVertexArrayBackend::VKVertexArrayBackend(const float* verts,
 
     if (!mDevice || !verts || numVerts == 0)
     {
-        std::cerr << "[VKVertexArrayBackend] Vec2 ctor invalid args\n";
+        toy::LogError("[VKVertexArrayBackend] Vec2 ctor invalid args");
         return;
     }
 
@@ -372,13 +372,13 @@ VKVertexArrayBackend::VKVertexArrayBackend(const float* verts,
 
     if (!CreateBufferHostVisible(vbSize, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, mVB, mVBMem))
     {
-        std::cerr << "[VKVertexArrayBackend] Create VB failed (vec2)\n";
+        toy::LogError("[VKVertexArrayBackend] Create VB failed (vec2)");
         return;
     }
 
     if (!UploadToBuffer(mVBMem, verts, vbSize))
     {
-        std::cerr << "[VKVertexArrayBackend] Upload VB failed (vec2)\n";
+        toy::LogError("[VKVertexArrayBackend] Upload VB failed (vec2)");
         Unload();
         return;
     }
@@ -389,14 +389,14 @@ VKVertexArrayBackend::VKVertexArrayBackend(const float* verts,
 
         if (!CreateBufferHostVisible(ibSize, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, mIB, mIBMem))
         {
-            std::cerr << "[VKVertexArrayBackend] Create IB failed (vec2)\n";
+            toy::LogError("[VKVertexArrayBackend] Create IB failed (vec2)");
             Unload();
             return;
         }
 
         if (!UploadToBuffer(mIBMem, indices, ibSize))
         {
-            std::cerr << "[VKVertexArrayBackend] Upload IB failed (vec2)\n";
+            toy::LogError("[VKVertexArrayBackend] Upload IB failed (vec2)");
             Unload();
             return;
         }

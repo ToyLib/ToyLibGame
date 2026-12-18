@@ -4,6 +4,7 @@
 //  スワップチェーンへ直接描く場合はワールドと UI で同じレンダーパスを共有する。
 //  後続の描画が終わるまでパスを閉じず、フレーム終了前にまとめて閉じる。
 //======================================================================
+#include "Utils/Log.h"
 #include "../BucketTraversal.h"
 #include "Pipeline/VKPipelineResolver.h"
 #include "Render/VK/VKPushConstants.h"
@@ -18,7 +19,6 @@
 #include "Asset/Material/Material.h"
 
 #include <cstring>
-#include <iostream>
 
 namespace toy
 {
@@ -1115,8 +1115,8 @@ VkDescriptorSet VKRenderer::GetOrCreateEmptySet(const char* pipelineName, uint32
     VkResult vr = vkAllocateDescriptorSets(mDevice, &ai, &out);
     if (vr != VK_SUCCESS || out == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKRenderer] GetOrCreateEmptySet: vkAllocateDescriptorSets failed: " << vr
-                  << " pipe=" << pipelineName << " set=" << setIndex << "\n";
+        toy::LogError("[VKRenderer] GetOrCreateEmptySet: vkAllocateDescriptorSets failed: %d pipe=%s set=%u",
+                      static_cast<int>(vr), pipelineName, setIndex);
         return VK_NULL_HANDLE;
     }
 

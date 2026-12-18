@@ -156,6 +156,7 @@
 //======================================
 // Utils
 //======================================
+#include "Utils/Log.h"
 #include "Utils/MathUtil.h"
 #include "Utils/Tween.h"
 #include "Utils/JsonHelper.h"

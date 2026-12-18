@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "Render/GL/GLShader.h"
 #include "Render/GL/GLBindingPoints.h"
 
@@ -256,7 +257,7 @@ bool GLShader::CompileShader(const std::string& fileName, GLenum shaderType, GLu
             std::ifstream include(path);
             if (!include)
             {
-                std::cerr << "Missing GLSL include: " << path << std::endl;
+                toy::LogError("Missing GLSL include: %s", path.string().c_str());
                 return false;
             }
             source << include.rdbuf() << '\n';
@@ -272,15 +273,13 @@ bool GLShader::CompileShader(const std::string& fileName, GLenum shaderType, GLu
         // コンパイル結果チェック
         if (!IsCompiled(outShader))
         {
-            std::cerr << "Failed to compile shader: "
-                      << fileName.c_str() << std::endl;
+            toy::LogError("Failed to compile shader: %s", fileName.c_str());
             return false;
         }
     }
     else
     {
-        std::cerr << "Shader file not found: "
-                  << fileName.c_str() << std::endl;
+        toy::LogError("Shader file not found: %s", fileName.c_str());
         return false;
     }
     
@@ -298,8 +297,7 @@ bool GLShader::IsCompiled(GLuint shader)
         char buffer[512];
         memset(buffer, 0, 512);
         glGetShaderInfoLog(shader, 511, nullptr, buffer);
-        std::cerr << "GLSL Compile Failed: "
-                  << buffer << std::endl;
+        toy::LogError("GLSL Compile Failed: %s", buffer);
         return false;
     }
     
@@ -316,8 +314,7 @@ bool GLShader::IsValidProgram()
         char buffer[512];
         memset(buffer, 0, 512);
         glGetProgramInfoLog(mShaderProgramID, 511, nullptr, buffer);
-        std::cerr << "GLSL Link Failed: "
-                  << buffer << std::endl;
+        toy::LogError("GLSL Link Failed: %s", buffer);
         return false;
     }
     

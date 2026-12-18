@@ -1,8 +1,8 @@
 // Render/VK/VKUtil.cpp
+#include "Utils/Log.h"
 #include "Render/VK/VKUtil.h"
 
 #include <fstream>
-#include <iostream>
 #include <cstring>
 #include <algorithm>
 
@@ -19,7 +19,7 @@ bool ReadFileBinary(const std::string& path, std::vector<uint8_t>& out)
     std::ifstream ifs(path, std::ios::binary | std::ios::ate);
     if (!ifs.is_open())
     {
-        std::cerr << "[VKUtil] Failed to open file: " << path << "\n";
+        toy::LogError("[VKUtil] Failed to open file: %s", path.c_str());
         return false;
     }
     
@@ -27,7 +27,7 @@ bool ReadFileBinary(const std::string& path, std::vector<uint8_t>& out)
     // 空ファイルやサイズ取得失敗を、読み込み用の領域を確保する前に除外する。
     if (size <= 0)
     {
-        std::cerr << "[VKUtil] File empty: " << path << "\n";
+        toy::LogError("[VKUtil] File empty: %s", path.c_str());
         return false;
     }
     
@@ -36,7 +36,7 @@ bool ReadFileBinary(const std::string& path, std::vector<uint8_t>& out)
     
     if (!ifs.read(reinterpret_cast<char*>(out.data()), size))
     {
-        std::cerr << "[VKUtil] Failed to read file: " << path << "\n";
+        toy::LogError("[VKUtil] Failed to read file: %s", path.c_str());
         out.clear();
         return false;
     }
@@ -51,7 +51,7 @@ VkShaderModule CreateShaderModule(VkDevice device, const std::vector<uint8_t>& c
 {
     if (!device || code.empty() || (code.size() % 4) != 0)
     {
-        std::cerr << "[VKUtil] CreateShaderModule: invalid code (empty or not multiple of 4)\n";
+        toy::LogError("[VKUtil] CreateShaderModule: invalid code (empty or not multiple of 4)");
         return VK_NULL_HANDLE;
     }
     
@@ -64,7 +64,7 @@ VkShaderModule CreateShaderModule(VkDevice device, const std::vector<uint8_t>& c
     const VkResult r = vkCreateShaderModule(device, &ci, nullptr, &mod);
     if (r != VK_SUCCESS || mod == VK_NULL_HANDLE)
     {
-        std::cerr << "[VKUtil] vkCreateShaderModule failed: " << r << "\n";
+        toy::LogError("[VKUtil] vkCreateShaderModule failed: %d", static_cast<int>(r));
         return VK_NULL_HANDLE;
     }
     return mod;
@@ -419,8 +419,7 @@ bool CreateImage2D(VkPhysicalDevice phys,
     
     if (!phys || !device || w == 0 || h == 0 || format == VK_FORMAT_UNDEFINED)
     {
-        std::cerr << "[VKUtil] CreateImage2D invalid args: "
-                  << "w=" << w << " h=" << h << " format=" << (int)format << "\n";
+        toy::LogError("[VKUtil] CreateImage2D invalid args: w=%u h=%u format=%d", w, h, (int)format);
         return false;
     }
     
@@ -579,8 +578,11 @@ VKAPI_ATTR VkBool32 VKAPI_CALL DebugCallback(
     (type & VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT) ? "PERF" :
     (type & VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT) ? "GENERAL" : "UNKNOWN";
     
-    std::cerr << "[VK][" << t << "][" << SeverityToStr(severity) << "] "
-    << (cb && cb->pMessage ? cb->pMessage : "(null)") << "\n";
+    const auto level = (severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) ? LogLevel::Error :
+                       (severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT) ? LogLevel::Warn :
+                       (severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT) ? LogLevel::Info : LogLevel::Debug;
+    toy::LogAt(level, "[VK][%s][%s] %s", t, SeverityToStr(severity),
+               cb && cb->pMessage ? cb->pMessage : "(null)");
     return VK_FALSE;
 }
 

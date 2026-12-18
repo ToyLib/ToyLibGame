@@ -1,9 +1,9 @@
 // Render/VK/VKTextureGPU.cpp
+#include "Utils/Log.h"
 #include "Render/VK/VKTextureGPU.h"
 #include "Render/RenderBackendState.h"
 
 #include <cstring>
-#include <iostream>
 #include <vector>
 
 namespace toy {
@@ -103,7 +103,7 @@ bool VKTextureGPU::CreateFromPixels(const void* pixels, int width, int height, b
 {
     if (!mDevice || !mPhysicalDevice || !mGraphicsQueue || !mCommandPool)
     {
-        std::cerr << "[VKTextureGPU] context is not set.\n";
+        toy::LogError("[VKTextureGPU] context is not set.");
         return false;
     }
     if (!pixels || width <= 0 || height <= 0)

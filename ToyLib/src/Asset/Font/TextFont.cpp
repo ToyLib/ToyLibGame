@@ -1,5 +1,5 @@
+#include "Utils/Log.h"
 #include "Asset/Font/TextFont.h"
-#include <iostream>
 
 namespace toy {
 
@@ -21,10 +21,7 @@ bool TextFont::Load(const std::string& filePath, int pointSize)
     mFont = TTF_OpenFont(filePath.c_str(), static_cast<float>(pointSize));
     if (!mFont)
     {
-        std::cerr << "TTF_OpenFont failed: " << SDL_GetError()
-                  << " (file: " << filePath
-                  << ", size: " << pointSize << ")"
-                  << std::endl;
+        toy::LogError("TTF_OpenFont failed: %s (file: %s, size: %d)", SDL_GetError(), filePath.c_str(), pointSize);
         return false;
     }
 

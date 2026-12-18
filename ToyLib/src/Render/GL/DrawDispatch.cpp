@@ -1,4 +1,5 @@
 // Render/DrawDispatch.cpp
+#include "Utils/Log.h"
 #include "Render/RenderItem.h"
 
 #include "Asset/Geometry/VertexArray.h"
@@ -10,7 +11,6 @@
 
 #include "glad/glad.h"
 #include <algorithm>
-#include <iostream>
 
 namespace toy {
 
@@ -65,10 +65,9 @@ static void UploadBonePalette(const Matrix4* palette, size_t count)
         static bool s_warned = false;
         if (!s_warned)
         {
-            std::cerr << "[GLRenderer] WARNING: skinned mesh bone count (" << count
-                      << ") exceeds GL palette limit (" << kBonePaletteMax
-                      << "). Bones beyond the limit are dropped and rendering may be corrupted. "
-                      << "Use the VK backend (SSBO, no practical limit) for rigs this large.\n";
+            toy::LogWarn("[GLRenderer] WARNING: skinned mesh bone count (%zu) exceeds GL palette limit (%d). "
+                         "Extra bones are dropped. Use the VK backend for rigs this large.",
+                         count, kBonePaletteMax);
             s_warned = true;
         }
     }
