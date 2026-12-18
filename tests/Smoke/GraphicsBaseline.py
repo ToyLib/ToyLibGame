@@ -41,7 +41,7 @@ samples = [list(map(int,l.split()[1:])) for l in lines if l.startswith("ui ")]
 for start in [11, 61]:
     values = sorted(ns for n,ns,*_ in samples if start <= n < start+40)
     assert len(values) == 40
-    print(start, statistics.median(values), values[37], samples[start+37][2:])
+    print(start, statistics.median(values), values[37], samples[start+36][2:])
 for f in frames:
     data = Path(f"Push{f}.raw").read_bytes()
     digest = hashlib.sha256(data).hexdigest()

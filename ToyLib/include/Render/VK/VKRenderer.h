@@ -345,6 +345,7 @@ private:
     //  - テクスチャ→DescriptorSetのキャッシュ/プール管理はVKBaseMapDescriptorCacheに委譲
     //==========================================================
     VKBaseMapDescriptorCache mBaseMapCache;
+    bool BindTextured(VkCommandBuffer cmd, VKResolvedPipeline pipeline, VkDescriptorSet scene, const Texture* texture);
 
 private:
     //==========================================================

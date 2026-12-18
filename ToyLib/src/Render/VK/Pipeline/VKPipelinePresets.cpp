@@ -199,6 +199,7 @@ VKPipelineDesc MakeSprite(const std::string& base)
 
     AddSet0_SceneUBO(d);
     AddSet1_BaseMap(d);
+    d.pushDescriptorSet = 1;
     AddPC_Sprite(d);
     return d;
 }
@@ -220,6 +221,7 @@ VKPipelineDesc MakeUnlitQuad(const std::string& base)
 
     AddSet0_SceneUBO(d);
     AddSet1_BaseMap(d);
+    d.pushDescriptorSet = 1;
     AddPC_UnlitQuad(d);
     return d;
 }

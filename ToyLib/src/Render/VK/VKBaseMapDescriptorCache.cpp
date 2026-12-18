@@ -16,6 +16,28 @@
 namespace toy
 {
 
+bool VKBaseMapDescriptorCache::Push(VkCommandBuffer cmd, VkPipelineLayout layout, const Texture* texture) const
+{
+    VkDescriptorImageInfo image{mFallbackWhiteSampler, mFallbackWhiteView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    if (texture)
+    {
+        const auto* gpu = dynamic_cast<const VKTextureGPU*>(texture->GetGPU());
+        if (!gpu) return false;
+        image.sampler = gpu->GetSampler();
+        image.imageView = gpu->GetImageView();
+    }
+    if (!image.sampler || !image.imageView) return false;
+
+    VkWriteDescriptorSet write{};
+    write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+    write.dstBinding = 0;
+    write.descriptorCount = 1;
+    write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    write.pImageInfo = &image;
+    vkCmdPushDescriptorSet(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 1, 1, &write);
+    return true;
+}
+
 namespace
 {
 

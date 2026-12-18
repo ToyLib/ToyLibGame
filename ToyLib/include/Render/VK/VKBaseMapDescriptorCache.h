@@ -21,6 +21,7 @@ class VKPipelineLibrary;
 class VKBaseMapDescriptorCache
 {
 public:
+    bool Push(VkCommandBuffer cmd, VkPipelineLayout layout, const Texture* texture) const;
     void Init(VkDevice device, VkPhysicalDevice phys);
 
     // テクスチャ単位でキャッシュされたBaseMap(set=1) DescriptorSetを返す。

@@ -520,21 +520,22 @@ void VKRenderer::DrawItem_Shadow(VkCommandBuffer cmd, const RenderItem& it, VkDe
     }
 }
 
+bool VKRenderer::BindTextured(VkCommandBuffer cmd, VKResolvedPipeline pipeline, VkDescriptorSet scene,
+                              const Texture* texture)
+{
+    pipeline.pipe->Bind(cmd);
+    const auto layout = pipeline.pipe->GetPipelineLayout();
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &scene, 0, nullptr);
+    return mBaseMapCache.Push(cmd, layout, texture);
+}
+
 //==============================================================
 // DrawItem_Sprite
 //==============================================================
 void VKRenderer::DrawItem_Sprite(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet, VKResolvedPipeline pipeline)
 {
-    const auto [pipelineName, pipe] = pipeline;
-    VkDescriptorSet baseMapSet = GetOrCreateBaseMapSet(it.texture.ptr, pipelineName);
-    if (baseMapSet == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VkDescriptorSet sets[2] = {sceneSet, baseMapSet};
-    pipe->Bind(cmd);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 2, sets, 0, nullptr);
+    auto* pipe = pipeline.pipe;
+    if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr)) return;
 
     Vector3 color(1, 1, 1);
     float alpha = 1.0f;
@@ -736,16 +737,8 @@ void VKRenderer::DrawItem_Skinned(VkCommandBuffer cmd, const RenderItem& it, VkD
 void VKRenderer::DrawItem_UnlitQuad(VkCommandBuffer cmd, const RenderItem& it, VkDescriptorSet sceneSet,
                                     VKResolvedPipeline pipeline)
 {
-    const auto [pipelineName, pipe] = pipeline;
-    VkDescriptorSet baseMapSet = GetOrCreateBaseMapSet(it.texture.ptr, pipelineName);
-    if (baseMapSet == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VkDescriptorSet sets[2] = {sceneSet, baseMapSet};
-    pipe->Bind(cmd);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe->GetPipelineLayout(), 0, 2, sets, 0, nullptr);
+    auto* pipe = pipeline.pipe;
+    if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr)) return;
 
     const UnlitQuadPayload payload = it.payloadIndex == RenderItem::kInvalidPayload
         ? UnlitQuadPayload{} : GetUnlitQuadPayload(it.payloadIndex);
