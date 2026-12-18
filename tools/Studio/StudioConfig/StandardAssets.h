@@ -36,6 +36,8 @@ inline const AssetGroup StandardGroups[] = {
       "Hero/hero_f.bin", "Hero/hero_m.bin", "Hero/AceRTP_shieldUV.png", "Hero/AceRTP_swordUV.png"}},
     {"木の画像  Tree", StudioPaths::Textures, {"Field/tree.png"}},
     {"師匠モデル", StudioPaths::Models, {"RPGCharacters/Wizard.gltf"}},
+    {"動物モデル  猫", StudioPaths::Models, {"Animals/cat.glb"}},
+    {"動物モデル  狼", StudioPaths::Models, {"Animals/wolf.glb"}},
     {"地形  Field", StudioPaths::Terrain, {"Field.glb"}},
     {"フォント  Rounded M+ 1c Bold", StudioPaths::Font, {"rounded-mplus-1c-bold.ttf"}},
     {"フォント  Hermit Bold", StudioPaths::Font, {"Hermit-Bold.otf"}},

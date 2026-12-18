@@ -10,6 +10,7 @@
 | `ToyKit/Models/Hero/hero_f.gltf`、`ToyKit/Models/Hero/hero_m.gltf` | 主人公（女性は白、男性は基本色） |
 | `ToyKit/Models/RPGCharacters/` | Cleric、Monk、Ranger、Rogue、Warrior、Wizard（師匠） |
 | `ToyKit/Models/Monsters/` | モンスター（Big、Blob、Flying） |
+| `ToyKit/Models/Animals/cat.glb`、`ToyKit/Models/Animals/wolf.glb` | 猫（走り）、狼（待機） |
 | `ToyKit/Terrain/Field.glb` | 地形 |
 | `ToyKit/SE/Walk.wav`、`Cast.wav`、`FireCast.wav`、`Hit.wav` | 足音、魔法、被弾。いずれも ToyKit/SE 配下 |
 | `ToyKit/SE/MenuDecide.wav`、`ToyKit/SE/MenuCancel.wav` | 標準メニュー用に正弦波を合成した決定音とキャンセル音 |
@@ -21,6 +22,10 @@
 ## モンスターの出典
 
 `ToyKit/Assets/Models/Monsters/` の Big、Blob、Flying に収録した glTF モデル50体とテクスチャ3枚は Quaternius の [Ultimate Monsters](https://quaternius.com/packs/ultimatemonsters.html) に含まれる素材。配布元のライセンスは [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)。
+
+## 動物モデル
+
+CoolClock の FBX から変換したモデルで、テクスチャは各 GLB に埋め込んでいる。どちらもアニメーション番号 0 をループ再生する。狼の毛を半透明で描く例は [CoolClock の WolfMesh](../../Game/CoolClock/GameApp.cpp) を参照。
 
 ## 主人公の色を選ぶ
 
@@ -53,5 +58,5 @@ Character Designer で `ToyKit/Models/Hero/` からモデルを選ぶ。男女�
 ## 配布と由来
 
 CMake のリソースコピーは標準セット全体を含む。以前のビルド先では削除済みの素材が残ることがあるため、配布確認には新しい出力先を使う。
-標準素材は移行前の [OniTaiji](https://github.com/ToyLib/ToyLibStudio/tree/78c89883/Game/OniTaiji) の Studio と Assets/Font、ひな形は同時点の Star Relay の Characters に由来する。
+動物以外の標準素材は移行前の [OniTaiji](https://github.com/ToyLib/ToyLibStudio/tree/78c89883/Game/OniTaiji) の Studio と Assets/Font、ひな形は同時点の Star Relay の Characters に由来する。
 フォントは ToyLib の System 用と同じ内容の独立したファイルで、ToyKit から ToyLib 側のフォントへの参照は不要。

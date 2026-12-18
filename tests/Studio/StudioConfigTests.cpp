@@ -143,6 +143,12 @@ void StandardAssets()
     const auto mesh = standard / "Models/Hero/hero_f.gltf";
     CHECK(paths.Resolve(hero) == mesh && assets.ResolvePath(hero) == mesh);
     CHECK(character_designer::ModelPath(game, mesh) == hero);
+    const auto standardModels = paths.Meshes(StudioPaths::Models);
+    for (const auto* animal : {"ToyKit/Models/Animals/cat.glb", "ToyKit/Models/Animals/wolf.glb"})
+    {
+        CHECK(std::ranges::find(standardModels, animal) != standardModels.end());
+        CHECK(character_designer::ModelPath(game, assets.ResolvePath(animal)) == animal);
+    }
     CHECK(paths.Resolve("ToyKit/../escape").empty());
     std::ofstream(standard / "Terrain/legacy.obj") << "mesh";
     std::ofstream(standard / "Terrain/legacy.dae") << "mesh";
@@ -170,6 +176,8 @@ void StandardAssets()
 
     for (size_t i = 0; i < std::size(StandardGroups); ++i)
         CopyStandardGroup(game, i);
+    CHECK(fs::is_regular_file(game / "Studio/Art/Models/Animals/cat.glb"));
+    CHECK(fs::is_regular_file(game / "Studio/Art/Models/Animals/wolf.glb"));
     CHECK(character::ScanCharacters(game).size() == 2);
     const auto images = paths.AssetFiles(StudioPaths::Textures, {".png"});
     const std::string tree = "ToyKit/Textures/Field/tree.png";

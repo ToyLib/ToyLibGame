@@ -95,10 +95,10 @@ private:
         hour = Model("hour.glb", center + Vector3(0,0,3), .08f);
         minute = Model("min.glb", center + Vector3(0,0,5), .1f);
         second = Model("sec.glb", center + Vector3(0,0,7), .1f);
-        Model<WolfMesh>("wolf.glb", FindMarker("Wolf")->position, 1);
+        Model<WolfMesh>("ToyKit/Models/Animals/wolf.glb", FindMarker("Wolf")->position, 1);
         start = FindMarker("CatStart")->position;
         end = FindMarker("CatEnd")->position;
-        cat = Model<SkeletalMeshComponent>("cat.glb", start, 1);
+        cat = Model<SkeletalMeshComponent>("ToyKit/Models/Animals/cat.glb", start, 1);
         cat->SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(-3.f)));
         runner = cat->GetComponent<SkeletalMeshComponent>();
         runner->SetVisible(false);
