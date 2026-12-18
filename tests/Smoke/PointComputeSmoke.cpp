@@ -2,6 +2,9 @@
 #include "TestSupport.h"
 #include "ToyGen/ToyGen.h"
 #include "Asset/AssetManager.h"
+#include "Asset/Geometry/VertexArray.h"
+#include "Asset/Material/Material.h"
+#include "Asset/Material/Texture.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Render/RenderBackendState.h"
 #include "Render/RenderQueue.h"
@@ -26,13 +29,28 @@ struct ComputeSmoke final : toygen::App
     {
         GetAssetManager()->Mount(toy::Mount::Shaders, "Fixtures");
         AddOrbitCamera({}).Aim(Vector3::Zero);
+        vk = dynamic_cast<toy::VKRenderer*>(GetRenderer());
+        auto texture = std::make_shared<toy::Texture>();
+        CHECK(!texture->GetGPU());
+        toy::Material material;
+        material.SetDiffuseMap(texture);
+        CHECK(material.GetDiffuseTextureHandle().ptr == texture.get());
+        const toy::Rgba8 pixel{255, 255, 255, 255};
+        CHECK(texture->CreateFromPixels(pixel.data(), 1, 1, true));
+        auto* gpu = texture->GetGPU();
+        CHECK(gpu && (texture->GetTextureID() != 0) == (vk == nullptr));
+        texture->Unload();
+        CHECK(texture->CreateFromPixels(pixel.data(), 1, 1, true));
+        CHECK(texture->GetGPU() == gpu);
+        toy::VertexArray stream(8u, true);
+        CHECK(stream.GetBackend());
+
         for (int i=0; i<2; ++i)
         {
             auto* p = AddObject().CreateComponent<toy::ParticleComponent>();
-            p->SetTexture(GetAssetManager()->GetWhite1x1Texture());
+            p->SetTexture(material.GetDiffuseMap());
             p->Init({.maxParticles=64, .size=.05f, .studio=true});
         }
-        vk = dynamic_cast<toy::VKRenderer*>(GetRenderer());
         cloud = AddPointCloud(64);
         compute = AddPointCompute("PointStep.comp", {});
         CHECK(compute.has_value() == (vk != nullptr));

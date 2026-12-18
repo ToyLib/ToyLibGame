@@ -4,8 +4,7 @@
 #include "Asset/AssetManager.h"
 
 #include "Asset/Material/ITextureGPU.h"
-#include "Render/GL/GLTextureGPU.h"
-#include "Render/VK/VKTextureGPU.h"
+#include "../../Render/RenderResourceFactory.h"
 
 #include "Render/RenderBackendState.h"
 
@@ -20,24 +19,6 @@
 namespace toy {
 
 //============================================================
-// 内部：Backend に応じて GPU 実装を生成
-//============================================================
-static std::unique_ptr<ITextureGPU> CreateTextureGPU()
-{
-    if (RenderBackendState::Get().IsGL())
-    {
-        return std::make_unique<GLTextureGPU>();
-    }
-    if (RenderBackendState::Get().IsVK())
-    {
-        return std::make_unique<VKTextureGPU>();
-    }
-
-    // Unknown の場合はまだ作れない（Initialize 前の可能性）
-    return nullptr;
-}
-
-//============================================================
 // 内部：必要なら GPU を作る（Unknown の場合は失敗）
 //============================================================
 static bool EnsureGPU(std::unique_ptr<ITextureGPU>& gpu)
@@ -47,7 +28,7 @@ static bool EnsureGPU(std::unique_ptr<ITextureGPU>& gpu)
         return true;
     }
 
-    gpu = CreateTextureGPU();
+    gpu = render::CreateTextureGPU();
     if (!gpu)
     {
         toy::LogError("[Texture] EnsureGPU failed: backend is not ready (Unknown?)");
@@ -228,23 +209,6 @@ void Texture::CreateShadowMap(int width, int height)
 }
 
 //============================================================
-// OpenGL の描画先にテクスチャを取り付けるための ID を取得する。
-//============================================================
-unsigned int Texture::GetTextureID() const
-{
-    if (!mGPU)
-    {
-        return 0;
-    }
-
-    if (auto* gl = dynamic_cast<GLTextureGPU*>(mGPU.get()))
-    {
-        return gl->GetTextureID();
-    }
-    return 0;
-}
-
-//============================================================
 // CreateAlphaCircle
 //============================================================
 bool Texture::CreateAlphaCircle(int size,
@@ -403,33 +367,6 @@ bool Texture::CreateFromPixels(const void* pixels, int width, int height, bool h
         mHeight = 0;
     }
     return ok;
-}
-
-bool Texture::WrapVKRenderTarget(void* device,
-                                 void* image,
-                                 void* view,
-                                 void* sampler,
-                                 int width,
-                                 int height)
-{
-    Unload();
-
-    auto gpu = std::make_unique<VKTextureGPU>();
-    if (!gpu->WrapExternalRenderTarget(
-            (VkDevice)device,
-            (VkImage)image,
-            (VkImageView)view,
-            (VkSampler)sampler,
-            width,
-            height))
-    {
-        return false;
-    }
-
-    mWidth  = width;
-    mHeight = height;
-    mGPU = std::move(gpu);
-    return true;
 }
 
 //============================================================

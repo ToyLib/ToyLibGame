@@ -1,28 +1,15 @@
 #include "Graphics/Effect/ParticleComponent.h"
 
 #include "Graphics/Effect/IParticleBackend.h"
-#include "Graphics/Effect/GLParticleBackend.h"
-#include "Graphics/Effect/VKParticleBackend.h"
-
-#include "Render/RenderBackendState.h"
+#include "../../Render/RenderResourceFactory.h"
 
 namespace toy
 {
 
 ParticleComponent::ParticleComponent(Actor* owner, int drawOrder)
     : VisualComponent(owner, drawOrder, VisualLayer::Effect3D)
+    , mBackend(render::CreateParticleBackend(owner))
 {
-    // 描画 API の選択は生成時に行う。Init() で設定を変更しても同じバックエンドを使う。
-    auto& backend = RenderBackendState::Get();
-
-    if (backend.IsGL())
-    {
-        mBackend = std::make_unique<GLParticleBackend>(owner);
-    }
-    else if (backend.IsVK())
-    {
-        mBackend = std::make_unique<VKParticleBackend>(owner);
-    }
 }
 
 ParticleComponent::~ParticleComponent() = default;

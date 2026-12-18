@@ -1,3 +1,4 @@
+#include "Asset/Material/Texture.h"
 #include "Utils/Log.h"
 #include "Render/GL/GLTextureGPU.h"
 
@@ -6,6 +7,21 @@
 #include <algorithm>
 
 namespace toy {
+
+unsigned int Texture::GetTextureID() const
+{
+    if (!mGPU)
+    {
+        return 0;
+    }
+
+    if (auto* gl = dynamic_cast<GLTextureGPU*>(mGPU.get()))
+    {
+        return gl->GetTextureID();
+    }
+    return 0;
+}
+
 namespace {
 
 // Uploads use the current texture unit. Preserve its binding so SetActive's

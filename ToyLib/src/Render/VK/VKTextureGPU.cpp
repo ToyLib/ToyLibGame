@@ -1,3 +1,4 @@
+#include "Asset/Material/Texture.h"
 #include "Render/VK/VKUtil.h"
 // Render/VK/VKTextureGPU.cpp
 #include "Utils/Log.h"
@@ -8,6 +9,34 @@
 #include <vector>
 
 namespace toy {
+
+bool Texture::WrapVKRenderTarget(void* device,
+                                 void* image,
+                                 void* view,
+                                 void* sampler,
+                                 int width,
+                                 int height)
+{
+    Unload();
+
+    auto gpu = std::make_unique<VKTextureGPU>();
+    if (!gpu->WrapExternalRenderTarget(
+            (VkDevice)device,
+            (VkImage)image,
+            (VkImageView)view,
+            (VkSampler)sampler,
+            width,
+            height))
+    {
+        return false;
+    }
+
+    mWidth  = width;
+    mHeight = height;
+    mGPU = std::move(gpu);
+    return true;
+}
+
 
 static VkPhysicalDevice GetVKPhysicalDevice()
 {

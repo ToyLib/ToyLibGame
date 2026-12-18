@@ -2,10 +2,7 @@
 #include "Asset/Geometry/Polygon.h"
 #include "Asset/Geometry/IVertexArrayBackend.h"
 
-#include "Asset/Geometry/GL/GLVertexArrayBackend.h"
-#include "Asset/Geometry/VK/VKVertexArrayBackend.h"
-
-#include "Render/RenderBackendState.h"
+#include "../../Render/RenderResourceFactory.h"
 
 #include <utility>
 #include <cstring> // memcpy
@@ -31,16 +28,7 @@ VertexArray::VertexArray(unsigned int numVerts,
     // 物理用：xyz 配列（stride=3）
     CreatePolygons(verts, indices, mNumIndices);
 
-    if (RenderBackendState::Get().IsGL())
-    {
-        mBackend = std::make_unique<GLVertexArrayBackend>(
-            numVerts, verts, norms, uvs, boneids, weights, numIndices, indices);
-    }
-    else if (RenderBackendState::Get().IsVK())
-    {
-        mBackend = std::make_unique<VKVertexArrayBackend>(
-            numVerts, verts, norms, uvs, boneids, weights, numIndices, indices);
-    }
+    mBackend = render::CreateSkinnedMesh(numVerts, verts, norms, uvs, boneids, weights, numIndices, indices);
 }
 
 //==============================================================
@@ -59,16 +47,7 @@ VertexArray::VertexArray(unsigned int numVerts,
     // 物理用：xyz 配列（stride=3）
     CreatePolygons(verts, indices, mNumIndices);
 
-    if (RenderBackendState::Get().IsGL())
-    {
-        mBackend = std::make_unique<GLVertexArrayBackend>(
-            numVerts, verts, norms, uvs, numIndices, indices);
-    }
-    else if (RenderBackendState::Get().IsVK())
-    {
-        mBackend = std::make_unique<VKVertexArrayBackend>(
-            numVerts, verts, norms, uvs, numIndices, indices);
-    }
+    mBackend = render::CreateMesh(numVerts, verts, norms, uvs, numIndices, indices);
 }
 
 //==============================================================
@@ -97,16 +76,7 @@ VertexArray::VertexArray(const float* verts,
         (uint32_t)numIndices,
         CpuVertexLayout::Pos3Nrm3UV2_F32);
 
-    if (RenderBackendState::Get().IsGL())
-    {
-        mBackend = std::make_unique<GLVertexArrayBackend>(
-            verts, numVerts, indices, numIndices);
-    }
-    else if (RenderBackendState::Get().IsVK())
-    {
-        mBackend = std::make_unique<VKVertexArrayBackend>(
-            verts, numVerts, indices, numIndices);
-    }
+    mBackend = render::CreateInterleaved(verts, numVerts, indices, numIndices);
 }
 
 //==============================================================
@@ -136,37 +106,16 @@ VertexArray::VertexArray(const float* verts,
         (uint32_t)numIndices,
         CpuVertexLayout::Pos2_F32);
 
-    if (RenderBackendState::Get().IsGL())
-    {
-        mBackend = std::make_unique<GLVertexArrayBackend>(
-            verts, numVerts, indices, numIndices, true);
-    }
-    else if (RenderBackendState::Get().IsVK())
-    {
-        mBackend = std::make_unique<VKVertexArrayBackend>(
-            verts, numVerts, indices, numIndices, true);
-    }
+    mBackend = render::CreatePositions2D(verts, numVerts, indices, numIndices);
 }
 
 //==============================================================
-// dtor
+// 動的な点列
 //==============================================================
 VertexArray::VertexArray(unsigned int streamPointCapacity, bool instanced)
     : mStreamPointCapacity(streamPointCapacity)
 {
-    const unsigned int indexCapacity = 2 * streamPointCapacity;
-    if (RenderBackendState::Get().IsGL())
-    {
-        auto stream = std::make_unique<GLVertexArrayBackend>(
-            nullptr, streamPointCapacity, nullptr, indexCapacity);
-        if (instanced)
-            stream->ConfigurePointInstances();
-        mBackend = std::move(stream);
-    }
-    else if (RenderBackendState::Get().IsVK())
-    {
-        mBackend = std::make_unique<VKVertexArrayBackend>(streamPointCapacity, indexCapacity);
-    }
+    mBackend = render::CreatePointStream(streamPointCapacity, instanced);
 }
 
 bool VertexArray::UploadStream(std::span<const float> vertices, std::span<const unsigned int> indices)
