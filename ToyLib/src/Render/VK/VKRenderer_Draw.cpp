@@ -121,9 +121,9 @@ void VKRenderer::BeginColorRenderingIfNeeded()
     }
     else
     {
-        if (!IsValidExtent(mSwapchainExtent) || mImageIndex >= mSwapchainImageViews.size()) return;
-        target = {mSwapchainImages[mImageIndex], mSwapchainImageViews[mImageIndex], mSwapchainExtent,
-                  mDepthImage, mDepthImageView, mDepthFormat};
+        if (!IsValidExtent(mScreen.Extent()) || mImageIndex >= mScreen.ImageCount()) return;
+        target = {mScreen.Image(mImageIndex), mScreen.View(mImageIndex), mScreen.Extent(),
+                  mScreen.DepthImage(), mScreen.DepthView(), mScreen.DepthFormat()};
     }
     const auto extent = target.extent;
     vkutil::BeginColorRendering(cmd, target, {{mClearColor.x, mClearColor.y, mClearColor.z, 1.0f}});
@@ -161,7 +161,7 @@ void VKRenderer::EndColorRenderingIfNeeded()
         return;
     }
 
-    vkutil::EndColorRendering(cmd, mActiveColorImage, mActiveColorImage == mSwapchainImages[mImageIndex]);
+    vkutil::EndColorRendering(cmd, mActiveColorImage, mActiveColorImage == mScreen.Image(mImageIndex));
     mActiveColorImage = VK_NULL_HANDLE;
 }
 

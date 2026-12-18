@@ -11,6 +11,7 @@
 #include "Render/IRenderer.h"
 #include "Render/VK/VKComputeQueue.h"
 #include "Render/VK/VKDeviceContext.h"
+#include "Render/VK/VKSwapchain.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
 #include "Render/VK/VKUniformSet.h"
 #include "Utils/MathUtil.h"
@@ -178,13 +179,7 @@ private:
     //==========================================================
     // Vulkan 初期化（大枠）
     //==========================================================
-    bool CreateSwapchainAndViews();
-
-    // swapchain depth
-    bool CreateDepthForSwapchain();
-    void DestroyDepthForSwapchain();
-
-    // swapchain pass
+    bool CreateScreen();
 
     // cmd / sync
     bool CreateCommandPoolAndBuffers();
@@ -192,7 +187,6 @@ private:
 
     // swapchain recreate
     bool RecreateSwapchain();
-    void CleanupSwapchain();
 
     // pipelines
     bool BuildDefaultPipelines();
@@ -228,30 +222,8 @@ private:
 
     VKDeviceContext mContext;
 
-private:
-    //==========================================================
-    // Swapchain / Views
-    //==========================================================
-    VkSwapchainKHR mSwapchain { VK_NULL_HANDLE };
-    VkSurfaceFormatKHR mSwapchainFormat{};
-    VkExtent2D mSwapchainExtent{};
+    VKSwapchain mScreen{mContext};
 
-    std::vector<VkImage> mSwapchainImages;
-    std::vector<VkImageView> mSwapchainImageViews;
-
-private:
-    //==========================================================
-    // Depth（swapchain 用）
-    //==========================================================
-    VkFormat mDepthFormat       { VK_FORMAT_UNDEFINED };
-    VkImage mDepthImage         { VK_NULL_HANDLE };
-    VkDeviceMemory mDepthMemory { VK_NULL_HANDLE };
-    VkImageView mDepthImageView { VK_NULL_HANDLE };
-
-private:
-    //==========================================================
-    // Command buffers / Synchronization（FrameSync）
-    //==========================================================
     VkCommandPool mCommandPool { VK_NULL_HANDLE };
 
     struct FrameSync
@@ -303,16 +275,6 @@ private:
     // SceneUBO + SceneSet（per frame, set=0）: World / UI
     VKUniformSet mSceneUniformWorld;
     VKUniformSet mSceneUniformUI;
-
-    std::vector<VkFence> mImagesInFlight;
-
-    // renderFinishedはpresent(スワップチェーンimage単位)が待つセマフォなので、
-    //   frame-in-flight単位ではなくswapchain image単位で持つ必要がある。
-    //   frame単位のまま使うと、frame数とimage数が一致しない/acquire順が
-    //   ラウンドロビンにならないケースで「まだ使用中のセマフォを再signal」する
-    //   VUID-vkQueueSubmit-pSignalSemaphores-00067違反になり得る
-    //   （Validation Layerで実際に検出：AMD device lostの原因候補）。
-    std::vector<VkSemaphore> mRenderFinishedByImage;
 
 private:
     //==========================================================

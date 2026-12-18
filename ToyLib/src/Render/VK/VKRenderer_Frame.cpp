@@ -64,13 +64,13 @@ bool VKRenderer::BeginFrame()
         }
 
         if (cur.width != UINT32_MAX &&
-            (cur.width != mSwapchainExtent.width || cur.height != mSwapchainExtent.height))
+            (cur.width != mScreen.Extent().width || cur.height != mScreen.Extent().height))
         {
             mNeedRecreateSwapchain = true;
         }
     }
 
-    if (mSwapchain == VK_NULL_HANDLE)
+    if (mScreen.Handle() == VK_NULL_HANDLE)
     {
         mNeedRecreateSwapchain = true;
     }
@@ -111,11 +111,7 @@ bool VKRenderer::BeginFrame()
     mContext.Retirement()->Completed(frame.submission);
 
     // フェンスを別の画像に再利用する前に、完了した送信との対応を解除する。
-    for (auto& owner : mImagesInFlight)
-    {
-        if (owner == frame.inFlight)
-            owner = VK_NULL_HANDLE;
-    }
+    mScreen.ForgetFence(frame.inFlight);
 
     // The normal frame fence covers these copies, including the last frame before pause.
     for (size_t i=0; i<frame.usedCounters; ++i)
@@ -137,7 +133,7 @@ bool VKRenderer::BeginFrame()
     //---------------------------------------------------------
     // acquire swapchain image
     //---------------------------------------------------------
-    VkResult ar = vkAcquireNextImageKHR(mContext.Device(), mSwapchain,
+    VkResult ar = vkAcquireNextImageKHR(mContext.Device(), mScreen.Handle(),
                                         1000000000, // 1秒 timeout
                                         frame.imageAvailable, VK_NULL_HANDLE, &mImageIndex);
 
@@ -156,13 +152,13 @@ bool VKRenderer::BeginFrame()
     //---------------------------------------------------------
     // image in flight check
     //---------------------------------------------------------
-    if (mImageIndex >= mImagesInFlight.size())
+    if (mImageIndex >= mScreen.ImageCount())
     {
         toy::LogError("[VKRenderer] Acquired image index out of range: %u", mImageIndex);
         mDeviceLost = true;
         return false;
     }
-    auto& imageFence = mImagesInFlight[mImageIndex];
+    auto& imageFence = mScreen.ImageFence(mImageIndex);
     if (imageFence != VK_NULL_HANDLE)
     {
         VkResult iwr = vkWaitForFences(mContext.Device(), 1, &imageFence, VK_TRUE, kFenceTimeoutNs);
@@ -277,7 +273,7 @@ bool VKRenderer::BeginFrame()
 
 void VKRenderer::EndFrame()
 {
-    if (mContext.Device() == VK_NULL_HANDLE || mSwapchain == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mScreen.Handle() == VK_NULL_HANDLE || mFrames.empty())
     {
         if (mContext.Retirement()) mContext.Retirement()->DiscardRecording();
         return;
@@ -285,13 +281,13 @@ void VKRenderer::EndFrame()
 
     FrameSync& frame = mFrames[mFrameIndex];
 
-    if (mImageIndex >= mRenderFinishedByImage.size())
+    if (mImageIndex >= mScreen.ImageCount())
     {
         toy::LogError("[VKRenderer] EndFrame: mImageIndex out of range for mRenderFinishedByImage");
         mContext.Retirement()->DiscardRecording();
         return;
     }
-    VkSemaphore renderFinished = mRenderFinishedByImage[mImageIndex];
+    VkSemaphore renderFinished = mScreen.RenderFinished(mImageIndex);
 
     //---------------------------------------------------------
     // ensure render pass closed
@@ -347,7 +343,7 @@ void VKRenderer::EndFrame()
     //---------------------------------------------------------
     // 送信に成功した画像だけを追跡する。提示完了の同期は画像ごとのセマフォが担う。
     frame.submission = mContext.Retirement()->Submitted();
-    mImagesInFlight[mImageIndex] = frame.inFlight;
+    mScreen.ImageFence(mImageIndex) = frame.inFlight;
 
     //---------------------------------------------------------
     // present
@@ -359,7 +355,8 @@ void VKRenderer::EndFrame()
     pi.pWaitSemaphores = &renderFinished;
 
     pi.swapchainCount = 1;
-    pi.pSwapchains = &mSwapchain;
+    const auto swapchain = mScreen.Handle();
+    pi.pSwapchains = &swapchain;
     pi.pImageIndices = &mImageIndex;
 
     // Present 中にも待ちが発生し得るため、BeginFrame 側と合算して描画時間から除く。
@@ -454,6 +451,15 @@ bool VKRenderer::CreateSyncObjects()
 //--------------------------------------------------------------
 // RecreateSwapchain
 //--------------------------------------------------------------
+bool VKRenderer::CreateScreen()
+{
+    if (!mScreen.Create(mWindow, mVSync)) return false;
+    const auto extent = mScreen.Extent();
+    mScreenWidth = static_cast<float>(extent.width);
+    mScreenHeight = static_cast<float>(extent.height);
+    return true;
+}
+
 bool VKRenderer::RecreateSwapchain()
 {
     if (mContext.Device() == VK_NULL_HANDLE)
@@ -467,35 +473,19 @@ bool VKRenderer::RecreateSwapchain()
         return false;
     }
 
-    // swapchain dependent resources
-    CleanupSwapchain();
-
-    if (!CreateSwapchainAndViews())
-    {
-        return false;
-    }
-
-    // depth は swapchain に依存するので必ず作り直す
-    if (!CreateDepthForSwapchain())
-    {
-        return false;
-    }
-
-    // pipeline は format/extent に依存
+    mScreen.Destroy();
+    if (!CreateScreen()) return false;
     if (!BuildDefaultPipelines())
     {
+        mScreen.Destroy();
         return false;
     }
 
-    // shadow resources は extent に依存
     DestroyShadowResources();
-    if (!CreateShadowResources())
+    if (!CreateShadowResources() || !BuildShadowPipelinesOnly())
     {
-        return false;
-    }
-
-    if (!BuildShadowPipelinesOnly())
-    {
+        DestroyShadowResources();
+        mScreen.Destroy();
         return false;
     }
 
@@ -505,51 +495,16 @@ bool VKRenderer::RecreateSwapchain()
 
 VKRenderer::OverlayDevice VKRenderer::GetOverlayDevice() const
 {
+    if (!mScreen.Handle() || mDeviceLost) return {};
     return {mContext.Instance(), mContext.PhysicalDevice(), mContext.Device(), mContext.GraphicsFamily(), mContext.GraphicsQueue(),
-            static_cast<uint32_t>(mSwapchainImages.size()), static_cast<uint32_t>(mFrames.size()),
-            mSwapchainFormat.format, mDepthFormat, mSwapchainGeneration};
+            mScreen.ImageCount(), static_cast<uint32_t>(mFrames.size()),
+            mScreen.ColorFormat(), mScreen.DepthFormat(), mSwapchainGeneration};
 }
 
 VKRenderer::OverlayFrame VKRenderer::GetOverlayFrame() const
 {
-    if (!mActiveColorImage || mRenderToSceneRTThisFrame || mIsDrawingCapture || mDeviceLost) return {};
-    return {GetCurrentCommandBuffer(), mSwapchainFormat.format, mDepthFormat, mSwapchainGeneration};
-}
-
-void VKRenderer::CleanupSwapchain()
-{
-    if (mContext.Device() == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    DestroyDepthForSwapchain();
-
-    for (auto v : mSwapchainImageViews)
-    {
-        if (v)
-        {
-            vkDestroyImageView(mContext.Device(), v, nullptr);
-        }
-    }
-    mSwapchainImageViews.clear();
-    mSwapchainImages.clear();
-
-    for (auto& s : mRenderFinishedByImage)
-    {
-        if (s != VK_NULL_HANDLE)
-        {
-            vkDestroySemaphore(mContext.Device(), s, nullptr);
-        }
-    }
-    mRenderFinishedByImage.clear();
-    mImagesInFlight.clear();
-
-    if (mSwapchain)
-    {
-        vkDestroySwapchainKHR(mContext.Device(), mSwapchain, nullptr);
-        mSwapchain = VK_NULL_HANDLE;
-    }
+    if (!mScreen.Handle() || !mActiveColorImage || mRenderToSceneRTThisFrame || mIsDrawingCapture || mDeviceLost) return {};
+    return {GetCurrentCommandBuffer(), mScreen.ColorFormat(), mScreen.DepthFormat(), mSwapchainGeneration};
 }
 
 //--------------------------------------------------------------

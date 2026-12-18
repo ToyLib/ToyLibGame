@@ -1,12 +1,27 @@
-#include "Render/VK/VKRenderer.h"
+#include "Render/VK/VKSwapchain.h"
+#include <SDL3/SDL.h>
 #include "Render/VK/VKUtil.h"
 #include "Utils/Log.h"
 
 namespace toy
 {
-bool VKRenderer::CreateSwapchainAndViews()
+bool VKSwapchain::Create(SDL_Window* window, bool vsync)
 {
-    if (mContext.Device() == VK_NULL_HANDLE || mContext.PhysicalDevice() == VK_NULL_HANDLE || mContext.Surface() == VK_NULL_HANDLE || !mWindow)
+    if (mSwapchain) return false;
+    if (CreateSwapchainAndViews(window, vsync) && CreateDepthForSwapchain()) return true;
+    Destroy();
+    return false;
+}
+
+void VKSwapchain::ForgetFence(VkFence fence)
+{
+    for (auto& owner : mImagesInFlight)
+        if (owner == fence) owner = VK_NULL_HANDLE;
+}
+
+bool VKSwapchain::CreateSwapchainAndViews(SDL_Window* window, bool vsync)
+{
+    if (mContext.Device() == VK_NULL_HANDLE || mContext.PhysicalDevice() == VK_NULL_HANDLE || mContext.Surface() == VK_NULL_HANDLE || !window)
     {
         toy::LogError("[VKRenderer] CreateSwapchainAndViews failed: invalid state");
         return false;
@@ -14,7 +29,7 @@ bool VKRenderer::CreateSwapchainAndViews()
 
     int pixelW = 0;
     int pixelH = 0;
-    SDL_GetWindowSizeInPixels(mWindow, &pixelW, &pixelH);
+    SDL_GetWindowSizeInPixels(window, &pixelW, &pixelH);
 
     if (pixelW <= 0 || pixelH <= 0)
     {
@@ -30,7 +45,7 @@ bool VKRenderer::CreateSwapchainAndViews()
     }
 
     mSwapchainFormat = toy::vkutil::ChooseSurfaceFormat(sc.formats);
-    const VkPresentModeKHR pm = toy::vkutil::ChoosePresentMode(sc.presentModes, /*vsync*/ mVSync);
+    const VkPresentModeKHR pm = toy::vkutil::ChoosePresentMode(sc.presentModes, /*vsync*/ vsync);
     mSwapchainExtent = toy::vkutil::ChooseExtent(sc.caps, pixelW, pixelH);
 
     if (mSwapchainExtent.width == 0 || mSwapchainExtent.height == 0)
@@ -39,10 +54,6 @@ bool VKRenderer::CreateSwapchainAndViews()
                       mSwapchainExtent.width, mSwapchainExtent.height, pixelW, pixelH);
         return false;
     }
-
-    // Renderer 側のスクリーンサイズも extent に揃える
-    mScreenWidth = static_cast<float>(mSwapchainExtent.width);
-    mScreenHeight = static_cast<float>(mSwapchainExtent.height);
 
     toy::LogDebug("[VKRenderer] CreateSwapchainAndViews: window=%dx%d extent=%ux%u",
                   pixelW, pixelH, mSwapchainExtent.width, mSwapchainExtent.height);
@@ -96,8 +107,6 @@ bool VKRenderer::CreateSwapchainAndViews()
     if (vr != VK_SUCCESS || scImgCount == 0)
     {
         toy::LogError("[VKRenderer] vkGetSwapchainImagesKHR(count) failed: %d", static_cast<int>(vr));
-        vkDestroySwapchainKHR(mContext.Device(), mSwapchain, nullptr);
-        mSwapchain = VK_NULL_HANDLE;
         return false;
     }
 
@@ -106,12 +115,10 @@ bool VKRenderer::CreateSwapchainAndViews()
     if (vr != VK_SUCCESS)
     {
         toy::LogError("[VKRenderer] vkGetSwapchainImagesKHR(list) failed: %d", static_cast<int>(vr));
-        mSwapchainImages.clear();
-        vkDestroySwapchainKHR(mContext.Device(), mSwapchain, nullptr);
-        mSwapchain = VK_NULL_HANDLE;
         return false;
     }
 
+    mSwapchainImages.resize(scImgCount);
     mImagesInFlight.assign(scImgCount, VK_NULL_HANDLE);
 
     // renderFinishedはswapchain image単位(EndFrame()参照)。
@@ -124,20 +131,7 @@ bool VKRenderer::CreateSwapchainAndViews()
         {
             toy::LogError("[VKRenderer] vkCreateSemaphore(renderFinished) failed (index=%u)", i);
 
-            for (VkSemaphore& s : mRenderFinishedByImage)
-            {
-                if (s != VK_NULL_HANDLE)
-                {
-                    vkDestroySemaphore(mContext.Device(), s, nullptr);
-                    s = VK_NULL_HANDLE;
-                }
-            }
-            mRenderFinishedByImage.clear();
-            mImagesInFlight.clear();
-            mSwapchainImages.clear();
-
-            vkDestroySwapchainKHR(mContext.Device(), mSwapchain, nullptr);
-            mSwapchain = VK_NULL_HANDLE;
+            mRenderFinishedByImage[i] = VK_NULL_HANDLE;
             return false;
         }
     }
@@ -161,30 +155,7 @@ bool VKRenderer::CreateSwapchainAndViews()
         {
             toy::LogError("[VKRenderer] vkCreateImageView failed: %d (index=%u)", static_cast<int>(vr), i);
 
-            for (VkImageView& view : mSwapchainImageViews)
-            {
-                if (view != VK_NULL_HANDLE)
-                {
-                    vkDestroyImageView(mContext.Device(), view, nullptr);
-                    view = VK_NULL_HANDLE;
-                }
-            }
-            mSwapchainImageViews.clear();
-            mSwapchainImages.clear();
-            mImagesInFlight.clear();
-
-            for (VkSemaphore& s : mRenderFinishedByImage)
-            {
-                if (s != VK_NULL_HANDLE)
-                {
-                    vkDestroySemaphore(mContext.Device(), s, nullptr);
-                    s = VK_NULL_HANDLE;
-                }
-            }
-            mRenderFinishedByImage.clear();
-
-            vkDestroySwapchainKHR(mContext.Device(), mSwapchain, nullptr);
-            mSwapchain = VK_NULL_HANDLE;
+            mSwapchainImageViews[i] = VK_NULL_HANDLE;
             return false;
         }
     }
@@ -195,7 +166,7 @@ bool VKRenderer::CreateSwapchainAndViews()
 //--------------------------------------------------------------
 // Depth for swapchain (唯一のdepth生成経路)
 //--------------------------------------------------------------
-bool VKRenderer::CreateDepthForSwapchain()
+bool VKSwapchain::CreateDepthForSwapchain()
 {
     if (!mContext.PhysicalDevice() || !mContext.Device())
     {
@@ -236,7 +207,7 @@ bool VKRenderer::CreateDepthForSwapchain()
     return true;
 }
 
-void VKRenderer::DestroyDepthForSwapchain()
+void VKSwapchain::DestroyDepthForSwapchain()
 {
     if (!mContext.Device())
     {
@@ -258,6 +229,45 @@ void VKRenderer::DestroyDepthForSwapchain()
         vkFreeMemory(mContext.Device(), mDepthMemory, nullptr);
         mDepthMemory = VK_NULL_HANDLE;
     }
+}
+
+void VKSwapchain::Destroy()
+{
+    if (mContext.Device() == VK_NULL_HANDLE)
+    {
+        return;
+    }
+
+    DestroyDepthForSwapchain();
+
+    for (auto v : mSwapchainImageViews)
+    {
+        if (v)
+        {
+            vkDestroyImageView(mContext.Device(), v, nullptr);
+        }
+    }
+    mSwapchainImageViews.clear();
+    mSwapchainImages.clear();
+
+    for (auto& s : mRenderFinishedByImage)
+    {
+        if (s != VK_NULL_HANDLE)
+        {
+            vkDestroySemaphore(mContext.Device(), s, nullptr);
+        }
+    }
+    mRenderFinishedByImage.clear();
+    mImagesInFlight.clear();
+
+    if (mSwapchain)
+    {
+        vkDestroySwapchainKHR(mContext.Device(), mSwapchain, nullptr);
+        mSwapchain = VK_NULL_HANDLE;
+    }
+    mSwapchainExtent = {};
+    mSwapchainFormat = {};
+    mDepthFormat = VK_FORMAT_UNDEFINED;
 }
 
 } // namespace toy

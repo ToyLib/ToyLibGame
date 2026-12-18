@@ -32,19 +32,19 @@ def compile_source(entry, name, text):
 def capture(frames):
     condition = " || ".join(f"n=={f}" for f in frames)
     # Instrument build-local copies only. The regular renderer never reads back the swapchain.
-    compilefile('VKRenderer_Swapchain.cpp','PushSwap',[('sci.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;', '''if(!(sc.caps.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT)) std::abort();
+    compilefile('VKSwapchain.cpp','PushSwap',[('sci.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;', '''if(!(sc.caps.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT)) std::abort();
     sci.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;''')])
     compilefile('VKRenderer_Frame.cpp','PushFrame',[('    VkResult er = vkEndCommandBuffer(frame.cmd);','''
     static int n=0;
     VkBuffer dst{}; VkDeviceMemory mem{};
-    auto w=mSwapchainExtent.width,h=mSwapchainExtent.height;
+    auto w=mScreen.Extent().width,h=mScreen.Extent().height;
     ++n;
     if(''' + condition + '''){
-        if(w!=1280 || h!=720 || mSwapchainFormat.format!=VK_FORMAT_B8G8R8A8_UNORM) std::abort();
+        if(w!=1280 || h!=720 || mScreen.ColorFormat()!=VK_FORMAT_B8G8R8A8_UNORM) std::abort();
         if(!vkutil::CreateBuffer_HostVisible(mContext.PhysicalDevice(),mContext.Device(),w*h*4,VK_BUFFER_USAGE_TRANSFER_DST_BIT,dst,mem)) std::abort();
         VkImageMemoryBarrier b{};
         b.sType=VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-        b.image=mSwapchainImages[mImageIndex];b.srcQueueFamilyIndex=b.dstQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED;
+        b.image=mScreen.Image(mImageIndex);b.srcQueueFamilyIndex=b.dstQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED;
         b.subresourceRange={VK_IMAGE_ASPECT_COLOR_BIT,0,1,0,1};
         b.srcAccessMask=VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;b.dstAccessMask=VK_ACCESS_TRANSFER_READ_BIT;
         b.oldLayout=VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;b.newLayout=VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
@@ -59,7 +59,7 @@ def capture(frames):
         vkWaitForFences(mContext.Device(),1,&frame.inFlight,VK_TRUE,UINT64_MAX);
         void *p{};
         if(vkMapMemory(mContext.Device(),mem,0,w*h*4,0,&p)!=VK_SUCCESS) std::abort();
-        fprintf(stderr,"capture %ux%u fmt %d\\n",w,h,mSwapchainFormat.format);
+        fprintf(stderr,"capture %ux%u fmt %d\\n",w,h,mScreen.ColorFormat());
         FILE* f=fopen(("Push"+std::to_string(n)+".raw").c_str(),"wb");
         if(!f || fwrite(p,1,w*h*4,f)!=w*h*4) std::abort();
         fclose(f);

@@ -78,7 +78,7 @@ bool VKRenderer::EnsurePostMidTarget()
         return false;
     }
 
-    if (mSwapchainExtent.width == 0 || mSwapchainExtent.height == 0)
+    if (mScreen.Extent().width == 0 || mScreen.Extent().height == 0)
     {
         return false;
     }
@@ -88,7 +88,7 @@ bool VKRenderer::EnsurePostMidTarget()
         mPostMidRT = std::make_shared<VKPostMidTarget>();
     }
 
-    if (!mPostMidRT->Resize(static_cast<int>(mSwapchainExtent.width), static_cast<int>(mSwapchainExtent.height)))
+    if (!mPostMidRT->Resize(static_cast<int>(mScreen.Extent().width), static_cast<int>(mScreen.Extent().height)))
     {
         toy::LogError("[VKRenderer] EnsurePostMidTarget: resize failed");
         mPostMidRT.reset();

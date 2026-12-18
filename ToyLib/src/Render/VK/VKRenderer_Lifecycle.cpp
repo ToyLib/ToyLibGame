@@ -70,12 +70,7 @@ bool VKRenderer::Initialize(const Application* app)
         return false;
     mDeviceName = mContext.DeviceName();
 
-    if (!CreateSwapchainAndViews())
-    {
-        Shutdown();
-        return false;
-    }
-    if (!CreateDepthForSwapchain())
+    if (!CreateScreen())
     {
         Shutdown();
         return false;
@@ -161,8 +156,9 @@ bool VKRenderer::Initialize(const Application* app)
         return false;
     }
 
-    toy::Log("[VKRenderer] Init OK. Swapchain(%ux%u) Scale=%g Images=%d",
-             mSwapchainExtent.width, mSwapchainExtent.height, mWindowDisplayScale, (int)mSwapchainImages.size());
+    ++mSwapchainGeneration;
+    toy::Log("[VKRenderer] Init OK. Swapchain(%ux%u) Scale=%g Images=%u",
+             mScreen.Extent().width, mScreen.Extent().height, mWindowDisplayScale, mScreen.ImageCount());
     return true;
 }
 
@@ -243,7 +239,7 @@ void VKRenderer::Shutdown()
         mCommandPool = VK_NULL_HANDLE;
     }
 
-    CleanupSwapchain();
+    mScreen.Destroy();
 
     mContext.Shutdown();
     mWindow = nullptr;
@@ -266,7 +262,7 @@ void VKRenderer::WaitIdle()
 //--------------------------------------------------------------
 std::shared_ptr<IRenderTarget> VKRenderer::CreateRenderTarget()
 {
-    return std::make_shared<VKSceneRenderTarget>(mSwapchainFormat.format);
+    return std::make_shared<VKSceneRenderTarget>(mScreen.ColorFormat());
 }
 
 //--------------------------------------------------------------
@@ -288,8 +284,8 @@ void VKRenderer::OnWindowResized(int width, int height)
     //   サイズが変わっていないのに毎回スワップチェーンを作り直すと、
     //   一瞬だけ画面が乱れる/暗転するちらつきの原因になり得るため、
     //   実際にサイズが変わった場合のみ再構築する。
-    if (mSwapchainExtent.width == static_cast<uint32_t>(width) &&
-        mSwapchainExtent.height == static_cast<uint32_t>(height))
+    if (mScreen.Extent().width == static_cast<uint32_t>(width) &&
+        mScreen.Extent().height == static_cast<uint32_t>(height))
     {
         return;
     }
