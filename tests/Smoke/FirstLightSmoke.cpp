@@ -1,5 +1,7 @@
 #include "TestSupport.h"
 #include "../../Game/FirstLight/GpuCosmos.h"
+#include "../../Game/FirstLight/GLStarlight.h"
+#include "Asset/Material/Texture.h"
 #include "Asset/AssetManager.h"
 #include "Render/RenderBackendState.h"
 #include <cmath>
@@ -38,6 +40,11 @@ class Smoke final : public toygen::App
     unsigned expectedVisible{};
     void InitGame() override
     {
+        if(!toy::RenderBackendState::Get().IsVK())
+        {
+            cpu.reset(42);
+            return;
+        }
         GetAssetManager()->Mount(toy::Mount::Shaders, "Fixtures/FirstLight");
         AddOrbitCamera({}).Aim(Vector3::Zero);
         gpu.emplace(AddComputeProgram("Galaxy.comp", 4, sizeof(GpuCosmos::Params)).value());
@@ -72,10 +79,41 @@ class Smoke final : public toygen::App
         CHECK(cpu.clouds.size() == snapshot.clouds.size());
     }
 
+    void checkOpenGL()
+    {
+        GLStarlight renderer;
+        Starlight reference;
+        toy::Texture frame;
+        std::vector<unsigned char> pixels(Starlight::W*Starlight::H*4);
+        CHECK(frame.LoadFromMemory(pixels.data(),Starlight::W,Starlight::H));
+        for(int target:{0,480,880,881})
+        {
+            while(step<target && step<880) { cpu.advance(); ++step; }
+            const bool arms=target!=881;
+            const float zoom=arms ? 1.f : 1.7f;
+            const float pitch=arms ? .82f : .12f;
+            const auto* expected=reference.render(cpu,.25f,pitch,zoom,arms);
+            const auto count=renderer.render(cpu,.25f,pitch,zoom,arms,frame.GetTextureID());
+            CHECK(count==reference.visibleStars);
+            GLint previous{};
+            glGetIntegerv(GL_TEXTURE_BINDING_2D,&previous);
+            glBindTexture(GL_TEXTURE_2D,frame.GetTextureID());
+            glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
+            glBindTexture(GL_TEXTURE_2D,previous);
+            CHECK(glGetError()==GL_NO_ERROR);
+            double error=0;
+            for(size_t i=0;i<pixels.size();++i) error+=std::abs(int(expected[i])-pixels[i]);
+            error/=Starlight::W*Starlight::H*3;
+            std::cout<<"GL step "<<step<<" RGB mean error "<<error<<std::endl;
+            CHECK(error<.1);
+        }
+    }
+
     void UpdateGame(float) override
     {
         if (step >= 880) return;
-        for (int i=0; i<5; ++i)
+        if(!gpu) checkOpenGL();
+        else for (int i=0; i<5; ++i)
         {
             cpu.advance();
             gpu->advance(snapshot);
@@ -86,7 +124,7 @@ class Smoke final : public toygen::App
                 if (step==204) gpu->upload(snapshot);
             }
         }
-        if(step==480 || step==880)
+        if(gpu && (step==480 || step==880))
         {
             const toygen::OrbitView view{.yaw=.25f,.pitch=.82f,.distance=10.f};
             gpu->render(snapshot,true,view,false);
@@ -122,9 +160,9 @@ public:
 };
 }
 
-int main()
+int main(int argc,char** argv)
 {
-    toy::RenderBackendState::Get().Set(toy::RenderBackendType::Vulkan);
+    toy::RenderBackendState::Get().Set(argc>1 ? toy::ParseRenderBackend(argv[1]) : toy::RenderBackendType::Vulkan);
     Smoke game;
     if (!game.Initialize()) return 1;
     game.RunLoop();

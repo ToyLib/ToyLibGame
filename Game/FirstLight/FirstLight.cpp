@@ -1,4 +1,5 @@
 #include "Entry.h"
+#include "GLStarlight.h"
 #include "Asset/Material/Texture.h"
 #include "Graphics/Sprite/SpriteComponent.h"
 #include "Input/InputSystem.h"
@@ -26,19 +27,13 @@ void Game::InitGame()
     camera=AddOrbitCamera(DefaultView);
     frame=std::make_shared<toy::Texture>();
     screen=AddObject().CreateComponent<toy::SpriteComponent>(10);
-    screen->SetVisible(false);
+    SetSceneStyle({.background=Vector3{.012f,.017f,.045f}, .bloom=0.f});
     if (auto kernel=AddComputeProgram("Galaxy.comp",4,sizeof(GpuCosmos::Params)))
     {
         gpu.emplace(*kernel);
         gpuEnabled=true;
     }
-    else
-    {
-        cloud=AddPointCloud(Cosmos::Count);
-        points.reserve(Cosmos::Count);
-        haze=AddPointCloud(Cosmos::Count/4);
-        glow.reserve(Cosmos::Count/4);
-    }
+    else glLight=std::make_shared<GLStarlight>();
     restart();
     draw();
     title=AddHudText(Vector2{32,28},"FIRST LIGHT",Vector3{.93f,.94f,1.f},25);
@@ -120,15 +115,7 @@ void Game::draw()
 {
     camera->Aim(Vector3::Zero);
     const auto view=camera->View();
-    const bool drawPoints=gpuRendering && !gpu;
-    if(dirty)
-    {
-        if(cloud) cloud->SetVisible(drawPoints);
-        if(haze) haze->SetVisible(drawPoints);
-        screen->SetVisible(!drawPoints);
-        SetSceneStyle({.background=Vector3{.012f,.017f,.045f}, .bloom=drawPoints ? .55f : 0.f});
-    }
-    if(gpuRendering && gpu)
+    if(gpuRendering)
     {
         if(!frame->GetGPU())
         {
@@ -136,41 +123,17 @@ void Game::draw()
             if(!frame->LoadFromMemory(blank.data(),Starlight::W,Starlight::H))
                 throw std::runtime_error("First Light: cannot create GPU image");
         }
-        gpu->render(cosmos,arms,view,!simulatingOnGpu());
-        gpu->sampleVisible(visibleStars);
-        gpu->present(frame);
-        screen->SetTexture(frame);
-    }
-    else if(drawPoints)
-    {
-        points.clear();
-        glow.clear();
-        // Match the reference framing at the default orbit distance.
-        const float worldPerPixel=2.f*DefaultView.distance*
-            std::tan(Math::ToRadians(GetRenderer()->GetPerspectiveFov())*.5f)/Starlight::H;
-        const float pixelScale=GetRenderer()->GetScreenHeight()/Starlight::H;
-        *visibleStars=0;
-        const Vector3 direction{std::sin(view.yaw)*std::cos(view.pitch),std::sin(view.pitch),
-                                std::cos(view.yaw)*std::cos(view.pitch)};
-        const auto up=std::abs(direction.y)>.99f ? Vector3::UnitX : Vector3::UnitY;
-        const auto vp=Matrix4::CreateLookAt(direction*view.distance,Vector3::Zero,up)*
-                      GetRenderer()->GetProjectionMatrix();
-        Starlight::emitStars(cosmos,arms,[&](const Star& star,float scale,auto c,float k,float heat) {
-            const Vec p=star.p;
-            const Vector3 pos=Vector3{-p.x,-p.z,-p.y}*(scale*worldPerPixel);
-            const auto ndc=Vector3::TransformWithPerspDiv(pos,vp);
-            if(std::abs(ndc.x)<=1 && std::abs(ndc.y)<=1 && std::abs(ndc.z)<=1 &&
-               Vector3::Dot(pos,direction)<view.distance) ++*visibleStars;
-            const float size=star.brightness>5 ? 10.f : 4.5f;
-            const float intensity=.64f*k/(1.f+.28f*k);
-            const Vector3 color{c.red,c.green,c.blue};
-            points.push_back({pos,size*pixelScale,color*intensity,1.f});
-            // Sample one in four stars for the diffuse layer to limit overdraw.
-            if(points.size()%4==0)
-                glow.push_back({pos,38.f*pixelScale,color,k*(.046f-.034f*heat)});
-        });
-        cloud->SetPoints(points);
-        haze->SetPoints(glow);
+        if(gpu)
+        {
+            gpu->render(cosmos,arms,view,!simulatingOnGpu());
+            gpu->sampleVisible(visibleStars);
+            gpu->present(frame);
+        }
+        else
+        {
+            *visibleStars=glLight->render(cosmos,view.yaw,view.pitch,10.f/view.distance,
+                                          arms,frame->GetTextureID());
+        }
     }
     else
     {
@@ -179,8 +142,8 @@ void Game::draw()
         *visibleStars=light->visibleStars;
         if(!frame->LoadFromMemory(pixels,Starlight::W,Starlight::H))
             throw std::runtime_error("First Light: texture upload failed");
-        screen->SetTexture(frame);
     }
+    screen->SetTexture(frame);
     dirty=false;
 }
 
@@ -197,7 +160,7 @@ void Game::updateHud()
     status+="   /   T +"+std::to_string(int(t));
     if(simulatingOnGpu()) status+="   /   VK COMPUTE";
     else status+="   /   "+std::to_string(cosmos.clouds.size())+" CLOUDS"+
-                 (gpuRendering ? (gpu ? "   /   CPU + GPU IMAGE" : "   /   CPU + POINT CLOUD") : "   /   CPU IMAGE");
+                 (gpuRendering ? (gpu ? "   /   CPU + GPU IMAGE" : "   /   CPU + GL IMAGE") : "   /   CPU IMAGE");
     if(!arms) status+="   /   MASS ONLY";
     telemetry->SetText(showHud ? status : "");
     const auto visible=*visibleStars==UINT32_MAX ? "--" : formatCount(*visibleStars);

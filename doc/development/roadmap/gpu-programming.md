@@ -122,8 +122,14 @@ cmake --build build --target FirstLightSmoke
 
 ### CPU 画像と Vulkan 描画の統一
 
-Vulkan では点群描画を、Galaxy.comp が直接 RGBA8 を生成する方式に変更した。星とガスの光は 1/8192 刻みで整数加算し、ガスを縦横2回ずつぼかした後に露出を適用する。CopyRGBA8 は結果を GPU 内でスプライト用のテクスチャへ転送する。OpenGL の点群描画は従来通り。
+Vulkan では点群描画を、Galaxy.comp が直接 RGBA8 を生成する方式に変更した。星とガスの光は 1/8192 刻みで整数加算し、ガスを縦横2回ずつぼかした後に露出を適用する。CopyRGBA8 は結果を GPU 内でスプライト用のテクスチャへ転送する。この時点では OpenGL の点群描画を維持した。
 
 FirstLightSmoke で同じ粒子状態を CPU と GPU で描画した。RGB 各チャンネルの平均絶対差は 0〜255 の尺度で T+12 が 0.0051、T+22 が 0.0061。T+22 の実画面でも HUD を除く y=120〜659 の平均絶対差は 0.0062、最大差は3。
 
 同条件で再計測したフレーム時間（中央値 / 95パーセンタイル）は CPU 画像 44.83 / 46.80 ms、CPU 計算＋GPU 画像 11.19 / 13.60 ms、GPU 計算＋GPU 画像 3.07 / 20.35 ms。最後の方式はフレーム間隔のばらつきが大きい。通常の GPU 計算時は1ステップと描画で定数 396 B、重力場更新時は 528 B。CPU 計算＋GPU 画像では星のデータ 1,152,000 B も毎フレーム渡す。
+
+### OpenGL 描画の統一
+
+FirstLight の OpenGL 4.1 では Starlight::project で CPU 画像と同じ投影を使い、作品内の GLStarlight が星とガスの加算、ぼかし、露出を処理する。重力計算は CPU で行う。macOS（Apple M4 Pro）の FirstLightSmoke GL で4条件の可視粒子数が CPU 版と一致し、RGB の平均絶対差は最大 0.00000145（0〜255）だった。
+
+描画統一後の [GL・VK 性能比較と VSync OFF の調査記録](firstlight-performance.md) に、Release と Debug の結果、フレームごとの計測値、他 OS での比較条件をまとめた。

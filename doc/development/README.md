@@ -18,6 +18,11 @@
 - ToyKit の [設計ガイドライン](design/toykit.md) と [GameFlow のレビュー](design/gameflow-review.md)
 - ToyGen の [構成と責務](architecture/toygen.md) と [設計判断](design/toygen.md)
 
+## GPU 計算と性能計測
+
+- [ToyGen の GPU 計算と描画の開発計画](roadmap/gpu-programming.md)
+- [FirstLight の GL・VK 性能比較と macOS の描画先取得待ち](roadmap/firstlight-performance.md)
+
 ## ゲーム開発計画
 
 - [鬼退治 — 師匠と挑む雪猿戦から鬼ヶ島まで](roadmap/onitaiji.md)

@@ -106,6 +106,21 @@ public:
         }
     }
 
+    template<class Emit>
+    static void project(const Cosmos& cosmos,float yaw,float pitch,float zoom,bool arms,Emit emit)
+    {
+        const float sy=std::sin(yaw),cy=std::cos(yaw),sp=std::sin(pitch),cp=std::cos(pitch);
+        emitStars(cosmos,arms,[&](const Star& star,float scale,Light c,float k,float heat) {
+            const Vec p=star.p;
+            const float depth=p.x*sy+p.y*cy;
+            const float size=zoom*scale/std::max(.6f,1.f+.17f*(depth*cp+p.z*sp));
+            const float x=W*.5f+size*(p.x*cy-p.y*sy);
+            const float y=H*.5f-size*(depth*sp-p.z*cp);
+            if(x<8 || y<8 || x>=W-8 || y>=H-8) return;
+            emit(x,y,c,k,heat,star.brightness>5);
+        });
+    }
+
     unsigned visibleStars{};
     const unsigned char* render(const Cosmos& cosmos,float yaw,float pitch,float zoom,bool arms=true)
     {
@@ -117,18 +132,11 @@ public:
             const float v=star.light*1.42f;
             add(points[star.y*W+star.x],{.68f,.83f,1.f},v);
         }
-        const float sy=std::sin(yaw),cy=std::cos(yaw),sp=std::sin(pitch),cp=std::cos(pitch);
-        emitStars(cosmos,arms,[&](const Star& star,float scale,Light c,float k,float heat) {
-            const Vec p=star.p;
-            const float depth=p.x*sy+p.y*cy;
-            const float size=zoom*scale/std::max(.6f,1.f+.17f*(depth*cp+p.z*sp));
-            const float x=W*.5f+size*(p.x*cy-p.y*sy);
-            const float y=H*.5f-size*(depth*sp-p.z*cp);
-            if(x<8 || y<8 || x>=W-8 || y>=H-8) return;
+        project(cosmos,yaw,pitch,zoom,arms,[&](float x,float y,Light c,float k,float heat,bool bright) {
             ++visibleStars;
             spot(points.data(),W,x,y,c,k*2.05f);
             spot(haze.data(),w,x/Down,y/Down,c,k*(.57f-.19f*heat));
-            if(star.brightness>5)
+            if(bright)
             {
                 Light* center=points.data()+int(y)*W+int(x);
                 for(int d=1;d<=6;++d)
