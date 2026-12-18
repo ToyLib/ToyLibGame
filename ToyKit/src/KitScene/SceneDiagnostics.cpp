@@ -33,7 +33,7 @@ void SceneDiagnostics::Asset(const std::string& file, const std::string& id, con
 {
     if (path.empty()) return;
     std::error_code ec;
-    if (!std::filesystem::is_regular_file(assets.ResolvePath(path), ec))
+    if (!std::filesystem::is_regular_file(assets.ResolveLogicalPath(path), ec))
         Report(file, id, "missing asset: " + path);
 }
 
@@ -71,7 +71,7 @@ void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
         }
     };
     definitions(StudioPaths::Characters, characters, [&](const auto& file, const auto& id) {
-        const auto c = character::ReadCharacter(assets.ResolvePath(file));
+        const auto c = character::ReadCharacter(assets.ResolveLogicalPath(file));
         Asset(file, id, c.model);
         Asset(file, id, c.appearance.font);
         Asset(file, id, c.appearance.candidateTexture);
@@ -79,13 +79,13 @@ void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
         Asset(file, id, c.footstepSound);
     });
     definitions(StudioPaths::Objects, objects, [&](const auto& file, const auto& id) {
-        const auto object = ReadObject(assets.ResolvePath(file));
+        const auto object = ReadObject(assets.ResolveLogicalPath(file));
         Asset(file, id, object.IsBillboard() ? object.texture : object.model);
         Asset(file, id, object.sound);
         for (const auto& ref : object.particles) particles.insert(ref.type);
     });
     definitions(StudioPaths::Particles, particles, [&](const auto& file, const auto& id) {
-        Asset(file, id, ReadParticle(assets.ResolvePath(file)).texture);
+        Asset(file, id, ReadParticle(assets.ResolveLogicalPath(file)).texture);
     });
 }
 

@@ -202,7 +202,8 @@ ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& r
     {
         return nullptr;
     }
-    auto tex = actor.GetApp()->GetAssetManager()->GetTexture(texture);
+    const auto [textureMount, textureRelative] = actor.GetApp()->GetAssetManager()->SplitPath(texture);
+    auto tex = actor.GetApp()->GetAssetManager()->GetTexture(textureMount, textureRelative);
     if (!tex)
     {
         return nullptr;

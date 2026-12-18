@@ -19,7 +19,7 @@ SoundEffect::~SoundEffect()
 
 bool SoundEffect::Load(const std::string& fileName, AssetManager* manager)
 {
-    const std::string fullPath = manager->ResolvePath(fileName).string();
+    const std::string fullPath = manager->ResolveLogicalPath(fileName).string();
     mFilePath = fullPath;
 
     std::vector<char> data;

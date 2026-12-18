@@ -52,7 +52,8 @@ ChoiceListActor::ChoiceListActor(Application* app, const Desc& desc)
     // フォント（未指定ならシステムフォント）
     if (!mDesc.font)
     {
-        mDesc.font = app->GetAssetManager()->GetFont(mDesc.defaultFontPath, mDesc.defaultFontSize);
+        const auto [fontMount, fontRelative] = app->GetAssetManager()->SplitPath(mDesc.defaultFontPath);
+        mDesc.font = app->GetAssetManager()->GetFont(fontMount, fontRelative, mDesc.defaultFontSize);
     }
 
     if (!mDesc.heading.empty())

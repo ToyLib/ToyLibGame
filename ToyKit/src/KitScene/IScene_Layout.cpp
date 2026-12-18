@@ -83,7 +83,7 @@ bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
 
 bool IScene::ReadLayout(const std::string& dir)
 {
-    const auto path = mApp->GetAssetManager()->ResolvePath(dir) / "Layout.json";
+    const auto path = mApp->GetAssetManager()->ResolveLogicalPath(dir) / "Layout.json";
     std::error_code ec;
     if (!std::filesystem::exists(path, ec) && !ec)
     {

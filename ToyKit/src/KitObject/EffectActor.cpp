@@ -64,7 +64,8 @@ void EffectActor::CreateEffects(const EffectActorDesc& desc)
     if (desc.particles)
     {
         const auto& config = *desc.particles;
-        if (auto texture = GetApp()->GetAssetManager()->GetTexture(config.texture))
+        const auto [textureMount, textureRelative] = GetApp()->GetAssetManager()->SplitPath(config.texture);
+        if (auto texture = GetApp()->GetAssetManager()->GetTexture(textureMount, textureRelative))
         {
             auto* effect = CreateComponent<ParticleComponent>();
             effect->SetTexture(texture);

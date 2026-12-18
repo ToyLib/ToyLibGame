@@ -252,8 +252,13 @@ void HudBindings::SyncWidgets()
         }
 
         auto* assets = owner->GetApp()->GetAssetManager();
-        auto font = assets->GetFont(style.font, style.fontSize);
-        if (!font) font = assets->GetFont(HudWidgetStyle{}.font, style.fontSize);
+        const auto [fontMount, fontRelative] = assets->SplitPath(style.font);
+        auto font = assets->GetFont(fontMount, fontRelative, style.fontSize);
+        if (!font)
+        {
+            const auto [fallbackMount, fallbackRelative] = assets->SplitPath(HudWidgetStyle{}.font);
+            font = assets->GetFont(fallbackMount, fallbackRelative, style.fontSize);
+        }
         if (slot->type == HudSlotType::Text)
         {
             if (!w.text)

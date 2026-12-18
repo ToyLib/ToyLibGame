@@ -182,7 +182,7 @@ bool Mesh::LoadGltf(const std::string& fileName, AssetManager& assets, bool isRi
 {
     try
     {
-        const auto fullName = assets.ResolvePath(fileName).string();
+        const auto fullName = assets.ResolveLogicalPath(fileName).string();
         cgltf_options options{};
         cgltf_data* raw = nullptr;
         const auto result = cgltf_parse_file(&options, fullName.c_str(), &raw);
@@ -439,7 +439,8 @@ std::shared_ptr<Texture> Mesh::GltfLoader::Image(const cgltf_image& image)
     if (!uri.starts_with("data:"))
     {
         uri.resize(cgltf_decode_uri(uri.data()));
-        return assets.GetTexture(StringUtil::GetDirectory(path) + uri);
+        const auto [textureMount, textureRelative] = assets.SplitPath(StringUtil::GetDirectory(path) + uri);
+        return assets.GetTexture(textureMount, textureRelative);
     }
 
     const auto comma = uri.find(',');

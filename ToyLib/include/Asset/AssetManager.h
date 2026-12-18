@@ -4,8 +4,15 @@
 #include <filesystem>
 #include <string>
 #include <cstdint>
+#include <utility>
 
 namespace toy {
+
+namespace Mount {
+inline constexpr char Assets[] = "Assets";
+inline constexpr char Studio[] = "Studio";
+inline constexpr char ToyKit[] = "ToyKit";
+} // namespace Mount
 
 //=====================================================================
 // AssetManager
@@ -29,13 +36,13 @@ public:
     //  - キャッシュされたものがあれば再利用
     //  - isRightHanded : 右手座標系モデル対応
     //=========================================================
-    std::shared_ptr<class Mesh> GetMesh(const std::string& fileName,
+    std::shared_ptr<class Mesh> GetMesh(const std::string& mount, const std::string& path,
                                         bool isRightHanded = false);
 
     //=========================================================
     // テクスチャ取得（PNG, JPG, DDS など）
     //=========================================================
-    std::shared_ptr<class Texture> GetTexture(const std::string& fileName);
+    std::shared_ptr<class Texture> GetTexture(const std::string& mount, const std::string& path);
 
     //=========================================================
     // Embedded Texture 取得（aiTexture や GLB 内の画像データ）
@@ -64,21 +71,19 @@ public:
     //=========================================================
     // 効果音（SE）
     //=========================================================
-    std::shared_ptr<class SoundEffect> GetSoundEffect(const std::string& fileName);
+    std::shared_ptr<class SoundEffect> GetSoundEffect(const std::string& mount, const std::string& path);
 
     //=========================================================
     // BGM（Music）
     //=========================================================
-    std::shared_ptr<class Music> GetMusic(const std::string& fileName);
+    std::shared_ptr<class Music> GetMusic(const std::string& mount, const std::string& path);
 
     //=========================================================
     // フォント（TextFont）
     //=========================================================
-    std::shared_ptr<class TextFont> GetFont(const std::string& fileName,
-                                            int pointSize);
+    std::shared_ptr<class TextFont> GetFont(const std::string& mount, const std::string& path, int pointSize);
 
-    // 先頭のディレクトリ名でマウントを選ぶ。未登録ならデフォルトを使用する。
-    void Mount(const std::filesystem::path& root) { Mount("", root); }
+    void Mount(const std::filesystem::path& root) { Mount(toy::Mount::Assets, root); }
     // マウント直下の論理ディレクトリ名を、任意の相対ディレクトリへ対応付ける。
     using Directories = std::unordered_map<std::string, std::filesystem::path>;
     struct MountPoint
@@ -89,14 +94,21 @@ public:
     };
     void Mount(const std::string& name, const std::filesystem::path& root, Directories directories = {});
     void Unmount(const std::string& name);
-    std::filesystem::path ResolvePath(const std::filesystem::path& path) const;
-    std::string GetAssetsPath() const { return mRoots.at("").root.string(); }
+    // 未登録のマウント名は std::invalid_argument。
+    std::filesystem::path ResolvePath(const std::string& mount, const std::filesystem::path& path) const;
 
-    // 空文字はデフォルトのみ。引数なしは全マウントのキャッシュを解放する。
+    // JSON・モデル等の既存の論理パス用。登録名のない相対パスは Assets 配下。
+    std::pair<std::string, std::string> SplitPath(const std::string& logical) const;
+    std::filesystem::path ResolveLogicalPath(const std::filesystem::path& logical) const;
+    std::string GetAssetsPath() const { return mRoots.at(toy::Mount::Assets).root.string(); }
+
+    // 引数なしは全マウントのキャッシュを解放する。
     void UnloadData(const std::string& name);
     void UnloadData();
 
 private:
+    std::string AssetKey(const std::string& mount, const std::string& path) const;
+
     //===========================
     // キャッシュ管理マップ群
     //===========================
@@ -106,7 +118,7 @@ private:
     std::unordered_map<std::string, std::shared_ptr<class Music>>       mMusics;
     std::unordered_map<std::string, std::shared_ptr<class TextFont>>    mTextFonts;
 
-    std::unordered_map<std::string, MountPoint> mRoots {{"", {"Game/Assets", {}}}};
+    std::unordered_map<std::string, MountPoint> mRoots {{toy::Mount::Assets, {"Game/Assets", {}}}};
 
 };
 

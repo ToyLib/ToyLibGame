@@ -198,7 +198,7 @@ void SceneCharacterLifecycle()
         }
     };
     toy::Application app;
-    app.GetAssetManager()->Mount(root.string());
+    app.GetAssetManager()->Mount(toy::Mount::Assets, root.string());
     Town scene;
     scene.Init({&app});
     CHECK(scene.guide.Resolve() && scene.guide.Resolve()->GetPosition().x == 3);
@@ -269,7 +269,7 @@ void LayoutTopSurface()
         }
     };
     toy::Application app;
-    app.GetAssetManager()->Mount(assets.string());
+    app.GetAssetManager()->Mount(toy::Mount::Assets, assets.string());
     app.GetPhysWorld()->SetGroundPolygons({toy::Polygon{Vector3(0,2,0),Vector3(0,2,10),Vector3(10,2,0)}});
     Scene scene;
     scene.Init({&app});
@@ -368,7 +368,7 @@ void SceneSettingsPaths()
     const auto root = fs::temp_directory_path() / ("ToyKitSceneTest_" + std::to_string(SDL_GetTicksNS()));
     CHECK(fs::create_directory(root));
     toy::Application app;
-    app.GetAssetManager()->Mount(root.string());
+    app.GetAssetManager()->Mount(toy::Mount::Assets, root.string());
     const auto path = root / "Scenes" / "Stage" / "Layout.json";
     Stage first;
     first.Init({&app});

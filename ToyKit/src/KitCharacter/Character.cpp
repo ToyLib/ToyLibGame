@@ -413,7 +413,8 @@ void Character::SetupMesh(const CharacterDesc& desc)
 {
     mMesh = GetActor()->CreateComponent<toy::SkeletalMeshComponent>(desc.meshDrawOrder);
 
-    auto mesh = GetApp()->GetAssetManager()->GetMesh(desc.model, desc.isRightHanded);
+    const auto [meshMount, meshRelative] = GetApp()->GetAssetManager()->SplitPath(desc.model);
+    auto mesh = GetApp()->GetAssetManager()->GetMesh(meshMount, meshRelative, desc.isRightHanded);
     mMesh->SetMesh(mesh);
     TrackLifecycleMesh(mMesh);
 

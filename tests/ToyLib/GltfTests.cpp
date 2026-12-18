@@ -205,7 +205,7 @@ void RunGltfTests()
         CHECK((triangle.c - Vector3::UnitY).LengthSq() == 0);
     }
 
-    assets.Mount("ToyKit", root.parent_path() / "ToyKit/Assets");
+    assets.Mount(toy::Mount::ToyKit, root.parent_path() / "ToyKit/Assets");
     TestHeadPoses(assets);
 }
 

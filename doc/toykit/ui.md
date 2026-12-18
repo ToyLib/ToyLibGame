@@ -65,7 +65,7 @@ HUD エディタのスロット ID と型が一致するとその配置を使い
 // IScene::DefineUI() 内。mHp は toy::kit::HudGauge* のメンバー。
 using namespace toy::kit;
 auto* owner = CreateActor<toy::Actor>();
-auto font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 18);
+auto font = GetApp()->GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 18);
 CreateHudPanel(*owner, Hud(), "Status", {Vector2(10, 10), Vector2(340, 48)},
                Vector3(0.05f, 0.05f, 0.08f), 0.6f);
 mHp = owner->CreateComponent<HudGauge>(Hud(), "HP", HudGaugeDesc{
@@ -173,7 +173,7 @@ Scene の `CreateActor()` で作り、シーン終了前に消える可能性が
 
 ```cpp
 // DefineUI() など
-auto font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 20);
+auto font = GetApp()->GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 20);
 
 toy::MessageBoxActor::Desc d;
 d.layout.anchor = toy::UIAnchor::Bottom;   // 画面下中央
@@ -253,7 +253,7 @@ mMsg->OpenWithChoices(story, { "次へ進む", "もう一度読む" },
 ```cpp
 // DefineWorld() / DefineUI() など
 toy::ChoiceListActor::Desc menuDesc;
-menuDesc.font          = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 22);
+menuDesc.font          = GetApp()->GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 22);
 menuDesc.layout.anchor = toy::UIAnchor::Bottom;
 menuDesc.layout.offset = Vector2(0.0f, -80.0f);
 menuDesc.layout.size   = Vector2(240.0f, 0.0f);   // 高さ 0 = 項目数から自動
@@ -283,7 +283,7 @@ mMenu->Open({ "次へ進む", "やめる" },
 ```cpp
 // DefineUI()
 toy::ConfirmDialogActor::Desc confirmDesc;
-confirmDesc.font      = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 22);
+confirmDesc.font      = GetApp()->GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 22);
 confirmDesc.pauseGame = true;
 mConfirm = CreateActor<toy::ConfirmDialogActor>(confirmDesc);
 

@@ -108,12 +108,14 @@ public:
         if (dirty)
         {
             warning.clear();
-            board->SetFont(look.font.empty() ? nullptr : assets.GetFont(look.font, look.fontSize));
+            const auto [fontMount, fontRelative] = assets.SplitPath(look.font);
+            board->SetFont(look.font.empty() ? nullptr : assets.GetFont(fontMount, fontRelative, look.fontSize));
             if (!look.font.empty() && !board->GetFont()) warning = "フォントを読み込めません。";
             const auto& rgb = look.nameColor;
             board->SetColor(Vector3(rgb[0], rgb[1], rgb[2]));
             const auto& path = preview == 1 ? look.candidateTexture : look.lockedTexture;
-            marker->SetTexture(!preview || path.empty() ? nullptr : assets.GetTexture(path));
+            const auto [textureMount, textureRelative] = assets.SplitPath(path);
+            marker->SetTexture(!preview || path.empty() ? nullptr : assets.GetTexture(textureMount, textureRelative));
             if (preview && !path.empty() && !marker->GetTexture()) warning += "画像を読み込めません。";
             dirty = false;
         }
@@ -137,7 +139,8 @@ private:
     {
         previewFailed = true;
         if (!alcGetCurrentContext()) return;
-        auto sound = assets.GetSoundEffect(c.footstepSound);
+        const auto [soundMount, soundRelative] = assets.SplitPath(c.footstepSound);
+        auto sound = assets.GetSoundEffect(soundMount, soundRelative);
         if (!sound || !sound->GetBuffer()) return;
 
         alGenSources(1, &previewSource);

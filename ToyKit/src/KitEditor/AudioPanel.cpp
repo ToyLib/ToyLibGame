@@ -18,7 +18,7 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
         mStatus = mAudio.Save(bgm) ? "Saved" : "Save failed. Check file and values.";
     }
     files.SaveAs("Audio.json", mStatus, [&](const std::string& path) {
-        const auto dest = app.GetAssetManager()->ResolvePath(path).string();
+        const auto dest = app.GetAssetManager()->ResolveLogicalPath(path).string();
         if (dest != mAudio.Path()) return SceneAudio::SaveAs(dest, bgm);
         return !std::filesystem::exists(dest) && mAudio.Save(bgm);
     }, hasPath ? editor::Action::Next : editor::Action::First);

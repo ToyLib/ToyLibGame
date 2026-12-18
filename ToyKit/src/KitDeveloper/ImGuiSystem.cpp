@@ -261,7 +261,7 @@ void ImGuiSystem::BeforeSDLInit()
 
 void ImGuiSystem::Initialize()
 {
-    const auto font = mApp.GetAssetManager()->ResolvePath("ToyKit/Font/rounded-mplus-1c-bold.ttf").string();
+    const auto font = mApp.GetAssetManager()->ResolvePath(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf").string();
     SDL_PathInfo info{};
     if (SDL_GetPathInfo(font.c_str(), &info) && info.type == SDL_PATHTYPE_FILE)
         SetPanelFallbackFont(font);

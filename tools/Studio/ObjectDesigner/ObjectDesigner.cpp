@@ -125,14 +125,16 @@ struct ObjectDesigner::Workspace
         auto* assets = app.GetAssetManager();
         if (value.IsBillboard())
         {
-            auto texture = assets->GetTexture(value.texture);
+            const auto [textureMount, textureRelative] = assets->SplitPath(value.texture);
+            auto texture = assets->GetTexture(textureMount, textureRelative);
             if (!texture) throw std::runtime_error("Cannot load texture: " + value.texture);
             app.GetRenderer()->WaitIdle();
             board->SetTexture(texture);
         }
         else
         {
-            auto asset = assets->GetMesh(value.model);
+            const auto [meshMount, meshRelative] = assets->SplitPath(value.model);
+            auto asset = assets->GetMesh(meshMount, meshRelative);
             if (!asset || asset->GetVertexArray().empty()) throw std::runtime_error("Cannot load mesh: " + value.model);
             app.GetRenderer()->WaitIdle();
             mesh->SetMesh(asset);
@@ -183,7 +185,7 @@ struct ObjectDesigner::Workspace
             app.GetRenderer()->WaitIdle();
             audio->Stop();
             actor->DestroyActor();
-            app.GetAssetManager()->UnloadData("");
+            app.GetAssetManager()->UnloadData(toy::Mount::Assets);
             app.GetAssetManager()->UnloadData(toy::kit::StudioPaths::Root);
         }
         project = next;

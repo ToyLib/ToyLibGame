@@ -36,44 +36,58 @@ std::filesystem::path AssetManager::MountPoint::Resolve(const std::filesystem::p
 
 void AssetManager::Mount(const std::string& name, const std::filesystem::path& root, Directories directories)
 {
-    if (name == "." || name == ".." || name.find_first_of("/\\:") != std::string::npos)
+    if (name.empty() || name == "." || name == ".." || name.find_first_of("/\\:") != std::string::npos)
         throw std::invalid_argument("Invalid mount name: " + name);
     if (auto it = mRoots.find(name); it != mRoots.end() && it->second.root == root && it->second.directories == directories)
         return;
 
-    // 新しい名前がデフォルト配下の同名ディレクトリを隠す場合もキャッシュを破棄する。
     mRoots[name] = {root, std::move(directories)};
     UnloadData(name);
 }
 
 void AssetManager::Unmount(const std::string& name)
 {
-    if (name.empty()) throw std::invalid_argument("Cannot remove the default mount");
+    if (name == Mount::Assets) throw std::invalid_argument("Cannot remove the Assets mount");
     if (!mRoots.contains(name)) return;
     UnloadData(name);
     mRoots.erase(name);
 }
 
-std::filesystem::path AssetManager::ResolvePath(const std::filesystem::path& path) const
+std::string AssetManager::AssetKey(const std::string& mount, const std::string& path) const
 {
-    if (path.empty()) return mRoots.at("").root;
-    if (path.is_absolute()) return path;
-    auto part = path.begin();
-    const auto mount = mRoots.find(part->string());
-    if (mount == mRoots.end()) return mRoots.at("").Resolve(path);
-    if (path == *part) return mount->second.root;
-    return mount->second.Resolve(path.lexically_relative(*part));
+    if (!mRoots.contains(mount)) throw std::invalid_argument("Unknown asset mount: " + mount);
+    if (std::filesystem::path(path).has_root_path())
+        throw std::invalid_argument("Expected a mount-relative asset path: " + path);
+    return mount + "/" + path;
+}
+
+std::filesystem::path AssetManager::ResolvePath(const std::string& mount, const std::filesystem::path& path) const
+{
+    const auto it = mRoots.find(mount);
+    if (it == mRoots.end()) throw std::invalid_argument("Unknown asset mount: " + mount);
+    if (path.has_root_path()) throw std::invalid_argument("Expected a mount-relative asset path");
+    return it->second.Resolve(path);
+}
+
+std::pair<std::string, std::string> AssetManager::SplitPath(const std::string& logical) const
+{
+    const auto separator = logical.find_first_of("/\\");
+    auto name = logical.substr(0, separator);
+    if (!mRoots.contains(name)) return {Mount::Assets, logical};
+    return {std::move(name), separator == std::string::npos ? std::string{} : logical.substr(separator + 1)};
+}
+
+std::filesystem::path AssetManager::ResolveLogicalPath(const std::filesystem::path& logical) const
+{
+    if (logical.is_absolute()) return logical;
+    const auto [mount, path] = SplitPath(logical.generic_string());
+    return ResolvePath(mount, path);
 }
 
 void AssetManager::UnloadData(const std::string& name)
 {
-    if (!mRoots.contains(name)) return;
-    auto belongs = [&](const auto& item) {
-        const std::filesystem::path key(item.first);
-        if (key.empty() || key.is_absolute()) return name.empty();
-        const auto mount = mRoots.find(key.begin()->string());
-        return mount == mRoots.end() ? name.empty() : mount->first == name;
-    };
+    const auto prefix = name + "/";
+    const auto belongs = [&](const auto& item) { return item.first.starts_with(prefix); };
     std::erase_if(mTextures, belongs);
     std::erase_if(mMeshes, belongs);
     std::erase_if(mMusics, belongs);
@@ -99,8 +113,9 @@ void AssetManager::UnloadData()
 //  - キャッシュに同名のテクスチャがあればそれを返す
 //  - なければロードして登録
 //======================================================================
-std::shared_ptr<Texture> AssetManager::GetTexture(const std::string& fileName)
+std::shared_ptr<Texture> AssetManager::GetTexture(const std::string& mount, const std::string& path)
 {
+    const auto fileName = AssetKey(mount, path);
     auto iter = mTextures.find(fileName);
     if (iter != mTextures.end())
     {
@@ -256,9 +271,10 @@ std::shared_ptr<class Texture> AssetManager::GetRoundedRectTexture(int radius, i
 //======================================================================
 // メッシュ取得
 //======================================================================
-std::shared_ptr<Mesh> AssetManager::GetMesh(const std::string& fileName,
+std::shared_ptr<Mesh> AssetManager::GetMesh(const std::string& mount, const std::string& path,
                                             bool isRightHanded)
 {
+    const auto fileName = AssetKey(mount, path);
     auto iter = mMeshes.find(fileName);
     if (iter != mMeshes.end())
     {
@@ -278,8 +294,9 @@ std::shared_ptr<Mesh> AssetManager::GetMesh(const std::string& fileName,
 //======================================================================
 // 効果音（SoundEffect）取得
 //======================================================================
-std::shared_ptr<SoundEffect> AssetManager::GetSoundEffect(const std::string& fileName)
+std::shared_ptr<SoundEffect> AssetManager::GetSoundEffect(const std::string& mount, const std::string& path)
 {
+    const auto fileName = AssetKey(mount, path);
     auto iter = mSoundEffects.find(fileName);
     if (iter != mSoundEffects.end())
     {
@@ -299,8 +316,9 @@ std::shared_ptr<SoundEffect> AssetManager::GetSoundEffect(const std::string& fil
 //======================================================================
 // BGM（Music）取得
 //======================================================================
-std::shared_ptr<Music> AssetManager::GetMusic(const std::string& fileName)
+std::shared_ptr<Music> AssetManager::GetMusic(const std::string& mount, const std::string& path)
 {
+    const auto fileName = AssetKey(mount, path);
     auto iter = mMusics.find(fileName);
     if (iter != mMusics.end())
     {
@@ -322,9 +340,10 @@ std::shared_ptr<Music> AssetManager::GetMusic(const std::string& fileName)
 //  - サイズ違いも区別してキャッシュするため key にサイズを含む
 //  - DPI スケールを反映
 //======================================================================
-std::shared_ptr<TextFont> AssetManager::GetFont(const std::string& fileName,
+std::shared_ptr<TextFont> AssetManager::GetFont(const std::string& mount, const std::string& path,
                                                 int pointSize)
 {
+    const auto fileName = AssetKey(mount, path);
     // サイズも含めたキー
     const std::string key = fileName + "#" + std::to_string(pointSize);
 
@@ -338,7 +357,7 @@ std::shared_ptr<TextFont> AssetManager::GetFont(const std::string& fileName,
     // 新規ロード（font->Load はフルパスを想定）
     auto font = std::make_shared<TextFont>();
 
-    const std::string fullPath = ResolvePath(fileName).string();
+    const std::string fullPath = ResolvePath(mount, path).string();
 
     if (!font->Load(fullPath, pointSize))
     {

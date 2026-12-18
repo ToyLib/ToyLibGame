@@ -124,7 +124,7 @@ void SceneSelection()
     CHECK(!flow.IsSceneSelectorOpen());
     app.SetDeveloperMode(true);
     const auto studio = std::filesystem::temp_directory_path() / ("SceneTools_" + std::to_string(SDL_GetTicksNS()));
-    app.GetAssetManager()->Mount("Studio", studio);
+    app.GetAssetManager()->Mount(toy::Mount::Studio, studio);
     flow.ToggleSceneSelector();
     flow.ToggleSceneEditor();
     CHECK(!flow.IsSceneSelectorOpen() && !flow.IsSceneEditorOpen() && !app.GetUIStack()->IsGamePaused());

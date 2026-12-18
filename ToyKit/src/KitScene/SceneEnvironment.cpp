@@ -370,7 +370,7 @@ bool SceneEnvironment::SwitchPreset(const std::string& id)
         const auto ids = Presets();
         if (std::find(ids.begin(), ids.end(), id) == ids.end()) return false;
         const auto assets = StudioPaths::Base(*mApp.GetAssetManager()).string();
-        const auto path = mApp.GetAssetManager()->ResolvePath(SceneDirectory(mSceneID, assets)) / "Environments" / (id + ".json");
+        const auto path = mApp.GetAssetManager()->ResolveLogicalPath(SceneDirectory(mSceneID, assets)) / "Environments" / (id + ".json");
         if (!LoadFile(path.string())) return false;
     }
     mPresetID = id;
@@ -452,7 +452,7 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
         }
         auto path = *file.begin() == StudioPaths::Root
             ? assets : fs::path(mApp.GetAssetManager()->GetAssetsPath());
-        const auto physical = mApp.GetAssetManager()->ResolvePath(file).lexically_relative(path);
+        const auto physical = mApp.GetAssetManager()->ResolveLogicalPath(file).lexically_relative(path);
         if (physical.empty()) return false;
         for (const auto& part : physical)
         {

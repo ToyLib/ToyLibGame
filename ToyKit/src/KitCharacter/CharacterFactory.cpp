@@ -86,7 +86,8 @@ std::optional<CharacterData> LoadCharacter(toy::Application& app, const std::fil
     try
     {
         auto c = ReadCharacterAsset(root, relativePath);
-        auto mesh = assets->GetMesh(c.model);
+        const auto [meshMount, meshRelative] = assets->SplitPath(c.model);
+        auto mesh = assets->GetMesh(meshMount, meshRelative);
         if (!mesh || !ValidMotions(c, mesh->GetAnimationClips().size()))
         {
             throw std::runtime_error("Invalid character animation");

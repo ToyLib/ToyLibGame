@@ -23,7 +23,7 @@ private:
 
 bool IScene::LoadEnvironment(const std::string& file)
 {
-    const auto path = (mApp->GetAssetManager()->ResolvePath(file)).string();
+    const auto path = (mApp->GetAssetManager()->ResolveLogicalPath(file)).string();
     if (mEnvironment)
     {
         return mEnvironment->Path() == path && mEnvironment->Reload();

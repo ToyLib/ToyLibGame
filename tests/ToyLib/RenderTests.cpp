@@ -351,8 +351,8 @@ static void TestRigidAttachments()
 {
     toy::AssetManager assets;
     const auto root = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
-    assets.Mount("ToyKit", root / "ToyKit/Assets");
-    auto mesh = assets.GetMesh("ToyKit/Models/RPGCharacters/Wizard.gltf");
+    assets.Mount(toy::Mount::ToyKit, root / "ToyKit/Assets");
+    auto mesh = assets.GetMesh(toy::Mount::ToyKit, "Models/RPGCharacters/Wizard.gltf");
     CHECK(mesh);
     std::vector<Matrix4> bind;
     mesh->ComputeBindPose(bind);
@@ -433,9 +433,9 @@ static void TestRigidAttachments()
     checkPose(bind, true);
 
     // 通常のスキンと静的な地形には固定パーツ用の行列を追加しない。
-    for (const char* path : {"ToyKit/Models/Hero/hero_m.gltf", "ToyKit/Models/Monsters/Big/Orc.gltf"})
+    for (const char* path : {"Models/Hero/hero_m.gltf", "Models/Monsters/Big/Orc.gltf"})
     {
-        auto character = assets.GetMesh(path);
+        auto character = assets.GetMesh(toy::Mount::ToyKit, path);
         CHECK(character && !character->BoneIndices().empty());
         character->ComputeBindPose(bind);
         CHECK(bind.size() == character->BoneIndices().size());
@@ -443,7 +443,7 @@ static void TestRigidAttachments()
         for (const auto& part : character->SkinParts())
             CHECK(part.paletteOffset == 0 && part.paletteCount == bind.size());
     }
-    auto terrain = assets.GetMesh("ToyKit/Terrain/Field.glb");
+    auto terrain = assets.GetMesh(toy::Mount::ToyKit, "Terrain/Field.glb");
     CHECK(terrain && terrain->SkinParts().empty() && terrain->GetShaderName() == "Mesh");
 
     // 同じ Mesh に別モデルを読み込んでも以前のノードやクリップが残らない。

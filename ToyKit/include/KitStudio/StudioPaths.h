@@ -20,8 +20,8 @@ class StudioPaths
 {
     using Path = std::filesystem::path;
 public:
-    static constexpr const char* Standard   { "ToyKit" };
-    static constexpr const char* Root       { "Studio" };
+    static constexpr const char* Standard   { toy::Mount::ToyKit };
+    static constexpr const char* Root       { toy::Mount::Studio };
     static constexpr const char* Characters { "Characters" };
     static constexpr const char* Font       { "Font" };
     static constexpr const char* Models     { "Models" };
@@ -44,7 +44,7 @@ public:
     // ゲーム固有の Assets と Studio を兄弟ディレクトリとして登録する。
     static void MountProject(AssetManager& assets, const Path& game)
     {
-        assets.Mount(game / "Assets");
+        assets.Mount(toy::Mount::Assets, game / toy::Mount::Assets);
         assets.Mount(Standard, StandardRoot(game));
         assets.Mount(Root, game / Root, StudioPaths(game).mStudio.directories);
     }
@@ -53,13 +53,13 @@ public:
     static bool IsManaged(const AssetManager& assets)
     {
         std::error_code ec;
-        return std::filesystem::is_directory(assets.ResolvePath(Root), ec);
+        return std::filesystem::is_directory(assets.ResolveLogicalPath(Root), ec);
     }
 
     // Studio/... の論理パスを結合する基点。未マウント時は既定のアセットルート。
     static Path Base(const AssetManager& assets)
     {
-        return assets.ResolvePath(Root).parent_path();
+        return assets.ResolveLogicalPath(Root).parent_path();
     }
 
     // Studio を明示して参照する場合のマウント相対パス。

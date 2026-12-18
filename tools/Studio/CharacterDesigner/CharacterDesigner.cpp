@@ -107,7 +107,8 @@ struct CharacterDesigner::Workspace
     std::vector<std::string> ClipNames(const std::string& model)
     {
         std::vector<std::string> names;
-        if (auto mesh = app.GetAssetManager()->GetMesh(model))
+        const auto [meshMount, meshRelative] = app.GetAssetManager()->SplitPath(model);
+        if (auto mesh = app.GetAssetManager()->GetMesh(meshMount, meshRelative))
             for (const auto& item : mesh->GetAnimationClips()) names.push_back(item.mName);
         return names;
     }
@@ -119,7 +120,8 @@ struct CharacterDesigner::Workspace
     void Load(const CharacterData& next)
     {
         const auto& path = next.model;
-        auto mesh = app.GetAssetManager()->GetMesh(path);
+        const auto [meshMount, meshRelative] = app.GetAssetManager()->SplitPath(path);
+        auto mesh = app.GetAssetManager()->GetMesh(meshMount, meshRelative);
         if (!mesh || mesh->GetAnimationClips().empty())
         {
             error = "キャラクターを読み込めませんでした。 " + path;
@@ -216,7 +218,8 @@ struct CharacterDesigner::Workspace
         bool removedRoot = false;
         if (!newModel && !next.appearance.rootBone.empty())
         {
-            const auto mesh = app.GetAssetManager()->GetMesh(path);
+            const auto [meshMount, meshRelative] = app.GetAssetManager()->SplitPath(path);
+            const auto mesh = app.GetAssetManager()->GetMesh(meshMount, meshRelative);
             // 移動キャンセルの対象にはジョイント以外の親ノードも指定できる。
             // モデル交換後も同名のノードが階層にあれば設定を引き継ぐ。
             if (!mesh || !mesh->HasNode(next.appearance.rootBone))
@@ -668,7 +671,8 @@ struct CharacterDesigner::Workspace
                 error = "テスト相手に Role が Enemy のキャラクターを選んでください。";
                 return;
             }
-            const auto mesh = app.GetAssetManager()->GetMesh(target.model);
+            const auto [meshMount, meshRelative] = app.GetAssetManager()->SplitPath(target.model);
+            const auto mesh = app.GetAssetManager()->GetMesh(meshMount, meshRelative);
             if (!mesh || !ValidMotions(target, mesh->GetAnimationClips().size()))
             {
                 error = "テスト相手のモデルまたはモーションを読み込めませんでした。";
@@ -1098,7 +1102,7 @@ void CharacterDesigner::UpdateGame(float deltaTime)
         mWorkspace->skin->GetOwner()->DestroyActor();
         mWorkspace->appearance.RemoveActors();
         mWorkspace.reset();
-        GetAssetManager()->UnloadData("");
+        GetAssetManager()->UnloadData(toy::Mount::Assets);
         GetAssetManager()->UnloadData(toy::kit::StudioPaths::Root);
         Open(game);
     }

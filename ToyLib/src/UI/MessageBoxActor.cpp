@@ -41,7 +41,8 @@ MessageBoxActor::MessageBoxActor(Application* app, const Desc& desc)
     }
     else
     {
-        auto f = app->GetAssetManager()->GetFont(mDesc.defaultFontPath, mDesc.defaultFontSize);
+        const auto [fontMount, fontRelative] = app->GetAssetManager()->SplitPath(mDesc.defaultFontPath);
+        auto f = app->GetAssetManager()->GetFont(fontMount, fontRelative, mDesc.defaultFontSize);
         mText->SetFont(f);
         mDesc.font = f; // 次回以降のために保持（任意）
     }
@@ -80,7 +81,8 @@ void MessageBoxActor::ApplyDesc(const Desc& desc)
         }
         else
         {
-            auto f = GetApp()->GetAssetManager()->GetFont(mDesc.defaultFontPath, mDesc.defaultFontSize);
+            const auto [fontMount, fontRelative] = GetApp()->GetAssetManager()->SplitPath(mDesc.defaultFontPath);
+            auto f = GetApp()->GetAssetManager()->GetFont(fontMount, fontRelative, mDesc.defaultFontSize);
             mText->SetFont(f);
             mDesc.font = f;
         }

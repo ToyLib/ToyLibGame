@@ -36,7 +36,7 @@ void FermatApplication::InitGame()
     renderer->SetPostEffect({.stage0 = {toy::PostEffectType::Bloom, 0.32f}});
 
     auto* assets = GetAssetManager();
-    mPinLoaded = static_cast<bool>(assets->GetSoundEffect(PinSound));
+    mPinLoaded = static_cast<bool>(assets->GetSoundEffect(toy::Mount::Assets, PinSound));
 
     mField = GetActorManager()->Create<toy::Actor>()->CreateComponent<FermatFieldComponent>();
     mPulses = GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::PulseComponent>();

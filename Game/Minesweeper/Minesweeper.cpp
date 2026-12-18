@@ -167,7 +167,7 @@ void Game::BuildTiles()
     mGrid = {gridOrigin, Vector2{mPitch, mPitch}};
     const auto texture = GetAssetManager()->GetWhite1x1Texture();
     const int fontSize = mDifficulty == 0 ? 27 : 17;
-    const auto font = GetAssetManager()->GetFont("ToyKit/Font/Hermit-Bold.otf", fontSize);
+    const auto font = GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/Hermit-Bold.otf", fontSize);
 
     for (int i = 0; i < static_cast<int>(mBoard.Cells().size()); ++i)
     {

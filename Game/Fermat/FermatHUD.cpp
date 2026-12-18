@@ -29,8 +29,8 @@ FermatHUD::FermatHUD(toy::Application* app, const FermatFieldComponent& field)
     : toy::Actor(app)
 {
     auto* assets = app->GetAssetManager();
-    const auto smallFont = assets->GetFont("ToyKit/Font/Hermit-Bold.otf", 16);
-    const auto titleFont = assets->GetFont("ToyKit/Font/Hermit-Bold.otf", 28);
+    const auto smallFont = assets->GetFont(toy::Mount::ToyKit, "Font/Hermit-Bold.otf", 16);
+    const auto titleFont = assets->GetFont(toy::Mount::ToyKit, "Font/Hermit-Bold.otf", 28);
     const Vector3 color{165.0f / 255.0f, 182.0f / 255.0f, 204.0f / 255.0f};
     for (auto& text : mText)
     {

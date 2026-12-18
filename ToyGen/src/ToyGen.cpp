@@ -302,7 +302,8 @@ ObjectVisual AttachObjectVisual(toy::Actor& actor, std::shared_ptr<toy::VertexAr
     auto* assets = actor.GetApp()->GetAssetManager();
     if (!appearance.modelPath.empty())
     {
-        auto model = assets->GetMesh(appearance.modelPath);
+        const auto [meshMount, meshRelative] = assets->SplitPath(appearance.modelPath);
+        auto model = assets->GetMesh(meshMount, meshRelative);
         if (model && !model->GetVertexArray().empty())
         {
             auto* visual = actor.CreateComponent<toy::MeshComponent>();
@@ -320,7 +321,8 @@ ObjectVisual AttachObjectVisual(toy::Actor& actor, std::shared_ptr<toy::VertexAr
     std::shared_ptr<toy::Texture> texture;
     if (!appearance.texturePath.empty())
     {
-        texture = assets->GetTexture(appearance.texturePath);
+        const auto [textureMount, textureRelative] = assets->SplitPath(appearance.texturePath);
+        texture = assets->GetTexture(textureMount, textureRelative);
         if (!texture)
         {
             std::cerr << "[ToyGen] Cannot load texture '" << appearance.texturePath

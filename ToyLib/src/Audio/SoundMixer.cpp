@@ -258,7 +258,8 @@ void SoundMixer::ReplaceStream(std::unique_ptr<Stream>& slot, std::unique_ptr<St
 
 bool SoundMixer::LoadBGM(const std::string& fileName)
 {
-    mLoadedBGM = mAssetManager->GetMusic(fileName);
+    const auto [musicMount, musicRelative] = mAssetManager->SplitPath(fileName);
+    mLoadedBGM = mAssetManager->GetMusic(musicMount, musicRelative);
     return bool(mLoadedBGM);
 }
 
@@ -281,7 +282,8 @@ bool SoundMixer::PlaySceneBGM(const std::string& file, float volume, float fadeI
     {
         return false;
     }
-    auto music = mAssetManager->GetMusic(file);
+    const auto [musicMount, musicRelative] = mAssetManager->SplitPath(file);
+    auto music = mAssetManager->GetMusic(musicMount, musicRelative);
     if (!music)
     {
         return false;
@@ -371,7 +373,8 @@ void SoundMixer::PlayOneShot(const std::string& fileName, float volumeScale, con
         return;
     }
 
-    auto se = mAssetManager->GetSoundEffect(fileName);
+    const auto [soundMount, soundRelative] = mAssetManager->SplitPath(fileName);
+    auto se = mAssetManager->GetSoundEffect(soundMount, soundRelative);
     if (!se)
     {
         return;

@@ -292,7 +292,7 @@ RegisterNPCInteraction("Guide", {
 
 ```cpp
 // DefineUI() 内
-auto font = GetApp()->GetAssetManager()->GetFont("Font/rounded-mplus-1c-bold.ttf", 24);
+auto font = GetApp()->GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 24);
 CreateInteractionHint("InteractionHint", {Vector2(470, 590), Vector2(340, 32)}, font);
 ```
 

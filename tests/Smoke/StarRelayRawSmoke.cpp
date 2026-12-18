@@ -17,7 +17,7 @@ static void CheckTextBillboard(Application& app)
     auto* actor = app.GetActorManager()->Create<Actor>();
     actor->SetScale(2.f);
     auto* text = actor->CreateComponent<TextBillboardComponent>(101);
-    text->SetFont(app.GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 40));
+    text->SetFont(app.GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 40));
     text->SetText("HP 10");
     text->SetScale(.01f);
     text->SetDistanceFade(10, 4);

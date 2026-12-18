@@ -15,7 +15,8 @@ namespace toy::kit {
 
 std::shared_ptr<TextFont> IScene::StandardFont(int size) const
 {
-    return mApp->GetAssetManager()->GetFont(StandardUI::FontPath, size);
+    const auto [fontMount, fontRelative] = mApp->GetAssetManager()->SplitPath(StandardUI::FontPath);
+    return mApp->GetAssetManager()->GetFont(fontMount, fontRelative, size);
 }
 
 std::string IScene::ButtonLabel(GameButton button) const
@@ -106,7 +107,8 @@ void IScene::UpdateHud()
             if (!mHudSample)
             {
                 MessageBoxActor::Desc desc;
-                desc.font = mApp->GetAssetManager()->GetFont(desc.defaultFontPath, 24);
+                const auto [fontMount, fontRelative] = mApp->GetAssetManager()->SplitPath(desc.defaultFontPath);
+                desc.font = mApp->GetAssetManager()->GetFont(fontMount, fontRelative, 24);
                 mHudSample = CreateActor<MessageBoxActor>(desc);
             }
             sample.style.ApplyTo(*mHudSample, sample.rect);
@@ -130,7 +132,10 @@ void IScene::UpdateHud()
         const auto& image = images[i];
         std::shared_ptr<Texture> texture;
         if (image.captureId.empty() && image.capturePreset.empty())
-            texture = mApp->GetAssetManager()->GetTexture(image.texture);
+        {
+            const auto [textureMount, textureRelative] = mApp->GetAssetManager()->SplitPath(image.texture);
+            texture = mApp->GetAssetManager()->GetTexture(textureMount, textureRelative);
+        }
         else if (auto* actor = image.capturePreset.empty() ? CaptureActor(image.captureId) : EnsureHudCapture(image.capturePreset))
         {
             if (auto* capture = actor->GetComponent<SceneCaptureComponent>())

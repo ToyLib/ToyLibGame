@@ -8,7 +8,7 @@ void StoryScene::DefineWorld()
 {
     auto a = CreateActor<toy::Actor>();
     auto mesh = a->CreateComponent<toy::SkeletalMeshComponent>();
-    mesh->SetMesh(GetApp()->GetAssetManager()->GetMesh("ToyKit/Models/Hero/hero_m.gltf"));
+    mesh->SetMesh(GetApp()->GetAssetManager()->GetMesh(toy::Mount::ToyKit, "Models/Hero/hero_m.gltf"));
     a->SetScale(1.0f);
     a->SetPosition(Vector3(0.0f, 0.0f, 0.0f));
     Quaternion q = Quaternion::Identity;

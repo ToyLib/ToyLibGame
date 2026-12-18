@@ -18,7 +18,8 @@ Projectile::Projectile(toy::Application* app, const ProjectileDesc& desc)
     mParticle = GetActor()->CreateComponent<toy::ParticleComponent>();
     if (!desc.particleTexture.empty())
     {
-        mParticle->SetTexture(GetApp()->GetAssetManager()->GetTexture(desc.particleTexture));
+        const auto [textureMount, textureRelative] = GetApp()->GetAssetManager()->SplitPath(desc.particleTexture);
+        mParticle->SetTexture(GetApp()->GetAssetManager()->GetTexture(textureMount, textureRelative));
     }
     if (desc.particle)
     {

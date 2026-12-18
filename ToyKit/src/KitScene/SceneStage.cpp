@@ -80,7 +80,8 @@ bool SceneStage::ApplyBackground(const Background2DDesc& background)
         if (mStageBackground) mStageBackground->SetVisible(false);
         return true;
     }
-    auto texture = background.texture.empty() ? nullptr : mScene.GetApp()->GetAssetManager()->GetTexture(background.texture);
+    const auto [textureMount, textureRelative] = mScene.GetApp()->GetAssetManager()->SplitPath(background.texture);
+    auto texture = background.texture.empty() ? nullptr : mScene.GetApp()->GetAssetManager()->GetTexture(textureMount, textureRelative);
     if (!texture)
     {
         if (mStageBackground) mStageBackground->SetVisible(false);
@@ -190,7 +191,8 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
             continue;
         }
 
-        auto mesh = mScene.GetApp()->GetAssetManager()->GetMesh(desc.model);
+        const auto [meshMount, meshRelative] = mScene.GetApp()->GetAssetManager()->SplitPath(desc.model);
+        auto mesh = mScene.GetApp()->GetAssetManager()->GetMesh(meshMount, meshRelative);
         if (!mesh)
         {
             continue;

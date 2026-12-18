@@ -212,7 +212,7 @@ bool Application::Initialize()
     }
 
     // 共通アセットはゲームの切り替え後も保持する。
-    mAssetManager->Mount("ToyKit", "ToyKit/Assets");
+    mAssetManager->Mount(toy::Mount::ToyKit, "ToyKit/Assets");
     if (mApplicationUI) mApplicationUI->Initialize();
 
     // OpenAL 初期化（デバイス + コンテキスト）
@@ -661,7 +661,7 @@ void Application::UpdateFrame()
 
 void Application::InitAssetManager(const std::string& path)
 {
-    mAssetManager->Mount(path);
+    mAssetManager->Mount(toy::Mount::Assets, path);
 }
 
 

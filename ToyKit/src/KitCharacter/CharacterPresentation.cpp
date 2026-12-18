@@ -35,7 +35,8 @@ void Character::SetupPresentation(const CharacterDesc& desc)
         auto* actor = GetApp()->GetActorManager()->Create<toy::Actor>();
         mNameActor = actor->GetHandle();
         auto* board = actor->CreateComponent<toy::TextBillboardComponent>(101);
-        board->SetFont(assets->GetFont(desc.fontPath, desc.fontSize));
+        const auto [fontMount, fontRelative] = assets->SplitPath(desc.fontPath);
+        board->SetFont(assets->GetFont(fontMount, fontRelative, desc.fontSize));
         board->SetScale(0.01f);
         board->SetColor(desc.nameColor);
         board->SetDistanceFade(desc.nameMaxDistance, desc.nameFadeDistance, desc.useSceneNameBoard);
@@ -51,7 +52,8 @@ void Character::SetupPresentation(const CharacterDesc& desc)
     if (!desc.speechText.empty())
     {
         auto* board = GetActor()->CreateComponent<toy::TextBillboardComponent>(500);
-        board->SetFont(assets->GetFont(desc.speechFontPath, desc.speechFontSize));
+        const auto [fontMount, fontRelative] = assets->SplitPath(desc.speechFontPath);
+        board->SetFont(assets->GetFont(fontMount, fontRelative, desc.speechFontSize));
         board->SetColor(desc.speechColor);
         board->SetText(desc.speechText);
         board->SetScale(0.01f);

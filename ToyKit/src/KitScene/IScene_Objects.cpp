@@ -57,9 +57,9 @@ SceneCaptureData& IScene::RegisterSceneCapture(const std::string& id)
     if (auto it = mCapturePresets.find(id); it != mCapturePresets.end()) return it->second;
 
     auto& assets = *mApp->GetAssetManager();
-    auto file = assets.ResolvePath(StudioPaths::Folder(StudioPaths::Captures) / (id + ".json"));
+    auto file = assets.ResolveLogicalPath(StudioPaths::Folder(StudioPaths::Captures) / (id + ".json"));
     if (!std::filesystem::exists(file))
-        file = assets.ResolvePath("ToyKit/Templates/Captures/" + id + ".json");
+        file = assets.ResolvePath(toy::Mount::ToyKit, "Templates/Captures/" + id + ".json");
     if (!std::filesystem::exists(file)) throw std::runtime_error("Missing capture preset: " + id);
 
     const auto type = "Capture/" + id;
@@ -150,7 +150,7 @@ void IScene::RefreshStudioObjects()
     {
         try
         {
-            auto object = ReadObject(mApp->GetAssetManager()->ResolvePath(file));
+            auto object = ReadObject(mApp->GetAssetManager()->ResolveLogicalPath(file));
             const auto type = "Object/" + object.id;
             if (mStaticFactories.contains(type))
             {
@@ -173,7 +173,8 @@ void IScene::RefreshStudioObjects()
             continue;
         }
         RegisterStaticObject(path, [this](const ScenePlacement& item) {
-            auto mesh = mApp->GetAssetManager()->GetMesh(item.type);
+            const auto [meshMount, meshRelative] = mApp->GetAssetManager()->SplitPath(item.type);
+            auto mesh = mApp->GetAssetManager()->GetMesh(meshMount, meshRelative);
             if (!mesh)
             {
                 return;

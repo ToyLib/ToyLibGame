@@ -116,7 +116,7 @@ struct ParticleDesigner::Workspace
             app.GetRenderer()->WaitIdle();
             Stop();
             actor->DestroyActor();
-            app.GetAssetManager()->UnloadData("");
+            app.GetAssetManager()->UnloadData(toy::Mount::Assets);
             app.GetAssetManager()->UnloadData(toy::kit::StudioPaths::Root);
         }
         project = next;

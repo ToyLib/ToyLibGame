@@ -58,7 +58,7 @@ RegisterNPCTalk("Master", {
 ```cpp
 // DefineUI() で HUD に登録する。選択肢を使わない場合は第3引数を省略する。
 toy::MessageBoxActor::Desc box;
-box.font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 24);
+box.font = GetApp()->GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 24);
 toy::ChoiceListActor::Desc choices;
 choices.layout.size = Vector2(250, 0);
 mDialogue = CreateDialogue("DialogueBox", box, choices);

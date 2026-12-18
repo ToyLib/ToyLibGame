@@ -16,7 +16,7 @@ GameApplication::GameApplication(const std::string& project, std::string title)
 void GameApplication::InitGame()
 {
     const auto initial = ConfigureGame(mFlow);
-    const auto file = GetAssetManager()->ResolvePath("Studio/GameFlow.json");
+    const auto file = GetAssetManager()->ResolvePath(toy::Mount::Studio, "GameFlow.json");
     const bool managed = StudioPaths::IsManaged(*GetAssetManager());
     if (managed && IsDeveloperMode())
     {
@@ -24,7 +24,7 @@ void GameApplication::InitGame()
         for (const auto& id : mFlow.RegisteredSceneIDs())
         {
             if (!StudioPaths::ValidId(id)) continue;
-            const auto dir = GetAssetManager()->ResolvePath(StudioPaths::Scene(id));
+            const auto dir = GetAssetManager()->ResolveLogicalPath(StudioPaths::Scene(id));
             std::error_code ec;
             std::filesystem::create_directories(dir, ec);
             if (ec) toy::LogError("Cannot create scene directory %s: %s", dir.string().c_str(), ec.message().c_str());

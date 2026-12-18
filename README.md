@@ -63,7 +63,7 @@ ToyLib Studio は、軽量ゲームエンジン ToyLib を基盤に、C++20 で�
 2. ランチャーの「次回のビルド」でオレンジ色の Sandbox 表示がある作品を選び、再ビルドします。選択は `Game/ActiveGames.txt` に共通の ID で保存されます。
 3. Git で共有したくなったら、作品フォルダごと `Game/MyTrial/` に移動して再ビルドします。選択状態は維持されます。`Game/`、`Sandbox/`、`tools/Studio/` を通して ID は一意にしてください。
 
-ランチャーは `Entry.h` の場所を基に、ゲーム初期化前に作品の `Assets/` と `Studio/` をマウントします。例えば `Sandbox/MyTrial/Assets/pin.wav` は `GetAssetManager()->GetSoundEffect("pin.wav")` で読み込みます。作品内のコードで `Sandbox/MyTrial/` や `Game/MyTrial/` を直接指定すると、移動したときに参照が切れます。Studio Config と各 Designer からも試作を開けます。
+ランチャーは `Entry.h` の場所を基に、ゲーム初期化前に作品の `Assets/` と `Studio/` をマウントします。例えば `Sandbox/MyTrial/Assets/pin.wav` は `GetAssetManager()->GetSoundEffect(toy::Mount::Assets, "pin.wav")` で読み込みます。作品内のコードで `Sandbox/MyTrial/` や `Game/MyTrial/` を直接指定すると、移動したときに参照が切れます。Studio Config と各 Designer からも試作を開けます。
 
 ## 参考情報
 

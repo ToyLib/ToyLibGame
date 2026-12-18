@@ -27,6 +27,14 @@ namespace tests {
 namespace {
 using namespace toy::kit;
 
+// 文字列リテラル2個はマウント名とパス。以前の (path, bool) は受け付けない。
+template<class T>
+concept LegacyMeshGetter = requires(T& assets) { assets.GetMesh("hero.glb", true); };
+template<class T>
+concept LegacyTextureGetter = requires(T& assets) { assets.GetTexture("hero.png"); };
+static_assert(!LegacyMeshGetter<toy::AssetManager>);
+static_assert(!LegacyTextureGetter<toy::AssetManager>);
+
 void AssetMounts()
 {
     namespace fs = std::filesystem;
@@ -35,27 +43,46 @@ void AssetMounts()
         toy::AssetManager assets;
         const auto kit = fs::path(__FILE__).parent_path().parent_path().parent_path() / "ToyKit/Assets";
         const auto fonts = kit / "Font";
-        assets.Mount(fonts);
-        assets.Mount("ToyKit", kit);
-        CHECK(assets.ResolvePath("ToyKit") == kit);
-        CHECK(assets.GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 16));
-        CHECK(assets.ResolvePath("ToyKitExtra/file") == fonts / "ToyKitExtra/file");
-        auto common = assets.GetFont("ToyKit/Font/Hermit-Bold.otf", 16);
-        auto local = assets.GetFont("Hermit-Bold.otf", 16);
+        assets.Mount(toy::Mount::Assets, fonts);
+        assets.Mount(toy::Mount::ToyKit, kit);
+        CHECK(assets.ResolvePath(toy::Mount::ToyKit, {}) == kit);
+        CHECK(assets.GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 16));
+        CHECK(assets.ResolvePath(toy::Mount::Assets, "ToyKitExtra/file") == fonts / "ToyKitExtra/file");
+        auto common = assets.GetFont(toy::Mount::ToyKit, "Font/Hermit-Bold.otf", 16);
+        auto local = assets.GetFont(toy::Mount::Assets, "Hermit-Bold.otf", 16);
         CHECK(common && local);
-        assets.UnloadData("");
-        CHECK(assets.GetFont("ToyKit/Font/Hermit-Bold.otf", 16) == common);
-        CHECK(assets.GetFont("Hermit-Bold.otf", 16) != local);
-        assets.Mount("Other");
-        CHECK(assets.ResolvePath("hero.png") == fs::path("Other/hero.png"));
-        CHECK(assets.GetFont("ToyKit/Font/Hermit-Bold.otf", 16) == common);
-        assets.Mount("Studio", "One/Studio");
-        assets.Mount("Studio", "Two/Studio");
-        CHECK(assets.ResolvePath("Studio/file") == fs::path("Two/Studio/file"));
-        assets.Unmount("Studio");
-        CHECK(assets.ResolvePath("Studio/file") == fs::path("Other/Studio/file"));
-        assets.UnloadData("ToyKit");
-        CHECK(assets.GetFont("ToyKit/Font/Hermit-Bold.otf", 16) != common);
+        assets.Mount("Custom", fonts);
+        auto custom = assets.GetFont("Custom", "Hermit-Bold.otf", 16);
+        CHECK(custom && custom != local);
+        CHECK(assets.ResolvePath("Custom", "icon.png") == fonts / "icon.png");
+        CHECK(assets.ResolvePath(toy::Mount::Assets, "Custom/icon.png") == fonts / "Custom/icon.png");
+        CHECK(assets.ResolveLogicalPath("Custom/icon.png") == fonts / "icon.png");
+        CHECK(assets.ResolveLogicalPath("icon.png") == fonts / "icon.png");
+        assets.Unmount("Custom");
+        CHECK(assets.GetFont(toy::Mount::Assets, "Hermit-Bold.otf", 16) == local);
+        const auto rejects = [](auto call) {
+            try { call(); }
+            catch (const std::invalid_argument&) { return true; }
+            return false;
+        };
+        CHECK(rejects([&] { assets.GetFont("Custom", "Hermit-Bold.otf", 16); }));
+        CHECK(rejects([&] { assets.GetMesh("Missing", "model.glb"); }));
+        CHECK(rejects([&] { assets.ResolvePath("", "icon.png"); }));
+        CHECK(rejects([&] { assets.ResolvePath(toy::Mount::Assets, fs::absolute(fonts)); }));
+        CHECK(rejects([&] { assets.Unmount(toy::Mount::Assets); }));
+        assets.UnloadData(toy::Mount::Assets);
+        CHECK(assets.GetFont(toy::Mount::ToyKit, "Font/Hermit-Bold.otf", 16) == common);
+        CHECK(assets.GetFont(toy::Mount::Assets, "Hermit-Bold.otf", 16) != local);
+        assets.Mount(toy::Mount::Assets, "Other");
+        CHECK(assets.ResolvePath(toy::Mount::Assets, "hero.png") == fs::path("Other/hero.png"));
+        CHECK(assets.GetFont(toy::Mount::ToyKit, "Font/Hermit-Bold.otf", 16) == common);
+        assets.Mount(toy::Mount::Studio, "One/Studio");
+        assets.Mount(toy::Mount::Studio, "Two/Studio");
+        CHECK(assets.ResolvePath(toy::Mount::Studio, "file") == fs::path("Two/Studio/file"));
+        assets.Unmount(toy::Mount::Studio);
+        CHECK(assets.ResolveLogicalPath("Studio/file") == fs::path("Other/Studio/file"));
+        assets.UnloadData(toy::Mount::ToyKit);
+        CHECK(assets.GetFont(toy::Mount::ToyKit, "Font/Hermit-Bold.otf", 16) != common);
     }
     TTF_Quit();
 }
@@ -141,13 +168,13 @@ void StandardAssets()
     StudioPaths::MountProject(assets, game);
     const std::string hero = "ToyKit/Models/Hero/hero_f.gltf";
     const auto mesh = standard / "Models/Hero/hero_f.gltf";
-    CHECK(paths.Resolve(hero) == mesh && assets.ResolvePath(hero) == mesh);
+    CHECK(paths.Resolve(hero) == mesh && assets.ResolveLogicalPath(hero) == mesh);
     CHECK(character_designer::ModelPath(game, mesh) == hero);
     const auto standardModels = paths.Meshes(StudioPaths::Models);
     for (const auto* animal : {"ToyKit/Models/Animals/cat.glb", "ToyKit/Models/Animals/wolf.glb"})
     {
         CHECK(std::ranges::find(standardModels, animal) != standardModels.end());
-        CHECK(character_designer::ModelPath(game, assets.ResolvePath(animal)) == animal);
+        CHECK(character_designer::ModelPath(game, assets.ResolveLogicalPath(animal)) == animal);
     }
     CHECK(paths.Resolve("ToyKit/../escape").empty());
     std::ofstream(standard / "Terrain/legacy.obj") << "mesh";
@@ -159,8 +186,8 @@ void StandardAssets()
         CHECK(std::ranges::find(sounds, sound) != sounds.end());
     const std::string font = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
     CHECK(paths.AssetFiles(StudioPaths::Font, {".ttf"}) == std::vector<std::string>{font});
-    CHECK(assets.ResolvePath(font) == standard / "Font/rounded-mplus-1c-bold.ttf");
-    CHECK(fs::is_regular_file(assets.ResolvePath(font)));
+    CHECK(assets.ResolveLogicalPath(font) == standard / "Font/rounded-mplus-1c-bold.ttf");
+    CHECK(fs::is_regular_file(assets.ResolveLogicalPath(font)));
     CHECK(character::ScanCharacters(game).empty());
     SceneDesc blank;
     blank.sourceJson = "{}";
@@ -183,7 +210,7 @@ void StandardAssets()
     const std::string tree = "ToyKit/Textures/Field/tree.png";
     CHECK(std::ranges::find(images, tree) != images.end());
     CHECK(std::ranges::find(images, "Studio/Textures/Field/tree.png") != images.end());
-    CHECK(fs::equivalent(assets.ResolvePath(tree), standard / "Textures/Field/tree.png"));
+    CHECK(fs::equivalent(assets.ResolveLogicalPath(tree), standard / "Textures/Field/tree.png"));
     const auto objects = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji/Studio/Objects";
     for (const auto& entry : fs::directory_iterator(objects))
     {
@@ -413,16 +440,16 @@ void StudioDirectorySettings()
     CHECK(project.Scenarios() == studio / "Story");
     toy::AssetManager assets;
     project.Mount(assets);
-    CHECK(assets.ResolvePath("Studio/Textures/UI/a.png") == studio / "Art/Images/UI/a.png");
-    CHECK(assets.ResolvePath("Studio/Particles/Fire.json") == studio / "FX/Fire.json");
-    CHECK(assets.ResolvePath("Font/main.ttf") == game / "Assets/Font/main.ttf");
+    CHECK(assets.ResolvePath(toy::Mount::Studio, "Textures/UI/a.png") == studio / "Art/Images/UI/a.png");
+    CHECK(assets.ResolvePath(toy::Mount::Studio, "Particles/Fire.json") == studio / "FX/Fire.json");
+    CHECK(assets.ResolvePath(toy::Mount::Assets, "Font/main.ttf") == game / "Assets/Font/main.ttf");
 
     CharacterData hero;
     hero.id = "Hero";
     hero.model = "Studio/Models/Hero.gltf";
     const auto mesh = studio / "Art/Models/Hero.gltf";
     std::ofstream(mesh) << "mesh";
-    CHECK(assets.ResolvePath(hero.model) == mesh);
+    CHECK(assets.ResolveLogicalPath(hero.model) == mesh);
     CHECK(character_designer::ModelPath(game, mesh) == hero.model);
     for (const auto* name : {"legacy.obj", "legacy.DAE", "legacy.fbx"})
     {
@@ -451,7 +478,7 @@ void StudioDirectorySettings()
     const auto other = game / "Other";
     fs::create_directories(other / "Studio");
     StudioPaths::MountProject(assets, other);
-    CHECK(assets.ResolvePath(hero.model) == other / hero.model);
+    CHECK(assets.ResolveLogicalPath(hero.model) == other / hero.model);
     for (const char* bad : {"../escape", "/absolute", "bad/../path", "C:/outside", ""})
     {
         std::ofstream(file) << R"({"directories":{"models":")" << bad << R"("}})";
@@ -516,8 +543,8 @@ void StudioAssetPaths()
     struct Town : IScene { const char* GetSceneID() const override { return "Town"; } };
     toy::Application app;
     StudioPaths::MountProject(*app.GetAssetManager(), project);
-    CHECK(app.GetAssetManager()->ResolvePath("Font/a.ttf") == assets / "Font/a.ttf");
-    CHECK(app.GetAssetManager()->ResolvePath(hero.model) == project / hero.model);
+    CHECK(app.GetAssetManager()->ResolvePath(toy::Mount::Assets, "Font/a.ttf") == assets / "Font/a.ttf");
+    CHECK(app.GetAssetManager()->ResolveLogicalPath(hero.model) == project / hero.model);
     auto saveRole = [&](const char* id, CharacterRole role) {
         auto c = hero;
         c.id = id;

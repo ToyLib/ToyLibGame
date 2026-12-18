@@ -53,7 +53,7 @@ void Application::InitGame()
 {
     auto* assets = GetAssetManager();
     auto actor = [this] { return GetActorManager()->Create<Actor>(); };
-    auto terrain = assets->GetMesh("ToyKit/Terrain/Field.glb");
+    auto terrain = assets->GetMesh(toy::Mount::ToyKit, "Terrain/Field.glb");
     if (!terrain) throw std::runtime_error("StarRelayRaw: Field.glb is missing");
     auto* field = actor()->CreateComponent<MeshComponent>();
     field->SetMesh(terrain);
@@ -90,7 +90,7 @@ void Application::InitGame()
     master->SetPosition(center);
     master->SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
     auto* wizard = master->CreateComponent<SkeletalMeshComponent>();
-    wizard->SetMesh(assets->GetMesh("ToyKit/Models/RPGCharacters/Wizard.gltf"));
+    wizard->SetMesh(assets->GetMesh(toy::Mount::ToyKit, "Models/RPGCharacters/Wizard.gltf"));
     wizard->SetToonRender(false);
     wizard->SetYawOffset(Math::Pi);
     wizard->SetAnimID(1, true);
@@ -105,7 +105,7 @@ void Application::InitGame()
     hero->SetPositionBoundsXZ(Vector3{-16,0,-9}, Vector3{16,0,9});
     move = hero->CreateComponent<DirMoveComponent>();
     model = hero->CreateComponent<SkeletalMeshComponent>();
-    model->SetMesh(assets->GetMesh("ToyKit/Models/Hero/hero_f.gltf"));
+    model->SetMesh(assets->GetMesh(toy::Mount::ToyKit, "Models/Hero/hero_f.gltf"));
     model->SetYawOffset(Math::Pi);
     model->SetToonRender(true);
     model->SetContourFactor(1.01f);
@@ -123,7 +123,7 @@ void Application::InitGame()
     auto name = [&](Actor* owner, const char* label, float height) {
         auto* labelActor = actor();
         auto* board = labelActor->CreateComponent<TextBillboardComponent>(101);
-        board->SetFont(assets->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 40));
+        board->SetFont(assets->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 40));
         board->SetText(label);
         board->SetScale(.01f);
         board->SetColor(Vector3(1,0,0));
@@ -328,7 +328,7 @@ void Application::CreateHUD()
     };
     auto text = [&](float x, float y, Vector3 color, int order = 110) {
         auto* t = ui->CreateComponent<TextSpriteComponent>(order);
-        t->SetFont(GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 22));
+        t->SetFont(GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 22));
         t->SetOffset(Vector3(x,y,0));
         t->SetColor(color);
         return t;

@@ -86,7 +86,8 @@ void SoundComponent::Play()
     
     auto* app    = GetOwner()->GetApp();
     auto* assets = app->GetAssetManager();
-    auto sound   = assets->GetSoundEffect(mSoundName);
+    const auto [soundMount, soundRelative] = assets->SplitPath(mSoundName);
+    auto sound   = assets->GetSoundEffect(soundMount, soundRelative);
     if (!sound)
     {
         return;

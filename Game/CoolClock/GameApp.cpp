@@ -72,7 +72,7 @@ private:
         actor->SetPosition(Project(position));
         actor->SetScale(scale);
         auto* mesh = actor->CreateComponent<T>();
-        mesh->SetMesh(GetApp()->GetAssetManager()->GetMesh(file));
+        mesh->SetMesh(GetApp()->GetAssetManager()->GetMesh(toy::Mount::Assets, file));
         if constexpr (std::is_base_of_v<SkeletalMeshComponent, T>) mesh->SetAnimID(0, true);
         return actor;
     }
@@ -104,7 +104,7 @@ private:
         auto* emitter = CreateActor<Actor>();
         emitter->SetPosition(Project(start + Vector3(0, 0, 100)));
         smoke = emitter->CreateComponent<ParticleComponent>();
-        smoke->SetTexture(GetApp()->GetAssetManager()->GetTexture("smoke.jpg"));
+        smoke->SetTexture(GetApp()->GetAssetManager()->GetTexture(toy::Mount::Assets, "smoke.jpg"));
         smoke->Init({.mode = ParticleMode::Smoke, .maxParticles = 5,
                      .componentLife = .8f, .particleLife = 1.f, .size = 200.f,
                      .spawnRatePerSec = 60.f, .spread = 80.f, .lift = 15.f,
@@ -142,7 +142,7 @@ private:
         auto lights = GetApp()->GetRenderer()->GetLightingManager();
         lights->SetAmbientColor(ambient[index]);
         lights->SetLightDiffuseColor(diffuse[index]);
-        forest->SetTexture(GetApp()->GetAssetManager()->GetTexture("bg" + std::to_string(index+1) + ".jpg"));
+        forest->SetTexture(GetApp()->GetAssetManager()->GetTexture(toy::Mount::Assets, "bg" + std::to_string(index+1) + ".jpg"));
     }
 
     void Tick(const std::tm& t)
@@ -162,7 +162,7 @@ private:
                 const char c = text[i];
                 const std::string name = c == ':' ? "colon" : c == '.' ? "dot" :
                                          c == '/' ? "slash" : std::string(1,c);
-                digits[i]->SetTexture(GetApp()->GetAssetManager()->GetTexture("num/" + name + ".png"));
+                digits[i]->SetTexture(GetApp()->GetAssetManager()->GetTexture(toy::Mount::Assets, "num/" + name + ".png"));
             }
         }
         if (t.tm_sec == 0)

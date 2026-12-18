@@ -208,7 +208,7 @@ struct Room : IScene
 
     void DefineUI() override
     {
-        auto font = GetApp()->GetAssetManager()->GetFont("ToyKit/Font/rounded-mplus-1c-bold.ttf", 18);
+        auto font = GetApp()->GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 18);
         CHECK(font && font->IsValid());
         gauge = CreateActor<toy::Actor>()->CreateComponent<HudGauge>(Hud(), "MP", HudGaugeDesc{
             .fallback = {Vector2(20, 20), Vector2(316, 26)}, .font = font, .label = "MP"});
@@ -499,7 +499,7 @@ void CheckFieldBoundary(toy::Application& app)
     toy::RenderQueue shadows;
     shadow->GatherRenderItems(shadows);
     CHECK(shadows.Items().size() == 1);
-    const auto treeDef = ReadObject(app.GetAssetManager()->ResolvePath("Studio/Objects/Tree.json"));
+    const auto treeDef = ReadObject(app.GetAssetManager()->ResolvePath(toy::Mount::Studio, "Objects/Tree.json"));
     CHECK(treeDef.simpleShadow && treeDef.shadowMode == SimpleShadowMode::Directional);
     CHECK(actor->GetScale() == .02f && actor->GetComponent<toy::GravityComponent>());
     auto* collider = actor->GetComponent<toy::ColliderComponent>();
@@ -586,7 +586,7 @@ void CheckFieldBoundary(toy::Application& app)
     }));
     auto* hero = app.GetActorManager()->Create<toy::Actor>();
     auto* mesh = hero->CreateComponent<toy::SkeletalMeshComponent>();
-    mesh->SetMesh(app.GetAssetManager()->GetMesh("ToyKit/Models/Hero/hero_m.gltf"));
+    mesh->SetMesh(app.GetAssetManager()->GetMesh(toy::Mount::ToyKit, "Models/Hero/hero_m.gltf"));
     mesh->SetAnimID(0, true);
     mesh->Update(.05f);
     capture->attachment.mode = CaptureMount::FollowBone;

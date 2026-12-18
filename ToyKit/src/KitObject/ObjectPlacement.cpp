@@ -225,7 +225,8 @@ void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& ite
     const bool needsCollider = data.wall || data.ground || data.ceiling || data.gravity;
     if (data.IsBillboard())
     {
-        auto texture = assets->GetTexture(data.texture);
+        const auto [textureMount, textureRelative] = assets->SplitPath(data.texture);
+        auto texture = assets->GetTexture(textureMount, textureRelative);
         if (!texture) return;
         auto* board = actor.CreateComponent<BillboardComponent>();
         board->SetTexture(texture);
@@ -234,7 +235,8 @@ void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& ite
     }
     else
     {
-        auto asset = assets->GetMesh(data.model);
+        const auto [meshMount, meshRelative] = assets->SplitPath(data.model);
+        auto asset = assets->GetMesh(meshMount, meshRelative);
         if (!asset) return;
         auto* mesh = actor.CreateComponent<MeshComponent>();
         mesh->SetMesh(asset);

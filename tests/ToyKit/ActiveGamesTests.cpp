@@ -78,11 +78,11 @@ void RunActiveGamesTests()
                                 .priority = {}, .sandbox = true};
     toy::AssetManager assets;
     toy::kit::StudioPaths::MountProject(assets, workspace / trial.ProjectDirectory());
-    CHECK(assets.ResolvePath("clip.wav") == sandbox / "Trial/Assets/clip.wav");
-    CHECK(assets.ResolvePath("Studio/Settings.json") == sandbox / "Trial/Studio/Settings.json");
+    CHECK(assets.ResolvePath(toy::Mount::Assets, "clip.wav") == sandbox / "Trial/Assets/clip.wav");
+    CHECK(assets.ResolvePath(toy::Mount::Studio, "Settings.json") == sandbox / "Trial/Studio/Settings.json");
     trial.sandbox = false;
     toy::kit::StudioPaths::MountProject(assets, workspace / trial.ProjectDirectory());
-    CHECK(assets.ResolvePath("clip.wav") == root / "Trial/Assets/clip.wav");
+    CHECK(assets.ResolvePath(toy::Mount::Assets, "clip.wav") == root / "Trial/Assets/clip.wav");
     fs::remove_all(workspace);
 }
 } // namespace tests

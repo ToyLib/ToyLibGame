@@ -66,12 +66,12 @@ void IScene::InitScene()
     {
         const auto file = dir + "Environment.json";
         std::error_code ec;
-        if (std::filesystem::exists(mApp->GetAssetManager()->ResolvePath(file), ec))
+        if (std::filesystem::exists(mApp->GetAssetManager()->ResolveLogicalPath(file), ec))
         {
             LoadEnvironment(file);
         }
     }
-    const auto audioPath = dir.empty() ? std::string{} : mApp->GetAssetManager()->ResolvePath(dir + "Audio.json").string();
+    const auto audioPath = dir.empty() ? std::string{} : mApp->GetAssetManager()->ResolveLogicalPath(dir + "Audio.json").string();
     mAudio.Init(mApp->GetSoundMixer(), audioPath);
     DefineEnvironment();
     DefineWorld();

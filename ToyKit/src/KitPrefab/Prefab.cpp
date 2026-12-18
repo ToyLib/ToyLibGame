@@ -415,7 +415,8 @@ void Prefab::SetupTargetSprites(const std::string& candidateTex, const std::stri
 toy::GroundConformSpriteComponent* Prefab::CreateTargetSprite(const std::string& texPath)
 {
     auto* sprite = mActor->CreateComponent<toy::GroundConformSpriteComponent>();
-    sprite->SetTexture(mApp->GetAssetManager()->GetTexture(texPath));
+    const auto [textureMount, textureRelative] = mApp->GetAssetManager()->SplitPath(texPath);
+    sprite->SetTexture(mApp->GetAssetManager()->GetTexture(textureMount, textureRelative));
     sprite->SetSize(5, 5);
     sprite->SetBlendAdd(false);
     sprite->SetAlpha(1.0f);

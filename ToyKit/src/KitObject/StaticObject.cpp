@@ -13,7 +13,8 @@ namespace toy::kit {
 StaticObject::StaticObject(toy::Application* app, const StaticObjectDesc& desc)
     : Prefab(app)
 {
-    auto mesh = GetApp()->GetAssetManager()->GetMesh(desc.model);
+    const auto [meshMount, meshRelative] = GetApp()->GetAssetManager()->SplitPath(desc.model);
+    auto mesh = GetApp()->GetAssetManager()->GetMesh(meshMount, meshRelative);
 
     mMesh = GetActor()->CreateComponent<toy::MeshComponent>();
     mMesh->SetMesh(mesh);
