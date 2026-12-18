@@ -1,10 +1,12 @@
 // RenderBackendState.h
 #pragma once
 #include <cstdint>
-#include <functional>
+#include <memory>
 #include <string_view>
 
 namespace toy {
+
+class VKDeviceRetirement;
 
 
 enum class RenderBackendType : uint8_t
@@ -74,30 +76,9 @@ public:
     void* GetVKCommandPool() const { return mVKCommandPool; }
 
     //==============================================================
-    // GPUハンドルの遅延破棄（VKRenderer が登録）
-    //  - VkSampler/VkImageView/VkImage/VkDeviceMemoryを即座にdestroyすると、
-    //    まだ別フレームの実行中の
-    //    コマンドバッファで使用中の場合に破棄済みオブジェクト参照になる
-    //    (テキストテクスチャの毎フレーム再生成などで実際に発生)。
-    //    登録されていれば、破棄はコールバック先(VKRenderer)に委譲し、
-    //    GPU使用完了が保証されたタイミングまで遅延させる。
-    //==============================================================
-    using GpuHandleRetireCallback = std::function<void(void* sampler, void* view, void* image, void* memory)>;
-
-    void SetGpuHandleRetireCallback(GpuHandleRetireCallback cb) { mGpuHandleRetireCallback = std::move(cb); }
-    void ClearGpuHandleRetireCallback()                         { mGpuHandleRetireCallback = nullptr; }
-
-    // 戻り値: 遅延破棄を引き受けたら true（呼び出し側は即座にdestroyしてはいけない）。
-    //         falseならコールバック未登録＝呼び出し側で従来通り即座にdestroyする。
-    bool RetireGpuHandles(void* sampler, void* view, void* image, void* memory)
-    {
-        if (!mGpuHandleRetireCallback)
-        {
-            return false;
-        }
-        mGpuHandleRetireCallback(sampler, view, image, memory);
-        return true;
-    }
+    // A resource retains a weak reference to the device generation that created it.
+    void SetVKRetirement(std::weak_ptr<VKDeviceRetirement> owner) { mRetirement = owner; }
+    std::weak_ptr<VKDeviceRetirement> GetVKRetirement() const { return mRetirement; }
 
 private:
     RenderBackendType mType { RenderBackendType::Unknown };
@@ -108,7 +89,7 @@ private:
     void* mVKGraphicsQueue  { nullptr }; // VkQueue
     void* mVKCommandPool    { nullptr }; // VkCommandPool
 
-    GpuHandleRetireCallback mGpuHandleRetireCallback;
+    std::weak_ptr<VKDeviceRetirement> mRetirement;
 };
 
 } // namespace toy

@@ -4,6 +4,7 @@
 #include "Utils/Log.h"
 #include "Render/VK/VKTextureGPU.h"
 #include "Render/RenderBackendState.h"
+#include "Render/VK/VKDeviceRetirement.h"
 
 #include <cstring>
 #include <vector>
@@ -60,6 +61,7 @@ static VkCommandPool GetVKCommandPool()
 
 VKTextureGPU::VKTextureGPU()
 {
+    mRetirement = RenderBackendState::Get().GetVKRetirement();
     mPhysicalDevice = GetVKPhysicalDevice();
     mDevice         = GetVKDevice();
     mGraphicsQueue  = GetVKGraphicsQueue();
@@ -80,44 +82,13 @@ void VKTextureGPU::Unload()
 
     if (mOwnsImage)
     {
-        // 即destroyすると、このテクスチャを参照するDescriptorSetが
-        //   別フレーム(frames-in-flight)のコマンドバッファでまだ使用中の
-        //   可能性がある（テキストテクスチャの毎フレーム再生成などで
-        //   実際にAMD実機のdevice lostを引き起こしていた）。
-        //   VKRendererが登録していれば、GPU使用完了を保証できるタイミング
-        //   まで破棄を委譲する。未登録(GL/シャットダウン後等)なら従来通り即destroy。
-        const bool retired = RenderBackendState::Get().RetireGpuHandles(mSampler, mView, mImage, mMemory);
-        if (!retired)
-        {
-            if (mSampler)
-            {
-                vkDestroySampler(mDevice, mSampler, nullptr);
-            }
-            if (mView)
-            {
-                vkDestroyImageView(mDevice, mView, nullptr);
-            }
-            if (mImage)
-            {
-                vkDestroyImage(mDevice, mImage, nullptr);
-            }
-            if (mMemory)
-            {
-                vkFreeMemory(mDevice, mMemory, nullptr);
-            }
-        }
-        mSampler = VK_NULL_HANDLE;
-        mView = VK_NULL_HANDLE;
-        mImage = VK_NULL_HANDLE;
-        mMemory = VK_NULL_HANDLE;
+        if (auto owner = mRetirement.lock())
+            owner->RetireImage(mSampler, mView, mImage, mMemory);
     }
-    else
-    {
-        mSampler = VK_NULL_HANDLE;
-        mView    = VK_NULL_HANDLE;
-        mImage   = VK_NULL_HANDLE;
-        mMemory  = VK_NULL_HANDLE;
-    }
+    mSampler = VK_NULL_HANDLE;
+    mView = VK_NULL_HANDLE;
+    mImage = VK_NULL_HANDLE;
+    mMemory = VK_NULL_HANDLE;
 
     mWidth = 0;
     mHeight = 0;
@@ -131,7 +102,7 @@ void VKTextureGPU::SetActive(int /*unit*/)
 
 bool VKTextureGPU::CreateFromPixels(const void* pixels, int width, int height, bool hasAlpha)
 {
-    if (!mDevice || !mPhysicalDevice || !mGraphicsQueue || !mCommandPool)
+    if (mRetirement.expired() || !mDevice || !mPhysicalDevice || !mGraphicsQueue || !mCommandPool)
     {
         toy::LogError("[VKTextureGPU] context is not set.");
         return false;

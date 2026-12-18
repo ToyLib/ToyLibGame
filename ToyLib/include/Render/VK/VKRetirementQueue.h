@@ -51,9 +51,17 @@ public:
     void DeviceIdle() { Completed(mSubmitted); }
 
     template<class Release>
-    void Collect(Release release)
+    void Collect(Release release) { Drain(release, false); }
+
+    // Device teardown only. A lost device is not a successful fence completion.
+    template<class Release>
+    void DrainForShutdown(Release release) { Drain(release, true); }
+
+private:
+    template<class Release>
+    void Drain(Release release, bool teardown)
     {
-        while (!mPending.empty() && mPending.front().after <= mCompleted)
+        while (!mPending.empty() && (teardown || mPending.front().after <= mCompleted))
         {
             // Detach first. Destruction may enqueue another resource.
             auto resource = std::move(mPending.front().resource);
@@ -63,6 +71,7 @@ public:
         }
     }
 
+public:
     size_t Pending() const { return mPending.size(); }
     size_t Peak() const { return mPeak; }
     uint64_t Registered() const { return mRegistered; }

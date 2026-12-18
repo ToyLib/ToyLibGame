@@ -10,7 +10,7 @@
 
 #include "Render/IRenderer.h"
 #include "Render/VK/VKComputeQueue.h"
-#include "Render/VK/VKRetirementQueue.h"
+#include "Render/VK/VKDeviceRetirement.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
 #include "Render/VK/VKUniformSet.h"
 #include "Utils/MathUtil.h"
@@ -372,28 +372,7 @@ private:
 
 private:
     //==========================================================
-    // Texture(VKTextureGPU)の遅延破棄キュー
-    //  - テキストテクスチャ等はTexture差し替えのたびに旧GPUオブジェクトが
-    //    即destroyされていたが、in-flightな別フレームのコマンドバッファが
-    //    まだ参照している可能性があり、AMD実機のdevice lostの原因候補と
-    //    なっていた（Validation Layerで実際に検出）。
-    //    BeginFrame()を経由してmFrames.size()回分待ってから実際に破棄する
-    //    ことで、GPU使用完了を保証する。
-    //==========================================================
-    struct RetiredGpuTexture
-    {
-        VkSampler sampler        { VK_NULL_HANDLE };
-        VkImageView view         { VK_NULL_HANDLE };
-        VkImage image            { VK_NULL_HANDLE };
-        VkDeviceMemory mem       { VK_NULL_HANDLE };
-        uint32_t framesRemaining { 0 };
-    };
-
-    VKRetirementQueue<RetiredGpuTexture> mRetirement;
-    std::vector<RetiredGpuTexture> mRetiredTextures;
-
-    void RetireTextureHandles(VkSampler sampler, VkImageView view, VkImage image, VkDeviceMemory mem);
-    void FlushRetiredTextures(bool force);
+    std::shared_ptr<VKDeviceRetirement> mRetirement;
 
 public:
     //==========================================================

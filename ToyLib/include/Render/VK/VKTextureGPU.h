@@ -3,6 +3,7 @@
 
 #include "Asset/Material/ITextureGPU.h"
 #include <vulkan/vulkan.h>
+#include <memory>
 
 namespace toy {
 
@@ -48,6 +49,7 @@ public:
 private:
     // Context (non-owning)
     VkPhysicalDevice mPhysicalDevice { VK_NULL_HANDLE };
+    std::weak_ptr<class VKDeviceRetirement> mRetirement;
     VkDevice         mDevice { VK_NULL_HANDLE };
     VkQueue          mGraphicsQueue { VK_NULL_HANDLE };
     VkCommandPool    mCommandPool { VK_NULL_HANDLE };
