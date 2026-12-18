@@ -66,14 +66,14 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
             selected = static_cast<int>(rows.size());
         }
         rows.push_back(&game);
-        labels.push_back({game.label.data(), badge ? badge(game.id) : nullptr, false, game.frameworkBadge});
+        labels.push_back({game.id, game.label.data(), badge ? badge(game.id) : nullptr, false, game.frameworkBadge});
     }
     for (const auto& game : games)
     {
         if (game.isTool)
         {
             rows.push_back(&game);
-            tools.push_back({game.label.data(), nullptr, game.separatorBefore});
+            tools.push_back({game.id, game.label.data(), nullptr, game.separatorBefore});
         }
     }
 

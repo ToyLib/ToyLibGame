@@ -75,13 +75,6 @@ file(
     "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/src/*.cpp"
 )
 
-# Game
-file(
-    GLOB_RECURSE GAME_SOURCES
-    CONFIGURE_DEPENDS
-    "${CMAKE_SOURCE_DIR}/${GAME_PATH}/*.cpp"
-)
-
 # Tools
 file(
     GLOB_RECURSE TOOL_SOURCES
@@ -91,11 +84,25 @@ file(
 
 include(cmake/GenerateGameFactories.cmake)
 set(GAME_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
-generate_game_factories(
-    "${CMAKE_CURRENT_SOURCE_DIR}/${GAME_PATH}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/${TOOLS_PATH}"
-    "${GAME_GENERATED_DIR}/GameFactories.h"
-)
+set(game_dir "${CMAKE_CURRENT_SOURCE_DIR}/${GAME_PATH}")
+set(tool_dir "${CMAKE_CURRENT_SOURCE_DIR}/${TOOLS_PATH}")
+collect_launcher_entries("${game_dir}" "${tool_dir}" launcher_entries)
+generate_game_factories("${launcher_entries}" "${tool_dir}" "${GAME_GENERATED_DIR}/GameFactories.h")
+
+# Registration, compilation and resource copies use the same selection.
+set(GAME_SOURCES "")
+set(GAME_ASSET_PATHS "")
+foreach(entry IN LISTS launcher_entries)
+    get_filename_component(folder "${entry}" DIRECTORY)
+    get_filename_component(parent "${folder}" DIRECTORY)
+    if(parent STREQUAL game_dir)
+        file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${folder}/*.cpp")
+        list(APPEND GAME_SOURCES ${sources})
+        file(GLOB resources RELATIVE "${CMAKE_SOURCE_DIR}" CONFIGURE_DEPENDS
+            "${folder}/Assets" "${folder}/Studio")
+        list(APPEND GAME_ASSET_PATHS ${resources})
+    endif()
+endforeach()
 
 # ============================================================
 # GLAD
@@ -162,7 +169,6 @@ target_link_libraries(ToyKit PUBLIC ToyLib PRIVATE ToyKitImGui)
 
 # ランチャーだけがゲームとツール両方の Entry.h を参照する。
 set(registration "${CMAKE_SOURCE_DIR}/${GAME_PATH}/RegisterGame.cpp")
-list(REMOVE_ITEM GAME_SOURCES "${registration}")
 add_executable(${GAME_TARGET} "${GAME_MAIN}" "${registration}")
 
 function(use_toylib_pch target)
@@ -807,14 +813,6 @@ add_dependencies(
 # ============================================================
 # Runtime resources
 # ============================================================
-
-file(GLOB GAME_ASSET_PATHS
-    LIST_DIRECTORIES true
-    RELATIVE "${CMAKE_SOURCE_DIR}"
-    CONFIGURE_DEPENDS
-    "${CMAKE_SOURCE_DIR}/${GAME_PATH}/*/Assets"
-    "${CMAKE_SOURCE_DIR}/${GAME_PATH}/*/Studio"
-)
 
 set(RUNTIME_RESOURCE_PATHS
     "${TOYLIB_PATH}/Shaders"

@@ -1,6 +1,8 @@
 #include "Utils/Log.h"
 #include "Input/Shortcuts.h"
 #include "LauncherWindow.h"
+#include "ActiveGames.h"
+#include <algorithm>
 #include "../KitDeveloper/ImeOverlay.h"
 #include "SettingsPanel.h"
 
@@ -200,12 +202,18 @@ private:
 
 constexpr const char* UNSAVED_POPUP = "未保存の設定";
 
-enum class Category { Games, Studio, Settings };
+enum class Category { Games, Studio, Build, Settings };
+
+const std::filesystem::path gameDir = "Game";
 
 struct LauncherState
 {
     Category category { Category::Games };
     SettingsPage page { SettingsPage::Application };
+    ActiveGames build;
+    const bool hasSource { ActiveGames::HasSource(gameDir) };
+    bool buildLoaded { false };
+    bool saveFailed { false };
     int selectedGame { 0 };
     int selectedTool { 0 };
     bool scrollToSelected { true };
@@ -213,6 +221,17 @@ struct LauncherState
     // この操作は、未保存の設定があれば確認してから行う
     int launchRequest { -1 };
     bool exitRequest  { false };
+
+    void SelectCategory(Category id)
+    {
+        if (id == Category::Build)
+        {
+            buildLoaded = build.Load(gameDir);
+            saveFailed = false;
+        }
+        category = id;
+        scrollToSelected = true;
+    }
 };
 
 void HandleListKeys(int count, int offset, int& selected, LauncherState& state)
@@ -298,8 +317,7 @@ void DrawMenu(LauncherState& state, bool unsaved)
     {
         if (ImGui::Selectable(label, state.category == id, 0, {0, ImGui::GetFrameHeight() * 1.6f}))
         {
-            state.category = id;
-            state.scrollToSelected = true;
+            state.SelectCategory(id);
         }
     };
     category(Category::Games, "ゲーム");
@@ -307,9 +325,56 @@ void DrawMenu(LauncherState& state, bool unsaved)
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::Spacing();
+    if (state.hasSource) category(Category::Build, "次回のビルド");
     category(Category::Settings, unsaved ? "設定 *###settings" : "設定###settings");
     ImGui::PopStyleVar();
     ImGui::EndChild();
+}
+
+void DrawBuildSelection(LauncherState& state, std::span<const LaunchRow> labels)
+{
+    auto& build = state.build;
+    ImGui::TextUnformatted("次回ビルドするゲーム");
+    if (!state.buildLoaded)
+    {
+        ImGui::TextWrapped("ゲーム一覧を読み込めません。ソースと ActiveGames.txt を確認してください。");
+        return;
+    }
+    ImGui::TextDisabled("変更は自動保存されます。IDE で再ビルドすると反映されます。");
+    ImGui::TextDisabled("ToyLib Studio のツールは常に含まれます。");
+    ImGui::Spacing();
+    const auto count = std::count_if(build.games.begin(), build.games.end(),
+                                     [](const auto& game) { return game.second; });
+    ImGui::AlignTextToFramePadding();
+    ImGui::Text("%d / %d 件", static_cast<int>(count), static_cast<int>(build.games.size()));
+    ImGui::SameLine();
+    const bool selectAll = ImGui::Button("全選択");
+    ImGui::SameLine();
+    const bool clear = ImGui::Button("全解除");
+    bool changed = selectAll || clear;
+    ImGui::BeginChild("buildGames", {0, -ImGui::GetFrameHeightWithSpacing()}, ImGuiChildFlags_Borders);
+    for (auto& [id, selected] : build.games)
+    {
+        if (selectAll || clear) selected = selectAll;
+        if (ImGui::Checkbox(id.c_str(), &selected)) changed = true;
+        const auto current = std::find_if(labels.begin(), labels.end(),
+                                          [&](const auto& row) { return row.id == id; });
+        if (selected != (current != labels.end()))
+        {
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s", selected ? "次回追加" : "次回除外");
+        }
+    }
+    ImGui::EndChild();
+    if (changed)
+    {
+        state.saveFailed = !build.Save();
+        if (state.saveFailed) state.buildLoaded = build.Load(gameDir);
+    }
+    if (state.saveFailed)
+        ImGui::TextColored({1, .55f, .45f, 1}, "ActiveGames.txt に保存できませんでした。");
+    else
+        ImGui::TextDisabled("Game/ActiveGames.txt");
 }
 
 void DrawSettings(LauncherState& state, SettingsPanel& settings)
@@ -405,9 +470,10 @@ void DrawLauncher(std::span<const LaunchRow> labels, std::span<const LaunchRow> 
     ImGui::BeginChild("content");
     const bool canNavigate = state.launchRequest < 0 && !state.exitRequest &&
         !ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
-    if (state.category == Category::Settings)
+    if (state.category == Category::Settings || state.category == Category::Build)
     {
-        DrawSettings(state, settings);
+        if (state.category == Category::Build) DrawBuildSelection(state, labels);
+        else DrawSettings(state, settings);
         if (canNavigate && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
         {
             state.category = Category::Games;
@@ -421,9 +487,30 @@ void DrawLauncher(std::span<const LaunchRow> labels, std::span<const LaunchRow> 
         const int offset = studio ? static_cast<int>(labels.size()) : 0;
         int& selected = studio ? state.selectedTool : state.selectedGame;
         if (canNavigate) HandleListKeys(static_cast<int>(rows.size()), offset, selected, state);
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(studio ? "ツールを選択" : "ゲームを選択");
-        DrawLaunchList(rows, offset, selected, state);
+        if (!studio && rows.empty())
+        {
+            ImGui::Spacing();
+            ImGui::TextUnformatted("このビルドにゲームは含まれていません。");
+            ImGui::Spacing();
+            if (state.hasSource)
+            {
+                ImGui::TextUnformatted("「次回のビルド」でゲームを選択し、");
+                ImGui::TextUnformatted("ランチャーを終了してから再ビルドしてください。");
+                ImGui::Spacing();
+                if (ImGui::Button("ビルド対象を選択"))
+                    state.SelectCategory(Category::Build);
+            }
+            else
+            {
+                ImGui::TextDisabled("左の「ToyLib Studio」からツールを起動できます。");
+            }
+        }
+        else
+        {
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(studio ? "ツールを選択" : "ゲームを選択");
+            DrawLaunchList(rows, offset, selected, state);
+        }
     }
     ImGui::EndChild();
 }

@@ -1,11 +1,13 @@
 #pragma once
 
 #include <span>
+#include <string_view>
 
 namespace toy::launcher
 {
 struct LaunchRow
 {
+    std::string_view id;
     const char* label;
     const char* badge { nullptr };
     bool separatorBefore { false };

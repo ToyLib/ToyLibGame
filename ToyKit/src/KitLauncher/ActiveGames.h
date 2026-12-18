@@ -1,0 +1,75 @@
+#pragma once
+
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <string>
+
+namespace toy::launcher
+{
+// 起動できる行とは別に、未ビルドの作品もソースから列挙する。
+struct ActiveGames
+{
+    std::filesystem::path file;
+    std::map<std::string, bool> games;
+
+    static bool IsGameDirectory(const std::filesystem::directory_entry& item)
+    {
+        std::error_code ec;
+        return item.is_directory(ec) && std::filesystem::is_regular_file(item.path() / "Entry.h", ec);
+    }
+
+    static bool HasSource(const std::filesystem::path& root)
+    {
+        std::error_code ec;
+        std::filesystem::directory_iterator it(root, ec);
+        for (; !ec && it != std::filesystem::directory_iterator{}; it.increment(ec))
+        {
+            if (IsGameDirectory(*it)) return true;
+        }
+        return false;
+    }
+
+    bool Load(const std::filesystem::path& root)
+    {
+        namespace fs = std::filesystem;
+        games.clear();
+        file = root / "ActiveGames.txt";
+        std::error_code ec;
+
+        fs::directory_iterator it(root, ec);
+        for (; !ec && it != fs::directory_iterator{}; it.increment(ec))
+        {
+            if (IsGameDirectory(*it))
+                games.emplace(it->path().filename().string(), false);
+        }
+        if (ec || games.empty()) return false;
+        if (!fs::exists(file, ec)) return !ec;
+
+        std::ifstream input(file);
+        std::string line;
+        while (std::getline(input, line))
+        {
+            const auto start = line.find_first_not_of(" \t\r");
+            if (start == std::string::npos) continue;
+            const auto id = line.substr(start, line.find_last_not_of(" \t\r") - start + 1);
+            if (auto game = games.find(id); game != games.end()) game->second = true;
+        }
+        return input.eof() && !input.bad();
+    }
+
+    bool Save() const
+    {
+        auto temp = file;
+        temp += ".tmp";
+        std::ofstream output(temp);
+        for (const auto& [id, selected] : games)
+            if (selected) output << id << '\n';
+        output.close();
+        if (!output) return false;
+        std::error_code ec;
+        std::filesystem::rename(temp, file, ec);
+        return !ec;
+    }
+};
+} // namespace toy::launcher
