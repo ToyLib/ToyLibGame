@@ -137,7 +137,6 @@ void Mesh::Unload()
     mNumBones = 0;
     mRootEvalNodeIndex = -1;
     mShaderName.clear();
-    mSpecPower = 1.0f;
     mGlobalInverseTransform = Matrix4::Identity;
 }
 

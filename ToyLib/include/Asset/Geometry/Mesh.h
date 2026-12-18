@@ -59,8 +59,8 @@ public:
     // 使用するシェーダー名を取得（"Mesh", "Skinned" など）
     const std::string& GetShaderName() const { return mShaderName; }
 
-    // スペキュラー強度
-    float GetSpecPower() const { return mSpecPower; }
+    // 互換用に従来の固定値を返す。描画に使う値は材質ごとに Material::GetSpecPower() から取得する。
+    float GetSpecPower() const { return 1.0f; }
 
     // ボーン以外の中間ノードや固定パーツも含めて検索する。
     bool HasNode(const std::string& name) const;
@@ -101,12 +101,11 @@ private:
 
 private:
     // 姿勢評価用の階層。ジョイント以外の親ノードも子の位置に影響するため保持する。
-    // parentIndex と children は mEvalNodes の添字、boneIndices と attachmentIndex は
+    // children は mEvalNodes の添字、boneIndices と attachmentIndex は
     // 出力パレットの添字。固定パーツを持たないノードでは attachmentIndex は -1。
     struct EvalNode
     {
         std::string name;
-        int         parentIndex { -1 };
         int         attachmentIndex { -1 };
         std::vector<unsigned int> boneIndices; // 同じノードを複数のスキンが参照できる
         // チャンネルがない場合は行列をそのまま使い、部分的なアニメーションでは下の成分別初期値を使う。
@@ -135,7 +134,6 @@ private:
     int mRootEvalNodeIndex { -1 };
 
     std::string mShaderName;
-    float mSpecPower { 1.0f };
 
     float mMinBoneWeightThreshold { 0.01f };
     

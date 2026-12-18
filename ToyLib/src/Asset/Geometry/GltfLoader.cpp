@@ -265,7 +265,6 @@ void Mesh::GltfLoader::Node(const cgltf_node& node, int parent)
     active[index] = true;
     auto& dst = mesh.mEvalNodes[index];
     if (parent >= 0) mesh.mEvalNodes[parent].children.push_back(index);
-    dst.parentIndex = parent;
     if (node.name) dst.name = node.name;
     float matrix[16];
     cgltf_node_transform_local(&node, matrix);
