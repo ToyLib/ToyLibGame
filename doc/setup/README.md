@@ -17,7 +17,9 @@ git clone https://github.com/ToyLib/ToyLibStudio.git
 cd ToyLibStudio
 ```
 
-Vulkan バックエンドには Vulkan 1.3 以上と、Dynamic Rendering・Synchronization2 の両方に対応したドライバーが必要です。初期化時に両機能を確認します。Vulkan 1.2 用の描画経路はありません。
+Vulkan バックエンドには Vulkan 1.3 以上と、次の機能に対応したドライバーが必要です。初期化時に `dynamicRendering`、`synchronization2`、`shaderDemoteToHelperInvocation`、`maintenance4` を確認して有効化します。Vulkan 1.2 用の描画経路はありません。
+
+本体と作品の Vulkan シェーダーは GLSL 460 で記述し、SPIR-V 1.6 で出力します。CMake・Xcode ともに `--target-env=vulkan1.3 --target-spv=spv1.6` を扱える `glslc` が必要です。
 
 ビルドには C++20 対応コンパイラと CMake が必要です。CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、OpenAL は以下の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。Dear ImGui は `ToyKit/External/imgui` にあり、ToyLib・ToyGen だけをビルドするときはコンパイルされません。
 

@@ -23,6 +23,7 @@
 - [macOS の Vulkan 専用化と Windows・Linux の OpenGL 4.5 移行案](roadmap/render-backends.md)
 - [ToyGen の GPU 計算と描画の開発計画](roadmap/gpu-programming.md)
 - [FirstLight の GL・VK 性能比較と macOS の描画先取得待ち](roadmap/firstlight-performance.md)
+- [First Light での SPIR-V 1.0 と 1.6 の比較](roadmap/firstlight-spirv.md)
 
 ## ゲーム開発計画
 

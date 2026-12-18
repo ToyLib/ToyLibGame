@@ -29,7 +29,8 @@ foreach(entry IN LISTS entries)
         # Includes can change independently of the .comp file. Keep identical
         # output timestamps and only publish complete binaries.
         message(STATUS "Compiling project shader: ${id}/${shader}")
-        execute_process(COMMAND "${GLSLC_EXECUTABLE}" -I "${root}" "${root}/${shader}" -o "${dest}.tmp"
+        execute_process(COMMAND "${GLSLC_EXECUTABLE}" --target-env=vulkan1.3 --target-spv=spv1.6
+                        -I "${root}" "${root}/${shader}" -o "${dest}.tmp"
                         RESULT_VARIABLE status)
         if(status STREQUAL "0")
             configure_file("${dest}.tmp" "${dest}" COPYONLY)

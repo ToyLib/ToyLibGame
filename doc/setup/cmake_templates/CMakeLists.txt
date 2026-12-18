@@ -750,6 +750,7 @@ foreach(SHADER ${VK_SHADER_SOURCES})
 
         COMMAND
         "${GLSLC_EXECUTABLE}"
+        --target-env=vulkan1.3 --target-spv=spv1.6
         "${SHADER}"
         -o
         "${SPV_FILE}"

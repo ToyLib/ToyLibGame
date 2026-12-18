@@ -1,4 +1,4 @@
-#version 450
+#version 460
 layout(set=0, binding=0, std140, row_major) uniform SceneUBO { mat4 viewProj; };
 layout(push_constant) uniform PointParams { vec4 uPointParams; };
 layout(location=0) in vec4 positionSize;

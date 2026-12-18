@@ -219,9 +219,10 @@ bool VKRenderer::PickPhysicalDevice()
         features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
         features.pNext = &available;
         vkGetPhysicalDeviceFeatures2(dev, &features);
-        if (!available.dynamicRendering || !available.synchronization2)
+        if (!available.dynamicRendering || !available.synchronization2 ||
+            !available.shaderDemoteToHelperInvocation || !available.maintenance4)
         {
-            toy::LogError("[VKRenderer] %s lacks dynamicRendering or synchronization2", props.deviceName);
+            toy::LogError("[VKRenderer] %s requires dynamicRendering, synchronization2, shaderDemoteToHelperInvocation and maintenance4", props.deviceName);
             continue;
         }
 
@@ -318,6 +319,10 @@ bool VKRenderer::CreateDeviceAndQueues()
     core13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
     core13.dynamicRendering = VK_TRUE;
     core13.synchronization2 = VK_TRUE;
+    // SPIR-V 1.6 compilers can lower discard to OpDemoteToHelperInvocation
+    // and express compute workgroup sizes with LocalSizeId.
+    core13.shaderDemoteToHelperInvocation = VK_TRUE;
+    core13.maintenance4 = VK_TRUE;
 
     constexpr const char* swapchainExtension = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
     VkDeviceCreateInfo dci{};

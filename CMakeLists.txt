@@ -746,6 +746,7 @@ file(
 )
 
 set(VK_SHADER_SPV_FILES)
+set(VK_SHADER_TARGET --target-env=vulkan1.3 --target-spv=spv1.6)
 
 foreach(SHADER ${VK_SHADER_SOURCES})
 
@@ -776,6 +777,7 @@ foreach(SHADER ${VK_SHADER_SOURCES})
 
         COMMAND
             "${GLSLC_EXECUTABLE}"
+            ${VK_SHADER_TARGET}
             "${SHADER}"
             -o
             "${SPV_FILE}"
@@ -890,7 +892,8 @@ add_custom_target(
 
     VERBATIM
 )
-add_dependencies(CopyRuntimeResources ProjectShaders)
+# Publish the shader binaries only after glslc has finished, including parallel builds.
+add_dependencies(CopyRuntimeResources VulkanShaders)
 
 # ============================================================
 # PrepareRun
@@ -966,7 +969,8 @@ if(BUILD_TESTING)
     target_link_libraries(PointComputeSmoke PRIVATE ToyGen ToyLib)
     add_custom_target(PointComputeFixture
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${RUNTIME_OUTPUT_DIR}/Fixtures"
-        COMMAND "${GLSLC_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/fixtures/PointStep.comp"
+        COMMAND "${GLSLC_EXECUTABLE}" ${VK_SHADER_TARGET}
+                "${CMAKE_SOURCE_DIR}/tests/fixtures/PointStep.comp"
                 -o "${RUNTIME_OUTPUT_DIR}/Fixtures/PointStep.comp.spv"
         VERBATIM)
     add_dependencies(PointComputeSmoke VulkanShaders CopyRuntimeResources PointComputeFixture)
@@ -978,7 +982,8 @@ if(BUILD_TESTING)
     target_link_libraries(FirstLightSmoke PRIVATE ToyGen ToyLib)
     add_custom_target(FirstLightFixture
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${RUNTIME_OUTPUT_DIR}/Fixtures/FirstLight"
-        COMMAND "${GLSLC_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/Game/FirstLight/Shaders/VK/Galaxy.comp"
+        COMMAND "${GLSLC_EXECUTABLE}" ${VK_SHADER_TARGET}
+                "${CMAKE_SOURCE_DIR}/Game/FirstLight/Shaders/VK/Galaxy.comp"
                 -o "${RUNTIME_OUTPUT_DIR}/Fixtures/FirstLight/Galaxy.comp.spv"
         VERBATIM)
     add_dependencies(FirstLightSmoke VulkanShaders CopyRuntimeResources FirstLightFixture)

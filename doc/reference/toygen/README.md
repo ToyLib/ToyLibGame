@@ -95,7 +95,7 @@ ToyLib 側の同等の呼び出しは `GetAssetManager()->ResolvePath(toy::Mount
 `Shaders/VK/Move.comp` に次の GLSL を置きます。1点は `toygen::Point` と同じ32バイトです。先頭の vec4 が位置と直径、次の vec4 が色と不透明度です。
 
 ```glsl
-#version 450
+#version 460
 layout(local_size_x=64) in;
 struct Point { vec4 positionSize; vec4 colorOpacity; };
 layout(std430,set=0,binding=0) readonly buffer InputPoints { Point src[]; };
