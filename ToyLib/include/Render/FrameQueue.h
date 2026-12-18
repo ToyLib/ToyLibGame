@@ -31,6 +31,7 @@ struct FrameBuckets
     std::vector<uint32_t> effectOverlay;
 
     // Other passes
+    std::vector<uint32_t> background2D;
     std::vector<uint32_t> sky;
     std::vector<uint32_t> overlayScreen;
     std::vector<uint32_t> ui;
@@ -45,6 +46,7 @@ struct FrameBuckets
         worldTransparent.clear();
         effectPre.clear();
         effectOverlay.clear();
+        background2D.clear();
         sky.clear();
         overlayScreen.clear();
         ui.clear();

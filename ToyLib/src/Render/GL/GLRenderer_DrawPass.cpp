@@ -403,6 +403,11 @@ void GLRenderer::RestoreAfterShadowPass()
 // Individual passes
 //==============================================================================
 
+void GLRenderer::DrawBackgroundPass()
+{
+    DrawBucket_World(mFrameQueue.buckets.background2D);
+}
+
 void GLRenderer::DrawSkyPass()
 {
     if (mFrameQueue.buckets.sky.empty())

@@ -510,6 +510,7 @@ protected:
     virtual void DrawShadowPass() = 0;
     virtual void RestoreAfterShadowPass() = 0;
 
+    virtual void DrawBackgroundPass() {}
     virtual void DrawSkyPass() = 0;
     virtual void DrawWorldPass() = 0;
     virtual void DrawOverlayScreenPass() = 0;

@@ -7,7 +7,7 @@ namespace toy {
 //==============================================================================
 enum class VisualLayer
 {
-    Background2D,
+    Background2D, // 画面座標のスプライト。空・3D より先に描画し、ポストエフェクトの対象にする。
     Sky,
     Object3D,
     Effect3D,

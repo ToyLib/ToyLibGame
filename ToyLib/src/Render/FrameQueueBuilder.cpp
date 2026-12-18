@@ -84,7 +84,11 @@ void FrameQueueBuilder::Classify(uint32_t index)
     }
     if (render::IsUI(item))
     {
-        buckets.ui.push_back(index);
+        // 画面座標の投影は UI と共有し、背景だけを先に描画する。
+        if (item.layer == VisualLayer::Background2D)
+            buckets.background2D.push_back(index);
+        else
+            buckets.ui.push_back(index);
         return;
     }
 
@@ -182,6 +186,7 @@ void FrameQueueBuilder::Sort()
 {
     auto& buckets = frame.buckets;
     const auto& items = frame.queue.Items();
+    SortBucket(items, buckets.background2D);
     SortBucket(items, buckets.sky);
     SortBucket(items, buckets.worldOpaque);
     SortBucket(items, buckets.effectPre);

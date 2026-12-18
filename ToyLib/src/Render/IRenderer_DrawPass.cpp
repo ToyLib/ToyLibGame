@@ -73,6 +73,7 @@ void IRenderer::Draw(IRenderOverlay* overlay)
     }
     RestoreAfterShadowPass();
 
+    DrawBackgroundPass();
     if (!mLightingManager || mLightingManager->IsAtmosphereEnabled()) DrawSkyPass();
     DrawWorldPass();
     DrawOverlayScreenPass();

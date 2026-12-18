@@ -209,6 +209,13 @@ void VKRenderer::EndSwapchainRenderPassIfNeeded()
 //======================================================================
 // Passes
 //======================================================================
+void VKRenderer::DrawBackgroundPass()
+{
+    if (mFrameQueue.buckets.background2D.empty()) return;
+    BeginSwapchainRenderPassIfNeeded();
+    if (mIsInRenderPass) DrawBucket_UI(mFrameQueue.buckets.background2D);
+}
+
 void VKRenderer::DrawSkyPass()
 {
     if (mDevice == VK_NULL_HANDLE || mFrames.empty())
@@ -331,12 +338,6 @@ void VKRenderer::DrawFadePass()
 
 void VKRenderer::DrawUIPass()
 {
-    const float sw = mScreenWidth;
-    const float sh = mScreenHeight;
-
-    const Matrix4 uiVP = Matrix4::CreateSimpleViewProj(sw, sh);
-    UpdateSceneUBO_UI(uiVP);
-
     BeginSwapchainRenderPassIfNeeded();
     if (!mIsInRenderPass)
     {

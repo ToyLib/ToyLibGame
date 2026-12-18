@@ -59,6 +59,7 @@ protected:
     void DrawShadowPass() override;
     void RestoreAfterShadowPass() override;
     
+    void DrawBackgroundPass() override;
     void DrawSkyPass() override;
     void DrawWorldPass() override;
     void DrawOverlayScreenPass() override;

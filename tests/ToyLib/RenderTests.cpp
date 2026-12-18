@@ -266,6 +266,14 @@ static void TestFrameQueueBuilder()
     const auto overlay = submit(item);
     item.pass = RenderPass::UI;
     const auto ui = submit(item);
+    item.type = RenderItemType::Sprite;
+    item.layer = VisualLayer::Background2D;
+    item.drawOrder = 10;
+    const auto foreground = submit(item);
+    item.drawOrder = 0;
+    const auto base = submit(item);
+    item.blend = BlendMode::Additive;
+    const auto glow = submit(item);
 
     item = {};
     item.pass = RenderPass::Shadow;
@@ -280,6 +288,7 @@ static void TestFrameQueueBuilder()
     CHECK(buckets.worldTransparent == std::vector<uint32_t>{transparent});
     CHECK(buckets.effectPre == std::vector<uint32_t>{pre});
     CHECK(buckets.effectOverlay == std::vector<uint32_t>{overlay});
+    CHECK(buckets.background2D == std::vector<uint32_t>({base, glow, foreground}));
     CHECK(buckets.ui == std::vector<uint32_t>{ui});
     for (const auto& cascade : buckets.shadowCaster)
         CHECK(cascade == std::vector<uint32_t>({priority, shadow}));
@@ -288,6 +297,7 @@ static void TestFrameQueueBuilder()
     lights.fill(Matrix4::Identity);
     builder.Build({}, Matrix4::Identity, lights);
     CHECK(frame.queue.Items().empty() && buckets.worldOpaque.empty());
+    CHECK(buckets.background2D.empty());
     for (const auto& cascade : buckets.shadowCaster) CHECK(cascade.empty());
 }
 
@@ -304,7 +314,8 @@ static void TestFinalOverlay()
         void DrawToRenderTarget(const SceneCaptureRequest&) override { events += 'C'; }
         void DrawShadowPass() override {}
         void RestoreAfterShadowPass() override {}
-        void DrawSkyPass() override {}
+        void DrawBackgroundPass() override { events += 'B'; }
+        void DrawSkyPass() override { events += 'S'; }
         void DrawWorldPass() override { events += 'W'; }
         void DrawOverlayScreenPass() override {}
         void DrawPostEffectPass() override {}
@@ -320,11 +331,11 @@ static void TestFinalOverlay()
     } overlay(renderer.events);
 
     renderer.Draw();
-    CHECK(renderer.events == "WUFE");
+    CHECK(renderer.events == "BSWUFE");
     renderer.events.clear();
     renderer.QueueCapture();
     renderer.Draw(&overlay);
-    CHECK(renderer.events == "CWUFOE");
+    CHECK(renderer.events == "CBSWUFOE");
     renderer.events.clear();
     renderer.ready = false;
     renderer.QueueCapture();
@@ -332,7 +343,7 @@ static void TestFinalOverlay()
     CHECK(renderer.events.empty());
     renderer.ready = true;
     renderer.Draw(&overlay);
-    CHECK(renderer.events == "WUFOE");
+    CHECK(renderer.events == "BSWUFOE");
 }
 
 // Wizard のスキン付き本体と固定パーツ 5 個を同じ姿勢パレットで描けることを確認する。

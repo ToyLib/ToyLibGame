@@ -205,6 +205,8 @@ bool VKRenderer::BeginFrame()
     // update world UBO
     //---------------------------------------------------------
     UpdateSceneUBO_World();
+    // 背景と前景 UI が同じ画面座標の投影を使う。
+    UpdateSceneUBO_UI(Matrix4::CreateSimpleViewProj(mScreenWidth, mScreenHeight));
 
     //---------------------------------------------------------
     // compute particle update
