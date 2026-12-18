@@ -61,7 +61,6 @@ void PointCloudComponent::GatherRenderItems(RenderQueue& queue)
     }
 
     item.type = RenderItemType::PointCloud;
-    item.dispatch = GetDispatch(item.type);
     item.layer = GetLayer();
     item.drawOrder = GetDrawOrder();
     item.instanceCount = static_cast<int>(count);

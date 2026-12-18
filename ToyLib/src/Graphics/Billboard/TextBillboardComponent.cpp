@@ -132,7 +132,6 @@ void TextBillboardComponent::GatherRenderItems(RenderQueue& out)
     //==========================================================
     RenderItem it {};
     it.type       = RenderItemType::UnlitQuad;
-    it.dispatch   = GetDispatch(it.type);
     it.payloadIndex = payloadIndex;
 
     it.pass      = RenderPass::World;

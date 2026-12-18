@@ -143,7 +143,6 @@ static void TestVKPipelineResolver()
     item.blend = BlendMode::Additive;
     item.type = RenderItemType::PointCloud;
     expect("PointCloud");
-    CHECK(GetDispatch(item.type) != nullptr);
     item.type = RenderItemType::Particle;
     expect("Particle");
     item.blend = BlendMode::Alpha;
@@ -183,6 +182,41 @@ static void TestShadowCamera()
     CHECK(snapped[1].mat[3][0] == -2.0f / 32);
     CHECK(snapped[1].mat[3][1] == 1.5f / 16);
     CHECK(snapped[0].mat[3][2] == raw[0].mat[3][2]);
+}
+
+// 共通の描画パスは種類別の処理を決めず、アイテムをそのままレンダラーに渡す。
+static void TestBucketDrawItems()
+{
+    using namespace toy;
+    struct Probe : GLRenderer
+    {
+        using IRenderer::DrawBucket_World;
+        using IRenderer::DrawBucket_Shadow;
+        using IRenderer::mFrameQueue;
+        int calls = 0;
+        void DrawItem(const RenderItem& item, RenderPass pass, int cascade) override
+        {
+            if (calls == 0)
+            {
+                CHECK(item.type == RenderItemType::PointCloud);
+                CHECK(pass == RenderPass::World && cascade == -1);
+            }
+            else
+            {
+                CHECK(item.type == RenderItemType::Mesh);
+                CHECK(pass == RenderPass::Shadow && cascade == 1);
+            }
+            ++calls;
+        }
+    } renderer;
+
+    auto& queue = renderer.mFrameQueue.queue;
+    RenderItem item;
+    item.type = RenderItemType::PointCloud;
+    renderer.DrawBucket_World({queue.Push(item)});
+    item.type = RenderItemType::Mesh;
+    renderer.DrawBucket_Shadow({queue.Push(item)}, 1);
+    CHECK(renderer.calls == 2);
 }
 
 // GPU の初期化なしで、キャプチャ中の状態と連続キャプチャ後の復元を検証する。
@@ -505,6 +539,7 @@ void RunRenderTests()
     TestRendererSettings();
     TestVKPipelineResolver();
     TestShadowCamera();
+    TestBucketDrawItems();
     TestSceneCaptureScope();
     TestFinalOverlay();
     TestFrameQueueBuilder();

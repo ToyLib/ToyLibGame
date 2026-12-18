@@ -224,7 +224,6 @@ public:
         auto* renderer = GetOwner()->GetApp()->GetRenderer();
         toy::RenderItem marker{};
         marker.type = toy::RenderItemType::UnlitQuad;
-        marker.dispatch = toy::GetDispatch(marker.type);
         marker.pipeline = renderer->GetPipelineHandle("UnlitQuad");
         marker.texture = renderer->ToHandle(GetOwner()->GetApp()->GetAssetManager()->GetWhite1x1Texture());
         marker.layer = GetLayer();

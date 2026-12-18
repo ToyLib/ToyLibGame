@@ -134,7 +134,6 @@ void WeatherOverlayComponent::GatherRenderItems(RenderQueue& outQueue)
     it.drawOrder = GetDrawOrder();
 
     it.type     = RenderItemType::Overlay;
-    it.dispatch = GetDispatch(it.type);
 
     it.depthTest  = false;
     it.depthWrite = false;

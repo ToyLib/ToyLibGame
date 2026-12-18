@@ -1013,7 +1013,6 @@ void VKRenderer::DrawBucket_UI(const std::vector<uint32_t>& bucket)
         {
             return;
         }
-        SDL_assert(it.dispatch && "RenderItem.dispatch must be set");
         DrawItem(it, RenderPass::UI, -1);
     });
 }

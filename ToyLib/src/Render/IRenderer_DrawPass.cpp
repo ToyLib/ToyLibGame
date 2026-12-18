@@ -21,7 +21,6 @@ namespace toy {
 void IRenderer::DrawBucket_World(const std::vector<uint32_t>& bucket)
 {
     mFrameQueue.ForEachInBucket(bucket, [&](const RenderItem& it) {
-        SDL_assert(it.dispatch && "RenderItem.dispatch must be set");
         DrawItem(it, RenderPass::World, -1);
     });
 }
@@ -33,7 +32,6 @@ void IRenderer::DrawBucket_Shadow(const std::vector<uint32_t>& bucket, int casca
         {
             return;
         }
-        SDL_assert(it.dispatch && "RenderItem.dispatch must be set");
         DrawItem(it, RenderPass::Shadow, cascadeIndex);
     });
 }

@@ -131,9 +131,6 @@ void RenderSurfaceComponent::GatherRenderItems(RenderQueue& queue)
     // Payload
     it.payloadIndex = payloadIndex;
 
-    // Dispatch
-    it.dispatch = GetDispatch(it.type);
-
     queue.Push(it);
 }
 } // namespace toy

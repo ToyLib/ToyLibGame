@@ -183,7 +183,6 @@ void FootSpriteComponent::GatherRenderItems(RenderQueue& queue)
 
     // 足元の板はライティングの影響を受けない UnlitQuad として描画する。
     it.type     = RenderItemType::UnlitQuad;
-    it.dispatch = GetDispatch(it.type);
 
     // geometry
     it.topology   = PrimitiveTopology::Triangles;

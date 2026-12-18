@@ -99,7 +99,6 @@ void SpriteComponent::GatherRenderItems(RenderQueue& out)
     // ----------------------------
     RenderItem it;
     it.type        = RenderItemType::Sprite;
-    it.dispatch    = GetDispatch(it.type);
     it.layer       = GetLayer();
     it.drawOrder   = GetDrawOrder();
     it.payloadIndex = payloadIdx;

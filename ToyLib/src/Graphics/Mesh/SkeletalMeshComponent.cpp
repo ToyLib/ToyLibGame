@@ -159,7 +159,6 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
 
         RenderItem it {};
         it.type      = RenderItemType::SkinnedMesh;
-        it.dispatch  = GetDispatch(it.type);
 
         it.pass      = RenderPass::World;
         it.layer     = GetLayer();
@@ -298,7 +297,6 @@ void SkeletalMeshComponent::GatherShadowItems(RenderQueue& queue)
 
         RenderItem it {};
         it.type      = RenderItemType::SkinnedMesh;
-        it.dispatch  = GetDispatch(it.type);
 
         it.pass      = RenderPass::Shadow;
         it.layer     = GetLayer();

@@ -106,7 +106,6 @@ void WireframeComponent::QueueLines(RenderQueue& queue, VertexArray& geometry, b
     item.drawOrder = drawOrder;
     // 単色の線として、デバッグ描画と同じ描画処理や色データを使う。
     item.type = RenderItemType::Debug;
-    item.dispatch = GetDispatch(item.type);
     item.geometry.ptr = &geometry;
     item.topology = PrimitiveTopology::Lines;
     item.vertexCount = indexed ? 0 : static_cast<int>(geometry.GetNumVerts());

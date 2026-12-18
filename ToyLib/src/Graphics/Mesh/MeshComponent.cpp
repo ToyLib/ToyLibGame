@@ -111,7 +111,6 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
             it.drawOrder = mDrawOrder;
 
             it.type     = RenderItemType::Mesh;
-            it.dispatch = GetDispatch(it.type);
 
             it.payloadIndex = payloadIndex;
 
@@ -154,7 +153,6 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
             o.drawOrder = mDrawOrder - 1; // 先に描きたい場合
 
             o.type     = RenderItemType::Mesh;
-            o.dispatch = GetDispatch(o.type);
 
             o.payloadIndex = payloadIndex;
 
@@ -233,7 +231,6 @@ void MeshComponent::GatherShadowItems(RenderQueue& queue)
         it.drawOrder = GetDrawOrder();
 
         it.type     = RenderItemType::Mesh;
-        it.dispatch = GetDispatch(it.type);
 
         it.topology     = PrimitiveTopology::Triangles;
         it.geometry.ptr = &geometry;

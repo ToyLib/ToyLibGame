@@ -68,6 +68,9 @@ protected:
     void DrawUIPass() override;
 
 private:
+    // 種類別の処理で描画まで完了した場合は true。false の場合は通常のジオメトリを描画する。
+    bool DispatchItem(const RenderItem& it, RenderPass pass, int cascadeIndex);
+
     SDL_GLContext mGLContext        { nullptr };
     // mIsDrawingCapture は IRenderer 側で共有定義（BuildFrameQueue が参照するため）
 

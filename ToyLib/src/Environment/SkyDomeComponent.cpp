@@ -64,7 +64,6 @@ void SkyDomeComponent::GatherRenderItems(RenderQueue& outQueue)
     it.layer     = mLayer;
     it.drawOrder = GetDrawOrder();
     it.type      = RenderItemType::SkyDome;
-    it.dispatch  = GetDispatch(it.type);
 
     // Sky定番
     it.depthTest  = true;

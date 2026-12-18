@@ -467,7 +467,6 @@ void GroundConformSpriteComponent::GatherRenderItems(RenderQueue& queue)
     it.drawOrder = mDrawOrder;
 
     it.type     = RenderItemType::UnlitQuad;
-    it.dispatch = GetDispatch(it.type);
 
     it.topology     = PrimitiveTopology::Triangles;
     renderer->KeepGeometryForFrame(mGridVAO);

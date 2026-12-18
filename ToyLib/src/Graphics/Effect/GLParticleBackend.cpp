@@ -235,7 +235,6 @@ void GLParticleBackend::GatherRenderItems(RenderQueue& outQueue,
     it.drawOrder = host.GetDrawOrder();
 
     it.type     = RenderItemType::Particle;
-    it.dispatch = GetDispatch(it.type);
 
     it.depthTest  = true;
     it.depthWrite = false;

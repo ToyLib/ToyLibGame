@@ -114,7 +114,6 @@ void BillboardComponent::GatherRenderItems(RenderQueue& out)
     RenderItem it{};
     it.type      = RenderItemType::UnlitQuad;
     it.pass      = RenderPass::World;
-    it.dispatch  = GetDispatch(it.type);
     it.layer     = mLayer;
     it.drawOrder = mDrawOrder;
 

@@ -146,7 +146,6 @@ void PulseComponent::GatherRenderItems(RenderQueue& queue)
     auto* renderer = GetOwner()->GetApp()->GetRenderer();
     RenderItem draw{};
     draw.type = RenderItemType::UnlitQuad;
-    draw.dispatch = GetDispatch(draw.type);
     draw.pipeline = renderer->GetPipelineHandle("UnlitQuad");
     draw.texture = renderer->ToHandle(GetTexture());
     draw.layer = GetLayer();

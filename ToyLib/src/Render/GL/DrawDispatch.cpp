@@ -1,4 +1,5 @@
-// Render/DrawDispatch.cpp
+// Render/GL/DrawDispatch.cpp
+#include "Render/GL/GLRenderer.h"
 #include "Utils/Log.h"
 #include "Render/RenderItem.h"
 
@@ -690,26 +691,27 @@ static bool DispatchSurface(IRenderer& r,
 }
 
 //============================================================
-// Dispatch selector
+// GL の描画時に種類別の処理を選ぶ。
 //============================================================
-RenderItem::DispatchFn GetDispatch(RenderItemType type)
+bool GLRenderer::DispatchItem(const RenderItem& it, RenderPass pass, int cascadeIndex)
 {
-    switch (type)
+    switch (it.type)
     {
-        case RenderItemType::Sprite:      return &DispatchSprite;
-        case RenderItemType::Ocean:       return &DispatchOcean;
-        case RenderItemType::Mesh:        return &DispatchMesh;
-        case RenderItemType::SkinnedMesh: return &DispatchSkinnedMesh;
+        case RenderItemType::Sprite:      return DispatchSprite(*this, it, pass, cascadeIndex);
+        case RenderItemType::Ocean:       return DispatchOcean(*this, it, pass, cascadeIndex);
+        case RenderItemType::Mesh:        return DispatchMesh(*this, it, pass, cascadeIndex);
+        case RenderItemType::SkinnedMesh: return DispatchSkinnedMesh(*this, it, pass, cascadeIndex);
         case RenderItemType::UnlitMesh:
-        case RenderItemType::UnlitQuad:   return &DispatchUnlitQuad;
-        case RenderItemType::PointCloud:  return &DispatchPointCloud;
-        case RenderItemType::Particle:    return &DispatchParticle;
-        case RenderItemType::SkyDome:     return &DispatchSkyDome;
-        case RenderItemType::Overlay:     return &DispatchOverlay;
-        case RenderItemType::Debug:       return &DispatchDebug;
-        case RenderItemType::Surface:     return &DispatchSurface;
-        default:                          return nullptr;
+        case RenderItemType::UnlitQuad:   return DispatchUnlitQuad(*this, it, pass, cascadeIndex);
+        case RenderItemType::PointCloud:  return DispatchPointCloud(*this, it, pass, cascadeIndex);
+        case RenderItemType::Particle:    return DispatchParticle(*this, it, pass, cascadeIndex);
+        case RenderItemType::SkyDome:     return DispatchSkyDome(*this, it, pass, cascadeIndex);
+        case RenderItemType::Overlay:     return DispatchOverlay(*this, it, pass, cascadeIndex);
+        case RenderItemType::Debug:       return DispatchDebug(*this, it, pass, cascadeIndex);
+        case RenderItemType::Surface:     return DispatchSurface(*this, it, pass, cascadeIndex);
     }
+    SDL_assert(false && "Unknown RenderItemType");
+    return false;
 }
 
 } // namespace toy

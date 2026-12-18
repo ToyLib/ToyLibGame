@@ -57,7 +57,6 @@ void GroundPlaneComponent::GatherRenderItems(RenderQueue& queue)
     item.depthWrite = true;
     item.cull = CullMode::None;
     PrepareSurface(item, queue);
-    item.dispatch = GetDispatch(item.type);
     queue.Push(item);
 }
 

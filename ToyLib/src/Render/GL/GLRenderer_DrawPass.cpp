@@ -219,16 +219,10 @@ void GLRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
 
     SetCommonUniforms(*this, it, pass, cascadeIndex);
 
-    if (it.dispatch)
+    if (!DispatchItem(it, pass, cascadeIndex))
     {
-        const bool alreadyDrawn = it.dispatch(*this, it, pass, cascadeIndex);
-        if (alreadyDrawn)
-        {
-            return;
-        }
+        DrawDefaultGeometry_GL(*this, it);
     }
-
-    DrawDefaultGeometry_GL(*this, it);
 }
 
 

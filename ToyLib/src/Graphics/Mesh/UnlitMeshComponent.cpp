@@ -87,7 +87,6 @@ void UnlitMeshComponent::QueueMesh(RenderQueue& queue, const VisualComponent& vi
 
     RenderItem draw {};
     draw.type = RenderItemType::UnlitMesh;
-    draw.dispatch = GetDispatch(draw.type);
     draw.pipeline = renderer->GetPipelineHandle("UnlitQuad");
     draw.texture = renderer->ToHandle(texture);
     draw.layer = visual.GetLayer();

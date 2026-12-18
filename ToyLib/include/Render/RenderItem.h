@@ -41,13 +41,6 @@ struct RenderItem
     VisualLayer layer     { VisualLayer::Object3D };
     int         drawOrder { 0 };
 
-    using DispatchFn = bool(*)(
-        class IRenderer&  r,
-        const RenderItem& it,
-        RenderPass        pass,
-        int               cascadeIndex);
-
-    DispatchFn     dispatch { nullptr };
     RenderItemType type     { RenderItemType::Sprite };
 
     static constexpr uint32_t kInvalidPayload { 0xFFFFFFFFu };
@@ -102,7 +95,5 @@ struct RenderItem
     //  VK  : VkBuffer を reinterpret_cast<uint64_t> で格納
     uint64_t gpuInstanceVB { 0 };
 };
-
-RenderItem::DispatchFn GetDispatch(RenderItemType type);
 
 } // namespace toy
