@@ -133,3 +133,5 @@ FirstLightSmoke で同じ粒子状態を CPU と GPU で描画した。RGB 各�
 FirstLight の OpenGL 4.1 では Starlight::project で CPU 画像と同じ投影を使い、作品内の GLStarlight が星とガスの加算、ぼかし、露出を処理する。重力計算は CPU で行う。macOS（Apple M4 Pro）の FirstLightSmoke GL で4条件の可視粒子数が CPU 版と一致し、RGB の平均絶対差は最大 0.00000145（0〜255）だった。
 
 描画統一後の [GL・VK 性能比較と VSync OFF の調査記録](firstlight-performance.md) に、Release と Debug の結果、フレームごとの計測値、他 OS での比較条件をまとめた。
+
+今後の OS 別の対応方針と GL への計算 API の展開は [描画バックエンドの移行案](render-backends.md) を参照。
