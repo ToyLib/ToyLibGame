@@ -309,6 +309,28 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
             throw std::invalid_argument("expected object");
         }
         SceneDesc scene;
+        if (root.contains("background2D"))
+        {
+            location = "background2D";
+            const auto& obj = root.at("background2D");
+            auto& bg = scene.background2D;
+            bg.enabled = obj.at("enabled").get<bool>();
+            bg.texture = obj.at("texture").get<std::string>();
+            const auto fit = obj.at("fit").get<std::string>();
+            const auto it = std::ranges::find(BackgroundFitNames, fit);
+            if (it == std::end(BackgroundFitNames))
+                throw std::invalid_argument("fit must be Cover, Contain or Stretch");
+            bg.fit = static_cast<BackgroundFit>(it - std::begin(BackgroundFitNames));
+            if (bg.enabled || !bg.texture.empty())
+            {
+                const std::filesystem::path file(bg.texture);
+                if (!file.has_filename() || file.has_root_path() ||
+                    bg.texture.find_first_of("\\:") != std::string::npos ||
+                    bg.texture.find('\0') != std::string::npos ||
+                    std::ranges::find(file, "..") != file.end())
+                    throw std::invalid_argument("expected a relative background texture path");
+            }
+        }
         if (root.contains("playArea"))
         {
             location = "playArea";

@@ -23,7 +23,7 @@ public:
     // この描画で下書きが変更されたかを返す。ファイルへの保存は呼び出し側が行う。
     bool Draw(LayoutDraft& draft, const StudioPaths& paths, IScene& scene)
     {
-        bool dirty = false;
+        bool dirty = BackgroundControls(draft.background2D, paths, scene);
         ImGui::SeparatorText("Play Area");
         bool custom = draft.playArea.has_value();
         if (ImGui::Checkbox("Custom bounds", &custom))
@@ -174,13 +174,70 @@ public:
         return dirty;
     }
 
-    static void RestoreOceans(IScene& scene, const SceneDesc& layout)
+    void Restore(IScene& scene, const SceneDesc& layout)
     {
+        if (previewBackground && *previewBackground != layout.background2D)
+            scene.ApplyStageBackground(layout.background2D);
+        previewBackground.reset();
         for (const auto& ground : layout.grounds)
             if (auto* ocean = FindOcean(scene, ground)) ocean->ClearPreview();
     }
 
 private:
+    std::vector<std::string> textures;
+    std::optional<Background2DDesc> previewBackground;
+    bool imageLoaded = true;
+
+    bool BackgroundControls(Background2DDesc& bg, const StudioPaths& paths, IScene& scene)
+    {
+        ImGui::SeparatorText("Background 2D");
+        ImGui::PushID("Background2D");
+        bool dirty = ImGui::Checkbox("Enabled", &bg.enabled);
+        if (ImGui::BeginCombo("Texture", bg.texture.empty() ? "Select image..." : bg.texture.c_str()))
+        {
+            if (ImGui::IsWindowAppearing())
+            {
+                const std::initializer_list<std::string_view> images = {".png", ".jpg", ".jpeg", ".bmp"};
+                textures = paths.AssetFiles(StudioPaths::Textures, images);
+                if (paths.Enabled())
+                {
+                    const auto local = StudioPaths(paths.Resolve("Assets")).Files(nullptr, images);
+                    textures.insert(textures.end(), local.begin(), local.end());
+                }
+            }
+            if (textures.empty()) ImGui::TextDisabled("No images found in Textures or Assets.");
+            for (const auto& file : textures)
+            {
+                if (ImGui::Selectable(file.c_str(), bg.texture == file))
+                {
+                    bg.texture = file;
+                    bg.enabled = true;
+                    dirty = true;
+                }
+                if (bg.texture == file) ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+        int fit = static_cast<int>(bg.fit);
+        if (ImGui::Combo("Fit", &fit, BackgroundFitNames, IM_ARRAYSIZE(BackgroundFitNames)))
+        {
+            bg.fit = static_cast<BackgroundFit>(fit);
+            dirty = true;
+        }
+        ImGui::SetItemTooltip("Cover は画面を埋め、Contain は画像全体を表示します。Stretch は縦横を別々に伸縮します。");
+        if (!previewBackground || *previewBackground != bg || dirty)
+        {
+            imageLoaded = scene.ApplyStageBackground(bg);
+            previewBackground = bg;
+        }
+        if (!imageLoaded)
+            ImGui::TextColored({1,.5f,.3f,1}, "Select a readable image.");
+        if (bg.enabled && scene.GetEnvironment() && scene.GetEnvironment()->Settings().sky != SkyType::None)
+            ImGui::TextWrapped("空が背景を覆う場合は Environment の Sky を None にしてください。");
+        ImGui::PopID();
+        return dirty;
+    }
+
     static OceanComponent* FindOcean(IScene& scene, const GroundDesc& ground)
     {
         if (!ground.ocean) return nullptr;

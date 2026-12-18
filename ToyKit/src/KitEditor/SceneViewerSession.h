@@ -98,7 +98,7 @@ struct SceneViewer::Session
 
     void Restore()
     {
-        StagePanel::RestoreOceans(*owner, scene);
+        stagePanel.Restore(*owner, scene);
         for (const auto& [key, transform] : originals)
         {
             if (auto* target = owner->FindPreviewTarget(*key))

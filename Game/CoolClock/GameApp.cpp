@@ -111,7 +111,8 @@ private:
                      .additiveBlend = true, .warmStart = false, .studio = true});
         smoke->Stop();
 
-        forest = CreateActor<Actor>()->CreateComponent<SpriteComponent>(0, VisualLayer::Background2D);
+        // Stage で指定した背景は、時間帯ごとの森の上に重ねる。
+        forest = CreateActor<Actor>()->CreateComponent<SpriteComponent>(-1, VisualLayer::Background2D);
     }
 
     void DefineUI() override

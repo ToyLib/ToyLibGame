@@ -490,12 +490,14 @@ void SceneSettingsPaths()
     const auto& ground = single->grounds.front();
     CHECK(ground.collision && ground.autoPlayArea && ground.axisScale == Vector3(1, 1, 1));
     LayoutDraft edit(*single);
+    edit.background2D = {true, "Studio/Textures/Sky.png", BackgroundFit::Contain};
     edit.grounds.push_back({{"model", "Terrain/B.glb"}, {"position", {1, 2, 3}},
                             {"rotation", {0, 90, 0}}, {"scale", {2, 3, 4}},
                             {"collision", false}, {"playArea", "None"}});
     CHECK(SaveSceneLayout(*single, edit.Serialize().dump()));
     const auto multiple = LoadSceneDesc(path.string());
     CHECK(multiple && multiple->grounds.size() == 2);
+    CHECK(multiple->background2D == edit.background2D);
     const auto& extra = multiple->grounds.back();
     CHECK(!extra.collision && !extra.autoPlayArea);
     CHECK(extra.position == Vector3(1, 2, 3) && extra.axisScale == Vector3(2, 3, 4));
@@ -558,6 +560,36 @@ void SceneSettingsPaths()
 
 void RunLayoutTests()
 {
+    {
+        SceneDesc scene{.sourceJson = "{}"};
+        LayoutDraft draft(scene);
+        CHECK(!draft.background2D.enabled);
+        std::string error;
+        for (auto fit : {BackgroundFit::Cover, BackgroundFit::Contain, BackgroundFit::Stretch})
+        {
+            draft.background2D = {true, "Studio/Textures/Forest.jpg", fit};
+            auto json = draft.Serialize();
+            auto loaded = ParseSceneLayout("Layout.json", json.dump(), error);
+            CHECK(loaded && loaded->background2D == draft.background2D);
+            CHECK(LayoutDraft(*loaded).Serialize() == json);
+        }
+        draft.background2D.enabled = false;
+        auto saved = draft.Serialize();
+        auto disabled = ParseSceneLayout("Layout.json", saved.dump(), error);
+        CHECK(disabled && disabled->background2D == draft.background2D);
+        auto& bg = saved["background2D"];
+        bg["enabled"] = true;
+        for (auto path : {"", "../outside.jpg", "/outside.jpg", "Studio/Textures/../outside.jpg"})
+        {
+            bg["texture"] = path;
+            CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
+        }
+        bg["texture"] = "bg1.jpg";
+        bg["fit"] = "unknown";
+        CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
+        bg.erase("fit");
+        CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
+    }
     {
         LayoutDraft draft(SceneDesc{.sourceJson = "{}"});
         draft.Add(LayoutDraft::Marker, {});

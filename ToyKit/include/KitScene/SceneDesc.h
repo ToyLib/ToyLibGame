@@ -124,6 +124,17 @@ struct GroundDesc
     Vector3 planeColor { 1, 1, 1 };
 };
 
+enum class BackgroundFit { Cover, Contain, Stretch };
+inline constexpr const char* BackgroundFitNames[] = {"Cover", "Contain", "Stretch"};
+
+struct Background2DDesc
+{
+    bool enabled = false;
+    std::string texture;
+    BackgroundFit fit = BackgroundFit::Cover;
+    bool operator==(const Background2DDesc&) const = default;
+};
+
 //=============================================================================
 // SceneDesc
 //  地形、配置物、キャラクター、敵の出現地点をまとめたシーンの初期配置。
@@ -134,6 +145,7 @@ struct SceneDesc
     std::vector<SceneMarker> markers;
     MarkerView Markers() const { return MarkerView(markers); }
     const SceneMarker* FindMarker(std::string_view id) const { return Markers().Find(id); }
+    Background2DDesc background2D;
     std::vector<GroundDesc> grounds;
     std::optional<PlayArea> playArea; // 省略時は ground の Auto から計算
     std::optional<ScenePlacement> player; // type 省略時はゲーム指定の既定キャラクター

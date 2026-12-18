@@ -49,7 +49,7 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
     if (tab != mTab)
     {
         if (mTab == SceneEditorTab::Stage)
-            StagePanel::RestoreOceans(*mSession->owner, mSession->scene);
+            mSession->stagePanel.Restore(*mSession->owner, mSession->scene);
         mSession->RestoreOverview(*GetApp()->GetRenderer());
         GetApp()->GetSoundMixer()->StopBGMPreview();
         if (mTab == SceneEditorTab::HUD)
@@ -213,7 +213,7 @@ void SceneViewer::DrawPanel()
         }
         ImGui::SetItemTooltip("%s", help);
     };
-    tab(session.dirty ? "Stage *" : "Stage", SceneEditorTab::Stage, "地形のモデルや当たり判定を編集します。Layout と一緒に保存します。");
+    tab(session.dirty ? "Stage *" : "Stage", SceneEditorTab::Stage, "2D 背景、地形のモデルや当たり判定を編集します。Layout と一緒に保存します。");
     ImGui::SameLine();
     tab(session.dirty ? "Layout *" : "Layout", SceneEditorTab::Layout, "キャラクターやオブジェクトの配置を編集します。Stage と一緒に保存します。");
     ImGui::SameLine();

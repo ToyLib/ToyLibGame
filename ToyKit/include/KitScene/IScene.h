@@ -211,6 +211,7 @@ public:
 
     // 地形と Ground 属性の配置物のうち最上面を使う。未検出なら入力値を維持。
     bool SnapToTop(Vector3& position, const Vector3* source = nullptr) const;
+    bool ApplyStageBackground(const Background2DDesc& background);
     const PreviewTarget* FindPreviewTarget(const Vector3& position) const
     {
         auto it = mPreviewTargets.find(&position);
@@ -406,6 +407,7 @@ private:
     HudLayout InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft) const;
     std::string mLayoutPath, mLayoutError;
     std::optional<SceneDesc> mLayout;
+    class StageBackgroundSprite* mStageBackground = nullptr;
     std::optional<std::string> mLayoutPlayerDefault;
     bool mPlayerRequiresCombat { false };
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;

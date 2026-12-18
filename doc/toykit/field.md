@@ -47,6 +47,20 @@ protected:
 `SetSkyWeather()` は空と天候演出を生成し、以後の更新と終了時の破棄も管理します。雪なら `toy::WeatherType::SNOW` を指定します。プレイ中に同じ関数を呼ぶと、既存の空の天候が切り替わります。時刻と時間の進み方は `TimeOfDaySystem` で個別に設定します。
 
 <a id="ground"></a>
+### Stage で背景画像を設定する
+
+**F10 → Stage → Background 2D** の **Texture** で、ゲームの `Assets/`、`Studio/Textures/`、`ToyKit/Textures/` から画像を選びます。選択すると **Enabled** がオンになり、その場で確認できます。オフにしても画像の指定は残ります。
+
+**Fit** は中央を基準に、**Cover** で画面を埋め、**Contain** で画像全体を収めます。どちらも縦横比を保ちます。**Stretch** は画面の幅と高さに合わせて伸縮します。空は背景の後に描かれるため、画像を覆う場合は **Environment → Sky** を確認してください。背景の設定は空や天候を変更しません。
+
+**Save JSON + restart** で地形や配置と一緒に `Layout.json` に保存します。例えば次の設定でゲームの `Assets/forest.jpg` を表示します。
+
+```json
+{
+  "background2D": {"enabled": true, "texture": "forest.jpg", "fit": "Cover"}
+}
+```
+
 ### Stage で地形を登録する
 
 1. 移動できる地面を `Studio/Terrain/` に置きます。**F10 → Stage → Ground → Mesh** を開くと、このフォルダ以下の GLB、glTF が並びます。外部テクスチャなどはモデルからの相対位置を保ちます。

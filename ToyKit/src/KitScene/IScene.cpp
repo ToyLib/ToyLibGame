@@ -128,6 +128,7 @@ void IScene::Unload()
     mFollowPlayer = false;
     mPlayAreaBoundary.clear();
     mFixedCamera = nullptr;
+    mStageBackground = nullptr;
     mTerrainArea.reset();
     mPlayArea.reset();
     ReleaseEnvironment();

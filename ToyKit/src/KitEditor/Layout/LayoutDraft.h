@@ -78,6 +78,7 @@ public:
         return result;
     }
 
+    Background2DDesc background2D;
     std::optional<PlayArea> playArea;
     // 元の地形の順番を保持し、削除で行が詰まっても別の海を変更しない。
     std::vector<const GroundDesc*> groundSources;
@@ -87,7 +88,8 @@ public:
     size_t index  { 0 };
     bool selected           { false };
 
-    explicit LayoutDraft(const SceneDesc& scene) : playArea(scene.playArea), root(Json::parse(scene.sourceJson))
+    explicit LayoutDraft(const SceneDesc& scene)
+        : background2D(scene.background2D), playArea(scene.playArea), root(Json::parse(scene.sourceJson))
     {
         if (root.contains("ground"))
         {
@@ -185,6 +187,8 @@ public:
     Json Serialize() const
     {
         auto out = root;
+        out["background2D"] = {{"enabled", background2D.enabled}, {"texture", background2D.texture},
+                               {"fit", BackgroundFitNames[static_cast<int>(background2D.fit)]}};
         if (playArea)
         {
             auto& area = out["playArea"];

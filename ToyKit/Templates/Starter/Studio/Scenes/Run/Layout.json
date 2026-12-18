@@ -1,4 +1,5 @@
 {
+  "background2D": {"enabled": false, "texture": "", "fit": "Cover"},
   "playArea": {
     "min": [
       -11,

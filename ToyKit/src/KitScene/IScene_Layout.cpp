@@ -6,6 +6,9 @@
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Graphics/Mesh/MeshComponent.h"
+#include "Graphics/Sprite/SpriteComponent.h"
+#include "Asset/Material/Texture.h"
+#include "Render/IRenderer.h"
 #include "Environment/OceanComponent.h"
 #include "Environment/GroundPlaneComponent.h"
 #include "KitPrefab/Prefab.h"
@@ -103,6 +106,53 @@ bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
     return true;
 }
 
+// 仮想解像度の変更やポーズ中のプレビューにも描画時に追従する。
+class StageBackgroundSprite final : public SpriteComponent
+{
+public:
+    explicit StageBackgroundSprite(Actor* owner)
+        : SpriteComponent(owner, 0, VisualLayer::Background2D) { SetIsTopLeft(false); }
+
+    BackgroundFit fit = BackgroundFit::Cover;
+
+    void GatherRenderItems(RenderQueue& queue) override
+    {
+        const auto texture = GetTexture();
+        if (!texture || !IsVisible()) return;
+        const auto ui = GetOwner()->GetApp()->GetRenderer()->GetUIScaleInfo();
+        if (ui.scale <= 0 || texture->GetWidth() <= 0 || texture->GetHeight() <= 0) return;
+        const float x = ui.screenW / (ui.scale * texture->GetWidth());
+        const float y = ui.screenH / (ui.scale * texture->GetHeight());
+        const float uniform = fit == BackgroundFit::Cover ? std::max(x, y) : std::min(x, y);
+        if (fit == BackgroundFit::Stretch) SetScale(x, y);
+        else SetScale(uniform, uniform);
+        SetOffset(Vector3((ui.screenW * .5f - ui.offsetX) / ui.scale,
+                          (ui.screenH * .5f - ui.offsetY) / ui.scale, 0));
+        SpriteComponent::GatherRenderItems(queue);
+    }
+};
+
+bool IScene::ApplyStageBackground(const Background2DDesc& background)
+{
+    if (!background.enabled)
+    {
+        if (mStageBackground) mStageBackground->SetVisible(false);
+        return true;
+    }
+    auto texture = background.texture.empty() ? nullptr : mApp->GetAssetManager()->GetTexture(background.texture);
+    if (!texture)
+    {
+        if (mStageBackground) mStageBackground->SetVisible(false);
+        return false;
+    }
+    if (!mStageBackground)
+        mStageBackground = CreateActor<Actor>()->CreateComponent<StageBackgroundSprite>();
+    mStageBackground->fit = background.fit;
+    mStageBackground->SetTexture(texture);
+    mStageBackground->SetVisible(true);
+    return true;
+}
+
 bool IScene::ReadLayout(const std::string& dir)
 {
     const auto path = mApp->GetAssetManager()->ResolvePath(dir) / "Layout.json";
@@ -122,6 +172,7 @@ bool IScene::ReadLayout(const std::string& dir)
     {
         return false;
     }
+    ApplyStageBackground(mLayout->background2D);
     if (!mLayout->grounds.empty())
     {
         mTerrainArea = PlaceGrounds(mLayout->grounds);

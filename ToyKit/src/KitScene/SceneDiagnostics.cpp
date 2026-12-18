@@ -39,6 +39,8 @@ void SceneDiagnostics::Asset(const std::string& file, const std::string& id, con
 
 void SceneDiagnostics::CheckLayout(const SceneDesc& scene)
 {
+    if (scene.background2D.enabled)
+        Asset(layoutFile, "background2D.texture", scene.background2D.texture);
     for (size_t i = 0; i < scene.grounds.size(); ++i)
         if (!scene.grounds[i].planeSize)
             Asset(layoutFile, "ground[" + std::to_string(i) + "]", scene.grounds[i].model);
