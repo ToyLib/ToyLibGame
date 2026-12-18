@@ -13,6 +13,7 @@ public:
     bool AllowsPause() const override { return false; }
 
 protected:
+    bool ApplyScenarioEnvironment(const std::string& id) override;
     void DefineWorld() override;
     void DefineUI() override;
     void Update(float dt) override;

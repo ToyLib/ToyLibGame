@@ -1,4 +1,5 @@
 #pragma once
+#include "KitScene/ScenePostEffect.h"
 
 #include "Environment/OceanShoreSettings.h"
 #include "KitSpawn/Spawner.h"
@@ -146,6 +147,7 @@ struct SceneDesc
     MarkerView Markers() const { return MarkerView(markers); }
     const SceneMarker* FindMarker(std::string_view id) const { return Markers().Find(id); }
     Background2DDesc background2D;
+    ScenePostEffectSettings postEffect{};
     std::vector<GroundDesc> grounds;
     std::optional<PlayArea> playArea; // 省略時は ground の Auto から計算
     std::optional<ScenePlacement> player; // type 省略時はゲーム指定の既定キャラクター

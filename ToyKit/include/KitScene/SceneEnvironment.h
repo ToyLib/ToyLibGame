@@ -5,8 +5,6 @@
 #include "Environment/WeatherTypes.h"
 #include "Environment/SpaceDomeComponent.h"
 #include "Render/LightingManager.h"
-#include "Render/PostEffect.h"
-#include <array>
 #include <memory>
 #include <optional>
 #include <string>
@@ -27,21 +25,6 @@ struct EnvironmentLight
     std::string name    { "Point light" };
     bool enabled        { true };
     PointLightData data { Vector3::Zero, Vector3(1, 1, 1), 3, 1, 0.09f, 0.032f, 28 };
-};
-
-inline constexpr const char* PostEffectNames[] = {
-    "None", "Sepia", "CRT", "FeilyLand", "Noisy", "Grayscale", "Monochrome", "Watercolor", "OldFilm", "Bloom"
-};
-
-struct EnvironmentStage
-{
-    PostEffectStage effect;
-    bool animate   { false };
-    float start    { 1 };
-    float end      { 0 };
-    float duration { 1 };
-    bool loop      { false };
-    bool pingPong  { false };
 };
 
 enum class BGMMode { Play, Stop, Continue };
@@ -83,7 +66,6 @@ struct EnvironmentDesc
     }
     float FogFar(WeatherType type) const;
     NameBoardDistance nameBoard;
-    std::array<EnvironmentStage, 2> stages{};
     std::vector<EnvironmentLight> pointLights;
 };
 
@@ -91,7 +73,7 @@ inline constexpr const char* WeatherNames[] = {"SIMPLE", "CLEAR", "CLOUDY", "RAI
 
 //=============================================================================
 // SceneEnvironment
-//  シーンの照明、空、天候、BGM、画面効果を管理する。
+//  シーンの照明、空、天候、BGMを管理する。
 //  保存する光源はシーンに固定したものに限り、移動するエフェクトの光源は含めない。
 //=============================================================================
 class SceneEnvironment
@@ -118,11 +100,6 @@ public:
     void RestartParticles();
     void UpdateParticles(float deltaTime, const std::string& type = {});
     void Update(float deltaTime);
-    // 演出用の一時設定。nullopt で通常の再生に戻す。保存対象には含めない。
-    void SetPostEffectOverride(std::optional<PostEffectDesc> effect);
-    bool HasPostEffectOverride() const { return mPostOverride.has_value(); }
-    void RestartStage(size_t index, bool play = true);
-    void StopStage(size_t index) { mPlayback.at(index).playing = false; }
     const EnvironmentDesc& Settings() const { return mSettings; }
     EnvironmentDesc& Settings() { return mSettings; }
     const std::string& Path() const { return mPath; }
@@ -133,15 +110,6 @@ public:
     void SyncLights();
 
 private:
-    // 再生位置や停止状態は JSON に保存しない。
-    struct Playback
-    {
-        double elapsed { 0 };
-        bool playing   { true };
-    };
-    std::array<Playback, 2> mPlayback{};
-    std::optional<PostEffectDesc> mPostOverride;
-    PostEffectDesc mPreviousPost;
     Application& mApp;
     WeatherType mAppliedWeather { WeatherType::CLEAR };
     WeatherManager& mWeather;

@@ -150,97 +150,6 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
     }
 }
 
-void EditPostEffect(SceneEnvironment& env, const PostEffectDesc& current)
-{
-    if (!ImGui::CollapsingHeader("Post Effect"))
-    {
-        return;
-    }
-    if (env.HasPostEffectOverride())
-    {
-        ImGui::TextWrapped("A runtime effect is active. Edits and saves apply to the base effect.");
-    }
-    auto& stages = env.Settings().stages;
-    if (ImGui::Button("Swap Stages"))
-    {
-        std::swap(stages[0], stages[1]);
-        env.RestartStage(0);
-        env.RestartStage(1);
-    }
-    ImGui::SetItemTooltip("2つの画面効果の適用順を入れ替え、両方を再生し直します。");
-    ImGui::SameLine();
-    if (ImGui::Button("Clear"))
-    {
-        stages = {};
-        env.RestartStage(0);
-        env.RestartStage(1);
-    }
-
-    ImGui::SetItemTooltip("両方の画面効果を初期化します。");
-    for (size_t i = 0; i < stages.size(); ++i)
-    {
-        auto& s = stages[i];
-        int type = static_cast<int>(s.effect.type);
-        ImGui::PushID(static_cast<int>(i));
-        ImGui::SeparatorText(i == 0 ? "Stage 0" : "Stage 1");
-        bool changed = ImGui::Combo("Type", &type, PostEffectNames, IM_ARRAYSIZE(PostEffectNames));
-        s.effect.type = static_cast<PostEffectType>(type);
-        if (s.effect.type != PostEffectType::None)
-        {
-            changed |= ImGui::Checkbox("Animate", &s.animate);
-            ImGui::SetItemTooltip("時間に合わせて画面効果の強さを変化させます。");
-            auto strength = [](const char* label, float& value) {
-                return ImGui::SliderFloat(label, &value, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-            };
-            if (s.animate)
-            {
-                changed |= strength("Start", s.start);
-                changed |= strength("End", s.end);
-                changed |= ImGui::DragFloat("Duration", &s.duration, 0.05f, 0.01f, 3600,
-                                            "%.2f sec", ImGuiSliderFlags_AlwaysClamp);
-                changed |= ImGui::Checkbox("Loop", &s.loop);
-                ImGui::SetItemTooltip("終了後もアニメーションを繰り返します。");
-                ImGui::SameLine();
-                ImGui::BeginDisabled(!s.loop);
-                changed |= ImGui::Checkbox("Ping Pong", &s.pingPong);
-                ImGui::EndDisabled();
-                if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
-                {
-                    ImGui::SetTooltip("Loop が有効なとき、開始値と終了値の間を往復します。");
-                }
-                if (ImGui::Button("Play"))
-                {
-                    env.RestartStage(i);
-                }
-                ImGui::SetItemTooltip("この画面効果を最初から再生します。");
-                ImGui::SameLine();
-                if (ImGui::Button("Stop"))
-                {
-                    env.StopStage(i);
-                }
-                ImGui::SetItemTooltip("この画面効果のアニメーションを停止します。");
-                ImGui::SameLine();
-                if (ImGui::Button("Reset"))
-                {
-                    env.RestartStage(i, false);
-                }
-                ImGui::SetItemTooltip("この画面効果を開始値に戻して停止します。");
-                ImGui::SameLine();
-                ImGui::Text("Now %.2f", (i == 0 ? current.stage0 : current.stage1).intensity);
-            }
-            else
-            {
-                changed |= strength("Intensity", s.effect.intensity);
-            }
-        }
-        if (changed)
-        {
-            env.RestartStage(i);
-        }
-        ImGui::PopID();
-    }
-}
-
 void EditLight(PointLightComponent& light, bool fixed)
 {
     bool enabled = light.IsEnabled();
@@ -552,7 +461,6 @@ void LightingEditor::DrawContents(bool showFileControls)
     {
         mEnvironment->RestartParticles();
     }
-    EditPostEffect(*env, mApp.GetRenderer()->GetPostEffect());
     if (ImGui::CollapsingHeader("Name board"))
     {
         auto& settings = env->Settings();

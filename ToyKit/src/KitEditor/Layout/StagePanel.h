@@ -24,6 +24,7 @@ public:
     bool Draw(LayoutDraft& draft, const StudioPaths& paths, IScene& scene)
     {
         bool dirty = BackgroundControls(draft.background2D, paths, scene);
+        dirty |= EditPostEffect(draft.postEffect, scene.GetPostEffect());
         ImGui::SeparatorText("Play Area");
         bool custom = draft.playArea.has_value();
         if (ImGui::Checkbox("Custom bounds", &custom))
@@ -176,6 +177,11 @@ public:
 
     void Restore(IScene& scene, const SceneDesc& layout)
     {
+        if (previewPost)
+        {
+            scene.GetPostEffect().Preview(std::nullopt);
+            previewPost.reset();
+        }
         if (previewBackground && *previewBackground != layout.background2D)
             scene.ApplyStageBackground(layout.background2D);
         previewBackground.reset();
@@ -184,6 +190,109 @@ public:
     }
 
 private:
+    std::optional<PostEffectPlayback> previewPost;
+
+    bool EditPostEffect(ScenePostEffectSettings& stages, ScenePostEffect& effect)
+    {
+        const bool open = ImGui::CollapsingHeader("Post Effect");
+        if (!open && !previewPost) return false;
+        if (!previewPost) previewPost.emplace();
+        auto& playback = *previewPost;
+        effect.Preview(playback.Sample(stages, ImGui::GetIO().DeltaTime));
+        if (!open) return false;
+
+        bool dirty = false;
+        const auto& current = effect.Current();
+        ImGui::PushID("PostEffect");
+        if (effect.HasPostEffectOverride())
+        {
+            ImGui::TextWrapped("A runtime effect is active. Edits and saves apply to the base effect.");
+        }
+        if (ImGui::Button("Swap Stages"))
+        {
+            std::swap(stages[0], stages[1]);
+            dirty = true;
+            playback.RestartStage(0);
+            playback.RestartStage(1);
+        }
+        ImGui::SetItemTooltip("2つの画面効果の適用順を入れ替え、両方を再生し直します。");
+        ImGui::SameLine();
+        if (ImGui::Button("Clear"))
+        {
+            stages = {};
+            dirty = true;
+            playback.RestartStage(0);
+            playback.RestartStage(1);
+        }
+
+        ImGui::SetItemTooltip("両方の画面効果を初期化します。");
+        for (size_t i = 0; i < stages.size(); ++i)
+        {
+            auto& s = stages[i];
+            int type = static_cast<int>(s.effect.type);
+            ImGui::PushID(static_cast<int>(i));
+            ImGui::SeparatorText(i == 0 ? "Stage 0" : "Stage 1");
+            bool changed = ImGui::Combo("Type", &type, PostEffectNames, IM_ARRAYSIZE(PostEffectNames));
+            s.effect.type = static_cast<PostEffectType>(type);
+            if (s.effect.type != PostEffectType::None)
+            {
+                changed |= ImGui::Checkbox("Animate", &s.animate);
+                ImGui::SetItemTooltip("時間に合わせて画面効果の強さを変化させます。");
+                auto strength = [](const char* label, float& value) {
+                    return ImGui::SliderFloat(label, &value, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                };
+                if (s.animate)
+                {
+                    changed |= strength("Start", s.start);
+                    changed |= strength("End", s.end);
+                    changed |= ImGui::DragFloat("Duration", &s.duration, 0.05f, 0.01f, 3600,
+                                                "%.2f sec", ImGuiSliderFlags_AlwaysClamp);
+                    changed |= ImGui::Checkbox("Loop", &s.loop);
+                    ImGui::SetItemTooltip("終了後もアニメーションを繰り返します。");
+                    ImGui::SameLine();
+                    ImGui::BeginDisabled(!s.loop);
+                    changed |= ImGui::Checkbox("Ping Pong", &s.pingPong);
+                    ImGui::EndDisabled();
+                    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+                    {
+                        ImGui::SetTooltip("Loop が有効なとき、開始値と終了値の間を往復します。");
+                    }
+                    if (ImGui::Button("Play"))
+                    {
+                        playback.RestartStage(i);
+                    }
+                    ImGui::SetItemTooltip("この画面効果を最初から再生します。");
+                    ImGui::SameLine();
+                    if (ImGui::Button("Stop"))
+                    {
+                        playback.StopStage(i);
+                    }
+                    ImGui::SetItemTooltip("この画面効果のアニメーションを停止します。");
+                    ImGui::SameLine();
+                    if (ImGui::Button("Reset"))
+                    {
+                        playback.RestartStage(i, false);
+                    }
+                    ImGui::SetItemTooltip("この画面効果を開始値に戻して停止します。");
+                    ImGui::SameLine();
+                    ImGui::Text("Now %.2f", (i == 0 ? current.stage0 : current.stage1).intensity);
+                }
+                else
+                {
+                    changed |= strength("Intensity", s.effect.intensity);
+                }
+            }
+            if (changed)
+            {
+                dirty = true;
+                playback.RestartStage(i);
+            }
+            ImGui::PopID();
+        }
+        ImGui::PopID();
+        return dirty;
+    }
+
     std::vector<std::string> textures;
     std::optional<Background2DDesc> previewBackground;
     bool imageLoaded = true;

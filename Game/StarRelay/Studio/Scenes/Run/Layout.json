@@ -1,4 +1,14 @@
 {
+  "postEffect": {
+    "stage0": {
+      "intensity": 0.30000001192092896,
+      "type": "Sepia"
+    },
+    "stage1": {
+      "intensity": 1.0,
+      "type": "None"
+    }
+  },
   "background2D": {"enabled": false, "texture": "", "fit": "Cover"},
   "playArea": {
     "min": [

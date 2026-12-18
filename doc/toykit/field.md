@@ -353,9 +353,9 @@ F10 でゲームが一時停止し、最初に **Layout** が開きます。タ�
 
 | タブ | 編集するもの |
 |---|---|
-| **Stage** | 地形メッシュ、当たり判定、移動範囲 |
+| **Stage** | 背景画像、ポストエフェクト、地形メッシュ、当たり判定、移動範囲 |
 | **Layout** | プレイヤーの開始位置、静的オブジェクト、NPC、仲間、敵の出現地点、パーティクル、マーカー、NPC の巡回グループ |
-| **Environment** | 時刻、天候、照明、霧、ネームボード、BGM、ポストエフェクト |
+| **Environment** | 時刻、天候、照明、霧、ネームボード、BGM |
 | **[HUD](../reference/toykit/08-kit-hud.md)** | ゲーム画面上の表示枠の移動・リサイズ。Save HUD で個別に保存 |
 
 **Stage と Layout は同じ下書きを使います。** どちらからも **Save JSON + restart** でまとめて保存し、シーンを再起動できます。**Reset All** も両方に作用します。Environment は別ファイルなので、変更があれば先に **Save** します。
@@ -438,28 +438,25 @@ Studio 管理中のゲームを開発者モードで起動し、**F10 → Enviro
 
 シーン曲は [Environment → BGM](../reference/toylib/12-engine-developer.md#bgm) で設定します。OniTaiji の Field と Snow はそれぞれ同じ曲を指定しているため、どちらから始めても再生でき、移動時には曲の続きを再生します。タイトルでは停止し、Story は直前の状態を維持します。[演出中の一時的な曲変更](../reference/toylib/10-audio.md#bgm-と全体設定)もできます。
 
-OniTaiji の [Story](../../Game/OniTaiji/Studio/Scenes/Story/Environment.json) は、21 時の嵐と Sepia → OldFilm の初期値を JSON にまとめています。初期化時に上書きするなら `DefineEnvironment()`、途中で変更するならシーン内のイベントで次のように指定します。
+OniTaiji の Story では、21 時の嵐を [Environment.json](../../Game/OniTaiji/Studio/Scenes/Story/Environment.json) に、Sepia → OldFilm を [Layout.json](../../Game/OniTaiji/Studio/Scenes/Story/Layout.json) に設定しています。イベント中の一時変更は次のように指定できます。
 
 ```cpp
 // 例：イベント開始時に夜明けの晴天へ切り替える。
 GetApp()->GetTimeOfDaySystem()->SetTime(6, 0);
 SetSkyWeather(toy::WeatherType::CLEAR);
-if (auto* env = GetEnvironment())
-{
-    toy::PostEffectDesc effect;
-    effect.stage0 = {toy::PostEffectType::Bloom, 0.4f};
-    env->SetPostEffectOverride(effect);
-}
+toy::PostEffectDesc effect;
+effect.stage0 = {toy::PostEffectType::Bloom, 0.4f};
+GetPostEffect().SetPostEffectOverride(effect);
 ```
 
 この操作では保存用の開始時刻・天候・画面効果は変わりません。`GetEnvironment()` は環境がまだ読み込まれていなければ `nullptr` を返します。空と天候の表示には JSON の `dome` と `overlay` の設定も使われます。
 
 ```cpp
 // イベント終了時に画面効果だけを通常の再生に戻す。
-if (auto* env = GetEnvironment()) env->SetPostEffectOverride(std::nullopt);
+GetPostEffect().SetPostEffectOverride(std::nullopt);
 ```
 
-上書き中も元の画面効果のアニメーションは進みます。時刻や天候も含めて最後に保存・読み込みした設定へ戻すには `env->Reset()` を使用します。未保存のエディタ変更も破棄されます。F10 の **Reset** と **Reload** も画面効果の上書きを解除します。
+上書き中も元の画面効果のアニメーションは進みます。Environment のリセットやプリセット切り替えは、画面効果の設定や再生位置に影響しません。
 
 ### 配置と保存
 

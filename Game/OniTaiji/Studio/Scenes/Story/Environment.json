@@ -13,9 +13,5 @@
     }
   },
   "fog": { "color": [0.4, 0.4, 0.4], "near": 0.001, "far": 200.0 },
-  "postEffect": {
-    "stage0": { "type": "Sepia", "intensity": 1.0 },
-    "stage1": { "type": "OldFilm", "intensity": 1.0 }
-  },
   "pointLights": []
 }

@@ -24,6 +24,16 @@ void PrologueScene::RegisterCast(const std::string& id, toy::kit::TargetHandle& 
     });
 }
 
+bool PrologueScene::ApplyScenarioEnvironment(const std::string& id)
+{
+    if (!IScene::ApplyScenarioEnvironment(id)) return false;
+    // ナレーションの間だけ通常のステージ設定にセピアを上書きする。
+    std::optional<toy::PostEffectDesc> effect;
+    if (id == "Narration") effect = toy::PostEffectDesc{{toy::PostEffectType::Sepia, 1.f}, {}};
+    GetPostEffect().SetPostEffectOverride(effect);
+    return true;
+}
+
 void PrologueScene::DefineWorld()
 {
     RegisterCast("Toby", mHero);

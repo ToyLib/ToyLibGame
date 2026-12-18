@@ -24,6 +24,37 @@ float ReadNonNegative(const Json& obj, const char* key)
     return value.get<float>();
 }
 
+SceneEffectStage ReadStage(const Json& value)
+{
+    SceneEffectStage stage;
+    const auto name = value.at("type").get<std::string>();
+    const auto it = std::find(std::begin(PostEffectNames), std::end(PostEffectNames), name);
+    if (it == std::end(PostEffectNames)) throw std::invalid_argument("unknown postEffect type");
+    stage.effect.type = static_cast<PostEffectType>(it - std::begin(PostEffectNames));
+    auto strength = [](const Json& obj, const char* key) {
+        const float f = ReadNonNegative(obj, key);
+        if (f > 1) throw std::invalid_argument("postEffect intensity exceeds 1");
+        return f;
+    };
+    if (value.contains("animation"))
+    {
+        if (value.contains("intensity")) throw std::invalid_argument("choose animation or intensity");
+        const auto& a = value.at("animation");
+        stage.animate = true;
+        stage.start = strength(a, "start");
+        stage.end = strength(a, "end");
+        stage.duration = ReadNonNegative(a, "duration");
+        if (stage.duration == 0) throw std::invalid_argument("postEffect duration must be positive");
+        stage.loop = a.value("loop", false);
+        stage.pingPong = a.value("pingPong", false);
+    }
+    else
+    {
+        stage.effect.intensity = strength(value, "intensity");
+    }
+    return stage;
+}
+
 Vector3 ReadVector(const Json& obj, const char* key)
 {
     const auto& values = obj.at(key);
@@ -309,6 +340,12 @@ static std::optional<SceneDesc> ParseScene(const std::string& path, const Json& 
             throw std::invalid_argument("expected object");
         }
         SceneDesc scene;
+        if (root.contains("postEffect"))
+        {
+            location = "postEffect";
+            const auto& post = root.at("postEffect");
+            scene.postEffect = {ReadStage(post.at("stage0")), ReadStage(post.at("stage1"))};
+        }
         if (root.contains("background2D"))
         {
             location = "background2D";

@@ -561,6 +561,51 @@ void SceneSettingsPaths()
 void RunLayoutTests()
 {
     {
+        LayoutDraft draft(SceneDesc{.sourceJson = "{}"});
+        draft.postEffect[0] = {{toy::PostEffectType::CRT, 1}, true, 0, 1, 2, true, true};
+        draft.postEffect[1].effect = {toy::PostEffectType::Bloom, .25f};
+        auto saved = draft.Serialize();
+        std::string error;
+        auto loaded = ParseSceneLayout("Layout.json", saved.dump(), error);
+        CHECK(loaded && LayoutDraft(*loaded).Serialize() == saved);
+        ScenePostEffect effect;
+        effect.SetSettings(loaded->postEffect);
+        effect.Update(1);
+        CHECK(effect.Current().stage0.intensity == .5f);
+        CHECK(effect.Current().stage1.intensity == .25f);
+        effect.SetPostEffectOverride(toy::PostEffectDesc{});
+        effect.Update(1.5f);
+        CHECK(effect.Current().stage0.type == toy::PostEffectType::None);
+        effect.SetPostEffectOverride(std::nullopt);
+        CHECK(effect.Current().stage0.intensity == .75f);
+        PostEffectPlayback preview;
+        effect.Preview(preview.Sample(draft.postEffect, .5f));
+        CHECK(effect.Current().stage0.intensity == .25f);
+        effect.Preview(std::nullopt);
+        CHECK(effect.Current().stage0.intensity == .75f);
+        effect.StopStage(0);
+        effect.Update(1);
+        CHECK(effect.Current().stage0.intensity == .75f);
+        effect.RestartStage(0);
+        CHECK(effect.Current().stage0.intensity == 0);
+        draft.postEffect[0].loop = false;
+        effect.SetSettings(draft.postEffect);
+        effect.Update(3);
+        CHECK(effect.Current().stage0.intensity == 1);
+
+        auto& post = saved["postEffect"];
+        post["stage0"]["animation"]["duration"] = 0;
+        CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
+        post["stage0"]["animation"]["duration"] = 2;
+        post["stage0"]["intensity"] = 1;
+        CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
+        post["stage0"].erase("intensity");
+        post["stage1"]["intensity"] = 2;
+        CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
+        post.erase("stage1");
+        CHECK(!ParseSceneLayout("Layout.json", saved.dump(), error));
+    }
+    {
         SceneDesc scene{.sourceJson = "{}"};
         LayoutDraft draft(scene);
         CHECK(!draft.background2D.enabled);

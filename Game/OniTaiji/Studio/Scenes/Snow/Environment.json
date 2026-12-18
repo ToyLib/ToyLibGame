@@ -82,16 +82,6 @@
       }
     }
   ],
-  "postEffect": {
-    "stage0": {
-      "type": "None",
-      "intensity": 1
-    },
-    "stage1": {
-      "type": "None",
-      "intensity": 1
-    }
-  },
   "particles": [
     {
       "type": "Snow",

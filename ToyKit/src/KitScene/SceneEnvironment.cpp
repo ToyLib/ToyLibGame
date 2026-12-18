@@ -46,51 +46,6 @@ Vector3 ReadVector(const Json& v, bool color = false)
     return Vector3(Number(v[0], min), Number(v[1], min), Number(v[2], min));
 }
 
-EnvironmentStage ReadStage(const Json& value)
-{
-    EnvironmentStage stage;
-    const auto name = value.at("type").get<std::string>();
-    const auto it = std::find(std::begin(PostEffectNames), std::end(PostEffectNames), name);
-    Require(it != std::end(PostEffectNames), "postEffect type");
-    stage.effect.type = static_cast<PostEffectType>(it - std::begin(PostEffectNames));
-    auto strength = [](const Json& v) {
-        const float f = Number(v);
-        Require(f <= 1, "postEffect intensity");
-        return f;
-    };
-    if (value.contains("animation"))
-    {
-        const auto& a = value.at("animation");
-        stage.animate = true;
-        stage.start = strength(a.at("start"));
-        stage.end = strength(a.at("end"));
-        stage.duration = Number(a.at("duration"));
-        Require(stage.duration > 0, "postEffect duration");
-        stage.loop = a.value("loop", false);
-        stage.pingPong = a.value("pingPong", false);
-    }
-    else
-    {
-        stage.effect.intensity = strength(value.at("intensity"));
-    }
-    return stage;
-}
-
-Json WriteStage(const EnvironmentStage& s)
-{
-    Json value = {{"type", PostEffectNames[static_cast<int>(s.effect.type)]}};
-    if (s.animate)
-    {
-        value["animation"] = {{"start", s.start}, {"end", s.end}, {"duration", s.duration},
-                              {"loop", s.loop}, {"pingPong", s.pingPong}};
-    }
-    else
-    {
-        value["intensity"] = s.effect.intensity;
-    }
-    return value;
-}
-
 } // namespace
 
 EnvironmentDesc detail::DecodeEnvironment(const Json& root)
@@ -204,8 +159,6 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
     }
     Require(d.fog.MaxDist > d.fog.MinDist, "fog range");
 
-    const auto& post = root.at("postEffect");
-    d.stages = {ReadStage(post.at("stage0")), ReadStage(post.at("stage1"))};
     const auto& lights = root.at("pointLights");
     Require(lights.is_array() && lights.size() <= kMaxScenePointLights, "pointLights");
     for (const auto& entry : lights)
@@ -252,7 +205,6 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
         {"nameBoard", {{"maxDistance", d.nameBoard.maxDistance}, {"fadeDistance", d.nameBoard.fadeDistance}}},
         {"fog", {{"color", vec(d.fog.Color)}, {"near", d.fog.MinDist}, {"far", d.fog.MaxDist},
                  {"distanceScale", d.fogDistanceScale}, {"weatherEnabled", d.weatherFogEnabled}}},
-        {"postEffect", {{"stage0", WriteStage(d.stages[0])}, {"stage1", WriteStage(d.stages[1])}}},
         {"pointLights", lights}
     };
 }
@@ -288,7 +240,6 @@ SceneEnvironment::SceneEnvironment(Application& app, WeatherManager& weather, st
     : mApp(app), mWeather(weather), mSceneID(SceneDirectory(sceneID).empty() ? "" : sceneID),
       mDefaultPath(path), mPath(std::move(path))
 {
-    mPreviousPost = app.GetRenderer()->GetPostEffect();
     auto lm = app.GetRenderer()->GetLightingManager();
     mPrevious.sun = lm->GetDirectionalLight();
     mPrevious.intensity = lm->GetSunIntensity();
@@ -298,15 +249,13 @@ SceneEnvironment::SceneEnvironment(Application& app, WeatherManager& weather, st
     mPrevious.timeScale = app.GetTimeOfDaySystem()->GetTimeScale();
     if (mPath.empty())
     {
-        // 初回表示では Apply せず、現在の空や時計、画面効果をそのまま保つ。
+        // 初回表示では Apply せず、現在の空や時計をそのまま保つ。
         mSettings = mPrevious;
         mSettings.hour = app.GetTimeOfDaySystem()->GetHour();
         mSettings.minute = app.GetTimeOfDaySystem()->GetMinute();
         mSettings.weather = weather.GetWeatherType();
         mSettings.sky = weather.IsDomeVisible() ? SkyType::Weather : SkyType::None;
         mSettings.overlay = weather.IsOverlayVisible();
-        mSettings.stages[0].effect = mPreviousPost.stage0;
-        mSettings.stages[1].effect = mPreviousPost.stage1;
         mSaved = mSettings;
         mInitial = mSettings;
     }
@@ -317,7 +266,6 @@ SceneEnvironment::~SceneEnvironment()
     // 通常曲は次のシーンが継続する場合がある。試聴と一時演出だけを終了する。
     mApp.GetSoundMixer()->StopBGMPreview();
     mApp.GetSoundMixer()->ClearBGMOverride();
-    mApp.GetRenderer()->SetPostEffect(mPreviousPost);
     ApplyLighting(*mApp.GetRenderer()->GetLightingManager(), mPrevious);
     mApp.GetTimeOfDaySystem()->SetRunning(mPrevious.running);
     mApp.GetTimeOfDaySystem()->SetTimeScale(mPrevious.timeScale);
@@ -374,18 +322,6 @@ void SceneEnvironment::Apply(bool setClock)
     mAppliedWeather = d.weather;
 }
 
-void SceneEnvironment::SetPostEffectOverride(std::optional<PostEffectDesc> effect)
-{
-    mPostOverride = effect;
-    Update(0);
-}
-
-void SceneEnvironment::RestartStage(size_t index, bool play)
-{
-    mPlayback.at(index) = {0, play};
-    Update(0);
-}
-
 void SceneEnvironment::RestartParticles()
 {
     if (!mParticles.empty())
@@ -440,41 +376,6 @@ void SceneEnvironment::Update(float deltaTime)
         mSpaceActor->Update(deltaTime);
     }
     UpdateParticles(deltaTime);
-    auto sample = [&](size_t index) {
-        const auto& stage = mSettings.stages[index];
-        auto result = stage.effect;
-        if (!stage.animate || result.type == PostEffectType::None)
-        {
-            return result;
-        }
-
-        auto& state = mPlayback[index];
-        if (state.playing)
-        {
-            state.elapsed += deltaTime;
-        }
-        const double duration = stage.duration;
-        if (stage.loop)
-        {
-            // 往復時も duration は片道の秒数。フレームをまたいだ余りを保持する。
-            state.elapsed = std::fmod(state.elapsed, stage.pingPong ? 2 * duration : duration);
-        }
-        else if (state.elapsed >= duration)
-        {
-            state.elapsed = duration;
-            state.playing = false;
-        }
-        double t = state.elapsed / duration;
-        if (t > 1)
-        {
-            t = 2 - t;
-        }
-        result.intensity = std::lerp(stage.start, stage.end, static_cast<float>(t));
-        return result;
-    };
-    // 一時効果の表示中も、通常のアニメーションの再生位置を進める。
-    const PostEffectDesc current{sample(0), sample(1)};
-    mApp.GetRenderer()->SetPostEffect(mPostOverride.value_or(current));
 }
 
 std::vector<std::string> SceneEnvironment::Presets() const
@@ -578,7 +479,6 @@ bool SceneEnvironment::LoadFile(const std::string& path)
 void SceneEnvironment::Reset()
 {
     mApp.GetSoundMixer()->ClearBGMOverride();
-    mPostOverride.reset();
     mLights.clear();
     mSettings = mSaved;
     RestartParticles();
@@ -589,7 +489,6 @@ void SceneEnvironment::Reset()
     }
     Apply(true);
     ApplyBGM();
-    mPlayback = {};
     Update(0);
 }
 
@@ -680,8 +579,6 @@ bool SceneEnvironment::Save()
         {
             return false;
         }
-        // 固定とアニメーションを切り替えたときに古いキーを残さない。
-        root.erase("postEffect");
         root.merge_patch(detail::EncodeEnvironment(mSettings));
         detail::DecodeEnvironment(root);
         if (!JsonHelper::ReplaceWithBackup(mPath, root))

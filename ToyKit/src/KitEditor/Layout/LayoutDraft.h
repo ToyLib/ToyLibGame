@@ -79,6 +79,7 @@ public:
     }
 
     Background2DDesc background2D;
+    ScenePostEffectSettings postEffect{};
     std::optional<PlayArea> playArea;
     // 元の地形の順番を保持し、削除で行が詰まっても別の海を変更しない。
     std::vector<const GroundDesc*> groundSources;
@@ -89,7 +90,7 @@ public:
     bool selected           { false };
 
     explicit LayoutDraft(const SceneDesc& scene)
-        : background2D(scene.background2D), playArea(scene.playArea), root(Json::parse(scene.sourceJson))
+        : background2D(scene.background2D), postEffect(scene.postEffect), playArea(scene.playArea), root(Json::parse(scene.sourceJson))
     {
         if (root.contains("ground"))
         {
@@ -187,6 +188,7 @@ public:
     Json Serialize() const
     {
         auto out = root;
+        out["postEffect"] = {{"stage0", WriteStage(postEffect[0])}, {"stage1", WriteStage(postEffect[1])}};
         out["background2D"] = {{"enabled", background2D.enabled}, {"texture", background2D.texture},
                                {"fit", BackgroundFitNames[static_cast<int>(background2D.fit)]}};
         if (playArea)
@@ -244,6 +246,21 @@ public:
     }
 
 private:
+    static Json WriteStage(const SceneEffectStage& s)
+    {
+        Json value = {{"type", PostEffectNames[static_cast<int>(s.effect.type)]}};
+        if (s.animate)
+        {
+            value["animation"] = {{"start", s.start}, {"end", s.end}, {"duration", s.duration},
+                                  {"loop", s.loop}, {"pingPong", s.pingPong}};
+        }
+        else
+        {
+            value["intensity"] = s.effect.intensity;
+        }
+        return value;
+    }
+
     Json root;
     void Append(size_t dest, Json data, Vector3 pos)
     {

@@ -76,6 +76,7 @@ public:
     // 空なら自動読込を行わず、コード設定を使う。
     virtual const char* GetSceneID() const { return ""; }
     LightingEditor* GetLightingEditor() const { return mLightingEditor.get(); }
+    ScenePostEffect& GetPostEffect() { return mPostEffect; }
     SceneEnvironment* GetEnvironment() const { return mEnvironment.get(); }
 
     // シーン開始時に呼ばれる
@@ -105,6 +106,7 @@ public:
                                         const HudLayout* hudDraft = nullptr) const;
     void Tick(float deltaTime)
     {
+        mPostEffect.Update(deltaTime);
         if (mEnvironment)
         {
             mEnvironment->Update(deltaTime);
@@ -133,7 +135,7 @@ public:
     SceneEnvironment& EnsureEditorEnvironment() { return EnsureEnvironment(); }
     auto EnvironmentHandler()
     {
-        return [this](const std::string& id) { return EnsureEnvironment().SwitchPreset(id); };
+        return [this](const std::string& id) { return ApplyScenarioEnvironment(id); };
     }
     // 標準パスの配置は DefineWorld の直後に読み込む。
     // レイアウトの再読み込み後は ID から取得し直す。
@@ -356,13 +358,14 @@ protected:
     
     // シーン構築の4フェーズ（この順で呼ばれる。IScene::Init() → InitScene() が呼び出す）。
     // 必要なものだけ override すればよい（既定は何もしない）。
-    //   DefineEnvironment : ポストエフェクト/時刻/BGM等、見た目・雰囲気の設定
+    //   DefineEnvironment : 時刻/BGM等、見た目・雰囲気の設定
     //   DefineWorld       : 地形・StaticObject の配置など、動かない世界の構築
     //   SpawnCharacters   : Player の生成と登録。続いて Layout のキャラクターを配置
     //   DefineUI          : UI Actor の構築
     // 「いつ・なぜスポーンするか」（時間経過・シナリオ進行等の条件）は各Scene固有の
     // C++コードとして書く（汎用的なスポーン条件フレームワークは今のところ用意しない）。
     virtual void DefineEnvironment() {}
+    virtual bool ApplyScenarioEnvironment(const std::string& id) { return EnsureEnvironment().SwitchPreset(id); }
     virtual void DefineWorld() {}
     // 地形と静的オブジェクトの構築後、キャラクター生成前に境界線などを設定する。
     // Layout.json が未作成でも新規の空 Layout があれば呼ばれる。必須マーカーの有無は個別に確認する。
@@ -406,6 +409,7 @@ private:
     void InspectLayout(SceneDiagnostics& report, const std::string* layoutDraft) const;
     HudLayout InspectHud(SceneDiagnostics& report, const HudLayout* hudDraft) const;
     std::string mLayoutPath, mLayoutError;
+    ScenePostEffect mPostEffect;
     std::optional<SceneDesc> mLayout;
     class StageBackgroundSprite* mStageBackground = nullptr;
     std::optional<std::string> mLayoutPlayerDefault;

@@ -18,6 +18,7 @@ IScene::IScene() = default;
 
 IScene::~IScene()
 {
+    mPostEffect.Release();
     ReleaseEnvironment();
 }
 
@@ -27,6 +28,7 @@ IScene::~IScene()
 void IScene::Init(const SceneContext& ctx)
 {
     mApp = ctx.app;
+    mPostEffect.Bind(mApp ? mApp->GetRenderer() : nullptr);
     InitScene();
 }
 
@@ -73,6 +75,7 @@ void IScene::InitScene()
     if (!dir.empty())
     {
         ReadLayout(dir);
+        if (mLayout) mPostEffect.SetSettings(mLayout->postEffect);
     }
     RefreshCharacters();
     SceneDiagnostics report{*mApp->GetAssetManager()};
@@ -131,6 +134,7 @@ void IScene::Unload()
     mStageBackground = nullptr;
     mTerrainArea.reset();
     mPlayArea.reset();
+    mPostEffect.Release();
     ReleaseEnvironment();
     mWeather.SetLayers(false, false);
     mWeather.SetWeatherDome(nullptr);

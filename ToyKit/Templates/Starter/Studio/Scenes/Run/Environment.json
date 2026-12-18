@@ -67,15 +67,5 @@
     "dome": true,
     "overlay": true,
     "type": "CLEAR"
-  },
-  "postEffect": {
-    "stage0": {
-      "type": "None",
-      "intensity": 1.0
-    },
-    "stage1": {
-      "type": "None",
-      "intensity": 1.0
-    }
   }
 }

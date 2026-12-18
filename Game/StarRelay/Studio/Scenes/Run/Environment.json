@@ -50,16 +50,6 @@
   },
   "particles": [],
   "pointLights": [],
-  "postEffect": {
-    "stage0": {
-      "intensity": 0.30000001192092896,
-      "type": "Sepia"
-    },
-    "stage1": {
-      "intensity": 1.0,
-      "type": "None"
-    }
-  },
   "sky": {
     "nebulaStrength": 0.5,
     "rotationSpeed": 0.009999999776482582,

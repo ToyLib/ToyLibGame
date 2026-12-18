@@ -166,14 +166,14 @@ ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.
 
 ### Post Effect
 
-Environment の **Post Effect** で Stage 0 → Stage 1 の順に画面効果を設定します。`None` の段はスキップします。**Swap Stages** は順序を入れ替えて両段を先頭から再生し、**Clear** は両段を無効にします。
+Stage の **Post Effect** で Stage 0 → Stage 1 の順に画面効果を設定します。`None` の段はスキップします。**Swap Stages** は順序を入れ替えて両段を先頭から再生し、**Clear** は両段を無効にします。
 
 - **Animate** がオフなら Intensity で強度を固定します。オンにすると Start から End まで Duration 秒かけて直線的に変化します。強度は 0〜1 です。
 - **Loop** がオフなら End で停止します。オンなら先頭に戻って繰り返します。さらに **Ping Pong** をオンにすると往復します。Duration は片道の秒数です。
-- 設定を変更した段は先頭から再生します。段ごとの **Play** は先頭から再生、**Stop** は現在値で停止、**Reset** は開始値に戻して停止します。パネル上部の **Reset** は環境全体を保存済みの状態に戻します。
-- 再生はシーンの更新時間に従い、ゲーム内時計の Running や Time scale には影響されません。Save は設定だけを記録します。再生位置と停止状態は保存しません。
+- 設定を変更した段は先頭から再生します。段ごとの **Play** は先頭から再生、**Stop** は現在値で停止、**Reset** は開始値に戻して停止します。Stage でのプレビューはゲームの再生位置に影響しません。
+- 再生はシーンの更新時間に従い、ゲーム内時計の Running や Time scale には影響されません。Stage の保存先は `Layout.json` です。再生位置と停止状態は保存しません。
 
-[タイトル画面の設定](../../../Game/OniTaiji/Studio/Scenes/Title/Environment.json) では CRT をかけたまま、10 秒で白黒からカラーに戻します。
+[タイトル画面の設定](../../../Game/OniTaiji/Studio/Scenes/Title/Layout.json) では CRT が 1 秒で消えます。次の例では CRT を固定し、10 秒で白黒からカラーに戻します。
 
 ```json
 {
@@ -190,7 +190,7 @@ Environment の **Post Effect** で Stage 0 → Stage 1 の順に画面効果を
 }
 ```
 
-既存の JSON に `postEffect` がなければ両段とも無効です。指定する場合は両段を記述し、各段に固定値の `intensity` または正の秒数を持つ `animation` を設定します。
+`Layout.json` に `postEffect` がなければ両段とも無効です。指定する場合は両段を記述し、各段に固定値の `intensity` または正の秒数を持つ `animation` を設定します。
 
 ### エディタの保存前バックアップ
 

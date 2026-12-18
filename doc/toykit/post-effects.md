@@ -16,18 +16,17 @@ ToyLib のポストエフェクトは、シーン全体を描いた1枚のカラ
 
 ## 1. 基本の使い方
 
-Scene の `DefineEnvironment()` で `PostEffectDesc` を組み立てて `SetPostEffect()` に渡すのが基本パターン
-（[FieldScene.cpp:21-28](../../Game/OniTaiji/Scenes/FieldScene.cpp)）。
+ToyKit では F10 の **Stage → Post Effect** で設定し、シーンの `Layout.json` に保存する。
+[ScenePostEffect](../../ToyKit/include/KitScene/ScenePostEffect.h) が各段のアニメーションを再生する。
+一時的な演出はシーン内で次のように指定する。
 
 ```cpp
-void FieldScene::DefineEnvironment()
-{
-    toy::PostEffectDesc effectDesc;
-    effectDesc.stage0.type      = toy::PostEffectType::OldFilm;
-    effectDesc.stage0.intensity = 1.0f;
-    GetApp()->GetRenderer()->SetPostEffect(effectDesc);
-    ...
-}
+toy::PostEffectDesc effectDesc;
+effectDesc.stage0 = {toy::PostEffectType::OldFilm, 1.0f};
+GetPostEffect().SetPostEffectOverride(effectDesc);
+
+// 演出の終了時に通常の再生へ戻す
+GetPostEffect().SetPostEffectOverride(std::nullopt);
 ```
 
 `PostEffectDesc` は最大2段の `PostEffectStage`（`stage0` / `stage1`）を持つ。1段だけでよい場合は
@@ -57,7 +56,7 @@ struct PostEffectDesc
 `intensity` でクロスフェードする」か、各項の係数に `intensity` を掛けて 0 のとき恒等になるように
 作られているかのどちらか。どちらの方式でも呼び出し側からは同じ挙動に見えるので、
 **`intensity` を毎フレーム 0→1 でアニメーションさせて「フェードイン」させる、といった使い方をして問題ない**
-（[TitleScene.cpp](../../Game/OniTaiji/Scenes/TitleScene.cpp) の `mIntensity` を減衰させる例を参照）。
+（[Title の Layout.json](../../Game/OniTaiji/Studio/Scenes/Title/Layout.json) の CRT の例を参照）。
 
 ---
 
@@ -91,7 +90,7 @@ effectDesc.stage0.type      = toy::PostEffectType::OldFilm;
 effectDesc.stage0.intensity = 1.0f;
 effectDesc.stage1.type      = toy::PostEffectType::Grayscale;
 effectDesc.stage1.intensity = 1.0f;
-GetApp()->GetRenderer()->SetPostEffect(effectDesc);
+GetPostEffect().SetPostEffectOverride(effectDesc);
 ```
 
 - `stage0` だけを使う場合は、従来通り1回のフルスクリーン描画で完結する（挙動・コストは変わらない）。

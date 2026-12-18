@@ -122,12 +122,7 @@ void EnvironmentSkies()
     d.weather = toy::WeatherType::SNOW;
     auto saved = EncodeEnvironment(d);
     CHECK(saved["weather"]["dome"] == false);
-    auto incomplete = saved;
-    incomplete.erase("postEffect");
-    bool missingPostRejected = false;
-    try { DecodeEnvironment(incomplete); }
-    catch (const std::exception&) { missingPostRejected = true; }
-    CHECK(missingPostRejected);
+    CHECK(!saved.contains("postEffect"));
     const auto copy = DecodeEnvironment(saved);
     CHECK(copy.sky == SkyType::Space && copy.weather == toy::WeatherType::SNOW);
     CHECK(copy.space.starDensity == 0.4f && copy.space.starBrightness == 1.5f);

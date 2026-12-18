@@ -1,4 +1,14 @@
 {
+  "postEffect": {
+    "stage0": {
+      "type": "None",
+      "intensity": 1
+    },
+    "stage1": {
+      "type": "None",
+      "intensity": 1
+    }
+  },
   "background2D": {"enabled": false, "texture": "", "fit": "Cover"},
   "ground": [
     {
