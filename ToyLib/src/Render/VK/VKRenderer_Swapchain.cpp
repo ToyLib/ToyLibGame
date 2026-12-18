@@ -7,9 +7,6 @@
 #define TOY_KOSMICKRISP_ONLY 1
 #else
 #define TOY_KOSMICKRISP_ONLY 0
-#ifndef VK_ENABLE_BETA_EXTENSIONS
-#define VK_ENABLE_BETA_EXTENSIONS // VK_KHR_portability_subset feature declarations
-#endif
 #endif
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
@@ -52,11 +49,8 @@ bool VKRenderer::CreateInstance()
         exts.push_back(sdlExts[i]);
     }
 
-#if !defined(NDEBUG) || !TOY_KOSMICKRISP_ONLY
-    const auto availExts = toy::vkutil::GetInstanceExts();
-#endif
-
 #if !defined(NDEBUG)
+    const auto availExts = toy::vkutil::GetInstanceExts();
     const auto availLayers = toy::vkutil::GetInstanceLayers();
 
     mEnableValidation = mEnableValidation && toy::vkutil::HasLayer(kValidationLayers[0], availLayers);
@@ -102,14 +96,6 @@ bool VKRenderer::CreateInstance()
     mEnableGpuAssistedValidation = false;
 #endif
 
-#if !TOY_KOSMICKRISP_ONLY
-    const bool hasPortEnum = toy::vkutil::HasInstanceExt(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME, availExts);
-    if (hasPortEnum)
-    {
-        exts.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
-    }
-#endif
-
     VkApplicationInfo appInfo{};
     appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
     appInfo.pApplicationName = SDL_GetWindowTitle(mWindow);
@@ -123,13 +109,6 @@ bool VKRenderer::CreateInstance()
     ici.pApplicationInfo = &appInfo;
     ici.enabledExtensionCount = (uint32_t)exts.size();
     ici.ppEnabledExtensionNames = exts.data();
-
-#if !TOY_KOSMICKRISP_ONLY
-    if (hasPortEnum)
-    {
-        ici.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
-    }
-#endif
 
     std::vector<const char*> layers;
     VkDebugUtilsMessengerCreateInfoEXT dbgCI{};
@@ -317,28 +296,6 @@ bool VKRenderer::CreateDeviceAndQueues()
         qcis.push_back(qci);
     }
 
-    std::vector<const char*> devExts;
-    devExts.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
-#if !TOY_KOSMICKRISP_ONLY
-    // Portability デバイスでは公開された subset 拡張の有効化が必須。
-    constexpr auto portability = VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME;
-    VkPhysicalDevicePortabilitySubsetFeaturesKHR subset{};
-    if (vkutil::HasDeviceExt(portability, vkutil::GetDeviceExts(mPhysicalDevice)))
-    {
-        devExts.push_back(portability);
-        subset.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR;
-        VkPhysicalDeviceFeatures2 query{};
-        query.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
-        query.pNext = &subset;
-        vkGetPhysicalDeviceFeatures2(mPhysicalDevice, &query);
-        // Shadow maps use comparison samplers in descriptor updates.
-        const auto comparison = subset.mutableComparisonSamplers;
-        subset = {};
-        subset.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR;
-        subset.mutableComparisonSamplers = comparison;
-    }
-#endif
-
     // Skinned palette(set=2)はボーンindexの範囲外アクセスがあると本来UB。
     // robustBufferAccessを有効化しておくと、そのUBがGPUハング(特にAMD)ではなく
     // 単なるゼロ読みに丸められるため、ボーンパレットが大きいモデルでの
@@ -362,17 +319,15 @@ bool VKRenderer::CreateDeviceAndQueues()
     core13.dynamicRendering = VK_TRUE;
     core13.synchronization2 = VK_TRUE;
 
+    constexpr const char* swapchainExtension = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
     VkDeviceCreateInfo dci{};
     dci.pNext = &core13;
     dci.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
     dci.queueCreateInfoCount = static_cast<uint32_t>(qcis.size());
     dci.pQueueCreateInfos = qcis.data();
-    dci.enabledExtensionCount = static_cast<uint32_t>(devExts.size());
-    dci.ppEnabledExtensionNames = devExts.data();
+    dci.enabledExtensionCount = 1;
+    dci.ppEnabledExtensionNames = &swapchainExtension;
     dci.pEnabledFeatures = &features;
-#if !TOY_KOSMICKRISP_ONLY
-    if (subset.sType) core13.pNext = &subset;
-#endif
 
     // VkDeviceCreateInfo::enabledLayerCountはVulkan 1.0時代の名残で、
     //   現在は必ず0でなければならない（インスタンスレイヤーが自動的に
