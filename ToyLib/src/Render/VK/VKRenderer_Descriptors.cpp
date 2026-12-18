@@ -247,11 +247,11 @@ void VKRenderer::UpdateSceneUBO_World()
     //========================
     // Shadow (Step3)
     //========================
-    if ((int)mShadowCascades.size() == 2)
+    if (mShadow.Ready())
     {
         // non-biased LightVP（GL互換）
-        StoreMat4(ubo.shadowVP0, mShadowCascades[0].lightVP);
-        StoreMat4(ubo.shadowVP1, mShadowCascades[1].lightVP);
+        StoreMat4(ubo.shadowVP0, mLightVP[0]);
+        StoreMat4(ubo.shadowVP1, mLightVP[1]);
 
         ubo.shadowParams[0] = GetCascadeSplit0(); // split0
         ubo.shadowParams[1] = GetCascadeBlend();  // blend

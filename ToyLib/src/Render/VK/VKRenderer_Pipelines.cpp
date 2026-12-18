@@ -310,85 +310,22 @@ bool VKRenderer::BuildDefaultPipelines()
         }
     }
 
-    //==========================================================
-    // 2) Shadow(Format/Extent) 用パイプライン
-    //==========================================================
-    if (mShadowDepthFormat != VK_FORMAT_UNDEFINED && mShadowExtent.width > 0 && mShadowExtent.height > 0)
-    {
-        // ShadowMesh + ShadowMesh_CW
-        {
-            VKPipelineDesc sd = toy::VKPipelinePresets::MakeShadowMesh(base);
-
-            sd.cullMode = VK_CULL_MODE_BACK_BIT;
-            sd.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-
-            if (!mPipelines.CreatePipeline("ShadowMesh", mContext.Device(), {VK_FORMAT_UNDEFINED, mShadowDepthFormat}, mShadowExtent, sd))
-            {
-                toy::LogError("[VKRenderer] Failed pipeline: ShadowMesh");
-                return false;
-            }
-
-            VKPipelineDesc sdCW = sd;
-            sdCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
-
-            if (!mPipelines.CreatePipeline("ShadowMesh_CW", mContext.Device(), {VK_FORMAT_UNDEFINED, mShadowDepthFormat}, mShadowExtent, sdCW))
-            {
-                toy::LogError("[VKRenderer] Failed pipeline: ShadowMesh_CW");
-                return false;
-            }
-        }
-
-        // ShadowSkinned + ShadowSkinned_CW
-        {
-            VKPipelineDesc sd = toy::VKPipelinePresets::MakeShadowSkinnedMesh(base);
-
-            sd.cullMode = VK_CULL_MODE_BACK_BIT;
-            sd.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-
-            if (!mPipelines.CreatePipeline("ShadowSkinned", mContext.Device(), {VK_FORMAT_UNDEFINED, mShadowDepthFormat}, mShadowExtent, sd))
-            {
-                toy::LogError("[VKRenderer] Failed pipeline: ShadowSkinned");
-                return false;
-            }
-
-            VKPipelineDesc sdCW = sd;
-            sdCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
-
-            if (!mPipelines.CreatePipeline("ShadowSkinned_CW", mContext.Device(), {VK_FORMAT_UNDEFINED, mShadowDepthFormat}, mShadowExtent, sdCW))
-            {
-                toy::LogError("[VKRenderer] Failed pipeline: ShadowSkinned_CW");
-                return false;
-            }
-        }
-    }
-
     return true;
 }
 
 bool VKRenderer::BuildShadowPipelinesOnly()
 {
-    // .h に mEnableShadow が無いので、存在チェックだけで判定する
-    if (mShadowDepthFormat == VK_FORMAT_UNDEFINED || mShadowExtent.width == 0 || mShadowExtent.height == 0)
-    {
-        return true; // 影がまだ無い/無効ならスキップ
-    }
-
-    const std::string base = mShaderPath + "VK/spv/"; // Vulkan 用のコンパイル済みシェーダー
-
-    // シャドウパス専用の深度形式と描画サイズでパイプラインを作成する。
-    if (!mPipelines.CreatePipeline("ShadowMesh", mContext.Device(), {VK_FORMAT_UNDEFINED, mShadowDepthFormat}, mShadowExtent,
-                                   VKPipelinePresets::MakeShadowMesh(base)))
-    {
-        return false;
-    }
-
-    if (!mPipelines.CreatePipeline("ShadowSkinned", mContext.Device(), {VK_FORMAT_UNDEFINED, mShadowDepthFormat}, mShadowExtent,
-                                   VKPipelinePresets::MakeShadowSkinnedMesh(base)))
-    {
-        return false;
-    }
-
-    return true;
+    if (!mShadow.Ready()) return false;
+    const std::string base = mShaderPath + "VK/spv/";
+    const VKRenderingFormats formats{VK_FORMAT_UNDEFINED, mShadow.Format()};
+    auto build = [&](const std::string& name, VKPipelineDesc desc) {
+        if (!mPipelines.CreatePipeline(name, mContext.Device(), formats, mShadow.Extent(), desc))
+            return false;
+        desc.cullMode = VK_CULL_MODE_BACK_BIT;
+        desc.frontFace = VK_FRONT_FACE_CLOCKWISE;
+        return mPipelines.CreatePipeline(name + "_CW", mContext.Device(), formats, mShadow.Extent(), desc);
+    };
+    return build("ShadowMesh", VKPipelinePresets::MakeShadowMesh(base)) &&
+           build("ShadowSkinned", VKPipelinePresets::MakeShadowSkinnedMesh(base));
 }
-
 } // namespace toy

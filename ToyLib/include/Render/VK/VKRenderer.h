@@ -16,6 +16,7 @@
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
 #include "Render/VK/VKUniformSet.h"
 #include "Render/VK/VKSceneCaptureResources.h"
+#include "Render/VK/VKShadowResources.h"
 #include "Utils/MathUtil.h"
 
 #include <SDL3/SDL.h>
@@ -308,11 +309,6 @@ private:
     // Shadow mapping（Vulkan）
     //==========================================================
     bool CreateShadowResources();
-    void DestroyShadowResources();
-
-    bool CreateShadowSceneUBOAndSet();
-    void DestroyShadowSceneUBOAndSet();
-
     void UpdateShadowLightMatrices() override;
     void UpdateShadowSceneUBO(int cascadeIndex);
 
@@ -320,53 +316,9 @@ private:
 
     int mShadowCascadeIndex { -1 };
 
-    struct ShadowCascade
-    {
-        VkImage depthImg        { VK_NULL_HANDLE };
-        VkDeviceMemory depthMem { VK_NULL_HANDLE };
-        VkImageView depthView   { VK_NULL_HANDLE };
-
-        Matrix4 lightVP { Matrix4::Identity };
-    };
-
-    static constexpr int kShadowCascadeCount { 2 };
-
-    VkExtent2D mShadowExtent    { 0, 0 };
-    VkFormat mShadowDepthFormat { VK_FORMAT_UNDEFINED };
-
-    std::vector<ShadowCascade> mShadowCascades;
-
-    VkSampler mShadowSampler       { VK_NULL_HANDLE };
-
-    std::array<VKUniformSet, kShadowCascadeCount> mShadowUniform;
-
-private:
-    //==========================================================
-    // Shadow: sampled descriptor（set=3）
-    //==========================================================
-    VkDescriptorSetLayout mShadowMapSetLayout { VK_NULL_HANDLE };
-    std::vector<VkDescriptorSet> mShadowMapSet;
-
-    std::array<bool, 2> mShadowIsSampledLayout { false, false };
-
-    bool CreateShadowMapSetLayoutAndSets();
-    void DestroyShadowMapSetLayoutAndSets();
-
-    bool CreateShadowSampleSet();
-    void UpdateShadowSampleSet();
-
-    VkDescriptorSet GetShadowMapSetForCurrentFrame() const
-    {
-        if (mFrame.Index() >= mShadowMapSet.size())
-        {
-            return VK_NULL_HANDLE;
-        }
-        return mShadowMapSet[mFrame.Index()];
-    }
-
-    VkDescriptorPool mShadowDescPoolUsed { VK_NULL_HANDLE };
-
-    void TransitionShadowDepthToSampledIfNeeded(VkCommandBuffer cmd);
+    VKShadowResources mShadow{mContext};
+    static constexpr int kShadowCascadeCount = VKShadowResources::Count;
+    std::array<Matrix4, kShadowCascadeCount> mLightVP{Matrix4::Identity, Matrix4::Identity};
 
 private:
     //==========================================================

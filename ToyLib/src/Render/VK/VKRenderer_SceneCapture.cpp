@@ -166,10 +166,10 @@ void VKRenderer::UpdateSceneUBO_Capture(const Matrix4& viewProj)
     ubo.fogParams[2] = 0.0f;
     ubo.fogParams[3] = 0.0f;
 
-    if ((int)mShadowCascades.size() == 2)
+    if (mShadow.Ready())
     {
-        StoreMat4(ubo.shadowVP0, mShadowCascades[0].lightVP);
-        StoreMat4(ubo.shadowVP1, mShadowCascades[1].lightVP);
+        StoreMat4(ubo.shadowVP0, mLightVP[0]);
+        StoreMat4(ubo.shadowVP1, mLightVP[1]);
 
         ubo.shadowParams[0] = GetCascadeSplit0();
         ubo.shadowParams[1] = GetCascadeBlend();

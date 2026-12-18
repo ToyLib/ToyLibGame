@@ -168,7 +168,7 @@ void VKRenderer::Shutdown()
     mComputeQueue = {};
     ClearGeometryStreams();
 
-    DestroyShadowResources();
+    mShadow.Destroy();
     if (mSceneRT)
     {
         mSceneRT->Unload();

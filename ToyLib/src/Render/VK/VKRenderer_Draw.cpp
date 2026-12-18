@@ -353,7 +353,7 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
         {
             return;
         }
-        sceneSet = mShadowUniform[cascadeIndex].GetSet(mFrame.Index());
+        sceneSet = mShadow.SceneSet(cascadeIndex, mFrame.Index());
         if (sceneSet == VK_NULL_HANDLE)
         {
             return;
@@ -565,7 +565,7 @@ void VKRenderer::DrawItem_Mesh(VkCommandBuffer cmd, const RenderItem& it, VkDesc
                                VKResolvedPipeline pipeline)
 {
     auto* pipe = pipeline.pipe;
-    VkDescriptorSet shadowSet = GetShadowMapSetForCurrentFrame();
+    VkDescriptorSet shadowSet = mShadow.SampleSet(mFrame.Index());
     if (shadowSet == VK_NULL_HANDLE)
     {
         return;
@@ -630,7 +630,7 @@ void VKRenderer::DrawItem_Skinned(VkCommandBuffer cmd, const RenderItem& it, VkD
                                   VKResolvedPipeline pipeline)
 {
     const auto [pipelineName, pipe] = pipeline;
-    VkDescriptorSet shadowSet = GetShadowMapSetForCurrentFrame();
+    VkDescriptorSet shadowSet = mShadow.SampleSet(mFrame.Index());
     if (shadowSet == VK_NULL_HANDLE)
     {
         return;

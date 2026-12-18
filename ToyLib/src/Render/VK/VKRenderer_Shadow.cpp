@@ -31,325 +31,28 @@ namespace toy
 {
 
 //--------------------------------------------------------------
-// Depth format helper
-//--------------------------------------------------------------
-static VkFormat ChooseDepthFormat(VkPhysicalDevice phys)
-{
-    const VkFormat candidates[] = {VK_FORMAT_D32_SFLOAT, VK_FORMAT_D32_SFLOAT_S8_UINT, VK_FORMAT_D24_UNORM_S8_UINT};
-
-    for (VkFormat f : candidates)
-    {
-        VkFormatProperties props{};
-        vkGetPhysicalDeviceFormatProperties(phys, f, &props);
-        if (props.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT)
-        {
-            return f;
-        }
-    }
-    return VK_FORMAT_UNDEFINED;
-}
-
-static bool HasStencil(VkFormat f)
-{
-    return (f == VK_FORMAT_D32_SFLOAT_S8_UINT) || (f == VK_FORMAT_D24_UNORM_S8_UINT);
-}
-
-static VkImageAspectFlags DepthAspect(VkFormat f)
-{
-    VkImageAspectFlags a = VK_IMAGE_ASPECT_DEPTH_BIT;
-    if (HasStencil(f))
-    {
-        a |= VK_IMAGE_ASPECT_STENCIL_BIT;
-    }
-    return a;
-}
-
-//--------------------------------------------------------------
-// Shadow resources
+// Shadow resource initialization
 //--------------------------------------------------------------
 bool VKRenderer::CreateShadowResources()
 {
-    if (!mContext.Device() || !mContext.PhysicalDevice())
-    {
+    auto* sprite = mPipelines.Get("Sprite");
+    auto* mesh = mPipelines.Get("Mesh");
+    const VkExtent2D extent{static_cast<uint32_t>(std::max(1, mShadowFBOWidth)),
+                            static_cast<uint32_t>(std::max(1, mShadowFBOHeight))};
+    if (!sprite || !mesh ||
+        !mShadow.Create(extent, mDescPool, mFrame.Count(), sprite->GetSetLayout(0), mesh->GetSetLayout(3)))
         return false;
-    }
-    if (!mDescPool)
-    {
-        toy::LogError("[VKRenderer] Shadow: descriptor pool is null.");
-        return false;
-    }
 
-    // シャドウマップの幅と高さはそれぞれ最低 1 ピクセル確保する。
-    const uint32_t w = (uint32_t)std::max(1, mShadowFBOWidth);
-    const uint32_t h = (uint32_t)std::max(1, mShadowFBOHeight);
-
-    const size_t frameCount = mFrame.Count();
-
-    auto ShadowSceneReady = [&]() -> bool
-    {
-        if (frameCount == 0)
-        {
-            return false;
-        }
-
-        for (int ci = 0; ci < kShadowCascadeCount; ++ci)
-        {
-            if (!mShadowUniform[ci].IsCreated() || mShadowUniform[ci].FrameCount() != frameCount)
-            {
-                return false;
-            }
-        }
-        return true;
-    };
-
-    // already ok?
-    if (mShadowExtent.width == w && mShadowExtent.height == h && mShadowDepthFormat != VK_FORMAT_UNDEFINED &&
-        mShadowSampler != VK_NULL_HANDLE &&
-        (int)mShadowCascades.size() == kShadowCascadeCount && ShadowSceneReady() && !mShadowMapSet.empty())
-    {
-        return true;
-    }
-
-    DestroyShadowResources();
-
-    mShadowExtent = {w, h};
-    mShadowDepthFormat = ChooseDepthFormat(mContext.PhysicalDevice());
-    if (mShadowDepthFormat == VK_FORMAT_UNDEFINED)
-    {
-        toy::LogError("[VKRenderer] Shadow: no supported depth format.");
-        return false;
-    }
-
-    //----------------------------------------------------------
-    // Sampler (comparison)
-    //----------------------------------------------------------
-    VkSamplerCreateInfo sci{};
-    sci.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-    sci.magFilter = VK_FILTER_LINEAR;
-    sci.minFilter = VK_FILTER_LINEAR;
-    sci.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-    sci.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    sci.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    sci.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    sci.anisotropyEnable = VK_FALSE;
-    sci.maxAnisotropy = 1.0f;
-    sci.compareEnable = VK_TRUE;
-    sci.compareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
-    sci.minLod = 0.0f;
-    sci.maxLod = 0.0f;
-    sci.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
-    sci.unnormalizedCoordinates = VK_FALSE;
-
-    if (vkCreateSampler(mContext.Device(), &sci, nullptr, &mShadowSampler) != VK_SUCCESS)
-    {
-        toy::LogError("[VKRenderer] Shadow: vkCreateSampler failed.");
-        DestroyShadowResources();
-        return false;
-    }
-
-    //----------------------------------------------------------
-    // Cascades (2 images)
-    //----------------------------------------------------------
-    mShadowCascades.resize(kShadowCascadeCount);
-
-    for (int i = 0; i < kShadowCascadeCount; ++i)
-    {
-        ShadowCascade& c = mShadowCascades[i];
-
-        if (!toy::vkutil::CreateImage2D(mContext.PhysicalDevice(), mContext.Device(), w, h, mShadowDepthFormat, VK_IMAGE_TILING_OPTIMAL,
-                                        VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
-                                        VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, c.depthImg, c.depthMem,
-                                        VK_IMAGE_LAYOUT_UNDEFINED))
-        {
-            toy::LogError("[VKRenderer] Shadow: CreateImage2D failed cascade=%d", i);
-            DestroyShadowResources();
-            return false;
-        }
-
-        c.depthView =
-            toy::vkutil::CreateImageView2D(mContext.Device(), c.depthImg, mShadowDepthFormat, DepthAspect(mShadowDepthFormat));
-
-        if (c.depthView == VK_NULL_HANDLE)
-        {
-            toy::LogError("[VKRenderer] Shadow: CreateImageView2D failed cascade=%d", i);
-            DestroyShadowResources();
-            return false;
-        }
-
-        // pre-transition (safe)
-        VkCommandBuffer cmd = BeginOneTimeCommands();
-        if (cmd)
-        {
-            toy::vkutil::CmdTransitionImageLayout(
-                cmd, c.depthImg, DepthAspect(mShadowDepthFormat), VK_IMAGE_LAYOUT_UNDEFINED,
-                VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
-                VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT, 0, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
-
-            if (!EndOneTimeCommands(cmd)) return false;
-        }
-
-        c.lightVP = Matrix4::Identity;
-    }
-
-    //----------------------------------------------------------
-    // Shadow scene UBO + set=0  （cascade別に作る）
-    //----------------------------------------------------------
-    if (!CreateShadowSceneUBOAndSet())
-    {
-        DestroyShadowResources();
-        return false;
-    }
-
-    mShadowIsSampledLayout = {false, false};
-
-    // Descriptor に記録するレイアウトと実際の画像レイアウトを一致させるため、
-    // UpdateShadowSampleSet() の前に SHADER_READ_ONLY_OPTIMAL へ遷移する。
-    // DrawShadowPass() は mShadowIsSampledLayout == true を見て、
-    // 描画前に DEPTH_STENCIL_ATTACHMENT_OPTIMAL へ戻す。
-    for (int i = 0; i < kShadowCascadeCount; ++i)
-    {
-        auto& c = mShadowCascades[i];
-        VkCommandBuffer cmd2 = BeginOneTimeCommands();
-        if (cmd2)
-        {
-            toy::vkutil::CmdTransitionImageLayout(
-                cmd2, c.depthImg, DepthAspect(mShadowDepthFormat),
-                VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
-                VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
-                VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-                VK_ACCESS_2_SHADER_READ_BIT);
-            if (!EndOneTimeCommands(cmd2)) return false;
-        }
-        mShadowIsSampledLayout[i] = true;
-    }
-
-    //----------------------------------------------------------
-    // Shadow sampled descriptor (set=3)  （Mesh pipeline の set=3 layout を使用）
-    //----------------------------------------------------------
-    if (!CreateShadowSampleSet())
-    {
-        DestroyShadowResources();
-        return false;
-    }
-    UpdateShadowSampleSet(); // 画像が SHADER_READ_ONLY_OPTIMAL の状態で記録するので正しい
-
-    mShadowDescPoolUsed = mDescPool;
-
-    return true;
+    // Shadow maps may be sampled before the first enabled shadow pass.
+    auto cmd = BeginOneTimeCommands();
+    if (!cmd) return false;
+    mShadow.InitializeLayouts(cmd);
+    return EndOneTimeCommands(cmd);
 }
 
-void VKRenderer::DestroyShadowResources()
-{
-    if (!mContext.Device())
-    {
-        mShadowCascades.clear();
-
-        for (int ci = 0; ci < kShadowCascadeCount; ++ci)
-        {
-            mShadowUniform[ci].Destroy(mContext.Device(), mDescPool);
-        }
-
-        mShadowSampler = VK_NULL_HANDLE;
-        mShadowExtent = {0, 0};
-        mShadowDepthFormat = VK_FORMAT_UNDEFINED;
-        return;
-    }
-
-    mShadowDescPoolUsed = VK_NULL_HANDLE;
-
-    DestroyShadowMapSetLayoutAndSets();
-    DestroyShadowSceneUBOAndSet();
-
-    for (auto& c : mShadowCascades)
-    {
-
-        if (c.depthView)
-        {
-            vkDestroyImageView(mContext.Device(), c.depthView, nullptr);
-        }
-        c.depthView = VK_NULL_HANDLE;
-
-        if (c.depthImg)
-        {
-            vkDestroyImage(mContext.Device(), c.depthImg, nullptr);
-        }
-        c.depthImg = VK_NULL_HANDLE;
-
-        if (c.depthMem)
-        {
-            vkFreeMemory(mContext.Device(), c.depthMem, nullptr);
-        }
-        c.depthMem = VK_NULL_HANDLE;
-
-        c.lightVP = Matrix4::Identity;
-    }
-    mShadowCascades.clear();
-
-    if (mShadowSampler)
-    {
-        vkDestroySampler(mContext.Device(), mShadowSampler, nullptr);
-        mShadowSampler = VK_NULL_HANDLE;
-    }
-
-    mShadowExtent = {0, 0};
-    mShadowDepthFormat = VK_FORMAT_UNDEFINED;
-}
-
-//--------------------------------------------------------------
-// Shadow scene UBO + set=0  （cascade別）
-//--------------------------------------------------------------
-bool VKRenderer::CreateShadowSceneUBOAndSet()
-{
-    const size_t frameCount = mFrame.Count();
-    if (frameCount == 0)
-    {
-        return false;
-    }
-
-    // set0 layout: assume same contract as Sprite set0 (like your World/UI code)
-    VkDescriptorSetLayout set0 = VK_NULL_HANDLE;
-    {
-        auto* p = mPipelines.Get("Sprite");
-        if (p)
-        {
-            set0 = p->GetSetLayout(0);
-        }
-    }
-    if (set0 == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKRenderer] Shadow: set0 layout null (Sprite pipeline missing?)");
-        return false;
-    }
-
-    for (int ci = 0; ci < kShadowCascadeCount; ++ci)
-    {
-        if (!mShadowUniform[ci].Create(mContext.Device(), mContext.PhysicalDevice(), mDescPool, set0, sizeof(VKShadowSceneUBO),
-                                       frameCount))
-        {
-            toy::LogError("[VKRenderer] Shadow: CreateShadowSceneUBOAndSet failed cascade=%d", ci);
-            return false;
-        }
-    }
-
-    return true;
-}
-
-void VKRenderer::DestroyShadowSceneUBOAndSet()
-{
-    for (int ci = 0; ci < kShadowCascadeCount; ++ci)
-    {
-        mShadowUniform[ci].Destroy(mContext.Device(), mDescPool);
-    }
-}
-
-//--------------------------------------------------------------
-// Light matrices (GL と同じ発想で2カスケード)
-//--------------------------------------------------------------
 void VKRenderer::UpdateShadowLightMatrices()
 {
-    if ((int)mShadowCascades.size() != kShadowCascadeCount)
+    if (!mShadow.Ready())
     {
         return;
     }
@@ -385,22 +88,22 @@ void VKRenderer::UpdateShadowLightMatrices()
     const auto matrices = camera.Build(camPos, camForward, lightDir);
     for (int i = 0; i < kShadowCascadeCount; ++i)
     {
-        mShadowCascades[i].lightVP = matrices[i];
+        mLightVP[i] = matrices[i];
     }
 }
 
 Matrix4 VKRenderer::GetLightSpaceMatrix(int cascadeIndex) const
 {
-    if (cascadeIndex < 0 || cascadeIndex >= (int)mShadowCascades.size())
+    if (cascadeIndex < 0 || cascadeIndex >= kShadowCascadeCount || !mShadow.Ready())
     {
         return Matrix4::Identity;
     }
-    return mShadowCascades[cascadeIndex].lightVP;
+    return mLightVP[cascadeIndex];
 }
 
 void VKRenderer::UpdateShadowSceneUBO(int cascadeIndex)
 {
-    if (cascadeIndex < 0 || cascadeIndex >= (int)mShadowCascades.size())
+    if (cascadeIndex < 0 || cascadeIndex >= kShadowCascadeCount || !mShadow.Ready())
     {
         return;
     }
@@ -410,15 +113,10 @@ void VKRenderer::UpdateShadowSceneUBO(int cascadeIndex)
     }
 
     // cascade別 [frame] に書く
-    if (!mShadowUniform[cascadeIndex].IsCreated())
-    {
-        return;
-    }
-
     VKShadowSceneUBO ubo{};
-    std::memcpy(ubo.lightVP, &mShadowCascades[cascadeIndex].lightVP, sizeof(float) * 16);
+    std::memcpy(ubo.lightVP, &mLightVP[cascadeIndex], sizeof(float) * 16);
 
-    mShadowUniform[cascadeIndex].Upload(mContext.Device(), mFrame.Index(), &ubo, sizeof(ubo));
+    mShadow.Upload(cascadeIndex, mFrame.Index(), ubo);
 }
 
 //--------------------------------------------------------------
@@ -435,11 +133,11 @@ void VKRenderer::DrawShadowPass()
         return;
     }
 
-    if ((int)mShadowCascades.size() != kShadowCascadeCount)
+    if (!mShadow.Ready())
     {
         return;
     }
-    if (mShadowExtent.width == 0 || mShadowExtent.height == 0)
+    if (mShadow.Extent().width == 0 || mShadow.Extent().height == 0)
     {
         return;
     }
@@ -459,29 +157,7 @@ void VKRenderer::DrawShadowPass()
     {
         mShadowCascadeIndex = ci;
 
-        ShadowCascade& c = mShadowCascades[ci];
-        if (c.depthView == VK_NULL_HANDLE)
-        {
-            continue;
-        }
-
-        //------------------------------------------------------
-        // (A) layout: sampled -> attachment
-        //------------------------------------------------------
-        if (mShadowIsSampledLayout[ci])
-        {
-            toy::vkutil::CmdTransitionImageLayout(
-                cmd, c.depthImg, DepthAspect(mShadowDepthFormat), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
-                VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT, VK_ACCESS_2_SHADER_READ_BIT,
-                VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
-
-            mShadowIsSampledLayout[ci] = false;
-        }
-
-        //------------------------------------------------------
-        // (B) shadow scene UBO を “このカスケード用” に更新
-        //------------------------------------------------------
+        mShadow.BeginWrite(cmd, ci);
         UpdateShadowSceneUBO(ci);
 
         //------------------------------------------------------
@@ -493,7 +169,7 @@ void VKRenderer::DrawShadowPass()
 
         VkRenderingAttachmentInfo depth{};
         depth.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-        depth.imageView = c.depthView;
+        depth.imageView = mShadow.View(ci);
         depth.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
         depth.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
         depth.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
@@ -501,7 +177,7 @@ void VKRenderer::DrawShadowPass()
 
         VkRenderingInfo rendering{};
         rendering.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-        rendering.renderArea.extent = mShadowExtent;
+        rendering.renderArea.extent = mShadow.Extent();
         rendering.layerCount = 1;
         rendering.pDepthAttachment = &depth;
         vkCmdBeginRendering(cmd, &rendering);
@@ -509,15 +185,15 @@ void VKRenderer::DrawShadowPass()
         VkViewport vp{};
         vp.x = 0.0f;
         vp.y = 0.0f;
-        vp.width = (float)mShadowExtent.width;
-        vp.height = (float)mShadowExtent.height;
+        vp.width = (float)mShadow.Extent().width;
+        vp.height = (float)mShadow.Extent().height;
         vp.minDepth = 0.0f;
         vp.maxDepth = 1.0f;
         vkCmdSetViewport(cmd, 0, 1, &vp);
 
         VkRect2D sc{};
         sc.offset = {0, 0};
-        sc.extent = mShadowExtent;
+        sc.extent = mShadow.Extent();
         vkCmdSetScissor(cmd, 0, 1, &sc);
 
         //------------------------------------------------------
@@ -528,237 +204,15 @@ void VKRenderer::DrawShadowPass()
         DrawBucket_Shadow(mFrameQueue.buckets.shadowCaster[ci], ci);
 
         vkCmdEndRendering(cmd);
-
-        //------------------------------------------------------
-        // (E) layout: attachment -> sampled
-        //------------------------------------------------------
-        toy::vkutil::CmdTransitionImageLayout(
-            cmd, c.depthImg, DepthAspect(mShadowDepthFormat), VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
-            VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-            VK_ACCESS_2_SHADER_READ_BIT);
-
-        mShadowIsSampledLayout[ci] = true;
+        mShadow.FinishWrite(cmd, ci);
     }
-
-    TransitionShadowDepthToSampledIfNeeded(cmd);
     mShadowCascadeIndex = -1;
 }
 
-//--------------------------------------------------------------
-// After shadow pass: transition depth to sampled
-//--------------------------------------------------------------
 void VKRenderer::RestoreAfterShadowPass()
 {
-    if (!mContext.Device() || mShadowCascades.empty())
-    {
-        return;
-    }
-    if (mFrame.Count() == 0 || !mFrame.Commands())
-    {
-        return;
-    }
-
-    VkCommandBuffer cmd = mFrame.Commands();
-
-    for (int i = 0; i < (int)mShadowCascades.size(); ++i)
-    {
-        // DrawShadowPass() が既に SHADER_READ_ONLY_OPTIMAL へ遷移済みの場合は
-        // 二重バリアを避ける（VUID-VkImageMemoryBarrier-oldLayout-01197 対策）
-        if (mShadowIsSampledLayout[i])
-        {
-            continue;
-        }
-
-        auto& c = mShadowCascades[i];
-
-        toy::vkutil::CmdTransitionImageLayout(
-            cmd, c.depthImg, DepthAspect(mShadowDepthFormat), VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
-            VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-            VK_ACCESS_2_SHADER_READ_BIT);
-
-        mShadowIsSampledLayout[i] = true;
-    }
+    if (!mShadow.Ready() || !mFrame.Recording()) return;
+    for (int i = 0; i < kShadowCascadeCount; ++i)
+        mShadow.FinishWrite(mFrame.Commands(), i);
 }
-
-//--------------------------------------------------------------
-// ShadowMap descriptor: set=3
-//
-// set=3 の二重確保を避けるため、互換 API からも CreateShadowSampleSet に委譲する。
-//--------------------------------------------------------------
-bool VKRenderer::CreateShadowMapSetLayoutAndSets()
-{
-    return CreateShadowSampleSet();
-}
-
-void VKRenderer::DestroyShadowMapSetLayoutAndSets()
-{
-    if (!mContext.Device())
-    {
-        mShadowMapSet.clear();
-        mShadowMapSetLayout = VK_NULL_HANDLE;
-        return;
-    }
-
-    // set=3 は pipeline の layout を使う方針なので mShadowMapSetLayout は破棄しない
-    mShadowMapSetLayout = VK_NULL_HANDLE;
-
-    if (mDescPool && !mShadowMapSet.empty())
-    {
-        for (auto& ds : mShadowMapSet)
-        {
-            if (ds)
-            {
-                vkFreeDescriptorSets(mContext.Device(), mDescPool, 1, &ds);
-            }
-            ds = VK_NULL_HANDLE;
-        }
-    }
-    mShadowMapSet.clear();
-}
-
-bool VKRenderer::CreateShadowSampleSet()
-{
-    if (!mContext.Device() || !mDescPool)
-    {
-        return false;
-    }
-
-    const size_t frameCount = mFrame.Count();
-    if (frameCount == 0)
-    {
-        return false;
-    }
-
-    // Mesh と Skinned で set=3 のレイアウトを共有する。
-    VkDescriptorSetLayout set3 = VK_NULL_HANDLE;
-    if (auto* p = mPipelines.Get("Mesh"))
-    {
-        set3 = p->GetSetLayout(3);
-    }
-    if (set3 == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKRenderer] Shadow: set=3 layout null (Mesh pipeline missing?)");
-        return false;
-    }
-
-    // 既に同数なら再利用（内容は Update で貼り直す）
-    if (mShadowMapSet.size() != frameCount)
-    {
-        // 既存があれば先に破棄（pool枯れ回避）
-        DestroyShadowMapSetLayoutAndSets();
-
-        mShadowMapSet.assign(frameCount, VK_NULL_HANDLE);
-
-        for (size_t i = 0; i < frameCount; ++i)
-        {
-            VkDescriptorSetAllocateInfo ai{};
-            ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-            ai.descriptorPool = mDescPool;
-            ai.descriptorSetCount = 1;
-            ai.pSetLayouts = &set3;
-
-            if (vkAllocateDescriptorSets(mContext.Device(), &ai, &mShadowMapSet[i]) != VK_SUCCESS ||
-                mShadowMapSet[i] == VK_NULL_HANDLE)
-            {
-                toy::LogError("[VKRenderer] Shadow: alloc set=3 failed frame=%zu", i);
-                return false;
-            }
-        }
-    }
-
-    return true;
-}
-
-void VKRenderer::UpdateShadowSampleSet()
-{
-    if (mContext.Device() == VK_NULL_HANDLE)
-    {
-        return;
-    }
-    if (mShadowMapSet.empty())
-    {
-        return;
-    }
-    if ((int)mShadowCascades.size() < kShadowCascadeCount)
-    {
-        return;
-    }
-    if (mShadowSampler == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    // World の shader は VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL で読む前提
-    const VkImageLayout layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-
-    for (size_t fi = 0; fi < mShadowMapSet.size(); ++fi)
-    {
-        VkDescriptorSet dst = mShadowMapSet[fi];
-        if (dst == VK_NULL_HANDLE)
-        {
-            continue;
-        }
-
-        VkDescriptorImageInfo img0{};
-        img0.imageView = mShadowCascades[0].depthView;
-        img0.sampler = mShadowSampler;
-        img0.imageLayout = layout;
-
-        VkDescriptorImageInfo img1{};
-        img1.imageView = mShadowCascades[1].depthView;
-        img1.sampler = mShadowSampler;
-        img1.imageLayout = layout;
-
-        VkWriteDescriptorSet w[2]{};
-
-        // set=3 binding=0 : cascade0
-        w[0].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        w[0].dstSet = dst;
-        w[0].dstBinding = 0;
-        w[0].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        w[0].descriptorCount = 1;
-        w[0].pImageInfo = &img0;
-
-        // set=3 binding=1 : cascade1
-        w[1].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        w[1].dstSet = dst;
-        w[1].dstBinding = 1;
-        w[1].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        w[1].descriptorCount = 1;
-        w[1].pImageInfo = &img1;
-
-        vkUpdateDescriptorSets(mContext.Device(), 2, w, 0, nullptr);
-    }
-}
-
-void VKRenderer::TransitionShadowDepthToSampledIfNeeded(VkCommandBuffer cmd)
-{
-    if (!cmd)
-    {
-        return;
-    }
-    if ((int)mShadowCascades.size() < kShadowCascadeCount)
-    {
-        return;
-    }
-
-    for (int ci = 0; ci < kShadowCascadeCount; ++ci)
-    {
-        if (mShadowIsSampledLayout[ci])
-        {
-            continue;
-        }
-
-        toy::vkutil::CmdTransitionImageLayout(
-            cmd, mShadowCascades[ci].depthImg, DepthAspect(mShadowDepthFormat),
-            VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-            VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
-            VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_ACCESS_2_SHADER_READ_BIT);
-
-        mShadowIsSampledLayout[ci] = true;
-    }
-}
-
 } // namespace toy

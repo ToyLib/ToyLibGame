@@ -174,6 +174,7 @@ bool VKRenderer::RecreateSwapchain()
         return false;
     }
 
+    mShadow.Destroy();
     mScreen.Destroy();
     if (!CreateScreen()) return false;
     if (!BuildDefaultPipelines())
@@ -182,10 +183,9 @@ bool VKRenderer::RecreateSwapchain()
         return false;
     }
 
-    DestroyShadowResources();
     if (!CreateShadowResources() || !BuildShadowPipelinesOnly())
     {
-        DestroyShadowResources();
+        mShadow.Destroy();
         mScreen.Destroy();
         return false;
     }
