@@ -47,3 +47,13 @@ Scene と ShadowMap はパス内で共有する。BonePalette は通常描画と
 - 画像の破棄・再生成、パイプライン再構築、リサイズ、終了・再起動を繰り返す。同期検証を有効にして各 Phase の基準画像と[前回の 7 フレーム](push-baseline/README.md)を再比較する。
 - CMake の両対応・VK 専用で CTest と描画テスト、Xcode で両構成のビルドを確認する。Mac、Windows、Linux の結果は実測した環境ごとに記録する。
 - 同一環境で画像差や検証エラーが出た場合は移行を止めて原因を切り分ける。記録時間が測定のばらつきを超えて継続的に悪化する場合は、対象を絞って再測定し、旧経路を残す管理コストも含めて採否を決める。
+
+## 検証記録
+
+### Phase 0
+
+OniTaiji を含む Release の Makefiles ビルド（compile_commands.json 出力、PrepareRun 実行済み）で `python3 -B ../tests/Smoke/GraphicsBaseline.py` を実行する。計測用のソースと実行ファイルはビルド先にのみ生成する。PushBaseline.py とは同じ作業ファイルを使うため順番に実行する。
+
+M4 Pro、KosmicKrisp 26.3.2 で Field の時刻を 1/60 秒刻みに固定。UI 256 枚を同一画像から 32 画像へ切り替え、A→B→A、白代替、加算・マスク、Ocean、RTT、Particle、Mesh、SkinnedMesh と影を含む。48・98・104 フレーム目（最後は影なし）の BGRA ハッシュをスクリプトに保存した。描画回数は順に 441・443・279、RTT は各 14。同期検証の有無で全画像が一致した。
+
+Validation 無効で UI バケットの記録時間を各 40 フレーム計測。中央値 / p95 は同一画像で 217 / 259 µs、切り替え時で 216 / 257 µs。GPU 実行時間は含まない。
