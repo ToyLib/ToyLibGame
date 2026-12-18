@@ -1,0 +1,77 @@
+{
+  "bgm": {
+    "mode": "Stop",
+    "fadeInSec": 0,
+    "volume": 1,
+    "file": ""
+  },
+  "fog": {
+    "color": [
+      0.4,
+      0.4,
+      0.4
+    ],
+    "near": 1200,
+    "far": 1800
+  },
+  "lighting": {
+    "ambient": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "directional": {
+      "diffuse": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929
+      ],
+      "intensity": 1.0,
+      "position": [
+        -1,
+        7,
+        10
+      ],
+      "specular": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "target": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "nameBoard": {
+    "fadeDistance": 5.0,
+    "maxDistance": 30.0
+  },
+  "particles": [],
+  "pointLights": [],
+  "postEffect": {
+    "stage0": {
+      "intensity": 0.30000001192092896,
+      "type": "None"
+    },
+    "stage1": {
+      "intensity": 1.0,
+      "type": "None"
+    }
+  },
+  "sky": {
+    "type": "None"
+  },
+  "time": {
+    "hour": 14,
+    "minute": 43,
+    "running": false,
+    "timeScale": 0.0
+  },
+  "weather": {
+    "dome": false,
+    "overlay": false,
+    "type": "CLEAR"
+  }
+}

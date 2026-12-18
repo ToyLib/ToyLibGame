@@ -1,0 +1,8 @@
+{
+  "markers": [
+    {"id": "Dial", "position": [0, 0, -90]},
+    {"id": "Wolf", "position": [100, -100, -200]},
+    {"id": "CatStart", "position": [80, -100, -600]},
+    {"id": "CatEnd", "position": [49, -100, 0]}
+  ]
+}
