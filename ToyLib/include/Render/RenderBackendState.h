@@ -7,6 +7,7 @@
 namespace toy {
 
 class VKDeviceRetirement;
+class VKUploadQueue;
 
 
 enum class RenderBackendType : uint8_t
@@ -77,6 +78,8 @@ public:
 
     //==============================================================
     // A resource retains a weak reference to the device generation that created it.
+    void SetVKUploads(std::weak_ptr<VKUploadQueue> queue) { mUploads = queue; }
+    std::weak_ptr<VKUploadQueue> GetVKUploads() const { return mUploads; }
     void SetVKRetirement(std::weak_ptr<VKDeviceRetirement> owner) { mRetirement = owner; }
     std::weak_ptr<VKDeviceRetirement> GetVKRetirement() const { return mRetirement; }
 
@@ -89,6 +92,7 @@ private:
     void* mVKGraphicsQueue  { nullptr }; // VkQueue
     void* mVKCommandPool    { nullptr }; // VkCommandPool
 
+    std::weak_ptr<VKUploadQueue> mUploads;
     std::weak_ptr<VKDeviceRetirement> mRetirement;
 };
 

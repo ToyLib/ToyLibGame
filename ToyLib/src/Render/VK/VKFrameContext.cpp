@@ -142,6 +142,7 @@ VKFrameContext::Result VKFrameContext::Begin(float& waitMs)
         return Result::Fatal;
     }
 
+    mContext.Uploads().Completed(frame.submission);
     mContext.Retirement()->Completed(frame.submission);
 
     // フェンスを別の画像に再利用する前に、完了した送信との対応を解除する。
@@ -250,6 +251,7 @@ VKFrameContext::Result VKFrameContext::End(float& waitMs, bool& submitted)
     if (er != VK_SUCCESS)
     {
         toy::LogError("[VKFrameContext] vkEndCommandBuffer failed");
+        mContext.Uploads().DiscardRecording();
         mContext.Retirement()->DiscardRecording();
         return Result::Fatal;
     }
@@ -269,6 +271,7 @@ VKFrameContext::Result VKFrameContext::End(float& waitMs, bool& submitted)
     if (rr != VK_SUCCESS)
     {
         toy::LogError("[VKFrameContext] vkResetFences failed: %d", static_cast<int>(rr));
+        mContext.Uploads().DiscardRecording();
         mContext.Retirement()->DiscardRecording();
         return Result::Fatal;
     }
@@ -283,6 +286,7 @@ VKFrameContext::Result VKFrameContext::End(float& waitMs, bool& submitted)
         //   UINT64_MAXで待ち続け、エラーも出さずにアプリごとフリーズしていた。
         toy::LogError("[VKFrameContext] vkQueueSubmit2 failed: %d -- treating device as lost, halting VK rendering.",
                       static_cast<int>(sr));
+        mContext.Uploads().DiscardRecording();
         mContext.Retirement()->DiscardRecording();
         return Result::Fatal;
     }
@@ -291,6 +295,7 @@ VKFrameContext::Result VKFrameContext::End(float& waitMs, bool& submitted)
     // 送信に成功した画像だけを追跡する。提示完了の同期は画像ごとのセマフォが担う。
     submitted = true;
     frame.submission = mContext.Retirement()->Submitted();
+    mContext.Uploads().Submitted(frame.submission);
     mScreen.ImageFence(mImageIndex) = frame.inFlight;
 
     //---------------------------------------------------------

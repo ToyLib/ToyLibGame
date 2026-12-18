@@ -111,6 +111,12 @@ bool VKRenderer::BeginFrame()
     //---------------------------------------------------------
     // Compute updates before rendering
     static_cast<VKGpuProfiler&>(*mProfiler).Begin(mFrame);
+    if (mContext.Uploads().Pending())
+    {
+        const bool uploadTimed = mProfiler->BeginPass("Upload");
+        mContext.Uploads().Record(mFrame.Commands());
+        if (uploadTimed) mProfiler->EndPass();
+    }
     const bool timed = !mComputeQueue.Empty() && mProfiler->BeginPass("Compute");
     mComputeQueue.RecordAll(mFrame.Commands());
 

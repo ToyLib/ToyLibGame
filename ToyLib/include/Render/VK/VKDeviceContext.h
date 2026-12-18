@@ -1,6 +1,7 @@
 #pragma once
 #include "Render/VK/VKDeviceRetirement.h"
 #include <string>
+#include "Render/VK/VKUploadQueue.h"
 
 struct SDL_Window;
 
@@ -28,6 +29,7 @@ public:
     uint32_t GraphicsFamily() const { return mQueueFamilyGraphics; }
     uint32_t PresentFamily() const { return mQueueFamilyPresent; }
     const std::string& DeviceName() const { return mDeviceName; }
+    VKUploadQueue& Uploads() const { return *mUploads; }
     VKDeviceRetirement* Retirement() const { return mRetirement.get(); }
 
 private:
@@ -40,6 +42,7 @@ private:
     bool mEnableValidation{};
     bool mEnableGpuAssistedValidation{};
     std::string mDeviceName;
+    std::shared_ptr<VKUploadQueue> mUploads;
     std::shared_ptr<VKDeviceRetirement> mRetirement;
     VkInstance mInstance                     { VK_NULL_HANDLE };
     VkSurfaceKHR mSurface                    { VK_NULL_HANDLE };

@@ -1,5 +1,6 @@
 #include "TestSupport.h"
 #include "ToyLib.h"
+#include "Render/VK/VKRenderer.h"
 #include "Asset/Material/Texture.h"
 #include "Render/RenderBackendState.h"
 #include <array>
@@ -15,6 +16,64 @@ struct UploadSmoke final : toy::Application
     std::shared_ptr<toy::TextFont> font;
     std::array<std::shared_ptr<toy::Texture>, 100> textures;
     int frame{};
+
+    toy::VKRetiredBuffer readback{};
+    toy::VKRetiredImage image{};
+    static constexpr uint32_t Pixel = 0xaabbccdd;
+    static constexpr uint32_t Word = 0x12345678;
+
+    void QueueProbe()
+    {
+        auto& renderer = dynamic_cast<toy::VKRenderer&>(*GetRenderer());
+        auto queue = toy::RenderBackendState::Get().GetVKUploads().lock();
+        CHECK(queue);
+        const auto device = renderer.GetVKDevice();
+        const auto physical = renderer.GetVKPhysicalDevice();
+        CHECK(toy::vkutil::CreateBuffer_HostVisible(physical, device, 8,
+            VK_BUFFER_USAGE_TRANSFER_DST_BIT, readback.buffer, readback.memory));
+        CHECK(toy::vkutil::CreateImage2D(physical, device, 1, 1, VK_FORMAT_R8G8B8A8_UNORM,
+            VK_IMAGE_TILING_OPTIMAL, VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
+            VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+            VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, image.image, image.memory, VK_IMAGE_LAYOUT_UNDEFINED));
+
+        queue->SetAccepting(true);
+        uint32_t data = Word;
+        CHECK(queue->Buffer(std::as_bytes(std::span(&data, 1)), readback.buffer, 8, 4,
+                            VK_PIPELINE_STAGE_2_HOST_BIT, VK_ACCESS_2_HOST_READ_BIT));
+        data = Pixel;
+        auto obsolete = queue->Image(&data, image.image, 1, 1);
+        CHECK(obsolete);
+        queue->Cancel(obsolete);
+        CHECK(queue->Image(&data, image.image, 1, 1));
+        queue->SetAccepting(false);
+        renderer.ComputeQueue().Enqueue(this, [this](VkCommandBuffer cmd) {
+            toy::vkutil::CmdTransitionImageLayout(cmd, image.image, VK_IMAGE_ASPECT_COLOR_BIT,
+                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_2_TRANSFER_BIT,
+                VK_ACCESS_2_MEMORY_WRITE_BIT, VK_ACCESS_2_TRANSFER_READ_BIT);
+            VkBufferImageCopy region{};
+            region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+            region.imageExtent = {1, 1, 1};
+            vkCmdCopyImageToBuffer(cmd, image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                   readback.buffer, 1, &region);
+            toy::vkutil::CmdMemoryBarrier(cmd, VK_PIPELINE_STAGE_2_TRANSFER_BIT,
+                VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_2_HOST_BIT, VK_ACCESS_2_HOST_READ_BIT);
+        });
+    }
+
+    void VerifyProbe()
+    {
+        GetRenderer()->WaitIdle(); // Test-only readback, before the measurement window.
+        auto device = dynamic_cast<toy::VKRenderer&>(*GetRenderer()).GetVKDevice();
+        void* mapped{};
+        CHECK(vkMapMemory(device, readback.memory, 0, 8, 0, &mapped) == VK_SUCCESS);
+        uint32_t words[2];
+        std::memcpy(words, mapped, sizeof(words));
+        vkUnmapMemory(device, readback.memory);
+        CHECK(words[0] == Pixel && words[1] == Word);
+        image.Destroy(device);
+        readback.Destroy(device);
+    }
 
     void InitGame() override
     {
@@ -33,6 +92,8 @@ struct UploadSmoke final : toy::Application
             CHECK(SDL_PushEvent(&quit));
             return;
         }
+        if (frame == 0) QueueProbe();
+        if (frame == 5) VerifyProbe();
         const int count = Counts[frame / Frames];
         const auto start = Clock::now();
         size_t bytes = 0;

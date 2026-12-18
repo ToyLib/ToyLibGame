@@ -165,7 +165,12 @@ bool VKRenderer::Initialize(const Application* app)
 //--------------------------------------------------------------
 void VKRenderer::Shutdown()
 {
-    if (mContext.Retirement()) mContext.Retirement()->DiscardRecording();
+    if (mContext.Retirement())
+    {
+        mContext.Uploads().SetAccepting(false);
+        mContext.Uploads().DiscardRecording();
+        mContext.Retirement()->DiscardRecording();
+    }
     WaitIdle();
     // Capture references may own render targets. Drop them after waiting, before destroying the device.
     mSceneCaptureQueue.clear();

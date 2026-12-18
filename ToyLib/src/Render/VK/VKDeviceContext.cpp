@@ -400,6 +400,8 @@ bool VKDeviceContext::Initialize(SDL_Window* window, bool validation, bool gpuAs
     }
     mRetirement = std::make_shared<VKDeviceRetirement>(mDevice);
     auto& backend = RenderBackendState::Get();
+    mUploads = std::make_shared<VKUploadQueue>(mPhysicalDevice, mDevice);
+    backend.SetVKUploads(mUploads);
     backend.SetVKRetirement(mRetirement);
     backend.SetVKPhysicalDevice(mPhysicalDevice);
     backend.SetVKDevice(mDevice);
@@ -427,6 +429,9 @@ void VKDeviceContext::Shutdown()
     {
         if (mRetirement)
         {
+            RenderBackendState::Get().SetVKUploads({});
+            mUploads->Shutdown();
+            mUploads.reset();
             mRetirement->Shutdown();
 #ifndef NDEBUG
             const auto& stats = mRetirement->Stats();
