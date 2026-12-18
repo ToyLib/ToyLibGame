@@ -53,8 +53,9 @@ struct VKComputeOutput
     VkAccessFlags2 nextAccess;
 };
 
-// One descriptor set, optional push constants, one or more storage outputs.
+inline constexpr uint32_t MaxComputeBindings = 4;
 void RecordComputeDispatch(VkCommandBuffer cmd, const VKComputePipeline& pipeline,
                            VkDescriptorSet set, std::span<const std::byte> constants,
-                           VkExtent3D groups, std::span<const VKComputeOutput> outputs);
+                           VkExtent3D groups, std::span<const VKComputeOutput> outputs,
+                           std::span<const VkDescriptorBufferInfo> bindings = {});
 } // namespace toy

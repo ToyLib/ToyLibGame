@@ -15,6 +15,7 @@ struct VKComputePipelineDesc
     // compute shader path (spv)
     std::string csPath;
 
+    std::optional<uint32_t> pushDescriptorSet;
     // pipeline layout
     std::vector<VKDescriptorSetLayoutDesc> setLayouts {};
     std::vector<VKPushConstantDesc>        pushConstants {};
@@ -31,7 +32,7 @@ public:
     VKComputePipeline& operator=(const VKComputePipeline&) = delete;
 
     bool Create(VkDevice device, const VKComputePipelineDesc& desc);
-    bool CreateStorage(VkDevice device, const std::string& path, uint32_t bindings, uint32_t bytes);
+    bool CreateStorage(VkDevice device, const std::string& path, uint32_t bindings, uint32_t bytes, bool push = false);
     void Destroy();
 
     bool IsValid() const { return mPipeline != VK_NULL_HANDLE; }

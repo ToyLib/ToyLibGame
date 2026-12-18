@@ -35,7 +35,7 @@ struct ComputeProgramComponent::Impl
 {
     VKRenderer& renderer;
     std::unique_ptr<VKComputePipeline> pipeline = std::make_unique<VKComputePipeline>();
-    VkDescriptorSet set{};
+    bool Ready() const { return outputs.size() == sizes.size(); }
     std::vector<VKRenderer::ComputeBuffer> buffers;
     std::vector<VKComputeOutput> outputs;
     std::vector<std::shared_ptr<Stream>> streams;
@@ -56,8 +56,7 @@ struct ComputeProgramComponent::Impl
         renderer.ComputeQueue().Cancel(this);
         if (final || !buffers.empty())
             renderer.RetireComputeResources(final ? std::move(pipeline) : nullptr,
-                                            std::move(buffers), {set});
-        set = {};
+                                            std::move(buffers), {});
         buffers.clear();
         streams.clear();
         outputs.clear();
@@ -70,11 +69,11 @@ ComputeProgramComponent::ComputeProgramComponent(Actor* owner, const std::filesy
     : Component(owner)
 {
     auto* renderer = dynamic_cast<VKRenderer*>(owner->GetApp()->GetRenderer());
-    if (!renderer || !bindingCount || bindingCount > 4 || !constantBytes ||
+    if (!renderer || !bindingCount || bindingCount > MaxComputeBindings || !constantBytes ||
         constantBytes > 128 || constantBytes % 4)
         throw std::invalid_argument("Expected Vulkan, 1-4 storage buffers and 4-128 aligned constant bytes");
     m = std::make_unique<Impl>(*renderer, bindingCount, constantBytes);
-    if (!m->pipeline->CreateStorage(renderer->GetVKDevice(), shader.string(), bindingCount, constantBytes))
+    if (!m->pipeline->CreateStorage(renderer->GetVKDevice(), shader.string(), bindingCount, constantBytes, true))
         throw std::runtime_error("Cannot create compute pipeline: " + shader.string());
 }
 
@@ -121,26 +120,6 @@ void ComputeProgramComponent::Reset(std::span<const ComputeStorage> bindings)
         else CopyMapped(device, slot.memory, size, b.data.data(), nullptr);
         m->outputs.push_back(output);
     }
-    const auto layout = m->pipeline->GetSetLayout(0);
-    VkDescriptorSetAllocateInfo ai{};
-    ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-    ai.descriptorPool = m->renderer.GetDescriptorPool();
-    ai.descriptorSetCount = 1;
-    ai.pSetLayouts = &layout;
-    if (vkAllocateDescriptorSets(device, &ai, &m->set) != VK_SUCCESS)
-        throw std::runtime_error("Cannot allocate compute descriptor set");
-    for (uint32_t i = 0; i < bindings.size(); ++i)
-    {
-        VkDescriptorBufferInfo info{m->buffers[i].buffer, 0, m->sizes[i]};
-        VkWriteDescriptorSet write{};
-        write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        write.dstSet = m->set;
-        write.dstBinding = i;
-        write.descriptorCount = 1;
-        write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-        write.pBufferInfo = &info;
-        vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
-    }
 }
 
 std::weak_ptr<const PointStream> ComputeProgramComponent::Output(unsigned binding) const
@@ -151,18 +130,22 @@ std::weak_ptr<const PointStream> ComputeProgramComponent::Output(unsigned bindin
 
 void ComputeProgramComponent::Dispatch(uint32_t groups, std::span<const std::byte> constants)
 {
-    if (!m->set || constants.size() != m->constantBytes || groups > m->limits.maxComputeWorkGroupCount[0])
+    if (!m->Ready() || constants.size() != m->constantBytes || groups > m->limits.maxComputeWorkGroupCount[0])
         throw std::invalid_argument("Invalid compute dispatch");
     if (!groups) return;
     m->renderer.ComputeQueue().Enqueue(m.get(), [state=m.get(), groups,
         data=std::vector<std::byte>(constants.begin(), constants.end())](VkCommandBuffer cmd) {
-        RecordComputeDispatch(cmd, *state->pipeline, state->set, data, {groups, 1, 1}, state->outputs);
+        VkDescriptorBufferInfo bindings[MaxComputeBindings]{};
+        for (size_t i = 0; i < state->buffers.size(); ++i)
+            bindings[i] = {state->buffers[i].buffer, 0, state->sizes[i]};
+        RecordComputeDispatch(cmd, *state->pipeline, VK_NULL_HANDLE, data, {groups, 1, 1},
+                              state->outputs, {bindings, state->buffers.size()});
     });
 }
 
 void ComputeProgramComponent::Update(unsigned binding, std::span<const std::byte> bytes)
 {
-    if (!m->set || bytes.empty() || bytes.size()%4 || bytes.size()>m->sizes.at(binding))
+    if (!m->Ready() || bytes.empty() || bytes.size()%4 || bytes.size()>m->sizes.at(binding))
         throw std::invalid_argument("Expected aligned compute buffer data");
     const auto buffer = m->buffers.at(binding).buffer;
     m->renderer.ComputeQueue().Enqueue(m.get(), [buffer,
@@ -183,7 +166,7 @@ void ComputeProgramComponent::Update(unsigned binding, std::span<const std::byte
 void ComputeProgramComponent::CopyRGBA8(unsigned binding, const std::shared_ptr<Texture>& target)
 {
     const auto* texture = target ? dynamic_cast<VKTextureGPU*>(target->GetGPU()) : nullptr;
-    if (!m->set || !texture || !texture->IsUploadTarget() ||
+    if (!m->Ready() || !texture || !texture->IsUploadTarget() ||
         VkDeviceSize(texture->GetWidth())*texture->GetHeight()*4 != m->sizes.at(binding))
         throw std::invalid_argument("Expected matching RGBA8 texture");
     const auto buffer = m->buffers.at(binding).buffer;
@@ -237,7 +220,7 @@ void ComputeProgramComponent::CopyRGBA8(unsigned binding, const std::shared_ptr<
 
 void ComputeProgramComponent::SampleCounter(unsigned binding, size_t offset, std::weak_ptr<uint32_t> result)
 {
-    if (!m->set || offset%4 || offset>=m->sizes.at(binding) || m->sizes[binding]-offset<4)
+    if (!m->Ready() || offset%4 || offset>=m->sizes.at(binding) || m->sizes[binding]-offset<4)
         throw std::invalid_argument("Expected aligned uint32 counter");
     m->renderer.ComputeQueue().Enqueue(m.get(), [state=m.get(),binding,offset,result](VkCommandBuffer cmd) {
         state->renderer.SampleCounter(cmd, state->buffers[binding].buffer, offset, result);
@@ -246,7 +229,7 @@ void ComputeProgramComponent::SampleCounter(unsigned binding, size_t offset, std
 
 void ComputeProgramComponent::Download(std::span<const std::span<std::byte>> destinations)
 {
-    if (!m->set || destinations.size() > m->sizes.size())
+    if (!m->Ready() || destinations.size() > m->sizes.size())
         throw std::invalid_argument("Invalid compute snapshot");
     for (unsigned i=0; i<destinations.size(); ++i)
         if (destinations[i].size() > m->sizes[i]) throw std::length_error("Compute snapshot too large");

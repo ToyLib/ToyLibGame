@@ -236,9 +236,9 @@ bool VKRenderer::PickPhysicalDevice()
         features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
         features.pNext = &available;
         vkGetPhysicalDeviceFeatures2(dev, &features);
-        if (!available14.pushDescriptor || limits14.maxPushDescriptors < 1)
+        if (!available14.pushDescriptor || limits14.maxPushDescriptors < MaxComputeBindings)
         {
-            toy::LogError("[VKRenderer] %s cannot push the PostEffect input descriptor", props.deviceName);
+            toy::LogError("[VKRenderer] %s has insufficient push descriptor support", props.deviceName);
             continue;
         }
         if (!available.dynamicRendering || !available.synchronization2 ||
