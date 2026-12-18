@@ -149,6 +149,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `PostEffectType`, `PostEffectStage`, `PostEffectDesc` | [`Render/PostEffect.h`](../../../ToyLib/include/Render/PostEffect.h) | — |
 | `RenderBackendType`, `RenderBackendState` | [`Render/RenderBackendState.h`](../../../ToyLib/include/Render/RenderBackendState.h) | — |
 | `RenderPass`, `PrimitiveTopology`, `BlendMode`, `CullMode`, `FrontFace` | [`Render/RenderEnums.h`](../../../ToyLib/include/Render/RenderEnums.h) | — |
+| `ResolvedMeshMaterial` | [`Render/ResolvedMeshMaterial.h`](../../../ToyLib/include/Render/ResolvedMeshMaterial.h) | [メッシュ材質の設定と描画時の優先順位](../../development/roadmap/material-shader-design.md#材質の使い方) |
 | `PipelineBackend`, `GeometryHandle`, `TextureHandle`, `PipelineHandle`, `MaterialHandle` | [`Render/RenderHandles.h`](../../../ToyLib/include/Render/RenderHandles.h) | — |
 | `RenderItemType`, `RenderItem` | [`Render/RenderItem.h`](../../../ToyLib/include/Render/RenderItem.h) | — |
 | `SpritePayload`, `MeshPayload`, `SkinnedMeshPayload`, `UnlitQuadPayload`, `ParticlePayload`, `SkyDomePayload`, `OceanPayload`, `OverlayPayload`, `DebugPayload`, `SurfacePayload` | [`Render/RenderItemPayloads.h`](../../../ToyLib/include/Render/RenderItemPayloads.h) | — |

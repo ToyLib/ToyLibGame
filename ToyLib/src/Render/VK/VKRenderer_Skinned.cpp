@@ -34,23 +34,6 @@ static VkDescriptorSetLayout GetPipelineSetLayout(VKPipelineLibrary& lib, const 
     return p->GetSetLayout(setIndex);
 }
 
-static const char* NormalizePipelineNameForSet2(const char* pipelineName)
-{
-    if (!pipelineName)
-    {
-        return nullptr;
-    }
-
-    // 影生成には ShadowSkinned 自身の set 2 レイアウトを使う。
-    if (std::strcmp(pipelineName, vkmesh::ShadowSkinned) == 0)
-    {
-        return vkmesh::ShadowSkinned;
-    }
-
-
-    return pipelineName;
-}
-
 //==============================================================
 // 描画ごとのボーン行列とディスクリプタセットの確保
 //==============================================================
@@ -132,9 +115,7 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
         // descriptor set 自体は初回のみ確保し、以降は使い回す
         if (s.set == VK_NULL_HANDLE)
         {
-            const char* set2PipeName = NormalizePipelineNameForSet2(pipelineName);
-
-            VkDescriptorSetLayout set2 = GetPipelineSetLayout(mPipelines, set2PipeName, 2);
+            VkDescriptorSetLayout set2 = GetPipelineSetLayout(mPipelines, pipelineName, 2);
             if (set2 == VK_NULL_HANDLE)
             {
                 // 最後の保険（運用上 set=2 layout は SkinnedMesh と共通であるべき）
@@ -143,8 +124,7 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
 
             if (set2 == VK_NULL_HANDLE)
             {
-                toy::LogError("[VK] AcquireSkinnedSet: set2 layout null pipe=%s (normalized=%s)",
-                              pipelineName, (set2PipeName ? set2PipeName : "null"));
+                toy::LogError("[VK] AcquireSkinnedSet: set2 layout null pipe=%s", pipelineName);
                 vkDestroyBuffer(mContext.Device(), s.ubo, nullptr);
                 vkFreeMemory(mContext.Device(), s.mem, nullptr);
                 s.ubo = VK_NULL_HANDLE;

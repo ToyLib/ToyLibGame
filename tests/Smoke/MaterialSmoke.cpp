@@ -1,5 +1,6 @@
 #include "TestSupport.h"
 #include "Render/IRenderTarget.h"
+#include "Render/RenderQueue.h"
 #include "ToyLib.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Asset/Material/Material.h"
@@ -8,10 +9,41 @@
 #include <iostream>
 
 namespace {
+// Exercise missing material and a translucent one-bone mesh without external assets.
+struct ProbeMesh final : toy::MeshComponent
+{
+    using MeshComponent::MeshComponent;
+    std::shared_ptr<toy::VertexArray> skin;
+    Matrix4 bone{Matrix4::Identity};
+
+    void GatherRenderItems(toy::RenderQueue& queue) override
+    {
+        const auto first = queue.Items().size();
+        MeshComponent::GatherRenderItems(queue);
+        CHECK(queue.Items().size() == first + 1);
+        auto& item = queue.Items().back();
+        if (!skin)
+        {
+            item.material = {};
+            return;
+        }
+        toy::SkinnedMeshPayload payload{};
+        payload.opacity = 0.5f;
+        item.payloadIndex = queue.PushSkinnedMeshPayload(payload);
+        item.type = toy::RenderItemType::SkinnedMesh;
+        item.blend = toy::BlendMode::Alpha;
+        item.geometry.ptr = skin.get();
+        item.matrixPalette = &bone;
+        item.paletteCount = 1;
+        item.pipeline = GetOwner()->GetApp()->GetRenderer()->GetMeshPipeline(item);
+    }
+};
+
 struct MaterialSmoke final : toy::Application
 {
     toy::SceneCaptureRequest capture;
     std::shared_ptr<toy::Material> shared;
+    toy::MeshComponent* outlined{};
     int frame{};
     void CheckPipelines()
     {
@@ -72,18 +104,45 @@ struct MaterialSmoke final : toy::Application
             CHECK(mesh->SetGeometry(geo, shared));
             if (i == 1)
             {
+                // Separate the two faces so the inflated outline does not fight the front for depth.
+                const float faces[] = {-1,0,-0.1f, 1,0,-0.1f, 0,2,-0.1f,
+                                       -1,0, 0.1f, 1,0, 0.1f, 0,2, 0.1f};
+                const float faceNormals[] = {0,0,-1, 0,0,-1, 0,0,-1, 0,0,1, 0,0,1, 0,0,1};
+                const float faceUV[] = {0,0, 1,0, 0,1, 0,0, 1,0, 0,1};
+                const unsigned faceIndices[] = {0,1,2, 3,5,4};
+                auto shell = std::make_shared<toy::VertexArray>(6, faces, faceNormals, faceUV, 6, faceIndices);
+                CHECK(mesh->SetGeometry(shell, shared));
+                outlined = mesh;
                 mesh->SetContourColor(Vector3(0,1,0));
                 mesh->SetContourFactor(1.1f);
             }
+        }
+        const unsigned ids[12]{};
+        const float weights[] = {1,0,0,0, 1,0,0,0, 1,0,0,0};
+        for (int i : {-1, 1})
+        {
+            auto* actor = GetActorManager()->Create<toy::Actor>();
+            actor->SetPosition(Vector3(4*i, 1, 0));
+            auto* probe = actor->CreateComponent<ProbeMesh>(110);
+            CHECK(probe->SetGeometry(geo, shared));
+            probe->SetEnableShadow(false);
+            if (i > 0)
+                probe->skin = std::make_shared<toy::VertexArray>(3, positions, normals, uv, ids, weights, 6, indices);
         }
     }
     void UpdateGame(float) override
     {
         GetRenderer()->RequestSceneCapture(capture);
         ++frame;
+        if (frame == 4)
+        {
+            CHECK(shared->GetOverrideColor());
+            outlined->SetDrawOrder(120);
+        }
         if (frame == 8)
         {
-            CHECK(GetRenderer()->GetDrawCallCount() > 0);
+            CHECK(GetRenderer()->GetDrawCallCount() >= 6);
+            CHECK(GetRenderer()->GetRTTDrawCallCount() >= 6);
             std::cout << "persistent override " << shared->GetOverrideColor() << std::endl;
             CHECK(shared->GetOverrideColor() && shared->GetUniformColor().x == 1);
             CHECK(GetRenderer()->GetRenderStats().captureCount == 1);

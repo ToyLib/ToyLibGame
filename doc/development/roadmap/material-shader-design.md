@@ -78,3 +78,42 @@ Mesh と SkinnedMesh について、共有する材質、描画ごとの上書�
 両 MeshPhong.frag は単色時に照明とテクスチャを経由せず霧と透明度を適用する。地面のタイル値と通常テクスチャのアルファを維持する。FrameQueueBuilder の Pipeline キーは影のグループ化に使用される。静的メッシュが RenderItem.texture にも設定するマップは材質の参照元としては使わない。
 
 M4 Pro で RenderTests、Field 3 枚、First Light 7 枚と所定の描画回数を確認。MaterialSmoke の共有材質は輪郭と Capture の後で GL が上書き無効、VK が有効になった。これは CPU 側の状態の観測であり、画素の一致を示すものではない。First Light の比較用ビルドは手動入力を無効化し、更新番号・seed と描画の欠落をログに残す。
+
+### Phase 1〜2
+
+[ResolvedMeshMaterial](../../../ToyLib/include/Render/ResolvedMeshMaterial.h) は描画時の値を返し、Texture は Material からその呼び出し中だけ借りる。Material がなければ白、光沢 64、テクスチャなし。Material があればその既定値を含めてユーザーの指定を使う。GL は BindGLMaterial、VK は PushMeshMaterial に転送を集約した。GL の互換用 BindToShader は共通の材質値のみを転送する。描画側で管理する Toon、地面、透明度は変更しない。
+
+### Phase 3
+
+[MeshShader.h](../../../ToyLib/src/Render/MeshShader.h) で用途を選び、描画状態を設定し終えた RenderItem に対して GetMeshPipeline を呼ぶ。GL の登録名は MeshProgramName に、VK の登録名は [VKMeshPipelineNames.h](../../../ToyLib/src/Render/VK/Pipeline/VKMeshPipelineNames.h) に集約した。VK は実際のパスを優先して描画直前にも解決する。キューのハンドルはそのフレーム内だけで使う。従来の GetPipelineHandle も利用可能。
+
+| 用途 | GL | VK |
+| --- | --- | --- |
+| 静的 | Mesh | Mesh、Mesh_CW、カリングなしなら Mesh_NoCull |
+| スキン | Skinned | SkinnedMesh、SkinnedMesh_CW |
+| 半透明スキン | Skinned | SkinnedMesh_Alpha、SkinnedMesh_Alpha_CW |
+| 加算スキン | Skinned | 深度書き込みなしで SkinnedMesh_Add、それ以外は通常のスキン |
+| 影 | ShadowMesh、ShadowSkinned | ShadowMesh、ShadowSkinned |
+
+通常スキンの VK バリエーションが欠けた場合のみ SkinnedMesh を代替にする。影は代替しない。用途追加時は共通の選択、GLRenderer_Shader の登録、VKRenderer_Pipelines の登録と VKPipelineResolver の選択を対で変更し、RenderTests と MaterialSmoke の対応表にも追加する。
+
+## 材質の使い方
+
+```cpp
+auto material = std::make_shared<toy::Material>();
+material->SetDiffuseMap(texture);
+material->SetDiffuseColor(Vector3(0.8f, 0.6f, 0.4f));
+material->SetSpecPower(32.0f);
+material->SetUseTexture(true);
+material->SetOverrideColor(true, Vector3(1, 0, 0));
+```
+
+この例では材質を共有する全メッシュが赤になる。輪郭など個別の描画で Payload に色を指定すると、その描画だけ Payload の色を使う。通常の見た目に戻すには `SetOverrideColor(false, Vector3(0, 0, 0))` を呼ぶ。通常メッシュではテクスチャが有効ならその色を使い、無効なら DiffuseColor を使う。地面のタイル描画ではテクスチャと DiffuseColor を乗算する。
+
+### Phase 4 の検証
+
+MaterialSmoke は外部アセットに依存しない。CTest とは別に CMake の MaterialSmoke ターゲットをビルドし、ビルド先で `./MaterialSmoke GL` または `./MaterialSmoke VK` を実行する。通常描画、輪郭、Capture、材質なし、半透明スキン、マップ使用切替と画面再作成を検査する。
+
+M4 Pro の Debug で検証用コピーに読み戻しを追加し、1280×720 のフレーム 3・6・10・14・18 を比較した。上下の向きを合わせた GL と VK の RGB は全画素一致した。各 API 内で描画順変更前後の 3 と 6、マップなしと使用 OFF の 10 と 14 はそれぞれ RGBA 一致。半透明スキン部分の出力アルファは GL が 191、VK が 255 だった。既存のアルファ用ブレンド係数が GL は SRC_ALPHA、VK は ONE のためで、今回の材質整理では変更していない。
+
+CMake Debug と Xcode Debug は GL・VK 両対応版、VK 専用版ともビルド成功。CTest は各 20/20、MaterialSmoke・PointComputeSmoke・OverlaySmoke・FirstLightSmoke は両対応版 GL・VK と専用版 VK の計 12/12 件成功。VK で同期検証エラーなし、終了時の回収保留は全件ゼロ。Release の Field 3 枚と First Light 7 枚は既存基準に一致し、Field は 441・443・279 回、RTT 各 14 回の描画を確認した。Windows・Linux は未検証。
