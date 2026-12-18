@@ -26,6 +26,7 @@ void DebugMonitor::SetEnabled(bool enabled)
     }
     if (!enabled)
     {
+        if (auto* renderer = mApp.GetRenderer()) renderer->SetGpuProfileMode(GpuProfileMode::Off);
         mPanel.reset();
         return;
     }
@@ -57,6 +58,7 @@ void DebugMonitor::SampleStats()
 {
     mRefreshAccum = 0.0f;
     mSnapshot = mApp.GetDebugStats();
+    mGpuSnapshot = mApp.GetRenderer()->GetGpuProfile();
     mSnapshot.FPS = mSmoothedFPS;
 }
 
@@ -128,6 +130,64 @@ void DebugMonitor::DrawRendererSettings()
     }
 }
 
+static void DrawGpuProfile(IRenderer& renderer, GpuProfile& snapshot)
+{
+    const auto& profile = renderer.GetGpuProfile();
+    if (profile.capability == GpuProfileMode::Off)
+    {
+        ImGui::TextDisabled("GPU timing unavailable");
+        return;
+    }
+    bool enabled = profile.mode != GpuProfileMode::Off;
+    if (ImGui::Checkbox("GPU profiling", &enabled))
+        renderer.SetGpuProfileMode(enabled ? profile.capability : GpuProfileMode::Off);
+    if (!enabled) return;
+
+    if (profile.capability == GpuProfileMode::Passes)
+    {
+        ImGui::SameLine();
+        bool details = profile.mode == GpuProfileMode::Passes;
+        if (ImGui::Checkbox("Details", &details))
+            renderer.SetGpuProfileMode(details ? GpuProfileMode::Passes : GpuProfileMode::Frame);
+    }
+    else ImGui::TextDisabled("Frame timer only");
+
+    // Show the first available result immediately, then follow the CPU panel cadence.
+    if (profile.session != snapshot.session || !snapshot.latest.frame) snapshot = profile;
+    const auto& result = snapshot.latest;
+    if (profile.missed)
+        ImGui::TextDisabled("Missed %llu", static_cast<unsigned long long>(profile.missed));
+    if (!result.frame)
+    {
+        ImGui::TextDisabled("Waiting for GPU results");
+        return;
+    }
+    auto duration = [](double ms) {
+        ImGui::SameLine(170);
+        if (ms == 0) ImGui::TextDisabled("  unresolved");
+        else if (ms < 0.001) ImGui::TextDisabled("  < 0.001 ms");
+        else ImGui::Text("%9.3f ms", ms);
+    };
+    ImGui::TextUnformatted("GPU Frame");
+    duration(result.ms);
+    ImGui::TextDisabled("Frame %llu   Delay %llu",
+        static_cast<unsigned long long>(result.frame),
+        static_cast<unsigned long long>(snapshot.frame - result.frame));
+    if (result.count && ImGui::TreeNodeEx("GPU passes", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        if (profile.groupColorScopes) ImGui::TextDisabled("Grouped by render target");
+        for (unsigned i = 0; i < result.count; ++i)
+        {
+            const auto& pass = result.passes[i];
+            if (pass.index < 0) ImGui::TextUnformatted(pass.name);
+            else ImGui::Text("%s[%d]", pass.name, pass.index);
+            duration(pass.ms);
+        }
+        if (result.omitted) ImGui::TextDisabled("%u omitted", result.omitted);
+        ImGui::TreePop();
+    }
+}
+
 void DebugMonitor::DrawPanel()
 {
     // F3 を閉じて ImGui が再生成されても、ゲーム起動中は移動先を保つ。
@@ -167,6 +227,7 @@ void DebugMonitor::DrawPanel()
             timing("Frame", stats.DeltaTimeMs);
             timing("Update total", stats.UpdateTotalTimeMs);
             timing("Render", stats.RenderTimeMs);
+            DrawGpuProfile(*mApp.GetRenderer(), mGpuSnapshot);
         }
         if (ImGui::CollapsingHeader("Renderer", ImGuiTreeNodeFlags_DefaultOpen))
         {

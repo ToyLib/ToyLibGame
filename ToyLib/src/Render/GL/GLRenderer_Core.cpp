@@ -1,5 +1,6 @@
 #include "Utils/Log.h"
 #include "Render/GL/GLRenderer.h"
+#include "GLGpuProfiler.h"
 #include "Engine/Core/Application.h"
 #include "Render/GL/GLShader.h"
 #include "Asset/Material/Texture.h"
@@ -103,6 +104,8 @@ bool GLRenderer::Initialize(const Application* app)
     // Clear color
     SetClearColor(mClearColor);
 
+    mProfiler = std::make_unique<GLGpuProfiler>();
+
     // Size-dependent updates
     OnWindowResized(pixelW, pixelH);
 
@@ -127,6 +130,7 @@ void GLRenderer::Shutdown()
     //   保持し得る。GLコンテキスト破棄後に~IRenderer()側でRenderTargetが
     //   破棄されるとGL関数が無効なコンテキストに対して呼ばれてしまうため、
     //   ここで先に空にしておく（VKRenderer::Shutdown()と同様の対策）。
+    mProfiler.reset();
     mSceneCaptureQueue.clear();
     ClearGeometryStreams();
 

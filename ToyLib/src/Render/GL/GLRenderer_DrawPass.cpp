@@ -1,6 +1,7 @@
 #include "../RenderGraph.h"
 #include "Utils/Log.h"
 #include "Render/GL/GLRenderer.h"
+#include "GLGpuProfiler.h"
 #include "Render/GL/GLRenderTarget.h"
 
 #include "../ShadowCamera.h"
@@ -251,6 +252,7 @@ bool GLRenderer::BeginFrame()
         toy::LogError("[GLRenderer] Post effect preparation failed");
         return false;
     }
+    static_cast<GLGpuProfiler&>(*mProfiler).Begin();
     return true;
 }
 

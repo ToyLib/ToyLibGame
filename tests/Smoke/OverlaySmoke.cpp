@@ -90,6 +90,7 @@ struct OverlaySmoke final : toy::Application
         {
         case 0:
             monitor->SetEnabled(true);
+            GetRenderer()->SetGpuProfileMode(toy::GpuProfileMode::Passes);
             panel = gui->RegisterPanel([this] {
                 CHECK(ImGui::GetIO().BackendRendererUserData);
                 const auto tools = GetRenderer()->GetUIScaleInfo(1280, 720);
@@ -147,7 +148,12 @@ struct OverlaySmoke final : toy::Application
             flow.ToggleSceneEditor();
             CHECK(!flow.IsSceneEditorOpen());
             panel.reset();
-            monitor->SetEnabled(false);
+            {
+                const auto& profile = GetRenderer()->GetGpuProfile();
+                if (profile.mode != toy::GpuProfileMode::Off) CHECK(profile.latest.frame > 0);
+                monitor->SetEnabled(false);
+                CHECK(profile.mode == toy::GpuProfileMode::Off && !profile.latest.frame);
+            }
             ToggleVolume();
             break;
         case 22:
@@ -161,6 +167,7 @@ struct OverlaySmoke final : toy::Application
             borderProbe.reset();
             CHECK(!gui->HasEditorWindow() && !gui->IsEditorHidden());
             monitor->SetEnabled(true);
+            CHECK(!GetRenderer()->GetGpuProfile().latest.frame);
             break;
         case 26:
         {

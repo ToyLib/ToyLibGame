@@ -82,3 +82,8 @@ GpuProfiler は 32 区間と全体用の 2 点を確保する。描画番号と�
 - VK は各スロットのフェンス完了後、次の記録の冒頭で送信済みのクエリだけを取得する。ALL_COMMANDS で先行コマンドの完了側を観測。送信成功を Present の成否から分離し、OFF 時は既存の送信の結果を破棄する。
 - KosmicKrisp の MaterialSmoke では World が 0、Fade が 0.428 ms と同一描画区間の最後に時間が集中。誤った帰属を避け、このドライバーでは色描画区間ごとにまとめる。再測定例は全体 1.681、Capture 0.166、Shadow 1.341、Scene + UI 0.173 ms。追加の描画区間や待機は設けない。
 - RenderTests、MaterialSmoke、PointComputeSmoke で送信、Compute 計測、再作成と回収を確認。同期検証エラーなし。
+
+### Phase 3
+
+- GL は 4 枠を上限に空きスロットを再利用し、最後の結果が利用可能になってから読む。GL_TIMESTAMP が使えない M4 Pro は GL_TIME_ELAPSED で全体のみ。MaterialSmoke の取得例は 0.534 ms、欠測 0。
+- F3 の Performance に GPU profiling と Details を追加。最初の結果の後は約 0.25 秒ごとに更新し、同じ時刻は unresolved と表示。GL・VK の OverlaySmoke で有効化、F3 を閉じた際の停止と再表示時のリセットを確認。
