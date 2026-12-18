@@ -20,6 +20,50 @@
 
 namespace tests {
 
+static void TestRetirementQueue()
+{
+    for (unsigned slots : {1u, 2u, 3u})
+    {
+        toy::VKRetirementQueue<std::unique_ptr<int>> queue;
+        std::vector<uint64_t> fences(slots);
+        std::vector<int> released;
+        auto collect = [&] {
+            queue.Collect([&](std::unique_ptr<int> item) {
+                released.push_back(*item);
+                if (*item == 99) queue.Retire(std::make_unique<int>(100));
+            });
+        };
+        for (unsigned i = 0; i < 9; ++i)
+        {
+            auto& serial = fences[i % slots];
+            queue.Completed(serial);
+            collect();
+            queue.Completed(serial); // Acquire failed, waited on the same fence.
+            collect();
+            CHECK(released.size() == (i < slots ? 0 : i + 1 - slots));
+            queue.BeginRecording();
+            queue.Retire(std::make_unique<int>(i));
+            serial = queue.Submitted(); // Present may fail after this point.
+            collect(); // Timeout without a completion notification.
+            CHECK(released.size() == (i < slots ? 0 : i + 1 - slots));
+        }
+        queue.Retire(std::make_unique<int>(9));
+        queue.BeginRecording();
+        queue.Retire(std::make_unique<int>(99));
+        queue.DeviceIdle(); // Does not cover the unsubmitted recording.
+        collect();
+        CHECK(released.size() == 10);
+        for (int i = 0; i < 10; ++i) CHECK(released[i] == i);
+        queue.DiscardRecording();
+        collect();
+        CHECK(released.size() == 12 && released.back() == 100);
+        queue.DeviceIdle();
+        collect();
+        CHECK(queue.Pending() == 0 && queue.Registered() == queue.Released());
+        CHECK(queue.Peak() == slots + 2);
+    }
+}
+
 static void TestOceanHeightMap()
 {
     toy::OceanHeightMap map;
@@ -534,6 +578,7 @@ void RunRenderTests()
     lights.SetAtmosphereEnabled(true);
     const auto restored = lights.BuildLightData(Matrix4::Identity);
     CHECK(restored.fogMinDist == 10 && restored.fogMaxDist == 200);
+    TestRetirementQueue();
     TestOceanHeightMap();
     TestGroundPlane();
     TestRendererSettings();

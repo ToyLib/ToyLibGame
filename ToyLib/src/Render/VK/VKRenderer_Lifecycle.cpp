@@ -46,6 +46,7 @@ bool VKRenderer::Initialize(const Application* app)
         return false;
     }
 
+    mDeviceLost = false;
     mWindow = app->GetSDLWindow();
     if (!mWindow)
     {
@@ -208,11 +209,13 @@ void VKRenderer::Shutdown()
     //   保持し得る。ここで先に空にしておかないと、VkDevice破棄後に
     //   ~IRenderer()側でRenderTargetが破棄されてvkDestroyFramebuffer等が
     //   解放済みdeviceに対して呼ばれクラッシュする（派生→基底の破棄順の問題）。
+    mRetirement.DiscardRecording();
     mSceneCaptureQueue.clear();
 
     if (mDevice)
     {
-        vkDeviceWaitIdle(mDevice);
+        if (vkDeviceWaitIdle(mDevice) == VK_SUCCESS) mRetirement.DeviceIdle();
+        else mDeviceLost = true;
     }
 
     // vkDeviceWaitIdle済みなので、遅延中の破棄は全て即座に実行してよい。
@@ -339,7 +342,8 @@ void VKRenderer::WaitIdle()
 {
     if (mDevice != VK_NULL_HANDLE)
     {
-        vkDeviceWaitIdle(mDevice);
+        if (vkDeviceWaitIdle(mDevice) == VK_SUCCESS) mRetirement.DeviceIdle();
+        else mDeviceLost = true;
     }
 }
 

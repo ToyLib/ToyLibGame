@@ -108,6 +108,8 @@ bool VKRenderer::BeginFrame()
         return false;
     }
 
+    mRetirement.Completed(frame.submission);
+
     // フェンスを別の画像に再利用する前に、完了した送信との対応を解除する。
     for (auto& owner : mImagesInFlight)
     {
@@ -261,6 +263,7 @@ bool VKRenderer::BeginFrame()
     //---------------------------------------------------------
     // Compute updates before rendering
     //---------------------------------------------------------
+    mRetirement.BeginRecording();
     // A failed acquire may wait on the same fence again. Count only recorded frames.
     FlushRetiredCompute(false);
     mComputeQueue.RecordAll(frame.cmd);
@@ -281,6 +284,7 @@ void VKRenderer::EndFrame()
 {
     if (mDevice == VK_NULL_HANDLE || mSwapchain == VK_NULL_HANDLE || mFrames.empty())
     {
+        mRetirement.DiscardRecording();
         return;
     }
 
@@ -289,6 +293,7 @@ void VKRenderer::EndFrame()
     if (mImageIndex >= mRenderFinishedByImage.size())
     {
         toy::LogError("[VKRenderer] EndFrame: mImageIndex out of range for mRenderFinishedByImage");
+        mRetirement.DiscardRecording();
         return;
     }
     VkSemaphore renderFinished = mRenderFinishedByImage[mImageIndex];
@@ -305,6 +310,7 @@ void VKRenderer::EndFrame()
     if (er != VK_SUCCESS)
     {
         toy::LogError("[VKRenderer] vkEndCommandBuffer failed");
+        mRetirement.DiscardRecording();
         return;
     }
 
@@ -324,6 +330,7 @@ void VKRenderer::EndFrame()
     {
         toy::LogError("[VKRenderer] vkResetFences failed: %d", static_cast<int>(rr));
         mDeviceLost = true;
+        mRetirement.DiscardRecording();
         return;
     }
 
@@ -338,11 +345,13 @@ void VKRenderer::EndFrame()
         toy::LogError("[VKRenderer] vkQueueSubmit2 failed: %d -- treating device as lost, halting VK rendering.",
                       static_cast<int>(sr));
         mDeviceLost = true;
+        mRetirement.DiscardRecording();
         return;
     }
 
     //---------------------------------------------------------
     // 送信に成功した画像だけを追跡する。提示完了の同期は画像ごとのセマフォが担う。
+    frame.submission = mRetirement.Submitted();
     mImagesInFlight[mImageIndex] = frame.inFlight;
 
     //---------------------------------------------------------
@@ -457,7 +466,12 @@ bool VKRenderer::RecreateSwapchain()
         return false;
     }
 
-    vkDeviceWaitIdle(mDevice);
+    if (vkDeviceWaitIdle(mDevice) != VK_SUCCESS)
+    {
+        mDeviceLost = true;
+        return false;
+    }
+    mRetirement.DeviceIdle();
 
     // swapchain dependent resources
     CleanupSwapchain();

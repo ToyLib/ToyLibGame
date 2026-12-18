@@ -10,6 +10,7 @@
 
 #include "Render/IRenderer.h"
 #include "Render/VK/VKComputeQueue.h"
+#include "Render/VK/VKRetirementQueue.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
 #include "Render/VK/VKUniformSet.h"
 #include "Utils/MathUtil.h"
@@ -273,6 +274,7 @@ private:
     {
         VkCommandBuffer cmd        { VK_NULL_HANDLE };
         VkSemaphore imageAvailable { VK_NULL_HANDLE };
+        uint64_t submission{};
         VkFence inFlight           { VK_NULL_HANDLE };
         std::vector<std::shared_ptr<VertexArray>> geometry;
         struct Counter
@@ -387,6 +389,7 @@ private:
         uint32_t framesRemaining { 0 };
     };
 
+    VKRetirementQueue<RetiredGpuTexture> mRetirement;
     std::vector<RetiredGpuTexture> mRetiredTextures;
 
     void RetireTextureHandles(VkSampler sampler, VkImageView view, VkImage image, VkDeviceMemory mem);
