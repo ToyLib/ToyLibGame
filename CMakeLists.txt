@@ -971,3 +971,15 @@ if(BUILD_TESTING)
         VERBATIM)
     add_dependencies(PointComputeSmoke VulkanShaders CopyRuntimeResources PointComputeFixture)
 endif()
+
+if(BUILD_TESTING)
+    add_executable(FirstLightSmoke EXCLUDE_FROM_ALL tests/Smoke/FirstLightSmoke.cpp)
+    target_include_directories(FirstLightSmoke PRIVATE tests/Common)
+    target_link_libraries(FirstLightSmoke PRIVATE ToyGen ToyLib)
+    add_custom_target(FirstLightFixture
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${RUNTIME_OUTPUT_DIR}/Fixtures/FirstLight"
+        COMMAND "${GLSLC_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/Game/FirstLight/Shaders/VK/Galaxy.comp"
+                -o "${RUNTIME_OUTPUT_DIR}/Fixtures/FirstLight/Galaxy.comp.spv"
+        VERBATIM)
+    add_dependencies(FirstLightSmoke VulkanShaders CopyRuntimeResources FirstLightFixture)
+endif()

@@ -56,11 +56,18 @@ private:
     unsigned char expose(float v) const { return response[std::clamp(int(v*96),0,8191)]; }
 
 public:
-    Starlight():points(W*H),haze(w*h),temp(w*h),image(W*H*4,255)
+    static std::vector<Distant> background()
     {
+        std::vector<Distant> sky;
         std::mt19937 rng(612);
         for(int i=0;i<1750;++i)
             sky.push_back({int(rng()%(W-14))+7,int(rng()%(H-14))+7,.04f+(rng()%100)*.003f});
+        return sky;
+    }
+
+    Starlight():points(W*H),haze(w*h),temp(w*h),image(W*H*4,255)
+    {
+        sky=background();
         for(int i=0;i<8192;++i) response[i]=static_cast<unsigned char>(255.f*i/(i+96));
     }
 
@@ -99,8 +106,10 @@ public:
         }
     }
 
+    unsigned visibleStars{};
     const unsigned char* render(const Cosmos& cosmos,float yaw,float pitch,float zoom,bool arms=true)
     {
+        visibleStars=0;
         std::fill(points.begin(),points.end(),Light{});
         std::fill(haze.begin(),haze.end(),Light{});
         for(const auto& star:sky)
@@ -116,6 +125,7 @@ public:
             const float x=W*.5f+size*(p.x*cy-p.y*sy);
             const float y=H*.5f-size*(depth*sp-p.z*cp);
             if(x<8 || y<8 || x>=W-8 || y>=H-8) return;
+            ++visibleStars;
             spot(points.data(),W,x,y,c,k*2.05f);
             spot(haze.data(),w,x/Down,y/Down,c,k*(.57f-.19f*heat));
             if(star.brightness>5)

@@ -109,6 +109,19 @@ VkShaderModule VKComputePipeline::LoadShaderModule(VkDevice device, const std::s
     return mod;
 }
 
+bool VKComputePipeline::CreateStorage(VkDevice device, const std::string& path,
+                                      uint32_t bindings, uint32_t bytes)
+{
+    VKComputePipelineDesc desc;
+    desc.csPath = path;
+    VKDescriptorSetLayoutDesc layout;
+    for (uint32_t i = 0; i < bindings; ++i)
+        layout.bindings.push_back({i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT});
+    desc.setLayouts.push_back(layout);
+    desc.pushConstants.push_back({VK_SHADER_STAGE_COMPUTE_BIT, 0, bytes});
+    return Create(device, desc);
+}
+
 bool VKComputePipeline::Create(VkDevice device, const VKComputePipelineDesc& desc)
 {
     Destroy();

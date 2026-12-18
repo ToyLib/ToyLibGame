@@ -1,6 +1,7 @@
 #pragma once
 #include "ToyGen/ToyGen.h"
 #include "Starlight.h"
+#include "GpuCosmos.h"
 
 namespace firstlight {
 
@@ -17,15 +18,20 @@ private:
     void restart();
     void draw();
     void updateHud();
+    void setMode(bool gpuDraw, bool gpuMode);
     Cosmos cosmos;
+    std::shared_ptr<uint32_t> visibleStars;
+    std::optional<GpuCosmos> gpu;
+    bool gpuEnabled=false;
+    bool simulatingOnGpu() const { return gpuRendering && gpuEnabled; }
     std::unique_ptr<Starlight> light;
     std::optional<toygen::PointCloud> cloud, haze;
     std::vector<toygen::Point> points, glow;
     toy::SpriteComponent* screen{};
-    bool usePoints=true;
+    bool gpuRendering=true;
     toygen::FixedStepper stepper{Cosmos::Step, 5};
     std::optional<toygen::OrbitCamera> camera;
-    std::optional<toygen::HudText> title, phase, telemetry, controls;
+    std::optional<toygen::HudText> title, phase, telemetry, particles, controls;
     std::shared_ptr<toy::Texture> frame;
     unsigned seed=42;
     int speed=1;

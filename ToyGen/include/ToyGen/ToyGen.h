@@ -4,6 +4,7 @@
 #include "Engine/Core/Application.h"
 #include "ToyGen/Gradient.h"
 #include "Graphics/Effect/PointComputeComponent.h"
+#include "Graphics/Effect/ComputeProgramComponent.h"
 
 #include <array>
 #include <cstddef>
@@ -239,9 +240,51 @@ private:
     toy::PointComputeComponent* mCompute;
 };
 
+using ComputeStorage = toy::ComputeStorage;
+
+class ComputeProgram
+{
+public:
+    void Reset(std::initializer_list<ComputeStorage> bindings)
+    {
+        mProgram->Reset({bindings.begin(), bindings.size()});
+    }
+    template<class Params>
+    void Dispatch(uint32_t groups, const Params& params)
+    {
+        static_assert(std::is_trivially_copyable_v<Params>);
+        mProgram->Dispatch(groups, std::as_bytes(std::span{&params, 1}));
+    }
+    void Update(unsigned binding, std::span<const std::byte> bytes)
+    {
+        mProgram->Update(binding, bytes);
+    }
+    void CopyRGBA8(unsigned binding, const std::shared_ptr<toy::Texture>& target)
+    {
+        mProgram->CopyRGBA8(binding, target);
+    }
+    void SampleCounter(unsigned binding, size_t offset, std::weak_ptr<uint32_t> result)
+    {
+        mProgram->SampleCounter(binding, offset, result);
+    }
+    void Download(std::initializer_list<std::span<std::byte>> destinations)
+    {
+        mProgram->Download({destinations.begin(), destinations.size()});
+    }
+private:
+    friend class App;
+    friend class PointCloud;
+    explicit ComputeProgram(toy::ComputeProgramComponent& program) : mProgram(&program) {}
+    toy::ComputeProgramComponent* mProgram;
+};
+
 class PointCloud
 {
 public:
+    void SetSource(const ComputeProgram& program, unsigned binding)
+    {
+        mCloud->SetSource(program.mProgram->Output(binding));
+    }
     void SetSource(const PointCompute& compute) { mCloud->SetSource(compute.mCompute->Output()); }
     void SetPoints(std::span<const Point> points) { mCloud->SetPoints(points); }
     void SetVisible(bool visible) { mCloud->SetVisible(visible); }
@@ -313,6 +356,8 @@ protected:
                                  std::shared_ptr<toy::VertexArray> geometry,
                                  const Appearance& appearance = {});
     void AddPointLight(const Vector3& position, const PointLight& light = {});
+    std::optional<ComputeProgram> AddComputeProgram(const std::filesystem::path& shader,
+                                                    uint32_t bindings, uint32_t constantBytes);
     std::optional<PointCompute> AddPointCompute(const std::filesystem::path& shader,
                                                 std::span<const Point> initial);
     PointCloud AddPointCloud(std::size_t maxPoints);

@@ -244,6 +244,16 @@ void App::AddPointLight(const Vector3& position, const PointLight& config)
     light->SetRadius(config.radius);
 }
 
+std::optional<ComputeProgram> App::AddComputeProgram(const std::filesystem::path& shader,
+                                                      uint32_t bindings, uint32_t constantBytes)
+{
+    if (!toy::RenderBackendState::Get().IsVK())
+        return std::nullopt;
+    auto path = ComputeShaderPath(shader);
+    return ComputeProgram(*AddObject().CreateComponent<toy::ComputeProgramComponent>(
+        path, bindings, constantBytes));
+}
+
 std::optional<PointCompute> App::AddPointCompute(const std::filesystem::path& shader,
                                                  std::span<const Point> initial)
 {

@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <set>
+#include <stdexcept>
 #include <vector>
 
 namespace toy
@@ -107,6 +108,21 @@ bool VKRenderer::BeginFrame()
         return false;
     }
 
+    // The normal frame fence covers these copies, including the last frame before pause.
+    for (size_t i=0; i<frame.usedCounters; ++i)
+    {
+        const auto& counter = frame.counters[i];
+        if (auto result = counter.result.lock())
+        {
+            void* data{};
+            if (vkMapMemory(mDevice, counter.memory, 0, sizeof(uint32_t), 0, &data)==VK_SUCCESS)
+            {
+                *result = *static_cast<const uint32_t*>(data);
+                vkUnmapMemory(mDevice, counter.memory);
+            }
+        }
+    }
+    frame.usedCounters = 0;
     frame.geometry.clear();
     // このframeIndexのGPU使用完了が保証されたので、その時点までに
     // 積まれていたテクスチャの遅延破棄をここで1世代分進める。
@@ -606,6 +622,49 @@ VkCommandBuffer VKRenderer::BeginOneTimeCommands()
 
     vkBeginCommandBuffer(cmd, &bi);
     return cmd;
+}
+
+void VKRenderer::SampleCounter(VkCommandBuffer cmd, VkBuffer source, VkDeviceSize offset,
+                               std::weak_ptr<uint32_t> result)
+{
+    if (result.expired()) return;
+    auto& frame = mFrames.at(mFrameIndex);
+    if (frame.usedCounters == frame.counters.size())
+    {
+        FrameSync::Counter slot{};
+        if (!vkutil::CreateBuffer_HostVisible(mPhysicalDevice, mDevice, sizeof(uint32_t),
+                VK_BUFFER_USAGE_TRANSFER_DST_BIT, slot.buffer, slot.memory))
+            throw std::runtime_error("Cannot allocate compute counter");
+        frame.counters.push_back(slot);
+    }
+    auto& slot = frame.counters[frame.usedCounters++];
+    slot.result = result;
+    VkMemoryBarrier barrier{};
+    barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+    barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                         0, 1, &barrier, 0, nullptr, 0, nullptr);
+    VkBufferCopy copy{offset, 0, sizeof(uint32_t)};
+    vkCmdCopyBuffer(cmd, source, slot.buffer, 1, &copy);
+    barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    barrier.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT,
+                         0, 1, &barrier, 0, nullptr, 0, nullptr);
+}
+
+void VKRenderer::FinishComputeForReadback()
+{
+    auto cmd = BeginOneTimeCommands();
+    if (!cmd) throw std::runtime_error("Cannot record compute snapshot");
+    mComputeQueue.RecordAll(cmd);
+    VkMemoryBarrier host{};
+    host.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    host.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+    host.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_HOST_BIT,
+                         0, 1, &host, 0, nullptr, 0, nullptr);
+    EndOneTimeCommands(cmd);
 }
 
 void VKRenderer::EndOneTimeCommands(VkCommandBuffer cmd)

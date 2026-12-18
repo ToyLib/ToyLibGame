@@ -284,6 +284,11 @@ void VKRenderer::Shutdown()
     {
         if (mDevice)
         {
+            for (const auto& counter : f.counters)
+            {
+                vkDestroyBuffer(mDevice, counter.buffer, nullptr);
+                vkFreeMemory(mDevice, counter.memory, nullptr);
+            }
             if (f.imageAvailable)
             {
                 vkDestroySemaphore(mDevice, f.imageAvailable, nullptr);

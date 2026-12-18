@@ -268,3 +268,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 
 - [旧版の API リファレンス](../archive/toylib.md)には主要クラスの解説と ToyKit のシーン管理を掲載しています。
 - [ToyKit API リファレンス](../toykit/README.md)では、シーン、Prefab、Behavior、Signal を扱います。
+
+### ComputeProgramComponent
+
+Vulkan の共有計算キューに複数の Dispatch を順に登録します。VKComputePipeline::CreateStorage は PointCompute と共通です。Reset は未記録ジョブをキャンセルし、古いバッファを遅延解放します。Output は PointCloud 用の弱参照を返すため、Reset 後は再接続が必要です。Download はキューを送信しフェンスで完了を待ちます。作品側の利用例は [ToyGen](../toygen/README.md) を参照してください。

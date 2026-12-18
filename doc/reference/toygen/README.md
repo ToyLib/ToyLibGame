@@ -9,6 +9,7 @@
 | `App::InitGame` / `ProcessInput` / `UpdateGame` | シーン初期化、入力、秒単位のフレーム更新をオーバーライドする |
 | `AddObject` / `AddSphere` | シーンに Actor を追加する。球体の標準半径は 1。戻り値に位置・回転・倍率を設定できる |
 | `SetSceneStyle` / `AddPointLight` | 背景、環境光、ブルームと点光源を指定する |
+| `AddComputeProgram(name, bindings, constantBytes)` | 複数のバッファを共有する Vulkan 計算を作る。OpenGL は空の optional を返す |
 | `AddPointCompute(name, initial)` | Vulkan で点群を初期化する。OpenGL は空の optional を返す |
 | `PointCompute::Dispatch(dt)` / `Reset(initial)` | 1 ステップの実行を予約する。Reset は未実行の予約を取り消して初期値を転送する |
 | `PointCloud::SetSource(compute)` | GPU の最新の点群を直接描画する。SetPoints で CPU 入力に戻せる |
@@ -142,3 +143,15 @@ void UpdateGame(float dt) override
 Vulkan では初期化と Reset のときだけ点列を転送します。Dispatch は秒単位の有限かつ非負の値を受け取り、0 秒または空の点群なら何もしません。複数回呼ぶと描画前に順番に実行し、最後の出力を頂点バッファとして参照します。停止中は Dispatch を省略します。表示の上限は AddPointCloud で指定し、計算対象は初期化または Reset で渡した全点です。
 
 OpenGL では作品側が C++ の更新式を用意します。Vulkan でシェーダーの読み込みやパイプライン生成に失敗した場合は例外が発生します。
+
+### 複数のバッファを共有する計算
+
+FirstLight の `GpuCosmos.h` と `Shaders/VK/Galaxy.comp` が実例です。点群ひとつの更新には従来の AddPointCompute が使えます。
+
+1. `AddComputeProgram("Galaxy.comp", 4, sizeof(Params))` で set 0 の連続する storage buffer 数（1〜4）と push constants のバイト数（4〜128、4の倍数）を指定します。C++ と GLSL のレイアウトは作品側で揃えます。
+2. `program.Reset({ComputeStorage::Input<Star>(stars), ...})` で binding 0 から順に初期化します。Input は読み書き可能です。点群出力は `ComputeStorage::Points(count)` で確保し、Reset のたびに `cloud.SetSource(program, binding)` で接続します。最初の描画までに全点を書き込んでください。
+3. `program.Dispatch(groups, params)` で X 方向のグループ数と定数を渡します。呼び出し順に実行されるため、定数で処理を選びながら同じバッファを更新できます。
+4. CPU で計算したデータを既存のバッファの先頭へ送るには `program.Update(binding, bytes)` を使います。サイズは4バイトの倍数です。RGBA8 を出力した場合は `program.CopyRGBA8(binding, texture)` で同じ容量のピクセルから作成済みのテクスチャへコピーできます。両操作は Dispatch と同じキューに予約されます。
+5. CPU に戻すときは `program.Download({std::as_writable_bytes(std::span{stars})})` のように先頭 binding から読み出します。未処理の計算の完了を待つので、通常の描画では使いません。
+
+HUD などで集計値を表示する場合、Dispatch の後に `program.SampleCounter(binding, byteOffset, result)` を予約できます。4バイト境界にある uint32_t をフレーム完了後に取得します。呼び出し側で `std::shared_ptr<uint32_t>` を保持し、不要になったら破棄してください。結果は数フレーム遅れて反映されます。

@@ -3,6 +3,9 @@
 //  Vulkan のインスタンス、サーフェス、デバイス、キューを準備する。
 //  表示用の画像に合わせて深度バッファ、レンダーパス、フレームバッファを作成する。
 //======================================================================
+#ifndef VK_ENABLE_BETA_EXTENSIONS
+#define VK_ENABLE_BETA_EXTENSIONS // VK_KHR_portability_subset feature declarations
+#endif
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
 
@@ -265,6 +268,23 @@ bool VKRenderer::CreateDeviceAndQueues()
 
     std::vector<const char*> devExts;
     devExts.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+    // Mandatory when advertised by a portability implementation such as MoltenVK.
+    constexpr auto portability = VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME;
+    VkPhysicalDevicePortabilitySubsetFeaturesKHR subset{};
+    if (vkutil::HasDeviceExt(portability, vkutil::GetDeviceExts(mPhysicalDevice)))
+    {
+        devExts.push_back(portability);
+        subset.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR;
+        VkPhysicalDeviceFeatures2 query{};
+        query.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+        query.pNext = &subset;
+        vkGetPhysicalDeviceFeatures2(mPhysicalDevice, &query);
+        // Shadow maps use comparison samplers in descriptor updates.
+        const auto comparison = subset.mutableComparisonSamplers;
+        subset = {};
+        subset.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR;
+        subset.mutableComparisonSamplers = comparison;
+    }
 
     // Skinned palette(set=2)はボーンindexの範囲外アクセスがあると本来UB。
     // robustBufferAccessを有効化しておくと、そのUBがGPUハング(特にAMD)ではなく
@@ -291,6 +311,7 @@ bool VKRenderer::CreateDeviceAndQueues()
     dci.enabledExtensionCount = static_cast<uint32_t>(devExts.size());
     dci.ppEnabledExtensionNames = devExts.data();
     dci.pEnabledFeatures = &features;
+    if (subset.sType) dci.pNext = &subset;
 
     // VkDeviceCreateInfo::enabledLayerCountはVulkan 1.0時代の名残で、
     //   現在は必ず0でなければならない（インスタンスレイヤーが自動的に
@@ -634,22 +655,7 @@ bool VKRenderer::CreateRenderPass()
     subpass.pColorAttachments = &colorRef;
     subpass.pDepthStencilAttachment = &depthRef;
 
-    // このrenderpassに対して作られる"Mesh"/"SkinnedMesh"パイプラインは
-    //   VKSceneRenderTarget(鏡/水面キャプチャ用)のrender pass内でも
-    //   使い回される。Validation Layerはrender pass互換性をdependencyの
-    //   個数だけでなく内容(stage/accessマスク)まで厳密にチェックするため、
-    //   このdependencyはVKSceneRenderTarget::CreateRenderPass()のものと
-    //   完全に一致させる必要がある（片方だけ変更しないこと）。
-    //   本passでは不要な内容(FRAGMENT_SHADER/SHADER_READ)も含むが、
-    //   それらは単に「待つ相手がない」だけで安全側に働く。
-    VkSubpassDependency dep{};
-    dep.srcSubpass = VK_SUBPASS_EXTERNAL;
-    dep.dstSubpass = 0;
-    dep.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
-                       VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-    dep.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
-    dep.srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    dep.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+    const auto dep = vkutil::SceneDependency();
 
     VkAttachmentDescription atts[2] = {color, depth};
 

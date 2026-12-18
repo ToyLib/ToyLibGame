@@ -31,6 +31,7 @@ public:
     VKComputePipeline& operator=(const VKComputePipeline&) = delete;
 
     bool Create(VkDevice device, const VKComputePipelineDesc& desc);
+    bool CreateStorage(VkDevice device, const std::string& path, uint32_t bindings, uint32_t bytes);
     void Destroy();
 
     bool IsValid() const { return mPipeline != VK_NULL_HANDLE; }

@@ -72,6 +72,8 @@ public:
     OverlayFrame GetOverlayFrame() const;
 
     void WaitIdle() override;
+    void SampleCounter(VkCommandBuffer cmd, VkBuffer source, VkDeviceSize offset,
+                       std::weak_ptr<uint32_t> result);
 
     std::shared_ptr<IRenderTarget> CreateRenderTarget() override;
 
@@ -289,6 +291,14 @@ private:
         VkSemaphore imageAvailable { VK_NULL_HANDLE };
         VkFence inFlight           { VK_NULL_HANDLE };
         std::vector<std::shared_ptr<VertexArray>> geometry;
+        struct Counter
+        {
+            VkBuffer buffer{};
+            VkDeviceMemory memory{};
+            std::weak_ptr<uint32_t> result;
+        };
+        std::vector<Counter> counters;
+        size_t usedCounters{};
     };
 
     std::vector<FrameSync> mFrames;
@@ -403,6 +413,7 @@ public:
                                 std::vector<ComputeBuffer> buffers,
                                 std::vector<VkDescriptorSet> sets);
 
+    void FinishComputeForReadback();
     VKComputeQueue& ComputeQueue() { return mComputeQueue; }
 
 private:

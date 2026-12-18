@@ -18,15 +18,8 @@ static_assert(sizeof(Step) == 8);
 VKPointCompute::VKPointCompute(VKRenderer& renderer, const std::filesystem::path& shader)
     : mRenderer(renderer), mPipeline(std::make_unique<VKComputePipeline>())
 {
-    VKComputePipelineDesc desc;
-    desc.csPath = shader.string();
-    VKDescriptorSetLayoutDesc layout;
-    for (uint32_t binding : {0u, 1u})
-        layout.bindings.push_back({binding, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT});
-    desc.setLayouts.push_back(layout);
-    desc.pushConstants.push_back({VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Step)});
-    if (!mPipeline->Create(renderer.GetVKDevice(), desc))
-        throw std::runtime_error("Cannot create point compute pipeline: " + desc.csPath);
+    if (!mPipeline->CreateStorage(renderer.GetVKDevice(), shader.string(), 2, sizeof(Step)))
+        throw std::runtime_error("Cannot create point compute pipeline: " + shader.string());
 }
 
 VKPointCompute::~VKPointCompute()

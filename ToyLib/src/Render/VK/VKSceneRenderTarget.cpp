@@ -415,23 +415,7 @@ bool VKSceneRenderTarget::CreateRenderPass()
     subpass.pColorAttachments       = &colorRef;
     subpass.pDepthStencilAttachment = &depthRef;
 
-    // このrenderpass用に作られる訳ではなく、スワップチェーンの本passと
-    //   共通の"Mesh"/"SkinnedMesh"パイプラインをここでも使い回す設計のため、
-    //   dependencyの内容(stage/accessマスク含む)を完全に一致させる必要がある
-    //   (Validation Layerがrender pass互換性をdependency内容まで厳密に
-    //   チェックしており、AMD実機のdevice lost原因の一つだった)。
-    //   このpassだけに必要な「書き込み後、同一フレーム内で後段のサンプリング
-    //   まで待つ」同期は、render pass dependencyではなくDrawToRenderTarget()
-    //   側の明示的なvkCmdPipelineBarrierで行う（VKRenderer_Swapchain.cppの
-    //   CreateRenderPass()と本passのdependencyを必ず同じ内容に保つこと）。
-    VkSubpassDependency dep{};
-    dep.srcSubpass    = VK_SUBPASS_EXTERNAL;
-    dep.dstSubpass    = 0;
-    dep.srcStageMask  = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
-                        VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-    dep.dstStageMask  = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
-    dep.srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    dep.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+    const auto dep = vkutil::SceneDependency();
 
     VkAttachmentDescription atts[2] = { color, depth };
 

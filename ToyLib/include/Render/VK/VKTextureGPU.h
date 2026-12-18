@@ -35,6 +35,7 @@ public:
     VkSampler   GetSampler()  const { return mSampler; }
     VkImage     GetImage()    const { return mImage; }
 
+    bool IsUploadTarget() const { return mOwnsImage && mImage; }
     int GetWidth()  const { return mWidth; }
     int GetHeight() const { return mHeight; }
     

@@ -18,6 +18,7 @@ namespace toy::vkutil
     // ----------------------------------------------------------
     // Shader
     // ----------------------------------------------------------
+    VkSubpassDependency SceneDependency();
     VkShaderModule CreateShaderModule(VkDevice device, const std::vector<uint8_t>& code);
 
     // ----------------------------------------------------------

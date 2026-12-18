@@ -20,6 +20,7 @@ struct Cloud { Vec p,v; float mass; };
 // Dimensionless toy model. The 3-D particle field supplies a spherical mean
 // field; gas overdensities are separate softened masses, not per-star pairs.
 class Cosmos {
+    friend class GpuCosmos;
     static constexpr int Shells = 256;
     static constexpr float G = .021f;
     static constexpr float Core = .095f;
