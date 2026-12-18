@@ -64,3 +64,11 @@ Queue と Restore は独立した GPU 行にしない。計測のために描画
 ## 今回の範囲外
 
 転送の非同期化、フレーム待ちの改善、描画順やブレンドの変更、個別 Draw Call の計測、複数キュー間の時刻同期、外部プロファイラー連携は別途扱う。
+
+## 実施記録
+
+### Phase 0
+
+- macOS M4 Pro の Vulkan ドライバーは KosmicKrisp (Mesa 26.3.2)。MaterialSmoke の検証用コピーで graphics family は 64 bit、1 tick 約 41.67 ns。2 スロット後のフェンス完了時に 25/25 件取得。隣接命令の差は 25/25 件ゼロだがフレーム全体は全件正。実描画で区間差を再検査し、同値の区間は分解能未満として表示する。
+- GL 4.1 は GL_TIMESTAMP が 0 bit、GL_TIME_ELAPSED が 32 bit。後者は次フレームに 26/26 件取得できたため、全体のみの代替経路を採用する。両方が無効なら非対応。
+- Release VK、1280×720、VSync ON。既存の GraphicsBaseline と PushBaseline の固定入力で画像 10 枚と Field の回数が一致。ビルド先の Application に計測を追加し、20〜89 回目の Draw 終了間隔、Render、待ちの中央値/p95 を ms で記録。Field は 16.560/18.483、1.112/2.519、14.681/15.422。First Light は 16.646/17.677、0.196/0.532、13.121/16.522。Draw 呼び出し番号と GPU に送信した番号は区別する。
