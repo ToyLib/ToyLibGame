@@ -46,7 +46,6 @@ public:
 
 private:
     bool CreateImages();
-    void TransitionColorToShaderReadOnly();
 
     bool CreateColorSampler();
     bool CreateWrappedColorTexture();
@@ -67,6 +66,7 @@ private:
 private:
     // cached backend handles (from RenderBackendState)
     VkPhysicalDevice mPhysicalDevice { VK_NULL_HANDLE };
+    std::weak_ptr<class VKDeviceRetirement> mRetirement;
     VkDevice         mDevice         { VK_NULL_HANDLE };
 
     // formats

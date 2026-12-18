@@ -160,7 +160,9 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `VKPipelinePresets::MakeMesh`, `VKPipelinePresets::MakeSprite`, `VKPipelinePresets::MakeParticle` | [`Render/VK/Pipeline/VKPipelinePresets.h`](../../../ToyLib/include/Render/VK/Pipeline/VKPipelinePresets.h) | — |
 | `VKPostMidTarget` | [`Render/VK/VKPostMidTarget.h`](../../../ToyLib/include/Render/VK/VKPostMidTarget.h) | — |
 | `VKSpritePC`, `VKMeshPC`, `VKShadowPC`, `VKUnlitQuadPC`, `VKDebugPC`, `VKSkyPC`, `VKFadePC`, `VKSurfacePC`, `VKPostEffectPC`, `VKParticlePC`, `VKParticleUpdatePC` | [`Render/VK/VKPushConstants.h`](../../../ToyLib/include/Render/VK/VKPushConstants.h) | — |
-| `ParticleComputeJob`, `VKRenderer` | [`Render/VK/VKRenderer.h`](../../../ToyLib/include/Render/VK/VKRenderer.h) | — |
+| `VKDeviceRetirement` | [`Render/VK/VKDeviceRetirement.h`](../../../ToyLib/include/Render/VK/VKDeviceRetirement.h) | Vulkan のデバイス単位のリソース回収 |
+| `VKRetirementQueue` | [`Render/VK/VKRetirementQueue.h`](../../../ToyLib/include/Render/VK/VKRetirementQueue.h) | 送信番号に基づく遅延破棄 |
+| `VKRenderer` | [`Render/VK/VKRenderer.h`](../../../ToyLib/include/Render/VK/VKRenderer.h) | — |
 | `VKSceneRenderTarget` | [`Render/VK/VKSceneRenderTarget.h`](../../../ToyLib/include/Render/VK/VKSceneRenderTarget.h) | — |
 | `VKPointLight`, `VKSceneUBO`, `VKSkyUBO`, `VKOverlayUBO`, `VKShadowSceneUBO` | [`Render/VK/VKShaderTypes.h`](../../../ToyLib/include/Render/VK/VKShaderTypes.h) | — |
 | `VKTextureGPU` | [`Render/VK/VKTextureGPU.h`](../../../ToyLib/include/Render/VK/VKTextureGPU.h) | — |

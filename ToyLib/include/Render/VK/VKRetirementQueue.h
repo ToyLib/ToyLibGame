@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <utility>
@@ -72,8 +73,8 @@ private:
     }
 
 public:
-    size_t Pending() const { return mPending.size(); }
-    size_t Peak() const { return mPeak; }
+    std::size_t Pending() const { return mPending.size(); }
+    std::size_t Peak() const { return mPeak; }
     uint64_t Registered() const { return mRegistered; }
     uint64_t Released() const { return mReleased; }
 
@@ -88,7 +89,7 @@ private:
     uint64_t mCompleted{};
     uint64_t mRegistered{};
     uint64_t mReleased{};
-    size_t mPeak{};
+    std::size_t mPeak{};
     bool mRecording{};
 };
 } // namespace toy

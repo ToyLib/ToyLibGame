@@ -4,6 +4,7 @@
 #include "Asset/Geometry/IVertexArrayBackend.h"
 
 #include <vulkan/vulkan.h>
+#include <memory>
 
 namespace toy {
 
@@ -62,6 +63,7 @@ public:
     uint32_t GetVKIndexType()    const override { return (uint32_t)mIndexType; }
 
 private:
+    std::weak_ptr<class VKDeviceRetirement> mRetirement;
     VkDevice mDevice { VK_NULL_HANDLE };
 
     VkBuffer       mVB { VK_NULL_HANDLE };

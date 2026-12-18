@@ -52,6 +52,74 @@ VkResult SubmitCommands(VkQueue queue, VkCommandBuffer cmd, VkFence fence,
     return vkQueueSubmit2(queue, 1, &submit, fence);
 }
 
+VkCommandBuffer BeginOneTime(VkDevice device, VkCommandPool pool)
+{
+    if (!device || !pool)
+    {
+        return VK_NULL_HANDLE;
+    }
+
+    VkCommandBufferAllocateInfo ai{};
+    ai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+    ai.commandPool = pool;
+    ai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    ai.commandBufferCount = 1;
+
+    VkCommandBuffer cmd = VK_NULL_HANDLE;
+    if (vkAllocateCommandBuffers(device, &ai, &cmd) != VK_SUCCESS)
+    {
+        return VK_NULL_HANDLE;
+    }
+
+    VkCommandBufferBeginInfo bi{};
+    bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+    bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+
+    if (vkBeginCommandBuffer(cmd, &bi) != VK_SUCCESS)
+    {
+        vkFreeCommandBuffers(device, pool, 1, &cmd);
+        return VK_NULL_HANDLE;
+    }
+    return cmd;
+}
+
+VkResult FinishOneTime(VkDevice device, VkCommandPool pool, VkQueue queue, VkCommandBuffer cmd)
+{
+    if (!cmd) return VK_ERROR_INITIALIZATION_FAILED;
+    VkResult result = vkEndCommandBuffer(cmd);
+    VkFence fence = VK_NULL_HANDLE;
+    if (result == VK_SUCCESS)
+    {
+        VkFenceCreateInfo info{};
+        info.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+        if (vkCreateFence(device, &info, nullptr, &fence) != VK_SUCCESS)
+            fence = VK_NULL_HANDLE;
+
+        result = SubmitCommands(queue, cmd, fence);
+        if (result == VK_SUCCESS)
+        {
+            // Synchronous submissions do not consume a frame serial.
+            if (fence) result = vkWaitForFences(device, 1, &fence, VK_TRUE, UINT64_MAX);
+            if (!fence || (result != VK_SUCCESS && result != VK_ERROR_DEVICE_LOST))
+                result = vkQueueWaitIdle(queue);
+        }
+    }
+    if (fence) vkDestroyFence(device, fence, nullptr);
+    vkFreeCommandBuffers(device, pool, 1, &cmd);
+    return result;
+}
+
+bool PrepareSampledImage(VkDevice device, VkCommandPool pool, VkQueue queue, VkImage image)
+{
+    if (!image || !queue) return false;
+    const auto cmd = BeginOneTime(device, pool);
+    if (!cmd) return false;
+    CmdTransitionImageLayout(cmd, image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
+                             VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
+                             VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, 0, VK_ACCESS_2_SHADER_READ_BIT);
+    return FinishOneTime(device, pool, queue, cmd) == VK_SUCCESS;
+}
+
 // Every color pass clears its target. Discard the old pixels, but wait for prior readers
 // and writers, including presentation acquisition and the shared depth buffer.
 void BeginColorRendering(VkCommandBuffer cmd, const ColorTarget& target, VkClearColorValue clear)

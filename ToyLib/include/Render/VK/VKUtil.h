@@ -35,6 +35,9 @@ namespace toy::vkutil
     void EndColorRendering(VkCommandBuffer cmd, VkImage image, bool present);
     VkResult SubmitCommands(VkQueue queue, VkCommandBuffer cmd, VkFence fence,
                             VkSemaphore wait = VK_NULL_HANDLE, VkSemaphore signal = VK_NULL_HANDLE);
+    VkCommandBuffer BeginOneTime(VkDevice device, VkCommandPool pool);
+    VkResult FinishOneTime(VkDevice device, VkCommandPool pool, VkQueue queue, VkCommandBuffer cmd);
+    bool PrepareSampledImage(VkDevice device, VkCommandPool pool, VkQueue queue, VkImage image);
     VkShaderModule CreateShaderModule(VkDevice device, const std::vector<uint8_t>& code);
 
     // ----------------------------------------------------------

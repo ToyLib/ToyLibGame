@@ -133,6 +133,7 @@ bool VKRenderer::BeginFrame()
     }
     frame.usedCounters = 0;
     frame.geometry.clear();
+
     //---------------------------------------------------------
     // acquire swapchain image
     //---------------------------------------------------------
@@ -557,33 +558,7 @@ void VKRenderer::CleanupSwapchain()
 //--------------------------------------------------------------
 VkCommandBuffer VKRenderer::BeginOneTimeCommands()
 {
-    if (!mDevice || !mCommandPool)
-    {
-        return VK_NULL_HANDLE;
-    }
-
-    VkCommandBufferAllocateInfo ai{};
-    ai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-    ai.commandPool = mCommandPool;
-    ai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    ai.commandBufferCount = 1;
-
-    VkCommandBuffer cmd = VK_NULL_HANDLE;
-    if (vkAllocateCommandBuffers(mDevice, &ai, &cmd) != VK_SUCCESS)
-    {
-        return VK_NULL_HANDLE;
-    }
-
-    VkCommandBufferBeginInfo bi{};
-    bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-    bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-
-    if (vkBeginCommandBuffer(cmd, &bi) != VK_SUCCESS)
-    {
-        vkFreeCommandBuffers(mDevice, mCommandPool, 1, &cmd);
-        return VK_NULL_HANDLE;
-    }
-    return cmd;
+    return vkutil::BeginOneTime(mDevice, mCommandPool);
 }
 
 void VKRenderer::SampleCounter(VkCommandBuffer cmd, VkBuffer source, VkDeviceSize offset,
@@ -625,32 +600,12 @@ void VKRenderer::FinishComputeForReadback()
 
 bool VKRenderer::EndOneTimeCommands(VkCommandBuffer cmd)
 {
-    if (!cmd) return false;
-    VkResult result = vkEndCommandBuffer(cmd);
-    VkFence fence = VK_NULL_HANDLE;
-    if (result == VK_SUCCESS)
-    {
-        VkFenceCreateInfo info{};
-        info.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-        if (vkCreateFence(mDevice, &info, nullptr, &fence) != VK_SUCCESS)
-            fence = VK_NULL_HANDLE;
-
-        result = vkutil::SubmitCommands(mQueueGraphics, cmd, fence);
-        if (result == VK_SUCCESS)
-        {
-            // Synchronous submissions do not consume a frame serial.
-            if (fence) result = vkWaitForFences(mDevice, 1, &fence, VK_TRUE, UINT64_MAX);
-            if (!fence || (result != VK_SUCCESS && result != VK_ERROR_DEVICE_LOST))
-                result = vkQueueWaitIdle(mQueueGraphics);
-        }
-    }
+    const auto result = vkutil::FinishOneTime(mDevice, mCommandPool, mQueueGraphics, cmd);
     if (result != VK_SUCCESS)
     {
         toy::LogError("[VKRenderer] One-time command failed: %d", static_cast<int>(result));
         mDeviceLost = true;
     }
-    if (fence) vkDestroyFence(mDevice, fence, nullptr);
-    vkFreeCommandBuffers(mDevice, mCommandPool, 1, &cmd);
     return result == VK_SUCCESS;
 }
 

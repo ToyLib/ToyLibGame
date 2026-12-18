@@ -5,6 +5,7 @@
 #include "Render/VK/VKSceneRenderTarget.h"
 
 #include "Render/RenderBackendState.h"
+#include "Render/VK/VKDeviceRetirement.h"
 #include "Render/VK/VKUtil.h"
 #include "Asset/Material/Texture.h"
 
@@ -68,17 +69,19 @@ bool VKSceneRenderTarget::Create(int w, int h)
     }
 
     // backend handles
-    mPhysicalDevice = (VkPhysicalDevice)RenderBackendState::Get().GetVKPhysicalDevice();
-    mDevice         = (VkDevice)RenderBackendState::Get().GetVKDevice();
+    auto& backend = RenderBackendState::Get();
+    auto owner = backend.GetVKRetirement().lock();
+    if (!owner) return false;
+    Unload();
+    mRetirement = owner;
+    mPhysicalDevice = static_cast<VkPhysicalDevice>(backend.GetVKPhysicalDevice());
+    mDevice         = static_cast<VkDevice>(backend.GetVKDevice());
 
     if (mPhysicalDevice == VK_NULL_HANDLE || mDevice == VK_NULL_HANDLE)
     {
         toy::LogError("[VKSceneRenderTarget] Create failed: device/physical is null.");
         return false;
     }
-
-    // recreate safe
-    Unload();
 
     mW = w;
     mH = h;
@@ -104,7 +107,12 @@ bool VKSceneRenderTarget::Create(int w, int h)
     //   まま読むことになりVUID違反(内容もゴミ)になる
     //   (Validation Layerで実際に検出)。中身が初回だけゴミなのは変わらないが、
     //   少なくとも仕様違反にはならない。
-    TransitionColorToShaderReadOnly();
+    if (!vkutil::PrepareSampledImage(mDevice, static_cast<VkCommandPool>(backend.GetVKCommandPool()),
+                                     static_cast<VkQueue>(backend.GetVKGraphicsQueue()), mColorImage))
+    {
+        Unload();
+        return false;
+    }
 
     if (!CreateColorSampler())
     {
@@ -128,62 +136,19 @@ bool VKSceneRenderTarget::Create(int w, int h)
 //------------------------------------------------------------------------------
 void VKSceneRenderTarget::Unload()
 {
-    // Texture wrapper は RT 自身の image/view/sampler を destroy しない
+    // Invalidate borrowed wrappers too, even if a sprite retains a shared_ptr.
+    if (mColorTex) mColorTex->Unload();
     mColorTex.reset();
-
-
-    // NOTE: 呼び出し側は vkDeviceWaitIdle 済みが理想（Renderer::Shutdown/WaitIdle など）
-    if (mDevice == VK_NULL_HANDLE)
+    if (auto owner = mRetirement.lock())
     {
-        // device が先に死んでる場合は何もしない
-        mW = 0;
-        mH = 0;
-        return;
+        owner->RetireImage(mColorSampler, mColorView, mColorImage, mColorMem);
+        owner->RetireImage(VK_NULL_HANDLE, mDepthView, mDepthImage, mDepthMem);
     }
-
-    if (mColorSampler != VK_NULL_HANDLE)
-    {
-        vkDestroySampler(mDevice, mColorSampler, nullptr);
-        mColorSampler = VK_NULL_HANDLE;
-    }
-
-    // views
-    if (mColorView != VK_NULL_HANDLE)
-    {
-        vkDestroyImageView(mDevice, mColorView, nullptr);
-        mColorView = VK_NULL_HANDLE;
-    }
-    if (mDepthView != VK_NULL_HANDLE)
-    {
-        vkDestroyImageView(mDevice, mDepthView, nullptr);
-        mDepthView = VK_NULL_HANDLE;
-    }
-
-    // images + memory
-    if (mColorImage != VK_NULL_HANDLE)
-    {
-        vkDestroyImage(mDevice, mColorImage, nullptr);
-        mColorImage = VK_NULL_HANDLE;
-    }
-    if (mColorMem != VK_NULL_HANDLE)
-    {
-        vkFreeMemory(mDevice, mColorMem, nullptr);
-        mColorMem = VK_NULL_HANDLE;
-    }
-
-    if (mDepthImage != VK_NULL_HANDLE)
-    {
-        vkDestroyImage(mDevice, mDepthImage, nullptr);
-        mDepthImage = VK_NULL_HANDLE;
-    }
-    if (mDepthMem != VK_NULL_HANDLE)
-    {
-        vkFreeMemory(mDevice, mDepthMem, nullptr);
-        mDepthMem = VK_NULL_HANDLE;
-    }
-
-    mW = 0;
-    mH = 0;
+    mColorSampler = VK_NULL_HANDLE;
+    mColorView = mDepthView = VK_NULL_HANDLE;
+    mColorImage = mDepthImage = VK_NULL_HANDLE;
+    mColorMem = mDepthMem = VK_NULL_HANDLE;
+    mW = mH = 0;
 }
 
 //------------------------------------------------------------------------------
@@ -235,55 +200,6 @@ bool VKSceneRenderTarget::CreateImages()
 }
 
 //------------------------------------------------------------------------------
-// TransitionColorToShaderReadOnly
-//  作成直後(まだ一度もrender passで描画していない状態)のcolor imageを
-//  UNDEFINED -> SHADER_READ_ONLY_OPTIMALへ遷移しておく。失敗しても
-//  致命的ではない(単にVUID違反が残るだけ)ので、失敗は無視して続行する。
-//------------------------------------------------------------------------------
-void VKSceneRenderTarget::TransitionColorToShaderReadOnly()
-{
-    if (mColorImage == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    auto commandPool = static_cast<VkCommandPool>(RenderBackendState::Get().GetVKCommandPool());
-    auto queue = static_cast<VkQueue>(RenderBackendState::Get().GetVKGraphicsQueue());
-    if (commandPool == VK_NULL_HANDLE || queue == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VkCommandBufferAllocateInfo ai{};
-    ai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-    ai.commandPool = commandPool;
-    ai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    ai.commandBufferCount = 1;
-
-    VkCommandBuffer cmd = VK_NULL_HANDLE;
-    if (vkAllocateCommandBuffers(mDevice, &ai, &cmd) != VK_SUCCESS || cmd == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VkCommandBufferBeginInfo bi{};
-    bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-    bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    vkBeginCommandBuffer(cmd, &bi);
-
-    toy::vkutil::CmdTransitionImageLayout(cmd, mColorImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
-                                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
-                                          VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, 0, VK_ACCESS_2_SHADER_READ_BIT);
-
-    vkEndCommandBuffer(cmd);
-
-    vkutil::SubmitCommands(queue, cmd, VK_NULL_HANDLE);
-    vkQueueWaitIdle(queue);
-
-    vkFreeCommandBuffers(mDevice, commandPool, 1, &cmd);
-}
-
-//------------------------------------------------------------------------------
 // CreateColorSampler
 //------------------------------------------------------------------------------
 bool VKSceneRenderTarget::CreateColorSampler()
@@ -309,6 +225,7 @@ bool VKSceneRenderTarget::CreateColorSampler()
     const VkResult vr = vkCreateSampler(mDevice, &ci, nullptr, &mColorSampler);
     if (vr != VK_SUCCESS || mColorSampler == VK_NULL_HANDLE)
     {
+        mColorSampler = VK_NULL_HANDLE;
         toy::LogError("[VKSceneRenderTarget] vkCreateSampler failed: %d", static_cast<int>(vr));
         return false;
     }
@@ -373,6 +290,7 @@ bool VKSceneRenderTarget::CreateImage2D(
     VkResult vr = vkCreateImage(mDevice, &ici, nullptr, &outImage);
     if (vr != VK_SUCCESS || outImage == VK_NULL_HANDLE)
     {
+        outImage = VK_NULL_HANDLE;
         toy::LogError("[VKSceneRenderTarget] vkCreateImage failed: %d", static_cast<int>(vr));
         return false;
     }
@@ -394,6 +312,7 @@ bool VKSceneRenderTarget::CreateImage2D(
     vr = vkAllocateMemory(mDevice, &mai, nullptr, &outMem);
     if (vr != VK_SUCCESS || outMem == VK_NULL_HANDLE)
     {
+        outMem = VK_NULL_HANDLE;
         toy::LogError("[VKSceneRenderTarget] vkAllocateMemory failed: %d", static_cast<int>(vr));
         return false;
     }
@@ -420,6 +339,7 @@ bool VKSceneRenderTarget::CreateImage2D(
     vr = vkCreateImageView(mDevice, &ivci, nullptr, &outView);
     if (vr != VK_SUCCESS || outView == VK_NULL_HANDLE)
     {
+        outView = VK_NULL_HANDLE;
         toy::LogError("[VKSceneRenderTarget] vkCreateImageView failed: %d", static_cast<int>(vr));
         return false;
     }

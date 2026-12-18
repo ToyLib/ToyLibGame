@@ -124,6 +124,7 @@ bool VKTextureGPU::CreateFromPixels(const void* pixels, int width, int height, b
                      VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
                      VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT))
     {
+        Unload();
         return false;
     }
 
@@ -152,18 +153,9 @@ bool VKTextureGPU::CreateFromPixels(const void* pixels, int width, int height, b
         }
     }
 
-    if (!UploadRGBA8(rgba.data(), width, height))
+    if (!UploadRGBA8(rgba.data(), width, height) || !CreateImageView(format) || !CreateSampler())
     {
-        return false;
-    }
-
-    if (!CreateImageView(format))
-    {
-        return false;
-    }
-
-    if (!CreateSampler())
-    {
+        Unload();
         return false;
     }
 
@@ -243,7 +235,13 @@ bool VKTextureGPU::CreateBuffer(VkDeviceSize size,
         return false;
     }
 
-    vkBindBufferMemory(mDevice, outBuf, outMem, 0);
+    if (vkBindBufferMemory(mDevice, outBuf, outMem, 0) != VK_SUCCESS)
+    {
+        VKRetiredBuffer{outBuf, outMem}.Destroy(mDevice);
+        outBuf = VK_NULL_HANDLE;
+        outMem = VK_NULL_HANDLE;
+        return false;
+    }
     return true;
 }
 
@@ -295,8 +293,7 @@ bool VKTextureGPU::CreateImage(int width, int height, VkFormat format,
         return false;
     }
 
-    vkBindImageMemory(mDevice, mImage, mMemory, 0);
-    return true;
+    return vkBindImageMemory(mDevice, mImage, mMemory, 0) == VK_SUCCESS;
 }
 
 bool VKTextureGPU::CreateImageView(VkFormat format)
@@ -344,46 +341,6 @@ bool VKTextureGPU::CreateSampler()
         return false;
     }
     return true;
-}
-
-bool VKTextureGPU::BeginOneShot(VkCommandBuffer& outCmd)
-{
-    outCmd = VK_NULL_HANDLE;
-
-    VkCommandBufferAllocateInfo ai{};
-    ai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-    ai.commandPool = mCommandPool;
-    ai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    ai.commandBufferCount = 1;
-
-    if (vkAllocateCommandBuffers(mDevice, &ai, &outCmd) != VK_SUCCESS)
-    {
-        outCmd = VK_NULL_HANDLE;
-        return false;
-    }
-
-    VkCommandBufferBeginInfo bi{};
-    bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-    bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-
-    if (vkBeginCommandBuffer(outCmd, &bi) != VK_SUCCESS)
-    {
-        vkFreeCommandBuffers(mDevice, mCommandPool, 1, &outCmd);
-        outCmd = VK_NULL_HANDLE;
-        return false;
-    }
-
-    return true;
-}
-
-void VKTextureGPU::EndOneShot(VkCommandBuffer cmd)
-{
-    vkEndCommandBuffer(cmd);
-
-    vkutil::SubmitCommands(mGraphicsQueue, cmd, VK_NULL_HANDLE);
-    vkQueueWaitIdle(mGraphicsQueue);
-
-    vkFreeCommandBuffers(mDevice, mCommandPool, 1, &cmd);
 }
 
 void VKTextureGPU::TransitionImageLayout(VkCommandBuffer cmd,
@@ -440,12 +397,17 @@ bool VKTextureGPU::UploadRGBA8(const void* pixels, int width, int height)
     }
 
     void* mapped = nullptr;
-    vkMapMemory(mDevice, stagingMem, 0, size, 0, &mapped);
+    if (vkMapMemory(mDevice, stagingMem, 0, size, 0, &mapped) != VK_SUCCESS)
+    {
+        vkDestroyBuffer(mDevice, staging, nullptr);
+        vkFreeMemory(mDevice, stagingMem, nullptr);
+        return false;
+    }
     std::memcpy(mapped, pixels, (size_t)size);
     vkUnmapMemory(mDevice, stagingMem);
 
-    VkCommandBuffer cmd = VK_NULL_HANDLE;
-    if (!BeginOneShot(cmd))
+    const auto cmd = vkutil::BeginOneTime(mDevice, mCommandPool);
+    if (!cmd)
     {
         vkDestroyBuffer(mDevice, staging, nullptr);
         vkFreeMemory(mDevice, stagingMem, nullptr);
@@ -462,12 +424,12 @@ bool VKTextureGPU::UploadRGBA8(const void* pixels, int width, int height)
                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                           VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
-    EndOneShot(cmd);
+    const auto result = vkutil::FinishOneTime(mDevice, mCommandPool, mGraphicsQueue, cmd);
 
     vkDestroyBuffer(mDevice, staging, nullptr);
     vkFreeMemory(mDevice, stagingMem, nullptr);
 
-    return true;
+    return result == VK_SUCCESS;
 }
 
 bool VKTextureGPU::WrapExternalRenderTarget(VkDevice device,

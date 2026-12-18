@@ -274,6 +274,12 @@ void VKRenderer::Shutdown()
         if (mRetirement)
         {
             mRetirement->Shutdown();
+#ifndef NDEBUG
+            const auto& stats = mRetirement->Stats();
+            toy::Log("[VK] retirement registered=%llu released=%llu peak=%zu pending=%zu",
+                     static_cast<unsigned long long>(stats.Registered()),
+                     static_cast<unsigned long long>(stats.Released()), stats.Peak(), stats.Pending());
+#endif
             RenderBackendState::Get().SetVKRetirement({});
             mRetirement.reset();
         }

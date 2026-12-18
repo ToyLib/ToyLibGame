@@ -81,9 +81,6 @@ private:
 
     uint32_t FindMemoryType(uint32_t typeBits, VkMemoryPropertyFlags props) const;
 
-    bool BeginOneShot(VkCommandBuffer& outCmd);
-    void EndOneShot(VkCommandBuffer cmd);
-
     void TransitionImageLayout(VkCommandBuffer cmd,
                                VkImage image,
                                VkImageLayout oldLayout,

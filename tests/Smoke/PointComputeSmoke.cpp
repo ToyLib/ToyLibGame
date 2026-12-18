@@ -1,4 +1,7 @@
 #include "Render/VK/VKUtil.h"
+#include "Render/VK/VKSceneRenderTarget.h"
+#include "Render/VK/VKPostMidTarget.h"
+#include "Asset/Geometry/VK/VKVertexArrayBackend.h"
 #include "TestSupport.h"
 #include "ToyGen/ToyGen.h"
 #include "Asset/AssetManager.h"
@@ -27,11 +30,46 @@ struct ComputeSmoke final : toygen::App
     std::optional<toygen::PointCompute> compute;
     toy::VKRenderer* vk{};
 
+    uint64_t registeredBeforeStress{};
+
+    void CheckOwnership()
+    {
+        auto owner = toy::RenderBackendState::Get().GetVKRetirement().lock();
+        CHECK(owner);
+        const auto& stats = owner->Stats();
+        const auto start = stats.Registered();
+        {
+            toy::VKVertexArrayBackend geometry(4, 6);
+            CHECK(geometry.GetVKVertexBuffer());
+            geometry.Unload();
+            geometry.Unload();
+        }
+        CHECK(stats.Registered() == start + 2);
+        toy::VKSceneRenderTarget scene;
+        toy::VKPostMidTarget post;
+        for (auto* target : std::array<toy::IRenderTarget*, 2>{&scene, &post})
+        {
+            CHECK(target->Create(32, 32));
+            auto borrowed = target->GetColorTexture();
+            CHECK(borrowed && borrowed->GetWidth() == 32);
+            CHECK(target->Resize(64, 64));
+            CHECK(borrowed->GetWidth() == 0);
+            target->Unload();
+            const auto count = stats.Registered();
+            target->Unload();
+            borrowed.reset();
+            CHECK(stats.Registered() == count);
+        }
+        // Two buffers, two color/depth pairs, two post images and one shared sampler.
+        CHECK(stats.Registered() == start + 9);
+    }
+
     void InitGame() override
     {
         GetAssetManager()->Mount(toy::Mount::Shaders, "Fixtures");
         AddOrbitCamera({}).Aim(Vector3::Zero);
         vk = dynamic_cast<toy::VKRenderer*>(GetRenderer());
+        if (vk) CheckOwnership();
         auto texture = std::make_shared<toy::Texture>();
         CHECK(!texture->GetGPU());
         toy::Material material;
@@ -112,6 +150,10 @@ struct ComputeSmoke final : toygen::App
             // Keep replacing the previous submission's buffers without a readback or WaitIdle.
             if (vk && frame < 54)
             {
+                auto owner = toy::RenderBackendState::Get().GetVKRetirement().lock();
+                CHECK(owner);
+                if (frame == 22) registeredBeforeStress = owner->Stats().Registered();
+                if (frame == 53) CHECK(owner->Stats().Released() > registeredBeforeStress);
                 compute->Dispatch(.25f); // This queued job must be cancelled by Reset.
                 compute->Reset(initial);
                 compute->Dispatch(.125f);
@@ -189,8 +231,10 @@ int main(int argc, char** argv)
         toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argc > 1 ? argv[1] : "VK"));
         ComputeSmoke app;
         if (!app.Initialize()) return 1;
+        auto generation = toy::RenderBackendState::Get().GetVKRetirement();
         app.RunLoop();
         app.Shutdown();
+        CHECK(generation.expired());
         CHECK(app.frame >= (app.vk ? 54u : 22u));
     }
     std::cout << "Point compute smoke passed\n";

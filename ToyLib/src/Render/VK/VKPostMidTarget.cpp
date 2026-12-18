@@ -5,6 +5,7 @@
 #include "Render/VK/VKPostMidTarget.h"
 
 #include "Render/RenderBackendState.h"
+#include "Render/VK/VKDeviceRetirement.h"
 #include "Render/VK/VKUtil.h"
 #include "Asset/Material/Texture.h"
 
@@ -63,8 +64,13 @@ bool VKPostMidTarget::Create(int w, int h)
         return false;
     }
 
-    mPhysicalDevice = (VkPhysicalDevice)RenderBackendState::Get().GetVKPhysicalDevice();
-    mDevice         = (VkDevice)RenderBackendState::Get().GetVKDevice();
+    auto& backend = RenderBackendState::Get();
+    auto owner = backend.GetVKRetirement().lock();
+    if (!owner) return false;
+    if (owner != mRetirement.lock()) Unload();
+    mRetirement = owner;
+    mPhysicalDevice = static_cast<VkPhysicalDevice>(backend.GetVKPhysicalDevice());
+    mDevice         = static_cast<VkDevice>(backend.GetVKDevice());
 
     if (mPhysicalDevice == VK_NULL_HANDLE || mDevice == VK_NULL_HANDLE)
     {
@@ -87,7 +93,12 @@ bool VKPostMidTarget::Create(int w, int h)
 
     // colorをfinalLayout(SHADER_READ_ONLY_OPTIMAL)へ先に遷移しておく。
     //   VKSceneRenderTargetと同じ理由(初回フレームでUNDEFINEDのままサンプルされるのを防ぐ)。
-    TransitionColorToShaderReadOnly();
+    if (!vkutil::PrepareSampledImage(mDevice, static_cast<VkCommandPool>(backend.GetVKCommandPool()),
+                                     static_cast<VkQueue>(backend.GetVKGraphicsQueue()), mColorImage))
+    {
+        Unload();
+        return false;
+    }
 
     if (!CreateColorSampler())
     {
@@ -111,58 +122,23 @@ bool VKPostMidTarget::Create(int w, int h)
 //------------------------------------------------------------------------------
 void VKPostMidTarget::Unload()
 {
-    // Texture wrapper は RT 自身の image/view/sampler を destroy しない
-    mColorTex.reset();
-
-    if (mDevice == VK_NULL_HANDLE)
-    {
-        // device が先に死んでる場合は何もしない
-        mW = 0;
-        mH = 0;
-        return;
-    }
-
     DestroySizedResources();
-
-    if (mColorSampler != VK_NULL_HANDLE)
-    {
-        vkDestroySampler(mDevice, mColorSampler, nullptr);
-        mColorSampler = VK_NULL_HANDLE;
-    }
-
-    mW = 0;
-    mH = 0;
+    if (auto owner = mRetirement.lock())
+        owner->RetireImage(mColorSampler, VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE);
+    mColorSampler = VK_NULL_HANDLE;
+    mW = mH = 0;
 }
 
-//------------------------------------------------------------------------------
-// DestroySizedResources
-//  - サイズに依存するリソース(image/view/mem)だけを破棄する。
-//    Samplerはサイズ非依存なので使い回す。
-//------------------------------------------------------------------------------
+// Keep the sampler across same-device resizes.
 void VKPostMidTarget::DestroySizedResources()
 {
-    if (mDevice == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    if (mColorView != VK_NULL_HANDLE)
-    {
-        vkDestroyImageView(mDevice, mColorView, nullptr);
-        mColorView = VK_NULL_HANDLE;
-    }
-
-    if (mColorImage != VK_NULL_HANDLE)
-    {
-        vkDestroyImage(mDevice, mColorImage, nullptr);
-        mColorImage = VK_NULL_HANDLE;
-    }
-
-    if (mColorMem != VK_NULL_HANDLE)
-    {
-        vkFreeMemory(mDevice, mColorMem, nullptr);
-        mColorMem = VK_NULL_HANDLE;
-    }
+    if (mColorTex) mColorTex->Unload();
+    mColorTex.reset();
+    if (auto owner = mRetirement.lock())
+        owner->RetireImage(VK_NULL_HANDLE, mColorView, mColorImage, mColorMem);
+    mColorView = VK_NULL_HANDLE;
+    mColorImage = VK_NULL_HANDLE;
+    mColorMem = VK_NULL_HANDLE;
 }
 
 //------------------------------------------------------------------------------
@@ -192,6 +168,7 @@ bool VKPostMidTarget::CreateImage()
     VkResult vr = vkCreateImage(mDevice, &ici, nullptr, &mColorImage);
     if (vr != VK_SUCCESS || mColorImage == VK_NULL_HANDLE)
     {
+        mColorImage = VK_NULL_HANDLE;
         toy::LogError("[VKPostMidTarget] vkCreateImage failed: %d", static_cast<int>(vr));
         return false;
     }
@@ -213,6 +190,7 @@ bool VKPostMidTarget::CreateImage()
     vr = vkAllocateMemory(mDevice, &mai, nullptr, &mColorMem);
     if (vr != VK_SUCCESS || mColorMem == VK_NULL_HANDLE)
     {
+        mColorMem = VK_NULL_HANDLE;
         toy::LogError("[VKPostMidTarget] vkAllocateMemory failed: %d", static_cast<int>(vr));
         return false;
     }
@@ -239,57 +217,12 @@ bool VKPostMidTarget::CreateImage()
     vr = vkCreateImageView(mDevice, &ivci, nullptr, &mColorView);
     if (vr != VK_SUCCESS || mColorView == VK_NULL_HANDLE)
     {
+        mColorView = VK_NULL_HANDLE;
         toy::LogError("[VKPostMidTarget] vkCreateImageView failed: %d", static_cast<int>(vr));
         return false;
     }
 
     return true;
-}
-
-//------------------------------------------------------------------------------
-// TransitionColorToShaderReadOnly
-//------------------------------------------------------------------------------
-void VKPostMidTarget::TransitionColorToShaderReadOnly()
-{
-    if (mColorImage == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    auto commandPool = static_cast<VkCommandPool>(RenderBackendState::Get().GetVKCommandPool());
-    auto queue = static_cast<VkQueue>(RenderBackendState::Get().GetVKGraphicsQueue());
-    if (commandPool == VK_NULL_HANDLE || queue == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VkCommandBufferAllocateInfo ai{};
-    ai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-    ai.commandPool = commandPool;
-    ai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    ai.commandBufferCount = 1;
-
-    VkCommandBuffer cmd = VK_NULL_HANDLE;
-    if (vkAllocateCommandBuffers(mDevice, &ai, &cmd) != VK_SUCCESS || cmd == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    VkCommandBufferBeginInfo bi{};
-    bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-    bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    vkBeginCommandBuffer(cmd, &bi);
-
-    toy::vkutil::CmdTransitionImageLayout(cmd, mColorImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
-                                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
-                                          VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, 0, VK_ACCESS_2_SHADER_READ_BIT);
-
-    vkEndCommandBuffer(cmd);
-
-    vkutil::SubmitCommands(queue, cmd, VK_NULL_HANDLE);
-    vkQueueWaitIdle(queue);
-
-    vkFreeCommandBuffers(mDevice, commandPool, 1, &cmd);
 }
 
 //------------------------------------------------------------------------------
@@ -324,6 +257,7 @@ bool VKPostMidTarget::CreateColorSampler()
     const VkResult vr = vkCreateSampler(mDevice, &ci, nullptr, &mColorSampler);
     if (vr != VK_SUCCESS || mColorSampler == VK_NULL_HANDLE)
     {
+        mColorSampler = VK_NULL_HANDLE;
         toy::LogError("[VKPostMidTarget] vkCreateSampler failed: %d", static_cast<int>(vr));
         return false;
     }

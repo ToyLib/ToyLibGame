@@ -60,6 +60,11 @@ public:
             mQueue.Retire(VKRetiredImage{sampler, view, image, memory});
     }
 
+    void RetireBuffer(VkBuffer buffer, VkDeviceMemory memory)
+    {
+        if (buffer || memory) mQueue.Retire(VKRetiredBuffer{buffer, memory});
+    }
+
     void RetireCompute(std::unique_ptr<VKComputePipeline> pipeline, std::vector<VKRetiredBuffer> buffers)
     {
         if (pipeline || !buffers.empty())
@@ -87,7 +92,7 @@ public:
     const auto& Stats() const { return mQueue; }
 
 private:
-    using Resource = std::variant<VKRetiredImage, VKRetiredCompute>;
+    using Resource = std::variant<VKRetiredImage, VKRetiredBuffer, VKRetiredCompute>;
     void Destroy(const Resource& resource) const
     {
         std::visit([this](const auto& item) { item.Destroy(mDevice); }, resource);

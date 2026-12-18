@@ -33,7 +33,6 @@ public:
 
 private:
     bool CreateImage();
-    void TransitionColorToShaderReadOnly();
     bool CreateColorSampler();
     bool CreateWrappedColorTexture();
 
@@ -43,6 +42,7 @@ private:
 
 private:
     VkPhysicalDevice mPhysicalDevice { VK_NULL_HANDLE };
+    std::weak_ptr<class VKDeviceRetirement> mRetirement;
     VkDevice         mDevice         { VK_NULL_HANDLE };
 
     VkFormat mColorFormat { VK_FORMAT_B8G8R8A8_UNORM };

@@ -2,6 +2,7 @@
 #include "Utils/Log.h"
 #include "Asset/Geometry/VK/VKVertexArrayBackend.h"
 #include "Render/RenderBackendState.h"
+#include "Render/VK/VKDeviceRetirement.h"
 
 #include <cstring>
 #include <vector>
@@ -62,6 +63,7 @@ bool VKVertexArrayBackend::CreateBufferHostVisible(VkDeviceSize size,
 
     if (vkCreateBuffer(mDevice, &bci, nullptr, &outBuf) != VK_SUCCESS)
     {
+        outBuf = VK_NULL_HANDLE;
         return false;
     }
 
@@ -100,6 +102,7 @@ bool VKVertexArrayBackend::CreateBufferHostVisible(VkDeviceSize size,
 
     if (vkAllocateMemory(mDevice, &mai, nullptr, &outMem) != VK_SUCCESS)
     {
+        outMem = VK_NULL_HANDLE;
         vkDestroyBuffer(mDevice, outBuf, nullptr);
         outBuf = VK_NULL_HANDLE;
         return false;
@@ -149,6 +152,7 @@ VKVertexArrayBackend::VKVertexArrayBackend(unsigned int numVerts,
                                            const unsigned int* indices)
 {
     mDevice = GetVKDevice();
+    mRetirement = RenderBackendState::Get().GetVKRetirement();
 
     if (!mDevice || numVerts == 0 || numIndices == 0 ||
         !verts || !norms || !uvs || !boneids || !weights || !indices)
@@ -241,6 +245,7 @@ VKVertexArrayBackend::VKVertexArrayBackend(unsigned int numVerts,
                                            const unsigned int* indices)
 {
     mDevice = GetVKDevice();
+    mRetirement = RenderBackendState::Get().GetVKRetirement();
 
     if (!mDevice || !verts || !norms || !uvs || !indices || numVerts == 0 || numIndices == 0)
     {
@@ -300,6 +305,7 @@ VKVertexArrayBackend::VKVertexArrayBackend(const float* verts,
                                            unsigned int numIndices)
 {
     mDevice = GetVKDevice();
+    mRetirement = RenderBackendState::Get().GetVKRetirement();
 
     if (!mDevice || !verts || !indices || numVerts == 0 || numIndices == 0)
     {
@@ -335,7 +341,7 @@ VKVertexArrayBackend::VKVertexArrayBackend(const float* verts,
 }
 
 VKVertexArrayBackend::VKVertexArrayBackend(unsigned int numVerts, unsigned int numIndices)
-    : mDevice(GetVKDevice())
+    : mRetirement(RenderBackendState::Get().GetVKRetirement()), mDevice(GetVKDevice())
 {
     const VkDeviceSize vbSize = sizeof(float) * 8 * static_cast<VkDeviceSize>(numVerts);
     const VkDeviceSize ibSize = sizeof(unsigned int) * static_cast<VkDeviceSize>(numIndices);
@@ -349,6 +355,7 @@ VKVertexArrayBackend::VKVertexArrayBackend(unsigned int numVerts, unsigned int n
 bool VKVertexArrayBackend::UploadStream(std::span<const float> vertices,
                                         std::span<const unsigned int> indices, unsigned int)
 {
+    if (mRetirement.expired()) return false;
     return UploadToBuffer(mVBMem, vertices.data(), vertices.size_bytes()) &&
            UploadToBuffer(mIBMem, indices.data(), indices.size_bytes());
 }
@@ -361,6 +368,7 @@ VKVertexArrayBackend::VKVertexArrayBackend(const float* verts,
                                            bool /*isVec2Only*/)
 {
     mDevice = GetVKDevice();
+    mRetirement = RenderBackendState::Get().GetVKRetirement();
 
     if (!mDevice || !verts || numVerts == 0)
     {
@@ -412,34 +420,13 @@ VKVertexArrayBackend::~VKVertexArrayBackend()
 
 void VKVertexArrayBackend::Unload()
 {
-    // mDevice が無いなら何もしない
-    if (!mDevice)
+    if (auto owner = mRetirement.lock())
     {
-        return;
+        owner->RetireBuffer(mIB, mIBMem);
+        owner->RetireBuffer(mVB, mVBMem);
     }
-
-    if (mIB != VK_NULL_HANDLE)
-    {
-        vkDestroyBuffer(mDevice, mIB, nullptr);
-        mIB = VK_NULL_HANDLE;
-    }
-    if (mIBMem != VK_NULL_HANDLE)
-    {
-        vkFreeMemory(mDevice, mIBMem, nullptr);
-        mIBMem = VK_NULL_HANDLE;
-    }
-
-    if (mVB != VK_NULL_HANDLE)
-    {
-        vkDestroyBuffer(mDevice, mVB, nullptr);
-        mVB = VK_NULL_HANDLE;
-    }
-    if (mVBMem != VK_NULL_HANDLE)
-    {
-        vkFreeMemory(mDevice, mVBMem, nullptr);
-        mVBMem = VK_NULL_HANDLE;
-    }
-
+    mIB = mVB = VK_NULL_HANDLE;
+    mIBMem = mVBMem = VK_NULL_HANDLE;
     mIndexType = VK_INDEX_TYPE_UINT32;
 }
 

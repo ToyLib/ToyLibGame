@@ -2,7 +2,7 @@
 // VKRenderer
 //  Vulkan のフレーム進行と描画リソースを管理する。
 //  ・set 0 はワールドと UI で分け、描画パスに合わせて切り替える。
-//  ・set 1 はベースマップ用。必要に応じて専用のプールを増設する。
+//  ・set 1 はベースマップを描画直前に Push する。
 //  ・set 2 は描画ごとにボーン行列を確保し、別の個体による上書きを防ぐ。
 //  ・set 3 はライト視点で生成したシャドウマップの参照に使う。
 //======================================================================
@@ -370,8 +370,7 @@ private:
 
     void DestroySkinnedSlots();
 
-private:
-    //==========================================================
+    // Shared by the renderer and accessed weakly by resources from this device generation.
     std::shared_ptr<VKDeviceRetirement> mRetirement;
 
 public:
@@ -386,7 +385,7 @@ public:
 
 private:
     VKComputeQueue mComputeQueue;
-private:
+
     //==========================================================
     // Shadow mapping（Vulkan）
     //==========================================================
