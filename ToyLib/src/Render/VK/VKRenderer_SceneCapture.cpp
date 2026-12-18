@@ -25,78 +25,42 @@ static void StoreMat4(float out16[16], const Matrix4& m)
     std::memcpy(out16, &m, sizeof(float) * 16);
 }
 
-//==============================================================
-// CreateSceneUBO_Capture
-//==============================================================
-bool VKRenderer::CreateSceneUBO_Capture()
+bool VKSceneCaptureResources::Create(const VKDeviceContext& context, VkDescriptorPool pool,
+                                     VkDescriptorSetLayout layout, uint32_t frames)
 {
-    DestroySceneUBO_Capture();
-
-    if (mContext.Device() == VK_NULL_HANDLE)
+    Destroy();
+    if (!context.Device() || !pool || !layout || !frames) return false;
+    mDevice = context.Device();
+    mPool = pool;
+    for (auto& uniform : mUniform)
     {
-        return false;
-    }
-    if (mDescPool == VK_NULL_HANDLE)
-    {
-        return false;
-    }
-    if (mFrame.Count() == 0)
-    {
-        return false;
-    }
-    
-    VKPipeline* meshPipe = mPipelines.Get("Mesh");
-    if (!meshPipe || !meshPipe->IsValid())
-    {
-        toy::LogError("[VKRenderer] CreateSceneUBO_Capture: Mesh pipeline not found.");
-        return false;
-    }
-
-    VkDescriptorSetLayout set0 = meshPipe->GetSetLayout(0);
-    if (set0 == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKRenderer] CreateSceneUBO_Capture: set0 layout is null.");
-        return false;
-    }
-
-    for (uint32_t si = 0; si < kMaxSceneCaptureSlots; ++si)
-    {
-        if (!mCaptureUniform[si].Create(mContext.Device(), mContext.PhysicalDevice(), mDescPool, set0, sizeof(VKSceneUBO),
-                                        mFrame.Count()))
+        if (!uniform.Create(mDevice, context.PhysicalDevice(), pool, layout, sizeof(VKSceneUBO), frames))
         {
-            toy::LogError("[VKRenderer] CreateSceneUBO_Capture: slot=%u failed", si);
-            DestroySceneUBO_Capture();
+            toy::LogError("[VKSceneCaptureResources] Uniform creation failed");
+            Destroy();
             return false;
         }
     }
-
     return true;
 }
 
-//==============================================================
-// DestroySceneUBO_Capture
-//==============================================================
-void VKRenderer::DestroySceneUBO_Capture()
+void VKSceneCaptureResources::Destroy()
 {
-    for (uint32_t si = 0; si < kMaxSceneCaptureSlots; ++si)
-    {
-        mCaptureUniform[si].Destroy(mContext.Device(), mDescPool);
-    }
-
-    mCaptureSlotCursor = 0;
-    mActiveCaptureSlot = -1;
+    if (mDevice)
+        for (auto& uniform : mUniform) uniform.Destroy(mDevice, mPool);
+    mDevice = VK_NULL_HANDLE;
+    mPool = VK_NULL_HANDLE;
+    mNext = 0;
+    mActive = Capacity;
 }
 
-//==============================================================
-// UpdateSceneUBO_Capture
-//==============================================================
+void VKSceneCaptureResources::Upload(uint32_t frame, const VKSceneUBO& ubo)
+{
+    if (Active()) mUniform[mActive].Upload(mDevice, frame, &ubo, sizeof(ubo));
+}
+
 void VKRenderer::UpdateSceneUBO_Capture(const Matrix4& viewProj)
 {
-    if (mActiveCaptureSlot < 0 || (size_t)mActiveCaptureSlot >= kMaxSceneCaptureSlots)
-    {
-        return;
-    }
-
     VKSceneUBO ubo{};
 
     std::memcpy(ubo.viewProj, &viewProj, sizeof(float) * 16);
@@ -227,7 +191,7 @@ void VKRenderer::UpdateSceneUBO_Capture(const Matrix4& viewProj)
     ubo.shadowFlags[2] = 0;
     ubo.shadowFlags[3] = 0;
 
-    mCaptureUniform[mActiveCaptureSlot].Upload(mContext.Device(), mFrame.Index(), &ubo, sizeof(ubo));
+    mCapture.Upload(mFrame.Index(), ubo);
 }
 
 //==============================================================
@@ -257,16 +221,13 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
         return;
     }
 
-    if (mCaptureSlotCursor >= kMaxSceneCaptureSlots)
     {
-        toy::LogWarn("[VKRenderer] SceneCapture slot exhausted. max=%u", kMaxSceneCaptureSlots);
-        return;
-    }
-
-    const int slot = (int)mCaptureSlotCursor++;
-    mActiveCaptureSlot = slot;
-
-    {
+        VKSceneCaptureResources::Slot slot(mCapture);
+        if (!slot)
+        {
+            toy::LogWarn("[VKRenderer] SceneCapture slot exhausted. max=%u", VKSceneCaptureResources::Capacity);
+            return;
+        }
         SceneCaptureScope capture(*this, req);
         BuildFrameQueue(req.hiddenActor.Resolve());
 
@@ -297,7 +258,6 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
         vkutil::EndColorRendering(cmd, vkrt->GetColorImage(), false);
     }
 
-    mActiveCaptureSlot = -1;
     UpdateSceneUBO_World();
 }
 } // namespace toy

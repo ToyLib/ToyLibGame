@@ -116,8 +116,7 @@ bool VKRenderer::BeginFrame()
     mSkinnedSlotCursor[mFrame.Index()] = 0;
     BeginGeometryFrame(mFrame.Index());
 
-    mCaptureSlotCursor = 0;
-    mActiveCaptureSlot = -1;
+    mCapture.BeginFrame();
 
     mActiveColorImage = VK_NULL_HANDLE;
 

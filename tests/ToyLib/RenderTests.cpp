@@ -20,6 +20,25 @@
 
 namespace tests {
 
+static void TestCaptureSlots()
+{
+    toy::VKSceneCaptureResources capture;
+    using Slot = toy::VKSceneCaptureResources::Slot;
+    for (int count : {0, 1, 8, 9, 8})
+    {
+        capture.BeginFrame();
+        CHECK(!capture.Active());
+        for (int i = 0; i < count; ++i)
+        {
+            Slot slot(capture);
+            CHECK(bool(slot) == (i < 8));
+            { Slot nested(capture); CHECK(!nested); }
+            CHECK(capture.Active() == bool(slot));
+        }
+        CHECK(!capture.Active() && !capture.Set(0));
+    }
+}
+
 static void TestImageFences()
 {
     toy::VKImageFences images;
@@ -608,6 +627,7 @@ void RunRenderTests()
     lights.SetAtmosphereEnabled(true);
     const auto restored = lights.BuildLightData(Matrix4::Identity);
     CHECK(restored.fogMinDist == 10 && restored.fogMaxDist == 200);
+    TestCaptureSlots();
     TestImageFences();
     TestRetirementQueue();
     TestOceanHeightMap();

@@ -15,6 +15,7 @@
 #include "Render/VK/VKFrameContext.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
 #include "Render/VK/VKUniformSet.h"
+#include "Render/VK/VKSceneCaptureResources.h"
 #include "Utils/MathUtil.h"
 
 #include <SDL3/SDL.h>
@@ -392,16 +393,7 @@ private:
     // SceneCapture
     //  - mIsDrawingCapture は IRenderer 側で共有定義（BuildFrameQueue が参照するため）
     //==========================================================
-    static constexpr uint32_t kMaxSceneCaptureSlots { 8 };
-
-    std::array<VKUniformSet, kMaxSceneCaptureSlots> mCaptureUniform;
-
-    uint32_t mCaptureSlotCursor { 0 };
-    int mActiveCaptureSlot      { -1 };
-
-    // SceneCapture
-    bool CreateSceneUBO_Capture();
-    void DestroySceneUBO_Capture();
+    VKSceneCaptureResources mCapture;
     void UpdateSceneUBO_Capture(const Matrix4& viewProj);
     void DrawToRenderTarget(const SceneCaptureRequest& req) override;
 

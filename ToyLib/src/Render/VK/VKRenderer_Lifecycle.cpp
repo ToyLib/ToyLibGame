@@ -116,7 +116,9 @@ bool VKRenderer::Initialize(const Application* app)
         Shutdown();
         return false;
     }
-    if (!CreateSceneUBO_Capture())
+    auto* mesh = mPipelines.Get("Mesh");
+    if (!mesh || !mesh->IsValid() ||
+        !mCapture.Create(mContext, mDescPool, mesh->GetSetLayout(0), mFrame.Count()))
     {
         Shutdown();
         return false;
@@ -185,7 +187,7 @@ void VKRenderer::Shutdown()
     DestroyOverlayUBO();
     DestroySkyUBO();
     DestroySkinnedSlots();
-    DestroySceneUBO_Capture();
+    mCapture.Destroy();
     DestroySceneUBO();
 
     DestroyFallbackWhiteTexture();

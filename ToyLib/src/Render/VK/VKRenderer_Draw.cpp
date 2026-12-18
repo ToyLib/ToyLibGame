@@ -371,12 +371,7 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
     {
         if (mIsDrawingCapture)
         {
-            if (mActiveCaptureSlot < 0 || (size_t)mActiveCaptureSlot >= kMaxSceneCaptureSlots)
-            {
-                return;
-            }
-
-            sceneSet = mCaptureUniform[mActiveCaptureSlot].GetSet(mFrame.Index());
+            sceneSet = mCapture.Set(mFrame.Index());
             if (sceneSet == VK_NULL_HANDLE)
             {
                 return;
