@@ -123,10 +123,12 @@ private:
 private:
     std::unordered_map<std::string, uint32_t> mBoneMapping {};
 
+    // 各ボーンの姿勢評価で参照する。逆バインド行列の配列より前に置くと、
+    // Apple M4 Pro の Release ビルドで行列のペアロードが生成されることを確認した。
+    Matrix4 mGlobalInverseTransform { Matrix4::Identity };
+
     // スキンごとの joints 順に格納する。同名のボーンも含め、この配列長が固定パーツの開始位置になる。
     std::vector<Matrix4> mInverseBindMatrices;
-
-    Matrix4 mGlobalInverseTransform { Matrix4::Identity };
 
     std::vector<std::shared_ptr<class VertexArray>> mVertexArray;
     std::vector<std::shared_ptr<class Material>> mMaterials;
