@@ -1,0 +1,49 @@
+# Vulkan 描画パイプラインの Push Descriptors 移行計画
+
+起点は main の `5de5751a`。[前回の移行](push-descriptors.md)で PostEffect と Compute の set 0 を移行した。今回は描画ごとに変わる画像を set 1 に直接指定し、同じ画像を使う処理を同じ手順で読めるようにする。各 Phase を個別に検証・コミットする。現時点では計画のみ。
+
+## 採用範囲
+
+[パイプラインレイアウトの制約](https://docs.vulkan.org/refpages/latest/refpages/source/VkPipelineLayoutCreateInfo.html)に従い、Push Descriptor 用のセットは各レイアウトで最大 1 個とする。GLSL の set・binding、Push Constants、ゲーム API、OpenGL の動作は維持する。
+
+| パイプライン | Push する入力 | 通常のセットとしてバインドする入力 |
+| --- | --- | --- |
+| Sprite、UnlitQuad、RenderSurface、Particle 描画、Ocean | set 1 binding 0 の画像とサンプラー。Ocean は高さマップ | set 0 Scene |
+| Mesh | set 1 BaseMap | set 0 Scene、set 3 ShadowMap |
+| SkinnedMesh | set 1 BaseMap | set 0 Scene、set 2 BonePalette、set 3 ShadowMap |
+| ShadowMesh、ShadowSkinnedMesh | なし | set 0 カスケード用 Scene、スキンありの場合のみ set 2 BonePalette |
+| SkyDome、WeatherOverlay 系、UnlitWire、PointCloud | なし | 既存の Scene、Sky、Overlay のうち各シェーダーが使うもの |
+| Fade | なし | なし |
+
+Scene と ShadowMap はパス内で共有する。BonePalette は通常描画と影描画で扱いを揃える。Sky と Overlay は既存のフレーム別 UBO を維持する。これらは画像キャッシュ廃止への依存がなく、個別に Push 化しても共有管理が残る。ImGui と共有プールも対象外とする。
+
+## Phase 0　移行前の比較基準
+
+- VKPipelinePresets.cpp と VKRenderer_Draw.cpp を照合し、派生プリセット、頂点・フラグメント各段の参照、画像未指定時の白代替と描画スキップの条件を記録する。
+- 固定カメラ・時刻・シードで、画像 A→B→A、白代替、加算・マスク、RTT、Ocean、Particle、静的・スキン付き Mesh と影を保存する。既存の Smoke で不足する組み合わせは小さな描画テストで補う。影は受け側も写す。
+- 同一画像を繰り返す場合と多数の画像を切り替える場合で、同一条件の Release ビルドの描画回数と CPU 記録時間の中央値・上位 95 パーセンタイルを残す。高速化は採用条件に含めない。
+
+## Phase 1　Sprite と UnlitQuad で実証
+
+- VKBaseMapDescriptorCache から画像ビュー・サンプラー・レイアウトの解決を分離する。白画像は引き続き所有し、無効な入力で直前の画像を再利用しない。
+- AddSet1_BaseMap を移行済みのプリセットだけ Push 用に切り替える。派生版も同時に変更し、VKRenderer_Descriptors.cpp の kFallbackPipelines から該当する通常セットの事前確保を外す。未移行分は残す。
+- パイプラインを選択し、Scene をバインドしてから、共通関数で set 1 binding 0 を毎回 vkCmdPushDescriptorSet で記録する。画像情報の一時変数は呼び出し内で完結させる。
+- UI とワールドの往復、同一フレームの画像切り替え、白代替、加算・マスクの画像一致を確認する。
+
+## Phase 2　RenderSurface、Particle 描画、Ocean
+
+- 同じ画像指定を 3 系統に適用する。Particle の Compute、Ocean の高さマップの参照ステージ、RTT のバリアとキャプチャ用 Scene 選択を維持する。
+- RTT の描画直後のサンプリング、連続リサイズ、複数エミッターの停止・再開、高さマップの切り替えを比較する。GPU 実行中の画像やサンプラーを早期解放しないことを同期検証でも確認する。
+
+## Phase 3　Mesh と影描画の空セットを整理
+
+- Mesh と SkinnedMesh の set 1 を同時に移行する。通常セットは set 0 と、Mesh では set 3、SkinnedMesh では連続する set 2〜3 に分けてバインドする。最後に set 1 を Push する。
+- ShadowSkinnedMesh は set 0 と 2 を別々にバインドする。未使用番号の空レイアウトは維持し、空の DescriptorSet の割り当てと GetOrCreateEmptySet、ClearEmptySetCache を利用箇所がなくなってから削除する。
+- 静的・スキン付きの交互描画、複数の骨姿勢、影の有無とカスケード切り替え、RTT と通常描画の往復で画像と描画回数を比較する。
+
+## Phase 4　キャッシュ撤去と回帰確認
+
+- 全利用者の移行後、BaseMap のセット用プール、画像別・パイプライン別キャッシュ、代替セット、セットの遅延解放、再構築時のクリアを撤去する。白画像の生成・破棄と GPU 完了までの実リソース保持は独立して残す。ソース構成変更は CMake と Xcode に反映する。
+- 画像の破棄・再生成、パイプライン再構築、リサイズ、終了・再起動を繰り返す。同期検証を有効にして各 Phase の基準画像と[前回の 7 フレーム](push-baseline/README.md)を再比較する。
+- CMake の両対応・VK 専用で CTest と描画テスト、Xcode で両構成のビルドを確認する。Mac、Windows、Linux の結果は実測した環境ごとに記録する。
+- 同一環境で画像差や検証エラーが出た場合は移行を止めて原因を切り分ける。記録時間が測定のばらつきを超えて継続的に悪化する場合は、対象を絞って再測定し、旧経路を残す管理コストも含めて採否を決める。
