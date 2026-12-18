@@ -9,6 +9,7 @@
 #include "Pipeline/VKPipelineResolver.h"
 #include "Render/VK/VKPushConstants.h"
 #include "Render/VK/VKRenderer.h"
+#include "Render/VK/VKUtil.h"
 
 #include "Render/RenderItemPayloads.h"
 #include "Render/VK/Pipeline/VKPipeline.h"
@@ -86,20 +87,20 @@ static bool BindVertexArrayVK(VkCommandBuffer cmd, const GeometryHandle& gh)
 }
 
 //--------------------------------------------------------------
-// Swapchain renderpass helpers
+// Color rendering helpers
 //--------------------------------------------------------------
 static inline bool IsValidExtent(const VkExtent2D& e)
 {
     return e.width > 0 && e.height > 0;
 }
 
-void VKRenderer::BeginSwapchainRenderPassIfNeeded()
+void VKRenderer::BeginColorRenderingIfNeeded()
 {
     if (mDevice == VK_NULL_HANDLE || mFrames.empty())
     {
         return;
     }
-    if (mIsInRenderPass)
+    if (mActiveColorImage)
     {
         return;
     }
@@ -110,65 +111,23 @@ void VKRenderer::BeginSwapchainRenderPassIfNeeded()
         return;
     }
 
-    VkRenderPass renderPass = VK_NULL_HANDLE;
-    VkFramebuffer framebuffer = VK_NULL_HANDLE;
-    VkExtent2D extent{};
-
+    vkutil::ColorTarget target{};
     if (mRenderToSceneRTThisFrame)
     {
-        auto* vkrt = dynamic_cast<VKSceneRenderTarget*>(mSceneRT.get());
-        if (!vkrt)
-        {
-            return;
-        }
-
-        renderPass = vkrt->GetRenderPass();
-        framebuffer = vkrt->GetFramebuffer();
-        extent = vkrt->GetExtent();
+        auto* rt = dynamic_cast<VKSceneRenderTarget*>(mSceneRT.get());
+        if (!rt) return;
+        target = {rt->GetColorImage(), rt->GetColorView(), rt->GetExtent(),
+                  rt->GetDepthImage(), rt->GetDepthView(), rt->GetDepthFormat()};
     }
     else
     {
-        if (!IsValidExtent(mSwapchainExtent))
-        {
-            return;
-        }
-        if (mRenderPass == VK_NULL_HANDLE)
-        {
-            return;
-        }
-        if (mImageIndex >= mFramebuffers.size())
-        {
-            return;
-        }
-        if (mFramebuffers[mImageIndex] == VK_NULL_HANDLE)
-        {
-            return;
-        }
-
-        renderPass = mRenderPass;
-        framebuffer = mFramebuffers[mImageIndex];
-        extent = mSwapchainExtent;
+        if (!IsValidExtent(mSwapchainExtent) || mImageIndex >= mSwapchainImageViews.size()) return;
+        target = {mSwapchainImages[mImageIndex], mSwapchainImageViews[mImageIndex], mSwapchainExtent,
+                  mDepthImage, mDepthImageView, mDepthFormat};
     }
-
-    VkClearValue clears[2]{};
-    clears[0].color.float32[0] = mClearColor.x;
-    clears[0].color.float32[1] = mClearColor.y;
-    clears[0].color.float32[2] = mClearColor.z;
-    clears[0].color.float32[3] = 1.0f;
-    clears[1].depthStencil.depth = 1.0f;
-    clears[1].depthStencil.stencil = 0;
-
-    VkRenderPassBeginInfo rp{};
-    rp.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-    rp.renderPass = renderPass;
-    rp.framebuffer = framebuffer;
-    rp.renderArea.offset = {0, 0};
-    rp.renderArea.extent = extent;
-    rp.clearValueCount = 2;
-    rp.pClearValues = clears;
-
-    vkCmdBeginRenderPass(cmd, &rp, VK_SUBPASS_CONTENTS_INLINE);
-    mIsInRenderPass = true;
+    const auto extent = target.extent;
+    vkutil::BeginColorRendering(cmd, target, {{mClearColor.x, mClearColor.y, mClearColor.z, 1.0f}});
+    mActiveColorImage = target.image;
 
     VkViewport vp{};
     vp.x = 0.0f;
@@ -185,13 +144,13 @@ void VKRenderer::BeginSwapchainRenderPassIfNeeded()
     vkCmdSetScissor(cmd, 0, 1, &sc);
 }
 
-void VKRenderer::EndSwapchainRenderPassIfNeeded()
+void VKRenderer::EndColorRenderingIfNeeded()
 {
     if (mDevice == VK_NULL_HANDLE || mFrames.empty())
     {
         return;
     }
-    if (!mIsInRenderPass)
+    if (!mActiveColorImage)
     {
         return;
     }
@@ -202,8 +161,8 @@ void VKRenderer::EndSwapchainRenderPassIfNeeded()
         return;
     }
 
-    vkCmdEndRenderPass(cmd);
-    mIsInRenderPass = false;
+    vkutil::EndColorRendering(cmd, mActiveColorImage, mActiveColorImage == mSwapchainImages[mImageIndex]);
+    mActiveColorImage = VK_NULL_HANDLE;
 }
 
 //======================================================================
@@ -212,8 +171,8 @@ void VKRenderer::EndSwapchainRenderPassIfNeeded()
 void VKRenderer::DrawBackgroundPass()
 {
     if (mFrameQueue.buckets.background2D.empty()) return;
-    BeginSwapchainRenderPassIfNeeded();
-    if (mIsInRenderPass) DrawBucket_UI(mFrameQueue.buckets.background2D);
+    BeginColorRenderingIfNeeded();
+    if (mActiveColorImage) DrawBucket_UI(mFrameQueue.buckets.background2D);
 }
 
 void VKRenderer::DrawSkyPass()
@@ -228,8 +187,8 @@ void VKRenderer::DrawSkyPass()
         return;
     }
 
-    BeginSwapchainRenderPassIfNeeded();
-    if (!mIsInRenderPass)
+    BeginColorRenderingIfNeeded();
+    if (!mActiveColorImage)
     {
         return;
     }
@@ -244,9 +203,9 @@ void VKRenderer::DrawWorldPass()
         return;
     }
 
-    BeginSwapchainRenderPassIfNeeded();
+    BeginColorRenderingIfNeeded();
 
-    if (!mIsInRenderPass)
+    if (!mActiveColorImage)
     {
         return;
     }
@@ -269,8 +228,8 @@ void VKRenderer::DrawOverlayScreenPass()
         return;
     }
 
-    BeginSwapchainRenderPassIfNeeded();
-    if (!mIsInRenderPass)
+    BeginColorRenderingIfNeeded();
+    if (!mActiveColorImage)
     {
         return;
     }
@@ -290,8 +249,8 @@ void VKRenderer::DrawFadePass()
         return;
     }
 
-    BeginSwapchainRenderPassIfNeeded();
-    if (!mIsInRenderPass)
+    BeginColorRenderingIfNeeded();
+    if (!mActiveColorImage)
     {
         return;
     }
@@ -338,8 +297,8 @@ void VKRenderer::DrawFadePass()
 
 void VKRenderer::DrawUIPass()
 {
-    BeginSwapchainRenderPassIfNeeded();
-    if (!mIsInRenderPass)
+    BeginColorRenderingIfNeeded();
+    if (!mActiveColorImage)
     {
         return;
     }

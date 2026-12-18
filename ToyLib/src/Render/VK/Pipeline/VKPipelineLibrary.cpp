@@ -9,7 +9,7 @@ namespace toy
 
 bool VKPipelineLibrary::CreatePipeline(const std::string& name,
                                        VkDevice device,
-                                       VkRenderPass renderPass,
+                                       VKRenderingFormats formats,
                                        VkExtent2D extent,
                                        const VKPipelineDesc& desc)
 {
@@ -17,7 +17,7 @@ bool VKPipelineLibrary::CreatePipeline(const std::string& name,
     {
         return false;
     }
-    if (!device || !renderPass || extent.width == 0 || extent.height == 0)
+    if (!device || !formats.Valid() || extent.width == 0 || extent.height == 0)
     {
         toy::LogError("[VKPipelineLibrary] CreatePipeline invalid args: %s", name.c_str());
         return false;
@@ -26,7 +26,7 @@ bool VKPipelineLibrary::CreatePipeline(const std::string& name,
     // ------------------------------------------------------------
     // 新しいパイプラインを先に作成し、失敗時は同名の既存パイプラインを維持する。
     auto fresh = std::make_shared<VKPipeline>();
-    if (!fresh->Create(device, renderPass, extent, desc))
+    if (!fresh->Create(device, formats, extent, desc))
     {
         toy::LogError("[VKPipelineLibrary] CreatePipeline failed: %s", name.c_str());
         return false;

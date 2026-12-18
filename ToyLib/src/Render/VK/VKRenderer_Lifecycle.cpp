@@ -101,16 +101,6 @@ bool VKRenderer::Initialize(const Application* app)
         Shutdown();
         return false;
     }
-    if (!CreateRenderPass())
-    {
-        Shutdown();
-        return false;
-    }
-    if (!CreateFramebuffers())
-    {
-        Shutdown();
-        return false;
-    }
     if (!CreateCommandPoolAndBuffers())
     {
         Shutdown();
@@ -131,7 +121,7 @@ bool VKRenderer::Initialize(const Application* app)
     CreateSurfaceQuad();
 
     //==========================================================
-    // Pipeline (RenderPass/Extent に依存するので先に作る)
+    // Pipeline (Format/Extent に依存するので先に作る)
     //==========================================================
     if (!BuildDefaultPipelines())
     {
@@ -188,11 +178,10 @@ bool VKRenderer::Initialize(const Application* app)
 
     // Shadow
     // BuildDefaultPipelines() はこれより前に呼ばれており、その時点では
-    //   mShadowRenderPass がまだ無いため ShadowMesh/ShadowSkinned は作られない。
-    //   CreateShadowResources() で render pass を作った後、ここで改めて
+    //   シャドウ用の深度形式がまだ無いため ShadowMesh/ShadowSkinned は作られない。
+    //   CreateShadowResources() で深度形式を決定した後、ここで改めて
     //   シャドウ用パイプラインだけを作る（さもないと初回起動時は影が一切出ない）。
-    CreateShadowResources();
-    if (!BuildShadowPipelinesOnly())
+    if (!CreateShadowResources() || !BuildShadowPipelinesOnly())
     {
         Shutdown();
         return false;
@@ -371,7 +360,7 @@ void VKRenderer::WaitIdle()
 //--------------------------------------------------------------
 std::shared_ptr<IRenderTarget> VKRenderer::CreateRenderTarget()
 {
-    return std::make_shared<VKSceneRenderTarget>();
+    return std::make_shared<VKSceneRenderTarget>(mSwapchainFormat.format);
 }
 
 //--------------------------------------------------------------

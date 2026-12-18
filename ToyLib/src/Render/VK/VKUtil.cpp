@@ -9,22 +9,107 @@
 namespace toy::vkutil
 {
 
-// Swapchain and capture passes share pipelines. The shared depth attachment
-// must finish its previous late store before the next layout transition.
-VkSubpassDependency SceneDependency()
+void CmdMemoryBarrier(VkCommandBuffer cmd,
+                      VkPipelineStageFlags2 srcStage, VkAccessFlags2 srcAccess,
+                      VkPipelineStageFlags2 dstStage, VkAccessFlags2 dstAccess)
 {
-    VkSubpassDependency dep{};
-    dep.srcSubpass = VK_SUBPASS_EXTERNAL;
-    dep.dstSubpass = 0;
-    dep.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
-                       VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-    dep.srcStageMask = dep.dstStageMask | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-    dep.srcAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
-                        VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-    dep.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-    return dep;
+    VkMemoryBarrier2 barrier{};
+    barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2;
+    barrier.srcStageMask = srcStage;
+    barrier.srcAccessMask = srcAccess;
+    barrier.dstStageMask = dstStage;
+    barrier.dstAccessMask = dstAccess;
+    VkDependencyInfo dependency{};
+    dependency.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+    dependency.memoryBarrierCount = 1;
+    dependency.pMemoryBarriers = &barrier;
+    vkCmdPipelineBarrier2(cmd, &dependency);
 }
 
+VkResult SubmitCommands(VkQueue queue, VkCommandBuffer cmd, VkFence fence,
+                        VkSemaphore wait, VkSemaphore signal)
+{
+    VkCommandBufferSubmitInfo commands{};
+    commands.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
+    commands.commandBuffer = cmd;
+    VkSemaphoreSubmitInfo acquire{};
+    acquire.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+    acquire.semaphore = wait;
+    acquire.stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+    VkSemaphoreSubmitInfo finished{};
+    finished.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+    finished.semaphore = signal;
+    finished.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+
+    VkSubmitInfo2 submit{};
+    submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
+    submit.commandBufferInfoCount = 1;
+    submit.pCommandBufferInfos = &commands;
+    submit.waitSemaphoreInfoCount = wait ? 1 : 0;
+    submit.pWaitSemaphoreInfos = wait ? &acquire : nullptr;
+    submit.signalSemaphoreInfoCount = signal ? 1 : 0;
+    submit.pSignalSemaphoreInfos = signal ? &finished : nullptr;
+    return vkQueueSubmit2(queue, 1, &submit, fence);
+}
+
+// Every color pass clears its target. Discard the old pixels, but wait for prior readers
+// and writers, including presentation acquisition and the shared depth buffer.
+void BeginColorRendering(VkCommandBuffer cmd, const ColorTarget& target, VkClearColorValue clear)
+{
+    constexpr auto colorStage = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+    CmdTransitionImageLayout(cmd, target.image, VK_IMAGE_ASPECT_COLOR_BIT,
+        VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        colorStage | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, colorStage,
+        VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_2_SHADER_READ_BIT,
+        VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+
+    VkRenderingAttachmentInfo color{};
+    color.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    color.imageView = target.view;
+    color.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    color.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    color.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    color.clearValue.color = clear;
+
+    VkRenderingAttachmentInfo depth{};
+    if (target.depthView)
+    {
+        constexpr auto tests = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT |
+                               VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT;
+        VkImageAspectFlags aspects = VK_IMAGE_ASPECT_DEPTH_BIT;
+        if (HasStencilComponent(target.depthFormat)) aspects |= VK_IMAGE_ASPECT_STENCIL_BIT;
+        CmdTransitionImageLayout(cmd, target.depth, aspects, VK_IMAGE_LAYOUT_UNDEFINED,
+            VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, tests, tests,
+            VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+            VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
+        depth.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+        depth.imageView = target.depthView;
+        depth.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+        depth.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+        depth.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+        depth.clearValue.depthStencil = {1.0f, 0};
+    }
+
+    VkRenderingInfo rendering{};
+    rendering.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+    rendering.renderArea.extent = target.extent;
+    rendering.layerCount = 1;
+    rendering.colorAttachmentCount = 1;
+    rendering.pColorAttachments = &color;
+    rendering.pDepthAttachment = target.depthView ? &depth : nullptr;
+    vkCmdBeginRendering(cmd, &rendering);
+}
+
+void EndColorRendering(VkCommandBuffer cmd, VkImage image, bool present)
+{
+    vkCmdEndRendering(cmd);
+    CmdTransitionImageLayout(cmd, image, VK_IMAGE_ASPECT_COLOR_BIT,
+        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        present ? VK_IMAGE_LAYOUT_PRESENT_SRC_KHR : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+        present ? VK_PIPELINE_STAGE_2_NONE : VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+        VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, present ? VK_ACCESS_2_NONE : VK_ACCESS_2_SHADER_READ_BIT);
+}
 
 //--------------------------------------------------------------
 // ReadFileBinary
@@ -536,13 +621,13 @@ void CmdTransitionImageLayout(VkCommandBuffer cmd,
                               VkImageAspectFlags aspect,
                               VkImageLayout oldLayout,
                               VkImageLayout newLayout,
-                              VkPipelineStageFlags srcStage,
-                              VkPipelineStageFlags dstStage,
-                              VkAccessFlags srcAccess,
-                              VkAccessFlags dstAccess)
+                              VkPipelineStageFlags2 srcStage,
+                              VkPipelineStageFlags2 dstStage,
+                              VkAccessFlags2 srcAccess,
+                              VkAccessFlags2 dstAccess)
 {
-    VkImageMemoryBarrier bar{};
-    bar.sType               = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+    VkImageMemoryBarrier2 bar{};
+    bar.sType               = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
     bar.oldLayout           = oldLayout;
     bar.newLayout           = newLayout;
     bar.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
@@ -558,12 +643,13 @@ void CmdTransitionImageLayout(VkCommandBuffer cmd,
     bar.srcAccessMask = srcAccess;
     bar.dstAccessMask = dstAccess;
     
-    vkCmdPipelineBarrier(cmd,
-                         srcStage, dstStage,
-                         0,
-                         0, nullptr,
-                         0, nullptr,
-                         1, &bar);
+    bar.srcStageMask = srcStage;
+    bar.dstStageMask = dstStage;
+    VkDependencyInfo dependency{};
+    dependency.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+    dependency.imageMemoryBarrierCount = 1;
+    dependency.pImageMemoryBarriers = &bar;
+    vkCmdPipelineBarrier2(cmd, &dependency);
 }
 
 // ----------------------------------------------------------
@@ -913,8 +999,7 @@ VkFormat ChooseDepthFormat(VkPhysicalDevice phys)
 {
     if (!phys)
     {
-        // 物理デバイス無しはあり得ないが、保険で返す
-        return VK_FORMAT_D32_SFLOAT;
+        return VK_FORMAT_UNDEFINED;
     }
 
     const VkFormat candidates[] =
@@ -935,8 +1020,7 @@ VkFormat ChooseDepthFormat(VkPhysicalDevice phys)
         }
     }
 
-    // fallback（MoltenVK は基本 D32 は通る）
-    return VK_FORMAT_D32_SFLOAT;
+    return VK_FORMAT_UNDEFINED;
 }
 
 } // namespace toy::vkutil

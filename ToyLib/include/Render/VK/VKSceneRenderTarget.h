@@ -18,6 +18,7 @@ namespace toy {
 class VKSceneRenderTarget : public IRenderTarget
 {
 public:
+    explicit VKSceneRenderTarget(VkFormat color = VK_FORMAT_B8G8R8A8_UNORM) : mColorFormat(color) {}
     ~VKSceneRenderTarget() override;
 
     bool Create(int w, int h) override;
@@ -41,14 +42,11 @@ public:
     VkSampler   GetColorSampler() const { return mColorSampler; }
     VkImage     GetColorImage() const { return mColorImage; }
 
-    VkRenderPass  GetRenderPass() const { return mRenderPass; }
-    VkFramebuffer GetFramebuffer() const { return mFramebuffer; }
+    VkImage GetDepthImage() const { return mDepthImage; }
 
 private:
     bool CreateImages();
     void TransitionColorToShaderReadOnly();
-    bool CreateRenderPass();
-    bool CreateFramebuffer();
 
     bool CreateColorSampler();
     bool CreateWrappedColorTexture();
@@ -65,7 +63,6 @@ private:
 
     uint32_t FindMemoryType(uint32_t typeBits, VkMemoryPropertyFlags props) const;
 
-    VkFormat ChooseDepthFormat() const;
 
 private:
     // cached backend handles (from RenderBackendState)
@@ -88,8 +85,6 @@ private:
     VkImageView    mDepthView  { VK_NULL_HANDLE };
 
     // Pass/FB
-    VkRenderPass   mRenderPass  { VK_NULL_HANDLE };
-    VkFramebuffer  mFramebuffer { VK_NULL_HANDLE };
 };
 
 } // namespace toy

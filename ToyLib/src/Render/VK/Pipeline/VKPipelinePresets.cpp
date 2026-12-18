@@ -187,7 +187,7 @@ VKPipelineDesc MakeSprite(const std::string& base)
     VKPipelineDesc d{};
     d.vsPath     = base + "Sprite.vert.spv";
     d.fsPath     = base + "Sprite.frag.spv";
-    d.layout     = VKPipelineDesc::VertexLayout::Mesh_Pos3Nrm3Uv2;
+    d.layout     = VKPipelineDesc::VertexLayout::Mesh_Pos3Uv2;
     d.topology   = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 
     d.depthTest  = false;
@@ -208,7 +208,7 @@ VKPipelineDesc MakeUnlitQuad(const std::string& base)
     VKPipelineDesc d{};
     d.vsPath     = base + "UnlitQuad.vert.spv";
     d.fsPath     = base + "UnlitQuad.frag.spv";
-    d.layout     = VKPipelineDesc::VertexLayout::Mesh_Pos3Nrm3Uv2;
+    d.layout     = VKPipelineDesc::VertexLayout::Mesh_Pos3Uv2;
     d.topology   = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 
     d.depthTest  = true;
@@ -229,7 +229,7 @@ VKPipelineDesc MakeUnlitWire(const std::string& base)
     VKPipelineDesc d{};
     d.vsPath     = base + "UnlitWire.vert.spv";
     d.fsPath     = base + "UnlitWire.frag.spv";
-    d.layout     = VKPipelineDesc::VertexLayout::Mesh_Pos3Nrm3Uv2;
+    d.layout     = VKPipelineDesc::VertexLayout::Mesh_Pos3;
     d.topology   = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
 
     d.depthTest  = true;
@@ -249,7 +249,7 @@ VKPipelineDesc MakeSkyDome(const std::string& base)
     VKPipelineDesc d{};
     d.vsPath     = base + "WeatherDome.vert.spv";
     d.fsPath     = base + "WeatherDome.frag.spv";
-    d.layout     = VKPipelineDesc::VertexLayout::Mesh_Pos3Nrm3Uv2;
+    d.layout     = VKPipelineDesc::VertexLayout::Mesh_Pos3;
     d.topology   = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 
     d.depthTest  = true;
@@ -271,7 +271,7 @@ VKPipelineDesc MakeOcean(const std::string& base)
     VKPipelineDesc d{};
     d.vsPath = base + "Ocean.vert.spv";
     d.fsPath = base + "Ocean.frag.spv";
-    d.layout = VKPipelineDesc::VertexLayout::Mesh_Pos3Nrm3Uv2;
+    d.layout = VKPipelineDesc::VertexLayout::Mesh_Pos3;
     d.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     d.depthTest = d.depthWrite = true;
     d.blendMode = VKPipelineDesc::BlendMode::Opaque;
@@ -425,7 +425,7 @@ VKPipelineDesc MakeShadowMesh(const std::string& base)
     VKPipelineDesc d{};
     d.vsPath = base + "Shadow_Mesh.vert.spv";
     d.fsPath = base + "Shadow_Mesh.frag.spv";
-    d.layout = VKPipelineDesc::VertexLayout::Mesh_Pos3Nrm3Uv2;
+    d.layout = VKPipelineDesc::VertexLayout::Mesh_Pos3;
 
     SetupShadowCommon_Mesh(d);
     return d;
@@ -436,7 +436,7 @@ VKPipelineDesc MakeShadowSkinnedMesh(const std::string& base)
     VKPipelineDesc d{};
     d.vsPath = base + "Shadow_SkinnedMesh.vert.spv";
     d.fsPath = base + "Shadow_SkinnedMesh.frag.spv";
-    d.layout = VKPipelineDesc::VertexLayout::Skinned_Pos3Nrm3Uv2_Bone4U32_Weight4;
+    d.layout = VKPipelineDesc::VertexLayout::Skinned_Pos3_Bone4U32_Weight4;
 
     SetupShadowCommon_Skinned(d);
     return d;
@@ -484,7 +484,7 @@ VKPipelineDesc MakeRenderSurface(const std::string& base)
     VKPipelineDesc d{};
     d.vsPath     = base + "RenderSurface.vert.spv";
     d.fsPath     = base + "RenderSurface.frag.spv";
-    d.layout     = VKPipelineDesc::VertexLayout::Mesh_Pos3Nrm3Uv2;
+    d.layout     = VKPipelineDesc::VertexLayout::Mesh_Pos3Uv2;
     d.topology   = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 
     d.depthTest  = true;

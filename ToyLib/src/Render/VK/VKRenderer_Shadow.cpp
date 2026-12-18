@@ -4,7 +4,7 @@
 //  - Vulkan Shadow Mapping (Depth-only, 2 cascades like GL)
 //  - Shadow resources:
 //      * 2 depth images (one per cascade)
-//      * depth-only render pass + framebuffer per cascade
+//      * depth-only dynamic rendering per cascade
 //      * comparison sampler for sampling later
 //
 //  - Shadow scene UBO (set=0 binding=0):
@@ -104,7 +104,7 @@ bool VKRenderer::CreateShadowResources()
 
     // already ok?
     if (mShadowExtent.width == w && mShadowExtent.height == h && mShadowDepthFormat != VK_FORMAT_UNDEFINED &&
-        mShadowRenderPass != VK_NULL_HANDLE && mShadowSampler != VK_NULL_HANDLE &&
+        mShadowSampler != VK_NULL_HANDLE &&
         (int)mShadowCascades.size() == kShadowCascadeCount && ShadowSceneReady() && !mShadowMapSet.empty())
     {
         return true;
@@ -117,53 +117,6 @@ bool VKRenderer::CreateShadowResources()
     if (mShadowDepthFormat == VK_FORMAT_UNDEFINED)
     {
         toy::LogError("[VKRenderer] Shadow: no supported depth format.");
-        return false;
-    }
-
-    //----------------------------------------------------------
-    // Shadow render pass (depth-only)
-    //----------------------------------------------------------
-    VkAttachmentDescription depthAtt{};
-    depthAtt.format = mShadowDepthFormat;
-    depthAtt.samples = VK_SAMPLE_COUNT_1_BIT;
-    depthAtt.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    depthAtt.storeOp = VK_ATTACHMENT_STORE_OP_STORE; // sample later
-    depthAtt.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-    depthAtt.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-    depthAtt.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    depthAtt.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-
-    VkAttachmentReference depthRef{};
-    depthRef.attachment = 0;
-    depthRef.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-
-    VkSubpassDescription sub{};
-    sub.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
-    sub.colorAttachmentCount = 0;
-    sub.pColorAttachments = nullptr;
-    sub.pDepthStencilAttachment = &depthRef;
-
-    VkSubpassDependency dep{};
-    dep.srcSubpass = VK_SUBPASS_EXTERNAL;
-    dep.dstSubpass = 0;
-    dep.srcStageMask = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-    dep.dstStageMask = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-    dep.srcAccessMask = 0;
-    dep.dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-
-    VkRenderPassCreateInfo rpci{};
-    rpci.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
-    rpci.attachmentCount = 1;
-    rpci.pAttachments = &depthAtt;
-    rpci.subpassCount = 1;
-    rpci.pSubpasses = &sub;
-    rpci.dependencyCount = 1;
-    rpci.pDependencies = &dep;
-
-    if (vkCreateRenderPass(mDevice, &rpci, nullptr, &mShadowRenderPass) != VK_SUCCESS)
-    {
-        toy::LogError("[VKRenderer] Shadow: vkCreateRenderPass failed.");
-        DestroyShadowResources();
         return false;
     }
 
@@ -223,30 +176,14 @@ bool VKRenderer::CreateShadowResources()
             return false;
         }
 
-        VkFramebufferCreateInfo fbci{};
-        fbci.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-        fbci.renderPass = mShadowRenderPass;
-        fbci.attachmentCount = 1;
-        fbci.pAttachments = &c.depthView;
-        fbci.width = w;
-        fbci.height = h;
-        fbci.layers = 1;
-
-        if (vkCreateFramebuffer(mDevice, &fbci, nullptr, &c.fb) != VK_SUCCESS)
-        {
-            toy::LogError("[VKRenderer] Shadow: vkCreateFramebuffer failed cascade=%d", i);
-            DestroyShadowResources();
-            return false;
-        }
-
         // pre-transition (safe)
         VkCommandBuffer cmd = BeginOneTimeCommands();
         if (cmd)
         {
             toy::vkutil::CmdTransitionImageLayout(
                 cmd, c.depthImg, DepthAspect(mShadowDepthFormat), VK_IMAGE_LAYOUT_UNDEFINED,
-                VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-                VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT, 0, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
+                VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
+                VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT, 0, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
 
             EndOneTimeCommands(cmd);
         }
@@ -279,10 +216,10 @@ bool VKRenderer::CreateShadowResources()
                 cmd2, c.depthImg, DepthAspect(mShadowDepthFormat),
                 VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
-                VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-                VK_ACCESS_SHADER_READ_BIT);
+                VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+                VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+                VK_ACCESS_2_SHADER_READ_BIT);
             EndOneTimeCommands(cmd2);
         }
         mShadowIsSampledLayout[i] = true;
@@ -314,7 +251,6 @@ void VKRenderer::DestroyShadowResources()
             mShadowUniform[ci].Destroy(mDevice, mDescPool);
         }
 
-        mShadowRenderPass = VK_NULL_HANDLE;
         mShadowSampler = VK_NULL_HANDLE;
         mShadowExtent = {0, 0};
         mShadowDepthFormat = VK_FORMAT_UNDEFINED;
@@ -328,11 +264,6 @@ void VKRenderer::DestroyShadowResources()
 
     for (auto& c : mShadowCascades)
     {
-        if (c.fb)
-        {
-            vkDestroyFramebuffer(mDevice, c.fb, nullptr);
-        }
-        c.fb = VK_NULL_HANDLE;
 
         if (c.depthView)
         {
@@ -360,12 +291,6 @@ void VKRenderer::DestroyShadowResources()
     {
         vkDestroySampler(mDevice, mShadowSampler, nullptr);
         mShadowSampler = VK_NULL_HANDLE;
-    }
-
-    if (mShadowRenderPass)
-    {
-        vkDestroyRenderPass(mDevice, mShadowRenderPass, nullptr);
-        mShadowRenderPass = VK_NULL_HANDLE;
     }
 
     mShadowExtent = {0, 0};
@@ -510,10 +435,6 @@ void VKRenderer::DrawShadowPass()
         return;
     }
 
-    if (mShadowRenderPass == VK_NULL_HANDLE)
-    {
-        return;
-    }
     if ((int)mShadowCascades.size() != kShadowCascadeCount)
     {
         return;
@@ -524,7 +445,7 @@ void VKRenderer::DrawShadowPass()
     }
 
     // swapchain pass 中なら閉じる（shadowは別renderpass）
-    EndSwapchainRenderPassIfNeeded();
+    EndColorRenderingIfNeeded();
 
     VkCommandBuffer cmd = mFrames[mFrameIndex].cmd;
     if (cmd == VK_NULL_HANDLE)
@@ -539,7 +460,7 @@ void VKRenderer::DrawShadowPass()
         mShadowCascadeIndex = ci;
 
         ShadowCascade& c = mShadowCascades[ci];
-        if (c.fb == VK_NULL_HANDLE)
+        if (c.depthView == VK_NULL_HANDLE)
         {
             continue;
         }
@@ -551,9 +472,9 @@ void VKRenderer::DrawShadowPass()
         {
             toy::vkutil::CmdTransitionImageLayout(
                 cmd, c.depthImg, DepthAspect(mShadowDepthFormat), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT, VK_ACCESS_SHADER_READ_BIT,
-                VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
+                VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT, VK_ACCESS_2_SHADER_READ_BIT,
+                VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
 
             mShadowIsSampledLayout[ci] = false;
         }
@@ -570,16 +491,20 @@ void VKRenderer::DrawShadowPass()
         clear.depthStencil.depth = 1.0f;
         clear.depthStencil.stencil = 0;
 
-        VkRenderPassBeginInfo rp{};
-        rp.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        rp.renderPass = mShadowRenderPass;
-        rp.framebuffer = c.fb;
-        rp.renderArea.offset = {0, 0};
-        rp.renderArea.extent = mShadowExtent;
-        rp.clearValueCount = 1;
-        rp.pClearValues = &clear;
+        VkRenderingAttachmentInfo depth{};
+        depth.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+        depth.imageView = c.depthView;
+        depth.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+        depth.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+        depth.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        depth.clearValue = clear;
 
-        vkCmdBeginRenderPass(cmd, &rp, VK_SUBPASS_CONTENTS_INLINE);
+        VkRenderingInfo rendering{};
+        rendering.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+        rendering.renderArea.extent = mShadowExtent;
+        rendering.layerCount = 1;
+        rendering.pDepthAttachment = &depth;
+        vkCmdBeginRendering(cmd, &rendering);
 
         VkViewport vp{};
         vp.x = 0.0f;
@@ -602,16 +527,16 @@ void VKRenderer::DrawShadowPass()
         //    VKRenderer::DrawItem(it, Shadow, cascadeIndex) を呼ぶ想定
         DrawBucket_Shadow(mFrameQueue.buckets.shadowCaster[ci], ci);
 
-        vkCmdEndRenderPass(cmd);
+        vkCmdEndRendering(cmd);
 
         //------------------------------------------------------
         // (E) layout: attachment -> sampled
         //------------------------------------------------------
         toy::vkutil::CmdTransitionImageLayout(
             cmd, c.depthImg, DepthAspect(mShadowDepthFormat), VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
-            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-            VK_ACCESS_SHADER_READ_BIT);
+            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+            VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+            VK_ACCESS_2_SHADER_READ_BIT);
 
         mShadowIsSampledLayout[ci] = true;
     }
@@ -649,9 +574,9 @@ void VKRenderer::RestoreAfterShadowPass()
 
         toy::vkutil::CmdTransitionImageLayout(
             cmd, c.depthImg, DepthAspect(mShadowDepthFormat), VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
-            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-            VK_ACCESS_SHADER_READ_BIT);
+            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+            VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+            VK_ACCESS_2_SHADER_READ_BIT);
 
         mShadowIsSampledLayout[i] = true;
     }
@@ -829,8 +754,8 @@ void VKRenderer::TransitionShadowDepthToSampledIfNeeded(VkCommandBuffer cmd)
         toy::vkutil::CmdTransitionImageLayout(
             cmd, mShadowCascades[ci].depthImg, DepthAspect(mShadowDepthFormat),
             VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-            VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-            VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT);
+            VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+            VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_ACCESS_2_SHADER_READ_BIT);
 
         mShadowIsSampledLayout[ci] = true;
     }

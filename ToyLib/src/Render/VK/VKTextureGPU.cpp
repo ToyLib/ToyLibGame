@@ -1,3 +1,4 @@
+#include "Render/VK/VKUtil.h"
 // Render/VK/VKTextureGPU.cpp
 #include "Utils/Log.h"
 #include "Render/VK/VKTextureGPU.h"
@@ -379,12 +380,7 @@ void VKTextureGPU::EndOneShot(VkCommandBuffer cmd)
 {
     vkEndCommandBuffer(cmd);
 
-    VkSubmitInfo si{};
-    si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    si.commandBufferCount = 1;
-    si.pCommandBuffers = &cmd;
-
-    vkQueueSubmit(mGraphicsQueue, 1, &si, VK_NULL_HANDLE);
+    vkutil::SubmitCommands(mGraphicsQueue, cmd, VK_NULL_HANDLE);
     vkQueueWaitIdle(mGraphicsQueue);
 
     vkFreeCommandBuffers(mDevice, mCommandPool, 1, &cmd);
@@ -395,45 +391,12 @@ void VKTextureGPU::TransitionImageLayout(VkCommandBuffer cmd,
                                          VkImageLayout oldLayout,
                                          VkImageLayout newLayout)
 {
-    VkImageMemoryBarrier b{};
-    b.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    b.oldLayout = oldLayout;
-    b.newLayout = newLayout;
-    b.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    b.image = image;
-    b.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    b.subresourceRange.baseMipLevel = 0;
-    b.subresourceRange.levelCount = 1;
-    b.subresourceRange.baseArrayLayer = 0;
-    b.subresourceRange.layerCount = 1;
-
-    VkPipelineStageFlags srcStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-    VkPipelineStageFlags dstStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
-
-    if (oldLayout == VK_IMAGE_LAYOUT_UNDEFINED &&
-        newLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
-    {
-        b.srcAccessMask = 0;
-        b.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        srcStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-        dstStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
-    }
-    else if (oldLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL &&
-             newLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
-    {
-        b.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        b.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-        srcStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
-        dstStage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-    }
-
-    vkCmdPipelineBarrier(cmd,
-                         srcStage, dstStage,
-                         0,
-                         0, nullptr,
-                         0, nullptr,
-                         1, &b);
+    const bool upload = newLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    vkutil::CmdTransitionImageLayout(cmd, image, VK_IMAGE_ASPECT_COLOR_BIT, oldLayout, newLayout,
+        upload ? VK_PIPELINE_STAGE_2_NONE : VK_PIPELINE_STAGE_2_TRANSFER_BIT,
+        upload ? VK_PIPELINE_STAGE_2_TRANSFER_BIT : VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+        upload ? VK_ACCESS_2_NONE : VK_ACCESS_2_TRANSFER_WRITE_BIT,
+        upload ? VK_ACCESS_2_TRANSFER_WRITE_BIT : VK_ACCESS_2_SHADER_READ_BIT);
 }
 
 void VKTextureGPU::CopyBufferToImage(VkCommandBuffer cmd, VkBuffer buffer, VkImage image,

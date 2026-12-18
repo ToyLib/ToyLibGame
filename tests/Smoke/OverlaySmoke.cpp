@@ -72,6 +72,9 @@ struct OverlaySmoke final : toy::Application
         switch (frame++)
         {
         case 0:
+            // Exercise both offscreen targets and the final UI across swapchain recreation.
+            if (toy::RenderBackendState::Get().IsVK())
+                GetRenderer()->SetPostEffect({{toy::PostEffectType::Sepia}, {toy::PostEffectType::CRT}});
             monitor->SetEnabled(true);
             panel = gui->RegisterPanel([this] {
                 CHECK(ImGui::GetIO().BackendRendererUserData);

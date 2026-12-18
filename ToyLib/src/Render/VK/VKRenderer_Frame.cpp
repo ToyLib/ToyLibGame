@@ -214,7 +214,7 @@ bool VKRenderer::BeginFrame()
     // mBaseMapCache はフレーム間で再利用する（毎フレームの clear は不要）
     // テクスチャ破棄時は mBaseMapCache.RemoveTexture() で個別に解放すること
 
-    mIsInRenderPass = false;
+    mActiveColorImage = VK_NULL_HANDLE;
 
     //---------------------------------------------------------
     // update world UBO
@@ -262,18 +262,11 @@ bool VKRenderer::BeginFrame()
     //---------------------------------------------------------
     // compute -> graphics barrier
     //---------------------------------------------------------
-    VkMemoryBarrier mb{};
-    mb.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    mb.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    mb.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT;
-
-    // dstAccessMaskにVERTEX_ATTRIBUTE_READ_BITを含めているので、
-    //   dstStageMaskにもVERTEX_INPUT_BITが必要
-    //   (VUID-vkCmdPipelineBarrier-dstAccessMask-02816、Validation Layerで検出)。
-    vkCmdPipelineBarrier(frame.cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                         VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | VK_PIPELINE_STAGE_VERTEX_SHADER_BIT |
-                             VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                         0, 1, &mb, 0, nullptr, 0, nullptr);
+    toy::vkutil::CmdMemoryBarrier(frame.cmd,
+        VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT,
+        VK_PIPELINE_STAGE_2_VERTEX_ATTRIBUTE_INPUT_BIT | VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT |
+            VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+        VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT);
 
     return true;
 }
@@ -297,7 +290,7 @@ void VKRenderer::EndFrame()
     //---------------------------------------------------------
     // ensure render pass closed
     //---------------------------------------------------------
-    EndSwapchainRenderPassIfNeeded();
+    EndColorRenderingIfNeeded();
 
     //---------------------------------------------------------
     // end command buffer
@@ -316,20 +309,6 @@ void VKRenderer::EndFrame()
     //    しまう可能性があるため。frame数とimage数が異なる/acquireの順序が
     //    ラウンドロビンでない場合に発生し得る）。
     //---------------------------------------------------------
-    VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-
-    VkSubmitInfo si{};
-    si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-
-    si.waitSemaphoreCount = 1;
-    si.pWaitSemaphores = &frame.imageAvailable;
-    si.pWaitDstStageMask = &waitStage;
-
-    si.commandBufferCount = 1;
-    si.pCommandBuffers = &frame.cmd;
-
-    si.signalSemaphoreCount = 1;
-    si.pSignalSemaphores = &renderFinished;
 
     //---------------------------------------------------------
     // reset fence (直前にリセット: submit 直前が推奨パターン)
@@ -342,7 +321,7 @@ void VKRenderer::EndFrame()
         return;
     }
 
-    VkResult sr = vkQueueSubmit(mQueueGraphics, 1, &si, frame.inFlight);
+    VkResult sr = vkutil::SubmitCommands(mQueueGraphics, frame.cmd, frame.inFlight, frame.imageAvailable, renderFinished);
 
     if (sr != VK_SUCCESS)
     {
@@ -350,7 +329,7 @@ void VKRenderer::EndFrame()
         //   GPUからsignalされることは無くなった。以前はここでmDeviceLostを
         //   立てていなかったため、次フレームのBeginFrame()がこのfenceを
         //   UINT64_MAXで待ち続け、エラーも出さずにアプリごとフリーズしていた。
-        toy::LogError("[VKRenderer] vkQueueSubmit failed: %d -- treating device as lost, halting VK rendering.",
+        toy::LogError("[VKRenderer] vkQueueSubmit2 failed: %d -- treating device as lost, halting VK rendering.",
                       static_cast<int>(sr));
         mDeviceLost = true;
         return;
@@ -369,11 +348,7 @@ void VKRenderer::EndFrame()
     pi.pSwapchains = &mSwapchain;
     pi.pImageIndices = &mImageIndex;
 
-    // MoltenVK(Vulkan on Metal)では画像取得(vkAcquireNextImageKHR)は
-    //   ほぼ形式的で、実際のディスプレイ同期(Vsync待ち)はこの
-    //   vkQueuePresentKHR呼び出し自体で発生する。BeginFrame()側の待ちと
-    //   合算してmFrameWaitTimeMsに記録し、Application側でRenderTimeMsから
-    //   除外できるようにする。
+    // Present 中にも待ちが発生し得るため、BeginFrame 側と合算して描画時間から除く。
     Uint64 presentBegin = SDL_GetPerformanceCounter();
 
     VkResult pr = vkQueuePresentKHR(mQueuePresent, &pi);
@@ -488,17 +463,7 @@ bool VKRenderer::RecreateSwapchain()
         return false;
     }
 
-    if (!CreateRenderPass())
-    {
-        return false;
-    }
-
-    if (!CreateFramebuffers())
-    {
-        return false;
-    }
-
-    // pipeline は renderpass/extent に依存
+    // pipeline は format/extent に依存
     if (!BuildDefaultPipelines())
     {
         return false;
@@ -518,15 +483,12 @@ bool VKRenderer::RecreateSwapchain()
         return false;
     }
 
-    // ShadowMesh/ShadowSkinned は上の BuildDefaultPipelines() 時点の
-    //   (これから破棄される) 古い mShadowRenderPass で作られてしまっているため、
-    //   新しい render pass に対して作り直す。
     if (!BuildShadowPipelinesOnly())
     {
         return false;
     }
 
-    ++mRenderPassGeneration;
+    ++mSwapchainGeneration;
     return true;
 }
 
@@ -534,13 +496,13 @@ VKRenderer::OverlayDevice VKRenderer::GetOverlayDevice() const
 {
     return {mInstance, mPhysicalDevice, mDevice, mQueueFamilyGraphics, mQueueGraphics,
             static_cast<uint32_t>(mSwapchainImages.size()), static_cast<uint32_t>(mFrames.size()),
-            mRenderPass, mRenderPassGeneration};
+            mSwapchainFormat.format, mDepthFormat, mSwapchainGeneration};
 }
 
 VKRenderer::OverlayFrame VKRenderer::GetOverlayFrame() const
 {
-    if (!mIsInRenderPass || mRenderToSceneRTThisFrame || mIsDrawingCapture || mDeviceLost) return {};
-    return {GetCurrentCommandBuffer(), mRenderPass, mRenderPassGeneration};
+    if (!mActiveColorImage || mRenderToSceneRTThisFrame || mIsDrawingCapture || mDeviceLost) return {};
+    return {GetCurrentCommandBuffer(), mSwapchainFormat.format, mDepthFormat, mSwapchainGeneration};
 }
 
 void VKRenderer::CleanupSwapchain()
@@ -548,21 +510,6 @@ void VKRenderer::CleanupSwapchain()
     if (mDevice == VK_NULL_HANDLE)
     {
         return;
-    }
-
-    for (auto fb : mFramebuffers)
-    {
-        if (fb)
-        {
-            vkDestroyFramebuffer(mDevice, fb, nullptr);
-        }
-    }
-    mFramebuffers.clear();
-
-    if (mRenderPass)
-    {
-        vkDestroyRenderPass(mDevice, mRenderPass, nullptr);
-        mRenderPass = VK_NULL_HANDLE;
     }
 
     DestroyDepthForSwapchain();
@@ -639,18 +586,14 @@ void VKRenderer::SampleCounter(VkCommandBuffer cmd, VkBuffer source, VkDeviceSiz
     }
     auto& slot = frame.counters[frame.usedCounters++];
     slot.result = result;
-    VkMemoryBarrier barrier{};
-    barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                         0, 1, &barrier, 0, nullptr, 0, nullptr);
+    toy::vkutil::CmdMemoryBarrier(cmd,
+        VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT,
+        VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_READ_BIT);
     VkBufferCopy copy{offset, 0, sizeof(uint32_t)};
     vkCmdCopyBuffer(cmd, source, slot.buffer, 1, &copy);
-    barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-    barrier.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT,
-                         0, 1, &barrier, 0, nullptr, 0, nullptr);
+    toy::vkutil::CmdMemoryBarrier(cmd,
+        VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
+        VK_PIPELINE_STAGE_2_HOST_BIT, VK_ACCESS_2_HOST_READ_BIT);
 }
 
 void VKRenderer::FinishComputeForReadback()
@@ -658,12 +601,9 @@ void VKRenderer::FinishComputeForReadback()
     auto cmd = BeginOneTimeCommands();
     if (!cmd) throw std::runtime_error("Cannot record compute snapshot");
     mComputeQueue.RecordAll(cmd);
-    VkMemoryBarrier host{};
-    host.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    host.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    host.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_HOST_BIT,
-                         0, 1, &host, 0, nullptr, 0, nullptr);
+    toy::vkutil::CmdMemoryBarrier(cmd,
+        VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT,
+        VK_PIPELINE_STAGE_2_HOST_BIT, VK_ACCESS_2_HOST_READ_BIT);
     EndOneTimeCommands(cmd);
 }
 
@@ -683,24 +623,17 @@ void VKRenderer::EndOneTimeCommands(VkCommandBuffer cmd)
     {
         // フェンス生成失敗時は GPU 完了を vkQueueWaitIdle で保証してから解放
         toy::LogError("[VK] EndOneTimeCommands: vkCreateFence failed, falling back to vkQueueWaitIdle");
-        VkSubmitInfo si{};
-        si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-        si.commandBufferCount = 1;
-        si.pCommandBuffers = &cmd;
-        vkQueueSubmit(mQueueGraphics, 1, &si, VK_NULL_HANDLE);
+        vkutil::SubmitCommands(mQueueGraphics, cmd, VK_NULL_HANDLE);
         vkQueueWaitIdle(mQueueGraphics);
         vkFreeCommandBuffers(mDevice, mCommandPool, 1, &cmd);
         return;
     }
 
-    VkSubmitInfo si{};
-    si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    si.commandBufferCount = 1;
-    si.pCommandBuffers = &cmd;
-
-    vkQueueSubmit(mQueueGraphics, 1, &si, fence);
-
-    vkWaitForFences(mDevice, 1, &fence, VK_TRUE, UINT64_MAX);
+    const VkResult result = vkutil::SubmitCommands(mQueueGraphics, cmd, fence);
+    if (result == VK_SUCCESS)
+        vkWaitForFences(mDevice, 1, &fence, VK_TRUE, UINT64_MAX);
+    else
+        toy::LogError("[VKRenderer] One-time vkQueueSubmit2 failed: %d", static_cast<int>(result));
 
     vkDestroyFence(mDevice, fence, nullptr);
 

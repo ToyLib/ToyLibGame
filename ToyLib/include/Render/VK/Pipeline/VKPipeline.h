@@ -87,7 +87,12 @@ struct VKPipelineDesc
         Skinned_Pos3Nrm3Uv2_Bone4U32_Weight4, // 64 bytes
         Vec2_Pos2,          // 2 floats interleaved (8 bytes)
         PointCloud,
-        Particle_Pos3Uv2_InstPos3Life1
+        Particle_Pos3Uv2_InstPos3Life1,
+
+        // 同じ頂点バッファからシェーダーが参照する属性だけを取り出す。
+        Mesh_Pos3,                       // stride 32, location 0
+        Mesh_Pos3Uv2,                    // stride 32, locations 0, 2
+        Skinned_Pos3_Bone4U32_Weight4    // stride 64, locations 0, 3, 4
     };
 
     VertexLayout layout { VertexLayout::Sprite_Pos3Nrm3Uv2 };
@@ -95,6 +100,13 @@ struct VKPipelineDesc
     // pipeline layout (Desc-driven)
     std::vector<VKDescriptorSetLayoutDesc> setLayouts {};
     std::vector<VKPushConstantDesc>        pushConstants {};
+};
+
+struct VKRenderingFormats
+{
+    VkFormat color;
+    VkFormat depth;
+    bool Valid() const { return color != VK_FORMAT_UNDEFINED || depth != VK_FORMAT_UNDEFINED; }
 };
 
 class VKPipeline
@@ -107,7 +119,7 @@ public:
     VKPipeline& operator=(const VKPipeline&) = delete;
 
     bool Create(VkDevice device,
-                VkRenderPass renderPass,
+                VKRenderingFormats formats,
                 VkExtent2D extent,
                 const VKPipelineDesc& desc);
 

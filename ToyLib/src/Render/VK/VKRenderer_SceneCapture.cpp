@@ -10,6 +10,7 @@
 #include "Render/LightingManager.h"
 #include "Render/VK/Pipeline/VKPipeline.h"
 #include "Render/VK/VKRenderer.h"
+#include "Render/VK/VKUtil.h"
 #include "Render/VK/VKSceneRenderTarget.h"
 #include "Render/VK/VKShaderTypes.h"
 
@@ -272,62 +273,28 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
         const Matrix4 viewProj = mViewMatrix * mProjectionMatrix;
         UpdateSceneUBO_Capture(viewProj);
 
-        VkClearValue clears[2]{};
-        clears[0].color.float32[0] = mClearColor.x;
-        clears[0].color.float32[1] = mClearColor.y;
-        clears[0].color.float32[2] = mClearColor.z;
-        clears[0].color.float32[3] = 1.0f;
-        clears[1].depthStencil.depth = 1.0f;
-        clears[1].depthStencil.stencil = 0;
-
-        VkRenderPassBeginInfo rp{};
-        rp.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        rp.renderPass = vkrt->GetRenderPass();
-        rp.framebuffer = vkrt->GetFramebuffer();
-        rp.renderArea.offset = {0, 0};
-        rp.renderArea.extent = vkrt->GetExtent();
-        rp.clearValueCount = 2;
-        rp.pClearValues = clears;
-
-        vkCmdBeginRenderPass(cmd, &rp, VK_SUBPASS_CONTENTS_INLINE);
+        vkutil::BeginColorRendering(cmd,
+            {vkrt->GetColorImage(), vkrt->GetColorView(), vkrt->GetExtent(),
+             vkrt->GetDepthImage(), vkrt->GetDepthView(), vkrt->GetDepthFormat()},
+            {{mClearColor.x, mClearColor.y, mClearColor.z, 1.0f}});
 
         VkViewport vpstate{};
         vpstate.x = 0.0f;
-        vpstate.y = (float)rp.renderArea.extent.height;
-        vpstate.width = (float)rp.renderArea.extent.width;
-        vpstate.height = -(float)rp.renderArea.extent.height;
+        vpstate.y = (float)vkrt->GetExtent().height;
+        vpstate.width = (float)vkrt->GetExtent().width;
+        vpstate.height = -(float)vkrt->GetExtent().height;
         vpstate.minDepth = 0.0f;
         vpstate.maxDepth = 1.0f;
         vkCmdSetViewport(cmd, 0, 1, &vpstate);
 
         VkRect2D sc{};
         sc.offset = {0, 0};
-        sc.extent = rp.renderArea.extent;
+        sc.extent = vkrt->GetExtent();
         vkCmdSetScissor(cmd, 0, 1, &sc);
 
         DrawCaptureItems(req);
 
-        vkCmdEndRenderPass(cmd);
-
-        // render pass終了時にcolorはfinalLayout(SHADER_READ_ONLY_OPTIMAL)へ
-        //   自動遷移するが、それを「後段の描画(鏡/水面サーフェスのサンプリング)が
-        //   待つ」保証は無い。以前はrender pass自身のsubpass->externalな
-        //   dependencyでこれを担っていたが、そのdependencyの内容がスワップチェーン
-        //   本passと食い違うと render pass互換性違反(パイプライン共用のため)に
-        //   なるためrender pass側からは外した。代わりにここで明示的にbarrierを張る。
-        VkImageMemoryBarrier colorBarrier{};
-        colorBarrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-        colorBarrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-        colorBarrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-        colorBarrier.oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        colorBarrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        colorBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        colorBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        colorBarrier.image = vkrt->GetColorImage();
-        colorBarrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-
-        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0,
-                            0, nullptr, 0, nullptr, 1, &colorBarrier);
+        vkutil::EndColorRendering(cmd, vkrt->GetColorImage(), false);
     }
 
     mActiveCaptureSlot = -1;

@@ -1,3 +1,4 @@
+#include "Render/VK/VKUtil.h"
 #include "TestSupport.h"
 #include "ToyGen/ToyGen.h"
 #include "Asset/AssetManager.h"
@@ -118,12 +119,9 @@ struct ComputeSmoke final : toygen::App
             probe->Dispatch(.125f);
             compute->Dispatch(.125f);
             vk->ComputeQueue().Enqueue(this, [](VkCommandBuffer cmd) {
-                VkMemoryBarrier host{};
-                host.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-                host.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-                host.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
-                vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                    VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &host, 0, nullptr, 0, nullptr);
+                toy::vkutil::CmdMemoryBarrier(cmd,
+                    VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT,
+                    VK_PIPELINE_STAGE_2_HOST_BIT, VK_ACCESS_2_HOST_READ_BIT);
             });
         }
     }

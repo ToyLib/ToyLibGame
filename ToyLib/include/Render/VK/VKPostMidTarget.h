@@ -2,7 +2,7 @@
 // VKPostMidTarget.h
 //  2 段のポスト処理で、最初の出力を次の入力として渡すためのカラー専用描画先。
 //  深度画像は持たず、描画後はシェーダーから読み取れるレイアウトにする。
-//  リサイズ時はレンダーパスを再利用し、画像、ビュー、フレームバッファを作り直す。
+//  リサイズ時はサンプラーを再利用し、画像とビューを作り直す。
 //======================================================================
 #pragma once
 
@@ -27,15 +27,14 @@ public:
     bool Resize(int w, int h) override;
 
     VkExtent2D    GetExtent() const;
-    VkRenderPass  GetRenderPass() const { return mRenderPass; }
-    VkFramebuffer GetFramebuffer() const { return mFramebuffer; }
+    VkImage GetColorImage() const { return mColorImage; }
+    VkImageView GetColorView() const { return mColorView; }
+    VkFormat GetColorFormat() const { return mColorFormat; }
 
 private:
-    bool EnsureRenderPass();
     bool CreateImage();
     void TransitionColorToShaderReadOnly();
     bool CreateColorSampler();
-    bool CreateFramebuffer();
     bool CreateWrappedColorTexture();
 
     void DestroySizedResources();
@@ -52,11 +51,9 @@ private:
     VkImage        mColorImage   { VK_NULL_HANDLE };
     VkDeviceMemory mColorMem     { VK_NULL_HANDLE };
     VkImageView    mColorView    { VK_NULL_HANDLE };
-    VkFramebuffer  mFramebuffer  { VK_NULL_HANDLE };
 
     // サイズに依存しないので使い回す
     VkSampler      mColorSampler { VK_NULL_HANDLE };
-    VkRenderPass   mRenderPass   { VK_NULL_HANDLE };
 };
 
 } // namespace toy

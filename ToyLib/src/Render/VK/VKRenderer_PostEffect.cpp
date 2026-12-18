@@ -10,6 +10,7 @@
 #include "Utils/Log.h"
 #include "Render/VK/VKPushConstants.h"
 #include "Render/VK/VKRenderer.h"
+#include "Render/VK/VKUtil.h"
 
 #include "Asset/Geometry/VK/VKVertexArrayBackend.h"
 #include "Asset/Geometry/VertexArray.h"
@@ -219,7 +220,7 @@ bool VKRenderer::EnsurePostMidTarget()
 
 //--------------------------------------------------------------
 // EnsurePostMidPipeline
-//  - 中間ターゲット向けのcolor-only render passを使う専用パイプライン
+//  - 中間ターゲット向けのcolor onlyを使う専用パイプライン
 //    ("PostEffect"とシェーダー/descriptor layout/push constantは同一)
 //--------------------------------------------------------------
 bool VKRenderer::EnsurePostMidPipeline()
@@ -243,7 +244,7 @@ bool VKRenderer::EnsurePostMidPipeline()
     const std::string base = mShaderPath + "VK/spv/";
     VKPipelineDesc post = toy::VKPipelinePresets::MakePostEffect(base);
 
-    if (!mPipelines.CreatePipeline("PostEffectMid", mDevice, midRT->GetRenderPass(), midRT->GetExtent(), post))
+    if (!mPipelines.CreatePipeline("PostEffectMid", mDevice, {midRT->GetColorFormat(), VK_FORMAT_UNDEFINED}, midRT->GetExtent(), post))
     {
         toy::LogError("[VKRenderer] EnsurePostMidPipeline: CreatePipeline failed");
         return false;
@@ -323,11 +324,7 @@ void VKRenderer::DrawPostEffectPass()
     }
 
     // World/Overlay は SceneRT に描いているので閉じる
-    if (mIsInRenderPass)
-    {
-        vkCmdEndRenderPass(cmd);
-        mIsInRenderPass = false;
-    }
+    EndColorRenderingIfNeeded();
 
     // 以降は swapchain に描く
     mRenderToSceneRTThisFrame = false;
@@ -370,8 +367,8 @@ void VKRenderer::DrawPostEffectPass()
 
         if (isLast)
         {
-            BeginSwapchainRenderPassIfNeeded();
-            if (!mIsInRenderPass)
+            BeginColorRenderingIfNeeded();
+            if (!mActiveColorImage)
             {
                 return;
             }
@@ -391,17 +388,8 @@ void VKRenderer::DrawPostEffectPass()
             clear.color.float32[2] = 0.0f;
             clear.color.float32[3] = 1.0f;
 
-            VkRenderPassBeginInfo rpbi{};
-            rpbi.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-            rpbi.renderPass = midRT->GetRenderPass();
-            rpbi.framebuffer = midRT->GetFramebuffer();
-            rpbi.renderArea.offset = { 0, 0 };
-            rpbi.renderArea.extent = midRT->GetExtent();
-            rpbi.clearValueCount = 1;
-            rpbi.pClearValues = &clear;
-
-            vkCmdBeginRenderPass(cmd, &rpbi, VK_SUBPASS_CONTENTS_INLINE);
-            mIsInRenderPass = true;
+            mActiveColorImage = midRT->GetColorImage();
+            vkutil::BeginColorRendering(cmd, {mActiveColorImage, midRT->GetColorView(), midRT->GetExtent()}, clear.color);
 
             // このパスは通常の(非反転)ビューポートで焼く。
             // 次段でサンプルするときflip不要にするため。
@@ -454,8 +442,7 @@ void VKRenderer::DrawPostEffectPass()
 
         if (!isLast)
         {
-            vkCmdEndRenderPass(cmd);
-            mIsInRenderPass = false;
+            EndColorRenderingIfNeeded();
             input = mPostMidRT->GetColorTexture();
         }
     }

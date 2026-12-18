@@ -49,8 +49,8 @@ private:
 struct VKComputeOutput
 {
     VkBuffer buffer;
-    VkPipelineStageFlags nextStages;
-    VkAccessFlags nextAccess;
+    VkPipelineStageFlags2 nextStages;
+    VkAccessFlags2 nextAccess;
 };
 
 // One descriptor set, optional push constants, one or more storage outputs.

@@ -18,7 +18,6 @@ layout(push_constant, row_major) uniform ParticlePC
 } pc;
 
 layout(location = 0) in vec3 aPos;
-layout(location = 1) in vec3 aNormal; // unused
 layout(location = 2) in vec2 aUV;
 
 layout(location = 3) in vec3 iPos;

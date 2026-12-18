@@ -107,16 +107,16 @@ void ComputeProgramComponent::Reset(std::span<const ComputeStorage> bindings)
         if (!vkutil::CreateBuffer_HostVisible(m->renderer.GetVKPhysicalDevice(), device, size,
                                               usage, slot.buffer, slot.memory))
             throw std::runtime_error("Cannot allocate compute storage");
-        VKComputeOutput output{slot.buffer, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                              VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT};
+        VKComputeOutput output{slot.buffer, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                              VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_SHADER_WRITE_BIT};
         if (b.pointCount)
         {
             auto view = std::make_shared<Stream>();
             view->buffer = slot.buffer;
             view->count = b.pointCount;
             m->streams[i] = std::move(view);
-            output.nextStages |= VK_PIPELINE_STAGE_VERTEX_INPUT_BIT;
-            output.nextAccess |= VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT;
+            output.nextStages |= VK_PIPELINE_STAGE_2_VERTEX_INPUT_BIT;
+            output.nextAccess |= VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT;
         }
         else CopyMapped(device, slot.memory, size, b.data.data(), nullptr);
         m->outputs.push_back(output);
@@ -167,20 +167,16 @@ void ComputeProgramComponent::Update(unsigned binding, std::span<const std::byte
     const auto buffer = m->buffers.at(binding).buffer;
     m->renderer.ComputeQueue().Enqueue(m.get(), [buffer,
         data=std::vector<std::byte>(bytes.begin(),bytes.end())](VkCommandBuffer cmd) {
-        VkMemoryBarrier barrier{};
-        barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-        barrier.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT;
-        barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        vkCmdPipelineBarrier(cmd,VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT,
-                             0,1,&barrier,0,nullptr,0,nullptr);
+        toy::vkutil::CmdMemoryBarrier(cmd,
+            VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_WRITE_BIT,
+            VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT);
         // vkCmdUpdateBuffer accepts up to 64 KiB per command.
         constexpr size_t chunk = 65536;
         for (size_t offset=0; offset<data.size(); offset+=chunk)
             vkCmdUpdateBuffer(cmd,buffer,offset,std::min(chunk,data.size()-offset),data.data()+offset);
-        barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        barrier.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
-        vkCmdPipelineBarrier(cmd,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
-                             0,1,&barrier,0,nullptr,0,nullptr);
+        toy::vkutil::CmdMemoryBarrier(cmd,
+            VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
+            VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT);
     });
 }
 
@@ -195,29 +191,47 @@ void ComputeProgramComponent::CopyRGBA8(unsigned binding, const std::shared_ptr<
     m->renderer.ComputeQueue().Enqueue(m.get(), [target,buffer,image](VkCommandBuffer cmd) {
         auto* gpu = dynamic_cast<VKTextureGPU*>(target->GetGPU());
         if (!gpu || gpu->GetImage()!=image) return;
-        VkMemoryBarrier ready{};
-        ready.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-        ready.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-        ready.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-        VkImageMemoryBarrier transition{};
-        transition.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+        VkMemoryBarrier2 ready{};
+        ready.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2;
+        ready.srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT;
+        ready.dstAccessMask = VK_ACCESS_2_TRANSFER_READ_BIT;
+        VkImageMemoryBarrier2 transition{};
+        transition.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
         transition.image = image;
         transition.srcQueueFamilyIndex = transition.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
         transition.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT,0,1,0,1};
         transition.oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
         transition.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-        transition.srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
-        transition.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        vkCmdPipelineBarrier(cmd,VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT,
-                             0,1,&ready,0,nullptr,1,&transition);
+        transition.srcAccessMask = VK_ACCESS_2_SHADER_READ_BIT;
+        transition.dstAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+        {
+            VkDependencyInfo dependency{};
+            dependency.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+            ready.srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+            ready.dstStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT;
+            dependency.memoryBarrierCount = 1;
+            dependency.pMemoryBarriers = &ready;
+            transition.srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+            transition.dstStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT;
+            dependency.imageMemoryBarrierCount = 1;
+            dependency.pImageMemoryBarriers = &transition;
+            vkCmdPipelineBarrier2(cmd, &dependency);
+        }
         VkBufferImageCopy region{};
         region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT,0,0,1};
         region.imageExtent = {uint32_t(gpu->GetWidth()),uint32_t(gpu->GetHeight()),1};
         vkCmdCopyBufferToImage(cmd,buffer,image,transition.newLayout,1,&region);
         std::swap(transition.oldLayout,transition.newLayout);
         std::swap(transition.srcAccessMask,transition.dstAccessMask);
-        vkCmdPipelineBarrier(cmd,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT,
-                             0,0,nullptr,0,nullptr,1,&transition);
+        {
+            VkDependencyInfo dependency{};
+            dependency.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+            transition.srcStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT;
+            transition.dstStageMask = VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT;
+            dependency.imageMemoryBarrierCount = 1;
+            dependency.pImageMemoryBarriers = &transition;
+            vkCmdPipelineBarrier2(cmd, &dependency);
+        }
     });
 }
 

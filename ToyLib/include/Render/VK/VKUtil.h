@@ -16,9 +16,25 @@ namespace toy::vkutil
     bool ReadFileBinary(const std::string& path, std::vector<uint8_t>& out);
 
     // ----------------------------------------------------------
-    // Shader
+    // Dynamic rendering and queue submission
     // ----------------------------------------------------------
-    VkSubpassDependency SceneDependency();
+    struct ColorTarget
+    {
+        VkImage image;
+        VkImageView view;
+        VkExtent2D extent;
+        VkImage depth = VK_NULL_HANDLE;
+        VkImageView depthView = VK_NULL_HANDLE;
+        VkFormat depthFormat = VK_FORMAT_UNDEFINED;
+    };
+
+    void CmdMemoryBarrier(VkCommandBuffer cmd,
+                          VkPipelineStageFlags2 srcStage, VkAccessFlags2 srcAccess,
+                          VkPipelineStageFlags2 dstStage, VkAccessFlags2 dstAccess);
+    void BeginColorRendering(VkCommandBuffer cmd, const ColorTarget& target, VkClearColorValue clear);
+    void EndColorRendering(VkCommandBuffer cmd, VkImage image, bool present);
+    VkResult SubmitCommands(VkQueue queue, VkCommandBuffer cmd, VkFence fence,
+                            VkSemaphore wait = VK_NULL_HANDLE, VkSemaphore signal = VK_NULL_HANDLE);
     VkShaderModule CreateShaderModule(VkDevice device, const std::vector<uint8_t>& code);
 
     // ----------------------------------------------------------
@@ -108,10 +124,10 @@ namespace toy::vkutil
                                   VkImageAspectFlags aspect,
                                   VkImageLayout oldLayout,
                                   VkImageLayout newLayout,
-                                  VkPipelineStageFlags srcStage,
-                                  VkPipelineStageFlags dstStage,
-                                  VkAccessFlags srcAccess,
-                                  VkAccessFlags dstAccess);
+                                  VkPipelineStageFlags2 srcStage,
+                                  VkPipelineStageFlags2 dstStage,
+                                  VkAccessFlags2 srcAccess,
+                                  VkAccessFlags2 dstAccess);
 
     // ----------------------------------------------------------
     // Debug messenger

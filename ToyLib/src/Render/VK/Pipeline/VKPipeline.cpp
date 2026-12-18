@@ -94,34 +94,37 @@ void VKPipeline::BuildVertexInput(
         outAttrs.push_back(a);
     };
 
+    using Layout = VKPipelineDesc::VertexLayout;
     switch (layout)
     {
-        case VKPipelineDesc::VertexLayout::Sprite_Pos3Nrm3Uv2:
-        case VKPipelineDesc::VertexLayout::Mesh_Pos3Nrm3Uv2:
+        case Layout::Sprite_Pos3Nrm3Uv2:
+        case Layout::Mesh_Pos3Nrm3Uv2:
+        case Layout::Mesh_Pos3:
+        case Layout::Mesh_Pos3Uv2:
+        case Layout::Skinned_Pos3Nrm3Uv2_Bone4U32_Weight4:
+        case Layout::Skinned_Pos3_Bone4U32_Weight4:
         {
-            // binding 0 : pos3 + nrm3 + uv2
-            addBinding(0, 32, VK_VERTEX_INPUT_RATE_VERTEX);
-
+            const bool skinned = layout == Layout::Skinned_Pos3Nrm3Uv2_Bone4U32_Weight4 ||
+                                 layout == Layout::Skinned_Pos3_Bone4U32_Weight4;
+            const bool positionOnly = layout == Layout::Mesh_Pos3 ||
+                                      layout == Layout::Skinned_Pos3_Bone4U32_Weight4;
+            addBinding(0, skinned ? 64 : 32, VK_VERTEX_INPUT_RATE_VERTEX);
             addAttr(0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0);
-            addAttr(1, 0, VK_FORMAT_R32G32B32_SFLOAT, 12);
-            addAttr(2, 0, VK_FORMAT_R32G32_SFLOAT,    24);
+            if (!positionOnly)
+            {
+                if (layout != Layout::Mesh_Pos3Uv2)
+                    addAttr(1, 0, VK_FORMAT_R32G32B32_SFLOAT, 12);
+                addAttr(2, 0, VK_FORMAT_R32G32_SFLOAT, 24);
+            }
+            if (skinned)
+            {
+                addAttr(3, 0, VK_FORMAT_R32G32B32A32_UINT, 32);
+                addAttr(4, 0, VK_FORMAT_R32G32B32A32_SFLOAT, 48);
+            }
             break;
         }
 
-        case VKPipelineDesc::VertexLayout::Skinned_Pos3Nrm3Uv2_Bone4U32_Weight4:
-        {
-            // binding 0 : pos3 + nrm3 + uv2 + bone4u32 + weight4
-            addBinding(0, 64, VK_VERTEX_INPUT_RATE_VERTEX);
-
-            addAttr(0, 0, VK_FORMAT_R32G32B32_SFLOAT,     0);
-            addAttr(1, 0, VK_FORMAT_R32G32B32_SFLOAT,    12);
-            addAttr(2, 0, VK_FORMAT_R32G32_SFLOAT,       24);
-            addAttr(3, 0, VK_FORMAT_R32G32B32A32_UINT,   32);
-            addAttr(4, 0, VK_FORMAT_R32G32B32A32_SFLOAT, 48);
-            break;
-        }
-
-        case VKPipelineDesc::VertexLayout::Vec2_Pos2:
+        case Layout::Vec2_Pos2:
         {
             // binding 0 : pos2
             addBinding(0, 8, VK_VERTEX_INPUT_RATE_VERTEX);
@@ -130,32 +133,21 @@ void VKPipeline::BuildVertexInput(
             break;
         }
             
-        case VKPipelineDesc::VertexLayout::PointCloud:
+        case Layout::PointCloud:
             addBinding(0, 32, VK_VERTEX_INPUT_RATE_INSTANCE);
             addAttr(0, 0, VK_FORMAT_R32G32B32A32_SFLOAT, 0);
             addAttr(1, 0, VK_FORMAT_R32G32B32A32_SFLOAT, 16);
             break;
 
-        case VKPipelineDesc::VertexLayout::Particle_Pos3Uv2_InstPos3Life1:
+        case Layout::Particle_Pos3Uv2_InstPos3Life1:
         {
             addBinding(0, 32, VK_VERTEX_INPUT_RATE_VERTEX);
             addAttr(0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0);
-            addAttr(1, 0, VK_FORMAT_R32G32B32_SFLOAT, 12);
             addAttr(2, 0, VK_FORMAT_R32G32_SFLOAT,    24);
 
             addBinding(1, 32, VK_VERTEX_INPUT_RATE_INSTANCE);
             addAttr(3, 1, VK_FORMAT_R32G32B32_SFLOAT, 0);   // iPos
             addAttr(4, 1, VK_FORMAT_R32_SFLOAT,       12);  // iLife
-            break;
-        }
-        default:
-        {
-            // fallback : Mesh_Pos3Nrm3Uv2 相当
-            addBinding(0, 32, VK_VERTEX_INPUT_RATE_VERTEX);
-
-            addAttr(0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0);
-            addAttr(1, 0, VK_FORMAT_R32G32B32_SFLOAT, 12);
-            addAttr(2, 0, VK_FORMAT_R32G32_SFLOAT,    24);
             break;
         }
     }
@@ -166,7 +158,7 @@ void VKPipeline::BuildVertexInput(
 // 重要:
 //  - set=2 だけを使う pipeline（set=1 が無い等）が存在すると、
 //    [0]=valid [1]=NULL [2]=valid みたいな “穴あき配列” ができる。
-//  - それを vkCreatePipelineLayout に渡すのは未定義寄りで、MVK等でクラッシュ要因。
+//  - この構成では vkCreatePipelineLayout に NULL のレイアウトを渡せない。
 //  -> maxSet までの “穴” は bindingCount=0 の空レイアウトで埋める。
 //======================================================================
 bool VKPipeline::CreateDescriptorSetLayouts(const VKPipelineDesc& desc)
@@ -300,15 +292,15 @@ bool VKPipeline::CreateDescriptorSetLayouts(const VKPipelineDesc& desc)
 }
 
 bool VKPipeline::Create(VkDevice device,
-                        VkRenderPass renderPass,
+                        VKRenderingFormats formats,
                         VkExtent2D extent,
                         const VKPipelineDesc& desc)
 {
     Destroy();
 
-    if (device == VK_NULL_HANDLE || renderPass == VK_NULL_HANDLE)
+    if (device == VK_NULL_HANDLE || !formats.Valid())
     {
-        toy::LogError("[VKPipeline] Create failed: invalid device/renderPass");
+        toy::LogError("[VKPipeline] Create failed: invalid device/formats");
         return false;
     }
 
@@ -594,7 +586,15 @@ bool VKPipeline::Create(VkDevice device,
     gp.pColorBlendState    = &cb;
     gp.pDynamicState       = &dyn;
     gp.layout              = mLayout;
-    gp.renderPass          = renderPass;
+    VkPipelineRenderingCreateInfo rendering{};
+    rendering.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
+    if (formats.color != VK_FORMAT_UNDEFINED)
+    {
+        rendering.colorAttachmentCount = 1;
+        rendering.pColorAttachmentFormats = &formats.color;
+    }
+    rendering.depthAttachmentFormat = formats.depth;
+    gp.pNext = &rendering;
     gp.subpass             = 0;
 
     VkResult vr = vkCreateGraphicsPipelines(device,

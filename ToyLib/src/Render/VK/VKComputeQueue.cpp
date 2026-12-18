@@ -8,18 +8,24 @@ namespace
 void SynchronizeOutput(VkCommandBuffer cmd, const VKComputeOutput& output, bool before)
 {
     // Finish earlier reads before overwriting, then publish the result to consumers.
-    VkBufferMemoryBarrier barrier{};
-    barrier.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
+    VkBufferMemoryBarrier2 barrier{};
+    barrier.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2;
     barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.buffer = output.buffer;
     barrier.size = VK_WHOLE_SIZE;
-    barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    barrier.dstAccessMask = before ? VK_ACCESS_SHADER_WRITE_BIT : output.nextAccess;
-    constexpr auto compute = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-    vkCmdPipelineBarrier(cmd, before ? VK_PIPELINE_STAGE_ALL_COMMANDS_BIT : compute,
-                         before ? compute : output.nextStages,
-                         0, 0, nullptr, 1, &barrier, 0, nullptr);
+    barrier.srcAccessMask = VK_ACCESS_2_SHADER_WRITE_BIT;
+    barrier.dstAccessMask = before ? VK_ACCESS_2_SHADER_WRITE_BIT : output.nextAccess;
+    constexpr auto compute = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+    {
+        VkDependencyInfo dependency{};
+        dependency.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+        barrier.srcStageMask = before ? VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT : compute;
+        barrier.dstStageMask = before ? compute : output.nextStages;
+        dependency.bufferMemoryBarrierCount = 1;
+        dependency.pBufferMemoryBarriers = &barrier;
+        vkCmdPipelineBarrier2(cmd, &dependency);
+    }
 }
 } // namespace
 

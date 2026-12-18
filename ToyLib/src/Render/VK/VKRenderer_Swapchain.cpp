@@ -1,10 +1,15 @@
 //======================================================================
 // Render/VK/VKRenderer_Swapchain.cpp
 //  Vulkan のインスタンス、サーフェス、デバイス、キューを準備する。
-//  表示用の画像に合わせて深度バッファ、レンダーパス、フレームバッファを作成する。
+//  表示用の画像に合わせて深度バッファと画像ビューを作成する。
 //======================================================================
+#if defined(__APPLE__) && defined(__arm64__)
+#define TOY_KOSMICKRISP_ONLY 1
+#else
+#define TOY_KOSMICKRISP_ONLY 0
 #ifndef VK_ENABLE_BETA_EXTENSIONS
 #define VK_ENABLE_BETA_EXTENSIONS // VK_KHR_portability_subset feature declarations
+#endif
 #endif
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
@@ -47,10 +52,13 @@ bool VKRenderer::CreateInstance()
         exts.push_back(sdlExts[i]);
     }
 
+#if !defined(NDEBUG) || !TOY_KOSMICKRISP_ONLY
     const auto availExts = toy::vkutil::GetInstanceExts();
-    const auto availLayers = toy::vkutil::GetInstanceLayers();
+#endif
 
 #if !defined(NDEBUG)
+    const auto availLayers = toy::vkutil::GetInstanceLayers();
+
     mEnableValidation = mEnableValidation && toy::vkutil::HasLayer(kValidationLayers[0], availLayers);
 
     // 診断用: GPU-Assisted Validationが使えれば、シェーダ内のSSBO/バッファ
@@ -94,11 +102,13 @@ bool VKRenderer::CreateInstance()
     mEnableGpuAssistedValidation = false;
 #endif
 
+#if !TOY_KOSMICKRISP_ONLY
     const bool hasPortEnum = toy::vkutil::HasInstanceExt(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME, availExts);
     if (hasPortEnum)
     {
         exts.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
     }
+#endif
 
     VkApplicationInfo appInfo{};
     appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
@@ -106,7 +116,7 @@ bool VKRenderer::CreateInstance()
     appInfo.applicationVersion = VK_MAKE_VERSION(0, 1, 0);
     appInfo.pEngineName = "ToyLib";
     appInfo.engineVersion = VK_MAKE_VERSION(0, 1, 0);
-    appInfo.apiVersion = VK_API_VERSION_1_2;
+    appInfo.apiVersion = VK_API_VERSION_1_3;
 
     VkInstanceCreateInfo ici{};
     ici.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
@@ -114,10 +124,12 @@ bool VKRenderer::CreateInstance()
     ici.enabledExtensionCount = (uint32_t)exts.size();
     ici.ppEnabledExtensionNames = exts.data();
 
+#if !TOY_KOSMICKRISP_ONLY
     if (hasPortEnum)
     {
         ici.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
     }
+#endif
 
     std::vector<const char*> layers;
     VkDebugUtilsMessengerCreateInfoEXT dbgCI{};
@@ -201,6 +213,39 @@ bool VKRenderer::PickPhysicalDevice()
 
     for (auto dev : devs)
     {
+#if TOY_KOSMICKRISP_ONLY
+        // KosmicKrisp と MoltenVK は同じ GPU 名で列挙されるため、ドライバー ID で選ぶ。
+        VkPhysicalDeviceDriverProperties driver{};
+        driver.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES;
+        VkPhysicalDeviceProperties2 properties{};
+        properties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+        properties.pNext = &driver;
+        vkGetPhysicalDeviceProperties2(dev, &properties);
+        if (driver.driverID != VK_DRIVER_ID_MESA_KOSMICKRISP)
+        {
+            continue;
+        }
+#endif
+        VkPhysicalDeviceProperties props{};
+        vkGetPhysicalDeviceProperties(dev, &props);
+        if (props.apiVersion < VK_API_VERSION_1_3)
+        {
+            toy::LogError("[VKRenderer] %s requires a Vulkan 1.3 driver", props.deviceName);
+            continue;
+        }
+
+        VkPhysicalDeviceVulkan13Features available{};
+        available.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+        VkPhysicalDeviceFeatures2 features{};
+        features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+        features.pNext = &available;
+        vkGetPhysicalDeviceFeatures2(dev, &features);
+        if (!available.dynamicRendering || !available.synchronization2)
+        {
+            toy::LogError("[VKRenderer] %s lacks dynamicRendering or synchronization2", props.deviceName);
+            continue;
+        }
+
         const auto q = toy::vkutil::FindQueueFamilies(dev, mSurface);
         if (!q.IsComplete())
         {
@@ -223,15 +268,21 @@ bool VKRenderer::PickPhysicalDevice()
         mQueueFamilyGraphics = q.graphics.value();
         mQueueFamilyPresent = q.present.value();
 
-        VkPhysicalDeviceProperties props{};
-        vkGetPhysicalDeviceProperties(mPhysicalDevice, &props);
-        toy::Log("[VKRenderer] GPU: %s", props.deviceName);
+
+        toy::Log("[VKRenderer] GPU: %s (Vulkan 1.3, dynamicRendering + synchronization2)", props.deviceName);
+#if TOY_KOSMICKRISP_ONLY
+        toy::Log("[VKRenderer] Driver: %s (%s)", driver.driverName, driver.driverInfo);
+#endif
         mDeviceName = props.deviceName;
 
         return true;
     }
 
+#if TOY_KOSMICKRISP_ONLY
+    toy::LogError("[VKRenderer] No suitable KosmicKrisp device. Check Mesa and VK_DRIVER_FILES.");
+#else
     toy::LogError("[VKRenderer] No suitable GPU found.");
+#endif
     return false;
 }
 
@@ -268,7 +319,8 @@ bool VKRenderer::CreateDeviceAndQueues()
 
     std::vector<const char*> devExts;
     devExts.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
-    // Mandatory when advertised by a portability implementation such as MoltenVK.
+#if !TOY_KOSMICKRISP_ONLY
+    // Portability デバイスでは公開された subset 拡張の有効化が必須。
     constexpr auto portability = VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME;
     VkPhysicalDevicePortabilitySubsetFeaturesKHR subset{};
     if (vkutil::HasDeviceExt(portability, vkutil::GetDeviceExts(mPhysicalDevice)))
@@ -285,6 +337,7 @@ bool VKRenderer::CreateDeviceAndQueues()
         subset.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR;
         subset.mutableComparisonSamplers = comparison;
     }
+#endif
 
     // Skinned palette(set=2)はボーンindexの範囲外アクセスがあると本来UB。
     // robustBufferAccessを有効化しておくと、そのUBがGPUハング(特にAMD)ではなく
@@ -304,14 +357,22 @@ bool VKRenderer::CreateDeviceAndQueues()
         features.fragmentStoresAndAtomics = supported.fragmentStoresAndAtomics;
     }
 
+    VkPhysicalDeviceVulkan13Features core13{};
+    core13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+    core13.dynamicRendering = VK_TRUE;
+    core13.synchronization2 = VK_TRUE;
+
     VkDeviceCreateInfo dci{};
+    dci.pNext = &core13;
     dci.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
     dci.queueCreateInfoCount = static_cast<uint32_t>(qcis.size());
     dci.pQueueCreateInfos = qcis.data();
     dci.enabledExtensionCount = static_cast<uint32_t>(devExts.size());
     dci.ppEnabledExtensionNames = devExts.data();
     dci.pEnabledFeatures = &features;
-    if (subset.sType) dci.pNext = &subset;
+#if !TOY_KOSMICKRISP_ONLY
+    if (subset.sType) core13.pNext = &subset;
+#endif
 
     // VkDeviceCreateInfo::enabledLayerCountはVulkan 1.0時代の名残で、
     //   現在は必ず0でなければならない（インスタンスレイヤーが自動的に
@@ -599,141 +660,6 @@ void VKRenderer::DestroyDepthForSwapchain()
         vkFreeMemory(mDevice, mDepthMemory, nullptr);
         mDepthMemory = VK_NULL_HANDLE;
     }
-}
-
-//--------------------------------------------------------------
-// RenderPass (swapchain) : Color + Depth
-//--------------------------------------------------------------
-bool VKRenderer::CreateRenderPass()
-{
-    if (mRenderPass != VK_NULL_HANDLE)
-    {
-        return true;
-    }
-    if (!mDevice)
-    {
-        toy::LogError("[VKRenderer] CreateRenderPass: mDevice is null");
-        return false;
-    }
-    if (mDepthFormat == VK_FORMAT_UNDEFINED)
-    {
-        toy::LogError("[VKRenderer] CreateRenderPass: depth format undefined");
-        return false;
-    }
-
-    VkAttachmentDescription color{};
-    color.format = mSwapchainFormat.format;
-    color.samples = VK_SAMPLE_COUNT_1_BIT;
-    color.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    color.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    color.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-    color.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-    color.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    color.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-
-    VkAttachmentDescription depth{};
-    depth.format = mDepthFormat;
-    depth.samples = VK_SAMPLE_COUNT_1_BIT;
-    depth.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    depth.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-    depth.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-    depth.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-    depth.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    depth.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-
-    VkAttachmentReference colorRef{};
-    colorRef.attachment = 0;
-    colorRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-
-    VkAttachmentReference depthRef{};
-    depthRef.attachment = 1;
-    depthRef.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-
-    VkSubpassDescription subpass{};
-    subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
-    subpass.colorAttachmentCount = 1;
-    subpass.pColorAttachments = &colorRef;
-    subpass.pDepthStencilAttachment = &depthRef;
-
-    const auto dep = vkutil::SceneDependency();
-
-    VkAttachmentDescription atts[2] = {color, depth};
-
-    VkRenderPassCreateInfo rpci{};
-    rpci.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
-    rpci.attachmentCount = 2;
-    rpci.pAttachments = atts;
-    rpci.subpassCount = 1;
-    rpci.pSubpasses = &subpass;
-    rpci.dependencyCount = 1;
-    rpci.pDependencies = &dep;
-
-    VkResult vr = vkCreateRenderPass(mDevice, &rpci, nullptr, &mRenderPass);
-    if (vr != VK_SUCCESS || mRenderPass == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKRenderer] vkCreateRenderPass failed: %d", static_cast<int>(vr));
-        return false;
-    }
-
-    return true;
-}
-
-bool VKRenderer::CreateFramebuffers()
-{
-    if (!mDevice)
-    {
-        toy::LogError("[VKRenderer] CreateFramebuffers: mDevice is null");
-        return false;
-    }
-    if (mRenderPass == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKRenderer] CreateFramebuffers: mRenderPass is null");
-        return false;
-    }
-    if (mSwapchainImageViews.empty())
-    {
-        toy::LogError("[VKRenderer] CreateFramebuffers: no swapchain image views");
-        return false;
-    }
-    if (mDepthImageView == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKRenderer] CreateFramebuffers: depth view is null");
-        return false;
-    }
-
-    for (auto fb : mFramebuffers)
-    {
-        if (fb)
-        {
-            vkDestroyFramebuffer(mDevice, fb, nullptr);
-        }
-    }
-    mFramebuffers.clear();
-
-    mFramebuffers.resize(mSwapchainImageViews.size(), VK_NULL_HANDLE);
-
-    for (size_t i = 0; i < mSwapchainImageViews.size(); ++i)
-    {
-        VkImageView attachments[] = {mSwapchainImageViews[i], mDepthImageView};
-
-        VkFramebufferCreateInfo fci{};
-        fci.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-        fci.renderPass = mRenderPass;
-        fci.attachmentCount = 2;
-        fci.pAttachments = attachments;
-        fci.width = mSwapchainExtent.width;
-        fci.height = mSwapchainExtent.height;
-        fci.layers = 1;
-
-        VkResult vr = vkCreateFramebuffer(mDevice, &fci, nullptr, &mFramebuffers[i]);
-        if (vr != VK_SUCCESS || mFramebuffers[i] == VK_NULL_HANDLE)
-        {
-            toy::LogError("[VKRenderer] vkCreateFramebuffer failed: %d (i=%zu)", static_cast<int>(vr), i);
-            return false;
-        }
-    }
-
-    return true;
 }
 
 } // namespace toy

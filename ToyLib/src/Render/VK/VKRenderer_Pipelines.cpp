@@ -1,7 +1,7 @@
 //======================================================================
 // Render/VK/VKRenderer_Pipelines.cpp
 //  通常描画と影生成のパイプラインを構築する。
-//  影用のレンダーパスに合わせ、影生成に必要なパイプラインだけを再構築できる。
+//  影用の深度形式に合わせ、影生成に必要なパイプラインだけを再構築できる。
 //======================================================================
 #include "Utils/Log.h"
 #include "Render/VK/VKRenderer.h"
@@ -23,255 +23,6 @@ namespace toy
 {
 
 //--------------------------------------------------------------
-// ctor/dtor
-//--------------------------------------------------------------
-/*
-bool VKRenderer::BuildDefaultPipelines()
-{
-    const std::string base = mShaderPath + "VK/spv/";
-
-    //==========================================================
-    // swapchain recreate 等で呼ばれるので、古い pipeline を確実に破棄
-    //==========================================================
-    mPipelines.DestroyAll();
-
-    // pipeline を作り直したら setLayout が変わる可能性がある
-    mBaseMapCache.Clear();
-
-
-
-    //==========================================================
-    // 1) Swapchain(RenderPass/Extent) 用パイプライン
-    //==========================================================
-    // Sprite
-    {
-        VKPipelineDesc sprite = toy::VKPipelinePresets::MakeSprite(base);
-        if (!mPipelines.CreatePipeline("Sprite", mDevice, mRenderPass, mSwapchainExtent, sprite))
-        {
-            return false;
-        }
-    }
-
-    // UnlitQuad
-    {
-        VKPipelineDesc uq = toy::VKPipelinePresets::MakeUnlitQuad(base);
-        if (!mPipelines.CreatePipeline("UnlitQuad", mDevice, mRenderPass, mSwapchainExtent, uq))
-        {
-            return false;
-        }
-    }
-
-    // UnlitWire
-    {
-        VKPipelineDesc wire = toy::VKPipelinePresets::MakeUnlitWire(base);
-        if (!mPipelines.CreatePipeline("UnlitWire", mDevice, mRenderPass, mSwapchainExtent, wire))
-        {
-            return false;
-        }
-        wire.depthWrite = false;
-        if (!mPipelines.CreatePipeline("UnlitWire_NoDepthWrite", mDevice, mRenderPass, mSwapchainExtent, wire))
-        {
-            return false;
-        }
-    }
-
-    // Mesh + Mesh_CW
-    {
-        VKPipelineDesc mesh = toy::VKPipelinePresets::MakeMesh(base);
-
-        mesh.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-        mesh.cullMode  = VK_CULL_MODE_BACK_BIT;
-
-        if (!mPipelines.CreatePipeline("Mesh", mDevice, mRenderPass, mSwapchainExtent, mesh))
-        {
-            return false;
-        }
-
-        VKPipelineDesc meshNoCull = mesh;
-        meshNoCull.cullMode = VK_CULL_MODE_NONE;
-        if (!mPipelines.CreatePipeline("Mesh_NoCull", mDevice, mRenderPass, mSwapchainExtent, meshNoCull))
-        {
-            return false;
-        }
-
-        VKPipelineDesc meshCW = mesh;
-        meshCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
-
-        if (!mPipelines.CreatePipeline("Mesh_CW", mDevice, mRenderPass, mSwapchainExtent, meshCW))
-        {
-            return false;
-        }
-    }
-
-    // RenderSurface
-    {
-        VKPipelineDesc surf = toy::VKPipelinePresets::MakeRenderSurface(base);
-
-        surf.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-        surf.cullMode  = VK_CULL_MODE_BACK_BIT;
-
-        if (!mPipelines.CreatePipeline("RenderSurface", mDevice, mRenderPass, mSwapchainExtent, surf))
-        {
-            return false;
-        }
-
-        // 必要になったら CW 版も追加可能
-        // VKPipelineDesc surfCW = surf;
-        // surfCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
-        // if (!mPipelines.CreatePipeline("RenderSurface_CW", mDevice, mRenderPass, mSwapchainExtent, surfCW))
-        // {
-        //     return false;
-        // }
-    }
-
-    // SkyDome
-    {
-        VKPipelineDesc sky = toy::VKPipelinePresets::MakeSkyDome(base);
-        if (!mPipelines.CreatePipeline("SkyDome", mDevice, mRenderPass, mSwapchainExtent, sky))
-        {
-            return false;
-        }
-    }
-
-    // WeatherOverlay
-    {
-        VKPipelineDesc ov = toy::VKPipelinePresets::MakeWeatherOverlay(base);
-        if (!mPipelines.CreatePipeline("WeatherOverlay", mDevice, mRenderPass, mSwapchainExtent, ov))
-        {
-            return false;
-        }
-    }
-
-    // WeatherOverlayAdd
-    {
-        VKPipelineDesc ovAdd = toy::VKPipelinePresets::MakeWeatherOverlayAdd(base);
-        if (!mPipelines.CreatePipeline("WeatherOverlayAdd", mDevice, mRenderPass, mSwapchainExtent, ovAdd))
-        {
-            return false;
-        }
-    }
-
-    // Fade
-    {
-        VKPipelineDesc fade = toy::VKPipelinePresets::MakeFade(base);
-        if (!mPipelines.CreatePipeline("Fade", mDevice, mRenderPass, mSwapchainExtent, fade))
-        {
-            return false;
-        }
-    }
-
-
-    // PostEffect
-    {
-        mPostEffectSets.clear();
-        mPostEffectSetLayout = VK_NULL_HANDLE;
-
-        VKPipelineDesc post = toy::VKPipelinePresets::MakePostEffect(base);
-        if (!mPipelines.CreatePipeline("PostEffect", mDevice, mRenderPass, mSwapchainExtent, post))
-        {
-            return false;
-        }
-
-        VKPipeline* pipe = mPipelines.Get("PostEffect");
-        if (!pipe || !pipe->IsValid())
-        {
-            return false;
-        }
-
-        mPostEffectSetLayout = pipe->GetSetLayout(0);
-        if (mPostEffectSetLayout == VK_NULL_HANDLE)
-        {
-            toy::LogError("[VKRenderer] PostEffect set0 layout null");
-            return false;
-        }
-    }
-
-    // SkinnedMesh + SkinnedMesh_CW
-    {
-        VKPipelineDesc sk = toy::VKPipelinePresets::MakeSkinnedMesh(base);
-
-        sk.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-        sk.cullMode  = VK_CULL_MODE_BACK_BIT;
-
-        if (!mPipelines.CreatePipeline("SkinnedMesh", mDevice, mRenderPass, mSwapchainExtent, sk))
-        {
-            return false;
-        }
-
-        VKPipelineDesc skCW = sk;
-        skCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
-
-        if (!mPipelines.CreatePipeline("SkinnedMesh_CW", mDevice, mRenderPass, mSwapchainExtent, skCW))
-        {
-            return false;
-        }
-    }
-
-    if (!mPipelines.CreatePipeline("PointCloud", mDevice, mRenderPass, mSwapchainExtent,
-                                   VKPipelinePresets::MakePointCloud(base)))
-        return false;
-
-    // Particle
-    {
-        VKPipelineDesc particle = toy::VKPipelinePresets::MakeParticle(base);
-        if (!mPipelines.CreatePipeline("Particle", mDevice, mRenderPass, mSwapchainExtent, particle))
-        {
-            return false;
-        }
-    }
-
-    //==========================================================
-    // 2) Shadow(RenderPass/Extent) 用パイプライン
-    //==========================================================
-    if (mShadowRenderPass != VK_NULL_HANDLE &&
-        mShadowExtent.width > 0 && mShadowExtent.height > 0)
-    {
-        // Shadow_Mesh
-        {
-            VKPipelineDesc sd = toy::VKPipelinePresets::MakeShadowMesh(base);
-
-            sd.cullMode  = VK_CULL_MODE_BACK_BIT;
-            sd.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-
-            if (!mPipelines.CreatePipeline("ShadowMesh", mDevice, mShadowRenderPass, mShadowExtent, sd))
-            {
-                return false;
-            }
-
-            VKPipelineDesc sdCW = sd;
-            sdCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
-
-            if (!mPipelines.CreatePipeline("ShadowMesh_CW", mDevice, mShadowRenderPass, mShadowExtent, sdCW))
-            {
-                return false;
-            }
-        }
-
-        // ShadowSkinned
-        {
-            VKPipelineDesc sd = toy::VKPipelinePresets::MakeShadowSkinnedMesh(base);
-
-            sd.cullMode  = VK_CULL_MODE_BACK_BIT;
-            sd.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-
-            if (!mPipelines.CreatePipeline("ShadowSkinned", mDevice, mShadowRenderPass, mShadowExtent, sd))
-            {
-                return false;
-            }
-
-            VKPipelineDesc sdCW = sd;
-            sdCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
-
-            if (!mPipelines.CreatePipeline("ShadowSkinned_CW", mDevice, mShadowRenderPass, mShadowExtent, sdCW))
-            {
-                return false;
-            }
-        }
-    }
-
-    return true;
-}
-*/
 bool VKRenderer::BuildDefaultPipelines()
 {
     const std::string base = mShaderPath + "VK/spv/";
@@ -298,18 +49,19 @@ bool VKRenderer::BuildDefaultPipelines()
     mPostMidPipelineReady = false;
 
     //==========================================================
-    // 1) Swapchain(RenderPass/Extent) 用パイプライン
+    // 1) Swapchain(Format/Extent) 用パイプライン
     //==========================================================
+    const VKRenderingFormats sceneFormats{mSwapchainFormat.format, mDepthFormat};
     // Sprite
     {
         VKPipelineDesc sprite = toy::VKPipelinePresets::MakeSprite(base);
-        if (!mPipelines.CreatePipeline("Sprite", mDevice, mRenderPass, mSwapchainExtent, sprite))
+        if (!mPipelines.CreatePipeline("Sprite", mDevice, sceneFormats, mSwapchainExtent, sprite))
         {
             toy::LogError("[VKRenderer] Failed pipeline: Sprite");
             return false;
         }
         sprite.blendMode = VKPipelineDesc::BlendMode::Additive;
-        if (!mPipelines.CreatePipeline("Sprite_Add", mDevice, mRenderPass, mSwapchainExtent, sprite))
+        if (!mPipelines.CreatePipeline("Sprite_Add", mDevice, sceneFormats, mSwapchainExtent, sprite))
         {
             toy::LogError("[VKRenderer] Failed pipeline: Sprite_Add");
             return false;
@@ -319,7 +71,7 @@ bool VKRenderer::BuildDefaultPipelines()
     // UnlitQuad
     {
         VKPipelineDesc uq = toy::VKPipelinePresets::MakeUnlitQuad(base);
-        if (!mPipelines.CreatePipeline("UnlitQuad", mDevice, mRenderPass, mSwapchainExtent, uq))
+        if (!mPipelines.CreatePipeline("UnlitQuad", mDevice, sceneFormats, mSwapchainExtent, uq))
         {
             toy::LogError("[VKRenderer] Failed pipeline: UnlitQuad");
             return false;
@@ -327,7 +79,7 @@ bool VKRenderer::BuildDefaultPipelines()
         auto masked = uq;
         masked.depthWrite = true;
         masked.blendMode = VKPipelineDesc::BlendMode::Opaque;
-        if (!mPipelines.CreatePipeline("UnlitQuad_Mask", mDevice, mRenderPass, mSwapchainExtent, masked))
+        if (!mPipelines.CreatePipeline("UnlitQuad_Mask", mDevice, sceneFormats, mSwapchainExtent, masked))
         {
             toy::LogError("[VKRenderer] Failed pipeline: UnlitQuad_Mask");
             return false;
@@ -350,14 +102,14 @@ bool VKRenderer::BuildDefaultPipelines()
             auto mesh = uq;
             mesh.depthWrite = state.depthWrite;
             mesh.cullMode = state.cullMode;
-            if (!mPipelines.CreatePipeline(state.name, mDevice, mRenderPass, mSwapchainExtent, mesh))
+            if (!mPipelines.CreatePipeline(state.name, mDevice, sceneFormats, mSwapchainExtent, mesh))
             {
                 toy::LogError("[VKRenderer] Failed pipeline: %s", state.name);
                 return false;
             }
         }
         uq.blendMode = VKPipelineDesc::BlendMode::Additive;
-        if (!mPipelines.CreatePipeline("UnlitQuad_Add", mDevice, mRenderPass, mSwapchainExtent, uq))
+        if (!mPipelines.CreatePipeline("UnlitQuad_Add", mDevice, sceneFormats, mSwapchainExtent, uq))
         {
             toy::LogError("[VKRenderer] Failed pipeline: UnlitQuad_Add");
             return false;
@@ -367,13 +119,13 @@ bool VKRenderer::BuildDefaultPipelines()
     // UnlitWire
     {
         VKPipelineDesc wire = toy::VKPipelinePresets::MakeUnlitWire(base);
-        if (!mPipelines.CreatePipeline("UnlitWire", mDevice, mRenderPass, mSwapchainExtent, wire))
+        if (!mPipelines.CreatePipeline("UnlitWire", mDevice, sceneFormats, mSwapchainExtent, wire))
         {
             toy::LogError("[VKRenderer] Failed pipeline: UnlitWire");
             return false;
         }
         wire.depthWrite = false;
-        if (!mPipelines.CreatePipeline("UnlitWire_NoDepthWrite", mDevice, mRenderPass, mSwapchainExtent, wire))
+        if (!mPipelines.CreatePipeline("UnlitWire_NoDepthWrite", mDevice, sceneFormats, mSwapchainExtent, wire))
         {
             return false;
         }
@@ -386,7 +138,7 @@ bool VKRenderer::BuildDefaultPipelines()
         mesh.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
         mesh.cullMode = VK_CULL_MODE_BACK_BIT;
 
-        if (!mPipelines.CreatePipeline("Mesh", mDevice, mRenderPass, mSwapchainExtent, mesh))
+        if (!mPipelines.CreatePipeline("Mesh", mDevice, sceneFormats, mSwapchainExtent, mesh))
         {
             toy::LogError("[VKRenderer] Failed pipeline: Mesh");
             return false;
@@ -394,7 +146,7 @@ bool VKRenderer::BuildDefaultPipelines()
 
         VKPipelineDesc meshNoCull = mesh;
         meshNoCull.cullMode = VK_CULL_MODE_NONE;
-        if (!mPipelines.CreatePipeline("Mesh_NoCull", mDevice, mRenderPass, mSwapchainExtent, meshNoCull))
+        if (!mPipelines.CreatePipeline("Mesh_NoCull", mDevice, sceneFormats, mSwapchainExtent, meshNoCull))
         {
             return false;
         }
@@ -402,14 +154,14 @@ bool VKRenderer::BuildDefaultPipelines()
         VKPipelineDesc meshCW = mesh;
         meshCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
 
-        if (!mPipelines.CreatePipeline("Mesh_CW", mDevice, mRenderPass, mSwapchainExtent, meshCW))
+        if (!mPipelines.CreatePipeline("Mesh_CW", mDevice, sceneFormats, mSwapchainExtent, meshCW))
         {
             toy::LogError("[VKRenderer] Failed pipeline: Mesh_CW");
             return false;
         }
 
         auto ocean = VKPipelinePresets::MakeOcean(base);
-        if (!mPipelines.CreatePipeline("Ocean", mDevice, mRenderPass, mSwapchainExtent, ocean))
+        if (!mPipelines.CreatePipeline("Ocean", mDevice, sceneFormats, mSwapchainExtent, ocean))
         {
             toy::LogError("[VKRenderer] Failed pipeline: Ocean");
             return false;
@@ -423,7 +175,7 @@ bool VKRenderer::BuildDefaultPipelines()
         surf.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
         surf.cullMode = VK_CULL_MODE_BACK_BIT;
 
-        if (!mPipelines.CreatePipeline("RenderSurface", mDevice, mRenderPass, mSwapchainExtent, surf))
+        if (!mPipelines.CreatePipeline("RenderSurface", mDevice, sceneFormats, mSwapchainExtent, surf))
         {
             toy::LogError("[VKRenderer] Failed pipeline: RenderSurface");
             return false;
@@ -432,7 +184,7 @@ bool VKRenderer::BuildDefaultPipelines()
         // 必要になったら CW 版も追加可能
         // VKPipelineDesc surfCW = surf;
         // surfCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
-        // if (!mPipelines.CreatePipeline("RenderSurface_CW", mDevice, mRenderPass, mSwapchainExtent, surfCW))
+        // if (!mPipelines.CreatePipeline("RenderSurface_CW", mDevice, sceneFormats, mSwapchainExtent, surfCW))
         // {
         //     return false;
         // }
@@ -441,7 +193,7 @@ bool VKRenderer::BuildDefaultPipelines()
     // SkyDome
     {
         VKPipelineDesc sky = toy::VKPipelinePresets::MakeSkyDome(base);
-        if (!mPipelines.CreatePipeline("SkyDome", mDevice, mRenderPass, mSwapchainExtent, sky))
+        if (!mPipelines.CreatePipeline("SkyDome", mDevice, sceneFormats, mSwapchainExtent, sky))
         {
             toy::LogError("[VKRenderer] Failed pipeline: SkyDome");
             return false;
@@ -451,7 +203,7 @@ bool VKRenderer::BuildDefaultPipelines()
     // WeatherOverlay
     {
         VKPipelineDesc ov = toy::VKPipelinePresets::MakeWeatherOverlay(base);
-        if (!mPipelines.CreatePipeline("WeatherOverlay", mDevice, mRenderPass, mSwapchainExtent, ov))
+        if (!mPipelines.CreatePipeline("WeatherOverlay", mDevice, sceneFormats, mSwapchainExtent, ov))
         {
             toy::LogError("[VKRenderer] Failed pipeline: WeatherOverlay");
             return false;
@@ -461,7 +213,7 @@ bool VKRenderer::BuildDefaultPipelines()
     // WeatherOverlayAdd
     {
         VKPipelineDesc ovAdd = toy::VKPipelinePresets::MakeWeatherOverlayAdd(base);
-        if (!mPipelines.CreatePipeline("WeatherOverlayAdd", mDevice, mRenderPass, mSwapchainExtent, ovAdd))
+        if (!mPipelines.CreatePipeline("WeatherOverlayAdd", mDevice, sceneFormats, mSwapchainExtent, ovAdd))
         {
             toy::LogError("[VKRenderer] Failed pipeline: WeatherOverlayAdd");
             return false;
@@ -471,7 +223,7 @@ bool VKRenderer::BuildDefaultPipelines()
     // Fade
     {
         VKPipelineDesc fade = toy::VKPipelinePresets::MakeFade(base);
-        if (!mPipelines.CreatePipeline("Fade", mDevice, mRenderPass, mSwapchainExtent, fade))
+        if (!mPipelines.CreatePipeline("Fade", mDevice, sceneFormats, mSwapchainExtent, fade))
         {
             toy::LogError("[VKRenderer] Failed pipeline: Fade");
             return false;
@@ -482,7 +234,7 @@ bool VKRenderer::BuildDefaultPipelines()
     {
 
         VKPipelineDesc post = toy::VKPipelinePresets::MakePostEffect(base);
-        if (!mPipelines.CreatePipeline("PostEffect", mDevice, mRenderPass, mSwapchainExtent, post))
+        if (!mPipelines.CreatePipeline("PostEffect", mDevice, sceneFormats, mSwapchainExtent, post))
         {
             toy::LogError("[VKRenderer] Failed pipeline: PostEffect");
             return false;
@@ -510,7 +262,7 @@ bool VKRenderer::BuildDefaultPipelines()
         sk.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
         sk.cullMode = VK_CULL_MODE_BACK_BIT;
 
-        if (!mPipelines.CreatePipeline("SkinnedMesh", mDevice, mRenderPass, mSwapchainExtent, sk))
+        if (!mPipelines.CreatePipeline("SkinnedMesh", mDevice, sceneFormats, mSwapchainExtent, sk))
         {
             toy::LogError("[VKRenderer] Failed pipeline: SkinnedMesh");
             return false;
@@ -519,7 +271,7 @@ bool VKRenderer::BuildDefaultPipelines()
         VKPipelineDesc skCW = sk;
         skCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
 
-        if (!mPipelines.CreatePipeline("SkinnedMesh_CW", mDevice, mRenderPass, mSwapchainExtent, skCW))
+        if (!mPipelines.CreatePipeline("SkinnedMesh_CW", mDevice, sceneFormats, mSwapchainExtent, skCW))
         {
             toy::LogError("[VKRenderer] Failed pipeline: SkinnedMesh_CW");
             return false;
@@ -528,14 +280,14 @@ bool VKRenderer::BuildDefaultPipelines()
         // 本体で深度を書き、輪郭はその深度を参照する。
         VKPipelineDesc skAlpha = sk;
         skAlpha.blendMode = VKPipelineDesc::BlendMode::Alpha;
-        if (!mPipelines.CreatePipeline("SkinnedMesh_Alpha", mDevice, mRenderPass, mSwapchainExtent, skAlpha))
+        if (!mPipelines.CreatePipeline("SkinnedMesh_Alpha", mDevice, sceneFormats, mSwapchainExtent, skAlpha))
         {
             return false;
         }
 
         skAlpha.frontFace = VK_FRONT_FACE_CLOCKWISE;
         skAlpha.depthWrite = false;
-        if (!mPipelines.CreatePipeline("SkinnedMesh_Alpha_CW", mDevice, mRenderPass, mSwapchainExtent, skAlpha))
+        if (!mPipelines.CreatePipeline("SkinnedMesh_Alpha_CW", mDevice, sceneFormats, mSwapchainExtent, skAlpha))
         {
             return false;
         }
@@ -545,27 +297,27 @@ bool VKRenderer::BuildDefaultPipelines()
         skAdd.blendMode  = VKPipelineDesc::BlendMode::Additive;
         skAdd.depthWrite = false;
 
-        if (!mPipelines.CreatePipeline("SkinnedMesh_Add", mDevice, mRenderPass, mSwapchainExtent, skAdd))
+        if (!mPipelines.CreatePipeline("SkinnedMesh_Add", mDevice, sceneFormats, mSwapchainExtent, skAdd))
         {
             toy::LogError("[VKRenderer] Failed pipeline: SkinnedMesh_Add");
             return false;
         }
     }
 
-    if (!mPipelines.CreatePipeline("PointCloud", mDevice, mRenderPass, mSwapchainExtent,
+    if (!mPipelines.CreatePipeline("PointCloud", mDevice, sceneFormats, mSwapchainExtent,
                                    VKPipelinePresets::MakePointCloud(base)))
         return false;
 
     // Particle
     {
         VKPipelineDesc particle = toy::VKPipelinePresets::MakeParticle(base);
-        if (!mPipelines.CreatePipeline("Particle", mDevice, mRenderPass, mSwapchainExtent, particle))
+        if (!mPipelines.CreatePipeline("Particle", mDevice, sceneFormats, mSwapchainExtent, particle))
         {
             toy::LogError("[VKRenderer] Failed pipeline: Particle");
             return false;
         }
         particle.blendMode = VKPipelineDesc::BlendMode::Alpha;
-        if (!mPipelines.CreatePipeline("Particle_Alpha", mDevice, mRenderPass, mSwapchainExtent, particle))
+        if (!mPipelines.CreatePipeline("Particle_Alpha", mDevice, sceneFormats, mSwapchainExtent, particle))
         {
             toy::LogError("[VKRenderer] Failed pipeline: Particle_Alpha");
             return false;
@@ -573,9 +325,9 @@ bool VKRenderer::BuildDefaultPipelines()
     }
 
     //==========================================================
-    // 2) Shadow(RenderPass/Extent) 用パイプライン
+    // 2) Shadow(Format/Extent) 用パイプライン
     //==========================================================
-    if (mShadowRenderPass != VK_NULL_HANDLE && mShadowExtent.width > 0 && mShadowExtent.height > 0)
+    if (mShadowDepthFormat != VK_FORMAT_UNDEFINED && mShadowExtent.width > 0 && mShadowExtent.height > 0)
     {
         // ShadowMesh + ShadowMesh_CW
         {
@@ -584,7 +336,7 @@ bool VKRenderer::BuildDefaultPipelines()
             sd.cullMode = VK_CULL_MODE_BACK_BIT;
             sd.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
 
-            if (!mPipelines.CreatePipeline("ShadowMesh", mDevice, mShadowRenderPass, mShadowExtent, sd))
+            if (!mPipelines.CreatePipeline("ShadowMesh", mDevice, {VK_FORMAT_UNDEFINED, mShadowDepthFormat}, mShadowExtent, sd))
             {
                 toy::LogError("[VKRenderer] Failed pipeline: ShadowMesh");
                 return false;
@@ -593,7 +345,7 @@ bool VKRenderer::BuildDefaultPipelines()
             VKPipelineDesc sdCW = sd;
             sdCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
 
-            if (!mPipelines.CreatePipeline("ShadowMesh_CW", mDevice, mShadowRenderPass, mShadowExtent, sdCW))
+            if (!mPipelines.CreatePipeline("ShadowMesh_CW", mDevice, {VK_FORMAT_UNDEFINED, mShadowDepthFormat}, mShadowExtent, sdCW))
             {
                 toy::LogError("[VKRenderer] Failed pipeline: ShadowMesh_CW");
                 return false;
@@ -607,7 +359,7 @@ bool VKRenderer::BuildDefaultPipelines()
             sd.cullMode = VK_CULL_MODE_BACK_BIT;
             sd.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
 
-            if (!mPipelines.CreatePipeline("ShadowSkinned", mDevice, mShadowRenderPass, mShadowExtent, sd))
+            if (!mPipelines.CreatePipeline("ShadowSkinned", mDevice, {VK_FORMAT_UNDEFINED, mShadowDepthFormat}, mShadowExtent, sd))
             {
                 toy::LogError("[VKRenderer] Failed pipeline: ShadowSkinned");
                 return false;
@@ -616,7 +368,7 @@ bool VKRenderer::BuildDefaultPipelines()
             VKPipelineDesc sdCW = sd;
             sdCW.frontFace = VK_FRONT_FACE_CLOCKWISE;
 
-            if (!mPipelines.CreatePipeline("ShadowSkinned_CW", mDevice, mShadowRenderPass, mShadowExtent, sdCW))
+            if (!mPipelines.CreatePipeline("ShadowSkinned_CW", mDevice, {VK_FORMAT_UNDEFINED, mShadowDepthFormat}, mShadowExtent, sdCW))
             {
                 toy::LogError("[VKRenderer] Failed pipeline: ShadowSkinned_CW");
                 return false;
@@ -630,21 +382,21 @@ bool VKRenderer::BuildDefaultPipelines()
 bool VKRenderer::BuildShadowPipelinesOnly()
 {
     // .h に mEnableShadow が無いので、存在チェックだけで判定する
-    if (mShadowRenderPass == VK_NULL_HANDLE || mShadowExtent.width == 0 || mShadowExtent.height == 0)
+    if (mShadowDepthFormat == VK_FORMAT_UNDEFINED || mShadowExtent.width == 0 || mShadowExtent.height == 0)
     {
         return true; // 影がまだ無い/無効ならスキップ
     }
 
     const std::string base = mShaderPath + "VK/spv/"; // Vulkan 用のコンパイル済みシェーダー
 
-    // シャドウパス専用のレンダーパスと描画サイズでパイプラインを作成する。
-    if (!mPipelines.CreatePipeline("ShadowMesh", mDevice, mShadowRenderPass, mShadowExtent,
+    // シャドウパス専用の深度形式と描画サイズでパイプラインを作成する。
+    if (!mPipelines.CreatePipeline("ShadowMesh", mDevice, {VK_FORMAT_UNDEFINED, mShadowDepthFormat}, mShadowExtent,
                                    VKPipelinePresets::MakeShadowMesh(base)))
     {
         return false;
     }
 
-    if (!mPipelines.CreatePipeline("ShadowSkinned", mDevice, mShadowRenderPass, mShadowExtent,
+    if (!mPipelines.CreatePipeline("ShadowSkinned", mDevice, {VK_FORMAT_UNDEFINED, mShadowDepthFormat}, mShadowExtent,
                                    VKPipelinePresets::MakeShadowSkinnedMesh(base)))
     {
         return false;

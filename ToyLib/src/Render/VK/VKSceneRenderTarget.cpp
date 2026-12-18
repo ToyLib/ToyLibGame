@@ -83,7 +83,7 @@ bool VKSceneRenderTarget::Create(int w, int h)
     mW = w;
     mH = h;
 
-    mDepthFormat = ChooseDepthFormat();
+    mDepthFormat = vkutil::ChooseDepthFormat(mPhysicalDevice);
     if (mDepthFormat == VK_FORMAT_UNDEFINED)
     {
         toy::LogError("[VKSceneRenderTarget] ChooseDepthFormat failed.");
@@ -109,20 +109,6 @@ bool VKSceneRenderTarget::Create(int w, int h)
     if (!CreateColorSampler())
     {
         toy::LogError("[VKSceneRenderTarget] CreateColorSampler failed.");
-        Unload();
-        return false;
-    }
-
-    if (!CreateRenderPass())
-    {
-        toy::LogError("[VKSceneRenderTarget] CreateRenderPass failed.");
-        Unload();
-        return false;
-    }
-
-    if (!CreateFramebuffer())
-    {
-        toy::LogError("[VKSceneRenderTarget] CreateFramebuffer failed.");
         Unload();
         return false;
     }
@@ -153,18 +139,6 @@ void VKSceneRenderTarget::Unload()
         mW = 0;
         mH = 0;
         return;
-    }
-
-    if (mFramebuffer != VK_NULL_HANDLE)
-    {
-        vkDestroyFramebuffer(mDevice, mFramebuffer, nullptr);
-        mFramebuffer = VK_NULL_HANDLE;
-    }
-
-    if (mRenderPass != VK_NULL_HANDLE)
-    {
-        vkDestroyRenderPass(mDevice, mRenderPass, nullptr);
-        mRenderPass = VK_NULL_HANDLE;
     }
 
     if (mColorSampler != VK_NULL_HANDLE)
@@ -298,17 +272,12 @@ void VKSceneRenderTarget::TransitionColorToShaderReadOnly()
     vkBeginCommandBuffer(cmd, &bi);
 
     toy::vkutil::CmdTransitionImageLayout(cmd, mColorImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
-                                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-                                          VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, VK_ACCESS_SHADER_READ_BIT);
+                                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
+                                          VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, 0, VK_ACCESS_2_SHADER_READ_BIT);
 
     vkEndCommandBuffer(cmd);
 
-    VkSubmitInfo si{};
-    si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    si.commandBufferCount = 1;
-    si.pCommandBuffers = &cmd;
-
-    vkQueueSubmit(queue, 1, &si, VK_NULL_HANDLE);
+    vkutil::SubmitCommands(queue, cmd, VK_NULL_HANDLE);
     vkQueueWaitIdle(queue);
 
     vkFreeCommandBuffers(mDevice, commandPool, 1, &cmd);
@@ -367,97 +336,6 @@ bool VKSceneRenderTarget::CreateWrappedColorTexture()
             mH))
     {
         mColorTex.reset();
-        return false;
-    }
-
-    return true;
-}
-
-//------------------------------------------------------------------------------
-// CreateRenderPass
-//------------------------------------------------------------------------------
-bool VKSceneRenderTarget::CreateRenderPass()
-{
-    // Color attachment
-    VkAttachmentDescription color{};
-    color.format         = mColorFormat;
-    color.samples        = VK_SAMPLE_COUNT_1_BIT;
-    color.loadOp         = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    color.storeOp        = VK_ATTACHMENT_STORE_OP_STORE;
-    color.stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-    color.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-    color.initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED;
-    // ポスト/Surfaceでサンプルするので
-    color.finalLayout    = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-
-    // Depth attachment
-    VkAttachmentDescription depth{};
-    depth.format         = mDepthFormat;
-    depth.samples        = VK_SAMPLE_COUNT_1_BIT;
-    depth.loadOp         = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    depth.storeOp        = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-    depth.stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-    depth.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-    depth.initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED;
-    depth.finalLayout    = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-
-    VkAttachmentReference colorRef{};
-    colorRef.attachment = 0;
-    colorRef.layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-
-    VkAttachmentReference depthRef{};
-    depthRef.attachment = 1;
-    depthRef.layout     = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-
-    VkSubpassDescription subpass{};
-    subpass.pipelineBindPoint       = VK_PIPELINE_BIND_POINT_GRAPHICS;
-    subpass.colorAttachmentCount    = 1;
-    subpass.pColorAttachments       = &colorRef;
-    subpass.pDepthStencilAttachment = &depthRef;
-
-    const auto dep = vkutil::SceneDependency();
-
-    VkAttachmentDescription atts[2] = { color, depth };
-
-    VkRenderPassCreateInfo rpci{};
-    rpci.sType           = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
-    rpci.attachmentCount = 2;
-    rpci.pAttachments    = atts;
-    rpci.subpassCount    = 1;
-    rpci.pSubpasses      = &subpass;
-    rpci.dependencyCount = 1;
-    rpci.pDependencies   = &dep;
-
-    const VkResult vr = vkCreateRenderPass(mDevice, &rpci, nullptr, &mRenderPass);
-    if (vr != VK_SUCCESS || mRenderPass == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKSceneRenderTarget] vkCreateRenderPass failed: %d", static_cast<int>(vr));
-        return false;
-    }
-
-    return true;
-}
-
-//------------------------------------------------------------------------------
-// CreateFramebuffer
-//------------------------------------------------------------------------------
-bool VKSceneRenderTarget::CreateFramebuffer()
-{
-    VkImageView attachments[2] = { mColorView, mDepthView };
-
-    VkFramebufferCreateInfo fci{};
-    fci.sType           = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-    fci.renderPass      = mRenderPass;
-    fci.attachmentCount = 2;
-    fci.pAttachments    = attachments;
-    fci.width           = static_cast<uint32_t>(mW);
-    fci.height          = static_cast<uint32_t>(mH);
-    fci.layers          = 1;
-
-    const VkResult vr = vkCreateFramebuffer(mDevice, &fci, nullptr, &mFramebuffer);
-    if (vr != VK_SUCCESS || mFramebuffer == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKSceneRenderTarget] vkCreateFramebuffer failed: %d", static_cast<int>(vr));
         return false;
     }
 
@@ -569,30 +447,5 @@ uint32_t VKSceneRenderTarget::FindMemoryType(uint32_t typeBits, VkMemoryProperty
     return UINT32_MAX;
 }
 
-//------------------------------------------------------------------------------
-// ChooseDepthFormat
-//------------------------------------------------------------------------------
-VkFormat VKSceneRenderTarget::ChooseDepthFormat() const
-{
-    // 優先順（現場で安定しやすい順）
-    const VkFormat candidates[] =
-    {
-        VK_FORMAT_D24_UNORM_S8_UINT,
-        VK_FORMAT_D32_SFLOAT,
-        VK_FORMAT_D32_SFLOAT_S8_UINT
-    };
-
-    for (VkFormat fmt : candidates)
-    {
-        VkFormatProperties fp{};
-        vkGetPhysicalDeviceFormatProperties(mPhysicalDevice, fmt, &fp);
-
-        if ((fp.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT) != 0)
-        {
-            return fmt;
-        }
-    }
-    return VK_FORMAT_UNDEFINED;
-}
 
 } // namespace toy

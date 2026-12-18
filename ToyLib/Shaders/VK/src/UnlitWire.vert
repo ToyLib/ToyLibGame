@@ -1,11 +1,6 @@
 #version 450
 
 layout(location = 0) in vec3 inPosition;
-layout(location = 1) in vec3 inNormal;
-layout(location = 2) in vec2 inTexCoord;
-
-layout(location = 0) out vec3 vWorldPos;
-layout(location = 1) out vec3 vNormal;
 
 layout(set = 0, binding = 0, std140) uniform SceneUBO
 {
@@ -34,14 +29,8 @@ layout(push_constant) uniform DebugPC
     vec4 params;  // x=useLight
 } pc;
 
-// 位置と法線はワールド座標でフラグメント側へ渡し、描画位置だけをビュー射影変換する。
 void main()
 {
-    vec4 localPos = vec4(inPosition, 1.0);
-    vec4 worldPos = pc.world * localPos;
-
-    vWorldPos = worldPos.xyz;
-    vNormal   = normalize(mat3(pc.world) * inNormal);
-
+    vec4 worldPos = pc.world * vec4(inPosition, 1.0);
     gl_Position = uScene.viewProj * worldPos;
 }

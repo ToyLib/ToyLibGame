@@ -58,13 +58,15 @@ public:
         VkQueue queue;
         uint32_t imageCount;
         uint32_t framesInFlight;
-        VkRenderPass renderPass;
+        VkFormat colorFormat;
+        VkFormat depthFormat;
         uint64_t generation;
     };
     struct OverlayFrame
     {
         VkCommandBuffer commands;
-        VkRenderPass renderPass;
+        VkFormat colorFormat;
+        VkFormat depthFormat;
         uint64_t generation;
     };
     OverlayDevice GetOverlayDevice() const;
@@ -93,7 +95,7 @@ public:
 
     //==========================================================
     // 描画フェーズ（IRenderer）
-    //  - swapchain renderpass は World/UI を同一pass内で描く前提
+    //  - 画面描画 は World/UI を同一pass内で描く前提
     //==========================================================
     Matrix4 GetLightSpaceMatrix(int cascadeIndex) const override;
 
@@ -195,8 +197,6 @@ private:
     void DestroyDepthForSwapchain();
 
     // swapchain pass
-    bool CreateRenderPass();
-    bool CreateFramebuffers();
 
     // cmd / sync
     bool CreateCommandPoolAndBuffers();
@@ -226,11 +226,11 @@ private:
 
 private:
     //==========================================================
-    // Swapchain renderpass 制御
-    //  - World と UI を “同一 renderpass 内” で描くための補助
+    // Color rendering 制御
+    //  - World と UI を 同じ描画区間 で描くための補助
     //==========================================================
-    void BeginSwapchainRenderPassIfNeeded();
-    void EndSwapchainRenderPassIfNeeded();
+    void BeginColorRenderingIfNeeded();
+    void EndColorRenderingIfNeeded();
 
 private:
     //==========================================================
@@ -274,13 +274,6 @@ private:
 
 private:
     //==========================================================
-    // RenderPass / Framebuffers（swapchain）
-    //==========================================================
-    VkRenderPass mRenderPass { VK_NULL_HANDLE };
-    std::vector<VkFramebuffer> mFramebuffers;
-
-private:
-    //==========================================================
     // Command buffers / Synchronization（FrameSync）
     //==========================================================
     VkCommandPool mCommandPool { VK_NULL_HANDLE };
@@ -305,7 +298,7 @@ private:
     uint32_t mFrameIndex        { 0 };
     uint32_t mImageIndex        { 0 };
     bool mNeedRecreateSwapchain { false };
-    uint64_t mRenderPassGeneration { 0 };
+    uint64_t mSwapchainGeneration { 0 };
 
     // vkQueueSubmit/vkWaitForFences等が致命的に失敗した場合に立てる。
     //   一度立ったら以降のBeginFrame()は即falseを返し、
@@ -314,8 +307,8 @@ private:
 
     float mWindowDisplayScale { 1.0f };
 
-    // swapchain renderpass の中に居るか（World/UI を同一passで描くため）
-    bool mIsInRenderPass { false };
+    // 描画中のカラー画像。描画区間外では VK_NULL_HANDLE。
+    VkImage mActiveColorImage { VK_NULL_HANDLE };
 
 private:
     //==========================================================
@@ -450,7 +443,6 @@ private:
         VkImage depthImg        { VK_NULL_HANDLE };
         VkDeviceMemory depthMem { VK_NULL_HANDLE };
         VkImageView depthView   { VK_NULL_HANDLE };
-        VkFramebuffer fb        { VK_NULL_HANDLE };
 
         Matrix4 lightVP { Matrix4::Identity };
     };
@@ -462,7 +454,6 @@ private:
 
     std::vector<ShadowCascade> mShadowCascades;
 
-    VkRenderPass mShadowRenderPass { VK_NULL_HANDLE };
     VkSampler mShadowSampler       { VK_NULL_HANDLE };
 
     std::array<VKUniformSet, kShadowCascadeCount> mShadowUniform;
@@ -588,7 +579,7 @@ private:
     bool CreatePostEffectDescriptorSets();
     void UpdatePostEffectDescriptorSet(uint32_t setIndex, const Texture* inputTex);
 
-    // 2段目用の中間オフスクリーンターゲット(mPostMidRTを使う) + 専用パイプライン(color-only render pass)
+    // 2段目用の中間オフスクリーンターゲット(mPostMidRTを使う) + 専用パイプライン(color only)
     bool mPostMidPipelineReady { false };
     bool EnsurePostMidPipeline();
     bool EnsurePostMidTarget();

@@ -72,18 +72,11 @@ bool VKPostMidTarget::Create(int w, int h)
         return false;
     }
 
-    // サイズ依存分だけ作り直す(RenderPass/Samplerは使い回す)
+    // サイズ依存分だけ作り直す(Samplerは使い回す)
     DestroySizedResources();
 
     mW = w;
     mH = h;
-
-    if (!EnsureRenderPass())
-    {
-        toy::LogError("[VKPostMidTarget] EnsureRenderPass failed.");
-        Unload();
-        return false;
-    }
 
     if (!CreateImage())
     {
@@ -99,13 +92,6 @@ bool VKPostMidTarget::Create(int w, int h)
     if (!CreateColorSampler())
     {
         toy::LogError("[VKPostMidTarget] CreateColorSampler failed.");
-        Unload();
-        return false;
-    }
-
-    if (!CreateFramebuffer())
-    {
-        toy::LogError("[VKPostMidTarget] CreateFramebuffer failed.");
         Unload();
         return false;
     }
@@ -144,32 +130,20 @@ void VKPostMidTarget::Unload()
         mColorSampler = VK_NULL_HANDLE;
     }
 
-    if (mRenderPass != VK_NULL_HANDLE)
-    {
-        vkDestroyRenderPass(mDevice, mRenderPass, nullptr);
-        mRenderPass = VK_NULL_HANDLE;
-    }
-
     mW = 0;
     mH = 0;
 }
 
 //------------------------------------------------------------------------------
 // DestroySizedResources
-//  - サイズに依存するリソース(framebuffer/image/view/mem)だけを破棄する。
-//    RenderPass/Samplerはサイズ非依存なので使い回す。
+//  - サイズに依存するリソース(image/view/mem)だけを破棄する。
+//    Samplerはサイズ非依存なので使い回す。
 //------------------------------------------------------------------------------
 void VKPostMidTarget::DestroySizedResources()
 {
     if (mDevice == VK_NULL_HANDLE)
     {
         return;
-    }
-
-    if (mFramebuffer != VK_NULL_HANDLE)
-    {
-        vkDestroyFramebuffer(mDevice, mFramebuffer, nullptr);
-        mFramebuffer = VK_NULL_HANDLE;
     }
 
     if (mColorView != VK_NULL_HANDLE)
@@ -189,67 +163,6 @@ void VKPostMidTarget::DestroySizedResources()
         vkFreeMemory(mDevice, mColorMem, nullptr);
         mColorMem = VK_NULL_HANDLE;
     }
-}
-
-//------------------------------------------------------------------------------
-// EnsureRenderPass
-//  - サイズに依存しないので一度作ったら使い回す
-//------------------------------------------------------------------------------
-bool VKPostMidTarget::EnsureRenderPass()
-{
-    if (mRenderPass != VK_NULL_HANDLE)
-    {
-        return true;
-    }
-
-    VkAttachmentDescription color{};
-    color.format         = mColorFormat;
-    color.samples        = VK_SAMPLE_COUNT_1_BIT;
-    color.loadOp         = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    color.storeOp        = VK_ATTACHMENT_STORE_OP_STORE;
-    color.stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-    color.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-    color.initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED;
-    // 次段のPostEffectでサンプルするので
-    color.finalLayout    = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-
-    VkAttachmentReference colorRef{};
-    colorRef.attachment = 0;
-    colorRef.layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-
-    VkSubpassDescription subpass{};
-    subpass.pipelineBindPoint    = VK_PIPELINE_BIND_POINT_GRAPHICS;
-    subpass.colorAttachmentCount = 1;
-    subpass.pColorAttachments    = &colorRef;
-    subpass.pDepthStencilAttachment = nullptr;
-
-    // 前フレームでこの画像を「サンプルし終わる」まで、今フレームの書き込み開始を待つ
-    // (write-after-readハザード対策。VKSceneRenderTargetと同種の同期)
-    VkSubpassDependency dep{};
-    dep.srcSubpass    = VK_SUBPASS_EXTERNAL;
-    dep.dstSubpass    = 0;
-    dep.srcStageMask  = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    dep.dstStageMask  = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    dep.srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    dep.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-
-    VkRenderPassCreateInfo rpci{};
-    rpci.sType           = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
-    rpci.attachmentCount = 1;
-    rpci.pAttachments    = &color;
-    rpci.subpassCount    = 1;
-    rpci.pSubpasses      = &subpass;
-    rpci.dependencyCount = 1;
-    rpci.pDependencies   = &dep;
-
-    const VkResult vr = vkCreateRenderPass(mDevice, &rpci, nullptr, &mRenderPass);
-    if (vr != VK_SUCCESS || mRenderPass == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKPostMidTarget] vkCreateRenderPass failed: %d", static_cast<int>(vr));
-        return false;
-    }
-
-    return true;
 }
 
 //------------------------------------------------------------------------------
@@ -368,17 +281,12 @@ void VKPostMidTarget::TransitionColorToShaderReadOnly()
     vkBeginCommandBuffer(cmd, &bi);
 
     toy::vkutil::CmdTransitionImageLayout(cmd, mColorImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
-                                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-                                          VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, VK_ACCESS_SHADER_READ_BIT);
+                                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_NONE,
+                                          VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, 0, VK_ACCESS_2_SHADER_READ_BIT);
 
     vkEndCommandBuffer(cmd);
 
-    VkSubmitInfo si{};
-    si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    si.commandBufferCount = 1;
-    si.pCommandBuffers = &cmd;
-
-    vkQueueSubmit(queue, 1, &si, VK_NULL_HANDLE);
+    vkutil::SubmitCommands(queue, cmd, VK_NULL_HANDLE);
     vkQueueWaitIdle(queue);
 
     vkFreeCommandBuffers(mDevice, commandPool, 1, &cmd);
@@ -417,30 +325,6 @@ bool VKPostMidTarget::CreateColorSampler()
     if (vr != VK_SUCCESS || mColorSampler == VK_NULL_HANDLE)
     {
         toy::LogError("[VKPostMidTarget] vkCreateSampler failed: %d", static_cast<int>(vr));
-        return false;
-    }
-
-    return true;
-}
-
-//------------------------------------------------------------------------------
-// CreateFramebuffer
-//------------------------------------------------------------------------------
-bool VKPostMidTarget::CreateFramebuffer()
-{
-    VkFramebufferCreateInfo fci{};
-    fci.sType           = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-    fci.renderPass      = mRenderPass;
-    fci.attachmentCount = 1;
-    fci.pAttachments    = &mColorView;
-    fci.width           = static_cast<uint32_t>(mW);
-    fci.height          = static_cast<uint32_t>(mH);
-    fci.layers          = 1;
-
-    const VkResult vr = vkCreateFramebuffer(mDevice, &fci, nullptr, &mFramebuffer);
-    if (vr != VK_SUCCESS || mFramebuffer == VK_NULL_HANDLE)
-    {
-        toy::LogError("[VKPostMidTarget] vkCreateFramebuffer failed: %d", static_cast<int>(vr));
         return false;
     }
 

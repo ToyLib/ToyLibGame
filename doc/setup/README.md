@@ -17,6 +17,8 @@ git clone https://github.com/ToyLib/ToyLibStudio.git
 cd ToyLibStudio
 ```
 
+Vulkan バックエンドには Vulkan 1.3 以上と、Dynamic Rendering・Synchronization2 の両方に対応したドライバーが必要です。初期化時に両機能を確認します。Vulkan 1.2 用の描画経路はありません。
+
 ビルドには C++20 対応コンパイラと CMake が必要です。CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、OpenAL は以下の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。Dear ImGui は `ToyKit/External/imgui` にあり、ToyLib・ToyGen だけをビルドするときはコンパイルされません。
 
 モデルの読み込みには同梱の cgltf を使います。
@@ -62,11 +64,13 @@ Release 版は、リポジトリのルートで `cmake --build --preset windows-
 
 ### ツールとライブラリをインストールする
 
-Xcode Command Line Tools が未導入の場合は、ターミナルで `xcode-select --install` を実行します。Homebrew を用意し、次のコマンドで依存ライブラリをインストールします。MoltenVK は Metal 上で Vulkan を実行するために使います。 [Homebrew](https://brew.sh/) · [MoltenVK](https://formulae.brew.sh/formula/molten-vk)
+Xcode Command Line Tools が未導入の場合は、ターミナルで `xcode-select --install` を実行します。Homebrew を用意し、次のコマンドで依存ライブラリをインストールします。[Homebrew](https://brew.sh/) · [Mesa](https://formulae.brew.sh/formula/mesa)
 
 ```sh
-brew install cmake sdl3 sdl3_image sdl3_ttf openal-soft shaderc vulkan-loader vulkan-headers molten-vk
+brew install cmake sdl3 sdl3_image sdl3_ttf openal-soft shaderc vulkan-loader vulkan-headers mesa
 ```
+
+Apple Silicon の arm64 ビルドで Vulkan を使う場合は、macOS 26 以降と Mesa の KosmicKrisp が必要です。起動時にドライバー ID で選択するため、MoltenVK はインストールしたままで構いません。ログの `[VKRenderer] Driver: KosmicKrisp` で確認できます。KosmicKrisp が利用できない場合は Vulkan の初期化に失敗します。以前に `VK_DRIVER_FILES` や `VK_ICD_FILENAMES` で他のドライバーに限定していた場合は、その設定を解除してください。
 
 ### ビルドして起動する
 
