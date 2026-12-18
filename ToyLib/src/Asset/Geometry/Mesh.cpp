@@ -137,6 +137,14 @@ int Mesh::BuildEvalNodeRecursive(const aiNode* node, int parentIndex)
     evalNode.parentIndex = parentIndex;
     MatrixAi2Gl(evalNode.defaultTransform, node->mTransformation);
 
+    // 部分的なチャンネルで省略された成分は初期姿勢から補う。
+    aiVector3D scale, position;
+    aiQuaternion rotation;
+    node->mTransformation.Decompose(scale, rotation, position);
+    evalNode.defaultScale.Set(scale.x, scale.y, scale.z);
+    evalNode.defaultRotation.Set(rotation.x, rotation.y, rotation.z, rotation.w);
+    evalNode.defaultPosition.Set(position.x, position.y, position.z);
+
     auto it = mBoneMapping.find(evalNode.name);
     if (it != mBoneMapping.end())
     {
@@ -169,66 +177,48 @@ int Mesh::BuildEvalNodeRecursive(const aiNode* node, int parentIndex)
     return myIndex;
 }
 
-const Mesh::AnimationCache* Mesh::FindAnimationCache(const aiAnimation* pAnimation) const
+namespace
 {
-    auto it = mAnimationCacheIndex.find(pAnimation);
-    if (it == mAnimationCacheIndex.end())
-    {
-        return nullptr;
-    }
+template<class T, class Interpolate>
+T Sample(const std::vector<AnimationClip::Key<T>>& keys, float seconds,
+         const T& fallback, Interpolate interpolate)
+{
+    if (keys.empty()) return fallback;
+    const auto next = std::upper_bound(keys.begin(), keys.end(), seconds,
+        [](float t, const auto& key) { return t < key.seconds; });
+    if (next == keys.begin()) return keys.front().value;
+    if (next == keys.end()) return keys.back().value;
 
-    const size_t index = it->second;
-    if (index >= mAnimationCaches.size())
-    {
-        return nullptr;
-    }
-
-    return &mAnimationCaches[index];
+    const auto& prev = *(next - 1);
+    const float factor = (seconds - prev.seconds) / (next->seconds - prev.seconds);
+    return interpolate(prev.value, next->value, factor);
+}
 }
 
 void Mesh::ComputeBoneHierarchyCached(float animationTime,
                                       int evalNodeIndex,
                                       const Matrix4& parentTransform,
-                                      const Mesh::AnimationCache* animCache,
+                                      const AnimationClip* clip,
                                       std::vector<Matrix4>& pose)
 {
     const EvalNode& node = mEvalNodes[evalNodeIndex];
 
     Matrix4 nodeTransformation = node.defaultTransform;
 
-    const aiNodeAnim* pNodeAnim = nullptr;
-    if (animCache && static_cast<size_t>(evalNodeIndex) < animCache->channelsByEvalNode.size())
+    const int channelIndex = clip ? clip->mChannelByEvalNode[evalNodeIndex] : -1;
+    if (channelIndex >= 0 && static_cast<size_t>(channelIndex) < clip->mChannels.size())
     {
-        pNodeAnim = animCache->channelsByEvalNode[evalNodeIndex];
-    }
+        const auto& channel = clip->mChannels[channelIndex];
+        const float positionTime = mCancelRootTranslation && node.name == mCanselNodeName
+            ? 0.0f : animationTime;
+        const auto translation = Sample(channel.positions, positionTime, node.defaultPosition, Vector3::Lerp);
+        const auto rotation = Sample(channel.rotations, animationTime, node.defaultRotation, Quaternion::Slerp);
+        const auto scale = Sample(channel.scales, animationTime, node.defaultScale, Vector3::Lerp);
 
-    if (pNodeAnim)
-    {
-        Vector3 scaling(1.0f, 1.0f, 1.0f);
-        CalcInterpolatedScaling(scaling, animationTime, pNodeAnim);
-        Matrix4 scalingM = Matrix4::CreateScale(scaling);
-
-        Quaternion rotationQ = Quaternion::Identity;
-        CalcInterpolatedRotation(rotationQ, animationTime, pNodeAnim);
-        Matrix4 rotationM = Matrix4::CreateFromQuaternion(rotationQ);
-
-        Vector3 translation(0.0f, 0.0f, 0.0f);
-        CalcInterpolatedPosition(translation, animationTime, pNodeAnim);
-        // シーン階層のルートノードだけ移動を固定
-        if ( mCancelRootTranslation && //evalNodeIndex == mRootEvalNodeIndex)
-            node.name == mCanselNodeName)
-        {
-            Vector3 initialTranslation;
-            CalcInterpolatedPosition(initialTranslation, 0.0f, pNodeAnim);
-            translation = initialTranslation;
-        }
-        
-        Matrix4 translationM = Matrix4::CreateTranslation(translation);
-
-        // 行ベクトル規約 v' = v × M では TRS = S × R × T
-        // (旧: rotationM * translationM * scalingM は v × R × T × S で逆順)
-        // スケール≠1のボーン（face rig 等）で歪みが出る
-        nodeTransformation = scalingM * rotationM * translationM;
+        // 行ベクトル規約。非等方スケールは回転・移動の前に適用する。
+        nodeTransformation = Matrix4::CreateScale(scale) *
+                             Matrix4::CreateFromQuaternion(rotation) *
+                             Matrix4::CreateTranslation(translation);
     }
 
     const Matrix4 globalTransformation = nodeTransformation * parentTransform;
@@ -248,241 +238,8 @@ void Mesh::ComputeBoneHierarchyCached(float animationTime,
 
     for (int childIndex : node.children)
     {
-        ComputeBoneHierarchyCached(animationTime, childIndex, globalTransformation, animCache, pose);
+        ComputeBoneHierarchyCached(animationTime, childIndex, globalTransformation, clip, pose);
     }
-}
-
-void Mesh::CalcInterpolatedPosition(
-    Vector3& outVec,
-    float animationTime,
-    const aiNodeAnim* pNodeAnim)
-{
-    if (pNodeAnim->mNumPositionKeys == 0)
-    {
-        outVec.Set(0.0f, 0.0f, 0.0f);
-        return;
-    }
-
-    if (pNodeAnim->mNumPositionKeys == 1)
-    {
-        outVec.Set(
-            pNodeAnim->mPositionKeys[0].mValue.x,
-            pNodeAnim->mPositionKeys[0].mValue.y,
-            pNodeAnim->mPositionKeys[0].mValue.z);
-        return;
-    }
-
-    const unsigned int index = FindPosition(animationTime, pNodeAnim);
-    const unsigned int nextIndex = index + 1;
-    assert(nextIndex < pNodeAnim->mNumPositionKeys);
-
-    const float t0 = static_cast<float>(pNodeAnim->mPositionKeys[index].mTime);
-    const float t1 = static_cast<float>(pNodeAnim->mPositionKeys[nextIndex].mTime);
-    const float deltaTime = t1 - t0;
-
-    if (Math::NearZero(deltaTime))
-    {
-        const aiVector3D& v = pNodeAnim->mPositionKeys[index].mValue;
-        outVec.Set(v.x, v.y, v.z);
-        return;
-    }
-
-    float factor = (animationTime - t0) / deltaTime;
-    factor = std::clamp(factor, 0.0f, 1.0f);
-
-    const aiVector3D& start = pNodeAnim->mPositionKeys[index].mValue;
-    const aiVector3D& end   = pNodeAnim->mPositionKeys[nextIndex].mValue;
-
-    const aiVector3D delta  = end - start;
-    const aiVector3D result = start + factor * delta;
-
-    outVec.Set(result.x, result.y, result.z);
-}
-
-void Mesh::CalcInterpolatedRotation(
-    Quaternion& outVec,
-    float animationTime,
-    const aiNodeAnim* pNodeAnim)
-{
-    if (pNodeAnim->mNumRotationKeys == 0)
-    {
-        outVec = Quaternion::Identity;
-        return;
-    }
-
-    if (pNodeAnim->mNumRotationKeys == 1)
-    {
-        outVec.Set(
-            pNodeAnim->mRotationKeys[0].mValue.x,
-            pNodeAnim->mRotationKeys[0].mValue.y,
-            pNodeAnim->mRotationKeys[0].mValue.z,
-            pNodeAnim->mRotationKeys[0].mValue.w);
-        outVec.Normalize();
-        return;
-    }
-
-    const unsigned int index = FindRotation(animationTime, pNodeAnim);
-    const unsigned int nextIndex = index + 1;
-    assert(nextIndex < pNodeAnim->mNumRotationKeys);
-
-    const float t0 = static_cast<float>(pNodeAnim->mRotationKeys[index].mTime);
-    const float t1 = static_cast<float>(pNodeAnim->mRotationKeys[nextIndex].mTime);
-    const float deltaTime = t1 - t0;
-
-    if (Math::NearZero(deltaTime))
-    {
-        const aiQuaternion& q = pNodeAnim->mRotationKeys[index].mValue;
-        outVec.Set(q.x, q.y, q.z, q.w);
-        outVec.Normalize();
-        return;
-    }
-
-    float factor = (animationTime - t0) / deltaTime;
-    factor = std::clamp(factor, 0.0f, 1.0f);
-
-    const aiQuaternion& start = pNodeAnim->mRotationKeys[index].mValue;
-    const aiQuaternion& end   = pNodeAnim->mRotationKeys[nextIndex].mValue;
-
-    aiQuaternion q;
-    aiQuaternion::Interpolate(q, start, end, factor);
-    q.Normalize();
-
-    outVec.Set(q.x, q.y, q.z, q.w);
-    outVec.Normalize();
-}
-
-void Mesh::CalcInterpolatedScaling(
-    Vector3& outVec,
-    float animationTime,
-    const aiNodeAnim* pNodeAnim)
-{
-    if (pNodeAnim->mNumScalingKeys == 0)
-    {
-        outVec.Set(1.0f, 1.0f, 1.0f);
-        return;
-    }
-
-    if (pNodeAnim->mNumScalingKeys == 1)
-    {
-        outVec.Set(
-            pNodeAnim->mScalingKeys[0].mValue.x,
-            pNodeAnim->mScalingKeys[0].mValue.y,
-            pNodeAnim->mScalingKeys[0].mValue.z);
-        return;
-    }
-
-    const unsigned int index = FindScaling(animationTime, pNodeAnim);
-    const unsigned int nextIndex = index + 1;
-    assert(nextIndex < pNodeAnim->mNumScalingKeys);
-
-    const float t0 = static_cast<float>(pNodeAnim->mScalingKeys[index].mTime);
-    const float t1 = static_cast<float>(pNodeAnim->mScalingKeys[nextIndex].mTime);
-    const float deltaTime = t1 - t0;
-
-    if (Math::NearZero(deltaTime))
-    {
-        const aiVector3D& v = pNodeAnim->mScalingKeys[index].mValue;
-        outVec.Set(v.x, v.y, v.z);
-        return;
-    }
-
-    float factor = (animationTime - t0) / deltaTime;
-    factor = std::clamp(factor, 0.0f, 1.0f);
-
-    const aiVector3D& start = pNodeAnim->mScalingKeys[index].mValue;
-    const aiVector3D& end   = pNodeAnim->mScalingKeys[nextIndex].mValue;
-
-    const aiVector3D delta = end - start;
-    const aiVector3D sc    = start + factor * delta;
-
-    outVec.Set(sc.x, sc.y, sc.z);
-}
-
-unsigned int Mesh::FindPosition(float animationTime, const aiNodeAnim* pNodeAnim)
-{
-    assert(pNodeAnim->mNumPositionKeys > 0);
-
-    if (pNodeAnim->mNumPositionKeys <= 1)
-    {
-        return 0;
-    }
-
-    const aiVectorKey* begin = pNodeAnim->mPositionKeys;
-    const aiVectorKey* end   = begin + pNodeAnim->mNumPositionKeys;
-
-    auto it = std::upper_bound(
-        begin, end,
-        static_cast<double>(animationTime),
-        [](double t, const aiVectorKey& key)
-        {
-            return t < key.mTime;
-        });
-
-    if (it == begin)
-    {
-        return 0;
-    }
-
-    const unsigned int index = static_cast<unsigned int>((it - begin) - 1);
-    return std::min(index, pNodeAnim->mNumPositionKeys - 2);
-}
-
-unsigned int Mesh::FindRotation(float animationTime, const aiNodeAnim* pNodeAnim)
-{
-    assert(pNodeAnim->mNumRotationKeys > 0);
-
-    if (pNodeAnim->mNumRotationKeys <= 1)
-    {
-        return 0;
-    }
-
-    const aiQuatKey* begin = pNodeAnim->mRotationKeys;
-    const aiQuatKey* end   = begin + pNodeAnim->mNumRotationKeys;
-
-    auto it = std::upper_bound(
-        begin, end,
-        static_cast<double>(animationTime),
-        [](double t, const aiQuatKey& key)
-        {
-            return t < key.mTime;
-        });
-
-    if (it == begin)
-    {
-        return 0;
-    }
-
-    const unsigned int index = static_cast<unsigned int>((it - begin) - 1);
-    return std::min(index, pNodeAnim->mNumRotationKeys - 2);
-}
-
-unsigned int Mesh::FindScaling(float animationTime, const aiNodeAnim* pNodeAnim)
-{
-    assert(pNodeAnim->mNumScalingKeys > 0);
-
-    if (pNodeAnim->mNumScalingKeys <= 1)
-    {
-        return 0;
-    }
-
-    const aiVectorKey* begin = pNodeAnim->mScalingKeys;
-    const aiVectorKey* end   = begin + pNodeAnim->mNumScalingKeys;
-
-    auto it = std::upper_bound(
-        begin, end,
-        static_cast<double>(animationTime),
-        [](double t, const aiVectorKey& key)
-        {
-            return t < key.mTime;
-        });
-
-    if (it == begin)
-    {
-        return 0;
-    }
-
-    const unsigned int index = static_cast<unsigned int>((it - begin) - 1);
-    return std::min(index, pNodeAnim->mNumScalingKeys - 2);
 }
 
 void Mesh::LoadBones(const aiMesh* m, std::vector<VertexBoneData>& bones)
@@ -718,7 +475,6 @@ bool Mesh::Load(const std::string& fileName,
     mVertexArray.reserve(mScene->mNumMeshes);
     mMaterials.reserve(mScene->mNumMaterials);
     mAnimationClips.reserve(mScene->mNumAnimations);
-    mAnimationCaches.reserve(mScene->mNumAnimations);
 
     LoadMeshData();
     BuildEvalNodes();
@@ -843,55 +599,57 @@ void Mesh::LoadMaterials(AssetManager* assetManager, const std::string& meshFile
 void Mesh::LoadAnimations()
 {
     mAnimationClips.clear();
-    mAnimationCaches.clear();
-    mAnimationCacheIndex.clear();
-
-    if (!mScene || mScene->mNumAnimations == 0)
-    {
-        //std::cerr << "[Mesh] No animations found in scene." << std::endl;
-        return;
-    }
-
-    //std::cerr << "[Mesh] Found " << mScene->mNumAnimations << " animation(s)." << std::endl;
+    if (!mScene) return;
 
     for (unsigned int i = 0; i < mScene->mNumAnimations; ++i)
     {
-        const aiAnimation* anim = mScene->mAnimations[i];
+        const auto& anim = *mScene->mAnimations[i];
+        const double rate = anim.mTicksPerSecond > 1e-4 ? anim.mTicksPerSecond : 25.0;
+        const auto seconds = [rate](double ticks) { return static_cast<float>(ticks / rate); };
 
-        AnimationClip clip;
-        clip.mAnimation      = anim;
-        clip.mName           = anim->mName.C_Str();
-        clip.mDuration       = static_cast<float>(anim->mDuration);
-        clip.mTicksPerSecond = (anim->mTicksPerSecond != 0.0)
-            ? static_cast<float>(anim->mTicksPerSecond)
-            : 25.0f;
+        auto& clip = mAnimationClips.emplace_back();
+        clip.mName = anim.mName.C_Str();
+        clip.mDurationSeconds = seconds(anim.mDuration);
+        // 従来の非ループ再生は終端の 0.001 tick 手前で停止する。
+        clip.mStopSeconds = seconds(std::max(0.0, anim.mDuration - 0.001));
+        clip.mChannels.reserve(anim.mNumChannels);
+        std::unordered_map<std::string, int> channelMap;
+        channelMap.reserve(anim.mNumChannels);
 
-        mAnimationClips.emplace_back(clip);
-
-        AnimationCache cache;
-        cache.animation = anim;
-        cache.channelsByEvalNode.resize(mEvalNodes.size(), nullptr);
-
-        std::unordered_map<std::string, const aiNodeAnim*> channelMap;
-        channelMap.reserve(anim->mNumChannels);
-
-        for (unsigned int ch = 0; ch < anim->mNumChannels; ++ch)
+        const auto copyVectors = [&](const aiVectorKey* keys, unsigned int count, auto& out)
         {
-            const aiNodeAnim* nodeAnim = anim->mChannels[ch];
-            channelMap.emplace(nodeAnim->mNodeName.C_Str(), nodeAnim);
-        }
-
-        for (size_t nodeIndex = 0; nodeIndex < mEvalNodes.size(); ++nodeIndex)
-        {
-            auto it = channelMap.find(mEvalNodes[nodeIndex].name);
-            if (it != channelMap.end())
+            out.reserve(count);
+            for (unsigned int k = 0; k < count; ++k)
             {
-                cache.channelsByEvalNode[nodeIndex] = it->second;
+                const auto& v = keys[k].mValue;
+                out.push_back({seconds(keys[k].mTime), Vector3(v.x, v.y, v.z)});
+            }
+        };
+
+        for (unsigned int ch = 0; ch < anim.mNumChannels; ++ch)
+        {
+            const auto& src = *anim.mChannels[ch];
+            channelMap.emplace(src.mNodeName.C_Str(), static_cast<int>(ch));
+            auto& dst = clip.mChannels.emplace_back();
+            copyVectors(src.mPositionKeys, src.mNumPositionKeys, dst.positions);
+            copyVectors(src.mScalingKeys, src.mNumScalingKeys, dst.scales);
+            dst.rotations.reserve(src.mNumRotationKeys);
+            for (unsigned int k = 0; k < src.mNumRotationKeys; ++k)
+            {
+                const auto& key = src.mRotationKeys[k];
+                const auto& q = key.mValue;
+                Quaternion rotation(q.x, q.y, q.z, q.w);
+                rotation.Normalize();
+                dst.rotations.push_back({seconds(key.mTime), rotation});
             }
         }
 
-        mAnimationCacheIndex.emplace(anim, mAnimationCaches.size());
-        mAnimationCaches.emplace_back(std::move(cache));
+        clip.mChannelByEvalNode.reserve(mEvalNodes.size());
+        for (const auto& node : mEvalNodes)
+        {
+            const auto it = channelMap.find(node.name);
+            clip.mChannelByEvalNode.push_back(it == channelMap.end() ? -1 : it->second);
+        }
     }
 }
 
@@ -990,8 +748,6 @@ void Mesh::Unload()
     mMaterials.clear();
     mAnimationClips.clear();
     mEvalNodes.clear();
-    mAnimationCaches.clear();
-    mAnimationCacheIndex.clear();
     mBoneInfo.clear();
     mBoneMapping.clear();
 
@@ -1013,20 +769,18 @@ std::shared_ptr<Material> Mesh::GetMaterial(size_t index)
 
 void Mesh::ComputePoseAtTime(
     float animationTime,
-    const aiAnimation* pAnimation,
+    const AnimationClip& clip,
     std::vector<Matrix4>& outTransforms)
 {
-    if (!mScene || !pAnimation || mRootEvalNodeIndex < 0)
+    if (mRootEvalNodeIndex < 0 || clip.mChannelByEvalNode.size() != mEvalNodes.size())
     {
         outTransforms.clear();
         return;
     }
 
-    const Mesh::AnimationCache* animCache = FindAnimationCache(pAnimation);
-
     const Matrix4 identity = Matrix4::Identity;
     outTransforms.resize(mNumBones + mAttachmentCount);
-    ComputeBoneHierarchyCached(animationTime, mRootEvalNodeIndex, identity, animCache, outTransforms);
+    ComputeBoneHierarchyCached(animationTime, mRootEvalNodeIndex, identity, &clip, outTransforms);
 }
 
 bool Mesh::BoneTransform(const std::string& name, const std::vector<Matrix4>& palette, Matrix4& out) const
@@ -1042,8 +796,8 @@ bool Mesh::BoneTransform(const std::string& name, const std::vector<Matrix4>& pa
 
 //-------------------------------------------------------------
 // ComputeBindPose
-//  animCache = nullptr で ComputeBoneHierarchyCached を呼ぶと
-//  各ノードが node.defaultTransform（Assimpが持つ rest-pose の
+//  clip = nullptr で ComputeBoneHierarchyCached を呼ぶと
+//  各ノードが node.defaultTransform（rest-pose の
 //  ローカル変換）を使うため、アニメーションとは独立した
 //  バインドポーズ（T-ポーズ等）が得られる。
 //
@@ -1053,14 +807,12 @@ bool Mesh::BoneTransform(const std::string& name, const std::vector<Matrix4>& pa
 //-------------------------------------------------------------
 void Mesh::ComputeBindPose(std::vector<Matrix4>& outTransforms)
 {
-    if (!mScene || mRootEvalNodeIndex < 0)
+    if (mRootEvalNodeIndex < 0)
     {
         outTransforms.clear();
         return;
     }
 
-    // animCache = nullptr → pNodeAnim は常に nullptr
-    // → ComputeBoneHierarchyCached は node.defaultTransform を使用
     const Matrix4 identity = Matrix4::Identity;
     outTransforms.resize(mNumBones + mAttachmentCount);
     ComputeBoneHierarchyCached(0.0f, mRootEvalNodeIndex, identity, nullptr, outTransforms);

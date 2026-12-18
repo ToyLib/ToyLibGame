@@ -1,33 +1,32 @@
 #pragma once
 
+#include "Utils/MathUtil.h"
 #include <string>
-#include <assimp/scene.h>
+#include <vector>
 
 namespace toy {
 
-//======================================================================
-// AnimationClip
-//   - Assimp の aiAnimation 1 件を参照する。参照元のメッシュが有効な間だけ使用する。
-//   - 「クリップ名」「Assimp の生ポインタ」「長さ」「再生レート」を保持
-//   - 実際のポーズ計算は Mesh::ComputePoseAtTime() などが担当
-//======================================================================
 struct AnimationClip
 {
-    // クリップ名
-    //  - FBX/GLTF 内のアニメーション名や、ゲーム側での識別子を入れる
-    std::string       mName;
+    template<class T>
+    struct Key
+    {
+        float seconds;
+        T value;
+    };
 
-    // Assimp のアニメーションデータ（所有権は Assimp/Mesh 側）
-    //  - AnimationPlayer などがこのポインタを使ってサンプリングする
-    const aiAnimation* mAnimation { nullptr };
+    struct Channel
+    {
+        std::vector<Key<Vector3>> positions;
+        std::vector<Key<Quaternion>> rotations;
+        std::vector<Key<Vector3>> scales;
+    };
 
-    // アニメーションの長さ（Assimp の Tick 単位）
-    //  - 実際の再生時間(sec) = mDuration / mTicksPerSecond
-    float             mDuration { 0.0f };
-
-    // 1秒あたりの Tick 数
-    //  - Assimp の mTicksPerSecond をキャッシュ
-    float             mTicksPerSecond { 0.0f };
+    std::string mName;
+    float mDurationSeconds { 0.0f };
+    float mStopSeconds { 0.0f }; // 非ループ再生で保持する最終姿勢の時刻
+    std::vector<Channel> mChannels;
+    std::vector<int> mChannelByEvalNode; // -1 は初期姿勢
 };
 
 } // namespace toy

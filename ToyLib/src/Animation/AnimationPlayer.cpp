@@ -1,14 +1,24 @@
 #include "Animation/AnimationPlayer.h"
 #include "Asset/Geometry/Mesh.h"
 
-#include <algorithm> // std::clamp
+#include <algorithm>
 #include <cmath>     // std::fmod
-#include <iostream>
+#include <utility>
+#include <limits>
 
 namespace toy {
 
 namespace
 {
+    float LoopTime(float seconds, float duration)
+    {
+        if (duration <= 0.0f || seconds <= 0.0f) return 0.0f;
+        const float time = std::fmod(seconds, duration);
+        // 例: 0.5 秒を 0.1 秒で割ると丸め誤差で終端直前になる。
+        const float tolerance = duration * std::numeric_limits<float>::epsilon();
+        return duration - time <= tolerance ? 0.0f : time;
+    }
+
     inline float Clamp01(float x)
     {
         if (x < 0.0f)
@@ -38,39 +48,7 @@ bool AnimationPlayer::IsValidAnimID(int animID) const
         return false;
     }
     const auto& clips = mMesh->GetAnimationClips();
-    return (animID >= 0 && animID < static_cast<int>(clips.size()) && clips[animID].mAnimation);
-}
-
-//-------------------------------------------------------------
-// クリップの再生レートが未指定の場合も、秒数をアニメーションの Tick に換算できる値を返す。
-//-------------------------------------------------------------
-float AnimationPlayer::GetSafeTicksPerSecond(int animID) const
-{
-    // Assimp は mTicksPerSecond == 0 を返すことが普通にあるのでフォールバックする
-    constexpr float kDefaultTps = 25.0f;
-
-    if (!IsValidAnimID(animID))
-    {
-        return kDefaultTps;
-    }
-
-    const auto& clips = mMesh->GetAnimationClips();
-    const auto* anim  = clips[animID].mAnimation;
-
-    // 1) clip 側を優先
-    if (clips[animID].mTicksPerSecond > 1e-4f)
-    {
-        return clips[animID].mTicksPerSecond;
-    }
-
-    // 2) aiAnimation 側
-    if (anim && anim->mTicksPerSecond > 1e-4)
-    {
-        return static_cast<float>(anim->mTicksPerSecond);
-    }
-
-    // 3) どっちも無いならデフォルト
-    return kDefaultTps;
+    return (animID >= 0 && animID < static_cast<int>(clips.size()));
 }
 
 //-------------------------------------------------------------
@@ -221,27 +199,13 @@ void AnimationPlayer::UpdateBlend(float deltaTime)
     }
 
     const auto& clips = mMesh->GetAnimationClips();
-    const aiAnimation* fromAnim = clips[fromID].mAnimation;
-    const aiAnimation* toAnim   = clips[toID].mAnimation;
-
-    // tps は 0 があり得るので安全化
-    const float tpsA = GetSafeTicksPerSecond(fromID);
-    const float tpsB = GetSafeTicksPerSecond(toID);
-
-    // ブレンド中も PlayRate を反映したい
+    const auto& fromAnim = clips[fromID];
+    const auto& toAnim = clips[toID];
     const float playSec = mPlayTime * mPlayRate;
-
-    // 秒→tick
-    float timeA = playSec * tpsA;
-    float timeB = playSec * tpsB;
-
-    // wrap
-    float animTimeA = (fromAnim->mDuration > 0.0) ? std::fmod(timeA, static_cast<float>(fromAnim->mDuration)) : 0.0f;
-    float animTimeB = (toAnim->mDuration   > 0.0) ? std::fmod(timeB, static_cast<float>(toAnim->mDuration))   : 0.0f;
-
-    mNormalizedTime = fromAnim->mDuration > 0.0
-        ? std::max(0.0f, animTimeA) / static_cast<float>(fromAnim->mDuration)
-        : 0.0f;
+    const float animTimeA = LoopTime(playSec, fromAnim.mDurationSeconds);
+    const float animTimeB = LoopTime(playSec, toAnim.mDurationSeconds);
+    mNormalizedTime = fromAnim.mDurationSeconds > 0.0f
+        ? animTimeA / fromAnim.mDurationSeconds : 0.0f;
 
     std::vector<Matrix4> poseA;
     std::vector<Matrix4> poseB;
@@ -289,19 +253,13 @@ void AnimationPlayer::UpdateNormal(float deltaTime)
     }
 
     const auto& clips = mMesh->GetAnimationClips();
-    const aiAnimation* anim = clips[mAnimID].mAnimation;
-
-    const float tps = GetSafeTicksPerSecond(mAnimID);
-
-    // 秒→tick（次フレームを含めた終了判定が欲しいので next を作る）
-    const float curTicks  = (mPlayTime) * mPlayRate * tps;
-    const float nextTicks = (mPlayTime + deltaTime) * mPlayRate * tps;
-
-    const float duration = (anim->mDuration > 0.0) ? static_cast<float>(anim->mDuration) : 0.0f;
-
+    const auto& anim = clips[mAnimID];
+    const float duration = anim.mDurationSeconds;
+    const float curSeconds = mPlayTime * mPlayRate;
+    const float nextSeconds = (mPlayTime + deltaTime) * mPlayRate;
 
     // 非ループ（PlayOnce含む）が終了したか
-    if (!mIsLooping && duration > 0.0f && nextTicks >= duration)
+    if (!mIsLooping && duration > 0.0f && nextSeconds >= duration)
     {
         mIsFinished = true;
 
@@ -312,30 +270,15 @@ void AnimationPlayer::UpdateNormal(float deltaTime)
         }
         else
         {
-            // 遷移先がない場合は、終端の 1 ms 手前の姿勢で停止する。
-            float endTime = duration - 1e-3f;
-            if (endTime < 0.0f)
-            {
-                endTime = 0.0f;
-            }
             mNormalizedTime = 1.0f;
             mFlags = AnimFlags::None; // 止まった姿勢に残像を重ねない
-            mMesh->ComputePoseAtTime(endTime, anim, mFinalMatrices);
+            mMesh->ComputePoseAtTime(anim.mStopSeconds, anim, mFinalMatrices);
         }
         return;
     }
 
     // ループ/再生中：wrap して姿勢計算
-    float animTime = 0.0f;
-    if (duration > 0.0f)
-    {
-        animTime = std::fmod(curTicks, duration);
-        if (animTime < 0.0f)
-        {
-            animTime = 0.0f;
-        }
-    }
-
+    const float animTime = LoopTime(curSeconds, duration);
     mNormalizedTime = duration > 0.0f ? animTime / duration : 0.0f;
     mMesh->ComputePoseAtTime(animTime, anim, mFinalMatrices);
 

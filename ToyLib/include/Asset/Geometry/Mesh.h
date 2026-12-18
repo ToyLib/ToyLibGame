@@ -63,17 +63,17 @@ public:
 
     // 指定時刻のボーン姿勢（スキンメッシュ用）を計算
     void ComputePoseAtTime(float animationTime,
-                           const aiAnimation* pAnimation,
+                           const AnimationClip& clip,
                            std::vector<Matrix4>& outTransforms);
 
     // アニメなしでバインドポーズ（defaultTransform）を計算してパレットを返す
-    // ・animCache=nullptr で ComputeBoneHierarchyCached を呼ぶことで
+    // ・clip=nullptr で ComputeBoneHierarchyCached を呼ぶことで
     //   各ノードの node.defaultTransform をそのまま使用する（＝ rest pose）
     // ・アニメ未再生時の初期姿勢として AnimationPlayer から呼ぶ
     void ComputeBindPose(std::vector<Matrix4>& outTransforms);
 
     // 読み込まれているアニメーションクリップ一覧
-    const std::vector<class AnimationClip>& GetAnimationClips() const
+    const std::vector<AnimationClip>& GetAnimationClips() const
     {
         return mAnimationClips;
     }
@@ -87,7 +87,6 @@ public:
 private:
     // 先に前方宣言しておく
     struct EvalNode;
-    struct AnimationCache;
 
 private:
     Mesh(const Mesh&) = delete;
@@ -117,29 +116,8 @@ private:
     void ComputeBoneHierarchyCached(float animationTime,
                                     int evalNodeIndex,
                                     const Matrix4& parentTransform,
-                                    const AnimationCache* animCache,
+                                    const AnimationClip* clip,
                                     std::vector<Matrix4>& pose);
-
-    void CalcInterpolatedScaling(Vector3& outVec,
-                                 float animationTime,
-                                 const aiNodeAnim* pNodeAnim);
-
-    void CalcInterpolatedRotation(Quaternion& outQuat,
-                                  float animationTime,
-                                  const aiNodeAnim* pNodeAnim);
-
-    void CalcInterpolatedPosition(Vector3& outVec,
-                                  float animationTime,
-                                  const aiNodeAnim* pNodeAnim);
-
-    unsigned int FindScaling(float animationTime,
-                             const aiNodeAnim* pNodeAnim);
-    unsigned int FindRotation(float animationTime,
-                              const aiNodeAnim* pNodeAnim);
-    unsigned int FindPosition(float animationTime,
-                              const aiNodeAnim* pNodeAnim);
-
-    const AnimationCache* FindAnimationCache(const aiAnimation* pAnimation) const;
 
 private:
     struct EvalNode
@@ -149,13 +127,10 @@ private:
         int         attachmentIndex { -1 };
         int         boneIndex   { -1 };
         Matrix4     defaultTransform { Matrix4::Identity };
+        Vector3 defaultPosition;
+        Quaternion defaultRotation;
+        Vector3 defaultScale;
         std::vector<int> children;
-    };
-
-    struct AnimationCache
-    {
-        const aiAnimation* animation { nullptr };
-        std::vector<const aiNodeAnim*> channelsByEvalNode;
     };
 
 private:
@@ -171,15 +146,13 @@ private:
 
     std::vector<std::shared_ptr<class VertexArray>> mVertexArray;
     std::vector<std::shared_ptr<class Material>> mMaterials;
-    std::vector<class AnimationClip> mAnimationClips;
+    std::vector<AnimationClip> mAnimationClips;
 
     std::vector<SkinPart> mSkinParts;
     size_t mAttachmentCount { 0 };
     std::vector<EvalNode> mEvalNodes;
     int mRootEvalNodeIndex { -1 };
 
-    std::vector<AnimationCache> mAnimationCaches;
-    std::unordered_map<const aiAnimation*, size_t> mAnimationCacheIndex;
 
     std::string mShaderName;
     float mSpecPower { 1.0f };

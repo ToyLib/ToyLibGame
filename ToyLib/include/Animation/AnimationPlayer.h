@@ -2,7 +2,6 @@
 
 #include "Animation/AnimFlags.h"
 #include "Utils/MathUtil.h"
-#include <assimp/scene.h>
 
 #include <vector>
 #include <memory>
@@ -93,9 +92,6 @@ public:
 private:
     // Mesh/Clip 参照ヘルパ
     bool IsValidAnimID(int animID) const;
-
-    // ticksPerSecond の安全化（Assimp で 0 が来ても止まらない）
-    float GetSafeTicksPerSecond(int animID) const;
 
     // ブレンド更新
     void UpdateBlend(float deltaTime);
