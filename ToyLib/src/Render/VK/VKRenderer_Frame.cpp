@@ -31,7 +31,7 @@ bool VKRenderer::BeginFrame()
 {
     // mSwapchainが空でもここでは抜けない。再作成に失敗した直後は空になるので、
     //   抜けてしまうと二度と作り直せなくなる。
-    if (mDevice == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
     {
         return false;
     }
@@ -53,7 +53,7 @@ bool VKRenderer::BeginFrame()
     //    イベントに頼らず毎フレームsurfaceの実サイズと突き合わせる。
     //---------------------------------------------------------
     VkSurfaceCapabilitiesKHR caps{};
-    if (vkGetPhysicalDeviceSurfaceCapabilitiesKHR(mPhysicalDevice, mSurface, &caps) == VK_SUCCESS)
+    if (vkGetPhysicalDeviceSurfaceCapabilitiesKHR(mContext.PhysicalDevice(), mContext.Surface(), &caps) == VK_SUCCESS)
     {
         const VkExtent2D cur = caps.currentExtent;
 
@@ -98,7 +98,7 @@ bool VKRenderer::BeginFrame()
     Uint64 waitBegin = SDL_GetPerformanceCounter();
 
     constexpr uint64_t kFenceTimeoutNs = 5'000'000'000ULL; // 5秒
-    VkResult wr = vkWaitForFences(mDevice, 1, &frame.inFlight, VK_TRUE, kFenceTimeoutNs);
+    VkResult wr = vkWaitForFences(mContext.Device(), 1, &frame.inFlight, VK_TRUE, kFenceTimeoutNs);
 
     if (wr != VK_SUCCESS)
     {
@@ -108,7 +108,7 @@ bool VKRenderer::BeginFrame()
         return false;
     }
 
-    mRetirement->Completed(frame.submission);
+    mContext.Retirement()->Completed(frame.submission);
 
     // フェンスを別の画像に再利用する前に、完了した送信との対応を解除する。
     for (auto& owner : mImagesInFlight)
@@ -124,10 +124,10 @@ bool VKRenderer::BeginFrame()
         if (auto result = counter.result.lock())
         {
             void* data{};
-            if (vkMapMemory(mDevice, counter.memory, 0, sizeof(uint32_t), 0, &data)==VK_SUCCESS)
+            if (vkMapMemory(mContext.Device(), counter.memory, 0, sizeof(uint32_t), 0, &data)==VK_SUCCESS)
             {
                 *result = *static_cast<const uint32_t*>(data);
-                vkUnmapMemory(mDevice, counter.memory);
+                vkUnmapMemory(mContext.Device(), counter.memory);
             }
         }
     }
@@ -137,7 +137,7 @@ bool VKRenderer::BeginFrame()
     //---------------------------------------------------------
     // acquire swapchain image
     //---------------------------------------------------------
-    VkResult ar = vkAcquireNextImageKHR(mDevice, mSwapchain,
+    VkResult ar = vkAcquireNextImageKHR(mContext.Device(), mSwapchain,
                                         1000000000, // 1秒 timeout
                                         frame.imageAvailable, VK_NULL_HANDLE, &mImageIndex);
 
@@ -165,7 +165,7 @@ bool VKRenderer::BeginFrame()
     auto& imageFence = mImagesInFlight[mImageIndex];
     if (imageFence != VK_NULL_HANDLE)
     {
-        VkResult iwr = vkWaitForFences(mDevice, 1, &imageFence, VK_TRUE, kFenceTimeoutNs);
+        VkResult iwr = vkWaitForFences(mContext.Device(), 1, &imageFence, VK_TRUE, kFenceTimeoutNs);
 
         if (iwr != VK_SUCCESS)
         {
@@ -260,7 +260,7 @@ bool VKRenderer::BeginFrame()
     //---------------------------------------------------------
     // Compute updates before rendering
     //---------------------------------------------------------
-    mRetirement->BeginRecording();
+    mContext.Retirement()->BeginRecording();
     mComputeQueue.RecordAll(frame.cmd);
 
     //---------------------------------------------------------
@@ -277,9 +277,9 @@ bool VKRenderer::BeginFrame()
 
 void VKRenderer::EndFrame()
 {
-    if (mDevice == VK_NULL_HANDLE || mSwapchain == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mSwapchain == VK_NULL_HANDLE || mFrames.empty())
     {
-        if (mRetirement) mRetirement->DiscardRecording();
+        if (mContext.Retirement()) mContext.Retirement()->DiscardRecording();
         return;
     }
 
@@ -288,7 +288,7 @@ void VKRenderer::EndFrame()
     if (mImageIndex >= mRenderFinishedByImage.size())
     {
         toy::LogError("[VKRenderer] EndFrame: mImageIndex out of range for mRenderFinishedByImage");
-        mRetirement->DiscardRecording();
+        mContext.Retirement()->DiscardRecording();
         return;
     }
     VkSemaphore renderFinished = mRenderFinishedByImage[mImageIndex];
@@ -305,7 +305,7 @@ void VKRenderer::EndFrame()
     if (er != VK_SUCCESS)
     {
         toy::LogError("[VKRenderer] vkEndCommandBuffer failed");
-        mRetirement->DiscardRecording();
+        mContext.Retirement()->DiscardRecording();
         return;
     }
 
@@ -320,16 +320,16 @@ void VKRenderer::EndFrame()
     //---------------------------------------------------------
     // reset fence (直前にリセット: submit 直前が推奨パターン)
     //---------------------------------------------------------
-    VkResult rr = vkResetFences(mDevice, 1, &frame.inFlight);
+    VkResult rr = vkResetFences(mContext.Device(), 1, &frame.inFlight);
     if (rr != VK_SUCCESS)
     {
         toy::LogError("[VKRenderer] vkResetFences failed: %d", static_cast<int>(rr));
         mDeviceLost = true;
-        mRetirement->DiscardRecording();
+        mContext.Retirement()->DiscardRecording();
         return;
     }
 
-    VkResult sr = vkutil::SubmitCommands(mQueueGraphics, frame.cmd, frame.inFlight, frame.imageAvailable, renderFinished);
+    VkResult sr = vkutil::SubmitCommands(mContext.GraphicsQueue(), frame.cmd, frame.inFlight, frame.imageAvailable, renderFinished);
 
     if (sr != VK_SUCCESS)
     {
@@ -340,13 +340,13 @@ void VKRenderer::EndFrame()
         toy::LogError("[VKRenderer] vkQueueSubmit2 failed: %d -- treating device as lost, halting VK rendering.",
                       static_cast<int>(sr));
         mDeviceLost = true;
-        mRetirement->DiscardRecording();
+        mContext.Retirement()->DiscardRecording();
         return;
     }
 
     //---------------------------------------------------------
     // 送信に成功した画像だけを追跡する。提示完了の同期は画像ごとのセマフォが担う。
-    frame.submission = mRetirement->Submitted();
+    frame.submission = mContext.Retirement()->Submitted();
     mImagesInFlight[mImageIndex] = frame.inFlight;
 
     //---------------------------------------------------------
@@ -365,7 +365,7 @@ void VKRenderer::EndFrame()
     // Present 中にも待ちが発生し得るため、BeginFrame 側と合算して描画時間から除く。
     Uint64 presentBegin = SDL_GetPerformanceCounter();
 
-    VkResult pr = vkQueuePresentKHR(mQueuePresent, &pi);
+    VkResult pr = vkQueuePresentKHR(mContext.PresentQueue(), &pi);
 
     Uint64 presentEnd = SDL_GetPerformanceCounter();
     mFrameWaitTimeMs += static_cast<float>((presentEnd - presentBegin) * 1000.0
@@ -393,10 +393,10 @@ bool VKRenderer::CreateCommandPoolAndBuffers()
 {
     VkCommandPoolCreateInfo pci{};
     pci.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
-    pci.queueFamilyIndex = mQueueFamilyGraphics;
+    pci.queueFamilyIndex = mContext.GraphicsFamily();
     pci.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
 
-    VkResult vr = vkCreateCommandPool(mDevice, &pci, nullptr, &mCommandPool);
+    VkResult vr = vkCreateCommandPool(mContext.Device(), &pci, nullptr, &mCommandPool);
     if (vr != VK_SUCCESS)
     {
         toy::LogError("[VKRenderer] vkCreateCommandPool failed: %d", static_cast<int>(vr));
@@ -414,7 +414,7 @@ bool VKRenderer::CreateCommandPoolAndBuffers()
     ai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
     ai.commandBufferCount = kFrames;
 
-    vr = vkAllocateCommandBuffers(mDevice, &ai, cmds.data());
+    vr = vkAllocateCommandBuffers(mContext.Device(), &ai, cmds.data());
     if (vr != VK_SUCCESS)
     {
         toy::LogError("[VKRenderer] vkAllocateCommandBuffers failed: %d", static_cast<int>(vr));
@@ -440,8 +440,8 @@ bool VKRenderer::CreateSyncObjects()
 
     for (auto& f : mFrames)
     {
-        if (vkCreateSemaphore(mDevice, &sci, nullptr, &f.imageAvailable) != VK_SUCCESS ||
-            vkCreateFence(mDevice, &fci, nullptr, &f.inFlight) != VK_SUCCESS)
+        if (vkCreateSemaphore(mContext.Device(), &sci, nullptr, &f.imageAvailable) != VK_SUCCESS ||
+            vkCreateFence(mContext.Device(), &fci, nullptr, &f.inFlight) != VK_SUCCESS)
         {
             toy::LogError("[VKRenderer] Create sync objects failed.");
             return false;
@@ -456,17 +456,16 @@ bool VKRenderer::CreateSyncObjects()
 //--------------------------------------------------------------
 bool VKRenderer::RecreateSwapchain()
 {
-    if (mDevice == VK_NULL_HANDLE)
+    if (mContext.Device() == VK_NULL_HANDLE)
     {
         return false;
     }
 
-    if (vkDeviceWaitIdle(mDevice) != VK_SUCCESS)
+    if (!mContext.WaitIdle())
     {
         mDeviceLost = true;
         return false;
     }
-    mRetirement->DeviceIdle();
 
     // swapchain dependent resources
     CleanupSwapchain();
@@ -506,7 +505,7 @@ bool VKRenderer::RecreateSwapchain()
 
 VKRenderer::OverlayDevice VKRenderer::GetOverlayDevice() const
 {
-    return {mInstance, mPhysicalDevice, mDevice, mQueueFamilyGraphics, mQueueGraphics,
+    return {mContext.Instance(), mContext.PhysicalDevice(), mContext.Device(), mContext.GraphicsFamily(), mContext.GraphicsQueue(),
             static_cast<uint32_t>(mSwapchainImages.size()), static_cast<uint32_t>(mFrames.size()),
             mSwapchainFormat.format, mDepthFormat, mSwapchainGeneration};
 }
@@ -519,7 +518,7 @@ VKRenderer::OverlayFrame VKRenderer::GetOverlayFrame() const
 
 void VKRenderer::CleanupSwapchain()
 {
-    if (mDevice == VK_NULL_HANDLE)
+    if (mContext.Device() == VK_NULL_HANDLE)
     {
         return;
     }
@@ -530,7 +529,7 @@ void VKRenderer::CleanupSwapchain()
     {
         if (v)
         {
-            vkDestroyImageView(mDevice, v, nullptr);
+            vkDestroyImageView(mContext.Device(), v, nullptr);
         }
     }
     mSwapchainImageViews.clear();
@@ -540,7 +539,7 @@ void VKRenderer::CleanupSwapchain()
     {
         if (s != VK_NULL_HANDLE)
         {
-            vkDestroySemaphore(mDevice, s, nullptr);
+            vkDestroySemaphore(mContext.Device(), s, nullptr);
         }
     }
     mRenderFinishedByImage.clear();
@@ -548,7 +547,7 @@ void VKRenderer::CleanupSwapchain()
 
     if (mSwapchain)
     {
-        vkDestroySwapchainKHR(mDevice, mSwapchain, nullptr);
+        vkDestroySwapchainKHR(mContext.Device(), mSwapchain, nullptr);
         mSwapchain = VK_NULL_HANDLE;
     }
 }
@@ -558,7 +557,7 @@ void VKRenderer::CleanupSwapchain()
 //--------------------------------------------------------------
 VkCommandBuffer VKRenderer::BeginOneTimeCommands()
 {
-    return vkutil::BeginOneTime(mDevice, mCommandPool);
+    return vkutil::BeginOneTime(mContext.Device(), mCommandPool);
 }
 
 void VKRenderer::SampleCounter(VkCommandBuffer cmd, VkBuffer source, VkDeviceSize offset,
@@ -569,7 +568,7 @@ void VKRenderer::SampleCounter(VkCommandBuffer cmd, VkBuffer source, VkDeviceSiz
     if (frame.usedCounters == frame.counters.size())
     {
         FrameSync::Counter slot{};
-        if (!vkutil::CreateBuffer_HostVisible(mPhysicalDevice, mDevice, sizeof(uint32_t),
+        if (!vkutil::CreateBuffer_HostVisible(mContext.PhysicalDevice(), mContext.Device(), sizeof(uint32_t),
                 VK_BUFFER_USAGE_TRANSFER_DST_BIT, slot.buffer, slot.memory))
             throw std::runtime_error("Cannot allocate compute counter");
         frame.counters.push_back(slot);
@@ -600,7 +599,7 @@ void VKRenderer::FinishComputeForReadback()
 
 bool VKRenderer::EndOneTimeCommands(VkCommandBuffer cmd)
 {
-    const auto result = vkutil::FinishOneTime(mDevice, mCommandPool, mQueueGraphics, cmd);
+    const auto result = vkutil::FinishOneTime(mContext.Device(), mCommandPool, mContext.GraphicsQueue(), cmd);
     if (result != VK_SUCCESS)
     {
         toy::LogError("[VKRenderer] One-time command failed: %d", static_cast<int>(result));

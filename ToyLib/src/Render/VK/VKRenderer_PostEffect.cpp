@@ -73,7 +73,7 @@ static bool BindVertexArrayVK_Post(VkCommandBuffer cmd, const GeometryHandle& gh
 //--------------------------------------------------------------
 bool VKRenderer::EnsurePostMidTarget()
 {
-    if (mDevice == VK_NULL_HANDLE)
+    if (mContext.Device() == VK_NULL_HANDLE)
     {
         return false;
     }
@@ -124,7 +124,7 @@ bool VKRenderer::EnsurePostMidPipeline()
     const std::string base = mShaderPath + "VK/spv/";
     VKPipelineDesc post = toy::VKPipelinePresets::MakePostEffect(base);
 
-    if (!mPipelines.CreatePipeline("PostEffectMid", mDevice, {midRT->GetColorFormat(), VK_FORMAT_UNDEFINED}, midRT->GetExtent(), post))
+    if (!mPipelines.CreatePipeline("PostEffectMid", mContext.Device(), {midRT->GetColorFormat(), VK_FORMAT_UNDEFINED}, midRT->GetExtent(), post))
     {
         toy::LogError("[VKRenderer] EnsurePostMidPipeline: CreatePipeline failed");
         return false;
@@ -146,7 +146,7 @@ bool VKRenderer::EnsurePostMidPipeline()
 //--------------------------------------------------------------
 void VKRenderer::DrawPostEffectPass()
 {
-    if (mDevice == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
     {
         return;
     }

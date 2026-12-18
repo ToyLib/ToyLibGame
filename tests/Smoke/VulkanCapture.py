@@ -41,7 +41,7 @@ def capture(frames):
     ++n;
     if(''' + condition + '''){
         if(w!=1280 || h!=720 || mSwapchainFormat.format!=VK_FORMAT_B8G8R8A8_UNORM) std::abort();
-        if(!vkutil::CreateBuffer_HostVisible(mPhysicalDevice,mDevice,w*h*4,VK_BUFFER_USAGE_TRANSFER_DST_BIT,dst,mem)) std::abort();
+        if(!vkutil::CreateBuffer_HostVisible(mContext.PhysicalDevice(),mContext.Device(),w*h*4,VK_BUFFER_USAGE_TRANSFER_DST_BIT,dst,mem)) std::abort();
         VkImageMemoryBarrier b{};
         b.sType=VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
         b.image=mSwapchainImages[mImageIndex];b.srcQueueFamilyIndex=b.dstQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED;
@@ -56,14 +56,14 @@ def capture(frames):
         vkCmdPipelineBarrier(frame.cmd,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_HOST_BIT|VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,0,1,&m,0,nullptr,1,&b);
     }
     VkResult er = vkEndCommandBuffer(frame.cmd);'''),('    VkPresentInfoKHR pi{};', '''    if(dst){
-        vkWaitForFences(mDevice,1,&frame.inFlight,VK_TRUE,UINT64_MAX);
+        vkWaitForFences(mContext.Device(),1,&frame.inFlight,VK_TRUE,UINT64_MAX);
         void *p{};
-        if(vkMapMemory(mDevice,mem,0,w*h*4,0,&p)!=VK_SUCCESS) std::abort();
+        if(vkMapMemory(mContext.Device(),mem,0,w*h*4,0,&p)!=VK_SUCCESS) std::abort();
         fprintf(stderr,"capture %ux%u fmt %d\\n",w,h,mSwapchainFormat.format);
         FILE* f=fopen(("Push"+std::to_string(n)+".raw").c_str(),"wb");
         if(!f || fwrite(p,1,w*h*4,f)!=w*h*4) std::abort();
         fclose(f);
-        vkUnmapMemory(mDevice,mem);vkDestroyBuffer(mDevice,dst,nullptr);vkFreeMemory(mDevice,mem,nullptr);
+        vkUnmapMemory(mContext.Device(),mem);vkDestroyBuffer(mContext.Device(),dst,nullptr);vkFreeMemory(mContext.Device(),mem,nullptr);
     }
     VkPresentInfoKHR pi{};''')])
 

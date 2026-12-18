@@ -96,7 +96,7 @@ static inline bool IsValidExtent(const VkExtent2D& e)
 
 void VKRenderer::BeginColorRenderingIfNeeded()
 {
-    if (mDevice == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
     {
         return;
     }
@@ -146,7 +146,7 @@ void VKRenderer::BeginColorRenderingIfNeeded()
 
 void VKRenderer::EndColorRenderingIfNeeded()
 {
-    if (mDevice == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
     {
         return;
     }
@@ -177,7 +177,7 @@ void VKRenderer::DrawBackgroundPass()
 
 void VKRenderer::DrawSkyPass()
 {
-    if (mDevice == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
     {
         return;
     }
@@ -198,7 +198,7 @@ void VKRenderer::DrawSkyPass()
 
 void VKRenderer::DrawWorldPass()
 {
-    if (mDevice == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
     {
         return;
     }
@@ -218,7 +218,7 @@ void VKRenderer::DrawWorldPass()
 
 void VKRenderer::DrawOverlayScreenPass()
 {
-    if (mDevice == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
     {
         return;
     }
@@ -244,7 +244,7 @@ void VKRenderer::DrawFadePass()
         return;
     }
 
-    if (mDevice == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
     {
         return;
     }
@@ -314,7 +314,7 @@ void VKRenderer::DrawUIPass()
 //======================================================================
 void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeIndex)
 {
-    if (mDevice == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
     {
         return;
     }

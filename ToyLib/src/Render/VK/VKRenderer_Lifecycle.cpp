@@ -66,34 +66,9 @@ bool VKRenderer::Initialize(const Application* app)
         mWindowDisplayScale = 1.0f;
     }
 
-    if (!CreateInstance())
-    {
-        Shutdown();
+    if (!mContext.Initialize(mWindow, mEnableValidation, mEnableGpuAssistedValidation))
         return false;
-    }
-    if (!CreateSurface())
-    {
-        Shutdown();
-        return false;
-    }
-    if (!PickPhysicalDevice())
-    {
-        Shutdown();
-        return false;
-    }
-    if (!CreateDeviceAndQueues())
-    {
-        Shutdown();
-        return false;
-    }
-
-    mRetirement = std::make_shared<VKDeviceRetirement>(mDevice);
-    RenderBackendState::Get().SetVKRetirement(mRetirement);
-
-    // RenderBackendState は VKリソース生成の前にセット
-    RenderBackendState::Get().SetVKPhysicalDevice(mPhysicalDevice);
-    RenderBackendState::Get().SetVKDevice(mDevice);
-    RenderBackendState::Get().SetVKGraphicsQueue(mQueueGraphics);
+    mDeviceName = mContext.DeviceName();
 
     if (!CreateSwapchainAndViews())
     {
@@ -111,7 +86,7 @@ bool VKRenderer::Initialize(const Application* app)
         return false;
     }
 
-    RenderBackendState::Get().SetVKCommandPool(mCommandPool);
+    mContext.PublishCommandPool(mCommandPool);
 
     if (!CreateSyncObjects())
     {
@@ -196,7 +171,7 @@ bool VKRenderer::Initialize(const Application* app)
 //--------------------------------------------------------------
 void VKRenderer::Shutdown()
 {
-    if (mRetirement) mRetirement->DiscardRecording();
+    if (mContext.Retirement()) mContext.Retirement()->DiscardRecording();
     WaitIdle();
     // Capture references may own render targets. Drop them after waiting, before destroying the device.
     mSceneCaptureQueue.clear();
@@ -238,20 +213,20 @@ void VKRenderer::Shutdown()
     // Sync
     for (auto& f : mFrames)
     {
-        if (mDevice)
+        if (mContext.Device())
         {
             for (const auto& counter : f.counters)
             {
-                vkDestroyBuffer(mDevice, counter.buffer, nullptr);
-                vkFreeMemory(mDevice, counter.memory, nullptr);
+                vkDestroyBuffer(mContext.Device(), counter.buffer, nullptr);
+                vkFreeMemory(mContext.Device(), counter.memory, nullptr);
             }
             if (f.imageAvailable)
             {
-                vkDestroySemaphore(mDevice, f.imageAvailable, nullptr);
+                vkDestroySemaphore(mContext.Device(), f.imageAvailable, nullptr);
             }
             if (f.inFlight)
             {
-                vkDestroyFence(mDevice, f.inFlight, nullptr);
+                vkDestroyFence(mContext.Device(), f.inFlight, nullptr);
             }
         }
         f.imageAvailable = VK_NULL_HANDLE;
@@ -261,62 +236,17 @@ void VKRenderer::Shutdown()
     mFrames.clear();
 
     // Command pool
-    if (mDevice && mCommandPool)
+    if (mContext.Device() && mCommandPool)
     {
-        vkDestroyCommandPool(mDevice, mCommandPool, nullptr);
+        mContext.PublishCommandPool(nullptr);
+        vkDestroyCommandPool(mContext.Device(), mCommandPool, nullptr);
         mCommandPool = VK_NULL_HANDLE;
     }
 
     CleanupSwapchain();
 
-    if (mDevice)
-    {
-        if (mRetirement)
-        {
-            mRetirement->Shutdown();
-#ifndef NDEBUG
-            const auto& stats = mRetirement->Stats();
-            toy::Log("[VK] retirement registered=%llu released=%llu peak=%zu pending=%zu",
-                     static_cast<unsigned long long>(stats.Registered()),
-                     static_cast<unsigned long long>(stats.Released()), stats.Peak(), stats.Pending());
-#endif
-            RenderBackendState::Get().SetVKRetirement({});
-            mRetirement.reset();
-        }
-        vkDestroyDevice(mDevice, nullptr);
-        mDevice = VK_NULL_HANDLE;
-    }
-
-    if (mInstance && mSurface)
-    {
-        vkDestroySurfaceKHR(mInstance, mSurface, nullptr);
-        mSurface = VK_NULL_HANDLE;
-    }
-
-    if (mEnableValidation && mDebugMessenger && mInstance)
-    {
-        toy::vkutil::DestroyDebugUtilsMessengerEXT(mInstance, mDebugMessenger);
-        mDebugMessenger = VK_NULL_HANDLE;
-    }
-
-    if (mInstance)
-    {
-        vkDestroyInstance(mInstance, nullptr);
-        mInstance = VK_NULL_HANDLE;
-    }
-
-    // RenderBackendState を “無効化” しておく（潜在バグ対策）
-    RenderBackendState::Get().SetVKPhysicalDevice(VK_NULL_HANDLE);
-    RenderBackendState::Get().SetVKDevice(VK_NULL_HANDLE);
-    RenderBackendState::Get().SetVKGraphicsQueue(VK_NULL_HANDLE);
-    RenderBackendState::Get().SetVKCommandPool(VK_NULL_HANDLE);
-
-    mPhysicalDevice = VK_NULL_HANDLE;
-    mQueueGraphics = VK_NULL_HANDLE;
-    mQueuePresent = VK_NULL_HANDLE;
-    mQueueFamilyGraphics = UINT32_MAX;
-    mQueueFamilyPresent = UINT32_MAX;
-
+    mContext.Shutdown();
+    mWindow = nullptr;
     mNeedRecreateSwapchain = false;
     mFrameIndex = 0;
     mImageIndex = 0;
@@ -328,14 +258,7 @@ void VKRenderer::Shutdown()
 
 void VKRenderer::WaitIdle()
 {
-    if (mDevice != VK_NULL_HANDLE)
-    {
-        if (vkDeviceWaitIdle(mDevice) == VK_SUCCESS)
-        {
-            if (mRetirement) mRetirement->DeviceIdle();
-        }
-        else mDeviceLost = true;
-    }
+    if (!mContext.WaitIdle()) mDeviceLost = true;
 }
 
 //--------------------------------------------------------------
@@ -396,7 +319,7 @@ void VKRenderer::SetVSync(bool enable)
 void VKRenderer::RetireComputeResources(std::unique_ptr<VKComputePipeline> pipeline,
                                         std::vector<ComputeBuffer> buffers)
 {
-    mRetirement->RetireCompute(std::move(pipeline), std::move(buffers));
+    mContext.Retirement()->RetireCompute(std::move(pipeline), std::move(buffers));
 }
 
 } // namespace toy

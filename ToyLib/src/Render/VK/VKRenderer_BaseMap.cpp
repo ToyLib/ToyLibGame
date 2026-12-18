@@ -31,7 +31,7 @@ bool VKRenderer::PushBaseMap(VkCommandBuffer cmd, VkPipelineLayout layout, const
 
 bool VKRenderer::CreateFallbackWhiteTexture()
 {
-    if (!mDevice || !mPhysicalDevice)
+    if (!mContext.Device() || !mContext.PhysicalDevice())
     {
         return false;
     }
@@ -50,7 +50,7 @@ bool VKRenderer::CreateFallbackWhiteTexture()
     VkBuffer staging = VK_NULL_HANDLE;
     VkDeviceMemory stagingMem = VK_NULL_HANDLE;
 
-    if (!toy::vkutil::CreateBuffer_HostVisible(mPhysicalDevice, mDevice, sizeof(uint32_t),
+    if (!toy::vkutil::CreateBuffer_HostVisible(mContext.PhysicalDevice(), mContext.Device(), sizeof(uint32_t),
                                                VK_BUFFER_USAGE_TRANSFER_SRC_BIT, staging, stagingMem))
     {
         toy::LogError("[VKRenderer] CreateFallbackWhiteTexture: staging buffer create failed");
@@ -58,22 +58,22 @@ bool VKRenderer::CreateFallbackWhiteTexture()
     }
 
     void* mapped = nullptr;
-    if (vkMapMemory(mDevice, stagingMem, 0, sizeof(uint32_t), 0, &mapped) != VK_SUCCESS)
+    if (vkMapMemory(mContext.Device(), stagingMem, 0, sizeof(uint32_t), 0, &mapped) != VK_SUCCESS)
     {
-        vkDestroyBuffer(mDevice, staging, nullptr);
-        vkFreeMemory(mDevice, stagingMem, nullptr);
+        vkDestroyBuffer(mContext.Device(), staging, nullptr);
+        vkFreeMemory(mContext.Device(), stagingMem, nullptr);
         return false;
     }
     std::memcpy(mapped, &pixel, sizeof(uint32_t));
-    vkUnmapMemory(mDevice, stagingMem);
+    vkUnmapMemory(mContext.Device(), stagingMem);
 
-    if (!toy::vkutil::CreateImage2D(mPhysicalDevice, mDevice, w, h, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_TILING_OPTIMAL,
+    if (!toy::vkutil::CreateImage2D(mContext.PhysicalDevice(), mContext.Device(), w, h, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_TILING_OPTIMAL,
                                     VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
                                     VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, mFallbackWhiteImg, mFallbackWhiteMem,
                                     VK_IMAGE_LAYOUT_UNDEFINED))
     {
-        vkDestroyBuffer(mDevice, staging, nullptr);
-        vkFreeMemory(mDevice, stagingMem, nullptr);
+        vkDestroyBuffer(mContext.Device(), staging, nullptr);
+        vkFreeMemory(mContext.Device(), stagingMem, nullptr);
         toy::LogError("[VKRenderer] CreateFallbackWhiteTexture: CreateImage2D failed");
         return false;
     }
@@ -81,8 +81,8 @@ bool VKRenderer::CreateFallbackWhiteTexture()
     VkCommandBuffer cmd = BeginOneTimeCommands();
     if (cmd == VK_NULL_HANDLE)
     {
-        vkDestroyBuffer(mDevice, staging, nullptr);
-        vkFreeMemory(mDevice, stagingMem, nullptr);
+        vkDestroyBuffer(mContext.Device(), staging, nullptr);
+        vkFreeMemory(mContext.Device(), stagingMem, nullptr);
         DestroyFallbackWhiteTexture();
         return false;
     }
@@ -111,13 +111,13 @@ bool VKRenderer::CreateFallbackWhiteTexture()
 
     const bool uploaded = EndOneTimeCommands(cmd);
 
-    vkDestroyBuffer(mDevice, staging, nullptr);
-    vkFreeMemory(mDevice, stagingMem, nullptr);
+    vkDestroyBuffer(mContext.Device(), staging, nullptr);
+    vkFreeMemory(mContext.Device(), stagingMem, nullptr);
 
     if (!uploaded) return false;
 
     mFallbackWhiteView =
-        toy::vkutil::CreateImageView2D(mDevice, mFallbackWhiteImg, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT);
+        toy::vkutil::CreateImageView2D(mContext.Device(), mFallbackWhiteImg, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT);
 
     if (mFallbackWhiteView == VK_NULL_HANDLE)
     {
@@ -138,7 +138,7 @@ bool VKRenderer::CreateFallbackWhiteTexture()
     sci.maxLod = 0.0f;
     sci.maxAnisotropy = 1.0f;
 
-    if (vkCreateSampler(mDevice, &sci, nullptr, &mFallbackWhiteSampler) != VK_SUCCESS)
+    if (vkCreateSampler(mContext.Device(), &sci, nullptr, &mFallbackWhiteSampler) != VK_SUCCESS)
     {
         toy::LogError("[VKRenderer] CreateFallbackWhiteTexture: vkCreateSampler failed");
         DestroyFallbackWhiteTexture();
@@ -150,29 +150,29 @@ bool VKRenderer::CreateFallbackWhiteTexture()
 
 void VKRenderer::DestroyFallbackWhiteTexture()
 {
-    if (!mDevice)
+    if (!mContext.Device())
     {
         return;
     }
 
     if (mFallbackWhiteSampler != VK_NULL_HANDLE)
     {
-        vkDestroySampler(mDevice, mFallbackWhiteSampler, nullptr);
+        vkDestroySampler(mContext.Device(), mFallbackWhiteSampler, nullptr);
         mFallbackWhiteSampler = VK_NULL_HANDLE;
     }
     if (mFallbackWhiteView != VK_NULL_HANDLE)
     {
-        vkDestroyImageView(mDevice, mFallbackWhiteView, nullptr);
+        vkDestroyImageView(mContext.Device(), mFallbackWhiteView, nullptr);
         mFallbackWhiteView = VK_NULL_HANDLE;
     }
     if (mFallbackWhiteImg != VK_NULL_HANDLE)
     {
-        vkDestroyImage(mDevice, mFallbackWhiteImg, nullptr);
+        vkDestroyImage(mContext.Device(), mFallbackWhiteImg, nullptr);
         mFallbackWhiteImg = VK_NULL_HANDLE;
     }
     if (mFallbackWhiteMem != VK_NULL_HANDLE)
     {
-        vkFreeMemory(mDevice, mFallbackWhiteMem, nullptr);
+        vkFreeMemory(mContext.Device(), mFallbackWhiteMem, nullptr);
         mFallbackWhiteMem = VK_NULL_HANDLE;
     }
 }

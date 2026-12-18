@@ -69,7 +69,7 @@ static VkImageAspectFlags DepthAspect(VkFormat f)
 //--------------------------------------------------------------
 bool VKRenderer::CreateShadowResources()
 {
-    if (!mDevice || !mPhysicalDevice)
+    if (!mContext.Device() || !mContext.PhysicalDevice())
     {
         return false;
     }
@@ -113,7 +113,7 @@ bool VKRenderer::CreateShadowResources()
     DestroyShadowResources();
 
     mShadowExtent = {w, h};
-    mShadowDepthFormat = ChooseDepthFormat(mPhysicalDevice);
+    mShadowDepthFormat = ChooseDepthFormat(mContext.PhysicalDevice());
     if (mShadowDepthFormat == VK_FORMAT_UNDEFINED)
     {
         toy::LogError("[VKRenderer] Shadow: no supported depth format.");
@@ -140,7 +140,7 @@ bool VKRenderer::CreateShadowResources()
     sci.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
     sci.unnormalizedCoordinates = VK_FALSE;
 
-    if (vkCreateSampler(mDevice, &sci, nullptr, &mShadowSampler) != VK_SUCCESS)
+    if (vkCreateSampler(mContext.Device(), &sci, nullptr, &mShadowSampler) != VK_SUCCESS)
     {
         toy::LogError("[VKRenderer] Shadow: vkCreateSampler failed.");
         DestroyShadowResources();
@@ -156,7 +156,7 @@ bool VKRenderer::CreateShadowResources()
     {
         ShadowCascade& c = mShadowCascades[i];
 
-        if (!toy::vkutil::CreateImage2D(mPhysicalDevice, mDevice, w, h, mShadowDepthFormat, VK_IMAGE_TILING_OPTIMAL,
+        if (!toy::vkutil::CreateImage2D(mContext.PhysicalDevice(), mContext.Device(), w, h, mShadowDepthFormat, VK_IMAGE_TILING_OPTIMAL,
                                         VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
                                         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, c.depthImg, c.depthMem,
                                         VK_IMAGE_LAYOUT_UNDEFINED))
@@ -167,7 +167,7 @@ bool VKRenderer::CreateShadowResources()
         }
 
         c.depthView =
-            toy::vkutil::CreateImageView2D(mDevice, c.depthImg, mShadowDepthFormat, DepthAspect(mShadowDepthFormat));
+            toy::vkutil::CreateImageView2D(mContext.Device(), c.depthImg, mShadowDepthFormat, DepthAspect(mShadowDepthFormat));
 
         if (c.depthView == VK_NULL_HANDLE)
         {
@@ -242,13 +242,13 @@ bool VKRenderer::CreateShadowResources()
 
 void VKRenderer::DestroyShadowResources()
 {
-    if (!mDevice)
+    if (!mContext.Device())
     {
         mShadowCascades.clear();
 
         for (int ci = 0; ci < kShadowCascadeCount; ++ci)
         {
-            mShadowUniform[ci].Destroy(mDevice, mDescPool);
+            mShadowUniform[ci].Destroy(mContext.Device(), mDescPool);
         }
 
         mShadowSampler = VK_NULL_HANDLE;
@@ -267,19 +267,19 @@ void VKRenderer::DestroyShadowResources()
 
         if (c.depthView)
         {
-            vkDestroyImageView(mDevice, c.depthView, nullptr);
+            vkDestroyImageView(mContext.Device(), c.depthView, nullptr);
         }
         c.depthView = VK_NULL_HANDLE;
 
         if (c.depthImg)
         {
-            vkDestroyImage(mDevice, c.depthImg, nullptr);
+            vkDestroyImage(mContext.Device(), c.depthImg, nullptr);
         }
         c.depthImg = VK_NULL_HANDLE;
 
         if (c.depthMem)
         {
-            vkFreeMemory(mDevice, c.depthMem, nullptr);
+            vkFreeMemory(mContext.Device(), c.depthMem, nullptr);
         }
         c.depthMem = VK_NULL_HANDLE;
 
@@ -289,7 +289,7 @@ void VKRenderer::DestroyShadowResources()
 
     if (mShadowSampler)
     {
-        vkDestroySampler(mDevice, mShadowSampler, nullptr);
+        vkDestroySampler(mContext.Device(), mShadowSampler, nullptr);
         mShadowSampler = VK_NULL_HANDLE;
     }
 
@@ -325,7 +325,7 @@ bool VKRenderer::CreateShadowSceneUBOAndSet()
 
     for (int ci = 0; ci < kShadowCascadeCount; ++ci)
     {
-        if (!mShadowUniform[ci].Create(mDevice, mPhysicalDevice, mDescPool, set0, sizeof(VKShadowSceneUBO),
+        if (!mShadowUniform[ci].Create(mContext.Device(), mContext.PhysicalDevice(), mDescPool, set0, sizeof(VKShadowSceneUBO),
                                        frameCount))
         {
             toy::LogError("[VKRenderer] Shadow: CreateShadowSceneUBOAndSet failed cascade=%d", ci);
@@ -340,7 +340,7 @@ void VKRenderer::DestroyShadowSceneUBOAndSet()
 {
     for (int ci = 0; ci < kShadowCascadeCount; ++ci)
     {
-        mShadowUniform[ci].Destroy(mDevice, mDescPool);
+        mShadowUniform[ci].Destroy(mContext.Device(), mDescPool);
     }
 }
 
@@ -418,7 +418,7 @@ void VKRenderer::UpdateShadowSceneUBO(int cascadeIndex)
     VKShadowSceneUBO ubo{};
     std::memcpy(ubo.lightVP, &mShadowCascades[cascadeIndex].lightVP, sizeof(float) * 16);
 
-    mShadowUniform[cascadeIndex].Upload(mDevice, mFrameIndex, &ubo, sizeof(ubo));
+    mShadowUniform[cascadeIndex].Upload(mContext.Device(), mFrameIndex, &ubo, sizeof(ubo));
 }
 
 //--------------------------------------------------------------
@@ -426,7 +426,7 @@ void VKRenderer::UpdateShadowSceneUBO(int cascadeIndex)
 //--------------------------------------------------------------
 void VKRenderer::DrawShadowPass()
 {
-    if (mDevice == VK_NULL_HANDLE)
+    if (mContext.Device() == VK_NULL_HANDLE)
     {
         return;
     }
@@ -550,7 +550,7 @@ void VKRenderer::DrawShadowPass()
 //--------------------------------------------------------------
 void VKRenderer::RestoreAfterShadowPass()
 {
-    if (!mDevice || mShadowCascades.empty())
+    if (!mContext.Device() || mShadowCascades.empty())
     {
         return;
     }
@@ -594,7 +594,7 @@ bool VKRenderer::CreateShadowMapSetLayoutAndSets()
 
 void VKRenderer::DestroyShadowMapSetLayoutAndSets()
 {
-    if (!mDevice)
+    if (!mContext.Device())
     {
         mShadowMapSet.clear();
         mShadowMapSetLayout = VK_NULL_HANDLE;
@@ -610,7 +610,7 @@ void VKRenderer::DestroyShadowMapSetLayoutAndSets()
         {
             if (ds)
             {
-                vkFreeDescriptorSets(mDevice, mDescPool, 1, &ds);
+                vkFreeDescriptorSets(mContext.Device(), mDescPool, 1, &ds);
             }
             ds = VK_NULL_HANDLE;
         }
@@ -620,7 +620,7 @@ void VKRenderer::DestroyShadowMapSetLayoutAndSets()
 
 bool VKRenderer::CreateShadowSampleSet()
 {
-    if (!mDevice || !mDescPool)
+    if (!mContext.Device() || !mDescPool)
     {
         return false;
     }
@@ -659,7 +659,7 @@ bool VKRenderer::CreateShadowSampleSet()
             ai.descriptorSetCount = 1;
             ai.pSetLayouts = &set3;
 
-            if (vkAllocateDescriptorSets(mDevice, &ai, &mShadowMapSet[i]) != VK_SUCCESS ||
+            if (vkAllocateDescriptorSets(mContext.Device(), &ai, &mShadowMapSet[i]) != VK_SUCCESS ||
                 mShadowMapSet[i] == VK_NULL_HANDLE)
             {
                 toy::LogError("[VKRenderer] Shadow: alloc set=3 failed frame=%zu", i);
@@ -673,7 +673,7 @@ bool VKRenderer::CreateShadowSampleSet()
 
 void VKRenderer::UpdateShadowSampleSet()
 {
-    if (mDevice == VK_NULL_HANDLE)
+    if (mContext.Device() == VK_NULL_HANDLE)
     {
         return;
     }
@@ -729,7 +729,7 @@ void VKRenderer::UpdateShadowSampleSet()
         w[1].descriptorCount = 1;
         w[1].pImageInfo = &img1;
 
-        vkUpdateDescriptorSets(mDevice, 2, w, 0, nullptr);
+        vkUpdateDescriptorSets(mContext.Device(), 2, w, 0, nullptr);
     }
 }
 

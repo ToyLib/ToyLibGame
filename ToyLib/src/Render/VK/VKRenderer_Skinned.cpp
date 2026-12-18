@@ -55,7 +55,7 @@ static const char* NormalizePipelineNameForSet2(const char* pipelineName)
 //==============================================================
 VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t paletteCount, const char* pipelineName)
 {
-    if (!mDevice || !mDescPool || !pipelineName)
+    if (!mContext.Device() || !mDescPool || !pipelineName)
     {
         return VK_NULL_HANDLE;
     }
@@ -112,12 +112,12 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
     {
         if (s.ubo != VK_NULL_HANDLE)
         {
-            vkDestroyBuffer(mDevice, s.ubo, nullptr);
+            vkDestroyBuffer(mContext.Device(), s.ubo, nullptr);
             s.ubo = VK_NULL_HANDLE;
         }
         if (s.mem != VK_NULL_HANDLE)
         {
-            vkFreeMemory(mDevice, s.mem, nullptr);
+            vkFreeMemory(mContext.Device(), s.mem, nullptr);
             s.mem = VK_NULL_HANDLE;
         }
         s.capacity = 0;
@@ -144,8 +144,8 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
             {
                 toy::LogError("[VK] AcquireSkinnedSet: set2 layout null pipe=%s (normalized=%s)",
                               pipelineName, (set2PipeName ? set2PipeName : "null"));
-                vkDestroyBuffer(mDevice, s.ubo, nullptr);
-                vkFreeMemory(mDevice, s.mem, nullptr);
+                vkDestroyBuffer(mContext.Device(), s.ubo, nullptr);
+                vkFreeMemory(mContext.Device(), s.mem, nullptr);
                 s.ubo = VK_NULL_HANDLE;
                 s.mem = VK_NULL_HANDLE;
                 s.capacity = 0;
@@ -158,10 +158,10 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
             ai.descriptorSetCount = 1;
             ai.pSetLayouts = &set2;
 
-            if (vkAllocateDescriptorSets(mDevice, &ai, &s.set) != VK_SUCCESS || s.set == VK_NULL_HANDLE)
+            if (vkAllocateDescriptorSets(mContext.Device(), &ai, &s.set) != VK_SUCCESS || s.set == VK_NULL_HANDLE)
             {
-                vkDestroyBuffer(mDevice, s.ubo, nullptr);
-                vkFreeMemory(mDevice, s.mem, nullptr);
+                vkDestroyBuffer(mContext.Device(), s.ubo, nullptr);
+                vkFreeMemory(mContext.Device(), s.mem, nullptr);
                 s.ubo = VK_NULL_HANDLE;
                 s.mem = VK_NULL_HANDLE;
                 s.capacity = 0;
@@ -184,7 +184,7 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
         w.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
         w.pBufferInfo = &bi;
 
-        vkUpdateDescriptorSets(mDevice, 1, &w, 0, nullptr);
+        vkUpdateDescriptorSets(mContext.Device(), 1, &w, 0, nullptr);
     }
 
     // 確保成功後にインクリメント（失敗時の early return でずれないように）

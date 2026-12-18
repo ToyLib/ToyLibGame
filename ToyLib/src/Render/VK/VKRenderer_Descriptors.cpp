@@ -39,7 +39,7 @@ static VkDescriptorSetLayout GetPipelineSetLayout(VKPipelineLibrary& lib, const 
 //==============================================================
 bool VKRenderer::CreateDescriptorPool()
 {
-    if (!mDevice)
+    if (!mContext.Device())
     {
         return false;
     }
@@ -72,7 +72,7 @@ bool VKRenderer::CreateDescriptorPool()
     ci.poolSizeCount = 3;
     ci.pPoolSizes = sizes;
 
-    const VkResult vr = vkCreateDescriptorPool(mDevice, &ci, nullptr, &mDescPool);
+    const VkResult vr = vkCreateDescriptorPool(mContext.Device(), &ci, nullptr, &mDescPool);
 
     if (vr != VK_SUCCESS)
     {
@@ -87,7 +87,7 @@ bool VKRenderer::CreateDescriptorPool()
 
 void VKRenderer::DestroyDescriptorPool()
 {
-    if (!mDevice)
+    if (!mContext.Device())
     {
         return;
     }
@@ -104,7 +104,7 @@ void VKRenderer::DestroyDescriptorPool()
     //----------------------------------------------------------
     if (mDescPool != VK_NULL_HANDLE)
     {
-        vkDestroyDescriptorPool(mDevice, mDescPool, nullptr);
+        vkDestroyDescriptorPool(mContext.Device(), mDescPool, nullptr);
         mDescPool = VK_NULL_HANDLE;
     }
 }
@@ -114,7 +114,7 @@ void VKRenderer::DestroyDescriptorPool()
 //==============================================================
 bool VKRenderer::CreateSceneUBO()
 {
-    if (!mDevice || !mPhysicalDevice || !mDescPool)
+    if (!mContext.Device() || !mContext.PhysicalDevice() || !mDescPool)
     {
         return false;
     }
@@ -138,14 +138,14 @@ bool VKRenderer::CreateSceneUBO()
         return false;
     }
 
-    if (!mSceneUniformWorld.Create(mDevice, mPhysicalDevice, mDescPool, set0, sizeof(VKSceneUBO), frameCount))
+    if (!mSceneUniformWorld.Create(mContext.Device(), mContext.PhysicalDevice(), mDescPool, set0, sizeof(VKSceneUBO), frameCount))
     {
         toy::LogError("[VKRenderer] CreateSceneUBO(World) failed");
         DestroySceneUBO();
         return false;
     }
 
-    if (!mSceneUniformUI.Create(mDevice, mPhysicalDevice, mDescPool, set0, sizeof(VKSceneUBO), frameCount))
+    if (!mSceneUniformUI.Create(mContext.Device(), mContext.PhysicalDevice(), mDescPool, set0, sizeof(VKSceneUBO), frameCount))
     {
         toy::LogError("[VKRenderer] CreateSceneUBO(UI) failed");
         DestroySceneUBO();
@@ -157,8 +157,8 @@ bool VKRenderer::CreateSceneUBO()
 
 void VKRenderer::DestroySceneUBO()
 {
-    mSceneUniformWorld.Destroy(mDevice, mDescPool);
-    mSceneUniformUI.Destroy(mDevice, mDescPool);
+    mSceneUniformWorld.Destroy(mContext.Device(), mDescPool);
+    mSceneUniformUI.Destroy(mContext.Device(), mDescPool);
 }
 
 //==============================================================
@@ -273,7 +273,7 @@ void VKRenderer::UpdateSceneUBO_World()
     ubo.shadowFlags[2] = 0;
     ubo.shadowFlags[3] = 0;
 
-    mSceneUniformWorld.Upload(mDevice, mFrameIndex, &ubo, sizeof(ubo));
+    mSceneUniformWorld.Upload(mContext.Device(), mFrameIndex, &ubo, sizeof(ubo));
 }
 
 //==============================================================
@@ -307,7 +307,7 @@ void VKRenderer::UpdateSceneUBO_UI(const Matrix4& uiViewProj)
     ubo.fogParams[2] = 0.0f;
     ubo.fogParams[3] = 0.0f;
 
-    mSceneUniformUI.Upload(mDevice, mFrameIndex, &ubo, sizeof(ubo));
+    mSceneUniformUI.Upload(mContext.Device(), mFrameIndex, &ubo, sizeof(ubo));
 }
 
 //==============================================================
@@ -319,7 +319,7 @@ bool VKRenderer::CreateBufferHostVisible(VkDeviceSize size, VkBufferUsageFlags u
     outBuf = VK_NULL_HANDLE;
     outMem = VK_NULL_HANDLE;
 
-    if (!mDevice || !mPhysicalDevice || size == 0)
+    if (!mContext.Device() || !mContext.PhysicalDevice() || size == 0)
     {
         return false;
     }
@@ -330,21 +330,21 @@ bool VKRenderer::CreateBufferHostVisible(VkDeviceSize size, VkBufferUsageFlags u
     bci.usage = usage;
     bci.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
-    if (vkCreateBuffer(mDevice, &bci, nullptr, &outBuf) != VK_SUCCESS)
+    if (vkCreateBuffer(mContext.Device(), &bci, nullptr, &outBuf) != VK_SUCCESS)
     {
         return false;
     }
 
     VkMemoryRequirements req{};
-    vkGetBufferMemoryRequirements(mDevice, outBuf, &req);
+    vkGetBufferMemoryRequirements(mContext.Device(), outBuf, &req);
 
     const uint32_t typeIndex =
-        toy::vkutil::FindMemoryType(mPhysicalDevice, req.memoryTypeBits,
+        toy::vkutil::FindMemoryType(mContext.PhysicalDevice(), req.memoryTypeBits,
                                     VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 
     if (typeIndex == UINT32_MAX)
     {
-        vkDestroyBuffer(mDevice, outBuf, nullptr);
+        vkDestroyBuffer(mContext.Device(), outBuf, nullptr);
         outBuf = VK_NULL_HANDLE;
         return false;
     }
@@ -354,18 +354,18 @@ bool VKRenderer::CreateBufferHostVisible(VkDeviceSize size, VkBufferUsageFlags u
     mai.allocationSize = req.size;
     mai.memoryTypeIndex = typeIndex;
 
-    if (vkAllocateMemory(mDevice, &mai, nullptr, &outMem) != VK_SUCCESS)
+    if (vkAllocateMemory(mContext.Device(), &mai, nullptr, &outMem) != VK_SUCCESS)
     {
-        vkDestroyBuffer(mDevice, outBuf, nullptr);
+        vkDestroyBuffer(mContext.Device(), outBuf, nullptr);
         outBuf = VK_NULL_HANDLE;
         outMem = VK_NULL_HANDLE;
         return false;
     }
 
-    if (vkBindBufferMemory(mDevice, outBuf, outMem, 0) != VK_SUCCESS)
+    if (vkBindBufferMemory(mContext.Device(), outBuf, outMem, 0) != VK_SUCCESS)
     {
-        vkFreeMemory(mDevice, outMem, nullptr);
-        vkDestroyBuffer(mDevice, outBuf, nullptr);
+        vkFreeMemory(mContext.Device(), outMem, nullptr);
+        vkDestroyBuffer(mContext.Device(), outBuf, nullptr);
         outBuf = VK_NULL_HANDLE;
         outMem = VK_NULL_HANDLE;
         return false;
@@ -376,19 +376,19 @@ bool VKRenderer::CreateBufferHostVisible(VkDeviceSize size, VkBufferUsageFlags u
 
 bool VKRenderer::UploadToBuffer(VkDeviceMemory mem, const void* data, VkDeviceSize size)
 {
-    if (!mDevice || mem == VK_NULL_HANDLE || !data || size == 0)
+    if (!mContext.Device() || mem == VK_NULL_HANDLE || !data || size == 0)
     {
         return false;
     }
 
     void* mapped = nullptr;
-    if (vkMapMemory(mDevice, mem, 0, size, 0, &mapped) != VK_SUCCESS)
+    if (vkMapMemory(mContext.Device(), mem, 0, size, 0, &mapped) != VK_SUCCESS)
     {
         return false;
     }
 
     std::memcpy(mapped, data, (size_t)size);
-    vkUnmapMemory(mDevice, mem);
+    vkUnmapMemory(mContext.Device(), mem);
     return true;
 }
 
@@ -397,7 +397,7 @@ bool VKRenderer::UploadToBuffer(VkDeviceMemory mem, const void* data, VkDeviceSi
 //==============================================================
 void VKRenderer::DestroySkinnedSlots()
 {
-    if (!mDevice)
+    if (!mContext.Device())
     {
         mSkinnedSlots.clear();
         mSkinnedSlotCursor.clear();
@@ -410,18 +410,18 @@ void VKRenderer::DestroySkinnedSlots()
         {
             if (mDescPool && s.set != VK_NULL_HANDLE)
             {
-                vkFreeDescriptorSets(mDevice, mDescPool, 1, &s.set);
+                vkFreeDescriptorSets(mContext.Device(), mDescPool, 1, &s.set);
                 s.set = VK_NULL_HANDLE;
             }
 
             if (s.ubo != VK_NULL_HANDLE)
             {
-                vkDestroyBuffer(mDevice, s.ubo, nullptr);
+                vkDestroyBuffer(mContext.Device(), s.ubo, nullptr);
                 s.ubo = VK_NULL_HANDLE;
             }
             if (s.mem != VK_NULL_HANDLE)
             {
-                vkFreeMemory(mDevice, s.mem, nullptr);
+                vkFreeMemory(mContext.Device(), s.mem, nullptr);
                 s.mem = VK_NULL_HANDLE;
             }
         }
@@ -436,7 +436,7 @@ void VKRenderer::DestroySkinnedSlots()
 //==============================================================
 bool VKRenderer::CreateSkyUBO()
 {
-    if (!mDevice || !mPhysicalDevice || !mDescPool)
+    if (!mContext.Device() || !mContext.PhysicalDevice() || !mDescPool)
     {
         return false;
     }
@@ -459,7 +459,7 @@ bool VKRenderer::CreateSkyUBO()
         return false;
     }
 
-    if (!mSkyUniform.Create(mDevice, mPhysicalDevice, mDescPool, set1, sizeof(VKSkyUBO), frameCount))
+    if (!mSkyUniform.Create(mContext.Device(), mContext.PhysicalDevice(), mDescPool, set1, sizeof(VKSkyUBO), frameCount))
     {
         toy::LogError("[VKRenderer] CreateSkyUBO failed");
         return false;
@@ -470,7 +470,7 @@ bool VKRenderer::CreateSkyUBO()
 
 void VKRenderer::DestroySkyUBO()
 {
-    mSkyUniform.Destroy(mDevice, mDescPool);
+    mSkyUniform.Destroy(mContext.Device(), mDescPool);
 }
 
 //==============================================================
@@ -539,7 +539,7 @@ void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky)
     ubo.rawCloudColor[2] = sky.skyRawCloudColor.z;
     ubo.rawCloudColor[3] = 0.0f;
 
-    mSkyUniform.Upload(mDevice, mFrameIndex, &ubo, sizeof(ubo));
+    mSkyUniform.Upload(mContext.Device(), mFrameIndex, &ubo, sizeof(ubo));
 }
 
 //==============================================================
@@ -547,7 +547,7 @@ void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky)
 //==============================================================
 bool VKRenderer::CreateOverlayUBO()
 {
-    if (!mDevice || !mPhysicalDevice || !mDescPool)
+    if (!mContext.Device() || !mContext.PhysicalDevice() || !mDescPool)
     {
         return false;
     }
@@ -571,7 +571,7 @@ bool VKRenderer::CreateOverlayUBO()
         return false;
     }
 
-    if (!mOverlayUniform.Create(mDevice, mPhysicalDevice, mDescPool, set1, sizeof(VKOverlayUBO), frameCount))
+    if (!mOverlayUniform.Create(mContext.Device(), mContext.PhysicalDevice(), mDescPool, set1, sizeof(VKOverlayUBO), frameCount))
     {
         toy::LogError("[VKRenderer] CreateOverlayUBO failed");
         return false;
@@ -582,7 +582,7 @@ bool VKRenderer::CreateOverlayUBO()
 
 void VKRenderer::DestroyOverlayUBO()
 {
-    mOverlayUniform.Destroy(mDevice, mDescPool);
+    mOverlayUniform.Destroy(mContext.Device(), mDescPool);
 }
 
 //==============================================================
@@ -633,7 +633,7 @@ void VKRenderer::UpdateOverlayUBO(const OverlayPayload& overlay)
     ubo.flareColor[2] = overlay.flareColor.z;
     ubo.flareColor[3] = 0.0f;
 
-    mOverlayUniform.Upload(mDevice, mFrameIndex, &ubo, sizeof(ubo));
+    mOverlayUniform.Upload(mContext.Device(), mFrameIndex, &ubo, sizeof(ubo));
 }
 
 } // namespace toy

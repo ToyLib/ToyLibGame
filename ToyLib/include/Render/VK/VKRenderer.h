@@ -10,7 +10,7 @@
 
 #include "Render/IRenderer.h"
 #include "Render/VK/VKComputeQueue.h"
-#include "Render/VK/VKDeviceRetirement.h"
+#include "Render/VK/VKDeviceContext.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
 #include "Render/VK/VKUniformSet.h"
 #include "Utils/MathUtil.h"
@@ -38,7 +38,7 @@ struct VKResolvedPipeline;
 class VKRenderer : public IRenderer
 {
 public:
-    static constexpr uint32_t ApiVersion = VK_API_VERSION_1_4;
+    static constexpr uint32_t ApiVersion = VKDeviceContext::ApiVersion;
 
     //==========================================================
     // ライフサイクル（IRenderer）
@@ -139,11 +139,11 @@ public:
 
     const VkDevice GetVKDevice() const
     {
-        return mDevice;
+        return mContext.Device();
     }
     const VkPhysicalDevice GetVKPhysicalDevice() const
     {
-        return mPhysicalDevice;
+        return mContext.PhysicalDevice();
     }
 
 public:
@@ -178,10 +178,6 @@ private:
     //==========================================================
     // Vulkan 初期化（大枠）
     //==========================================================
-    bool CreateInstance();
-    bool CreateSurface();
-    bool PickPhysicalDevice();
-    bool CreateDeviceAndQueues();
     bool CreateSwapchainAndViews();
 
     // swapchain depth
@@ -230,19 +226,7 @@ private:
     //==========================================================
     SDL_Window* mWindow { nullptr };
 
-    VkInstance mInstance                     { VK_NULL_HANDLE };
-    VkSurfaceKHR mSurface                    { VK_NULL_HANDLE };
-    VkDebugUtilsMessengerEXT mDebugMessenger { VK_NULL_HANDLE };
-    // mEnableValidation / mEnableGpuAssistedValidation は IRenderer 側
-    // (Renderer_Settings.jsonの"validation"で設定可能)
-
-    VkPhysicalDevice mPhysicalDevice { VK_NULL_HANDLE };
-    VkDevice mDevice                 { VK_NULL_HANDLE };
-
-    VkQueue mQueueGraphics        { VK_NULL_HANDLE };
-    VkQueue mQueuePresent         { VK_NULL_HANDLE };
-    uint32_t mQueueFamilyGraphics { UINT32_MAX };
-    uint32_t mQueueFamilyPresent  { UINT32_MAX };
+    VKDeviceContext mContext;
 
 private:
     //==========================================================
@@ -369,9 +353,6 @@ private:
     VkDescriptorSet AcquireSkinnedSet(const Matrix4* palette, uint32_t paletteCount, const char* pipelineName);
 
     void DestroySkinnedSlots();
-
-    // Shared by the renderer and accessed weakly by resources from this device generation.
-    std::shared_ptr<VKDeviceRetirement> mRetirement;
 
 public:
     //==========================================================
