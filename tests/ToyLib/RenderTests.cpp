@@ -1,4 +1,6 @@
 #include "TestSupport.h"
+#include "Render/ResolvedMeshMaterial.h"
+#include "Asset/Material/Texture.h"
 #include "Render/VK/VKComputeQueue.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
@@ -19,6 +21,46 @@
 #include "../../ToyLib/src/Render/BucketTraversal.h"
 
 namespace tests {
+
+static void TestMeshMaterial()
+{
+    using namespace toy;
+    const auto missing = ResolveMeshMaterial(nullptr);
+    CHECK(!missing.map && !missing.useTexture && !missing.overrideEnabled);
+    CHECK(missing.baseColor.x == 1 && missing.specPower == 64 && missing.opacity == 1);
+    Material material;
+    CHECK(!ResolveMeshMaterial(&material).useTexture);
+    auto map = std::make_shared<Texture>();
+    material.SetDiffuseMap(map);
+    material.SetDiffuseColor(Vector3{0.25f, 0.5f, 1});
+    material.SetSpecPower(17);
+    const auto owners = map.use_count();
+    auto regular = ResolveMeshMaterial(&material);
+    CHECK(regular.useTexture && regular.map == map.get());
+    CHECK(regular.baseColor.x == 0.25f && regular.specPower == 17);
+    material.SetUseTexture(false);
+    CHECK(!ResolveMeshMaterial(&material).useTexture);
+    material.SetUseTexture(true);
+    material.SetOverrideColor(true, Vector3{1,0,0});
+    MeshPayload mesh{};
+    mesh.groundTileSize = 4;
+    mesh.groundFog = false;
+    const auto base = ResolveMeshMaterial(&material, &mesh);
+    CHECK(base.overrideEnabled && !base.useTexture && base.overrideColor.x == 1 && base.groundParam == -4);
+    mesh.overrideColor = true;
+    mesh.overrideColorValue = Vector3{0,1,0};
+    CHECK(ResolveMeshMaterial(&material, &mesh).overrideColor.y == 1);
+    SkinnedMeshPayload skin{};
+    skin.opacity = 0.5f;
+    skin.toon = true;
+    skin.overrideColor = true;
+    skin.overrideColorValue = Vector3{0,0,1};
+    const auto draw = ResolveMeshMaterial(&material, &skin);
+    CHECK(draw.toon && draw.opacity == 0.5f && draw.overrideColor.z == 1 && !draw.useTexture);
+    CHECK(ResolveMeshMaterial(nullptr, &skin).overrideEnabled);
+    CHECK(ResolveMeshMaterial(&material).overrideColor.x == 1 && material.GetOverrideColor());
+    CHECK(map.use_count() == owners);
+}
 
 static void TestCaptureSlots()
 {
@@ -627,6 +669,7 @@ void RunRenderTests()
     lights.SetAtmosphereEnabled(true);
     const auto restored = lights.BuildLightData(Matrix4::Identity);
     CHECK(restored.fogMinDist == 10 && restored.fogMaxDist == 200);
+    TestMeshMaterial();
     TestCaptureSlots();
     TestImageFences();
     TestRetirementQueue();
