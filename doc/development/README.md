@@ -20,6 +20,7 @@
 
 ## GPU 計算と性能計測
 
+- [Vulkan Push Descriptors 移行計画](roadmap/push-descriptors.md)
 - [macOS の Vulkan 専用化と Windows・Linux の OpenGL 4.5 移行案](roadmap/render-backends.md)
 - [ToyGen の GPU 計算と描画の開発計画](roadmap/gpu-programming.md)
 - [FirstLight の GL・VK 性能比較と macOS の描画先取得待ち](roadmap/firstlight-performance.md)
