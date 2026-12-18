@@ -221,7 +221,7 @@ struct LauncherState
     bool scrollToSelected { true };
 
     // この操作は、未保存の設定があれば確認してから行う
-    int launchRequest { -1 };
+    LaunchRequest launchRequest;
     bool exitRequest  { false };
 
     void SelectCategory(Category id)
@@ -261,7 +261,7 @@ void HandleListKeys(int count, int offset, int& selected, LauncherState& state)
     if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
         ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false))
     {
-        state.launchRequest = offset + selected;
+        state.launchRequest = {offset + selected};
     }
 }
 
@@ -284,22 +284,45 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
         if (row > 0 && item.separatorBefore) ImGui::Separator();
         const auto pos = ImGui::GetCursorScreenPos();
         const float width = ImGui::GetContentRegionAvail().x;
+        const bool buttons = games && !pending;
+        const float gap = ImGui::GetStyle().ItemSpacing.x;
+        const float buttonWidth = ImGui::GetFontSize() * 2.6f;
+        // VK 専用の行も GL 列を空け、バッジと選択背景の右端を揃える。
+        const float titleWidth = buttons ? std::max(1.f, width - 2 * (buttonWidth + gap)) : width;
         if (pending)
             ImGui::Dummy({width, rowHeight});
-        else if (ImGui::Selectable("##item", row == selected, 0, ImVec2(0.0f, rowHeight)))
+        else if (ImGui::Selectable("##item", row == selected, 0, ImVec2(titleWidth, rowHeight)))
         {
             selected = row;
-            state.launchRequest = offset + row;
+            state.launchRequest = {offset + row};
         }
-        // 行全体を一つの選択項目に保ち、長いタイトルはバッジの手前で切る。
+        // タイトル選択とボタンの当たり判定を分ける。VK は常に右端。
+        if (buttons)
+        {
+            const auto launch = [&](const char* label, RenderBackendType backend, const char* hint)
+            {
+                ImGui::SameLine(0.f, item.vulkanOnly ? buttonWidth + 2 * gap : gap);
+                ImGui::SetCursorScreenPos({ImGui::GetCursorScreenPos().x,
+                                           pos.y + (rowHeight - ImGui::GetFrameHeight()) * .5f});
+                if (ImGui::Button(label, {buttonWidth, 0.f}))
+                {
+                    selected = row;
+                    state.launchRequest = {offset + row, backend};
+                }
+                ImGui::SetItemTooltip("%s", hint);
+            };
+            if (!item.vulkanOnly) launch("GL", RenderBackendType::OpenGL, "今回だけ OpenGL で起動");
+            launch("VK", RenderBackendType::Vulkan, item.vulkanOnly ? "Vulkan 専用" : "今回だけ Vulkan で起動");
+        }
         auto* draw = ImGui::GetWindowDrawList();
         const float pad = ImGui::GetStyle().FramePadding.x * 2;
         const float y = pos.y + (rowHeight - ImGui::GetTextLineHeight()) * .5f;
-        float right = pos.x + width - pad;
+        float right = pos.x + titleWidth - pad;
         const auto drawBadge = [&](const char* text, ImU32 background, ImU32 foreground)
         {
             if (!text) return;
             const float left = right - ImGui::CalcTextSize(text).x - pad * 2;
+            if (left < pos.x + pad + ImGui::GetFontSize() * 3) return;
             draw->AddRectFilled({left, y - 2}, {right, y + ImGui::GetTextLineHeight() + 2},
                                 background, rowHeight * .2f);
             draw->AddText({left + pad, y}, foreground, text);
@@ -324,6 +347,8 @@ void DrawLaunchList(std::span<const LaunchRow> labels, int offset, int& selected
     ImGui::EndChild();
     if (games && !state.pending.empty())
         ImGui::TextDisabled("グレーのゲームは再ビルド後に起動できます。");
+    else if (games)
+        ImGui::TextDisabled("タイトル・Enter で通常起動   GL / VK で今回の描画 API を指定");
     else
         ImGui::TextDisabled("クリックで起動   上下: 選択   Enter: 起動   Esc: 終了");
 }
@@ -460,7 +485,7 @@ bool ConfirmUnsaved(LauncherState& state, SettingsPanel& settings)
             // エラーを表示しているページへ移る
             state.category = Category::Settings;
             state.page = failed;
-            state.launchRequest = -1;
+            state.launchRequest = {};
             state.exitRequest = false;
         }
         close = true;
@@ -475,7 +500,7 @@ bool ConfirmUnsaved(LauncherState& state, SettingsPanel& settings)
     if (ImGui::Button("キャンセル", buttonSize) ||
         (!ImGui::IsWindowAppearing() && ImGui::IsKeyPressed(ImGuiKey_Escape, false)))
     {
-        state.launchRequest = -1;
+        state.launchRequest = {};
         state.exitRequest = false;
         close = true;
     }
@@ -495,7 +520,7 @@ void DrawLauncher(std::span<const LaunchRow> labels, std::span<const LaunchRow> 
     DrawMenu(state, settings.HasUnsaved());
     ImGui::SameLine();
     ImGui::BeginChild("content");
-    const bool canNavigate = state.launchRequest < 0 && !state.exitRequest &&
+    const bool canNavigate = state.launchRequest.row < 0 && !state.exitRequest &&
         !ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
     if (state.category == Category::Settings || state.category == Category::Build)
     {
@@ -543,14 +568,14 @@ void DrawLauncher(std::span<const LaunchRow> labels, std::span<const LaunchRow> 
 
 } // namespace
 
-int RunLauncherWindow(std::span<const LaunchRow> labels, std::span<const LaunchRow> tools,
+LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<const LaunchRow> tools,
                       int selected, bool& cancelled, const char* title)
 {
     GuiWindow window;
     if (!window.Initialize(title))
     {
         toy::LogError("[Launch] %s", SDL_GetError());
-        return -1;
+        return {};
     }
 
     LauncherState state;
@@ -558,12 +583,12 @@ int RunLauncherWindow(std::span<const LaunchRow> labels, std::span<const LaunchR
     state.SelectCategory(Category::Games);
     state.selectedGame = selected;
     SettingsPanel settings;
-    int result = -1;
+    LaunchRequest result;
 
     // 入力の直後は数フレーム描き、何も無い間はイベントを待つ
     int framesToRender = 3;
 
-    while (!cancelled && result < 0)
+    while (!cancelled && result.row < 0)
     {
         SDL_Event event;
         bool hasEvent = framesToRender > 0
@@ -576,7 +601,7 @@ int RunLauncherWindow(std::span<const LaunchRow> labels, std::span<const LaunchR
                 toy::IsQuitShortcut(event))
             {
                 state.exitRequest = true;
-                state.launchRequest = -1;
+                state.launchRequest = {};
             }
             framesToRender = 3;
             hasEvent = SDL_PollEvent(&event);
@@ -597,12 +622,12 @@ int RunLauncherWindow(std::span<const LaunchRow> labels, std::span<const LaunchR
 
         DrawLauncher(labels, tools, state, settings, window.TopInset());
 
-        if (state.launchRequest >= 0 || state.exitRequest)
+        if (state.launchRequest.row >= 0 || state.exitRequest)
         {
             if (!settings.HasUnsaved() || ConfirmUnsaved(state, settings))
             {
                 cancelled = state.exitRequest;
-                result = state.exitRequest ? -1 : state.launchRequest;
+                if (!cancelled) result = state.launchRequest;
             }
             // 確認の表示が遅れないように、描き続ける
             framesToRender = 3;

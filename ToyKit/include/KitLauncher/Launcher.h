@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Engine/Core/ApplicationEntry.h"
+#include "Render/RenderBackendState.h"
 
 #include <filesystem>
 #include <memory>
@@ -22,6 +23,14 @@ struct GameRegistration
     bool separatorBefore { false }; // ツール項目の前に区切り線を表示する
     const char* frameworkBadge { nullptr }; // 制作に使用したライブラリの表示名
     bool sandbox { false };
+    bool vulkanOnly { false };
+
+    constexpr RenderBackendType ResolveBackend(RenderBackendType preferred,
+                                               RenderBackendType requested = RenderBackendType::Unknown) const
+    {
+        if (vulkanOnly) return RenderBackendType::Vulkan;
+        return requested == RenderBackendType::Unknown ? preferred : requested;
+    }
 
     std::filesystem::path ProjectDirectory() const
     {

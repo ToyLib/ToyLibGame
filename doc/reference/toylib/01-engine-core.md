@@ -24,6 +24,18 @@ ToyLib の `main()` は `CreateUserApplication(toy::LaunchMode& mode)` を呼び
 
 開発ツールは `tools/Studio/<ID>/Entry.h` に同じ形で置くと、ランチャーの左で **ToyLib Studio** を選んだときに右の一覧に並びます（例: [ToyKit Character Designer](../../../tools/Studio/CharacterDesigner/README.md)）。
 
+### ゲームごとの描画 API
+
+Vulkan 専用にする場合は、[CoolClock](../../../Game/CoolClock/Entry.h) のように `Entry.h` の `game_entry::<ID>` 名前空間に次の宣言を加えます。
+
+```cpp
+inline constexpr bool VulkanOnly = true;
+```
+
+省略または `false` なら GL・VK 両対応です。FirstLight のように OpenGL でも CPU 計算で動く作品は両対応にします。Compute Shader の有無からは自動判定しません。
+
+ゲーム一覧の GL・VK ボタンで指定した API は、その起動にだけ適用します。タイトルクリック、Enter、`--game <ID>` は設定ファイルの `renderer_backend` に従います。`VulkanOnly = true` のときは GL ボタンを表示せず、設定にかかわらず Vulkan を使います。次回のビルド対象の選択には影響しません。
+
 ### ゲームごとの仮想解像度
 
 [OniTaiji の Entry.h](../../../Game/OniTaiji/Entry.h) のように、`Game/<ID>/Entry.h` の `game_entry::<ID>` 名前空間に次の定数を追加してビルドします。以下は 320×240 の例です。

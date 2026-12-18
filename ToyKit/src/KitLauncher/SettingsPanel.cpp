@@ -38,7 +38,7 @@ struct Field
 };
 
 constexpr Field APPLICATION_FIELDS[] = {
-    {nullptr, "/renderer_backend", "レンダラー", Kind::Backend},
+    {nullptr, "/renderer_backend", "デフォルトバックエンド", Kind::Backend},
     {nullptr, "/target_fps", "目標FPS (0=無制限)", Kind::Int},
     {"画面", "/screen/screen_width", "幅", Kind::Int},
     {nullptr, "/screen/screen_height", "高さ", Kind::Int},

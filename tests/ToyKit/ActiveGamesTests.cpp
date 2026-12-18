@@ -77,6 +77,15 @@ void RunActiveGamesTests()
 
     toy::GameRegistration trial{.id = "Trial", .label = "Trial", .create = nullptr,
                                 .priority = {}, .sandbox = true};
+    using Backend = toy::RenderBackendType;
+    CHECK(trial.ResolveBackend(Backend::OpenGL) == Backend::OpenGL);
+    CHECK(trial.ResolveBackend(Backend::Vulkan) == Backend::Vulkan);
+    CHECK(trial.ResolveBackend(Backend::Vulkan, Backend::OpenGL) == Backend::OpenGL);
+    CHECK(trial.ResolveBackend(Backend::OpenGL, Backend::Vulkan) == Backend::Vulkan);
+    trial.vulkanOnly = true;
+    CHECK(trial.ResolveBackend(Backend::OpenGL) == Backend::Vulkan);
+    CHECK(trial.ResolveBackend(Backend::OpenGL, Backend::OpenGL) == Backend::Vulkan);
+
     struct ShaderApp : toygen::App { using App::ComputeShaderPath; } app;
     auto& assets = *app.GetAssetManager();
     toy::kit::StudioPaths::MountProject(assets, workspace / trial.ProjectDirectory());

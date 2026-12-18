@@ -49,7 +49,8 @@ const GameRegistration* FindGame(std::span<const GameRegistration> games, std::s
 }
 
 const GameRegistration* SelectGame(std::span<const GameRegistration> games,
-                                   const GameRegistration* initialGame, bool& cancelled, const char* title, GameBadge badge)
+                                   const GameRegistration* initialGame, bool& cancelled,
+                                   const char* title, GameBadge badge, RenderBackendType& backend)
 {
     // ゲーム、ツールの順に並べる
     std::vector<const GameRegistration*> rows;
@@ -67,7 +68,7 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
             selected = static_cast<int>(rows.size());
         }
         rows.push_back(&game);
-        labels.push_back({game.id, game.label.data(), badge ? badge(game.id) : nullptr, false, game.frameworkBadge, game.sandbox});
+        labels.push_back({game.id, game.label.data(), badge ? badge(game.id) : nullptr, false, game.frameworkBadge, game.sandbox, game.vulkanOnly});
     }
     for (const auto& game : games)
     {
@@ -78,14 +79,16 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
         }
     }
 
-    const int row = launcher::RunLauncherWindow(labels, tools, selected, cancelled, title);
-    return row < 0 ? nullptr : rows[row];
+    const auto request = launcher::RunLauncherWindow(labels, tools, selected, cancelled, title);
+    backend = request.backend;
+    return request.row < 0 ? nullptr : rows[request.row];
 }
 
-std::unique_ptr<Application> CreateGameApplication(const GameRegistration& game)
+std::unique_ptr<Application> CreateGameApplication(
+    const GameRegistration& game, RenderBackendType requested = RenderBackendType::Unknown)
 {
     // 前のゲームで決まった値が残るので、起動のたびに設定ファイルから読み直す
-    RenderBackendState::Get().Set(ReadPreferredBackend());
+    RenderBackendState::Get().Set(game.ResolveBackend(ReadPreferredBackend(), requested));
     auto app = game.create();
     if (app && !game.isTool)
     {
@@ -120,7 +123,8 @@ std::unique_ptr<Application> CreateLauncherApplication(
 
     static const GameRegistration* lastGame = nullptr;
     bool cancelled = false;
-    const GameRegistration* choice = SelectGame(games, lastGame, cancelled, title, badge);
+    RenderBackendType backend = RenderBackendType::Unknown;
+    const GameRegistration* choice = SelectGame(games, lastGame, cancelled, title, badge, backend);
     if (cancelled)
     {
         mode = LaunchMode::Cancelled;
@@ -136,7 +140,7 @@ std::unique_ptr<Application> CreateLauncherApplication(
         lastGame = choice;
     }
     mode = LaunchMode::ReturnToLauncher;
-    return CreateGameApplication(*choice);
+    return CreateGameApplication(*choice, backend);
 }
 
 } // namespace toy

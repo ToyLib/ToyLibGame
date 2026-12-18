@@ -7,6 +7,7 @@ namespace game_entry::CoolClock
 inline constexpr char DisplayName[] = "Cool Clock";
 inline constexpr int VirtualWidth = 1280;
 inline constexpr int VirtualHeight = 720;
+inline constexpr bool VulkanOnly = true;
 inline constexpr int ListPriority = 10;
 
 class Application final : public toy::kit::GameApplication

@@ -46,6 +46,12 @@ ToyLib Studio は、軽量ゲームエンジン ToyLib を基盤に、C++20 で�
 
 登録後は [環境構築](doc/setup/README.md) と同じ手順で `PrepareRun` を再ビルドし、実行ファイルのあるディレクトリで起動します。制作ガイドの例では、`--game SignalTap` または `--game SphereDemo` を指定します。
 
+### 描画 API を選ぶ
+
+ゲーム名の右の **GL**（OpenGL）または **VK**（Vulkan）で、今回だけ描画 API を指定して起動できます。タイトルをクリックするか Enter を押すと、設定の `renderer_backend` を使います。`--game <ID>` で直接起動するときも同じです。ボタンによる選択は設定ファイルに保存されません。
+
+Vulkan 専用作品は **VK** だけを表示し、通常起動・直接起動ともに Vulkan を使います。[Entry.h の指定方法](doc/reference/toylib/01-engine-core.md#ゲームごとの描画-api)を参照してください。
+
 ### 次回のビルド対象を選ぶ
 
 「次回のビルド」は作業ディレクトリから見て `Game/*/Entry.h` または `Sandbox/*/Entry.h` が1件以上ある場合だけ表示されます。リポジトリ直下で `./build/GameApp` を起動すると表示され、`build/` 内で `./GameApp` を起動すると非表示になります。ゲームを選ぶと、ソース側の `Game/ActiveGames.txt` にフォルダ名が1行ずつ自動保存されます。ランチャーを終了し、IDE または `cmake --build build --target PrepareRun` でビルドしてください。起動中のゲーム一覧は変わりません。ToyLib Studio のツールは常に使えます。
