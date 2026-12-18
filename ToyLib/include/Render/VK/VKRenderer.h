@@ -17,6 +17,7 @@
 #include "Render/VK/VKUniformSet.h"
 #include "Render/VK/VKSceneCaptureResources.h"
 #include "Render/VK/VKShadowResources.h"
+#include "Render/VK/VKPostEffectResources.h"
 #include "Utils/MathUtil.h"
 
 #include <SDL3/SDL.h>
@@ -350,11 +351,7 @@ private:
     void DrawToRenderTarget(const SceneCaptureRequest& req) override;
 
 private:
-    // 2段目用の中間オフスクリーンターゲット(mPostMidRTを使う) + 専用パイプライン(color only)
-    bool mPostMidPipelineReady { false };
-    bool EnsurePostMidPipeline();
-    bool EnsurePostMidTarget();
-
+    VKPostEffectResources mPostResources;
     bool mRenderToSceneRTThisFrame { false };
 };
 

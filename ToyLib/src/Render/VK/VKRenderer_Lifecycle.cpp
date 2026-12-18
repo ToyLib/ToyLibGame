@@ -169,17 +169,7 @@ void VKRenderer::Shutdown()
     ClearGeometryStreams();
 
     mShadow.Destroy();
-    if (mSceneRT)
-    {
-        mSceneRT->Unload();
-        mSceneRT.reset();
-    }
-    if (mPostMidRT)
-    {
-        mPostMidRT->Unload();
-        mPostMidRT.reset();
-    }
-    mPostMidPipelineReady = false;
+    mPostResources.Destroy();
 
     //==========================================================
     // Descriptors (must be destroyed before VkDevice)

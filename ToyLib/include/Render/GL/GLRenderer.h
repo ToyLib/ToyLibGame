@@ -68,6 +68,12 @@ protected:
     void DrawUIPass() override;
 
 private:
+    // メインシーン（ポスト用）RenderTarget
+    std::shared_ptr<IRenderTarget> mSceneRT;
+
+    // 2段ポストエフェクト用の中間RenderTarget（stage0の出力 / stage1の入力）
+    std::shared_ptr<IRenderTarget> mPostMidRT;
+
     // 種類別の処理で描画まで完了した場合は true。false の場合は通常のジオメトリを描画する。
     bool DispatchItem(const RenderItem& it, RenderPass pass, int cascadeIndex);
 

@@ -71,35 +71,18 @@ bool VKRenderer::BeginFrame()
         mNeedRecreateSwapchain = false;
     }
 
-    // SceneRT check
-    //---------------------------------------------------------
-    mRenderToSceneRTThisFrame = (mPost.stage0.type != PostEffectType::None ||
-                                  mPost.stage1.type != PostEffectType::None);
-
-    if (mRenderToSceneRTThisFrame)
+    // Prepare all targets before acquiring an image, so failure can safely skip a frame.
+    const bool first = mPost.stage0.type != PostEffectType::None;
+    const bool second = mPost.stage1.type != PostEffectType::None;
+    mRenderToSceneRTThisFrame = first || second;
+    if (mRenderToSceneRTThisFrame &&
+        !mPostResources.Prepare(mContext.Device(), mScreen.Extent(), mScreen.ColorFormat(),
+                                first && second, mPipelines, mShaderPath))
     {
-        if (!mSceneRT)
-        {
-            mSceneRT = CreateRenderTarget();
-        }
-
-        if (!mSceneRT)
-        {
-            toy::LogError("[VKRenderer] SceneRT create failed");
-            return false;
-        }
-
-        if (mSceneRT->GetWidth() != (int)mScreenWidth || mSceneRT->GetHeight() != (int)mScreenHeight)
-        {
-            if (!mSceneRT->Create((int)mScreenWidth, (int)mScreenHeight))
-            {
-                toy::LogError("[VKRenderer] SceneRT resize failed");
-                return false;
-            }
-        }
+        toy::LogError("[VKRenderer] Post effect preparation failed");
+        return false;
     }
 
-    //---------------------------------------------------------
     const auto result = mFrame.Begin(mFrameWaitTimeMs);
     if (result != VKFrameContext::Result::Success)
     {

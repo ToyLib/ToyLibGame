@@ -114,7 +114,7 @@ void VKRenderer::BeginColorRenderingIfNeeded()
     vkutil::ColorTarget target{};
     if (mRenderToSceneRTThisFrame)
     {
-        auto* rt = dynamic_cast<VKSceneRenderTarget*>(mSceneRT.get());
+        auto* rt = mPostResources.Scene();
         if (!rt) return;
         target = {rt->GetColorImage(), rt->GetColorView(), rt->GetExtent(),
                   rt->GetDepthImage(), rt->GetDepthView(), rt->GetDepthFormat()};

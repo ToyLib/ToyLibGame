@@ -37,10 +37,6 @@ bool VKRenderer::BuildDefaultPipelines()
     // DescriptorSet を vkUpdateDescriptorSets してクラッシュする）
     DestroySkinnedSlots();
 
-    // "PostEffectMid"(2段目用パイプライン)も mPipelines.DestroyAll() で消えるため、
-    // 次回 DrawPostEffectPass() で作り直させる
-    mPostMidPipelineReady = false;
-
     //==========================================================
     // 1) Swapchain(Format/Extent) 用パイプライン
     //==========================================================

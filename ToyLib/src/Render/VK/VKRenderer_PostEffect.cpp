@@ -66,79 +66,41 @@ static bool BindVertexArrayVK_Post(VkCommandBuffer cmd, const GeometryHandle& gh
     return true;
 }
 
-//--------------------------------------------------------------
-// EnsurePostMidTarget
-//  - 2段目の入力となる中間オフスクリーンターゲット(color only)を
-//    現在のswapchainサイズに合わせて用意する
-//--------------------------------------------------------------
-bool VKRenderer::EnsurePostMidTarget()
+VKPostEffectResources::VKPostEffectResources() = default;
+VKPostEffectResources::~VKPostEffectResources() = default;
+
+void VKPostEffectResources::Destroy()
 {
-    if (mContext.Device() == VK_NULL_HANDLE)
-    {
-        return false;
-    }
-
-    if (mScreen.Extent().width == 0 || mScreen.Extent().height == 0)
-    {
-        return false;
-    }
-
-    if (!mPostMidRT)
-    {
-        mPostMidRT = std::make_shared<VKPostMidTarget>();
-    }
-
-    if (!mPostMidRT->Resize(static_cast<int>(mScreen.Extent().width), static_cast<int>(mScreen.Extent().height)))
-    {
-        toy::LogError("[VKRenderer] EnsurePostMidTarget: resize failed");
-        mPostMidRT.reset();
-        return false;
-    }
-
-    return true;
+    mMid.reset();
+    mScene.reset();
 }
 
-//--------------------------------------------------------------
-// EnsurePostMidPipeline
-//  - 中間ターゲット向けのcolor onlyを使う専用パイプライン
-//    ("PostEffect"とシェーダー/descriptor layout/push constantは同一)
-//--------------------------------------------------------------
-bool VKRenderer::EnsurePostMidPipeline()
+bool VKPostEffectResources::Prepare(VkDevice device, VkExtent2D extent, VkFormat color, bool twoStages,
+                                    VKPipelineLibrary& pipelines, const std::string& shaderPath)
 {
-    if (mPostMidPipelineReady)
+    auto* post = pipelines.Get("PostEffect");
+    if (!device || !extent.width || !extent.height || !post || !post->IsValid()) return false;
+    if (!mScene || mScene->GetColorFormat() != color)
+        mScene = std::make_unique<VKSceneRenderTarget>(color);
+    if (!mScene->Resize(extent.width, extent.height))
     {
-        return true;
-    }
-
-    if (!EnsurePostMidTarget())
-    {
+        mScene.reset();
         return false;
     }
+    if (!twoStages) return true;
 
-    auto* midRT = dynamic_cast<VKPostMidTarget*>(mPostMidRT.get());
-    if (!midRT)
+    // The intermediate target has its own fixed color format and no depth attachment.
+    if (!mMid) mMid = std::make_unique<VKPostMidTarget>();
+    if (!mMid->Resize(extent.width, extent.height))
     {
+        mMid.reset();
         return false;
     }
-
-    const std::string base = mShaderPath + "VK/spv/";
-    VKPipelineDesc post = toy::VKPipelinePresets::MakePostEffect(base);
-
-    if (!mPipelines.CreatePipeline("PostEffectMid", mContext.Device(), {midRT->GetColorFormat(), VK_FORMAT_UNDEFINED}, midRT->GetExtent(), post))
-    {
-        toy::LogError("[VKRenderer] EnsurePostMidPipeline: CreatePipeline failed");
-        return false;
-    }
-
-    VKPipeline* pipe = mPipelines.Get("PostEffectMid");
-    if (!pipe || !pipe->IsValid())
-    {
-        toy::LogError("[VKRenderer] EnsurePostMidPipeline: pipeline invalid");
-        return false;
-    }
-
-    mPostMidPipelineReady = true;
-    return true;
+    auto* mid = pipelines.Get("PostEffectMid");
+    if (mid && mid->IsValid()) return true;
+    const auto desc = VKPipelinePresets::MakePostEffect(shaderPath + "VK/spv/");
+    return pipelines.CreatePipeline("PostEffectMid", device,
+                                    {mMid->GetColorFormat(), VK_FORMAT_UNDEFINED}, extent, desc);
 }
 
 //--------------------------------------------------------------
@@ -151,12 +113,12 @@ void VKRenderer::DrawPostEffectPass()
         return;
     }
 
-    if (!mSceneRT)
+    if (!mPostResources.Scene())
     {
         return;
     }
 
-    auto sceneTex = mSceneRT->GetColorTexture();
+    auto sceneTex = mPostResources.Scene()->GetColorTexture();
     if (!sceneTex)
     {
         return;
@@ -193,13 +155,6 @@ void VKRenderer::DrawPostEffectPass()
     VkCommandBuffer cmd = mFrame.Commands();
     if (cmd == VK_NULL_HANDLE)
     {
-        return;
-    }
-
-    // 2段目が要るなら中間RTと専用パイプラインを用意しておく
-    if (stageCount > 1 && !EnsurePostMidPipeline())
-    {
-        toy::LogError("[VKRenderer] DrawPostEffectPass: mid pipeline unavailable");
         return;
     }
 
@@ -246,7 +201,7 @@ void VKRenderer::DrawPostEffectPass()
         }
         else
         {
-            auto* midRT = dynamic_cast<VKPostMidTarget*>(mPostMidRT.get());
+            auto* midRT = mPostResources.Mid();
             if (!midRT)
             {
                 return;
@@ -301,7 +256,7 @@ void VKRenderer::DrawPostEffectPass()
         pc.params0[0] = static_cast<float>(stages[i].type);
         pc.params0[1] = stages[i].intensity;
         pc.params0[2] = timeSec;
-        // flipY: mSceneRTを直接サンプルする最初のステージだけ補正が要る。
+        // flipY: SceneRTを直接サンプルする最初のステージだけ補正が要る。
         // 中間RTは非反転ビューポートで焼いているので、それを読む後段はflip不要。
         pc.params0[3] = (i == 0) ? 1.0f : 0.0f;
 
@@ -314,7 +269,7 @@ void VKRenderer::DrawPostEffectPass()
         if (!isLast)
         {
             EndColorRenderingIfNeeded();
-            input = mPostMidRT->GetColorTexture();
+            input = mPostResources.Mid()->GetColorTexture();
         }
     }
 }
