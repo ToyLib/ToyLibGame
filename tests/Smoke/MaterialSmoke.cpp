@@ -161,12 +161,12 @@ struct MaterialSmoke final : toy::Application
         if (frame == 10) GetRenderer()->SetPostEffect({{}, {PostEffectType::Sepia}});
         if (frame == 13) GetRenderer()->SetPostEffect({{PostEffectType::CRT}});
         if (frame == 15) GetRenderer()->SetPostEffect({});
+        if (frame == 16) shared->SetUseTexture(true);
         if (frame == 17) GetRenderer()->SetPostEffect({{PostEffectType::Sepia}, {PostEffectType::CRT}});
         if (frame == 18) CHECK(SDL_SetWindowSize(GetSDLWindow(), 1024, 576));
-        if (frame == 24) GetRenderer()->SetPostEffect({});
-        if (frame == 16) shared->SetUseTexture(true);
         if (frame == 20) CHECK(SDL_SetWindowSize(GetSDLWindow(), 960, 540));
         if (frame == 22) GetRenderer()->SetVSync(!GetRenderer()->IsVSyncEnabled());
+        if (frame == 24) GetRenderer()->SetPostEffect({});
         if (frame == 25) CheckPipelines();
         if (frame == 26)
         {

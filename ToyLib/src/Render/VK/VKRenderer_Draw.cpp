@@ -126,6 +126,7 @@ void VKRenderer::BeginColorScope(render::Image output)
 
     VkViewport vp{};
     vp.x = 0.0f;
+    // The next post stage samples Mid without a vertical flip.
     vp.y = mid ? 0.0f : (float)extent.height;
     vp.width = (float)extent.width;
     vp.height = mid ? (float)extent.height : -(float)extent.height;
@@ -180,7 +181,6 @@ void VKRenderer::DrawWorldPass()
     {
         return;
     }
-
 
     if (!mActiveColorImage)
     {

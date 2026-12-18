@@ -93,3 +93,47 @@ Capture は当該フレームの Shadow より先に走る。影参照はフレ�
 - 色の Clear で描画区間を開き、Preserve は同じ区間を継続。Scene と Mid は次段のサンプル用、画面は最後の合成後に提示用として閉じる。GL・VK で有効な段だけ実行し、入力画像から VK の上下反転を決める。
 - Capture と影は独立したノード内で遷移を完結。影の重複した終了処理を削除。VK の画面は毎回取得した画像番号から解決し、グラフは物理画像やレイアウトをフレーム間で保持しない。
 - MaterialSmoke に Capture とポスト 0・1・2 段、連続リサイズと VSync 切替の併用を追加。GL・VK、RenderTests、Release 画像と描画回数が合格。GL は既存の SceneRT を検証用ビルドで外し、再作成失敗と復帰を再確認。
+
+### Phase 4
+
+- GL のリサイズ時に無条件で SceneRT を再作成していた処理を削除。描画前に必要な画像だけを確認し、UnloadData では解放した描画先への参照も外す。ポスト段の設定値はグラフ作成時にコピーして実行中の入力を固定した。
+- Vulkan の MaterialSmoke で実行ログを採取。stage1 単独の Scene → Screen、2 段の Scene → Mid → Screen、外部 Overlay がない場合の Fade 後の提示を確認。
+
+### 最終検証とコスト
+
+Apple M4 Pro、macOS で実施。Windows・Linux と他の GPU は未検証。
+
+| 項目 | 結果 |
+| --- | --- |
+| CMake Debug / Xcode Debug | GL・VK 両対応と VK 専用の両方で成功 |
+| CTest | 両対応 20/20、VK 専用 20/20 |
+| MaterialSmoke、PointComputeSmoke、OverlaySmoke、FirstLightSmoke | 両対応 GL・VK と専用 VK で計 12/12。同期検証エラーなし。VK の終了時回収保留は全件 0 |
+| Release Vulkan | GraphicsBaseline.py の Field 3 枚と PushBaseline.py の First Light 7 枚が完全一致。Field の描画回数は順に 441、443、279、RTT は各 14 |
+
+- Debug の模擬 Draw は Phase 0 と同じ条件で中央値 5,843.7 ns/回。導入前から約 4.73 µs 増加した。GPU 描画や画面提示を含まない。
+- ビルド先の計測用プログラムで同じ要求構成の Build 単体を 1 万回実行し、平均 Debug 4,394.5 ns、Release 178.9 ns。グラフのための operator new 呼び出しは初回 28 件、同じ構成での反復中は合計 0 件。要求数などが増えるとベクタが追加確保する場合がある。
+- Debug の MaterialSmoke の計測用ビルドで Build 呼び出しの前後を計測。初回を除く 26 回の中央値は GL 9.90 µs、VK 8.83 µs。別のビルドも並行した参考値。体感速度や FPS の比較は行っていない。
+
+## パスの追加と検証
+
+[RenderGraph.h](../../../ToyLib/src/Render/RenderGraph.h) で `Pass` と表示名を追加し、`Build` で処理を宣言する。[Draw](../../../ToyLib/src/Render/IRenderer_DrawPass.cpp) の switch に処理を登録する。例えば UI の直後、Fade の直前に画面へ合成するガイドを追加するなら、画面を維持するループの列挙を次のように変更する。
+
+```cpp
+for (Pass pass : {Pass::UI, Pass::Guide, Pass::Fade, Pass::Overlay})
+{
+    if (pass == Pass::Overlay && !overlay) continue;
+    Add(pass);
+    UseImage(screen, Access::Preserve);
+}
+```
+
+- 新規の画像は `Register` で一度だけ登録し、同じ実画像には同じ ID を使う。初期値が保証された入力に限って imported を指定する。`Clear` は内容を破棄して書き込み、`Sample` は直前の版を読み取る。`Preserve` は同じ描画区間の内容を引き継ぐ。提示後の利用と同じパス内の同一画像の重複利用はエラーになる。
+- 画像の読み書きから導けない順番は `After(後続, 先行)` で指定する。既存の色描画区間で描くパスから FBO の再バインド、再クリアや VK の描画開始を行わない。新しい種類の描画先を追加するときは `PlanColorScopes` と両バックエンドで開始・終了、深度、読み取りへの遷移を定義する。Capture と Shadow は独自のカメラやカスケードを使い、ノード内で描画先を復元する。
+- グラフが保持する画像 ID と要求番号は次の Build まで有効。Capture は要求側が出力先を所有し、キューも記録完了まで参照を持つ。GPU の実行完了までの寿命は既存のリソース管理に従う。材質が個別に参照する外部画像は自動検出しない。VK の画像取得、送信、提示と Compute 同期は従来の担当に残す。
+- [RenderTests](../../../tests/ToyLib/RenderTests.cpp) に有効・無効両方の実行順と描画区間の検査を追加する。ビルド先で `TOY_DUMP_RENDER_GRAPH=1 ./MaterialSmoke VK` を実行すると、例えば次のログを確認できる。左からパスと段番号、描画開始、入力、出力、終了時の用途を表す。矢印の行は依存元と依存先、依存の原因を表す。
+
+```text
+Post[0] begin Scene[0]=sample Mid[0]=clear end:sample
+Post[1] begin Mid[0]=sample Screen[0]=clear Depth[0]=clear
+Post[0] -> Post[1] Mid[0]
+```

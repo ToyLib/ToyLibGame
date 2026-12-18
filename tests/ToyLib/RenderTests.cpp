@@ -499,6 +499,8 @@ static void TestRenderGraph()
     };
     CHECK(graph.Build({}, true, true, {}, false));
     CHECK(events() == "HRBSWAUFE");
+    CHECK(!graph.Has(Image::Scene) && !graph.Has(Image::Mid));
+    CHECK(graph.Get(graph.Order().front()).pass == Pass::Queue);
     CHECK(graph.Build(requests, false, true, {{}, {PostEffectType::Sepia}}, true));
     CHECK(events() == "CCRBSWAPUFOE");
     CHECK(graph.Dump().find("Overlay[0] Screen[0]=preserve end:present") != std::string::npos);
@@ -614,6 +616,11 @@ static void TestFinalOverlay()
     renderer.events.clear();
     renderer.Draw();
     CHECK(renderer.events == "RBSWAPUFE");
+
+    renderer.events.clear();
+    renderer.SetPostEffect({{PostEffectType::CRT}, {PostEffectType::Sepia}});
+    renderer.Draw(&overlay);
+    CHECK(renderer.events == "RBSWAPPUFOE");
 
     if (std::getenv("TOY_BENCH_DRAW"))
     {

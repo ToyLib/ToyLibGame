@@ -68,7 +68,7 @@ void IRenderer::Draw(IRenderOverlay* overlay)
         mSceneCaptureQueue.clear();
         return;
     }
-    if (std::getenv("TOY_DUMP_RENDER_GRAPH"))
+    if (const char* dump = std::getenv("TOY_DUMP_RENDER_GRAPH"); dump && *dump == '1')
         Log("[RenderGraph] %s", mGraph->Dump().c_str());
 
     // Finish validation before acquiring any swapchain image.
@@ -104,7 +104,7 @@ void IRenderer::Draw(IRenderOverlay* overlay)
         case Pass::World: DrawWorldPass(); break;
         case Pass::OverlayScreen: DrawOverlayScreenPass(); break;
         case Pass::Post:
-            DrawPostEffectPass(node.index == 0 ? mPost.stage0 : mPost.stage1, node.input, node.begin);
+            DrawPostEffectPass(mGraph->Stage(node.index), node.input, node.begin);
             break;
         case Pass::UI: DrawUIPass(); break;
         case Pass::Fade: DrawFadePass(); break;

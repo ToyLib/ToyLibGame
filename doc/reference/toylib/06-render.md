@@ -4,6 +4,12 @@
 
 レンダラーはカメラ、照明、描画項目をまとめてフレームを描画します。ゲーム側は `IRenderer` を通じて共通の描画設定を操作できます。
 
+## フレームの実行順
+
+`IRenderer::Draw` は GL・VK 共通の内部 Render Graph で、そのフレームに必要な描画先とパスの順序を決めます。Capture はメインの影更新前に実行します。ポスト処理の対象は OverlayScreen までで、UI、Fade、外部 Overlay は最後に画面へ合成します。stage1 だけを指定した場合は SceneRT から直接画面へ出力します。
+
+開発時は環境変数 `TOY_DUMP_RENDER_GRAPH=1` で毎フレームの画像の用途と依存関係をログに出力できます。[実装とパス追加の手引き](../../development/roadmap/render-graph.md#パスの追加と検証)も参照してください。
+
 ## フレームの設定
 
 | API | 挙動 |

@@ -200,10 +200,12 @@ void GLRenderer::UnloadData()
     if (mSceneRT)
     {
         mSceneRT->Unload();
+        mSceneRT.reset();
     }
     if (mPostMidRT)
     {
         mPostMidRT->Unload();
+        mPostMidRT.reset();
     }
 }
 
@@ -222,23 +224,7 @@ void GLRenderer::OnWindowResized(int pixelW, int pixelH)
 
     glViewport(0, 0, pixelW, pixelH);
 
-    // SceneRT（ポスト用）
-    if (!mSceneRT)
-    {
-        mSceneRT = std::make_shared<GLRenderTarget>();
-    }
-    else
-    {
-        // 今は作り直し（理想は RenderTarget 側で resize）
-        mSceneRT->Unload();
-        mSceneRT = std::make_shared<GLRenderTarget>();
-    }
-
-    if (mSceneRT && !mSceneRT->Create(pixelW, pixelH))
-    {
-        toy::LogError("[Renderer] Failed to create/recreate SceneRT");
-        mSceneRT.reset();
-    }
+    // BeginFrame prepares only the attachments used by this frame's graph.
 
     // DPI 再取得（モニタ跨ぎ対策）
     mWindowDisplayScale = SDL_GetWindowDisplayScale(mWindow);

@@ -33,6 +33,7 @@ public:
 
     void Reset()
     {
+        mCaptures.clear();
         mNodes.clear();
         mImages.clear();
         mUses.clear();
@@ -70,6 +71,8 @@ public:
     const Node& Get(Id id) const { return mNodes.at(id); }
     const std::string& Error() const { return mError; }
 
+    const PostEffectStage& Stage(Id index) const { return index == 0 ? mPost.stage0 : mPost.stage1; }
+
     bool Has(Image kind) const
     {
         return std::any_of(mImages.begin(), mImages.end(), [kind](auto& r) { return r.kind == kind; });
@@ -79,6 +82,7 @@ public:
                const PostEffectDesc& post, bool overlay)
     {
         Reset();
+        mPost = post;
         const bool first = post.stage0.type != PostEffectType::None;
         const bool second = post.stage1.type != PostEffectType::None;
         const Id screen = Register(Image::Screen);
@@ -92,7 +96,6 @@ public:
         };
 
         Id previous = None;
-        mCaptures.clear();
         for (Id i = 0; i < captures.size(); ++i)
         {
             auto it = std::find_if(mCaptures.begin(), mCaptures.end(), [&](auto target) {
@@ -261,6 +264,7 @@ private:
         Id writer{None}, reader{None}, last{None};
     };
     struct Reader { Id node, previous; };
+    PostEffectDesc mPost{};
     struct CaptureTarget { Id request, color, depth; };
     std::vector<CaptureTarget> mCaptures;
     std::vector<Node> mNodes;
