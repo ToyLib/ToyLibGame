@@ -55,3 +55,10 @@
 - CMake Debug の両対応版と VK 専用版で CTest、Xcode Debug も両構成でビルドする。両対応版の GL・VK と専用版の VK で OverlaySmoke、PointComputeSmoke、FirstLightSmoke を実行する。
 - Release で GraphicsBaseline.py と PushBaseline.py を実行し、基準画像 10 枚と描画回数を照合する。Vulkan 同期検証エラーなし、終了時の登録数と回収数の一致、保留ゼロを確認する。
 - 旧メンバーと不要な委譲を削除し、参照ドキュメントと実施記録を更新する。差分が出たら該当 Phase で原因を調べ、基準画像の更新で済ませない。
+
+## 実施記録
+
+### Phase 0
+
+- M4 Pro / KosmicKrisp の Release で Field 3 枚と First Light 7 枚が一致。Field の描画回数は 441・443・279、RTT は各 14。比較フレームの後に影の再有効化と 0 → 1 → 2 → 0 段の切替を追加し、2 段中に 2 回リサイズする。
+- Mesh の set 0 を使う Capture はフレーム数とレイアウト定義が変わらない画面再作成では継続利用する。Shadow は set 3 と深度画像を再作成する。両者は終了時に共通 Pool より先に解放する。PostEffectMid は通常 Pipeline の再構築で失効するため、次回の 2 段描画前に再確認する。
