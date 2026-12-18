@@ -66,13 +66,13 @@ private:
     }
 
     template<class T = MeshComponent>
-    Actor* Model(const char* file, Vector3 position, float scale)
+    Actor* Model(const char* mount, const char* file, Vector3 position, float scale)
     {
         auto* actor = CreateActor<Actor>();
         actor->SetPosition(Project(position));
         actor->SetScale(scale);
         auto* mesh = actor->CreateComponent<T>();
-        mesh->SetMesh(GetApp()->GetAssetManager()->GetMesh(toy::Mount::Assets, file));
+        mesh->SetMesh(GetApp()->GetAssetManager()->GetMesh(mount, file));
         if constexpr (std::is_base_of_v<SkeletalMeshComponent, T>) mesh->SetAnimID(0, true);
         return actor;
     }
@@ -89,14 +89,14 @@ private:
             if (!FindMarker(id)) return;
         UseFixedCamera(Vector3::Zero, Vector3(0, 0, -1));
         const auto center = FindMarker("Dial")->position;
-        Model("dial.glb", center, .005f)->SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
-        hour = Model("hour.glb", center + Vector3(0,0,3), .08f);
-        minute = Model("min.glb", center + Vector3(0,0,5), .1f);
-        second = Model("sec.glb", center + Vector3(0,0,7), .1f);
-        Model<WolfMesh>("ToyKit/Models/Animals/wolf.glb", FindMarker("Wolf")->position, 1);
+        Model(toy::Mount::Assets, "dial.glb", center, .005f)->SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
+        hour = Model(toy::Mount::Assets, "hour.glb", center + Vector3(0,0,3), .08f);
+        minute = Model(toy::Mount::Assets, "min.glb", center + Vector3(0,0,5), .1f);
+        second = Model(toy::Mount::Assets, "sec.glb", center + Vector3(0,0,7), .1f);
+        Model<WolfMesh>(toy::Mount::ToyKit, "Models/Animals/wolf.glb", FindMarker("Wolf")->position, 1);
         start = FindMarker("CatStart")->position;
         end = FindMarker("CatEnd")->position;
-        cat = Model<SkeletalMeshComponent>("ToyKit/Models/Animals/cat.glb", start, 1);
+        cat = Model<SkeletalMeshComponent>(toy::Mount::ToyKit, "Models/Animals/cat.glb", start, 1);
         cat->SetRotation(Quaternion(Vector3::UnitY, Math::ToRadians(-3.f)));
         runner = cat->GetComponent<SkeletalMeshComponent>();
         runner->SetVisible(false);
