@@ -4,6 +4,21 @@
 
 namespace toy
 {
+// Image indices are independent of the rotating frame slots.
+class VKImageFences
+{
+public:
+    void Reset(uint32_t count) { mOwners.assign(count, VK_NULL_HANDLE); }
+    VkFence& At(uint32_t image) { return mOwners.at(image); }
+    void Forget(VkFence fence)
+    {
+        for (auto& owner : mOwners)
+            if (owner == fence) owner = VK_NULL_HANDLE;
+    }
+private:
+    std::vector<VkFence> mOwners;
+};
+
 // Owns the swapchain views, depth resources and presentation semaphores.
 // Color images belong to Vulkan. Image fences are borrowed from the submitting slots.
 class VKSwapchain
@@ -26,8 +41,8 @@ public:
     VkImage Image(uint32_t index) const { return mSwapchainImages.at(index); }
     VkImageView View(uint32_t index) const { return mSwapchainImageViews.at(index); }
     VkSemaphore RenderFinished(uint32_t index) const { return mRenderFinishedByImage.at(index); }
-    VkFence& ImageFence(uint32_t index) { return mImagesInFlight.at(index); }
-    void ForgetFence(VkFence fence);
+    VkFence& ImageFence(uint32_t index) { return mImagesInFlight.At(index); }
+    void ForgetFence(VkFence fence) { mImagesInFlight.Forget(fence); }
 
 private:
     bool CreateSwapchainAndViews(SDL_Window* window, bool vsync);
@@ -47,7 +62,7 @@ private:
     VkDeviceMemory mDepthMemory { VK_NULL_HANDLE };
     VkImageView mDepthImageView { VK_NULL_HANDLE };
 
-    std::vector<VkFence> mImagesInFlight;
+    VKImageFences mImagesInFlight;
 
     // renderFinishedはpresent(スワップチェーンimage単位)が待つセマフォなので、
     //   frame-in-flight単位ではなくswapchain image単位で持つ必要がある。

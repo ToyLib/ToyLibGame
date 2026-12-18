@@ -34,7 +34,7 @@ def capture(frames):
     # Instrument build-local copies only. The regular renderer never reads back the swapchain.
     compilefile('VKSwapchain.cpp','PushSwap',[('sci.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;', '''if(!(sc.caps.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT)) std::abort();
     sci.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;''')])
-    compilefile('VKRenderer_Frame.cpp','PushFrame',[('    VkResult er = vkEndCommandBuffer(frame.cmd);','''
+    compilefile('VKFrameContext.cpp','PushFrame',[('    VkResult er = vkEndCommandBuffer(frame.cmd);','''
     static int n=0;
     VkBuffer dst{}; VkDeviceMemory mem{};
     auto w=mScreen.Extent().width,h=mScreen.Extent().height;

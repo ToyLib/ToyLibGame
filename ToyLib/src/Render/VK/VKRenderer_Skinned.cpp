@@ -77,8 +77,8 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
         paletteCount = kPaletteSanityCap;
     }
 
-    const size_t frameCount = mFrames.size();
-    if (frameCount == 0 || mFrameIndex >= frameCount)
+    const size_t frameCount = mFrame.Count();
+    if (frameCount == 0 || mFrame.Index() >= frameCount)
     {
         return VK_NULL_HANDLE;
     }
@@ -92,16 +92,16 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
         mSkinnedSlotCursor.resize(frameCount, 0);
     }
 
-    const uint32_t idx = mSkinnedSlotCursor[mFrameIndex];
+    const uint32_t idx = mSkinnedSlotCursor[mFrame.Index()];
     // カーソルは確保成功後にインクリメント（失敗時の early return でずれないように）
 
-    const bool isNewSlot = (idx >= mSkinnedSlots[mFrameIndex].size());
+    const bool isNewSlot = (idx >= mSkinnedSlots[mFrame.Index()].size());
     if (isNewSlot)
     {
-        mSkinnedSlots[mFrameIndex].push_back(SkinnedPaletteSlot{});
+        mSkinnedSlots[mFrame.Index()].push_back(SkinnedPaletteSlot{});
     }
 
-    SkinnedPaletteSlot& s = mSkinnedSlots[mFrameIndex][idx];
+    SkinnedPaletteSlot& s = mSkinnedSlots[mFrame.Index()][idx];
 
     const VkDeviceSize requiredBytes = sizeof(float) * 16 * static_cast<VkDeviceSize>(paletteCount);
 
@@ -188,7 +188,7 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
     }
 
     // 確保成功後にインクリメント（失敗時の early return でずれないように）
-    mSkinnedSlotCursor[mFrameIndex]++;
+    mSkinnedSlotCursor[mFrame.Index()]++;
 
     UploadToBuffer(s.mem, palette, requiredBytes);
 

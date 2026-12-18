@@ -83,7 +83,7 @@ bool VKRenderer::CreateShadowResources()
     const uint32_t w = (uint32_t)std::max(1, mShadowFBOWidth);
     const uint32_t h = (uint32_t)std::max(1, mShadowFBOHeight);
 
-    const size_t frameCount = mFrames.size();
+    const size_t frameCount = mFrame.Count();
 
     auto ShadowSceneReady = [&]() -> bool
     {
@@ -302,7 +302,7 @@ void VKRenderer::DestroyShadowResources()
 //--------------------------------------------------------------
 bool VKRenderer::CreateShadowSceneUBOAndSet()
 {
-    const size_t frameCount = mFrames.size();
+    const size_t frameCount = mFrame.Count();
     if (frameCount == 0)
     {
         return false;
@@ -404,7 +404,7 @@ void VKRenderer::UpdateShadowSceneUBO(int cascadeIndex)
     {
         return;
     }
-    if (mFrames.empty() || mFrameIndex >= mFrames.size())
+    if (mFrame.Count() == 0 || mFrame.Index() >= mFrame.Count())
     {
         return;
     }
@@ -418,7 +418,7 @@ void VKRenderer::UpdateShadowSceneUBO(int cascadeIndex)
     VKShadowSceneUBO ubo{};
     std::memcpy(ubo.lightVP, &mShadowCascades[cascadeIndex].lightVP, sizeof(float) * 16);
 
-    mShadowUniform[cascadeIndex].Upload(mContext.Device(), mFrameIndex, &ubo, sizeof(ubo));
+    mShadowUniform[cascadeIndex].Upload(mContext.Device(), mFrame.Index(), &ubo, sizeof(ubo));
 }
 
 //--------------------------------------------------------------
@@ -430,7 +430,7 @@ void VKRenderer::DrawShadowPass()
     {
         return;
     }
-    if (mFrames.empty())
+    if (mFrame.Count() == 0)
     {
         return;
     }
@@ -447,7 +447,7 @@ void VKRenderer::DrawShadowPass()
     // swapchain pass 中なら閉じる（shadowは別renderpass）
     EndColorRenderingIfNeeded();
 
-    VkCommandBuffer cmd = mFrames[mFrameIndex].cmd;
+    VkCommandBuffer cmd = mFrame.Commands();
     if (cmd == VK_NULL_HANDLE)
     {
         return;
@@ -554,12 +554,12 @@ void VKRenderer::RestoreAfterShadowPass()
     {
         return;
     }
-    if (mFrames.empty() || !mFrames[mFrameIndex].cmd)
+    if (mFrame.Count() == 0 || !mFrame.Commands())
     {
         return;
     }
 
-    VkCommandBuffer cmd = mFrames[mFrameIndex].cmd;
+    VkCommandBuffer cmd = mFrame.Commands();
 
     for (int i = 0; i < (int)mShadowCascades.size(); ++i)
     {
@@ -625,7 +625,7 @@ bool VKRenderer::CreateShadowSampleSet()
         return false;
     }
 
-    const size_t frameCount = mFrames.size();
+    const size_t frameCount = mFrame.Count();
     if (frameCount == 0)
     {
         return false;

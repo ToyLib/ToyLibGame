@@ -20,6 +20,24 @@
 
 namespace tests {
 
+static void TestImageFences()
+{
+    toy::VKImageFences images;
+    images.Reset(3);
+    const auto a = reinterpret_cast<VkFence>(1);
+    const auto b = reinterpret_cast<VkFence>(2);
+    images.At(2) = a;
+    images.At(0) = b;
+    images.Forget(a);
+    images.Forget(a); // Acquire timed out, same slot again.
+    images.At(1) = a;
+    CHECK(!images.At(2) && images.At(0) == b);
+    images.Forget(b);
+    CHECK(!images.At(0) && images.At(1) == a);
+    images.Reset(2);
+    CHECK(!images.At(0) && !images.At(1));
+}
+
 static void TestRetirementQueue()
 {
     for (unsigned slots : {1u, 2u, 3u})
@@ -590,6 +608,7 @@ void RunRenderTests()
     lights.SetAtmosphereEnabled(true);
     const auto restored = lights.BuildLightData(Matrix4::Identity);
     CHECK(restored.fogMinDist == 10 && restored.fogMaxDist == 200);
+    TestImageFences();
     TestRetirementQueue();
     TestOceanHeightMap();
     TestGroundPlane();

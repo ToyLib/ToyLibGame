@@ -124,7 +124,7 @@ bool VKRenderer::CreateSceneUBO()
         return true;
     }
 
-    const size_t frameCount = mFrames.size();
+    const size_t frameCount = mFrame.Count();
     if (frameCount == 0)
     {
         return false;
@@ -273,7 +273,7 @@ void VKRenderer::UpdateSceneUBO_World()
     ubo.shadowFlags[2] = 0;
     ubo.shadowFlags[3] = 0;
 
-    mSceneUniformWorld.Upload(mContext.Device(), mFrameIndex, &ubo, sizeof(ubo));
+    mSceneUniformWorld.Upload(mContext.Device(), mFrame.Index(), &ubo, sizeof(ubo));
 }
 
 //==============================================================
@@ -307,7 +307,7 @@ void VKRenderer::UpdateSceneUBO_UI(const Matrix4& uiViewProj)
     ubo.fogParams[2] = 0.0f;
     ubo.fogParams[3] = 0.0f;
 
-    mSceneUniformUI.Upload(mContext.Device(), mFrameIndex, &ubo, sizeof(ubo));
+    mSceneUniformUI.Upload(mContext.Device(), mFrame.Index(), &ubo, sizeof(ubo));
 }
 
 //==============================================================
@@ -446,7 +446,7 @@ bool VKRenderer::CreateSkyUBO()
         return true;
     }
 
-    const size_t frameCount = mFrames.size();
+    const size_t frameCount = mFrame.Count();
     if (frameCount == 0)
     {
         return false;
@@ -539,7 +539,7 @@ void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky)
     ubo.rawCloudColor[2] = sky.skyRawCloudColor.z;
     ubo.rawCloudColor[3] = 0.0f;
 
-    mSkyUniform.Upload(mContext.Device(), mFrameIndex, &ubo, sizeof(ubo));
+    mSkyUniform.Upload(mContext.Device(), mFrame.Index(), &ubo, sizeof(ubo));
 }
 
 //==============================================================
@@ -557,7 +557,7 @@ bool VKRenderer::CreateOverlayUBO()
         return true;
     }
 
-    const size_t frameCount = mFrames.size();
+    const size_t frameCount = mFrame.Count();
     if (frameCount == 0)
     {
         return false;
@@ -633,7 +633,7 @@ void VKRenderer::UpdateOverlayUBO(const OverlayPayload& overlay)
     ubo.flareColor[2] = overlay.flareColor.z;
     ubo.flareColor[3] = 0.0f;
 
-    mOverlayUniform.Upload(mContext.Device(), mFrameIndex, &ubo, sizeof(ubo));
+    mOverlayUniform.Upload(mContext.Device(), mFrame.Index(), &ubo, sizeof(ubo));
 }
 
 } // namespace toy

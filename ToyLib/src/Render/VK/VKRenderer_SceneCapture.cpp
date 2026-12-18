@@ -40,7 +40,7 @@ bool VKRenderer::CreateSceneUBO_Capture()
     {
         return false;
     }
-    if (mFrames.empty())
+    if (mFrame.Count() == 0)
     {
         return false;
     }
@@ -62,7 +62,7 @@ bool VKRenderer::CreateSceneUBO_Capture()
     for (uint32_t si = 0; si < kMaxSceneCaptureSlots; ++si)
     {
         if (!mCaptureUniform[si].Create(mContext.Device(), mContext.PhysicalDevice(), mDescPool, set0, sizeof(VKSceneUBO),
-                                        mFrames.size()))
+                                        mFrame.Count()))
         {
             toy::LogError("[VKRenderer] CreateSceneUBO_Capture: slot=%u failed", si);
             DestroySceneUBO_Capture();
@@ -227,7 +227,7 @@ void VKRenderer::UpdateSceneUBO_Capture(const Matrix4& viewProj)
     ubo.shadowFlags[2] = 0;
     ubo.shadowFlags[3] = 0;
 
-    mCaptureUniform[mActiveCaptureSlot].Upload(mContext.Device(), mFrameIndex, &ubo, sizeof(ubo));
+    mCaptureUniform[mActiveCaptureSlot].Upload(mContext.Device(), mFrame.Index(), &ubo, sizeof(ubo));
 }
 
 //==============================================================
@@ -246,12 +246,12 @@ void VKRenderer::DrawToRenderTarget(const SceneCaptureRequest& req)
         return;
     }
 
-    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
     {
         return;
     }
 
-    VkCommandBuffer cmd = mFrames[mFrameIndex].cmd;
+    VkCommandBuffer cmd = mFrame.Commands();
     if (cmd == VK_NULL_HANDLE)
     {
         return;

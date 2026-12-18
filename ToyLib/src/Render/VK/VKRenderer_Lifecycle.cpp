@@ -75,15 +75,7 @@ bool VKRenderer::Initialize(const Application* app)
         Shutdown();
         return false;
     }
-    if (!CreateCommandPoolAndBuffers())
-    {
-        Shutdown();
-        return false;
-    }
-
-    mContext.PublishCommandPool(mCommandPool);
-
-    if (!CreateSyncObjects())
+    if (!mFrame.Initialize())
     {
         Shutdown();
         return false;
@@ -206,46 +198,12 @@ void VKRenderer::Shutdown()
 
     mPipelines.DestroyAll();
 
-    // Sync
-    for (auto& f : mFrames)
-    {
-        if (mContext.Device())
-        {
-            for (const auto& counter : f.counters)
-            {
-                vkDestroyBuffer(mContext.Device(), counter.buffer, nullptr);
-                vkFreeMemory(mContext.Device(), counter.memory, nullptr);
-            }
-            if (f.imageAvailable)
-            {
-                vkDestroySemaphore(mContext.Device(), f.imageAvailable, nullptr);
-            }
-            if (f.inFlight)
-            {
-                vkDestroyFence(mContext.Device(), f.inFlight, nullptr);
-            }
-        }
-        f.imageAvailable = VK_NULL_HANDLE;
-        f.inFlight = VK_NULL_HANDLE;
-        f.cmd = VK_NULL_HANDLE;
-    }
-    mFrames.clear();
-
-    // Command pool
-    if (mContext.Device() && mCommandPool)
-    {
-        mContext.PublishCommandPool(nullptr);
-        vkDestroyCommandPool(mContext.Device(), mCommandPool, nullptr);
-        mCommandPool = VK_NULL_HANDLE;
-    }
-
+    mFrame.Shutdown();
     mScreen.Destroy();
 
     mContext.Shutdown();
     mWindow = nullptr;
     mNeedRecreateSwapchain = false;
-    mFrameIndex = 0;
-    mImageIndex = 0;
 
     // skinned slots safety
     mSkinnedSlots.clear();

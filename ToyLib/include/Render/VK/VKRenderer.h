@@ -12,6 +12,7 @@
 #include "Render/VK/VKComputeQueue.h"
 #include "Render/VK/VKDeviceContext.h"
 #include "Render/VK/VKSwapchain.h"
+#include "Render/VK/VKFrameContext.h"
 #include "Render/VK/Pipeline/VKPipelineLibrary.h"
 #include "Render/VK/VKUniformSet.h"
 #include "Utils/MathUtil.h"
@@ -89,7 +90,7 @@ public:
     void EndFrame() override;
     void KeepGeometryForFrame(const std::shared_ptr<VertexArray>& geometry) override
     {
-        if (!mFrames.empty()) mFrames[mFrameIndex].geometry.push_back(geometry);
+        mFrame.KeepGeometry(geometry);
     }
 
     //==========================================================
@@ -168,11 +169,11 @@ public:
     }
     VkCommandBuffer GetCurrentCommandBuffer() const
     {
-        if (mFrames.empty())
+        if (mFrame.Count() == 0)
         {
             return VK_NULL_HANDLE;
         }
-        return mFrames[mFrameIndex].cmd;
+        return mFrame.Commands();
     }
 
 private:
@@ -182,8 +183,6 @@ private:
     bool CreateScreen();
 
     // cmd / sync
-    bool CreateCommandPoolAndBuffers();
-    bool CreateSyncObjects();
 
     // swapchain recreate
     bool RecreateSwapchain();
@@ -224,28 +223,7 @@ private:
 
     VKSwapchain mScreen{mContext};
 
-    VkCommandPool mCommandPool { VK_NULL_HANDLE };
-
-    struct FrameSync
-    {
-        VkCommandBuffer cmd        { VK_NULL_HANDLE };
-        VkSemaphore imageAvailable { VK_NULL_HANDLE };
-        uint64_t submission{};
-        VkFence inFlight           { VK_NULL_HANDLE };
-        std::vector<std::shared_ptr<VertexArray>> geometry;
-        struct Counter
-        {
-            VkBuffer buffer{};
-            VkDeviceMemory memory{};
-            std::weak_ptr<uint32_t> result;
-        };
-        std::vector<Counter> counters;
-        size_t usedCounters{};
-    };
-
-    std::vector<FrameSync> mFrames;
-    uint32_t mFrameIndex        { 0 };
-    uint32_t mImageIndex        { 0 };
+    VKFrameContext mFrame{mContext, mScreen};
     bool mNeedRecreateSwapchain { false };
     uint64_t mSwapchainGeneration { 0 };
 
@@ -382,11 +360,11 @@ private:
 
     VkDescriptorSet GetShadowMapSetForCurrentFrame() const
     {
-        if (mFrameIndex >= mShadowMapSet.size())
+        if (mFrame.Index() >= mShadowMapSet.size())
         {
             return VK_NULL_HANDLE;
         }
-        return mShadowMapSet[mFrameIndex];
+        return mShadowMapSet[mFrame.Index()];
     }
 
     VkDescriptorPool mShadowDescPoolUsed { VK_NULL_HANDLE };

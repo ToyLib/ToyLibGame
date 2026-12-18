@@ -13,12 +13,6 @@ bool VKSwapchain::Create(SDL_Window* window, bool vsync)
     return false;
 }
 
-void VKSwapchain::ForgetFence(VkFence fence)
-{
-    for (auto& owner : mImagesInFlight)
-        if (owner == fence) owner = VK_NULL_HANDLE;
-}
-
 bool VKSwapchain::CreateSwapchainAndViews(SDL_Window* window, bool vsync)
 {
     if (mContext.Device() == VK_NULL_HANDLE || mContext.PhysicalDevice() == VK_NULL_HANDLE || mContext.Surface() == VK_NULL_HANDLE || !window)
@@ -119,7 +113,7 @@ bool VKSwapchain::CreateSwapchainAndViews(SDL_Window* window, bool vsync)
     }
 
     mSwapchainImages.resize(scImgCount);
-    mImagesInFlight.assign(scImgCount, VK_NULL_HANDLE);
+    mImagesInFlight.Reset(scImgCount);
 
     // renderFinishedはswapchain image単位(EndFrame()参照)。
     mRenderFinishedByImage.assign(scImgCount, VK_NULL_HANDLE);
@@ -258,7 +252,7 @@ void VKSwapchain::Destroy()
         }
     }
     mRenderFinishedByImage.clear();
-    mImagesInFlight.clear();
+    mImagesInFlight.Reset(0);
 
     if (mSwapchain)
     {

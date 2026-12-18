@@ -96,7 +96,7 @@ static inline bool IsValidExtent(const VkExtent2D& e)
 
 void VKRenderer::BeginColorRenderingIfNeeded()
 {
-    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
     {
         return;
     }
@@ -105,7 +105,7 @@ void VKRenderer::BeginColorRenderingIfNeeded()
         return;
     }
 
-    VkCommandBuffer cmd = mFrames[mFrameIndex].cmd;
+    VkCommandBuffer cmd = mFrame.Commands();
     if (cmd == VK_NULL_HANDLE)
     {
         return;
@@ -121,8 +121,8 @@ void VKRenderer::BeginColorRenderingIfNeeded()
     }
     else
     {
-        if (!IsValidExtent(mScreen.Extent()) || mImageIndex >= mScreen.ImageCount()) return;
-        target = {mScreen.Image(mImageIndex), mScreen.View(mImageIndex), mScreen.Extent(),
+        if (!IsValidExtent(mScreen.Extent()) || mFrame.ImageIndex() >= mScreen.ImageCount()) return;
+        target = {mScreen.Image(mFrame.ImageIndex()), mScreen.View(mFrame.ImageIndex()), mScreen.Extent(),
                   mScreen.DepthImage(), mScreen.DepthView(), mScreen.DepthFormat()};
     }
     const auto extent = target.extent;
@@ -146,7 +146,7 @@ void VKRenderer::BeginColorRenderingIfNeeded()
 
 void VKRenderer::EndColorRenderingIfNeeded()
 {
-    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
     {
         return;
     }
@@ -155,13 +155,13 @@ void VKRenderer::EndColorRenderingIfNeeded()
         return;
     }
 
-    VkCommandBuffer cmd = mFrames[mFrameIndex].cmd;
+    VkCommandBuffer cmd = mFrame.Commands();
     if (cmd == VK_NULL_HANDLE)
     {
         return;
     }
 
-    vkutil::EndColorRendering(cmd, mActiveColorImage, mActiveColorImage == mScreen.Image(mImageIndex));
+    vkutil::EndColorRendering(cmd, mActiveColorImage, mActiveColorImage == mScreen.Image(mFrame.ImageIndex()));
     mActiveColorImage = VK_NULL_HANDLE;
 }
 
@@ -177,7 +177,7 @@ void VKRenderer::DrawBackgroundPass()
 
 void VKRenderer::DrawSkyPass()
 {
-    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
     {
         return;
     }
@@ -198,7 +198,7 @@ void VKRenderer::DrawSkyPass()
 
 void VKRenderer::DrawWorldPass()
 {
-    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
     {
         return;
     }
@@ -218,7 +218,7 @@ void VKRenderer::DrawWorldPass()
 
 void VKRenderer::DrawOverlayScreenPass()
 {
-    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
     {
         return;
     }
@@ -244,7 +244,7 @@ void VKRenderer::DrawFadePass()
         return;
     }
 
-    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
     {
         return;
     }
@@ -260,7 +260,7 @@ void VKRenderer::DrawFadePass()
         return;
     }
 
-    VkCommandBuffer cmd = mFrames[mFrameIndex].cmd;
+    VkCommandBuffer cmd = mFrame.Commands();
     if (cmd == VK_NULL_HANDLE)
     {
         return;
@@ -314,12 +314,12 @@ void VKRenderer::DrawUIPass()
 //======================================================================
 void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeIndex)
 {
-    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
     {
         return;
     }
 
-    VkCommandBuffer cmd = mFrames[mFrameIndex].cmd;
+    VkCommandBuffer cmd = mFrame.Commands();
     if (cmd == VK_NULL_HANDLE)
     {
         return;
@@ -353,7 +353,7 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
         {
             return;
         }
-        sceneSet = mShadowUniform[cascadeIndex].GetSet(mFrameIndex);
+        sceneSet = mShadowUniform[cascadeIndex].GetSet(mFrame.Index());
         if (sceneSet == VK_NULL_HANDLE)
         {
             return;
@@ -361,7 +361,7 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
     }
     else if (isUI)
     {
-        sceneSet = mSceneUniformUI.GetSet(mFrameIndex);
+        sceneSet = mSceneUniformUI.GetSet(mFrame.Index());
         if (sceneSet == VK_NULL_HANDLE)
         {
             return;
@@ -376,7 +376,7 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
                 return;
             }
 
-            sceneSet = mCaptureUniform[mActiveCaptureSlot].GetSet(mFrameIndex);
+            sceneSet = mCaptureUniform[mActiveCaptureSlot].GetSet(mFrame.Index());
             if (sceneSet == VK_NULL_HANDLE)
             {
                 return;
@@ -384,7 +384,7 @@ void VKRenderer::DrawItem(const RenderItem& it, RenderPass pass, int cascadeInde
         }
         else
         {
-            sceneSet = mSceneUniformWorld.GetSet(mFrameIndex);
+            sceneSet = mSceneUniformWorld.GetSet(mFrame.Index());
             if (sceneSet == VK_NULL_HANDLE)
             {
                 return;
@@ -738,7 +738,7 @@ void VKRenderer::DrawItem_SkyDome(VkCommandBuffer cmd, const RenderItem& it, VkD
                                   VKResolvedPipeline pipeline)
 {
     const auto [pipelineName, pipe] = pipeline;
-    VkDescriptorSet skySet = mSkyUniform.GetSet(mFrameIndex);
+    VkDescriptorSet skySet = mSkyUniform.GetSet(mFrame.Index());
     if (skySet == VK_NULL_HANDLE)
     {
         return;
@@ -769,7 +769,7 @@ void VKRenderer::DrawItem_SkyDome(VkCommandBuffer cmd, const RenderItem& it, VkD
 void VKRenderer::DrawItem_Overlay(VkCommandBuffer cmd, const RenderItem& it, VKResolvedPipeline pipeline)
 {
     const auto [pipelineName, pipe] = pipeline;
-    VkDescriptorSet overlaySet = mOverlayUniform.GetSet(mFrameIndex);
+    VkDescriptorSet overlaySet = mOverlayUniform.GetSet(mFrame.Index());
     if (overlaySet == VK_NULL_HANDLE)
     {
         return;

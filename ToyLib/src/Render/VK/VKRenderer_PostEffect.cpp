@@ -146,7 +146,7 @@ bool VKRenderer::EnsurePostMidPipeline()
 //--------------------------------------------------------------
 void VKRenderer::DrawPostEffectPass()
 {
-    if (mContext.Device() == VK_NULL_HANDLE || mFrames.empty())
+    if (mContext.Device() == VK_NULL_HANDLE || mFrame.Count() == 0)
     {
         return;
     }
@@ -184,13 +184,13 @@ void VKRenderer::DrawPostEffectPass()
         return;
     }
 
-    if (mFrameIndex >= mFrames.size())
+    if (mFrame.Index() >= mFrame.Count())
     {
         toy::LogError("[PostEffect] invalid frame index");
         return;
     }
 
-    VkCommandBuffer cmd = mFrames[mFrameIndex].cmd;
+    VkCommandBuffer cmd = mFrame.Commands();
     if (cmd == VK_NULL_HANDLE)
     {
         return;
