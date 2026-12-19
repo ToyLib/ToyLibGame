@@ -11,3 +11,7 @@ main fb7ca02f から codex/ui-system で進める。計画書と各段階を個�
 | Phase 4 | F7 UI タブにスタック、フォーカス、入力、停止、位置、遷移を表示。CMake、Xcode、CTest、GL・VK で確認する |
 
 入力は UIStack → 通常 Actor → Application の順とし、閉じる操作を背後に流さない。入力占有とゲーム停止を独立させ、閉じる演出中の描画を維持する。階層 Widget、自動配置、汎用ポインター操作、テーマ、専用描画パイプライン、Studio エディタと ImGui 自体の刷新は別途検討する。
+
+### Phase 0
+
+UITests を新設し、ポーズから確認画面への遷移と復帰、入力中の追加・削除、破棄、開閉反転、配置を検査。RuntimeTests と InputTests を含め 3 件が通過。
