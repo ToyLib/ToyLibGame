@@ -19,17 +19,25 @@ namespace
         return duration - time <= tolerance ? 0.0f : time;
     }
 
-    inline float Clamp01(float x)
+} // namespace
+
+void PoseBlender::Mix(LocalPose& pose, const LocalPose& target, float weight)
+{
+    if (pose.size() != target.size() || weight <= 0.f) return;
+    if (weight >= 1.f)
     {
-        if (x < 0.0f)
-        {
-            return 0.0f;
-        }
-        if (x > 1.0f)
-        {
-            return 1.0f;
-        }
-        return x;
+        pose = target;
+        return;
+    }
+    for (size_t i = 0; i < pose.size(); ++i)
+    {
+        auto& a = pose[i];
+        const auto& b = target[i];
+        if (!a.animated && !b.animated) continue;
+        a.position = Vector3::Lerp(a.position, b.position, weight);
+        a.rotation = Quaternion::Slerp(a.rotation, b.rotation, weight);
+        a.scale = Vector3::Lerp(a.scale, b.scale, weight);
+        a.animated = true;
     }
 }
 
@@ -38,265 +46,132 @@ AnimationPlayer::AnimationPlayer(std::shared_ptr<Mesh> mesh)
 {
 }
 
-//-------------------------------------------------------------
-// ID 妥当性
-//-------------------------------------------------------------
-bool AnimationPlayer::IsValidAnimID(int animID) const
+bool AnimationPlayer::Valid(int clip) const
 {
-    if (!mMesh)
-    {
-        return false;
-    }
+    return mMesh && clip >= 0 && size_t(clip) < mMesh->GetAnimationClips().size();
+}
+
+int AnimationPlayer::Find(std::string_view name) const
+{
+    if (!mMesh || name.empty()) return -1;
     const auto& clips = mMesh->GetAnimationClips();
-    return (animID >= 0 && animID < static_cast<int>(clips.size()));
+    for (size_t i = 0; i < clips.size(); ++i)
+        if (clips[i].mName == name) return static_cast<int>(i);
+    return -1;
 }
 
-//-------------------------------------------------------------
-// Play
-//  - 同じアニメ＋同じループ状態で、停止中でなければ何もしない
-//  - ここを「状態の正規化ポイント」にする（PlayOnce/Blend の残骸を消す）
-//-------------------------------------------------------------
-void AnimationPlayer::Play(int animID, bool loop, AnimFlags flags)
+void AnimationPlayer::SetSpeed(float speed)
 {
-    if (!IsValidAnimID(animID))
-    {
-        return;
-    }
-
-    // 同じモーションの再指定でもフラグは反映する
-    // （PlayOnce / Blend 中は下で再生し直すので、ここで更新してよい）
-    mFlags = flags;
-
-    if (mAnimID == animID && mIsLooping == loop && !mIsPaused && !mIsFinished && !mBlend.isBlending && mNextAnimID < 0)
-    {
-        return;
-    }
-
-    mAnimID      = animID;
-    mNormalizedTime = 0.0f;
-    mPlayTime    = 0.0f;
-    mIsLooping   = loop;
-    mIsPaused    = false;
-
-    // PlayOnce 状態を必ずクリア
-    mNextAnimID  = -1;
-    mIsFinished  = false;
-
-    // ブレンドも停止
-    mBlend.Reset();
+    if (std::isfinite(speed) && speed >= 0.f) mSpeed = speed;
 }
 
-//-------------------------------------------------------------
-// PlayOnce
-//  - 非ループで animID を再生し、終わったら nextAnimID へ遷移
-//-------------------------------------------------------------
-void AnimationPlayer::PlayOnce(int animID, int nextAnimID, AnimFlags flags)
+void AnimationPlayer::Start(int clip, bool loop, int next, AnimFlags flags)
 {
-    if (!IsValidAnimID(animID))
-    {
-        return;
-    }
-    // nextAnimID は -1 なら「遷移なし」扱いでも良い
-    if (nextAnimID >= 0 && !IsValidAnimID(nextAnimID))
-    {
-        // 遷移先が不正なら「遷移なし」に丸める
-        nextAnimID = -1;
-    }
-
-    mAnimID      = animID;
-    mNormalizedTime = 0.0f;
-    mPlayTime    = 0.0f;
-    mIsLooping   = false;
-    mIsPaused    = false;
-    mFlags       = flags;
-
-    mNextAnimID  = nextAnimID;
-    mIsFinished  = false;
-
-    // ブレンド中なら解除（PlayOnce が優先）
-    mBlend.Reset();
+    mState = {};
+    mState.clip = clip;
+    mState.loop = loop;
+    mState.next = next;
+    mState.flags = flags;
+    mPaused = false;
+    mFade = {};
 }
 
-//-------------------------------------------------------------
-// PlayBlend
-//  - from → to へ duration 秒でブレンド
-//  - ブレンド中は「見た目上」は補間結果を出力する
-//-------------------------------------------------------------
-void AnimationPlayer::PlayBlend(int fromAnimID, int toAnimID, float duration, AnimFlags flags)
+void AnimationPlayer::Play(int clip, AnimFlags flags)
 {
-    if (!IsValidAnimID(fromAnimID) || !IsValidAnimID(toAnimID))
+    if (!Valid(clip)) return;
+    if (mState.clip == clip && mState.loop && !mPaused && mFade.source < 0)
     {
+        mState.flags = flags;
         return;
     }
-
-    if (duration < 1e-4f)
-    {
-        // ほぼ瞬時なら普通に切り替え
-        Play(toAnimID, true, flags);
-        return;
-    }
-
-    // ブレンド開始
-    mBlend.fromAnimID    = fromAnimID;
-    mBlend.toAnimID      = toAnimID;
-    mBlend.blendDuration = duration;
-    mBlend.blendTime     = 0.0f;
-    mBlend.isBlending    = true;
-    mFlags               = flags;
-
-    // 見た目上の「現在アニメ」は from にしておく（デバッグ用）
-    mAnimID     = fromAnimID;
-    mNormalizedTime = 0.0f;
-    mPlayTime   = 0.0f;      // ブレンド開始時に再生時刻を先頭へ戻す。
-    mIsPaused   = false;
-    mIsFinished = false;
-
-    // PlayOnce 状態を必ずクリア（状態が混ざるのを防ぐ）
-    mNextAnimID = -1;
-
-    // 遷移先はループ再生する。
-    mIsLooping  = true;
+    Start(clip, true, -1, flags);
 }
 
-//-------------------------------------------------------------
-// Update
-//  ブレンド中は UpdateBlend、そうでなければ UpdateNormal に委譲する。
-//-------------------------------------------------------------
-void AnimationPlayer::Update(float deltaTime)
+void AnimationPlayer::PlayOnce(int clip, int next, AnimFlags flags)
 {
-    if (!mMesh || mIsPaused)
-    {
-        return;
-    }
-
-    if (mBlend.isBlending)
-    {
-        UpdateBlend(deltaTime);
-    }
-    else
-    {
-        UpdateNormal(deltaTime);
-    }
+    if (Valid(clip)) Start(clip, false, Valid(next) ? next : -1, flags);
 }
 
-//-------------------------------------------------------------
-// ブレンド更新
-//-------------------------------------------------------------
-void AnimationPlayer::UpdateBlend(float deltaTime)
+void AnimationPlayer::CrossFade(int clip, float duration, AnimFlags flags)
 {
-    // ブレンド係数（0→1）
-    float t = (mBlend.blendDuration > 1e-6f) ? (mBlend.blendTime / mBlend.blendDuration) : 1.0f;
-    t = Clamp01(t);
-
-    const int fromID = mBlend.fromAnimID;
-    const int toID   = mBlend.toAnimID;
-
-    if (!IsValidAnimID(fromID) || !IsValidAnimID(toID))
+    if (!Valid(clip) || !std::isfinite(duration)) return;
+    if (duration < .0001f || !Valid(mState.clip))
     {
-        // 再読み込みで対象が消えた場合も、旧モデルの姿勢を出力に残さない。
-        mBlend.Reset();
-        UpdateNormal(deltaTime);
+        Play(clip, flags);
         return;
     }
-
-    const auto& clips = mMesh->GetAnimationClips();
-    const auto& fromAnim = clips[fromID];
-    const auto& toAnim = clips[toID];
-    // 両クリップに同じ再生秒数を渡し、それぞれの長さで折り返す。
-    // ブレンド中に外部へ公開する正規化時刻は遷移元を基準にする。
-    const float playSec = mPlayTime * mPlayRate;
-    const float animTimeA = LoopTime(playSec, fromAnim.mDurationSeconds);
-    const float animTimeB = LoopTime(playSec, toAnim.mDurationSeconds);
-    mNormalizedTime = fromAnim.mDurationSeconds > 0.0f
-        ? animTimeA / fromAnim.mDurationSeconds : 0.0f;
-
-    // 両クリップは同じ Mesh のパレット配置を共有する。補間済みの行列から順に上書きできる。
-    mMesh->ComputePoseAtTime(animTimeA, fromAnim, mFinalMatrices);
-    mMesh->ComputePoseAtTime(animTimeB, toAnim, mBlendTarget);
-    for (size_t i = 0; i < mFinalMatrices.size(); ++i)
+    if (clip == mState.clip && mState.loop)
     {
-        mFinalMatrices[i] = LerpMatrix(mFinalMatrices[i], mBlendTarget[i], t);
+        mState.flags = flags;
+        Resume();
+        return;
     }
-
-    // 時間更新
-    mBlend.blendTime += deltaTime;
-    mPlayTime        += deltaTime;
-
-    // 完了判定
-    if (mBlend.blendTime >= mBlend.blendDuration)
-    {
-        const int next = mBlend.toAnimID;
-        mBlend.Reset();
-
-        // ブレンド完了後は to を通常再生へ（フラグは引き継ぐ）
-        Play(next, true, mFlags);
-    }
+    // 割り込み時は直前に描画した混合姿勢を固定し、遷移を重ねてもバッファ数を一定にする。
+    Fade fade;
+    fade.source = mState.clip;
+    fade.sourceTime = mState.time;
+    fade.duration = duration;
+    fade.frozen = (mFade.source >= 0 || !mState.loop) && !mPose.empty()
+                  && mRevision == mMesh->GetPoseRevision();
+    if (fade.frozen) mSource = mPose;
+    Start(clip, true, -1, flags);
+    mFade = fade;
 }
 
-//-------------------------------------------------------------
-// 通常更新（ループ/非ループ/PlayOnce）
-//-------------------------------------------------------------
-void AnimationPlayer::UpdateNormal(float deltaTime)
+void AnimationPlayer::Update(float dt)
 {
+    if (!mMesh || mPaused || !std::isfinite(dt) || dt < 0.f) return;
     const auto revision = mMesh->GetPoseRevision();
-    if (!IsValidAnimID(mAnimID))
+    if (mRevision && mRevision != revision) mFade = {};
+    if (mRevision == revision && (mState.finished || !Valid(mState.clip))) return;
+    mRevision = revision;
+    const auto& rig = mMesh->Rig();
+    if (!Valid(mState.clip))
     {
-        if (mHeldPoseRevision != revision)
-        {
-            mMesh->ComputeBindPose(mFinalMatrices);
-            mHeldPoseRevision = revision;
-        }
+        mPose.clear();
+        SkeletonEvaluator::Evaluate(rig, mPose, mPalette);
         return;
     }
 
-    // 終了後はフレーム間隔に関係なく終端を保持する。設定変更時だけ再評価する。
-    if (mIsFinished && mHeldPoseRevision == revision) return;
-
-    const auto& anim = mMesh->GetAnimationClips()[mAnimID];
-    const float duration = anim.mDurationSeconds;
-    // 通常の姿勢は現在時刻で評価し、非ループ再生の終了判定だけ次の時刻で行う。
-    const float nextSeconds = (mPlayTime + deltaTime) * mPlayRate;
-    if (mIsFinished || (!mIsLooping && duration > 0.0f && nextSeconds >= duration))
+    const auto& clips = mMesh->GetAnimationClips();
+    float step = dt * mSpeed;
+    const float duration = clips[mState.clip].mDurationSeconds;
+    if (!mState.loop && (mState.finished || mState.time + step >= duration))
     {
-        if (IsValidAnimID(mNextAnimID))
+        if (Valid(mState.next))
         {
-            Play(mNextAnimID, true);
-            return;
+            Start(mState.next, true, -1, AnimFlags::None);
+            step = 0.f; // 復帰先の先頭を評価し、直前の単発再生の時間を持ち越さない。
         }
-
-        mNextAnimID = -1;
-        mIsFinished = true;
-        mNormalizedTime = 1.0f;
-        mFlags = AnimFlags::None; // 止まった姿勢に残像を重ねない
-        mMesh->ComputePoseAtTime(duration, anim, mFinalMatrices);
-        mHeldPoseRevision = revision;
-        return;
-    }
-
-    // ループ/再生中：wrap して姿勢計算
-    const float animTime = LoopTime(mPlayTime * mPlayRate, duration);
-    mNormalizedTime = duration > 0.0f ? animTime / duration : 0.0f;
-    mMesh->ComputePoseAtTime(animTime, anim, mFinalMatrices);
-
-    mPlayTime += deltaTime;
-}
-
-//-------------------------------------------------------------
-// 行列の線形補間（簡易）
-//-------------------------------------------------------------
-Matrix4 AnimationPlayer::LerpMatrix(const Matrix4& a, const Matrix4& b, float t)
-{
-    t = Clamp01(t);
-
-    Matrix4 r;
-    for (int i = 0; i < 4; ++i)
-    {
-        for (int j = 0; j < 4; ++j)
+        else
         {
-            r.mat[i][j] = a.mat[i][j] * (1.0f - t) + b.mat[i][j] * t;
+            mState.time = duration;
+            mState.finished = true;
+            mState.flags = AnimFlags::None;
         }
     }
-    return r;
+    // 通常再生はフレーム開始時刻を評価する。速度は今回の増分だけに適用する。
+    const auto& clip = clips[mState.clip];
+    const float length = clip.mDurationSeconds;
+    const float time = mState.loop ? LoopTime(mState.time, length) : mState.time;
+    mState.progress = mState.finished ? 1.f : (length > 0.f ? time / length : 0.f);
+    const auto* fixed = mMesh->FixedTranslationNode();
+    AnimationSampler::SampleClip(rig, clip, time, fixed, mPose);
+    if (Valid(mFade.source))
+    {
+        if (!mFade.frozen)
+        {
+            const auto& source = clips[mFade.source];
+            AnimationSampler::SampleClip(rig, source, LoopTime(mFade.sourceTime, source.mDurationSeconds),
+                                         fixed, mSource);
+            mFade.sourceTime += step;
+        }
+        mFade.weight = mFade.elapsed / mFade.duration;
+        PoseBlender::Mix(mPose, mSource, 1.f - mFade.weight);
+        mFade.elapsed += dt;
+        if (mFade.elapsed >= mFade.duration) mFade = {};
+    }
+    SkeletonEvaluator::Evaluate(rig, mPose, mPalette);
+    if (!mState.finished) mState.time = mState.loop ? LoopTime(time + step, length) : time + step;
 }
-
 } // namespace toy

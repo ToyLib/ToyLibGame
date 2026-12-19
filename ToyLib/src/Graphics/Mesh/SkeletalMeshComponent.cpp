@@ -37,7 +37,7 @@ Matrix4 SkeletalMeshComponent::ComputeMeshWorld() const
 
 bool SkeletalMeshComponent::BoneWorld(const std::string& name, Matrix4& out) const
 {
-    if (!mAnimPlayer || !GetMesh() || !GetMesh()->BoneTransform(name, mAnimPlayer->GetFinalMatrices(), out))
+    if (!mAnimPlayer || !GetMesh() || !GetMesh()->BoneTransform(name, mAnimPlayer->Palette(), out))
         return false;
     out *= ComputeMeshWorld();
     return true;
@@ -63,7 +63,7 @@ void SkeletalMeshComponent::UpdateTrail(float deltaTime)
     }
 
     // フラグが消えたら記録だけをやめ、残りは順に消えるに任せる
-    const auto& mats = mAnimPlayer->GetFinalMatrices();
+    const auto& mats = mAnimPlayer->Palette();
     if (!mIsVisible || !GetOwner() || mats.empty() ||
         !HasFlag(mAnimPlayer->GetFlags(), AnimFlags::Trail))
     {
@@ -85,7 +85,7 @@ void SkeletalMeshComponent::SetAnimID(unsigned int animID, bool /*mode*/)
 {
     if (mAnimPlayer)
     {
-        mAnimPlayer->Play(animID, true);
+        mAnimPlayer->Play(animID);
     }
 }
 
@@ -125,7 +125,7 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
         return;
     }
 
-    const auto& mats = mAnimPlayer->GetFinalMatrices();
+    const auto& mats = mAnimPlayer->Palette();
     if (mats.empty())
     {
         return;
@@ -281,7 +281,7 @@ void SkeletalMeshComponent::GatherShadowItems(RenderQueue& queue)
         return;
     }
 
-    const auto& mats = mAnimPlayer->GetFinalMatrices();
+    const auto& mats = mAnimPlayer->Palette();
     if (mats.empty())
     {
         return;

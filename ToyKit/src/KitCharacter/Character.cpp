@@ -149,9 +149,9 @@ void Character::UpdatePausedIdle(float dt)
     if (!animation || animation->IsPaused() || !animation->IsLooping()) return;
 
     // 走りながら話しかけた場合も、待機へ一度だけブレンドする。
-    if (animation->GetLoopAnimID() != mDesc.idleClip)
+    if (animation->LoopClip() != mDesc.idleClip)
         PlayAnimationBlend(mDesc.idleClip, .15f);
-    if (animation->GetLoopAnimID() == mDesc.idleClip)
+    if (animation->LoopClip() == mDesc.idleClip)
         animation->Update(dt);
 }
 
@@ -159,7 +159,7 @@ void Character::PlayAnimation(int clipIndex, toy::AnimFlags flags)
 {
     if (mMesh)
     {
-        mMesh->GetAnimPlayer()->Play(clipIndex, true, flags);
+        mMesh->GetAnimPlayer()->Play(clipIndex, flags);
     }
 }
 
@@ -170,7 +170,7 @@ void Character::PlayAnimationBlend(int clipIndex, float blendDuration, toy::Anim
         return;
     }
     auto* anim = mMesh->GetAnimPlayer();
-    anim->PlayBlend(anim->GetAnimID(), clipIndex, blendDuration, flags);
+    anim->CrossFade(clipIndex, blendDuration, flags);
 }
 
 void Character::SetTrailStyle(const toy::TrailStyle& style)
@@ -196,7 +196,7 @@ void Character::PlayAnimationOnce(int clipIndex, toy::AnimFlags flags)
         return;
     }
     auto* anim = mMesh->GetAnimPlayer();
-    anim->PlayOnce(clipIndex, anim->GetLoopAnimID(), flags);
+    anim->PlayOnce(clipIndex, anim->LoopClip(), flags);
 }
 
 bool Character::IsPlayingAnimationOnce() const
@@ -208,7 +208,7 @@ void Character::SetAnimPlayRate(float rate)
 {
     if (mMesh)
     {
-        mMesh->GetAnimPlayer()->SetPlayRate(rate);
+        mMesh->GetAnimPlayer()->SetSpeed(rate);
     }
 }
 
@@ -280,7 +280,7 @@ void Character::StartHitStop(float duration)
     }
 
     mCombat.StartHitStop(duration);
-    mMesh->GetAnimPlayer()->Pause(true);
+    mMesh->GetAnimPlayer()->Pause();
     if (mActiveMove)
     {
         mActiveMove->SetIsMovable(false);
@@ -324,7 +324,7 @@ void Character::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timi
 
     PlayAnimationOnce(clipIndex, returnClipIndex, flags);
     const auto* anim = mMesh->GetAnimPlayer();
-    if (anim->GetAnimID() != clipIndex || anim->IsLooping())
+    if (anim->CurrentClip() != clipIndex || anim->IsLooping())
     {
         return;
     }
@@ -526,7 +526,7 @@ void Character::OnUpdate(float deltaTime)
             }
             return;
         }
-        mMesh->GetAnimPlayer()->Pause(false);
+        mMesh->GetAnimPlayer()->Resume();
     }
     if (mCombat.IsKnockedBack() && !MoveUntilWall(mCombat.AdvanceKnockback(deltaTime)))
     {

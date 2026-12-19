@@ -855,13 +855,14 @@ static void TestRigidAttachments()
     toy::AnimationPlayer idle(mesh), moving(mesh);
     idle.Play(1);
     idle.Update(.1f);
-    idle.Pause(true);
-    moving.PlayBlend(1, 9, 1.f);
+    idle.Pause();
+    moving.Play(1);
+    moving.CrossFade(9, 1.f);
     moving.Update(.4f);
     moving.Update(.1f);
-    checkPose(moving.GetFinalMatrices(), false);
+    checkPose(moving.Palette(), false);
     idle.Update(.4f);
-    checkPose(idle.GetFinalMatrices(), false);
+    checkPose(idle.Palette(), false);
     checkPose(bind, true);
 
     // 通常のスキンと静的な地形には固定パーツ用の行列を追加しない。

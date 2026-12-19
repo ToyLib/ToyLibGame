@@ -174,7 +174,7 @@ struct GameplaySmoke
             const auto& items = queue.Items();
             const auto& parts = wizard->GetMesh()->SkinParts();
             CHECK(parts.size() == 6 && items.size() == parts.size() * 3);
-            const auto& pose = wizard->GetAnimPlayer()->GetFinalMatrices();
+            const auto& pose = wizard->GetAnimPlayer()->Palette();
             for (size_t i = 0; i < parts.size(); ++i)
             {
                 const auto& part = parts[i];
@@ -193,9 +193,10 @@ struct GameplaySmoke
             auto* trail = owner->CreateComponent<toy::SkeletalMeshComponent>();
             trail->SetMesh(wizard->GetMesh());
             trail->SetContourFactor(1.f);
-            trail->GetAnimPlayer()->PlayBlend(1, 9, 1.f, toy::AnimFlags::Trail);
+            trail->GetAnimPlayer()->Play(1);
+            trail->GetAnimPlayer()->CrossFade(9, 1.f, toy::AnimFlags::Trail);
             trail->OnUpdate(.05f);
-            const auto recorded = trail->GetAnimPlayer()->GetFinalMatrices();
+            const auto recorded = trail->GetAnimPlayer()->Palette();
             trail->OnUpdate(.05f);
             toy::RenderQueue trailQueue;
             trail->GatherRenderItems(trailQueue);

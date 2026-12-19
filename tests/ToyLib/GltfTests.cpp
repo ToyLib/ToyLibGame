@@ -60,10 +60,10 @@ static void TestPlaybackBoundaries(toy::AssetManager& assets, const std::filesys
     const auto& clips = mesh->GetAnimationClips();
     CHECK(clips.size() == 2 && clips[1].mName == "Hold" && clips[1].mDurationSeconds == 0.f);
     toy::AnimationPlayer player(mesh);
-    const auto& pose = player.GetFinalMatrices();
+    const auto& pose = player.Palette();
 
     // 通常再生は更新前の時刻を評価する。ちょうど 1 周進めてから先頭を再評価する。
-    player.Play(0, true);
+    player.Play(0);
     player.Update(2.f);
     CHECK(pose.size() == 2 && pose[0].GetTranslation().z == 1.f);
     player.Update(0.f);
@@ -71,17 +71,20 @@ static void TestPlaybackBoundaries(toy::AssetManager& assets, const std::filesys
 
     toy::AnimationPlayer other(mesh);
     other.PlayOnce(0, 1, toy::AnimFlags::Trail);
-    other.SetPlayRate(.5f);
+    other.SetSpeed(.5f);
     other.Update(.5f);
     other.Update(0.f);
     CHECK(other.GetNormalizedTime() == .25f / mesh->GetAnimationClips()[0].mDurationSeconds);
-    other.Pause(true);
+    other.SetSpeed(2.f);
+    other.Update(0.f);
+    CHECK(other.GetNormalizedTime() == .125f);
+    other.Pause();
     other.Update(10.f);
     CHECK(other.IsPaused() && other.IsPlayingOnce() && other.GetFlags() == toy::AnimFlags::Trail);
     CHECK(pose.size() == 2 && pose[0].GetTranslation().z == 1.f);
-    other.Pause(false);
+    other.Resume();
     other.Update(10.f);
-    CHECK(other.GetAnimID() == 1 && other.IsLooping() && other.GetFlags() == toy::AnimFlags::None);
+    CHECK(other.CurrentClip() == 1 && other.IsLooping() && other.GetFlags() == toy::AnimFlags::None);
     player.PlayOnce(0, -1);
     player.Update(1.5f);
     CHECK(!player.IsFinished());
@@ -102,14 +105,14 @@ static void TestPlaybackBoundaries(toy::AssetManager& assets, const std::filesys
     player.Update(0.f);
     CHECK(pose[0].GetTranslation().z == 4.f);
     mesh->SetCancelRootTranslation(false);
-    player.Play(0, false);
+    player.PlayOnce(0);
     player.Update(.1f);
     CHECK(!player.IsFinished() && pose[0].GetTranslation().z == 1.f);
 
     // 終端を越えたら次のクリップへ移り、長さ 0 でも先頭の姿勢を維持する。
     player.PlayOnce(0, 1);
     player.Update(2.5f);
-    CHECK(player.GetAnimID() == 1 && player.IsLooping() && !player.IsFinished());
+    CHECK(player.CurrentClip() == 1 && player.IsLooping() && !player.IsFinished());
     for (int i = 0; i < 2; ++i)
     {
         player.Update(.5f);
@@ -124,7 +127,7 @@ static void TestPoseReuse(toy::AssetManager& assets, const std::filesystem::path
     auto mesh = std::make_shared<toy::Mesh>();
     CHECK(mesh->Load(motion.string(), &assets, true));
     toy::AnimationPlayer player(mesh);
-    const auto& pose = player.GetFinalMatrices();
+    const auto& pose = player.Palette();
     player.PlayOnce(0, -1);
     player.Update(2.f);
     CHECK(pose.size() == 2 && pose[0].GetTranslation().z == 4.f);
@@ -132,12 +135,23 @@ static void TestPoseReuse(toy::AssetManager& assets, const std::filesystem::path
     player.Update(0.f);
     CHECK(pose.size() == 2 && pose[0].GetTranslation().z == -4.f);
 
-    // 遷移元を出力に直接書き込んでも、中間姿勢は両クリップの行列の中点になる。
-    player.PlayBlend(0, 1, 2.f);
+    // 同じローカル位置の補間でも、親の回転・拡縮は合成後に一度だけ適用する。
+    CHECK(player.Find("Hold") == 1 && player.Find("missing") == -1);
+    player.Play(0);
+    player.CrossFade(1, 2.f);
     player.Update(1.f);
     player.Update(.25f);
     CHECK(pose[0].GetTranslation().z == -1.5f);
     CHECK(pose[1].GetTranslation().x == 2.5f && pose[1].GetTranslation().z == -.5f);
+
+    const auto halfway = pose[0].GetTranslation();
+    player.CrossFade(0, .5f);
+    player.Update(0.f);
+    CHECK((pose[0].GetTranslation() - halfway).Length() < .0001f);
+    player.Update(.5f);
+    player.Update(0.f);
+    CHECK(player.CurrentClip() == 0 && player.GetNormalizedTime() == .25f);
+    player.CrossFade(1, 1.f);
 
     // ブレンド中にクリップのないモデルへ切り替えたら、そのフレームから初期姿勢を使う。
     CHECK(mesh->Load((motion.parent_path() / "GltfVertices.gltf").string(), &assets));
@@ -161,6 +175,14 @@ void RunGltfTests()
     const auto motion = root / "fixtures/GltfMotion.gltf";
     TestPlaybackBoundaries(assets, motion);
     TestPoseReuse(assets, motion);
+    // 180 度の中間でも回転軸に直交する方向が縮まない。
+    toy::LocalPose a(1), b(1);
+    a[0].animated = b[0].animated = true;
+    a[0].rotation = Quaternion::Identity;
+    b[0].rotation = Quaternion(Vector3::UnitY, Math::ToRadians(180.f));
+    toy::PoseBlender::Mix(a, b, .5f);
+    const auto v = Vector3::Transform(Vector3::UnitX, a[0].rotation);
+    CHECK(std::abs(v.x) < .001f && std::abs(std::abs(v.z) - 1.f) < .001f);
     for (bool rightHanded : {false, true})
     {
         CHECK(mesh.Load(motion.string(), &assets, rightHanded));

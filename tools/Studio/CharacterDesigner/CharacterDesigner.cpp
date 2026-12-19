@@ -150,7 +150,7 @@ struct CharacterDesigner::Workspace
         skin->SetContourColor(toy::kit::CharacterDesc{}.contourColor);
         meshBounds = toy::BoundingVolumeComponent::MeshBounds(mesh->GetVertexArray());
         clip = IdleClip();
-        skin->GetAnimPlayer()->Play(clip, true);
+        skin->GetAnimPlayer()->Play(clip);
         rate = 1;
     }
 
@@ -445,7 +445,7 @@ struct CharacterDesigner::Workspace
                     c.behavior.standard = {Routine::Idle, CombatTrigger::OnSight};
                 }
                 clip = IdleClip();
-                skin->GetAnimPlayer()->Play(clip, true);
+                skin->GetAnimPlayer()->Play(clip);
                 if (role != CharacterRole::NPC && c.behavior.standard.routine == Routine::Chase)
                     c.behavior.standard.routine = Routine::Idle;
             }
@@ -578,8 +578,8 @@ struct CharacterDesigner::Workspace
             clip = index;
             // 単発モーションは終端で止め、同じ行の再生ボタンで何度でも確認できる。
             if (once) player->PlayOnce(clip, -1);
-            else player->Play(clip, true);
-            player->Pause(false);
+            else player->Play(clip);
+            player->Resume();
         };
         ImGui::Text("Preview   %s", label(clip).c_str());
         if (player->IsFinished() && !player->IsLooping())
@@ -587,11 +587,11 @@ struct CharacterDesigner::Workspace
             if (ImGui::Button("Replay")) preview(clip, true);
         }
         else if (ImGui::Button(player->IsPaused() ? "Play" : "Pause"))
-            player->Pause(!player->IsPaused());
+            player->IsPaused() ? player->Resume() : player->Pause();
         ImGui::SameLine();
         ImGui::SetNextItemWidth(-50);
         ImGui::SliderFloat("Rate", &rate, .1f, 2, "%.1fx", ImGuiSliderFlags_AlwaysClamp);
-        player->SetPlayRate(rate);
+        player->SetSpeed(rate);
 
         if (ImGui::BeginCombo("Browse clips", label(clip).c_str()))
         {
