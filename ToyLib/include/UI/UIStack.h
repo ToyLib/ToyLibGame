@@ -1,4 +1,6 @@
 #pragma once
+#include "Engine/Core/Actor.h"
+#include <cstdint>
 
 #include <vector>
 
@@ -29,7 +31,7 @@ class UIStack
 {
 public:
     UIStack() = default;
-    ~UIStack();
+    ~UIStack() = default;
 
     UIStack(const UIStack&) = delete;
     UIStack& operator=(const UIStack&) = delete;
@@ -43,7 +45,7 @@ public:
     void Clear();
 
     bool Contains(const UIScreen* screen) const;
-    bool IsEmpty() const { return mScreens.empty(); }
+    bool IsEmpty() const { return GetTop() == nullptr; }
 
     // 最前面（Dead は除く）
     UIScreen* GetTop() const;
@@ -72,8 +74,17 @@ private:
     bool HasActiveModal() const;
     void RefreshFocus();
 
-    std::vector<UIScreen*> mScreens;       // 末尾が最前面
-    UIScreen* mFocused     { nullptr };
+    struct Entry
+    {
+        ActorHandle handle;
+        uint64_t serial;
+        UIScreen* Resolve() const;
+    };
+    void Erase(UIScreen* screen);
+    std::vector<Entry> mScreens; // 末尾が最前面
+    ActorHandle mFocused;
+    uint64_t mSerial{};
+    bool mRefreshing{};
     bool mInputCaptured    { false };
 };
 

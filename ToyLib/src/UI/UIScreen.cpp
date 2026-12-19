@@ -55,7 +55,7 @@ void UIScreen::RemoveFromUIStack()
 
 bool UIScreen::IsOnUIStack() const
 {
-    return const_cast<UIScreen*>(this)->GetApp()->GetUIStack()->Contains(this);
+    return GetApp()->GetUIStack()->Contains(this);
 }
 
 void UIScreen::SetLayout(const UILayout& layout)
@@ -178,18 +178,11 @@ void UIScreen::UpdateScreenPosition()
 void UIScreen::ApplyStackDepth(int depth)
 {
     // 1 段あたりの底上げ量。部品の描画順（~10000）より十分大きくとる
+    // 元の描画順は各部品が保持する。取り外された部品のアドレスは記録しない。
     constexpr int kDepthStep = 100000;
-
-    for (auto* vc : GetAllComponents<VisualComponent>())
-    {
-        // 初めて見る部品は、今の値を元の描画順として覚える
-        auto it = mBaseDrawOrder.find(vc);
-        if (it == mBaseDrawOrder.end())
-        {
-            it = mBaseDrawOrder.emplace(vc, vc->GetDrawOrder()).first;
-        }
-        vc->SetDrawOrder(it->second + depth * kDepthStep);
-    }
+    mDepth = depth;
+    for (auto* visual : GetAllComponents<VisualComponent>())
+        visual->mOrderOffset = depth * kDepthStep;
 }
 
 void UIScreen::SetFocus(bool focus)

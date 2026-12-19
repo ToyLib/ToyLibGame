@@ -51,6 +51,28 @@ void StackAndInput()
     CHECK(stack.IsEmpty());
 }
 
+void StackMutation()
+{
+    Application app;
+    auto& stack = *app.GetUIStack();
+    Screen base(&app), front(&app), dialog(&app);
+    base.SetModal(false);
+    front.SetModal(false);
+    base.PushToUIStack();
+    front.PushToUIStack();
+    front.input = [&] { dialog.PushToUIStack(); };
+    CHECK(stack.ProcessInput({}));
+    CHECK(base.inputs == 0 && dialog.inputs == 0 && dialog.HasFocus());
+    dialog.DestroyActor();
+    CHECK(stack.GetTop() == &front);
+    front.input = {};
+    CHECK(!stack.ProcessInput({}));
+    CHECK(front.HasFocus() && front.inputs == 2 && base.inputs == 1);
+    front.lost = [&] { stack.Clear(); };
+    base.PushToUIStack();
+    CHECK(stack.IsEmpty() && !base.HasFocus() && !front.HasFocus());
+}
+
 void TransitionAndLayout()
 {
     Application app;
@@ -76,6 +98,7 @@ void TransitionAndLayout()
 void RunUITests()
 {
     StackAndInput();
+    StackMutation();
     TransitionAndLayout();
 }
 } // namespace tests

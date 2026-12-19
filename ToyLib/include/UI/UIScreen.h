@@ -4,7 +4,6 @@
 #include "UI/UILayout.h"
 #include "Utils/Easing.h"
 
-#include <unordered_map>
 
 namespace toy {
 
@@ -156,7 +155,7 @@ private:
     bool  mShown         { false };  // 表示中（開く途中・閉じる途中を含む）
 
     // 各 VisualComponent の元の描画順（底上げ前）
-    std::unordered_map<class VisualComponent*, int> mBaseDrawOrder;
+    int mDepth{};
 };
 
 } // namespace toy
