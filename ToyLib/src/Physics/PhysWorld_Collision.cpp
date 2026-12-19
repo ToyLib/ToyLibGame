@@ -7,7 +7,7 @@
 #include "Physics/ColliderComponent.h"
 #include "Physics/GravityComponent.h"
 #include "Engine/Core/Actor.h"
-#include "Movement/MoveComponent.h"
+#include "CollisionDetection.h"
 
 #include <algorithm>
 #include <iostream>
@@ -123,239 +123,56 @@ void PhysWorld::RemoveCollider(ColliderComponent* c)
 }
 
 //=============================================================================
-// フラグ検索ユーティリティ
-//=============================================================================
-void PhysWorld::GetCollidersByAnyFlags(uint32_t mask,
-                                      std::vector<ColliderComponent*>& out) const
+// 1 つの移動体にはルールごとに最も深い押し戻しだけを適用する。
+void CollisionResolver::Consider(const ColliderComponent& a, const ColliderComponent& b, bool allowY)
 {
-    for (auto* col : mRegistry.Items())
+    Vector3 push = CollisionDetection{}.ComputePushBackDirection(&a, &b, allowY);
+    if (!allowY) push.y = 0;
+    if (push.LengthSq() > mLengthSq)
     {
-        if (!col)
-        {
-            continue;
-        }
-
-        if (!col->GetEnabled())
-        {
-            continue;
-        }
-
-        if ((col->GetFlags() & mask) != 0)
-        {
-            out.push_back(col);
-        }
+        mPush = push;
+        mLengthSq = push.LengthSq();
     }
 }
 
-void PhysWorld::GetCollidersByAllFlags(uint32_t mask,
-                                      std::vector<ColliderComponent*>& out) const
+void CollisionResolver::Apply(Actor& actor) const
 {
-    for (auto* col : mRegistry.Items())
+    if (mPush.LengthSq() > 0) actor.SetPosition(actor.GetPosition() + mPush);
+}
+
+void PhysWorld::ApplyRule(const CollisionRule& rule)
+{
+    const CollisionDetection detection;
+    for (auto* a : mRegistry.Items())
     {
-        if (!col)
+        if (!a->GetEnabled() || !rule.mover.Matches(a->GetFlags())) continue;
+        auto* owner = a->GetOwner();
+        CollisionResolver resolver;
+        for (auto* b : mRegistry.Items())
         {
-            continue;
+            if (!b->GetEnabled() || !rule.target.Matches(b->GetFlags()) || owner == b->GetOwner()) continue;
+            if (!detection.JudgeWithRadius(a, b) || !detection.JudgeWithOBB(a, b)) continue;
+            a->Collided(b);
+            b->Collided(a);
+            if (rule.response == Response::Overlap || a->IsTrigger() || b->IsTrigger()) continue;
+            if (!IsActorMoving(owner) && IsActorMoving(b->GetOwner())) continue;
+            resolver.Consider(*a, *b, rule.response == Response::PushXYZ);
         }
-
-        if (!col->GetEnabled())
-        {
-            continue;
-        }
-
-        if ((col->GetFlags() & mask) == mask)
-        {
-            out.push_back(col);
-        }
+        resolver.Apply(*owner);
     }
 }
 
-//=============================================================================
-// Collider ペア走査 + コールバック + 押し戻し
-//  ignoreCollider で指定した相手からの押し戻しを抑制する。
-//  壁沿いの移動（allowY=false）では、接地中の床による水平方向の押し戻しだけを除外できる。
-//=============================================================================
-void PhysWorld::CollideAndCallback(uint32_t flagA,
-                                   uint32_t flagB,
-                                   bool doPushBack,
-                                   bool allowY,
-                                   bool stopVerticalSpeed)
+void PhysWorld::Step()
 {
-    constexpr float kMinPushSq = 1e-10f;
-
-    for (auto* c1 : mRegistry.Items())
-    {
-        if (!c1 || !c1->GetEnabled())
-        {
-            continue;
-        }
-        if (!c1->HasAnyFlag(flagA))
-        {
-            continue;
-        }
-
-        Actor* ownerA = c1->GetOwner();
-        if (!ownerA)
-        {
-            continue;
-        }
-
-        bool    collided  = false;
-        Vector3 bestPush  = Vector3::Zero;
-        float   bestLenSq = 0.0f;
-        bool    hasPush   = false;
-
-        for (auto* c2 : mRegistry.Items())
-        {
-            if (!c2 || !c2->GetEnabled())
-            {
-                continue;
-            }
-            if (!c2->HasAnyFlag(flagB))
-            {
-                continue;
-            }
-
-            Actor* ownerB = c2->GetOwner();
-            if (!ownerB)
-            {
-                continue;
-            }
-            if (ownerA == ownerB)
-            {
-                continue;
-            }
-
-            if (!(JudgeWithRadius(c1, c2) && JudgeWithOBB(c1, c2)))
-            {
-                continue;
-            }
-
-            // 通知
-            c1->Collided(c2);
-            c2->Collided(c1);
-            collided = true;
-
-            if (!doPushBack)
-            {
-                continue;
-            }
-            if (c1->IsTrigger() || c2->IsTrigger())
-            {
-                continue;
-            }
-
-            // 静止側(ownerA)へ移動中の相手(ownerB)がぶつかってきた場合は、
-            // 静止側を動かさない。押し出しは ownerB 側のパス
-            // (ownerB が flagA として処理される側)に任せる。
-            if (!IsActorMoving(ownerA) && IsActorMoving(ownerB))
-            {
-                continue;
-            }
-
-            Vector3 push = ComputePushBackDirection(c1, c2, allowY);
-            if (!allowY)
-            {
-                push.y = 0.0f;
-            }
-
-            const float lenSq = push.LengthSq();
-            if (lenSq <= kMinPushSq)
-            {
-                continue;
-            }
-
-            if (!hasPush || lenSq > bestLenSq)
-            {
-                bestLenSq = lenSq;
-                bestPush  = push;
-                hasPush   = true;
-            }
-        }
-
-        if (collided && hasPush)
-        {
-            ownerA->SetPosition(ownerA->GetPosition() + bestPush);
-
-            if (stopVerticalSpeed)
-            {
-                if (auto* move = ownerA->GetComponent<MoveComponent>())
-                {
-                    move->SetVerticalSpeed(0.0f);
-                }
-            }
-        }
-    }
-}
-
-//=============================================================================
-// PhysWorld 全体テスト（1フレーム分）
-//=============================================================================
-void PhysWorld::Test()
-{
-    // 押し出し優先度判定用: 前フレームからの移動量を更新
     UpdateMovementTracking();
+    for (auto* c : mRegistry.Items()) c->ClearContacts();
+    for (const auto& rule : mRules.Entries()) ApplyRule(rule);
+}
 
-    // 前フレームの衝突情報をクリア
-    for (auto* c : mRegistry.Items())
-    {
-        if (c)
-        {
-            c->ClearContacts();
-        }
-    }
-
-    // 移動体 vs 壁
-    CollideAndCallback(C_PLAYER_TEAM, C_WALL, true, false);
-    CollideAndCallback(C_ENEMY_TEAM,  C_WALL, true, false);
-
-    // キャラ同士
-    CollideAndCallback(C_PLAYER_TEAM, C_ENEMY_TEAM);
-
-    //============================================================
-    // Combat: HITBOX -> HURTBOX
-    //============================================================
-    auto HasAll = [](const ColliderComponent* c, uint32_t mask)
-    {
-        if (!c)
-        {
-            return false;
-        }
-        if (!c->GetEnabled())
-        {
-            return false;
-        }
-        return ((c->GetFlags() & mask) == mask);
-    };
-
-    const uint32_t atkMask = C_PLAYER_TEAM | C_HITBOX;
-    const uint32_t defMask = C_ENEMY_TEAM  | C_HURTBOX;
-
-    for (auto* c1 : mRegistry.Items())
-    {
-        if (!HasAll(c1, atkMask))
-        {
-            continue;
-        }
-
-        for (auto* c2 : mRegistry.Items())
-        {
-            if (!HasAll(c2, defMask))
-            {
-                continue;
-            }
-
-            if (c1->GetOwner() == c2->GetOwner())
-            {
-                continue;
-            }
-
-            if (JudgeWithRadius(c1, c2) && JudgeWithOBB(c1, c2))
-            {
-                c1->Collided(c2);
-                c2->Collided(c1);
-            }
-        }
-    }
+void PhysWorld::ResolveAfterMovement()
+{
+    for (const auto& rule : mRules.Entries())
+        if (rule.afterMovement) ApplyRule(rule);
 }
 
 } // namespace toy

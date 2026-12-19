@@ -483,7 +483,7 @@ void Prefab::UpdateTargetSprites()
 //=============================================================================
 // 視界センサー
 //=============================================================================
-void Prefab::SetupSensor(float fovDeg, float maxDist, toy::ViewFilter filter, bool requireLOS, float nearDist)
+void Prefab::SetupSensor(float fovDeg, float maxDist, toy::ColliderFilter filter, bool requireLOS, float nearDist)
 {
     if (mSensor)
     {

@@ -108,7 +108,7 @@ struct CharacterDesc
     float    visionFovDeg     { 90.0f };
     float    visionMaxDist    { 30.0f };
     float    visionNearDist   { 4.0f };
-    toy::ViewFilter visionFilter {};
+    toy::ColliderFilter visionFilter {};
     bool     visionRequireLOS { false };
 
     // ロックオンなしでも移動入力とプレイヤーカメラを利用する。

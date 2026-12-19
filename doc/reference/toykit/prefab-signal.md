@@ -92,13 +92,13 @@ Character が決めて渡す）だったが、それだと Character が「カ�
   `PlayAnimation(int)`, `PlayAnimationBlend(int, float)`。
 - 提供する Signal: `OnCollision()`, `OnGrounded()`（`TickFromActor` の中で毎フレーム自動検出・Emit）。
 - `HasSensor()` はセンサーの有無、`CanSee(target)` は指定した Prefab の有効なコライダーが最新の検知結果に含まれるかを返す。
-- 公開の視界クエリ: `HasSensorHit()` — `SetupSensor()` 済みなら、`ViewFilter` に該当するコライダーが
+- 公開の視界クエリ: `HasSensorHit()` — `SetupSensor()` 済みなら、`ColliderFilter` に該当するコライダーが
   視野角/距離（+任意でLOS）内にあるかどうかを返す（無ければ常に false）。中身は Character の
   ロックオン索敵と同じ `toy::SensorComponent`。Behavior 側からは `Prefab&` 越しにこれを呼ぶだけでよい。
 - 派生クラスが使う protected ヘルパー:
   - `TrackCollider` / `TrackGravity` — 登録すると毎フレームの Signal 自動検出対象になる。
   - `SetupTargetSprites` — ロックオン候補/ロック中の足元スプライト（`TrackCollider` 済み前提）。
-  - `SetupSensor(fovDeg, maxDist, filter, requireLOS=false, nearDist=4.0f)` は `toy::ViewFilter` で検知対象を指定する。`Character` では `enableVision` または `enableLockOnCombat` が有効なときに `visionFilter` を使ってセンサーを作る。AI の `CanSee` とロックオンの候補選択は同じ検知結果を使う。候補とロック状態は `LockOnController` が管理する。
+  - `SetupSensor(fovDeg, maxDist, filter, requireLOS=false, nearDist=4.0f)` は `toy::ColliderFilter` で検知対象を指定する。`Character` では `enableVision` または `enableLockOnCombat` が有効なときに `visionFilter` を使ってセンサーを作る。AI の `CanSee` とロックオンの候補選択は同じ検知結果を使う。候補とロック状態は `LockOnController` が管理する。
 
 ### Agent と Behavior
 

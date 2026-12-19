@@ -2,6 +2,7 @@
 // PhysWorld.h
 //=============================================================================
 #pragma once
+#include "Physics/CollisionRules.h"
 #include "Physics/ColliderRegistry.h"
 
 #include "Utils/MathUtil.h"
@@ -98,7 +99,7 @@ struct ViewQueryDesc
     float fovRad  { Math::ToRadians(90.0f) };
     float maxDist { 30.0f };
 
-    ViewFilter filter {};
+    ColliderFilter filter {};
 
     // 遮蔽（LOS）
     bool         requireLOS   { true };
@@ -235,32 +236,11 @@ public:
     //-------------------------------------------------------------------------
     void AddCollider(ColliderComponent* c);
     void RemoveCollider(ColliderComponent* c);
-    
-    void GetCollidersByAnyFlags(uint32_t mask,
-                                std::vector<ColliderComponent*>& out) const;
-    
-    void GetCollidersByAllFlags(uint32_t mask,
-                                std::vector<ColliderComponent*>& out) const;
-    
-    //-------------------------------------------------------------------------
-    // Pair test / callback
-    //-------------------------------------------------------------------------
-    void CollideAndCallback(uint32_t flagA,
-                            uint32_t flagB,
-                            bool doPushBack = false,
-                            bool allowY = false,
-                            bool stopVerticalSpeed = false
-                            );
-    
-    void Test();
-    
-    //-------------------------------------------------------------------------
-    // Utility
-    //-------------------------------------------------------------------------
-    Vector3 ComputePushBackDirection(const ColliderComponent* a,
-                                     const ColliderComponent* b,
-                                     bool allowY) const;
-    
+
+    void SetCollisionRules(const CollisionRules& rules) { mRules = rules; }
+    void Step();
+    void ResolveAfterMovement();
+
     bool ResolveCeiling(Actor* a,
                         uint32_t moverFlag,
                         uint32_t ceilingFlag,
@@ -287,58 +267,11 @@ private:
     ColliderComponent* FindFootCollider(const Actor* a) const;
     
     //-------------------------------------------------------------------------
-    // OBB / Sphere
-    //-------------------------------------------------------------------------
-    bool JudgeWithRadius(const ColliderComponent* col1,
-                         const ColliderComponent* col2) const;
-    
-    bool JudgeWithOBB(const ColliderComponent* col1,
-                      const ColliderComponent* col2) const;
-    
-    bool CompareLengthOBB(const struct OBB* cA,
-                          const struct OBB* cB,
-                          const Vector3& vSep,
-                          const Vector3& vDistance) const;
-    
-    bool IsCollideBoxOBB(const OBB* cA, const OBB* cB) const;
-    
-    //-------------------------------------------------------------------------
-    // MTV
-    //-------------------------------------------------------------------------
-    struct MTVResult
-    {
-        bool    valid { false };
-        float   depth { Math::Infinity };
-        Vector3 axis  { Vector3::Zero }; // normalized
-    };
-    
-    bool CompareLengthOBB_MTV(const struct OBB* cA,
-                              const struct OBB* cB,
-                              const Vector3& vSep,
-                              const Vector3& vDistance,
-                              MTVResult& mtv) const;
-    
-    bool IsCollideBoxOBB_MTV(const struct OBB* cA,
-                             const struct OBB* cB,
-                             MTVResult& mtv) const;
-    
-    //-------------------------------------------------------------------------
     // OBB contact / Ray
     //-------------------------------------------------------------------------
     bool IntersectRayOBB(const Ray& ray,
                          const struct OBB* obb,
                          float& outT) const;
-    
-    struct Contact
-    {
-        bool hit { false };
-        
-        float   depth  { 0.0f };
-        Vector3 normal { Vector3::UnitY }; // direction to push A
-        Vector3 mtv    { Vector3::Zero };  // normal * (depth + eps)
-    };
-    
-    bool IntersectOBBContact(const OBB* a, const OBB* b, Contact& out) const;
     
     bool IntersectRayOBB_WithNormal(const Ray& ray,
                                     const struct OBB* obb,
@@ -379,6 +312,8 @@ private:
     std::vector<Polygon> mTerrainPolygons;
     TerrainGrid          mTerrainGrid{};
 
+    void ApplyRule(const CollisionRule& rule);
+    CollisionRules mRules = CollisionRules::Defaults();
     ColliderRegistry mRegistry;
 
 

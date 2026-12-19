@@ -5,6 +5,7 @@
 //  ・水平面だけを調べる場合は AABBOverlapXZ で高さの違いを除外する。
 //=============================================================================
 #include "Physics/PhysWorld.h"
+#include "CollisionDetection.h"
 
 #include "Physics/ColliderComponent.h"
 #include "Physics/BoundingVolumeComponent.h"
@@ -148,8 +149,8 @@ bool PhysWorld::ResolveCeiling(Actor* a,
                 continue;
             }
 
-            Contact contact;
-            if (!IntersectOBBContact(aObb, bObb, contact))
+            CollisionDetection::Contact contact;
+            if (!CollisionDetection{}.IntersectOBBContact(aObb, bObb, contact))
             {
                 continue;
             }

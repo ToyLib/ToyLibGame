@@ -166,7 +166,7 @@ protected:
     // filter に一致するコライダーが fovDeg/maxDist 以内にあれば
     // HasSensorHit() が true になる。requireLOS=true なら losBlock相当の壁
     // 等に遮られている場合は検出しない（既定 false ＝壁越しでも検出する）。
-    void SetupSensor(float fovDeg, float maxDist, toy::ViewFilter filter, bool requireLOS = false,
+    void SetupSensor(float fovDeg, float maxDist, toy::ColliderFilter filter, bool requireLOS = false,
                      float nearDist = 4.0f);
     // 未設定なら空。次のセンサー更新をまたいで保持しない。
     std::span<const toy::ViewQueryHit> GetSensorHits() const;

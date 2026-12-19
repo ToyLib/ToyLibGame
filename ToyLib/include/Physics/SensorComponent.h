@@ -21,7 +21,7 @@ public:
     {
         float    fovRad      { Math::ToRadians(60.0f) };
         float    maxDist     { 30.0f };
-        ViewFilter filter    { .anyOf = C_ENEMY_TEAM | C_HURTBOX };
+        ColliderFilter filter    { .anyOf = C_ENEMY_TEAM | C_HURTBOX };
         uint32_t losBlock    { C_WALL | C_GROUND };
         bool     requireLOS  { false };
         
