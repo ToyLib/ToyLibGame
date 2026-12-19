@@ -102,12 +102,12 @@ void DebugMonitor::OnVisibilityChanged(bool wasVisible)
 
 void DebugMonitor::SetWireVisible(bool visible)
 {
-    mApp.SetVisibleDebuWire(visible);
+    mApp.SetDebugWireVisible(visible);
 }
 
 bool DebugMonitor::IsWireVisible() const
 {
-    return mApp.GetVisibleDebugWire();
+    return mApp.IsDebugWireVisible();
 }
 
 bool DebugMonitor::AreDebugLinesVisible() const

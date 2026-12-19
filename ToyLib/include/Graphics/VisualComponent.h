@@ -57,8 +57,6 @@ public:
     int  GetDrawOrder() const { return mDrawOrder + mOrderOffset; }
     void SetDrawOrder(int order) { mDrawOrder = order; }
 
-    //void SetShader(std::shared_ptr<class Shader> shader) { mShader = shader; }
-    void SetLightingManager(std::shared_ptr<LightingManager> light) { mLightingManager = light; }
 
     bool GetEnableShadow() const { return mEnableShadow; }
     void SetEnableShadow(const bool b) { mEnableShadow = b; }
@@ -69,7 +67,6 @@ public:
     bool GetDisableFrustumCulling() const { return mDisableFrustumCulling; }
 
 protected:
-    // 旧方式で使っているもの（Sprite/Meshが依存してるので当面残す）
     std::shared_ptr<class Texture>         mTexture;
     std::string mPipelineName;
     

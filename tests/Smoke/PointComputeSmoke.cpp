@@ -12,6 +12,7 @@
 #include "Asset/Material/Material.h"
 #include "Asset/Material/Texture.h"
 #include "Graphics/Effect/ParticleComponent.h"
+#include "Graphics/Sprite/FootSpriteComponent.h"
 #include "Render/RenderBackendState.h"
 #include "Render/RenderQueue.h"
 #include "../../ToyLib/src/Graphics/Effect/VKPointCompute.h"
@@ -108,6 +109,14 @@ struct ComputeSmoke final : toygen::App
         CHECK(texture->GetGPU() == gpu);
         toy::VertexArray stream(8u, true);
         CHECK(stream.GetBackend());
+        stream.SetMaterialIndex(3);
+        CHECK(stream.GetMaterialIndex() == 3);
+        auto* foot = AddObject().CreateComponent<toy::FootSpriteComponent>();
+        toy::VisualComponent* visual = foot;
+        foot->SetTexture(texture);
+        CHECK(visual->GetTexture() == texture);
+        visual->SetTexture(nullptr);
+        CHECK(!foot->GetTexture());
 
         for (int i=0; i<2; ++i)
         {

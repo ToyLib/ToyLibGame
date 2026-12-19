@@ -53,7 +53,7 @@ public:
     };
     const auto& SkinParts() const { return mSkinParts; }
 
-    // VertexArray の TextureID を添字として指定する。複数の描画単位が同じ材質を共有できる。
+    // VertexArray の MaterialIndex を添字として指定する。複数の描画単位が同じ材質を共有できる。
     std::shared_ptr<class Material> GetMaterial(size_t index);
 
     // ボーン以外の中間ノードや固定パーツも含めて検索する。

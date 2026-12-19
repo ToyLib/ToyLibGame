@@ -78,10 +78,10 @@ public:
     void SetActive();
 
     //-----------------------------------------------
-    // 使用するテクスチャ（MaterialIndex）を記録
+    // Mesh 内の材質の添字を記録
     //-----------------------------------------------
-    void SetTextureID(unsigned int id) { mTextureID = id; }
-    unsigned int GetTextureID() const { return mTextureID; }
+    void SetMaterialIndex(unsigned int id) { mMaterialIndex = id; }
+    unsigned int GetMaterialIndex() const { return mMaterialIndex; }
 
     //-----------------------------------------------
     // 基本情報取得
@@ -165,7 +165,7 @@ private:
     unsigned int mNumVerts   { 0 };
     unsigned int mNumIndices { 0 };
 
-    unsigned int mTextureID { 0 };
+    unsigned int mMaterialIndex { 0 };
 
     std::vector<Polygon> mPolygons;
 

@@ -66,11 +66,6 @@ FootSpriteComponent::FootSpriteComponent(Actor* owner, int drawOrder, VisualLaye
     mPipelineName = "UnlitQuad";
 }
 
-void FootSpriteComponent::SetTexture(std::shared_ptr<Texture> tex)
-{
-    mTexture = std::move(tex);
-}
-
 //------------------------------------------------------------------------------
 // World行列（元の実装と同等）
 //------------------------------------------------------------------------------

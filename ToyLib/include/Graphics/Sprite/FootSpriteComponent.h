@@ -34,12 +34,6 @@ public:
     void GatherRenderItems(class RenderQueue& queue) override;
 
     //--------------------------------------------------------------------------
-    // Texture (VisualComponent互換)
-    //--------------------------------------------------------------------------
-    void SetTexture(std::shared_ptr<class Texture> tex) override;
-    std::shared_ptr<Texture> GetTexture() const { return mTexture; }
-
-    //--------------------------------------------------------------------------
     // Size (world units)
     //  - width : X 方向の幅
     //  - depth : Z 方向の奥行（※内部的にはYスケールに入る。寝かせるため）
@@ -102,8 +96,6 @@ protected:
     virtual void PostDraw() {}
 
 protected:
-    std::shared_ptr<class Texture> mTexture;
-
     //--------------------------------------------------------------------------
     // Transform parameters (world units)
     //--------------------------------------------------------------------------

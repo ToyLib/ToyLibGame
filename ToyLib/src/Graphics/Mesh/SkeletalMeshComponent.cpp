@@ -173,7 +173,7 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
         it.frontFace  = FrontFace::CCW;
 
         // shader/material
-        it.material = renderer->ToHandle(mMesh->GetMaterial(va->GetTextureID()));
+        it.material = renderer->ToHandle(mMesh->GetMaterial(va->GetMaterialIndex()));
 
         // transforms
         it.world    = world;

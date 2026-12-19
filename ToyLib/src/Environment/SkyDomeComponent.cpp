@@ -16,10 +16,6 @@ SkyDomeComponent::SkyDomeComponent(Actor* owner, int drawOrder, VisualLayer laye
 {
     mSkyVAO = SkyDomeMeshGenerator::CreateSkyDomeVAO(32, 16, 1.0f);
     mPipelineName = "SkyDome";
-    
-    auto light = GetOwner()->GetApp()->GetRenderer()->GetLightingManager();
-    SetLightingManager(light);
-    
 }
 SkyDomeComponent::~SkyDomeComponent() = default;
 
