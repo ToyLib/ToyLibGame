@@ -123,8 +123,8 @@ void CharacterCombat::UpdateAttack(Character& body)
     {
         return;
     }
-    const auto* anim = body.mMesh->GetAnimPlayer();
-    if (body.mMovable || anim->GetAnimID() != mAttackClip || anim->IsLooping() || anim->IsFinished())
+    const auto* anim = body.mMesh->Animation();
+    if (body.mMovable || anim->CurrentClip() != mAttackClip || anim->IsLooping() || anim->IsFinished())
     {
         // PlayOnce は最終フレームで待機クリップへ戻り、進捗が0にリセットされる。
         if (!body.mMovable && (anim->IsLooping() || anim->IsFinished()) && mLastAttackProgress >= mAttackTiming.hitEnd)

@@ -18,7 +18,7 @@ public:
     void OnEnter(const ActionContext& ctx) override
     {
         mSide = std::rand() % 2 == 0 ? -1.0f : 1.0f;
-        ctx.body.PlayAnimationBlend(mClip, mBlendSec);
+        ctx.body.CrossFadeAnimation(mClip, mBlendSec);
     }
 
     void OnUpdate(const ActionContext& ctx, float dt) override

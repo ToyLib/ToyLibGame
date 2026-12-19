@@ -11,7 +11,7 @@
 | `VisualComponent::SetVisible(visible)` | 表示の有無を設定します。 |
 | `VisualComponent::SetLayer(layer)` / `SetDrawOrder(order)` | 描画レイヤーと描画順を指定します。 |
 | `MeshComponent::SetMesh(mesh)` | 描画するモデルを設定します。 |
-| `SkeletalMeshComponent::SetAnimID(animID, mode)` / `GetAnimPlayer()` | 再生するアニメーションを選択するか、再生状態を直接操作します。 |
+| `SkeletalMeshComponent::Animation()` | 再生するアニメーションを選択するか、再生状態を直接操作します。 |
 | `WireframeComponent::SetLines(endpoints)` / `SetPolygonOutline(vertices)` | 線分の集合または多角形の輪郭を指定します。 |
 | `UnlitMeshComponent::SetTriangles(vertices)` | ライティングを適用しない三角形の頂点を設定します。 |
 

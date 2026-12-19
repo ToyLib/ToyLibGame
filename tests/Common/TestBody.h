@@ -21,7 +21,7 @@ struct Body final : Prefab
     float pausedIdleTime = 0.f;
     void UpdatePausedIdle(float dt) override { pausedIdleTime += dt; }
     std::vector<int> blends;
-    void PlayAnimationBlend(int clip, float, toy::AnimFlags) override { blends.push_back(clip); }
+    void CrossFadeAnimation(int clip, float, toy::AnimFlags) override { blends.push_back(clip); }
     bool IsDefeated() const override { return defeated; }
     bool defeated = false;
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Utils/MathUtil.h"
-#include "Asset/Animation/AnimationClip.h"
+#include "Animation/Skeleton.h"
 
 #include <vector>
 #include <string>
@@ -17,7 +17,7 @@ class Mesh
 {
 public:
     // 名前から姿勢パレットの添字を引く。同名ジョイントが複数ある場合は最初に登録されたものを返す。
-    const auto& BoneIndices() const { return mBoneMapping; }
+    const auto& BoneIndices() const { return mSkeleton.mBoneMapping; }
     // 指定した個体のパレットからボーンのモデル空間変換を復元する。
     // 名前が未登録の場合やパレットに該当する行列がない場合は false を返す。
     bool BoneTransform(const std::string& name, const std::vector<Matrix4>& palette, Matrix4& out) const;
@@ -67,6 +67,7 @@ public:
 
     // この Mesh のクリップを指定時刻（秒）で評価し、ボーンと固定パーツの行列を返す。
     // ループ時刻への変換は呼び出し側で行う。キーの範囲外では最寄りの端の値を使う。
+    const Skeleton& Rig() const { return mSkeleton; }
     void ComputePoseAtTime(float animationTime,
                            const AnimationClip& clip,
                            std::vector<Matrix4>& outTransforms);
@@ -83,10 +84,6 @@ public:
     // アニメーションが1つ以上存在するか
     bool HasAnimation() const { return !mAnimationClips.empty(); }
     
-    // ルートノードの移動をキャンセルするか
-    void SetCancelRootTranslation(bool enabled);
-    void SetCancelNodeName(std::string name);
-
     // 同じ Mesh を共有する各プレイヤーが、保持中の姿勢を再評価すべきか判断する。
     uint32_t GetPoseRevision() const { return mPoseRevision; }
 
@@ -97,55 +94,18 @@ private:
     Mesh(const Mesh&) = delete;
     Mesh& operator=(const Mesh&) = delete;
 
-    void ComputeBoneHierarchyCached(float animationTime,
-                                    int evalNodeIndex,
-                                    const Matrix4& parentTransform,
-                                    const AnimationClip* clip,
-                                    std::vector<Matrix4>& pose);
-
-private:
-    // 姿勢評価用の階層。ジョイント以外の親ノードも子の位置に影響するため保持する。
-    // children は mEvalNodes の添字、boneIndices と attachmentIndex は
-    // 出力パレットの添字。固定パーツを持たないノードでは attachmentIndex は -1。
-    struct EvalNode
-    {
-        std::string name;
-        int         attachmentIndex { -1 };
-        std::vector<unsigned int> boneIndices; // 同じノードを複数のスキンが参照できる
-        // チャンネルがない場合は行列をそのまま使い、部分的なアニメーションでは下の成分別初期値を使う。
-        Matrix4     defaultTransform { Matrix4::Identity };
-        Vector3 defaultPosition;
-        Quaternion defaultRotation;
-        Vector3 defaultScale;
-        std::vector<int> children;
-    };
-
-private:
-    std::unordered_map<std::string, uint32_t> mBoneMapping {};
-
-    // 各ボーンの姿勢評価で参照する。逆バインド行列の配列より前に置くと、
-    // Apple M4 Pro の Release ビルドで行列のペアロードが生成されることを確認した。
-    Matrix4 mGlobalInverseTransform { Matrix4::Identity };
-
-    // スキンごとの joints 順に格納する。同名のボーンも含め、この配列長が固定パーツの開始位置になる。
-    std::vector<Matrix4> mInverseBindMatrices;
-
+    Skeleton mSkeleton;
     std::vector<std::shared_ptr<class VertexArray>> mVertexArray;
     std::vector<std::shared_ptr<class Material>> mMaterials;
     std::vector<AnimationClip> mAnimationClips;
 
     std::vector<SkinPart> mSkinParts;
-    size_t mAttachmentCount { 0 };
-    std::vector<EvalNode> mEvalNodes;
-    int mRootEvalNodeIndex { -1 };
     uint32_t mPoseRevision { 1 };
 
     std::string mShaderName;
 
     float mMinBoneWeightThreshold { 0.01f };
     
-    bool mCancelRootTranslation { false };
-    std::string mCanselNodeName { "Root" };
 };
 
 } // namespace toy

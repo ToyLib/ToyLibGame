@@ -16,7 +16,7 @@ PlayerAction HandlePlayerInput(auto& body, const auto& input, const toy::kit::ch
     const bool attacking = input.Down(Button::L2);
     if (!body.IsHitStopping())
     {
-        body.SetAnimPlayRate(1.5f);
+        body.SetAnimationSpeed(1.5f);
         if (body.IsMovable())
         {
             if (input.Pressed(Button::A))

@@ -25,7 +25,7 @@ public:
         // 待機を別の状態に任せる場合、追跡中は走行クリップだけを再生する。
         if (!mIdleClip)
         {
-            ctx.body.PlayAnimationBlend(mRunClip, mBlendSec);
+            ctx.body.CrossFadeAnimation(mRunClip, mBlendSec);
         }
     }
 
@@ -54,7 +54,7 @@ public:
         const int clip = ctx.TargetDistance() <= range ? *mIdleClip : mRunClip;
         if (clip != mCurrentClip)
         {
-            ctx.body.PlayAnimationBlend(clip, mBlendSec);
+            ctx.body.CrossFadeAnimation(clip, mBlendSec);
             mCurrentClip = clip;
         }
     }

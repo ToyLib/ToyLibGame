@@ -58,6 +58,17 @@ public:
     };
     std::vector<ActorInfo> Inspect() const;
 
+    // 診断パネルでは対象の個体だけを選択し、次のフレームで再解決する。
+    template<class T>
+    std::vector<ActorHandle> ActorsWith() const
+    {
+        std::vector<ActorHandle> matches;
+        for (const auto& actor : mActors)
+            if (actor && actor->GetState() != Actor::State::Dead && actor->GetComponent<T>())
+                matches.push_back(actor->GetHandle());
+        return matches;
+    }
+
     // フレーム進行は Application が担当する。Actor のコールバックからは呼ばない。
     void ProcessInput(const InputState& state, bool uiCaptured);
     void Update(float deltaTime, bool uiPaused);

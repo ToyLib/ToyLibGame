@@ -1,4 +1,5 @@
 #pragma once
+#include "Animation/AnimationPlayer.h"
 
 #include "Graphics/Mesh/MeshComponent.h"
 #include <algorithm>
@@ -8,7 +9,7 @@
 
 namespace toy {
 
-class AnimationPlayer;
+
 class Mesh;
 class RenderQueue;
 
@@ -48,11 +49,11 @@ public:
 
     void OnUpdate(float deltaTime) override;
 
-    void SetAnimID(unsigned int animID, bool mode) override;
     void SetMesh(std::shared_ptr<class Mesh> m) override;
 
     bool BoneWorld(const std::string& name, Matrix4& out) const;
-    AnimationPlayer* GetAnimPlayer() { return mAnimPlayer.get(); }
+    AnimationPlayer* Animation() { return mAnimPlayer.get(); }
+    const AnimationPlayer* Animation() const { return mAnimPlayer.get(); }
 
     void SetTrailStyle(const TrailStyle& style) { mTrailStyle = style; }
 
@@ -66,13 +67,18 @@ private:
     };
 
     Matrix4 ComputeMeshWorld() const;
-    void UpdateTrail(float deltaTime);
+    struct TrailHistory
+    {
+        std::deque<TrailSample> samples;
+        float timer = 0.f;
+        void Update(float dt, const TrailStyle& style, const AnimationPlayer& player,
+                    const SkeletalMeshComponent& mesh);
+    };
 
     std::unique_ptr<AnimationPlayer> mAnimPlayer;
 
     TrailStyle              mTrailStyle {};
-    std::deque<TrailSample> mTrail {};
-    float                   mTrailTimer { 0.0f };
+    TrailHistory mTrail;
 };
 
 } // namespace toy

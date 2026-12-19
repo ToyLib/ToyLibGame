@@ -147,11 +147,11 @@ public:
     {
         mBody = &body;
         mFSM.Register(State::Idle, [this](float /*dt*/) {
-            if (mFSM.IsEnterFrame()) mBody->PlayAnimationBlend(0, kAnimBlendSec);
+            if (mFSM.IsEnterFrame()) mBody->CrossFadeAnimation(0, kAnimBlendSec);
             if (mFSM.GetTimer() > 10.0f) mFSM.To(State::Walk);
         });
         mFSM.Register(State::Walk, [this](float dt) {
-            if (mFSM.IsEnterFrame()) { mBody->PlayAnimationBlend(1, kAnimBlendSec); PickRandomDirection(); }
+            if (mFSM.IsEnterFrame()) { mBody->CrossFadeAnimation(1, kAnimBlendSec); PickRandomDirection(); }
             MoveForward(dt);
             if (mFSM.GetTimer() > 5.0f) mFSM.To(State::Idle);
         });
@@ -186,7 +186,7 @@ std::unique_ptr<toy::kit::Agent<toy::kit::Character>> MakeWalker(
 
 ポイント:
 - `IBehavior` は `Prefab&` だけを見るので、`Character` 固有メソッドが必要なければ `static_cast` すら要らない。
-- アニメーションのブレンドは **状態遷移の入口（`IsEnterFrame()`）でだけ**呼ぶ。毎フレーム`PlayAnimationBlend`を呼ぶと毎フレーム再ブレンドが走ってしまう。
+- アニメーションのブレンドは **状態遷移の入口（`IsEnterFrame()`）でだけ**呼ぶ。同じ遷移先の再指定は再生位置を維持する。
 
 ---
 

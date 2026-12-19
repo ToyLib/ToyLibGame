@@ -176,7 +176,8 @@ struct Hero : character::StandardPlayerBehavior
     bool TryAction(const toy::InputState& input) override
     {
         if (mp.Value() != mp.Max() || !mp.TryConsume(5)) return StandardPlayerBehavior::TryAction(input);
-        mBody->PlayAttack(mMotions.attack, mMotions.idle, {.3f, .55f, 3.f, 2.f});
+        mBody->PlayAttack(mMotions.attack, {.blendIn = .1f, .blendOut = .2f, .next = mMotions.idle},
+                          {.3f, .55f, 3.f, 2.f});
         return true;
     }
 };
@@ -590,7 +591,7 @@ void CheckFieldBoundary(toy::Application& app)
     auto* hero = app.GetActorManager()->Create<toy::Actor>();
     auto* mesh = hero->CreateComponent<toy::SkeletalMeshComponent>();
     mesh->SetMesh(app.GetAssetManager()->GetMesh(toy::Mount::ToyKit, "Models/Hero/hero_m.gltf"));
-    mesh->SetAnimID(0, true);
+    if (auto* player = mesh->Animation()) player->Play(0);
     mesh->OnUpdate(.05f);
     capture->attachment.mode = CaptureMount::FollowBone;
     capture->attachment.bone = "skull";
@@ -715,6 +716,25 @@ struct SmokeApp : toy::Application
         auto* fixed = GetCameraManager()->GetActiveCamera();
         room.hero->OnPlayModeChanged().Emit(PlayModeEvent{false});
         CHECK(fixed && GetCameraManager()->GetActiveCamera() == fixed);
+
+        // 攻撃の進捗で判定を開き、復帰ブレンド中には操作を戻して判定を閉じる。
+        room.ProcessInput({});
+        auto* actor = room.hero->GetActorHandle().Resolve();
+        CHECK(actor);
+        auto* skin = actor->GetComponent<toy::SkeletalMeshComponent>();
+        CHECK(skin && skin->Animation() && skin->Animation()->IsPlayingOnce());
+        auto* anim = skin->Animation();
+        const auto attack = anim->CurrentClip();
+        const float length = skin->GetMesh()->GetAnimationClips().at(attack).mDurationSeconds;
+        anim->Update(length * .4f);
+        anim->Update(0.f);
+        GetActorManager()->Update(0.f, false);
+        CHECK(room.hero->IsAttackColliderActive());
+        anim->Update(length);
+        GetActorManager()->Update(0.f, false);
+        CHECK(anim->FadeSource() == attack && anim->IsLooping());
+        CHECK(room.hero->IsMovable() && !room.hero->IsAttackColliderActive());
+        room.mp.Restore(5);
         room.Unload();
         GetActorManager()->Finalize();
         room.Init({this});

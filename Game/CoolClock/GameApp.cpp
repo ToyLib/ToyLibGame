@@ -73,7 +73,10 @@ private:
         actor->SetScale(scale);
         auto* mesh = actor->CreateComponent<T>();
         mesh->SetMesh(GetApp()->GetAssetManager()->GetMesh(mount, file));
-        if constexpr (std::is_base_of_v<SkeletalMeshComponent, T>) mesh->SetAnimID(0, true);
+        if constexpr (std::is_base_of_v<SkeletalMeshComponent, T>)
+        {
+            if (auto* player = mesh->Animation()) player->Play(0);
+        }
         return actor;
     }
 

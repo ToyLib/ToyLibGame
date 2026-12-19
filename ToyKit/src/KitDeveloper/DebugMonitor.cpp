@@ -1,3 +1,6 @@
+#include "Graphics/Mesh/SkeletalMeshComponent.h"
+#include "Asset/Geometry/Mesh.h"
+#include "Engine/Core/ActorManager.h"
 #include "CameraDiagram.h"
 #include "Camera/CameraManager.h"
 #include "Camera/FixedCameraComponent.h"
@@ -310,6 +313,7 @@ void DebugMonitor::DrawPanel(bool external)
             tab(Tab::Physics, "Physics");
             tab(Tab::UI, "UI");
             tab(Tab::Camera, "Camera");
+            tab(Tab::Animation, "Animation");
             ImGui::EndTabBar();
             switch (mSelectedTab)
             {
@@ -318,6 +322,7 @@ void DebugMonitor::DrawPanel(bool external)
                 case Tab::GPU:    DrawGpuTab();    break;
                 case Tab::Assets: DrawAssetsTab(); break;
                 case Tab::Audio:  DrawAudioTab();  break;
+                case Tab::Animation: DrawAnimationTab(); break;
                 case Tab::Camera: DrawCameraTab(); break;
                 case Tab::UI: DrawUITab(); break;
                 case Tab::Physics: DrawPhysicsTab(); break;
@@ -567,6 +572,133 @@ void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const CameraCom
     draw.PopClipRect();
 }
 } // namespace
+
+namespace {
+// ボーン間にある変換専用ノードは計算には含め、線は最も近い親ボーンまで引く。
+void DrawSkeletonDiagram(const Skeleton& rig, const std::vector<Vector3>& joints, bool side)
+{
+    const float font = ImGui::GetFontSize();
+    const float width = ImGui::GetContentRegionAvail().x;
+    const float height = 13.f * font;
+    if (width < 4.f * font || joints.size() != rig.mEvalNodes.size() || rig.mRootEvalNodeIndex < 0) return;
+    const auto origin = ImGui::GetCursorScreenPos();
+    ImGui::Dummy({width, height});
+    if (!ImGui::IsItemVisible()) return;
+    auto& draw = *ImGui::GetWindowDrawList();
+    const ImVec2 end(origin.x + width, origin.y + height);
+    draw.AddRectFilled(origin, end, IM_COL32(12, 21, 32, 255), 5.f);
+    draw.AddText({origin.x+6, origin.y+3}, IM_COL32(190, 210, 226, 255), side ? "Side  Z/Y" : "Front  X/Y");
+    const auto horizontal = [side](Vector3 v) { return side ? v.z : v.x; };
+    float left = 0, right = 0, low = 0, high = 0;
+    bool first = true;
+    for (size_t i = 0; i < joints.size(); ++i)
+    {
+        if (rig.mEvalNodes[i].boneIndices.empty()) continue;
+        const float x = horizontal(joints[i]), y = joints[i].y;
+        left = first ? x : std::min(left, x);
+        right = first ? x : std::max(right, x);
+        low = first ? y : std::min(low, y);
+        high = first ? y : std::max(high, y);
+        first = false;
+    }
+    const float scale = std::min((width - 2*font) / std::max(.0001f, right-left),
+                                 (height - 3*font) / std::max(.0001f, high-low));
+    const auto point = [&](int i) {
+        return ImVec2(origin.x + width*.5f + (horizontal(joints[i]) - (left+right)*.5f)*scale,
+                      origin.y + (height+font)*.5f - (joints[i].y - (low+high)*.5f)*scale);
+    };
+    const auto visit = [&](auto&& self, int index, int parent) -> void {
+        const auto& node = rig.mEvalNodes[index];
+        if (!node.boneIndices.empty())
+        {
+            if (parent >= 0) draw.AddLine(point(parent), point(index), IM_COL32(85, 192, 232, 255), 1.6f);
+            draw.AddCircleFilled(point(index), parent < 0 ? 4.f : 2.f,
+                parent < 0 ? IM_COL32(255, 196, 75, 255) : IM_COL32(210, 238, 255, 255));
+            parent = index;
+        }
+        for (int child : node.children) self(self, child, parent);
+    };
+    visit(visit, rig.mRootEvalNodeIndex, -1);
+}
+} // namespace
+
+void DebugMonitor::DrawAnimationTab()
+{
+    const auto actors = mApp.GetActorManager()->ActorsWith<SkeletalMeshComponent>();
+    if (actors.empty())
+    {
+        ImGui::TextDisabled("No skeletal meshes");
+        return;
+    }
+    auto* selected = mAnimationActor.Resolve();
+    const auto current = std::find_if(actors.begin(), actors.end(),
+                                      [selected](const auto& h) { return h.Resolve() == selected; });
+    if (current == actors.end())
+    {
+        mAnimationActor = actors.front();
+        mAnimationMesh = 0;
+    }
+    const auto label = [&](size_t i) {
+        const auto id = actors[i].Resolve()->GetActorID();
+        return std::to_string(i+1) + "  " + (id.empty() ? "Actor" : id);
+    };
+    const size_t index = current == actors.end() ? 0 : size_t(current - actors.begin());
+    if (ImGui::BeginCombo("Actor", label(index).c_str()))
+    {
+        for (size_t i = 0; i < actors.size(); ++i)
+            if (ImGui::Selectable(label(i).c_str(), i == index))
+            {
+                mAnimationActor = actors[i];
+                mAnimationMesh = 0;
+            }
+        ImGui::EndCombo();
+    }
+    const auto meshes = mAnimationActor.Resolve()->GetAllComponents<SkeletalMeshComponent>();
+    if (meshes.empty()) return;
+    mAnimationMesh = std::clamp(mAnimationMesh, 0, int(meshes.size()) - 1);
+    if (meshes.size() > 1) ImGui::SliderInt("Mesh", &mAnimationMesh, 0, int(meshes.size()) - 1);
+    const auto* skin = meshes[mAnimationMesh];
+    const auto* player = skin->Animation();
+    if (!player || !skin->GetMesh())
+    {
+        ImGui::TextDisabled("Mesh not loaded");
+        return;
+    }
+    const auto& rig = skin->GetMesh()->Rig();
+    const auto& clips = skin->GetMesh()->GetAnimationClips();
+    ImGui::Text("Bones %zu    Clips %zu", rig.mInverseBindMatrices.size(), clips.size());
+    const auto clipLabel = [&](int id) {
+        if (id < 0 || size_t(id) >= clips.size()) return std::string("Bind pose");
+        return std::to_string(id) + "  " + clips[id].mName;
+    };
+    const int id = player->CurrentClip();
+    ImGui::TextWrapped("Current  %s", clipLabel(id).c_str());
+    if (id >= 0 && size_t(id) < clips.size())
+    {
+        const float duration = clips[id].mDurationSeconds;
+        ImGui::Text("%.2f / %.2f s    %.2fx", player->GetNormalizedTime()*duration, duration, player->Speed());
+        ImGui::ProgressBar(player->GetNormalizedTime(), {-1,0});
+        ImGui::Text("%s    Trail %s", player->IsPaused() ? "Paused" : player->IsFinished() ? "Finished" :
+                    player->IsLooping() ? "Loop" : "Once", HasFlag(player->GetFlags(), AnimFlags::Trail) ? "On" : "Off");
+        if (player->FadeSource() >= 0)
+        {
+            ImGui::TextWrapped("From  %s", clipLabel(player->FadeSource()).c_str());
+            ImGui::ProgressBar(player->FadeWeight(), {-1,0});
+        }
+    }
+    if (rig.mInverseBindMatrices.empty()) return;
+    std::vector<Vector3> joints;
+    SkinningPalette scratch;
+    SkeletonEvaluator::Evaluate(rig, player->Pose(), scratch, &joints);
+    if (ImGui::BeginTable("Skeleton", 2))
+    {
+        ImGui::TableNextColumn();
+        DrawSkeletonDiagram(rig, joints, false);
+        ImGui::TableNextColumn();
+        DrawSkeletonDiagram(rig, joints, true);
+        ImGui::EndTable();
+    }
+}
 
 void DebugMonitor::DrawCameraTab()
 {

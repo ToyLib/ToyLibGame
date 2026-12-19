@@ -89,7 +89,7 @@ Character が決めて渡す）だったが、それだと Character が「カ�
 - 提供する共通 Interface: `SetPosition/GetPosition`, `SetRotation/GetRotation`, `SetScale/GetScale`,
   `GetWorldTransform`, `GetForward`。
 - 派生クラスが実装する純粋仮想 Interface: `SetVisible`, `SetCollisionEnabled`,
-  `PlayAnimation(int)`, `PlayAnimationBlend(int, float)`。
+  `PlayAnimation(int)`, `CrossFadeAnimation(int, float)`。
 - 提供する Signal: `OnCollision()`, `OnGrounded()`（`TickFromActor` の中で毎フレーム自動検出・Emit）。
 - `HasSensor()` はセンサーの有無、`CanSee(target)` は指定した Prefab の有効なコライダーが最新の検知結果に含まれるかを返す。
 - 公開の視界クエリ: `HasSensorHit()` — `SetupSensor()` 済みなら、`ColliderFilter` に該当するコライダーが

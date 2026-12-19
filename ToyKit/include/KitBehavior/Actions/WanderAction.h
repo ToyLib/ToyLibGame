@@ -17,7 +17,7 @@ public:
     void OnEnter(const ActionContext& ctx) override
     {
         mDestination = ctx.homePosition + PickRandomDirectionXZ() * mRadius;
-        ctx.body.PlayAnimationBlend(mClip, mBlendSec);
+        ctx.body.CrossFadeAnimation(mClip, mBlendSec);
     }
 
     void OnUpdate(const ActionContext& ctx, float dt) override
