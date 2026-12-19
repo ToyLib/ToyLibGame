@@ -85,6 +85,16 @@ void SoundMixer::PlaySoundEffect3D(const std::string& fileName, const Vector3& p
     mEffects->Play(fileName, volumeScale, &position);
 }
 
+AudioStats SoundMixer::GetStats() const
+{
+    AudioStats stats;
+    stats.ready = mDevice->Ready();
+    stats.masterVolume = mMasterVolume;
+    mMusic->FillStats(stats);
+    mEffects->FillStats(stats);
+    return stats;
+}
+
 void SoundMixer::Update(float deltaTime, const Matrix4& invViewMatrix)
 {
     if (!mDevice->Ready()) return;

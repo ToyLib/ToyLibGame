@@ -29,3 +29,9 @@ Music は検証済みのパスと形式を保持する。MusicPlayer は三つ�
 ### Phase 3
 
 SoundEffectPlayer が単発音と Component の再生を所有し、EffectVoice が定位、音量、ループ、バッファ保持を担当する。Component は弱参照で操作する。SetSoundEnable(false) は両方の新規再生を抑止し、再生中の音は継続する。Component の音量も 0〜1 に揃える。
+
+### Phase 4
+
+[F7 の Audio](../../reference/toylib/10-audio.md#f7-の-audio-タブ) が選択されている間に SoundMixer::GetStats() で曲名とソース状態を取得する。シーン曲と割り込みの一時停止、試聴失敗時の継続、解除時の復帰、Component の開始・停止を MaterialSmoke で検査した。
+
+macOS / M4 Pro の Debug で CMake と Xcode のビルド、CTest 22 件、GameplaySmoke、GL・VK の MaterialSmoke（音声検査有効）と OverlaySmoke が成功。ビルド先の検証用コピーで Audio タブを選択し、両バックエンドで描画を確認した。GL で OpenAL Soft のドライバを無効にした場合にも Unavailable の状態で OverlaySmoke が完走した。Windows・Linux、Release、聴感の確認は未実施。

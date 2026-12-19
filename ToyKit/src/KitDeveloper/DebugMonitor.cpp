@@ -1,5 +1,6 @@
 #include "KitDeveloper/DebugMonitor.h"
 #include "Engine/Core/Application.h"
+#include "Audio/SoundMixer.h"
 #include "Input/InputSystem.h"
 #include "Render/RenderBackendState.h"
 #include "Render/IRenderer.h"
@@ -291,6 +292,7 @@ void DebugMonitor::DrawPanel(bool external)
             tab(Tab::Render, "Render");
             tab(Tab::GPU, "GPU");
             tab(Tab::Assets, "Assets");
+            tab(Tab::Audio, "Audio");
             ImGui::EndTabBar();
             switch (mSelectedTab)
             {
@@ -298,6 +300,7 @@ void DebugMonitor::DrawPanel(bool external)
                 case Tab::Render: DrawRenderTab(); break;
                 case Tab::GPU:    DrawGpuTab();    break;
                 case Tab::Assets: DrawAssetsTab(); break;
+                case Tab::Audio:  DrawAudioTab();  break;
             }
         }
     }
@@ -349,6 +352,29 @@ void DebugMonitor::DrawRenderTab()
     DrawCount("Captures", mSnapshot.CaptureCount);
     DrawCount("RTT queue items", mSnapshot.OffDrawObjectCount);
     DrawCount("RTT calls", mSnapshot.OffDrawCallCount);
+}
+
+void DebugMonitor::DrawAudioTab()
+{
+    const auto stats = mApp.GetSoundMixer()->GetStats();
+    ImGui::Text("OpenAL   %s", stats.ready ? "Ready" : "Unavailable");
+    ImGui::Text("Master   %.0f%%", stats.masterVolume * 100.f);
+    ImGui::Text("BGM      %.0f%%   %s", stats.bgmVolume * 100.f, stats.musicEnabled ? "On" : "Off");
+    ImGui::Separator();
+    const auto track = [](const char* label, const AudioStats::Track& slot) {
+        const char* state = slot.playing ? "Playing" : slot.paused ? "Paused" : "Idle";
+        ImGui::Text("%s   %s", label, state);
+        if (!slot.file.empty()) ImGui::TextWrapped("%s", slot.file.c_str());
+    };
+    track("Scene", stats.scene);
+    track("Override", stats.overrideTrack);
+    track("Preview", stats.preview);
+    ImGui::Separator();
+    ImGui::Text("New effects   %s", stats.effectsEnabled ? "On" : "Off");
+    DrawCount("One-shot", stats.oneShots);
+    DrawCount("Component", stats.components);
+    DrawCount("Playing sources", stats.oneShots + stats.components +
+              stats.scene.playing + stats.overrideTrack.playing + stats.preview.playing);
 }
 
 void DebugMonitor::DrawAssetsTab()

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Audio/SoundMixer.h"
 #include "AudioDevice.h"
 #include "AudioSource.h"
 #include "SourcePosition.h"
@@ -70,6 +71,17 @@ public:
         if (!voice->Start(std::move(sound), volume, loop, position)) return;
         if (fresh) mVoices.push_back({voice, component != nullptr});
         if (component) *component = voice;
+    }
+
+    void FillStats(AudioStats& stats) const
+    {
+        stats.effectsEnabled = mEnabled;
+        for (const auto& entry : mVoices)
+        {
+            if (!entry.voice->Playing()) continue;
+            if (entry.component) ++stats.components;
+            else ++stats.oneShots;
+        }
     }
 
     void Update()

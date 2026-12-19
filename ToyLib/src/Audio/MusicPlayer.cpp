@@ -1,7 +1,28 @@
 #include "MusicPlayer.h"
+#include <filesystem>
 #include "Asset/AssetManager.h"
 
 namespace toy::detail {
+
+void MusicPlayer::FillStats(AudioStats& stats) const
+{
+    const auto describe = [](const std::unique_ptr<MusicStream>& stream) {
+        AudioStats::Track track;
+        if (stream)
+        {
+            track.file = std::filesystem::path(stream->music->GetFilePath()).filename().string();
+            const auto state = stream->source.State();
+            track.playing = state == AL_PLAYING;
+            track.paused = state == AL_PAUSED;
+        }
+        return track;
+    };
+    stats.musicEnabled = mBgmEnabled;
+    stats.bgmVolume = mBgmVolume;
+    stats.scene = describe(mSceneMusic);
+    stats.overrideTrack = describe(mOverride);
+    stats.preview = describe(mPreview);
+}
 
 void MusicPlayer::SetBGMEnable(bool enable)
 {

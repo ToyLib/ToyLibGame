@@ -116,10 +116,19 @@ struct MaterialSmoke final : toy::Application
         CHECK(mixer->PlayBGMOverride(song, 0));
         CHECK(mixer->PreviewBGM(song, 0, 0));
         CHECK(mixer->IsPreviewingBGM());
+        const auto nested = mixer->GetStats();
+        CHECK(nested.ready && nested.preview.playing);
+        CHECK(nested.scene.paused && nested.overrideTrack.paused);
+        CHECK(nested.scene.file == "MusMus-BGM-112.ogg");
+        CHECK(!mixer->PreviewBGM("AudioTest/BGM/missing.ogg", 0, 0));
+        CHECK(mixer->GetStats().preview.playing);
         mixer->StopBGMPreview();
         CHECK(!mixer->IsPreviewingBGM());
+        CHECK(mixer->GetStats().overrideTrack.playing);
         mixer->ClearBGMOverride();
+        CHECK(mixer->GetStats().scene.playing);
         mixer->StopSceneBGM();
+        CHECK(mixer->GetStats().scene.file.empty());
         assets->Unmount("AudioTest");
         mixer->PlaySoundEffect3D("ToyKit/SE/Cast.wav", Vector3(1, 2, 3), 0);
         auto sound = actor->CreateComponent<toy::SoundComponent>();
@@ -136,6 +145,7 @@ struct MaterialSmoke final : toy::Application
         mixer->SetSoundEnable(true);
         sound->Play();
         CHECK(sound->IsPlaying());
+        CHECK(mixer->GetStats().components == 1);
         sound->Enable3DSound(true);
         actor->SetPosition(Vector3(2, 0, 1));
         sound->Update(0);
@@ -149,6 +159,7 @@ struct MaterialSmoke final : toy::Application
         assets->CollectUnused();
         CHECK(!bound.expired() && alIsBuffer(buffer));
         sound->Stop();
+        CHECK(mixer->GetStats().components == 0);
         assets->CollectUnused();
         CHECK(bound.expired() && !alIsBuffer(buffer));
 

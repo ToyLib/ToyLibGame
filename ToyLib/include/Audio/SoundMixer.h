@@ -4,11 +4,25 @@
 #include <string>
 #include <memory>
 
-
 #include "Utils/MathUtil.h"      // Matrix4 / Vector3
 
 namespace toy {
 namespace detail { class MusicPlayer; class AudioDevice; class SoundEffectPlayer; }
+
+// F7 の表示時にだけ取得する。ファイル名はマウント先の絶対パスを含まない。
+struct AudioStats
+{
+    struct Track
+    {
+        std::string file;
+        bool playing{};
+        bool paused{};
+    };
+    Track scene, overrideTrack, preview;
+    bool ready{}, effectsEnabled{}, musicEnabled{};
+    float masterVolume{}, bgmVolume{};
+    unsigned oneShots{}, components{};
+};
 
 //--------------------------------------
 // サウンド制御クラス
@@ -58,6 +72,7 @@ public:
     
     float GetMasterVolume() const { return mMasterVolume; }
     float GetBgmVolume() const;
+    AudioStats GetStats() const;
     
     // OpenAL 初期化/終了
     void InitOpenAL();

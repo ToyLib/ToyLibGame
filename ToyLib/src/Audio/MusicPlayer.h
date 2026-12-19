@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Audio/SoundMixer.h"
 #include "MusicStream.h"
 #include "AudioDevice.h"
 
@@ -26,6 +27,7 @@ public:
     void SetPreviewVolume(float volume);
     void StopBGMPreview();
     bool IsPreviewingBGM() const { return bool(mPreview); }
+    void FillStats(AudioStats& stats) const;
     void Shutdown() { StopBGM(); mLoadedBGM.reset(); }
     void Update(float dt)
     {
