@@ -29,3 +29,9 @@ InputState がキーボードを含むフレームの値を所有する。InputB
 Button、Key、MouseButton、PadButton と enum class ButtonState へ移行した。InputRouter は UI によるキーボード・マウスの取得、文字入力、別窓のフォーカスを判定する。モーダル表示中は ProcessCapturedInput に配信し、通常ゲーム処理への二重配信を避ける。GameFlow と StarRelayRaw はポーズの開閉を維持する。
 
 既存設定の KeyW/A/S/D は方向入力に変換する。SDL キー配列の変化と別窓での開閉キー、パッド入力の抑止、軸・トリガーを検証した。macOS の CTest 23 件と Game 配下の登録コードを除く 36 ソースの構文検査が成功。Git 管理外の Sandbox 作品もビルド時に新 API へ移行する必要がある。
+
+### Phase 4
+
+[F7 の Input](../../reference/toylib/12-engine-developer.md) で入力先、UI と文字入力、マウス、キー、パッドのボタン・補正済みの軸とトリガー、論理ボタンとラベルを表示する。入力試験は仮想パッドの VID/PID に限定し、実機の接続順に依存しないようにした。
+
+macOS / M4 Pro の Debug で CMake と Xcode、CTest 23 件、GameplaySmoke、StarRelayRawSmoke、GL・VK の OverlaySmoke と FirstLightSmoke が成功。ビルド先の検証用コピーで Input タブを選択し、GL・VK の別窓と画面内表示の両方で仮想パッドの接続、左スティック X と LT の最大値、South の押下、切断の反映を確認した。物理パッドの手動操作、Windows・Linux と Release は未検証。

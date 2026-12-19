@@ -49,6 +49,7 @@ enum class PadButton : uint8_t
 enum class MouseButton : uint8_t { Left, Middle, Right, X1, X2, Count };
 
 const char* InputName(Key key);
+const char* InputName(MouseButton button);
 const char* InputName(Button button);
 const char* InputName(PadButton button);
 

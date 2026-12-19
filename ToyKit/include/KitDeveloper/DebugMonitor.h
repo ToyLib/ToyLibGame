@@ -41,7 +41,7 @@ public:
     void SetTextColor(const Vector3& color) { mTextColor = color; }
 
 private:
-    enum class Tab { Main, Render, GPU, Assets, Audio };
+    enum class Tab { Main, Render, GPU, Assets, Audio, Input };
     Tab mSelectedTab{Tab::Main};
 
     friend class ImGuiSystem;
@@ -54,6 +54,7 @@ private:
     void DrawGpuTab();
     void DrawAssetsTab();
     void DrawAudioTab();
+    void DrawInputTab();
     void SampleStats();
     void DrawFPSHistory(const Vector3& color) const;
     void DrawRendererSettings();

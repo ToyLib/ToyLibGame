@@ -4,6 +4,14 @@
 
 namespace toy {
 
+const char* InputName(MouseButton code)
+{
+    static constexpr const char* names[] = {"Left", "Middle", "Right", "X1", "X2"};
+    static_assert(std::size(names) == static_cast<size_t>(MouseButton::Count));
+    const auto index = static_cast<size_t>(code);
+    return index < std::size(names) ? names[index] : "?";
+}
+
 const char* InputName(Key code)
 {
     static constexpr const char* names[] = {

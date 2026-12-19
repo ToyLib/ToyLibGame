@@ -11,6 +11,8 @@ namespace tests {
 void RunInputTests()
 {
     using namespace toy;
+    // 接続済みの実機が先頭に選ばれても結果が変わらないようにテスト用の機器を限定する。
+    SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, "0xF00D/0xCAFE");
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     CHECK(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD));
@@ -19,6 +21,9 @@ void RunInputTests()
     SDL_VirtualJoystickDesc desc{};
     SDL_INIT_INTERFACE(&desc);
     desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+    desc.vendor_id = 0xF00D;
+    desc.product_id = 0xCAFE;
+    desc.name = "ToyLib Test Pad";
     desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
     desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
     const auto id = SDL_AttachVirtualJoystick(&desc);
@@ -50,11 +55,13 @@ void RunInputTests()
     detail::InputRouter router(system);
     router.Initialize(window);
     const auto& state = system.State();
-    const std::string config = "test-input-bindings.json";
+    CHECK(state.Gamepad.IsConnected());
+    const auto dir = std::filesystem::temp_directory_path() / ("ToyLib-input-" + std::to_string(SDL_GetTicksNS()));
+    CHECK(std::filesystem::create_directory(dir));
+    const auto config = (dir / "input.json").string();
     std::ofstream(config) << R"({"buttons":{"A":{"gamepad":["A","B"]}}})";
-    CHECK(system.LoadButtonConfig(config, "test-input-override.json"));
-    std::filesystem::remove(config);
-    std::filesystem::remove("test-input-override.json");
+    CHECK(system.LoadButtonConfig(config, (dir / "override.json").string()));
+    std::filesystem::remove_all(dir);
 
     router.BeginFrame();
     SDL_Event event{};
@@ -84,6 +91,7 @@ void RunInputTests()
         router.Update();
     };
     frame(0, true);
+    CHECK(state.Gamepad.Name() == desc.name);
     CHECK(state.Pressed(Button::A));
     const auto captured = state;
     router.BeginFrame();
