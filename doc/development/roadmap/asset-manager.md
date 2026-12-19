@@ -27,3 +27,7 @@ AssetCache で検索、成功時の登録、失敗時の再試行、マウント
 F3 に種類別件数、ヒット、ミス、失敗、単独所有数を表示する。Studio のマウント切り替え、CTest、CMake と Xcode の両対応・VK 専用ビルド、GL・VK の描画と解放を確認し利用手順を記録する。
 
 非同期化、ストリーミング、ホットリロード、ハンドル化、配布形式、メモリ予算は別途検討する。
+
+### Phase 0 実施記録
+
+GltfVertices で座標系指定を変えても同一インスタンスが返ることを再現。CTest 22/22。M4 Pro で MaterialBlend の GL・VK 全画素一致（不透明背景 255、透明背景 0/128/255）。Studio の3種の Designer は Assets のみを明示解放する。終了時は GPU 待機、ゲームと UI の終了、キャッシュ解放、OpenAL と Renderer の停止の順。Mesh → Material → Texture と BGM は共有参照を使う。単発 SE と SoundComponent は OpenAL にバッファ番号のみ渡しているため、回収導入時にソース側も参照を保持する。

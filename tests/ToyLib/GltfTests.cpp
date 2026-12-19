@@ -205,6 +205,12 @@ void RunGltfTests()
         CHECK((triangle.c - Vector3::UnitY).LengthSq() == 0);
     }
 
+    assets.Mount("Fixture", root / "fixtures");
+    const auto left = assets.GetMesh("Fixture", "GltfVertices.gltf", false);
+    CHECK(left && left == assets.GetMesh("Fixture", "GltfVertices.gltf", false));
+    // Phase 0 の再現条件。座標系がキーに含まれず、先に取得した Mesh が返る。
+    CHECK(left == assets.GetMesh("Fixture", "GltfVertices.gltf", true));
+
     assets.Mount(toy::Mount::ToyKit, root.parent_path() / "ToyKit/Assets");
     TestHeadPoses(assets);
 }
