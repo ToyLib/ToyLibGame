@@ -84,6 +84,7 @@ void SoundComponent::Play()
         return;
     }
     
+    if (!alcGetCurrentContext()) return;
     auto* app    = GetOwner()->GetApp();
     auto* assets = app->GetAssetManager();
     const auto [soundMount, soundRelative] = assets->SplitPath(mSoundName);

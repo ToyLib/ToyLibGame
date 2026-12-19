@@ -11,6 +11,7 @@
 #include "Utils/MathUtil.h"      // Matrix4 / Vector3
 
 namespace toy {
+namespace detail { class AudioDevice; class AudioSource; }
 
 //--------------------------------------
 // サウンド制御クラス
@@ -76,16 +77,14 @@ private:
 
     class AssetManager* mAssetManager { nullptr };   // アセット取得用ポインタ（非所有）
     
-    // OpenAL デバイス／コンテキスト
-    ALCdevice*  mDevice   { nullptr };
-    ALCcontext* mContext  { nullptr };
+    std::unique_ptr<detail::AudioDevice> mDevice;
 
     // 効果音（ワンショット再生用ソース群）
     // OpenAL が参照するバッファはソースの破棄まで保持する。
     struct OneShot
     {
-        ALuint source;
         std::shared_ptr<class SoundEffect> sound;
+        std::unique_ptr<detail::AudioSource> source;
     };
     std::vector<OneShot> mOneShotSources;
 

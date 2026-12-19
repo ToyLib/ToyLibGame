@@ -17,3 +17,7 @@ main 14b4bf31 から codex/audio-system で実施。SoundMixer の公開操作�
 SceneAudio がシーン曲、AudioPanel が試聴、KitCore とゲームが単発音、Actor が SoundComponent を使う。Application はゲーム終了とキャッシュ解放の後に OpenAL を停止する。単発音と追従音は再生中の SoundEffect を保持する。従来の SetSoundEnable は単発音の新規再生にだけ作用する。
 
 ビルド先から `TOY_TEST_AUDIO_LIFETIME=1 ./MaterialSmoke GL` または VK で実行する。OniTaiji の同一曲を三段に重ね、逆順に解除する。音量ゼロで API 成否、定位切替、バッファ保持を検査する。聴感やサンプル単位の再開位置は判定しない。
+
+### Phase 1
+
+AudioDevice がコンテキストを管理し、UpdateListener は従来のカメラ座標変換を維持する。音声が使えない場合は再生開始を見送る。Music と単発音のソースは AudioSource で所有し、バッファ解放前に破棄する。

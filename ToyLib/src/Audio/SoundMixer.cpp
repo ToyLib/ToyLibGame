@@ -1,3 +1,5 @@
+#include "AudioDevice.h"
+#include "AudioSource.h"
 // Audio/SoundMixer.cpp
 #include "Utils/Log.h"
 #include "Audio/SoundMixer.h"
@@ -16,7 +18,7 @@ namespace toy {
 struct SoundMixer::Stream
 {
     std::shared_ptr<Music> music;
-    ALuint source                    { 0 };
+    detail::AudioSource source;
     static constexpr int bufferCount { 4 };
     ALuint buffers[bufferCount]{};
     alignas(short) unsigned char pcm[32 * 1024]{};
@@ -26,10 +28,7 @@ struct SoundMixer::Stream
 
     ~Stream()
     {
-        if (source)
-        {
-            alDeleteSources(1, &source);
-        }
+        source.Reset();
         if (buffers[0])
         {
             alDeleteBuffers(bufferCount, buffers);
@@ -51,7 +50,7 @@ struct SoundMixer::Stream
         }
         const ALenum format = music->GetChannels() == 2 ? AL_FORMAT_STEREO16 : AL_FORMAT_MONO16;
         alBufferData(buffer, format, pcm, static_cast<ALsizei>(bytes), static_cast<ALsizei>(music->GetRate()));
-        alSourceQueueBuffers(source, 1, &buffer);
+        alSourceQueueBuffers(source.Id(), 1, &buffer);
         return true;
     }
 
@@ -64,17 +63,13 @@ struct SoundMixer::Stream
         music = std::move(track);
         volume = std::clamp(gain, 0.f, 1.f);
         fadeInSec = fade;
-        alGenSources(1, &source);
-        if (!source)
-        {
-            return false;
-        }
+        if (!source.Create()) return false;
         alGenBuffers(bufferCount, buffers);
         if (!buffers[0])
         {
             return false;
         }
-        detail::SetSource2D(source);
+        detail::SetSource2D(source.Id());
         music->Rewind();
         for (auto buffer : buffers)
         {
@@ -84,14 +79,14 @@ struct SoundMixer::Stream
             }
         }
         ALint queued = 0;
-        alGetSourcei(source, AL_BUFFERS_QUEUED, &queued);
+        alGetSourcei(source.Id(), AL_BUFFERS_QUEUED, &queued);
         return queued > 0;
     }
 
     void Gain(float global) const
     {
         const float fade = fadeInSec > 0 ? std::min(1.f, elapsed / fadeInSec) : 1.f;
-        alSourcef(source, AL_GAIN, global * volume * fade);
+        alSourcef(source.Id(), AL_GAIN, global * volume * fade);
     }
 
     void Update(float dt, float global)
@@ -102,23 +97,24 @@ struct SoundMixer::Stream
             Gain(global);
         }
         ALint processed = 0;
-        alGetSourcei(source, AL_BUFFERS_PROCESSED, &processed);
+        alGetSourcei(source.Id(), AL_BUFFERS_PROCESSED, &processed);
         while (processed-- > 0)
         {
             ALuint buffer = 0;
-            alSourceUnqueueBuffers(source, 1, &buffer);
+            alSourceUnqueueBuffers(source.Id(), 1, &buffer);
             Queue(buffer);
         }
         ALint state = 0;
-        alGetSourcei(source, AL_SOURCE_STATE, &state);
+        alGetSourcei(source.Id(), AL_SOURCE_STATE, &state);
         if (state != AL_PLAYING)
         {
-            alSourcePlay(source);
+            alSourcePlay(source.Id());
         }
     }
 };
 
-SoundMixer::SoundMixer(AssetManager* assetManager) : mAssetManager(assetManager) {}
+SoundMixer::SoundMixer(AssetManager* assetManager) : mAssetManager(assetManager),
+    mDevice(std::make_unique<detail::AudioDevice>()) {}
 SoundMixer::~SoundMixer() = default;
 
 //--------------------------------------
@@ -126,65 +122,15 @@ SoundMixer::~SoundMixer() = default;
 //--------------------------------------
 void SoundMixer::InitOpenAL()
 {
-    // 既定のデバイスを開く
-    mDevice = alcOpenDevice(nullptr);
-    if (!mDevice)
-    {
-        toy::LogError("[SoundMixer] Failed to open device");
-        return;
-    }
-
-    // コンテキスト作成
-    mContext = alcCreateContext(mDevice, nullptr);
-    if (!mContext)
-    {
-        toy::LogError("[SoundMixer] Failed to create context");
-        alcCloseDevice(mDevice);
-        mDevice = nullptr;
-        return;
-    }
-
-    alcMakeContextCurrent(mContext);
-    alListenerf(AL_GAIN, mMasterVolume);
-
-    // 距離減衰モデル（デフォルト: 逆数距離 + クランプ）
-    alDistanceModel(AL_INVERSE_DISTANCE_CLAMPED);
-
-    ALenum err = alGetError();
-    if (err != AL_NO_ERROR)
-    {
-        toy::LogError("[SoundMixer] OpenAL error after init: 0x%x", static_cast<unsigned>(err));
-    }
+    mDevice->Open(mMasterVolume);
 }
 
 void SoundMixer::ShutdownOpenAL()
 {
-    
-    // BGM ソース・バッファ片付け
     StopBGM();
     mLoadedBGM.reset();
-
-    // SE 用ワンショットソースの片付け
-    for (const auto& shot : mOneShotSources)
-    {
-        const auto src = shot.source;
-        alSourceStop(src);
-        alDeleteSources(1, &src);
-    }
     mOneShotSources.clear();
-
-    
-    if (mContext)
-    {
-        alcMakeContextCurrent(nullptr);
-        alcDestroyContext(mContext);
-        mContext = nullptr;
-    }
-    if (mDevice)
-    {
-        alcCloseDevice(mDevice);
-        mDevice = nullptr;
-    }
+    mDevice->Close();
 }
 
 //--------------------------------------
@@ -219,10 +165,7 @@ void SoundMixer::SetMasterVolume(float volume)
     mMasterVolume = std::clamp(volume, 0.0f, 1.0f);
 
     // 再生中の SE、ループ音、BGM にも一度だけ適用する。
-    if (mContext)
-    {
-        alListenerf(AL_GAIN, mMasterVolume);
-    }
+    mDevice->SetVolume(mMasterVolume);
 }
 
 //--------------------------------------
@@ -248,7 +191,7 @@ void SoundMixer::ReplaceStream(std::unique_ptr<Stream>& slot, std::unique_ptr<St
     }
     if (previous)
     {
-        alSourcePause(previous->source);
+        alSourcePause(previous->source.Id());
     }
     if (current)
     {
@@ -266,7 +209,7 @@ bool SoundMixer::LoadBGM(const std::string& fileName)
 
 void SoundMixer::PlayBGM()
 {
-    if (!mBgmEnabled || !mContext || !mLoadedBGM)
+    if (!mBgmEnabled || !mDevice->Ready() || !mLoadedBGM)
     {
         return;
     }
@@ -279,7 +222,7 @@ void SoundMixer::PlayBGM()
 
 bool SoundMixer::PlaySceneBGM(const std::string& file, float volume, float fadeInSec)
 {
-    if (!mBgmEnabled || !mContext)
+    if (!mBgmEnabled || !mDevice->Ready())
     {
         return false;
     }
@@ -306,7 +249,7 @@ bool SoundMixer::PlaySceneBGM(const std::string& file, float volume, float fadeI
 
 bool SoundMixer::StartTemporary(std::unique_ptr<Stream>& slot, const std::string& file, float volume, float fadeInSec)
 {
-    if (!mBgmEnabled || !mContext)
+    if (!mBgmEnabled || !mDevice->Ready())
     {
         return false;
     }
@@ -369,7 +312,7 @@ void SoundMixer::PlaySoundEffect3D(const std::string& fileName, const Vector3& p
 
 void SoundMixer::PlayOneShot(const std::string& fileName, float volumeScale, const Vector3* position)
 {
-    if (!mSoundEnabled)
+    if (!mDevice->Ready() || !mSoundEnabled)
     {
         return;
     }
@@ -380,15 +323,10 @@ void SoundMixer::PlayOneShot(const std::string& fileName, float volumeScale, con
     {
         return;
     }
-    
-    // 1 回使い捨てソースを生成
-    ALuint src = 0;
-    alGenSources(1, &src);
-    if (!src)
-    {
-        return;
-    }
 
+    auto source = std::make_unique<detail::AudioSource>();
+    if (!source->Create()) return;
+    const auto src = source->Id();
     alSourcei(src, AL_BUFFER, se->GetBuffer());
     alSourcef(src, AL_GAIN, std::clamp(volumeScale, 0.0f, 1.0f));
     if (position)
@@ -401,7 +339,7 @@ void SoundMixer::PlayOneShot(const std::string& fileName, float volumeScale, con
     }
 
     alSourcePlay(src);
-    mOneShotSources.push_back({src, std::move(se)});
+    mOneShotSources.push_back({std::move(se), std::move(source)});
 }
 
 //--------------------------------------
@@ -413,30 +351,12 @@ void SoundMixer::PlayOneShot(const std::string& fileName, float volumeScale, con
 void SoundMixer::Update(float deltaTime,
                         const Matrix4& invViewMatrix)
 {
-    if (!mContext)
+    if (!mDevice->Ready())
     {
         return;
     }
-    //====================
-    // リスナー更新
-    //====================
-    Vector3 pos      = invViewMatrix.GetTranslation();
-    Vector3 up       = invViewMatrix.GetYAxis();
-    Vector3 forward  = invViewMatrix.GetZAxis();   // 左手系: +Z が奥 → 手前が前向きなので -Z を前とみなす
-    forward = forward * -1.0f;
+    detail::UpdateListener(invViewMatrix);
 
-    alListener3f(AL_POSITION, pos.x, pos.y, pos.z);
-
-    float ori[6] = {
-        forward.x, forward.y, forward.z,
-        up.x,      up.y,      up.z
-    };
-    alListenerfv(AL_ORIENTATION, ori);
-
-    float vel[3] = {0, 0, 0};
-    alListenerfv(AL_VELOCITY, vel);
-
-    //====================
     // BGM ストリーミング
     //====================
     if (auto* stream = ActiveStream())
@@ -448,10 +368,8 @@ void SoundMixer::Update(float deltaTime,
     // SE ソースの掃除
     //====================
     std::erase_if(mOneShotSources, [](const OneShot& shot) {
-        ALint state = 0;
-        alGetSourcei(shot.source, AL_SOURCE_STATE, &state);
-        if (state != AL_STOPPED) return false;
-        alDeleteSources(1, &shot.source);
+        if (shot.source->State() != AL_STOPPED) return false;
+        shot.source->Reset();
         return true;
     });
 }
