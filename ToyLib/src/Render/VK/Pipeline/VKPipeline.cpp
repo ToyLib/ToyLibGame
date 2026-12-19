@@ -287,6 +287,7 @@ bool VKPipeline::Create(VkDevice device,
                 a.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
                 a.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
                 a.colorBlendOp        = VK_BLEND_OP_ADD;
+                // GL の SetAlphaBlendFactors と同じ式で合成し、描画元のアルファを二重に掛けない。
                 a.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
                 a.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
                 a.alphaBlendOp        = VK_BLEND_OP_ADD;

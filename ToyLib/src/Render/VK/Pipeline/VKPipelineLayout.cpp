@@ -8,7 +8,8 @@ bool CreatePipelineLayout(VkDevice device, const std::vector<VKDescriptorSetLayo
                           std::optional<uint32_t> pushSet, const std::vector<VKPushConstantDesc>& constants,
                           VkPipelineLayout& layout, std::vector<VkDescriptorSetLayout>& handles)
 {
-    // Vulkan indexes layouts by set number. Fill skipped sets with empty layouts.
+    // 配列の添字がシェーダーの set 番号になる。例えば set 0 と 2 だけを使う場合も
+    // 配列は 3 要素必要で、set 1 には binding が空の有効なレイアウトを作る。
     size_t count = 0;
     for (const auto& set : sets)
         count = std::max(count, size_t(set.set) + 1);
@@ -27,6 +28,7 @@ bool CreatePipelineLayout(VkDevice device, const std::vector<VKDescriptorSetLayo
 
         VkDescriptorSetLayoutCreateInfo info{};
         info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+        // コマンド記録時に直接書き込むセットだけに Push Descriptor を有効化する。
         if (pushSet == index) info.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT;
         info.bindingCount = static_cast<uint32_t>(bindings.size());
         info.pBindings = bindings.data();

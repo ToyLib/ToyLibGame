@@ -19,7 +19,7 @@ struct VKDescriptorBindingDesc
 
 struct VKDescriptorSetLayoutDesc
 {
-    uint32_t set { 0 }; // set index
+    uint32_t set { 0 }; // シェーダーの set 番号。定義を並べた順序には依存しない。
     std::vector<VKDescriptorBindingDesc> bindings {};
 };
 
@@ -42,11 +42,11 @@ struct VKPipelineDesc
         Additive
     };
 
-    // shader paths (spv)
+    // 頂点・フラグメントシェーダーの SPIR-V ファイル。
     std::string vsPath;
     std::string fsPath;
 
-    // fixed states
+    // パイプライン作成時に確定する深度テストと書き込みの設定。
     bool depthTest  { true };
     bool depthWrite { true };
 
@@ -58,24 +58,13 @@ struct VKPipelineDesc
     // 投影やビューポートによる上下反転を考慮し、カリングで残す面の頂点順を指定する。
     VkFrontFace frontFace { VK_FRONT_FACE_COUNTER_CLOCKWISE };
 
-    //==========================================================
-    // Primitive topology
-    //  - 通常メッシュ/Quad : TRIANGLE_LIST
-    //  - Debug wire/line   : LINE_LIST
-    //==========================================================
+    // 通常のメッシュや四角形には TRIANGLE_LIST、デバッグ用の線には LINE_LIST を使う。
     VkPrimitiveTopology topology { VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST };
 
-    //==========================================================
-    // Subpass compatibility
-    //  - swapchain pass: 1 (color + depth)
-    //  - shadow pass   : 0 (depth only)
-    //==========================================================
+    // 描画先のカラーアタッチメント数。深度は含めないため、通常描画では 1、影の深度描画では 0。
     uint32_t colorAttachmentCount { 1 };
 
-    //==========================================================
-    // Depth bias (shadow acne 対策)
-    //  - pipeline bake (non-dynamic)
-    //==========================================================
+    // 影の自己遮蔽による縞模様を抑える。バイアス値はパイプライン作成時に固定する。
     bool  depthBiasEnable         { false };
     float depthBiasConstantFactor { 0.0f };
     float depthBiasClamp          { 0.0f };
@@ -101,7 +90,7 @@ struct VKPipelineDesc
     // パイプラインごとに Push Descriptor を使えるのは最大 1 セット。
     std::optional<uint32_t> pushDescriptorSet;
 
-    // pipeline layout (Desc-driven)
+    // 各シェーダーステージが共有するセット定義と Push Constants の範囲。
     std::vector<VKDescriptorSetLayoutDesc> setLayouts {};
     std::vector<VKPushConstantDesc>        pushConstants {};
 };
@@ -153,6 +142,7 @@ public:
         return (uint32_t)mSetLayouts.size();
     }
 
+    // 描画と Shader Reflection の検査で同じ頂点属性を使い、定義のずれを防ぐ。
     static void BuildVertexInput(VKPipelineDesc::VertexLayout layout,
                                  std::vector<VkVertexInputBindingDescription>& outBindings,
                                  std::vector<VkVertexInputAttributeDescription>& outAttrs);

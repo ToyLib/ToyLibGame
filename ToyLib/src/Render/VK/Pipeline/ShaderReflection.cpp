@@ -16,6 +16,7 @@ namespace toy::reflection
 {
 static Member Copy(const SpvReflectBlockVariable& v)
 {
+    // SSBO 末尾の可変長配列では、要素間隔が型情報にだけ記録される場合がある。
     auto stride = v.array.stride;
     if (!stride && v.type_description) stride = v.type_description->traits.array.stride;
     Member m{v.name ? v.name : "", v.offset, v.size, stride, v.numeric.matrix.stride,
@@ -35,6 +36,7 @@ bool Parse(std::span<const uint8_t> bytes, Module& result, std::string& error)
     std::memcpy(words.data(), bytes.data(), bytes.size());
     if (words[0] != SpvMagicNumber || words[1] < 0x10000 || words[1] > 0x10600 ||
         !words[3] || words[4]) return fail("invalid SPIR-V header");
+    // 先頭 5 ワードはヘッダー。命令長が 0、または残りのワード数を超える入力を除く。
     for (size_t i = 5; i < words.size();)
     {
         auto length = words[i] >> 16;
@@ -78,6 +80,7 @@ bool Parse(std::span<const uint8_t> bytes, Module& result, std::string& error)
         {
             const auto& a = *ep->input_variables[i];
             if (a.decoration_flags & SPV_REFLECT_DECORATION_BUILT_IN) continue;
+            // 行列は列ごとに、配列は要素ごとに連続する location を消費する。
             uint64_t slots = std::max(1u, a.numeric.matrix.column_count);
             for (uint32_t j = 0; j < a.array.dims_count; ++j)
             {

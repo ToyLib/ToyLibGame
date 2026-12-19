@@ -19,7 +19,8 @@ namespace toy {
 
 static void SetAlphaBlendFactors()
 {
-    // Straight-alpha RGB, source-over coverage. Match VKPipelineDesc::BlendMode::Alpha.
+    // RGB は描画色にアルファを掛ける。出力アルファは Vulkan と同じ As + Ad × (1 − As)。
+    // 不透明な背景に半透明の物体を重ねても、後段の合成に渡すアルファは 1 のままになる。
     glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA,
                         GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 }

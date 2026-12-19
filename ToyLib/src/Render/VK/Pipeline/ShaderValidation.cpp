@@ -18,7 +18,8 @@ static std::string Difference(const std::string& field, uint64_t shader, uint64_
     return field + " shader=" + to_string(shader) + " host=" + to_string(host);
 }
 
-// Both stages must satisfy the same layout. Extra bindings and stage bits are legal.
+// 各ステージが実際に使う binding を共通レイアウトと照合する。
+// 他のステージや別の描画でも共有できるよう、未使用の binding や余分な可視範囲は許容する。
 std::string Validate(const Module& m, VkShaderStageFlagBits stage,
                      const std::vector<VKDescriptorSetLayoutDesc>& sets,
                      const std::vector<VKPushConstantDesc>& ranges, uint32_t localX)
@@ -34,6 +35,7 @@ std::string Validate(const Module& m, VkShaderStageFlagBits stage,
                     if (entry.binding == b.binding) host = &entry;
         if (!host) return key + " missing in host";
         if (!b.count) return key + " unsupported runtime descriptor array";
+        // 動的オフセットの有無はバインド時の違いなので、シェーダーから見える型に揃える。
         auto type = host->type;
         if (type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC) type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
         if (type == VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC) type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
@@ -41,6 +43,7 @@ std::string Validate(const Module& m, VkShaderStageFlagBits stage,
         if (host->count < b.count) return Difference(key+" count", b.count, host->count);
         if (!(host->stages & stage)) return Difference(key+" stages", stage, host->stages);
     }
+    // 末尾のパディングやメンバー間の隙間を使用範囲に含めず、各メンバーの範囲を調べる。
     for (const auto& push : m.pushes)
     {
         for (const auto& c : push.children)
@@ -111,7 +114,8 @@ std::string Scene(const Member& block, std::string_view file)
     const bool row = file == "Mesh.vert.spv" || file == "SkinnedMesh.vert.spv" ||
         file == "Sprite.vert.spv" || file == "Ocean.vert.spv" ||
         file == "PointCloud.vert.spv" || file == "Particle.vert.spv";
-    // WeatherDome groups the light count and its three padding words into one vector.
+    // WeatherDome はライト数と後続のパディング 3 個を 1 つのベクトルとして宣言する。
+    // C++ 側の 4 個の整数と同じ 16 バイトとして照合する。
     const bool packed = file == "WeatherDome.vert.spv";
     const Field lights{"pointLights", offsetof(T,pointLights), sizeof(T::pointLights), sizeof(VKPointLight)};
     auto error = packed ?
@@ -180,6 +184,7 @@ std::string Particle(const Module& m)
 #undef FIELD
 #undef MATRIX
 
+// 正規化された 8 ビット属性は、頂点シェーダーが受け取る浮動小数点形式に揃えて比較する。
 VkFormat ShaderFormat(VkFormat host)
 {
     switch (host)
@@ -225,7 +230,8 @@ bool Check(const std::string& path, std::span<const uint8_t> bytes, VkShaderStag
         if (const char* flag = std::getenv("TOY_DUMP_SHADER_REFLECTION"); flag && std::string_view(flag) == "1")
             std::fprintf(stderr, "[ShaderReflection] %s %s\n", label.c_str(), Dump(m).c_str());
         error = Validate(m, stage, sets, ranges, localX);
-        // Project kernels can share a basename with an engine shader.
+        // グループ数を直接指定する作品用 Compute では、同名の組み込みシェーダーがあっても
+        // エンジン固有の C++ 構造体との照合は行わない。
         const bool project = stage == VK_SHADER_STAGE_COMPUTE_BIT && !localX;
         if (error.empty() && !project) error = ValidateLayout(m, file, attrs);
     }
