@@ -1,5 +1,8 @@
 #include "ShaderReflection.h"
 #include "TestSupport.h"
+#include "Render/VK/Pipeline/VKPipelinePresets.h"
+using namespace toy;
+using namespace toy::VKPipelinePresets;
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -30,6 +33,44 @@ int main(int argc, char** argv)
     CHECK(it != bytes.end());
     *it = 'x';
     CHECK(!Parse(bytes, m, error) && error.find("main") != std::string::npos);
+    for (auto make : {MakeSprite, MakeUnlitQuad, MakeUnlitWire, MakeSkyDome, MakeOcean, MakeMesh, MakeSkinnedMesh, MakeShadowMesh, MakeShadowSkinnedMesh, MakeWeatherOverlay, MakeWeatherOverlayAdd, MakeFade, MakeRenderSurface, MakePostEffect, MakePointCloud, MakeParticle})
+    {
+        auto d = make(argv[1]);
+        CHECK(Check(d.vsPath, Read(d.vsPath), VK_SHADER_STAGE_VERTEX_BIT, d.setLayouts, d.pushConstants));
+        CHECK(Check(d.fsPath, Read(d.fsPath), VK_SHADER_STAGE_FRAGMENT_BIT, d.setLayouts, d.pushConstants));
+    }
+    auto d = MakeParticleUpdateCompute(argv[1]);
+    const auto compute = VK_SHADER_STAGE_COMPUTE_BIT;
+    CHECK(Check(d.csPath, Read(d.csPath), compute, d.setLayouts, d.pushConstants, d.localSizeX));
+    auto fixture = [&](std::string path, unsigned count, unsigned size) {
+        VKDescriptorSetLayoutDesc set;
+        for (unsigned i = 0; i < count; ++i)
+            set.bindings.push_back({i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, compute});
+        CHECK(Check(argv[2]+path, Read(argv[2]+path), compute, {set}, {{compute,0,size}}, 64));
+    };
+    fixture("FirstLight/Galaxy.comp.spv", 4, 44);
+    fixture("PointStep.comp.spv", 2, 8);
+    CHECK(Parse(Read(d.csPath), m, error));
+    auto expect = [&](const char* field) {
+        CHECK(Validate(m, compute, d.setLayouts, d.pushConstants, d.localSizeX).find(field) != std::string::npos);
+    };
+    auto& b = m.bindings.at(0);
+    b.count++;
+    expect("count");
+    b.count--;
+    const auto saved = b.type;
+    b.type = VK_DESCRIPTOR_TYPE_SAMPLER;
+    expect("type");
+    b.type = saved;
+    m.local[0]++;
+    expect("local");
+    m.local[0]--;
+    d.pushConstants[0].size--;
+    expect("push");
+    d.setLayouts[0].bindings[0].stages = 0;
+    expect("stages");
+    d.setLayouts.clear();
+    expect("missing");
     bytes[0] = 0;
     CHECK(!Parse(bytes, m, error));
 }

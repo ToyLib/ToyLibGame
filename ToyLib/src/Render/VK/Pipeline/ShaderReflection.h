@@ -3,6 +3,7 @@
 #if (defined(DEBUG) && DEBUG) || defined(TOY_SHADER_REFLECTION)
 #define TOY_REFLECT_ENABLED 1
 #include <vulkan/vulkan.h>
+#include "Render/VK/Pipeline/VKComputePipeline.h"
 #include <array>
 #include <span>
 #include <string>
@@ -34,6 +35,12 @@ struct Module
 };
 
 bool Parse(std::span<const uint8_t> bytes, Module& result, std::string& error);
+std::string Validate(const Module& m, VkShaderStageFlagBits stage,
+                     const std::vector<VKDescriptorSetLayoutDesc>& sets,
+                     const std::vector<VKPushConstantDesc>& ranges, uint32_t localX = 0);
+bool Check(const std::string& path, std::span<const uint8_t> bytes, VkShaderStageFlagBits stage,
+           const std::vector<VKDescriptorSetLayoutDesc>& sets,
+           const std::vector<VKPushConstantDesc>& ranges, uint32_t localX = 0);
 std::string Dump(const Module& module);
 }
 #else

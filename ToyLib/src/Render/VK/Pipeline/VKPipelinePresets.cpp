@@ -602,6 +602,7 @@ VKPipelineDesc MakeParticle(const std::string& base)
 VKComputePipelineDesc MakeParticleUpdateCompute(const std::string& base)
 {
     VKComputePipelineDesc d{};
+    d.localSizeX = ParticleGroupSize;
     d.csPath = base + "ParticleUpdate.comp.spv";
     d.pushDescriptorSet = 0;
 

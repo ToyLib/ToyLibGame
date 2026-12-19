@@ -1,5 +1,6 @@
 #include "Utils/Log.h"
 #include "Render/VK/Pipeline/VKPipeline.h"
+#include "ShaderReflection.h"
 #include "Render/VK/VKUtil.h" // ReadFileBinary / CreateShaderModule
 #include <vector>
 #include <cstring>
@@ -48,23 +49,6 @@ void VKPipeline::Destroy()
     }
 
     mDevice = VK_NULL_HANDLE;
-}
-
-VkShaderModule VKPipeline::LoadShaderModule(VkDevice device, const std::string& spvPath)
-{
-    std::vector<uint8_t> bytes;
-    if (!toy::vkutil::ReadFileBinary(spvPath, bytes))
-    {
-        toy::LogError("[VKPipeline] Failed to read spv: %s", spvPath.c_str());
-        return VK_NULL_HANDLE;
-    }
-
-    VkShaderModule mod = toy::vkutil::CreateShaderModule(device, bytes);
-    if (!mod)
-    {
-        toy::LogError("[VKPipeline] CreateShaderModule failed: %s", spvPath.c_str());
-    }
-    return mod;
 }
 
 void VKPipeline::BuildVertexInput(
@@ -316,19 +300,37 @@ bool VKPipeline::Create(VkDevice device,
         return false;
     }
 
+    std::vector<uint8_t> vsBytes;
+    if (!vkutil::ReadFileBinary(desc.vsPath, vsBytes))
+    {
+        toy::LogError("Cannot read shader %s", desc.vsPath.c_str());
+        return false;
+    }
+    std::vector<uint8_t> fsBytes;
+    if (!vkutil::ReadFileBinary(desc.fsPath, fsBytes))
+    {
+        toy::LogError("Cannot read shader %s", desc.fsPath.c_str());
+        return false;
+    }
+#if TOY_REFLECT_ENABLED
+    if (!reflection::Check(desc.vsPath, vsBytes, VK_SHADER_STAGE_VERTEX_BIT,
+                           desc.setLayouts, desc.pushConstants)) return false;
+    if (!reflection::Check(desc.fsPath, fsBytes, VK_SHADER_STAGE_FRAGMENT_BIT,
+                           desc.setLayouts, desc.pushConstants)) return false;
+#endif
     mDevice = device;
 
     //----------------------------------------------------------
     // Shader modules
     //----------------------------------------------------------
-    VkShaderModule vs = LoadShaderModule(device, desc.vsPath);
+    VkShaderModule vs = vkutil::CreateShaderModule(device, vsBytes);
     if (vs == VK_NULL_HANDLE)
     {
         toy::LogError("[VKPipeline] LoadShaderModule failed: %s", desc.vsPath.c_str());
         return false;
     }
 
-    VkShaderModule fs = LoadShaderModule(device, desc.fsPath);
+    VkShaderModule fs = vkutil::CreateShaderModule(device, fsBytes);
     if (fs == VK_NULL_HANDLE)
     {
         toy::LogError("[VKPipeline] LoadShaderModule failed: %s", desc.fsPath.c_str());

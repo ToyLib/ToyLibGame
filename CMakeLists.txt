@@ -161,6 +161,7 @@ set(GAME_MAIN "${CMAKE_SOURCE_DIR}/${TOYLIB_PATH}/src/Engine/Core/main.cpp")
 list(REMOVE_ITEM TOYLIB_SOURCES "${GAME_MAIN}")
 add_library(ToyLib STATIC ${TOYLIB_SOURCES})
 set_property(SOURCE
+    ToyLib/src/Render/VK/Pipeline/ShaderValidation.cpp
     ToyLib/src/Render/VK/Pipeline/ShaderReflection.cpp
     ToyLib/src/Render/VK/Pipeline/VKPipeline.cpp
     ToyLib/src/Render/VK/Pipeline/VKComputePipeline.cpp
@@ -1010,6 +1011,7 @@ endif()
 
 if(BUILD_TESTING)
     add_executable(ShaderReflectionTests tests/ToyLib/ShaderReflectionTests.cpp
+        "$<$<NOT:$<CONFIG:Debug>>:ToyLib/src/Render/VK/Pipeline/ShaderValidation.cpp>"
         "$<$<NOT:$<CONFIG:Debug>>:ToyLib/src/Render/VK/Pipeline/ShaderReflection.cpp>")
     target_include_directories(ShaderReflectionTests PRIVATE tests/Common ToyLib/src/Render/VK/Pipeline)
     target_compile_definitions(ShaderReflectionTests PRIVATE TOY_SHADER_REFLECTION=1)

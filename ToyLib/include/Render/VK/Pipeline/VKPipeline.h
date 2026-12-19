@@ -165,7 +165,6 @@ private:
                                  std::vector<VkVertexInputBindingDescription>& outBindings,
                                  std::vector<VkVertexInputAttributeDescription>& outAttrs);
 
-    static VkShaderModule LoadShaderModule(VkDevice device, const std::string& spvPath);
 
     bool CreateDescriptorSetLayouts(const VKPipelineDesc& desc);
 };

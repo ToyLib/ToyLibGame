@@ -14,6 +14,7 @@ struct VKComputePipelineDesc
 {
     // compute shader path (spv)
     std::string csPath;
+    uint32_t localSizeX{}; // 0 when the caller supplies group counts directly
 
     std::optional<uint32_t> pushDescriptorSet;
     // pipeline layout
@@ -32,7 +33,7 @@ public:
     VKComputePipeline& operator=(const VKComputePipeline&) = delete;
 
     bool Create(VkDevice device, const VKComputePipelineDesc& desc);
-    bool CreateStorage(VkDevice device, const std::string& path, uint32_t bindings, uint32_t bytes);
+    bool CreateStorage(VkDevice device, const std::string& path, uint32_t bindings, uint32_t bytes, uint32_t localSizeX = 0);
     void Destroy();
 
     bool IsValid() const { return mPipeline != VK_NULL_HANDLE; }
@@ -41,9 +42,6 @@ public:
     VkPipelineLayout GetPipelineLayout() const { return mLayout;   }
 
     void Bind(VkCommandBuffer cmd) const;
-
-private:
-    static VkShaderModule LoadShaderModule(VkDevice device, const std::string& spvPath);
 
 private:
     VkDevice         mDevice   { VK_NULL_HANDLE };

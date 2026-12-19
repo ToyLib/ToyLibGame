@@ -87,3 +87,7 @@ M4 Pro で MaterialSmoke GL/VK 成功。Debug 計測版の作成32回合計119.8
 ### Phase 1
 
 SPIRV-Reflect ef913b3a を同梱。main の入出力のうち検査対象を値にコピーし、モジュールを即時解放する。Debug CMake の ShaderReflectionTests で最適化済みの無名 PointStep、配列 stride、Push Constants、空・端数・不正ヘッダー・main 欠落を確認した。Release のリンク確認は最終検証で行う。
+
+### Phase 2
+
+Graphics 各ステージを同一のセット定義に照合し、型競合は一致しない側で失敗させる。未使用分は許容。Push はメンバーごとに範囲を検査。PointCompute と Particle は実行側と同じ 64×1×1、直接グループ数を渡す汎用 Compute は固定値を仮定しない。全プリセットと PointStep・Galaxy の検査、欠落・型・配列数・可視性・範囲・寸法の負例が成功。Debug VK の MaterialSmoke、PointComputeSmoke（ParticleUpdate 含む）、FirstLightSmoke は同期検証付きで成功。

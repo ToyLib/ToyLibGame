@@ -856,7 +856,7 @@ void VKParticleBackend::QueueParticleUpdate(VKRenderer& renderer, float deltaTim
     pc.wind[2] = mDesc.wind.z;
     pc.wind[3] = 0.0f;
 
-    constexpr uint32_t kLocalSizeX = 64;
+    constexpr uint32_t kLocalSizeX = VKPipelinePresets::ParticleGroupSize;
     const uint32_t groups = (mDesc.maxParticles + kLocalSizeX - 1) / kLocalSizeX;
 
     // Gather は今の入力を描画する。次のフレームで記録されるまで描画側を切り替えない。

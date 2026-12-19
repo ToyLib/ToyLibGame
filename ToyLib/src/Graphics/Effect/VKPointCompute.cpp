@@ -18,7 +18,7 @@ static_assert(sizeof(Step) == 8);
 VKPointCompute::VKPointCompute(VKRenderer& renderer, const std::filesystem::path& shader)
     : mRenderer(renderer), mPipeline(std::make_unique<VKComputePipeline>())
 {
-    if (!mPipeline->CreateStorage(renderer.GetVKDevice(), shader.string(), 2, sizeof(Step)))
+    if (!mPipeline->CreateStorage(renderer.GetVKDevice(), shader.string(), 2, sizeof(Step), GroupSize))
         throw std::runtime_error("Cannot create point compute pipeline: " + shader.string());
 }
 

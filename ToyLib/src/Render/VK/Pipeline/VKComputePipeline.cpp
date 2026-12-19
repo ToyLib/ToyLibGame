@@ -1,7 +1,8 @@
 #include "Utils/Log.h"
 #include "Render/VK/Pipeline/VKComputePipeline.h"
 
-#include <fstream>
+#include "Render/VK/VKUtil.h"
+#include "ShaderReflection.h"
 #include <vector>
 
 namespace toy
@@ -62,58 +63,12 @@ void VKComputePipeline::Bind(VkCommandBuffer cmd) const
 }
 
 //======================================================================
-// LoadShaderModule
-//======================================================================
-VkShaderModule VKComputePipeline::LoadShaderModule(VkDevice device, const std::string& spvPath)
-{
-    if (device == VK_NULL_HANDLE || spvPath.empty())
-    {
-        return VK_NULL_HANDLE;
-    }
-
-    std::ifstream ifs(spvPath, std::ios::binary | std::ios::ate);
-    if (!ifs.is_open())
-    {
-        toy::LogError("[VKComputePipeline] Failed to open shader: %s", spvPath.c_str());
-        return VK_NULL_HANDLE;
-    }
-
-    const std::streamsize size = ifs.tellg();
-    if (size <= 0)
-    {
-        toy::LogError("[VKComputePipeline] Shader file is empty: %s", spvPath.c_str());
-        return VK_NULL_HANDLE;
-    }
-
-    ifs.seekg(0, std::ios::beg);
-
-    std::vector<char> bytes(static_cast<size_t>(size));
-    if (!ifs.read(bytes.data(), size))
-    {
-        toy::LogError("[VKComputePipeline] Failed to read shader: %s", spvPath.c_str());
-        return VK_NULL_HANDLE;
-    }
-
-    VkShaderModuleCreateInfo ci{};
-    ci.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-    ci.codeSize = bytes.size();
-    ci.pCode    = reinterpret_cast<const uint32_t*>(bytes.data());
-
-    VkShaderModule mod = VK_NULL_HANDLE;
-    if (vkCreateShaderModule(device, &ci, nullptr, &mod) != VK_SUCCESS)
-    {
-        toy::LogError("[VKComputePipeline] vkCreateShaderModule failed: %s", spvPath.c_str());
-        return VK_NULL_HANDLE;
-    }
-
-    return mod;
-}
-
 bool VKComputePipeline::CreateStorage(VkDevice device, const std::string& path,
-                                      uint32_t bindings, uint32_t bytes)
+                                      uint32_t bindings, uint32_t bytes, uint32_t localSizeX)
 {
     VKComputePipelineDesc desc;
     desc.csPath = path;
+    desc.localSizeX = localSizeX;
     desc.pushDescriptorSet = 0;
     VKDescriptorSetLayoutDesc layout;
     for (uint32_t i = 0; i < bindings; ++i)
@@ -139,12 +94,22 @@ bool VKComputePipeline::Create(VkDevice device, const VKComputePipelineDesc& des
         return false;
     }
 
+    std::vector<uint8_t> csBytes;
+    if (!vkutil::ReadFileBinary(desc.csPath, csBytes))
+    {
+        toy::LogError("Cannot read shader %s", desc.csPath.c_str());
+        return false;
+    }
+#if TOY_REFLECT_ENABLED
+    if (!reflection::Check(desc.csPath, csBytes, VK_SHADER_STAGE_COMPUTE_BIT,
+                           desc.setLayouts, desc.pushConstants, desc.localSizeX)) return false;
+#endif
     mDevice = device;
 
     //----------------------------------------------------------
     // Compute shader module
     //----------------------------------------------------------
-    VkShaderModule cs = LoadShaderModule(device, desc.csPath);
+    VkShaderModule cs = vkutil::CreateShaderModule(device, csBytes);
     if (cs == VK_NULL_HANDLE)
     {
         toy::LogError("[VKComputePipeline] LoadShaderModule failed: %s", desc.csPath.c_str());

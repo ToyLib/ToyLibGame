@@ -40,6 +40,7 @@ namespace VKPipelinePresets
     VKPipelineDesc MakePointCloud(const std::string& base);
     VKPipelineDesc MakeParticle(const std::string& base);
 
+    inline constexpr uint32_t ParticleGroupSize = 64;
     VKComputePipelineDesc MakeParticleUpdateCompute(const std::string& base);
 }
 
