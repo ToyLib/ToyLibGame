@@ -1,6 +1,6 @@
 # 第13章 Utils
 
-[API リファレンス目次](README.md)
+[機能目次](README.md) · [宣言索引](headers.md) · [RAW 教材](../../toylib/README.md)
 
 座標や行列の計算、イージング、視錐台判定、JSON 設定、文字列操作のヘルパーです。数学型の `Vector2`、`Vector3`、`Quaternion`、`Matrix4` はグローバル名前空間にあります。
 

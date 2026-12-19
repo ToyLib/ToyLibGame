@@ -1,6 +1,6 @@
 # 第5章 Graphics
 
-[API リファレンス目次](README.md)
+[機能目次](README.md) · [宣言索引](headers.md) · [RAW 教材](../../toylib/README.md)
 
 描画コンポーネントを Actor に取り付け、メッシュ、画像、文字、エフェクトを表示します。
 

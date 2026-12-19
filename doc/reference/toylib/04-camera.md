@@ -1,6 +1,6 @@
 # 第4章 Camera
 
-[API リファレンス目次](README.md)
+[機能目次](README.md) · [宣言索引](headers.md) · [RAW 教材](../../toylib/README.md)
 
 カメラは Actor に取り付ける Component です。追従、周回、定点の各方式から選び、`CameraManager` で表示に使うカメラへ切り替えます。
 

@@ -1,6 +1,6 @@
 # 第1章 Engine Core
 
-[API リファレンス目次](README.md)
+[機能目次](README.md) · [宣言索引](headers.md) · [RAW 教材](../../toylib/README.md)
 
 `toy::Application` がゲームを起動し、フレームごとの入力・更新・描画を進めます。`toy::Actor` はゲーム内のオブジェクトを表し、`toy::Component` を組み合わせて移動や描画などの機能を持たせます。ゲーム側では通常、`#include "ToyLib.h"` でこの章の API を使えます。
 
