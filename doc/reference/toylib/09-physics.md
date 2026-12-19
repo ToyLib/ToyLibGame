@@ -1,6 +1,6 @@
 # 第9章 Physics
 
-[API リファレンス目次](README.md)
+[機能目次](README.md) · [宣言索引](headers.md) · [RAW 教材](../../toylib/README.md)
 
 コライダーで当たり判定を定義し、`PhysWorld` でシーンを問い合わせます。重力・接地とターゲット検出には、それぞれ専用の Component を使えます。
 

@@ -1,13 +1,17 @@
 # API リファレンス
 
-[ドキュメント総合目次](../README.md)
+[マニュアル総合目次](../README.md)
 
-| ライブラリ | 調べられること |
-|---|---|
-| [ToyLib](toylib/README.md) | 描画、入力、物理、音声、UI など全 13 章。[公開 API 一覧](toylib/README.md#公開-api-一覧) から宣言元を探せます。 |
-| [ToyKit](toykit/README.md) | シーン管理、Prefab、Behavior、Signal の 4 章。[Prefab と Signal の関連](toykit/prefab-signal.md) も参照できます。 |
-| [ToyGen](toygen/README.md) | 形状、カメラ、ライト、入力、シミュレーション用の関数 |
+| やりたいこと | 機能から引く | 宣言元を探す |
+|---|---|---|
+| Actor を動かす、描く、音を出す | [ToyLib 全 13 章](toylib/README.md) | [ToyLib ヘッダー](toylib/headers.md) |
+| シーン、人物、HUD、会話を組み立てる | [ToyKit 全 9 章](toykit/README.md) | [ToyKit ヘッダー](toykit/headers.md) |
+| 手続き的な形や点群を生成する | [ToyGen](toygen/README.md) | [ToyGen ヘッダー](toygen/headers.md) |
 
-## 保存資料
+## 迷ったときの分け方
 
-[旧版の一括リファレンス](archive/toylib.md) は過去の記述を確認するために残しています。
+- 操作を読み取れないときは [入力の配信](toylib/02-engine-runtime.md)、会話中だけ止まる場合は [UI の占有](toylib/11-ui.md) を確認します。
+- モデルが出ないときは [マウント](toylib/03-asset.md)、NPC だけ出ない場合は [キャラクター定義](toykit/05-kit-character.md) を確認します。
+- ゲーム内の物体の寿命は [Actor](toylib/01-engine-core.md)、通知先との関係は [Prefab と Signal](toykit/prefab-signal.md) を参照します。
+
+完成コードを動かしたいときは [RAW](../toylib/README.md)・[Studio](../toykit/README.md)・[AI 制作](../toygen/README.md) に戻ります。

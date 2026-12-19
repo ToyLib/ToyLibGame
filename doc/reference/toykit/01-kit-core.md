@@ -8,9 +8,9 @@
 
 Studio 管理中のゲームを開発者モードで起動し、**F9** を押すと、ゲームを一時停止して **Scene Selector** を開きます。登録順に並んだシーンをクリックすると、通常のフェードを経て移動します。**Reload Current** は現在のシーンを作り直します。**F9** または **Esc** で閉じます。遷移中は開けません。
 
-[OniTaiji の GameApp](../../../Game/OniTaiji/GameApp.cpp) は `ConfigureGame` で各シーンを登録し、[Game Flow Designer](../../../tools/Studio/FlowDesigner/README.md) で作成した `Studio/GameFlow.json` から初期シーンと遷移先を読み込みます。登録と通常の遷移は開発者モードがオフでも使えます。既存の `unique_ptr` を渡す方法も使えますが、F9 の移動先には明示的に登録した ID だけが並びます。保存先を決める `GetSceneID()` と同じ ID にしておくと、配置ファイルとの対応が分かりやすくなります。
+[OniTaiji の GameApp](../../../Game/OniTaiji/GameApp.cpp) は `ConfigureGame` で各シーンを登録し、[Game Flow Designer](../../toykit/designers/flow.md) で作成した `Studio/GameFlow.json` から初期シーンと遷移先を読み込みます。登録と通常の遷移は開発者モードがオフでも使えます。既存の `unique_ptr` を渡す方法も使えますが、F9 の移動先には明示的に登録した ID だけが並びます。保存先を決める `GetSceneID()` と同じ ID にしておくと、配置ファイルとの対応が分かりやすくなります。
 
-`GameApplication` は開発者モードでの起動時に、ゲーム直下に `Studio/` がある場合だけ、`ConfigureGame` で登録した有効な Studio ID ごとにシーンフォルダを作ります。未訪問のシーンも [Game Flow Designer の追加候補](../../../tools/Studio/FlowDesigner/README.md#登録したシーンをフローに追加する) に表示できます。既存のファイルやフローは変更しません。
+`GameApplication` は開発者モードでの起動時に、ゲーム直下に `Studio/` がある場合だけ、`ConfigureGame` で登録した有効な Studio ID ごとにシーンフォルダを作ります。未訪問のシーンも [Game Flow Designer の追加候補](../../toykit/designers/flow.md#登録したシーンをフローに追加する) に表示できます。既存のファイルやフローは変更しません。
 
 F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄する前に確認が出ます。変更を残す場合は選択を取り消して先に F10 で保存してください。
 
@@ -21,7 +21,7 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 - `RequestChange("Field")` は **シーン ID** を直接指定します。フローの接続に関係なく、常に同じシーンへ移動したい処理に使います。
 - `EmitSignal("Start")` は **Signal 名** を指定します。現在のシーンの登録 ID と Signal 名から接続先を探し、その ID で `RequestChange` を呼びます。同じ Signal 名でもシーンごとに行き先を変えられます。
 
-どちらも `true` は遷移予約の成功を表します。実際の切り替えはその後の更新で行われます。同じシーン内でも処理ごとに使い分けられます。[タイトル画面での使用例](../../../tools/Studio/FlowDesigner/README.md#requestchange-と-emitsignal-の使い分け) も参照してください。
+どちらも `true` は遷移予約の成功を表します。実際の切り替えはその後の更新で行われます。同じシーン内でも処理ごとに使い分けられます。[タイトル画面での使用例](../../toykit/designers/flow.md#requestchange-と-emitsignal-の使い分け) も参照してください。
 
 ### API 一覧
 

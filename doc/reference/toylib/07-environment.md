@@ -1,6 +1,6 @@
 # 第7章 Environment
 
-[API リファレンス目次](README.md)
+[機能目次](README.md) · [宣言索引](headers.md) · [RAW 教材](../../toylib/README.md)
 
 空や天候の描画を組み立てます。天候に応じた空の見た目と画面オーバーレイを `WeatherManager` で連動させられます。
 

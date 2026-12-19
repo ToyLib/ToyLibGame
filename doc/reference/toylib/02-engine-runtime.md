@@ -1,6 +1,6 @@
 # 第2章 Engine Runtime
 
-[API リファレンス目次](README.md)
+[機能目次](README.md) · [宣言索引](headers.md) · [RAW 教材](../../toylib/README.md)
 
 入力のフレーム状態、アニメーションの再生状態、ゲーム内時刻、単一起動を扱います。
 

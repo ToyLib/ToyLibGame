@@ -1,6 +1,6 @@
 # KitCharacter でゲームとCharacter Designerのキャラクター定義を共有する
 
-[目次](README.md) · [OniTaiji で読み込みから配置までを追う](../../examples/onitaiji-character-loading.md) ・ [Character Designerの使い方](../../../tools/Studio/CharacterDesigner/README.md)
+[目次](README.md) · [OniTaiji で読み込みから配置までを追う](../../examples/onitaiji-character-loading.md) ・ [Character Designerの使い方](../../toykit/designers/character.md)
 
 キャラクター定義は `CharacterData`、身体の生成設定は `CharacterDesc`、ゲーム内の身体は `Character` です。プレイヤー・敵・仲間・NPC は共通の `Agent<Character>` を使います。標準の `CreateNPC` は `MakeNPCDesc` で戦闘を無効にした身体を作り、シーンには `std::unique_ptr<IAgent>` を返します。ゲームと Character Designer の **Test Character** は同じ生成処理を呼びます。
 
@@ -168,7 +168,7 @@ if (!c) return nullptr;
 return CreatePlayer(*c, app, {.position = pos});
 ```
 
-[SetPlayer で登録](../../toykit/field.md#4-キャラクターを配置して操作とaiをつなぐ)するとシーンが入力と更新を担当する。ゲーム側が Agent を所有する場合は `SetCharacterPlayer` で本体を登録し、毎フレーム `ProcessInput(input)` と `Update(dt)` を呼ぶ。標準の操作は [Designer の Player テスト](../../../tools/Studio/CharacterDesigner/README.md#player) と共通。`MakePlayerDesc` はプレイヤーチーム、移動、カメラ、ロックオン設定を組み立てる。`CreatePlayer` はロック状態の通知を受けて Orbit / Follow カメラを切り替える。
+[SetPlayer で登録](../../toykit/field.md#4-キャラクターを配置して操作とaiをつなぐ)するとシーンが入力と更新を担当する。ゲーム側が Agent を所有する場合は `SetCharacterPlayer` で本体を登録し、毎フレーム `ProcessInput(input)` と `Update(dt)` を呼ぶ。標準の操作は [Designer の Player テスト](../../toykit/designers/character.md#player) と共通。`MakePlayerDesc` はプレイヤーチーム、移動、カメラ、ロックオン設定を組み立てる。`CreatePlayer` はロック状態の通知を受けて Orbit / Follow カメラを切り替える。
 
 Player のカメラの壁判定は `player.orbitWallCollision`（既定値 `true`）と `player.followWallCollision`（既定値 `false`）で個別に設定する。
 
@@ -191,7 +191,7 @@ return CreateEnemy(c, {Routine::Idle, CombatTrigger::OnSight}, app, pos, target)
 
 ## 4. 別のゲームをCharacter Designerで編集する
 
-`Game/<ゲーム名>/Studio/` を作成する。Designer でゲームを選ぶと不足している標準フォルダが作成される。一覧には `Studio/Characters/` 以下の `.json` をパス順に表示する。モデルは **New** または **Open Model...** から選び、同じモデルを複数の ID で利用できる。保存先は `Studio/Characters/<ID>.json`。操作は [Character Designer の使い方](../../../tools/Studio/CharacterDesigner/README.md) を参照。
+`Game/<ゲーム名>/Studio/` を作成する。Designer でゲームを選ぶと不足している標準フォルダが作成される。一覧には `Studio/Characters/` 以下の `.json` をパス順に表示する。モデルは **New** または **Open Model...** から選び、同じモデルを複数の ID で利用できる。保存先は `Studio/Characters/<ID>.json`。操作は [Character Designer の使い方](../../toykit/designers/character.md) を参照。
 
 ゲームごとの設定ファイルは不要。表示名はゲームのフォルダ名から決まり、AI テストの相手は **テスト相手** で選ぶ。見た目やモーションを引き継ぐ場合は、既存のキャラクターを **Save As** で複製する。
 

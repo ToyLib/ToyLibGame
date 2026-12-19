@@ -1,6 +1,6 @@
 # 第5章 Graphics
 
-[API リファレンス目次](README.md)
+[機能目次](README.md) · [宣言索引](headers.md) · [RAW 教材](../../toylib/README.md)
 
 描画コンポーネントを Actor に取り付け、メッシュ、画像、文字、エフェクトを表示します。
 
@@ -86,7 +86,7 @@ if (smoke->Configure(desc)) smoke->Play();
 
 ## 使用例
 
-[Particle Designer](../../../tools/Studio/ParticleDesigner/README.md) で保存した定義を ID で指定します。例えば `Explosion` は `Studio/Particles/Explosion.json` に対応します。
+[Particle Designer](../../toykit/designers/particle.md) で保存した定義を ID で指定します。例えば `Explosion` は `Studio/Particles/Explosion.json` に対応します。
 
 ```cpp
 #include "ToyLib.h"

@@ -34,3 +34,34 @@ target_link_libraries(StarRelayRawSmoke PRIVATE ToyLib)
 add_test(NAME ActiveGamesXcode COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/ActiveGamesXcode.cmake")
 add_test(NAME ProjectShaders COMMAND "${CMAKE_COMMAND}" "-DGLSLC_EXECUTABLE=${GLSLC_EXECUTABLE}"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ProjectShaders.cmake")
+
+add_executable(ManualSmoke Smoke/ManualSmoke.cpp)
+target_include_directories(ManualSmoke PRIVATE Common)
+target_link_libraries(ManualSmoke PRIVATE ToyLib)
+add_test(NAME ManualRound COMMAND ManualSmoke)
+
+# Keep Python optional for normal game builds.
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    set(manual_dir "${CMAKE_CURRENT_BINARY_DIR}/manual")
+    set(manual_docs "${CMAKE_CURRENT_SOURCE_DIR}/../doc")
+    set(manual_tools "${CMAKE_CURRENT_SOURCE_DIR}/../tools/Scripts")
+    set(manual_sources "")
+    foreach(chapter 01 02 03 04 05 06 07 08 09 10 11 12 13 Kit01 Kit02 Kit03 Kit04 Meadow SignalTap SphereDemo)
+        list(APPEND manual_sources "${manual_dir}/${chapter}.cpp")
+    endforeach()
+    file(GLOB manual_chapters "${manual_docs}/reference/toylib/[0-9]*.md")
+    file(GLOB manual_kit_chapters "${manual_docs}/reference/toykit/0[1-4]-*.md")
+    add_custom_command(OUTPUT ${manual_sources} "${manual_dir}/Meadow.h" "${manual_dir}/SignalTap.h" "${manual_dir}/SphereDemo.h"
+        COMMAND Python3::Interpreter "${manual_tools}/manual_examples.py" "${manual_dir}"
+        DEPENDS "${manual_tools}/manual_examples.py" ${manual_chapters} ${manual_kit_chapters}
+                "${manual_docs}/toykit/character-workflow.md"
+                "${manual_docs}/toykit/signal-tap.md" "${manual_docs}/toygen/README.md"
+        VERBATIM)
+    add_library(ManualExamples OBJECT EXCLUDE_FROM_ALL ${manual_sources})
+    target_link_libraries(ManualExamples PRIVATE ToyKit ToyKitImGui ToyGen)
+    add_test(NAME ManualLinks COMMAND Python3::Interpreter "${manual_tools}/manual_links.py")
+    add_test(NAME ManualIndex COMMAND Python3::Interpreter "${manual_tools}/manual_index.py" --check)
+    add_custom_target(ManualCheck)
+    add_dependencies(ManualCheck ManualSmoke ManualExamples StarterSmoke StarRelayRawSmoke)
+endif()

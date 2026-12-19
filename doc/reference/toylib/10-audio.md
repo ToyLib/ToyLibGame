@@ -1,6 +1,6 @@
 # 第10章 Audio
 
-[API リファレンス目次](README.md)
+[機能目次](README.md) · [宣言索引](headers.md) · [RAW 教材](../../toylib/README.md)
 
 `AudioSystem` は BGM と手軽な効果音再生を扱います。Actor の位置にひもづく効果音には `SoundComponent` を使います。
 
@@ -65,3 +65,17 @@ sound->Play();
 ```
 
 [SoundComponent.h](../../../ToyLib/include/Audio/SoundComponent.h)
+
+
+## 使用例
+
+Actor が所属するアプリの音声システムで、星を取った瞬間に一度だけ呼びます。毎フレーム呼ぶと再生が重なります。[実装例](../../../Game/StarRelayRaw/GameApp.cpp) では移動音を別の SoundComponent で管理しています。
+
+```cpp
+#include "ToyLib.h"
+
+void PlayPickup(toy::Actor& actor)
+{
+    actor.GetApp()->GetAudioSystem()->PlaySE(toy::Mount::ToyKit, "SE/Cast.wav", {.volume = .4f});
+}
+```

@@ -2,6 +2,19 @@
 
 [ドキュメント総合目次](../README.md)
 
+ゲームの作り方は [RAW](../toylib/README.md) または [Studio](../toykit/README.md) を参照してください。ここではライブラリを変更する人のために、当時の前提と検証記録を残しています。
+
+## 変更箇所から調べる
+
+独立アプリ用の [CMake テンプレート](cmake_templates) は開発用の参考資料です。Studio の通常ビルドにはリポジトリ直下の CMakeLists.txt を使います。
+
+- 公開面を変える前に [API の整理方針](roadmap/public-api-cleanup.md) と [マニュアル編集](manual.md) を確認。
+- 毎フレームの動作は [Actor](roadmap/actor-component.md) → [入力](roadmap/input-system.md) → [物理](roadmap/physics-collision.md) → [カメラ](roadmap/camera-system.md) を参照。
+- 見た目と音は [素材](roadmap/asset-manager.md)・[アニメーション](roadmap/animation-system.md)・[粒子](roadmap/particle-system.md)・[UI](roadmap/ui-system.md)・[音声](roadmap/audio-system.md) を参照。
+- 描画順と同期は [Render Graph](roadmap/render-graph.md)・[リソース寿命](roadmap/gpu-resource-lifetime.md)・[転送](roadmap/gpu-resource-uploads.md)・[計測](roadmap/gpu-profiling.md) を参照。
+
+[設計・計測記録の全目次](records.md) には検討中の案も含みます。利用可能な仕様は [現行 API](../reference/README.md) と宣言を確認してください。
+
 ## ToyLib と ToyKit の実装を追う
 
 1. [全体構成と変更箇所の探し方](architecture/toylib-toykit.md)

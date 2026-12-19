@@ -1,6 +1,6 @@
 # 第1章 Engine Core
 
-[API リファレンス目次](README.md)
+[機能目次](README.md) · [宣言索引](headers.md) · [RAW 教材](../../toylib/README.md)
 
 `toy::Application` がゲームを起動し、フレームごとの入力・更新・描画を進めます。`toy::Actor` はゲーム内のオブジェクトを表し、`toy::Component` を組み合わせて移動や描画などの機能を持たせます。ゲーム側では通常、`#include "ToyLib.h"` でこの章の API を使えます。
 
@@ -18,11 +18,11 @@
 
 ToyLib の `main()` は `CreateUserApplication(toy::LaunchMode& mode)` を呼び、インスタンスの生成と初期化に成功するとメインループへ進みます。ループ終了後は `Shutdown()` を呼びます。`mode` が `toy::LaunchMode::ReturnToLauncher` の場合は、ゲームを破棄してから再びファクトリを呼びます。実行ファイルごとにファクトリを1つ定義します。
 
-このリポジトリの `GameApp` は登録済みのゲームを `ListPriority` の昇順に一覧表示し、選択されたゲームの生成関数を呼びます。同じプロセスで一覧に戻ったときは、直前に起動したゲームを選択します。 [ゲームの起動方法](../../../README.md#起動するゲーム) · [登録](../../../Game/RegisterGame.cpp) · [起動画面の実装](../../../ToyKit/src/KitLauncher/Launcher.cpp)
+このリポジトリの `GameApp` は登録済みのゲームを `ListPriority` の昇順に一覧表示し、選択されたゲームの生成関数を呼びます。同じプロセスで一覧に戻ったときは、直前に起動したゲームを選択します。 [ゲームの起動方法](../../setup/launcher.md#起動するゲーム) · [登録](../../../Game/RegisterGame.cpp) · [起動画面の実装](../../../ToyKit/src/KitLauncher/Launcher.cpp)
 
 ゲームを追加するには、`Game/<ID>/Entry.h` を置きます。たとえば [Fermat の Entry.h](../../../Game/Fermat/Entry.h) は `game_entry::Fermat::Application` を起動クラスの型エイリアス、`DisplayName` を表示名として公開します。`ListPriority` は省略できます。未指定のゲームは指定済みのゲームより後に並び、同順位ではフォルダ名順になります。フォルダ名と名前空間の末尾は同じ C++ 識別子にしてください。CMake と Xcode は同じ生成処理を使い、ビルド時に一覧とファクトリを生成します。
 
-開発ツールは `tools/Studio/<ID>/Entry.h` に同じ形で置くと、ランチャーの左で **ToyLib Studio** を選んだときに右の一覧に並びます（例: [ToyKit Character Designer](../../../tools/Studio/CharacterDesigner/README.md)）。
+開発ツールは `tools/Studio/<ID>/Entry.h` に同じ形で置くと、ランチャーの左で **ToyLib Studio** を選んだときに右の一覧に並びます（例: [ToyKit Character Designer](../../toykit/designers/character.md)）。
 
 ### ゲームごとの描画 API
 

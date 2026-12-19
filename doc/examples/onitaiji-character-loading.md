@@ -1,6 +1,6 @@
 # OniTaiji でキャラクター JSON を読み込み、シーンに配置する
 
-[作品別の資料](README.md) · [Character Designer の操作](../../tools/Studio/CharacterDesigner/README.md) · [KitCharacter リファレンス](../reference/toykit/05-kit-character.md)
+[作品別の資料](README.md) · [Character Designer の操作](../toykit/designers/character.md) · [KitCharacter リファレンス](../reference/toykit/05-kit-character.md)
 
 Character Designer で Cactoro の行動を変えると、ゲームのどこに反映されるのか。通常フィールドの Cactoro を例に、配置データから生成関数をたどる。次に、同じ仕組みを使う NPC の Noriko と、専用の操作を持つプレイヤーの Toby を見ていく。
 
@@ -246,4 +246,4 @@ RegisterEnemy("Cactoro", MakeCactoro);
 
 [Ninja.json](../../Game/OniTaiji/Studio/Characters/Ninja.json) の Role は `Companion`。ToyKit が `MakeCompanionFactory` で登録し、Field の `companions` から生成する。個別の ID 判定は不要。追従・索敵・帰還は [ToyKit の Companion](../../ToyKit/src/KitCharacter/Companion.cpp) を使う。
 
-Ninja はリーダーから 4 m を超えると走り出し、2 m で止まる。戦闘中に 20 m を超えて離れたら 4 m 以内に戻るまで索敵を休む。視界、攻撃、戦闘スタイル、距離、反撃先の変更間隔は [Character Designer](../../tools/Studio/CharacterDesigner/README.md) で調整できる。
+Ninja はリーダーから 4 m を超えると走り出し、2 m で止まる。戦闘中に 20 m を超えて離れたら 4 m 以内に戻るまで索敵を休む。視界、攻撃、戦闘スタイル、距離、反撃先の変更間隔は [Character Designer](../toykit/designers/character.md) で調整できる。
