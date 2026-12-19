@@ -271,7 +271,14 @@ void TemporaryCameraView()
         using CameraComponent::CameraComponent;
         int updates = 0, activations = 0;
         void UpdateCamera(float) override { ++updates; }
-        void OnActivated(const Vector3&, const Vector3&) override { ++activations; }
+        Vector3 previousEye, previousTarget;
+        void OnActivated(const Vector3& eye, const Vector3& target) override
+        {
+            ++activations;
+            previousEye = eye;
+            previousTarget = target;
+        }
+        void Seed() { mCameraPosition = Vector3::UnitX; mCameraTarget = Vector3::UnitY; }
     };
     using State = toy::CameraManager::ViewState;
     toy::Application app;
@@ -292,7 +299,17 @@ void TemporaryCameraView()
     {
         toy::Actor actor(&app);
         auto* camera = actor.CreateComponent<Camera>();
+        auto* other = actor.CreateComponent<Camera>();
+        manager.SetActiveCamera(other);
+        other->Seed();
         manager.SetActiveCamera(camera);
+        manager.SetActiveCamera(camera);
+        CHECK(camera->previousEye == Vector3::UnitX && camera->previousTarget == Vector3::UnitY);
+        CHECK(!other->GetIsEnabled() && camera->GetIsEnabled());
+        camera->SetIsEnabled(false);
+        camera->OnUpdate(.1f);
+        CHECK(camera->updates == 0);
+        camera->SetIsEnabled(true);
         const auto id = begin(1.f);
         CHECK(id && !begin(1.f));
         camera->OnUpdate(.1f);

@@ -12,3 +12,9 @@
 | 4 | F7 Camera タブ、利用ガイド、統合検証 | CMake、Xcode、GL・VK、ゲームとエディタ |
 
 SceneCapture の独立視点、投影行列、分割画面、シェイクなどの追加演出は対象外。
+
+## Phase 0 の確認
+
+Actor 更新中に通常カメラが視点を反映し、音声は Renderer の逆ビューからリスナーを更新する。
+DialogueShot は UI 更新から演出を進める。SceneViewer と LayoutMarkers は編集時に行列を直接指定する。
+同フレーム内の読み取りを維持するため、視点の反映は遅延させない。
