@@ -1,7 +1,6 @@
 #pragma once
 #include "Animation/AnimationPlayer.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
-#include <optional>
 
 namespace toy::kit {
 // 毎回現在のプレイヤーを参照し、モデル差し替え前の再生状態を保持しない。
@@ -19,9 +18,9 @@ public:
     }
 
     // 戻り先の省略時は割り込み前のループに戻す。明示的な -1 は終端保持。
-    void Once(int clip, std::optional<int> next, AnimFlags flags) const
+    void Once(int clip, OnceOptions options, AnimFlags flags) const
     {
-        if (mPlayer) mPlayer->PlayOnce(clip, next.value_or(mPlayer->LoopClip()), flags);
+        if (mPlayer) mPlayer->PlayOnce(clip, options, flags);
     }
 
     void TickDialogueIdle(int idle, float dt) const

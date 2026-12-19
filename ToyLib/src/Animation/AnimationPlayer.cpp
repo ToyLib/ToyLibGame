@@ -89,7 +89,15 @@ void AnimationPlayer::Play(int clip, AnimFlags flags)
 
 void AnimationPlayer::PlayOnce(int clip, int next, AnimFlags flags)
 {
-    if (Valid(clip)) Start(clip, false, Valid(next) ? next : -1, flags);
+    PlayOnce(clip, OnceOptions{.next = next}, flags);
+}
+
+void AnimationPlayer::PlayOnce(int clip, OnceOptions options, AnimFlags flags)
+{
+    if (!Valid(clip) || !std::isfinite(options.blendIn) || !std::isfinite(options.blendOut)) return;
+    const int next = options.next.value_or(LoopClip());
+    BeginFade(clip, false, Valid(next) ? next : -1, flags, options.blendIn);
+    if (Valid(next) && options.blendOut > 0.f) mState.blendOut = options.blendOut;
 }
 
 void AnimationPlayer::CrossFade(int clip, float duration, AnimFlags flags)
@@ -106,6 +114,16 @@ void AnimationPlayer::CrossFade(int clip, float duration, AnimFlags flags)
         Resume();
         return;
     }
+    BeginFade(clip, true, -1, flags, duration);
+}
+
+void AnimationPlayer::BeginFade(int clip, bool loop, int next, AnimFlags flags, float duration)
+{
+    if (duration <= 0.f || !Valid(mState.clip))
+    {
+        Start(clip, loop, next, flags);
+        return;
+    }
     // 割り込み時は直前に描画した混合姿勢を固定し、遷移を重ねてもバッファ数を一定にする。
     Fade fade;
     fade.source = mState.clip;
@@ -114,7 +132,7 @@ void AnimationPlayer::CrossFade(int clip, float duration, AnimFlags flags)
     fade.frozen = (mFade.source >= 0 || !mState.loop) && !mPose.empty()
                   && mRevision == mMesh->GetPoseRevision();
     if (fade.frozen) mSource = mPose;
-    Start(clip, true, -1, flags);
+    Start(clip, loop, next, flags);
     mFade = fade;
 }
 
@@ -134,17 +152,47 @@ void AnimationPlayer::Update(float dt)
     }
 
     const auto& clips = mMesh->GetAnimationClips();
+    const auto* fixed = mFixedNode.empty() ? nullptr : &mFixedNode;
+    // 通常はフレーム開始時、単発終了時だけ終端の時刻で混合する。
+    const auto applyFade = [&](float offset) {
+        if (!Valid(mFade.source)) return;
+        const float elapsed = mFade.elapsed + offset;
+        if (elapsed >= mFade.duration)
+        {
+            mFade = {};
+            return;
+        }
+        if (!mFade.frozen)
+        {
+            const auto& source = clips[mFade.source];
+            const float time = LoopTime(mFade.sourceTime + offset * mSpeed, source.mDurationSeconds);
+            AnimationSampler::SampleClip(rig, source, time, fixed, mSource);
+        }
+        mFade.weight = elapsed / mFade.duration;
+        PoseBlender::Mix(mPose, mSource, 1.f - mFade.weight);
+    };
     float step = dt * mSpeed;
+    float fadeStep = dt;
     const float duration = clips[mState.clip].mDurationSeconds;
     if (!mState.loop && (mState.finished || mState.time + step >= duration))
     {
         if (Valid(mState.next))
         {
-            Start(mState.next, true, -1, AnimFlags::None);
+            // 復帰開始と同時に攻撃判定と残像の記録を終える。
+            // 単発の終端を固定し、復帰中に先頭へ巻き戻さない。
+            const float out = mState.blendOut;
+            if (out > 0.f)
+            {
+                AnimationSampler::SampleClip(rig, clips[mState.clip], duration, fixed, mPose);
+                applyFade(dt);
+            }
+            BeginFade(mState.next, true, -1, AnimFlags::None, out);
+            fadeStep = 0.f;
             step = 0.f; // 復帰先の先頭を評価し、直前の単発再生の時間を持ち越さない。
         }
         else
         {
+            mFade = {};
             mState.time = duration;
             mState.finished = true;
             mState.flags = AnimFlags::None;
@@ -155,23 +203,12 @@ void AnimationPlayer::Update(float dt)
     const float length = clip.mDurationSeconds;
     const float time = mState.loop ? LoopTime(mState.time, length) : mState.time;
     mState.progress = mState.finished ? 1.f : (length > 0.f ? time / length : 0.f);
-    const auto* fixed = mFixedNode.empty() ? nullptr : &mFixedNode;
     AnimationSampler::SampleClip(rig, clip, time, fixed, mPose);
-    // 表示中の姿勢と診断値を同じ時刻に揃える。最後の混合フレームでの
-    // 割り込みにも、直前に描画した姿勢を使えるようにする。
-    if (mFade.source >= 0 && mFade.elapsed >= mFade.duration) mFade = {};
-    if (Valid(mFade.source))
+    applyFade(0.f);
+    if (mFade.source >= 0)
     {
-        if (!mFade.frozen)
-        {
-            const auto& source = clips[mFade.source];
-            AnimationSampler::SampleClip(rig, source, LoopTime(mFade.sourceTime, source.mDurationSeconds),
-                                         fixed, mSource);
-            mFade.sourceTime += step;
-        }
-        mFade.weight = mFade.elapsed / mFade.duration;
-        PoseBlender::Mix(mPose, mSource, 1.f - mFade.weight);
-        mFade.elapsed += dt;
+        mFade.sourceTime += step;
+        mFade.elapsed += fadeStep;
     }
     SkeletonEvaluator::Evaluate(rig, mPose, mPalette);
     if (!mState.finished) mState.time = mState.loop ? LoopTime(time + step, length) : time + step;

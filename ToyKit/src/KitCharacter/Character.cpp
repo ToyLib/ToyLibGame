@@ -167,14 +167,19 @@ void Character::SetTrailStyle(const toy::TrailStyle& style)
     }
 }
 
+void Character::PlayAnimationOnce(int clipIndex, toy::OnceOptions options, toy::AnimFlags flags)
+{
+    MotionController(mMesh).Once(clipIndex, options, flags);
+}
+
 void Character::PlayAnimationOnce(int clipIndex, int returnClipIndex, toy::AnimFlags flags)
 {
-    MotionController(mMesh).Once(clipIndex, returnClipIndex, flags);
+    PlayAnimationOnce(clipIndex, toy::OnceOptions{.next = returnClipIndex}, flags);
 }
 
 void Character::PlayAnimationOnce(int clipIndex, toy::AnimFlags flags)
 {
-    MotionController(mMesh).Once(clipIndex, std::nullopt, flags);
+    PlayAnimationOnce(clipIndex, toy::OnceOptions{}, flags);
 }
 
 bool Character::IsPlayingAnimationOnce() const
@@ -292,12 +297,18 @@ bool Character::MoveUntilWall(Vector3 step)
 void Character::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing, toy::AnimFlags flags,
                           const toy::ColliderComponent* target)
 {
+    PlayAttack(clipIndex, toy::OnceOptions{.next = returnClipIndex}, timing, flags, target);
+}
+
+void Character::PlayAttack(int clipIndex, toy::OnceOptions options, AttackTiming timing, toy::AnimFlags flags,
+                           const toy::ColliderComponent* target)
+{
     if (!mMesh)
     {
         return;
     }
 
-    PlayAnimationOnce(clipIndex, returnClipIndex, flags);
+    PlayAnimationOnce(clipIndex, options, flags);
     const auto* anim = mMesh->Animation();
     if (!anim || anim->CurrentClip() != clipIndex || anim->IsLooping())
     {

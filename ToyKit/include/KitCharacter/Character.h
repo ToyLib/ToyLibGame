@@ -51,6 +51,7 @@ public:
     void PlayAnimation(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None) override;
     void CrossFadeAnimation(int clipIndex, float blendDuration,
                             toy::AnimFlags flags = toy::AnimFlags::None) override;
+    void PlayAnimationOnce(int clipIndex, toy::OnceOptions options, toy::AnimFlags flags = toy::AnimFlags::None);
     void PlayAnimationOnce(int clipIndex, int returnClipIndex, toy::AnimFlags flags = toy::AnimFlags::None);
     void PlayAnimationOnce(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None);
     bool IsPlayingAnimationOnce() const;
@@ -80,6 +81,9 @@ public:
 
     // 近接攻撃用コライダーの有効/無効切り替え（攻撃モーション中だけ true にする想定）
     float MeleeReach(const toy::ColliderComponent* target) const;
+    void PlayAttack(int clipIndex, toy::OnceOptions options, AttackTiming timing,
+                    toy::AnimFlags flags = toy::AnimFlags::None,
+                    const toy::ColliderComponent* target = nullptr);
     void PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing,
                     toy::AnimFlags flags = toy::AnimFlags::None,
                     const toy::ColliderComponent* target = nullptr);

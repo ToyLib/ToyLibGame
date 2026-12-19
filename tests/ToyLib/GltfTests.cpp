@@ -124,6 +124,50 @@ static void TestPlaybackBoundaries(toy::AssetManager& assets, const std::filesys
     }
 }
 
+static void TestOnceBlends(toy::AssetManager& assets, const std::filesystem::path& motion)
+{
+    auto mesh = std::make_shared<toy::Mesh>();
+    CHECK(mesh->Load(motion.string(), &assets, true));
+    toy::AnimationPlayer player(mesh);
+    player.Play(1);
+    player.Update(0.f);
+    const auto z = [&] { return player.Palette()[0].GetTranslation().z; };
+    const float hold = z();
+    player.PlayOnce(0, {.blendIn = .5f, .blendOut = .25f}, toy::AnimFlags::Trail);
+    player.Update(.25f);
+    CHECK(player.IsPlayingOnce() && player.LoopClip() == 1 && z() == hold);
+    player.Update(0.f);
+    CHECK(player.FadeWeight() == .5f && player.GetNormalizedTime() == .125f);
+    CHECK(z() == (hold + 1.f) * .5f);
+    player.Update(.75f);
+    player.Update(0.f);
+    CHECK(player.FadeSource() == -1 && player.GetNormalizedTime() == .5f && z() == 3.f);
+    player.Update(1.f);
+    CHECK(player.CurrentClip() == 1 && player.IsLooping() && !player.IsPlayingOnce());
+    CHECK(player.GetFlags() == toy::AnimFlags::None && player.FadeSource() == 0 && z() == 4.f);
+    player.Pause();
+    player.Update(2.f);
+    player.Resume();
+    player.Update(.125f);
+    player.Update(0.f);
+    CHECK(player.FadeWeight() == .5f && z() == (hold + 4.f) * .5f);
+    const float mixed = z();
+    player.PlayOnce(0, {.blendIn = .25f, .blendOut = .5f, .next = -1});
+    player.Update(0.f);
+    CHECK(z() == mixed);
+    player.Update(2.f);
+    CHECK(player.IsFinished() && player.FadeSource() == -1 && z() == 4.f);
+
+    // 短い単発が入りの途中で終わっても姿勢を飛ばさず復帰する。
+    player.Play(1);
+    player.PlayOnce(0, {.blendIn = 4.f, .blendOut = .5f, .next = 1});
+    player.Update(2.f);
+    CHECK(z() == (hold + 4.f) * .5f);
+    player.Update(.5f);
+    player.Update(0.f);
+    CHECK(player.FadeSource() == -1 && z() == hold);
+}
+
 // 同じ Mesh を再利用しても、要素数だけで前のモデルのパレットを使い回さない。
 static void TestPoseReuse(toy::AssetManager& assets, const std::filesystem::path& motion)
 {
@@ -179,6 +223,7 @@ void RunGltfTests()
     toy::Mesh mesh;
     const auto motion = root / "fixtures/GltfMotion.gltf";
     TestPlaybackBoundaries(assets, motion);
+    TestOnceBlends(assets, motion);
     TestPoseReuse(assets, motion);
     // 180 度の中間でも回転軸に直交する方向が縮まない。
     toy::LocalPose a(1), b(1);

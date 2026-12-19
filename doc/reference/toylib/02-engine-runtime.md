@@ -43,6 +43,7 @@ if (input.Gamepad.IsConnected()) Move(input.Gamepad.LeftStick());
 | `AnimationPlayer::Find(name)` | 完全一致した最初のクリップ ID を返します。空の名前や該当なしの場合は -1 です。モデル読み込み時に解決し、差し替え後は取得し直します。 |
 | `Play(clip, flags)` | ループ再生します。同じループの再指定では再生位置を維持します。 |
 | `PlayOnce(clip, next, flags)` | 単発再生します。next を省略するか -1 を渡すと最終姿勢を保持します。 |
+| `PlayOnce(clip, OnceOptions, flags)` | 単発への入りと復帰を秒数で指定します。オプション内で next を省略すると元のループに戻ります。 |
 | `CrossFade(clip, seconds, flags)` | 現在の姿勢から指定したループへ遷移します。遷移中に別のクリップを指定すると表示中の姿勢を引き継ぎます。 |
 | `SetSpeed(rate)` / `Pause()` / `Resume()` | 有限の非負倍率を指定します。倍率はクリップ時間に適用し、遷移時間は実際の更新秒数で進みます。Pause は両方を止めます。 |
 | `FixTranslation(node)` | 指定ノードの位置だけをクリップ先頭の値に固定します。空文字列で解除します。個体ごとの設定です。 |
@@ -59,6 +60,20 @@ if (auto* player = skin->Animation())
     if (run >= 0) player->CrossFade(run, .25f);
 }
 ```
+
+### 単発モーションのブレンド
+
+```cpp
+anim->PlayOnce(attack, {.blendIn = .1f, .blendOut = .2f});
+```
+
+入りの間も攻撃クリップの時間は進みます。攻撃の終了時点でループへ切り替え、単発の終端姿勢から復帰先の先頭へブレンドします。
+復帰中は `IsPlayingOnce()` が false になり、単発の残像記録も終了します。両方の秒数は既定で 0 です。
+復帰先を指定する場合は `.next = idle` を最後に加えます。`.next = -1` は終端保持で、blendOut は適用されません。
+引数がクリップ ID だけの `PlayOnce(attack)` も従来どおり終端保持です。
+
+ToyKit では `body.PlayAnimationOnce(attack, {.blendIn = .1f, .blendOut = .2f})` を使えます。
+攻撃判定も制御する場合は `body.PlayAttack(attack, {.blendIn = .1f, .blendOut = .2f}, {.3f, .55f})` とします。
 
 F7 の Animation タブで Actor とメッシュを選ぶと、時間、速度、ループ・停止状態、残像フラグ、遷移元と遷移先の重みを確認できます。
 骨格図はモデル空間の正面（XY）と側面（ZY）です。黄色が最上位のボーン、水色が親子関係を表します。

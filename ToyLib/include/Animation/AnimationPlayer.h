@@ -3,10 +3,19 @@
 #include "Animation/AnimFlags.h"
 #include "Animation/Skeleton.h"
 #include <memory>
+#include <optional>
 #include <string_view>
 
 namespace toy {
 class Mesh;
+
+// 秒数は再生速度に依存しない。next の省略は元のループ、-1 は終端保持。
+struct OnceOptions
+{
+    float blendIn = 0.f;
+    float blendOut = 0.f;
+    std::optional<int> next = std::nullopt;
+};
 
 struct PlaybackState
 {
@@ -14,6 +23,7 @@ struct PlaybackState
     int next = -1;
     float time = 0.f;
     float progress = 0.f;
+    float blendOut = 0.f;
     bool loop = true;
     bool finished = false;
     AnimFlags flags = AnimFlags::None;
@@ -31,6 +41,7 @@ public:
     void Update(float deltaTime);
     void Play(int clip, AnimFlags flags = AnimFlags::None);
     void PlayOnce(int clip, int next = -1, AnimFlags flags = AnimFlags::None);
+    void PlayOnce(int clip, OnceOptions options, AnimFlags flags = AnimFlags::None);
     void CrossFade(int clip, float duration, AnimFlags flags = AnimFlags::None);
     void FixTranslation(std::string node)
     {
@@ -60,6 +71,7 @@ public:
 private:
     bool Valid(int clip) const;
     void Start(int clip, bool loop, int next, AnimFlags flags);
+    void BeginFade(int clip, bool loop, int next, AnimFlags flags, float duration);
     struct Fade
     {
         int source = -1;
