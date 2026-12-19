@@ -11,3 +11,9 @@ main 14b4bf31 から codex/audio-system で実施。SoundMixer の公開操作�
 | Phase 4 | F7 の Audio タブ、利用ガイド、統合テスト | 再生状況と実際の状態の一致、ゲームと Studio の互換性 |
 
 各段階でビルドと対象テストを実行し、個別にコミットする。別バックエンド、専用スレッド、ソースプール、エフェクト、クロスフェード、Audio Bus、非同期ロードは対象外。
+
+### Phase 0
+
+SceneAudio がシーン曲、AudioPanel が試聴、KitCore とゲームが単発音、Actor が SoundComponent を使う。Application はゲーム終了とキャッシュ解放の後に OpenAL を停止する。単発音と追従音は再生中の SoundEffect を保持する。従来の SetSoundEnable は単発音の新規再生にだけ作用する。
+
+ビルド先から `TOY_TEST_AUDIO_LIFETIME=1 ./MaterialSmoke GL` または VK で実行する。OniTaiji の同一曲を三段に重ね、逆順に解除する。音量ゼロで API 成否、定位切替、バッファ保持を検査する。聴感やサンプル単位の再開位置は判定しない。
