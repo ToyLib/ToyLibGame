@@ -121,21 +121,9 @@ if (auto* gauge = Hud().Gauge("Pulse"))
 
 ### UI を開いている間、シーンの `ProcessInput()` は呼ばれない
 
-メッセージ・選択肢・確認ダイアログは **Modal**（入力を占有する）。開いている間は:
+モーダル UI が入力を占有したフレームでは、Application の通常の `ProcessInput(input)` に代わり `ProcessCapturedInput(input)` が呼ばれます。ポーズ解除など必要な処理だけをここに書きます。ゲーム進行用の入力を二重に配信しないでください。
 
-- Scene の `ProcessInput()` が呼ばれない（`GameFlow` が止める）
-- 通常の Actor の `OnInput()` / Component の `OnInput()` も呼ばれない
-
-なので Scene 側で「メッセージが開いているかどうか」を調べて入力を無視する、といった処理は書かなくてよい。
-プレイヤーキャラ（`mPlayer->ProcessInput()` のように Scene から呼んでいるもの）も自動的に止まる。
-
-**UI を閉じた A ボタンが、同じフレームにシーン側にも届くことはない。** 「A でメッセージを閉じたら、
-その A でシーンが進んでしまった」という問題は起きない。
-
-例外:
-- `Application::ProcessInput()`（`GameApp::ProcessInput` の F6 など、アプリ全体のキー）は呼ばれ続ける
-- `Actor::SetAlwaysReceiveInput(true)` を付けた Actor は入力を受け取り続ける
-- `Application` はモーダル表示中も `DebugMonitor` に F2〜F4 の入力を渡す
+通常の Actor と Component への入力は止まります。`SetAlwaysReceiveInput(true)` を設定した Actor は例外です。アプリの開発用 UI は別経路で入力を受け取ります。[配信順の実装](../../ToyLib/src/Engine/Core/Application.cpp)
 
 ### ゲームを止めるかどうかは `pauseGame` で選ぶ
 

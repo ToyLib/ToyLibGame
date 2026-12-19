@@ -162,7 +162,7 @@ inline constexpr char DisplayName[] = "Meadow";
 }
 ```
 
-`Game/Settings/System/Application_Settings.json` の `developerMode.enabled` を有効にし、[ビルド手順](../setup/README.md) に沿って `PrepareRun` をビルドします。ランチャーで **Meadow** を選ぶか、実行ファイルに `--game Meadow` を渡します。最初は Hero だけが登場します。フェードが終わったら、移動できることと F10 で Scene Editor が開くことを確認します。
+`Game/Settings/System/Application_Settings.json` の `developerMode.enabled` を有効にし、[次回のビルド](../setup/launcher.md) で Meadow を選んでランチャーを終了し、 `PrepareRun` をビルドします。ランチャーで **Meadow** を選ぶか、実行ファイルに `--game Meadow` を渡します。最初は Hero だけが登場します。フェードが終わったら、移動できることと F10 で Scene Editor が開くことを確認します。
 
 ### 他のゲームに組み込むときの確認点
 
