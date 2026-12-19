@@ -24,7 +24,7 @@ struct TestProjectile : Projectile
     using Projectile::OnUpdate;
 };
 
-void CheckSkyDome(toy::Application& app)
+void CheckSkyAndWeather(toy::Application& app)
 {
     toy::Actor actor(&app);
     auto* sky = actor.CreateComponent<toy::SpaceDomeComponent>();
@@ -40,6 +40,13 @@ void CheckSkyDome(toy::Application& app)
     for (int row = 0; row < 4; ++row)
         for (int col = 0; col < 4; ++col)
             CHECK(item.viewProj.mat[row][col] == expected.mat[row][col]);
+
+    queue.Clear();
+    auto* overlay = actor.CreateComponent<toy::WeatherOverlayComponent>();
+    overlay->SetSnowAmount(.75f);
+    overlay->GatherRenderItems(queue);
+    CHECK(queue.Items().size() == 1);
+    CHECK(queue.GetOverlayPayload(queue.Items().front().payloadIndex).snowAmount == .75f);
 }
 
 void CheckSimpleShadow(toy::Application& app)
@@ -701,7 +708,7 @@ struct SmokeApp : toy::Application
             CHECK(!song.Play(audio, MusicLayer::Scene));
             audio.SetMusicEnabled(true);
         }
-        CheckSkyDome(*this);
+        CheckSkyAndWeather(*this);
         CheckSimpleShadow(*this);
         CheckOcean(*this);
         CheckFieldBoundary(*this);

@@ -87,8 +87,6 @@ Matrix4 FootSpriteComponent::BuildWorldMatrix() const
     
     //========================================
     // (2) Yは groundY にスナップ
-    //   ※現状 GravityComponent に SmoothGroundPose API が無いので
-    //     HasGroundPose()/GetGroundPose() のみを使う
     //========================================
     if (mSnapToGround && grav && grav->HasGroundPose())
     {

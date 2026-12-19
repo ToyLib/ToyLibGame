@@ -10,6 +10,8 @@
 |---|---|
 | `VisualComponent::SetVisible(visible)` | 表示の有無を設定します。 |
 | `VisualComponent::SetLayer(layer)` / `SetDrawOrder(order)` | 描画レイヤーと描画順を指定します。 |
+| `VisualComponent::SetTexture(texture)` / `GetTexture()` | FootSprite を含む派生クラスでテクスチャを共有します。 |
+| `VertexArray::GetMaterialIndex()` / `SetMaterialIndex(index)` | Mesh が持つ材質配列の添字を取得・設定します。 |
 | `MeshComponent::SetMesh(mesh)` | 描画するモデルを設定します。 |
 | `SkeletalMeshComponent::Animation()` | 再生するアニメーションを選択するか、再生状態を直接操作します。 |
 | `WireframeComponent::SetLines(endpoints)` / `SetPolygonOutline(vertices)` | 線分の集合または多角形の輪郭を指定します。 |

@@ -25,7 +25,7 @@ public:
     //==========================================================
     void SetRainAmount(float v)       { mRainAmount = v; }
     void SetFogAmount(float v)        { mFogAmount = v; }
-    void SetSnowAmout(float v)        { mSnowAmount = v; }   // 既存名維持
+    void SetSnowAmount(float v)        { mSnowAmount = v; }
     void SetFlareIntensity(float v)   { mFlareIntensity = v; }
 
     void SetSunDir(const Vector3& v)  { mSunDir = v; }

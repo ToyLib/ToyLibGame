@@ -114,7 +114,7 @@ void WeatherManager::ApplyWeatherParams()
     {
         mWeatherOverlay->SetRainAmount(rainAmount);
         mWeatherOverlay->SetFogAmount(fogAmount);
-        mWeatherOverlay->SetSnowAmout(snowAmount);
+        mWeatherOverlay->SetSnowAmount(snowAmount);
         mWeatherOverlay->SetFlareIntensity(flareIntensity);
     }
 }

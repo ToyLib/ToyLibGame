@@ -13,7 +13,7 @@
 
 - `BoneInfo::FinalTransformation` を削除した。現在の姿勢は対象の `AnimationPlayer::GetFinalMatrices()` から取得する。
 - `VertexBoneData::AddBoneData()` と `Reset()` を削除した。ID と重みは最大4組を `IDs[i]` と `Weights[i]` に書き込み、再初期化には `data = VertexBoneData{};` を使う。
-- `Mesh::GetSpecPower()` は互換用に従来の固定値 1.0 を返す。材質別の値は `Material::GetSpecPower()` を使う。`GetShaderName()` は描画テストで使うため維持した。
+- `Mesh::GetSpecPower()` は互換用に従来の固定値 1.0 を返す。材質別の値は `Material::GetSpecPower()` を使う。`GetShaderName()` は描画テストで使うため維持した。その後、[公開 API 整理](public-api-cleanup.md)で Mesh の両 API を廃止した。
 - リポジトリ内で削除した API を使う呼び出し元はない。外部利用者は該当箇所を移行し、クラスのレイアウト変更に合わせて再ビルドする。
 
 macOS arm64 での `sizeof` は BoneInfo が 128 → 64 バイト、Mesh が 344 → 336 バイト、VertexBoneData は 32 バイトのまま。動的に確保する配列の容量は含まない。
