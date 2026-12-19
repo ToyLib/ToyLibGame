@@ -69,7 +69,7 @@ void RunInputTests()
     const auto dir = std::filesystem::temp_directory_path() / ("ToyLib-input-" + std::to_string(SDL_GetTicksNS()));
     CHECK(std::filesystem::create_directory(dir));
     const auto config = (dir / "input.json").string();
-    std::ofstream(config) << R"({"buttons":{"A":{"gamepad":["A","B"]}}})";
+    std::ofstream(config) << R"({"buttons":{"A":{"gamepad":["A","B"]},"DPadDown":{"gamepad":["DPadDown"]}}})";
     CHECK(system.LoadButtonConfig(config, (dir / "override.json").string()));
     std::filesystem::remove_all(dir);
 
@@ -100,6 +100,17 @@ void RunInputTests()
         SDL_UpdateJoysticks();
         router.Update();
     };
+    UIInput navigation;
+    frame(SDL_GAMEPAD_BUTTON_DPAD_DOWN, true);
+    navigation.Read(state);
+    CHECK(navigation.Down() && navigation.Vertical() == 1);
+    frame(SDL_GAMEPAD_BUTTON_DPAD_DOWN, true);
+    navigation.Read(state);
+    CHECK(!navigation.Down());
+    navigation.Advance(.41f);
+    navigation.Read(state);
+    CHECK(navigation.Down());
+    frame(SDL_GAMEPAD_BUTTON_DPAD_DOWN, false);
     frame(0, true);
     CHECK(state.Gamepad.Name() == desc.name);
     CHECK(state.Pressed(Button::A));

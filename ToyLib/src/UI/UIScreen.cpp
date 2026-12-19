@@ -111,6 +111,7 @@ void UIScreen::TickTransition(float dt)
     else if (!opening && mTransitionT == 0.f)
     {
         mState = UIScreenState::Hidden;
+        GetApp()->GetUIStack()->ForgetClosing(this);
         ApplyStackDepth(0);
         OnHidden();
     }

@@ -1,12 +1,10 @@
 #pragma once
-#include "Engine/Core/Actor.h"
+#include "UI/UIScreen.h"
 #include <cstdint>
 
 #include <vector>
 
 namespace toy {
-
-class UIScreen;
 
 //==============================================================
 // UIStack
@@ -61,6 +59,19 @@ public:
     //--------------------------------------------------------------------------
     // PausesGame な画面が積まれているか（ゲームの更新を止めるべきか）
     bool IsGamePaused() const;
+    bool HasActiveModal() const;
+
+    // 表示用の値だけをコピーし、デバッグ画面から画面の寿命に影響させない。
+    struct ScreenInfo
+    {
+        std::string name;
+        UIScreenState state;
+        int depth;
+        bool focused, modal, pausesGame;
+        UIRect rect;
+        float progress;
+    };
+    std::vector<ScreenInfo> Inspect() const;
 
 private:
     friend class UIScreen;
@@ -70,8 +81,8 @@ private:
     // 破棄中の UIScreen から呼ぶ（仮想関数を呼ばない）
     void RemoveWithoutNotify(UIScreen* screen);
 
-    bool HasActiveModal() const;
     void RefreshFocus();
+    void ForgetClosing(UIScreen* screen);
 
     struct Entry
     {
@@ -81,6 +92,7 @@ private:
     };
     void Erase(UIScreen* screen);
     std::vector<Entry> mScreens; // 末尾が最前面
+    std::vector<ActorHandle> mClosing; // 描画のみ継続し、入力・停止判定からは除外
     ActorHandle mFocused;
     uint64_t mSerial{};
     bool mRefreshing{};

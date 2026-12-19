@@ -36,6 +36,9 @@ void StackAndInput()
     pause.Show();
     dialog.Show();
     CHECK(stack.IsGamePaused() && dialog.HasFocus() && !pause.HasFocus());
+    const auto info = stack.Inspect();
+    CHECK(info.size() == 2 && info[0].focused && info[0].depth == 2);
+    CHECK(info[1].pausesGame && info[1].depth == 1);
     dialog.input = [&] { dialog.Hide(); };
     CHECK(stack.ProcessInput({}));
     CHECK(dialog.inputs == 1 && pause.inputs == 0 && pause.HasFocus());
@@ -70,6 +73,9 @@ void StackMutation()
     front.input = {};
     CHECK(!stack.ProcessInput({}));
     CHECK(front.HasFocus() && front.inputs == 2 && base.inputs == 1);
+    front.input = [&] { front.SetModal(true); };
+    CHECK(stack.ProcessInput({}));
+    CHECK(base.inputs == 1 && stack.HasActiveModal());
     front.lost = [&] { stack.Clear(); };
     base.Show();
     CHECK(stack.IsEmpty() && !base.HasFocus() && !front.HasFocus());
@@ -115,6 +121,9 @@ void TransitionAndLayout()
     actors->Update(.5f, true);
     screen->Hide();
     CHECK(screen->IsVisible() && !screen->IsOpen() && !screen->HasFocus());
+    const auto closing = app.GetUIStack()->Inspect();
+    CHECK(app.GetUIStack()->IsEmpty() && closing.size() == 1);
+    CHECK(closing.front().state == UIScreenState::Closing && closing.front().progress == .5f);
     actors->Update(.25f, true);
     screen->Show();
     CHECK(screen->GetTransitionProgress() == .25f);
@@ -123,7 +132,7 @@ void TransitionAndLayout()
     screen->SetTransition({.duration = 0.f});
     screen->Hide();
     screen->Hide();
-    CHECK(screen->hidden == 2);
+    CHECK(screen->hidden == 2 && app.GetUIStack()->Inspect().empty());
     screen->Show();
     CHECK(screen->IsOpen() && !screen->IsTransitioning());
     CHECK(screen->events == "+-h+-+s-h+s");

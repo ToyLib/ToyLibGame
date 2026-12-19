@@ -27,3 +27,7 @@ Show と Hide でスタックと開閉状態を同期し、閉じ始めに入力
 ### Phase 3
 
 UIInput で方向リピート、決定・取消を共通化し、入力の割り当ては InputSystem に従う。HUD の既存 Resolve 処理を保ち、親座標変換と非対称余白を UILayout / UIRect に集約。Starter のボタン表記も Button に移行。StarterSmoke がビルドでき、CTest 26 件が通過。
+
+### Phase 4
+
+F7 UI は入力対象と退場演出中の画面を分け、配置と開閉進捗を値で取得する。配信中のモーダル切り替えと仮想パッドのリピートも検証。macOS で CMake・Xcode Debug、CTest 26 件、Game の 36 翻訳単位の構文検査が通過。GL・VK の別ウィンドウと画面内で検証用の確認画面を閉じ、退場中にポーズ画面がフォーカスを取り戻すことを確認。OverlaySmoke、MaterialSmoke、FirstLightSmoke は両バックエンド、GameplaySmoke、StarterSmoke、StarRelayRawSmoke は VK で通過。

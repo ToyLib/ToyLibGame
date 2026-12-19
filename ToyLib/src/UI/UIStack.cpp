@@ -21,6 +21,7 @@ void UIStack::Push(UIScreen* screen)
 {
     if (!screen || screen->GetState() == Actor::State::Dead) return;
     Erase(screen);
+    ForgetClosing(screen);
     mScreens.push_back({screen->GetHandle(), ++mSerial});
     RefreshFocus();
 }
@@ -28,13 +29,39 @@ void UIStack::Push(UIScreen* screen)
 void UIStack::Remove(UIScreen* screen)
 {
     Erase(screen);
+    if (screen->GetScreenState() == UIScreenState::Closing)
+        mClosing.push_back(screen->GetHandle());
     RefreshFocus();
 }
 
 void UIStack::RemoveWithoutNotify(UIScreen* screen)
 {
     if (mFocused.Resolve() == screen) mFocused = {};
-    Remove(screen);
+    Erase(screen);
+    ForgetClosing(screen);
+    RefreshFocus();
+}
+
+void UIStack::ForgetClosing(UIScreen* screen)
+{
+    std::erase_if(mClosing, [screen](const ActorHandle& h) {
+        auto* current = h.Resolve();
+        return !current || current == screen;
+    });
+}
+
+std::vector<UIStack::ScreenInfo> UIStack::Inspect() const
+{
+    std::vector<ScreenInfo> result;
+    result.reserve(mScreens.size() + mClosing.size());
+    auto append = [&](const UIScreen* s) {
+        if (!s) return;
+        result.push_back({s->GetActorID(), s->GetScreenState(), s->mDepth, s->HasFocus(),
+                          s->IsModal(), s->PausesGame(), s->GetRect(), s->GetTransitionProgress()});
+    };
+    for (auto it = mScreens.rbegin(); it != mScreens.rend(); ++it) append(it->Resolve());
+    for (const auto& closing : mClosing) append(static_cast<UIScreen*>(closing.Resolve()));
+    return result;
 }
 
 void UIStack::Clear()
@@ -63,7 +90,6 @@ bool UIStack::ProcessInput(const InputState& state)
     mInputCaptured = false;
     RefreshFocus();
     const auto snapshot = mScreens;
-    const auto start = mSerial;
     for (auto it = snapshot.rbegin(); it != snapshot.rend(); ++it)
     {
         auto* screen = it->Resolve();
@@ -73,9 +99,11 @@ bool UIStack::ProcessInput(const InputState& state)
         const bool modal = screen->IsModal();
         screen->DispatchInput(state);
         RefreshFocus();
-        if (modal || std::any_of(mScreens.begin(), mScreens.end(), [start](const Entry& entry) {
-            auto* added = entry.Resolve();
-            return entry.serial > start && added && added->IsModal();
+        // 登録番号は重なり順。配信先自身がモーダルに切り替わった場合もここで止める。
+        const auto serial = it->serial;
+        if (modal || std::any_of(mScreens.begin(), mScreens.end(), [serial](const Entry& entry) {
+            auto* active = entry.Resolve();
+            return entry.serial >= serial && active && active->IsModal();
         }))
         {
             mInputCaptured = true;
