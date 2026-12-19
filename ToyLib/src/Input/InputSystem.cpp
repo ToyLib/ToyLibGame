@@ -402,7 +402,8 @@ void InputSystem::Update(bool editorFocused)
     {
         for (int i = 0; i < SDL_SCANCODE_COUNT; ++i)
         {
-            if (i == SDL_SCANCODE_F3 || i == SDL_SCANCODE_F9 || i == SDL_SCANCODE_F10)
+            if (i == SDL_SCANCODE_F3 || i == SDL_SCANCODE_F7 ||
+                i == SDL_SCANCODE_F9 || i == SDL_SCANCODE_F10)
             {
                 mEditorKeys[i] = keys[i];
             }

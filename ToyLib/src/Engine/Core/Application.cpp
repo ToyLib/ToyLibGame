@@ -454,7 +454,7 @@ void Application::ProcessInput()
         }
     }
     
-    mInputSys->Update(mApplicationUI && mApplicationUI->HasEditorWindow() && SDL_GetKeyboardFocus() != mWindow);
+    mInputSys->Update(mApplicationUI && mApplicationUI->HasAuxiliaryWindow() && SDL_GetKeyboardFocus() != mWindow);
     const InputState& state = mInputSys->GetState();
     
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_P) == EHeld)

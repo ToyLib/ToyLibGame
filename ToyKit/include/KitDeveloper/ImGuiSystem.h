@@ -40,6 +40,8 @@ public:
     // ゲーム画面に表示する場合は draw のみを使う。ハンドルの破棄では close は呼ばれない。
     [[nodiscard]] PanelHandle RegisterEditorPanel(std::string title, DrawPanel draw, DrawPanel close);
     // 画面内の編集パネルだけを隠す。HUD の直接操作など、独立したパネルは継続する。
+    bool HasMonitorWindow() const { return bool(mMonitorWindow); }
+    bool HasAuxiliaryWindow() const override { return HasEditorWindow() || HasMonitorWindow(); }
     bool IsEditorHidden() const { return mEditorHidden; }
     bool HasEditorWindow() const override { return bool(mEditor); }
 
@@ -77,7 +79,11 @@ private:
     std::weak_ptr<const DrawPanel> mActiveTool;
     bool mEditorHidden { false };
     bool mFallback { false };
-    void RenderEditor();
+    // F7 はエディタの選択ツールや Tab による非表示の対象に含めない。
+    std::unique_ptr<EditorWindow> mMonitorWindow;
+    PanelHandle mMonitorOverlay;
+    void RenderWindow(EditorWindow& target);
+    void DrawEditorTools();
     bool mVolumeOpen { false };
     void RenderVolume();
 

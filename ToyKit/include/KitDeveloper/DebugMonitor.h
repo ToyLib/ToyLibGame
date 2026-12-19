@@ -28,7 +28,10 @@ public:
     void Update();
     void ProcessInput(const struct InputState& state);
 
+    // F3 と F7 は独立した表示先で、同じフレーム統計を使う。
     void SetEnabled(bool enabled);
+    void SetDetailsEnabled(bool enabled);
+    bool IsDetailsEnabled() const { return mDetailsEnabled; }
     bool IsEnabled() const { return bool(mPanel); }
 
     void SetWireVisible(bool visible);
@@ -38,7 +41,18 @@ public:
     void SetTextColor(const Vector3& color) { mTextColor = color; }
 
 private:
-    void DrawPanel();
+    enum class Tab { Main, Render, GPU, Assets };
+    Tab mSelectedTab{Tab::Main};
+
+    friend class ImGuiSystem;
+    bool mDetailsEnabled{};
+    void OnVisibilityChanged(bool wasVisible);
+    void DrawPerformance();
+    void DrawPanel(bool external);
+    void DrawMainTab();
+    void DrawRenderTab();
+    void DrawGpuTab();
+    void DrawAssetsTab();
     void SampleStats();
     void DrawFPSHistory(const Vector3& color) const;
     void DrawRendererSettings();
@@ -59,7 +73,8 @@ private:
     std::string mBackendName;
     std::string mDeviceName;
     ImGuiSystem::PanelHandle mPanel;
-    Vector2 mPanelPosition { 12.f, 10.f };
+    Vector2 mPerformancePosition { 12.f, 10.f };
+    Vector2 mPanelPosition { 248.f, 10.f };
 };
 
 } // namespace toy

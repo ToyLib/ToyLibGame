@@ -19,24 +19,38 @@ DebugMonitor::DebugMonitor(Application& app)
 
 void DebugMonitor::SetEnabled(bool enabled)
 {
-    // 表示状態に変化がなければ、パネルの登録状態を維持する。
-    if (enabled == IsEnabled())
+    if (enabled == IsEnabled()) return;
+    const bool wasVisible = IsEnabled() || mDetailsEnabled;
+    if (enabled)
     {
-        return;
+        auto* gui = ImGuiSystem::Get(mApp);
+        if (!gui) return;
+        mPanel = gui->RegisterPanel([this] { DrawPerformance(); });
     }
-    if (!enabled)
+    else mPanel.reset();
+    OnVisibilityChanged(wasVisible);
+}
+
+void DebugMonitor::SetDetailsEnabled(bool enabled)
+{
+    if (enabled == mDetailsEnabled) return;
+    const bool wasVisible = IsEnabled() || mDetailsEnabled;
+    mDetailsEnabled = enabled;
+    OnVisibilityChanged(wasVisible);
+}
+
+void DebugMonitor::OnVisibilityChanged(bool wasVisible)
+{
+    // 片方だけを閉じても、残っている表示の履歴と GPU 計測を維持する。
+    if (!IsEnabled() && !mDetailsEnabled)
     {
         if (auto* renderer = mApp.GetRenderer()) renderer->SetGpuProfileMode(GpuProfileMode::Off);
-        mPanel.reset();
         return;
     }
-
-    auto* gui = ImGuiSystem::Get(mApp);
-    if (!gui) return;
+    if (wasVisible) return;
     mNextSample = mSampleCount = 0;
     mSmoothedFPS = mApp.GetDebugStats().FPS;
     SampleStats();
-    mPanel = gui->RegisterPanel([this] { DrawPanel(); });
 }
 
 void DebugMonitor::SetWireVisible(bool visible)
@@ -65,7 +79,7 @@ void DebugMonitor::SampleStats()
 
 void DebugMonitor::Update()
 {
-    if (!IsEnabled())
+    if (!IsEnabled() && !mDetailsEnabled)
     {
         return;
     }
@@ -131,8 +145,10 @@ void DebugMonitor::DrawRendererSettings()
     }
 }
 
-static void DrawGpuProfile(IRenderer& renderer, GpuProfile& snapshot)
+void DebugMonitor::DrawGpuTab()
 {
+    auto& renderer = *mApp.GetRenderer();
+    auto& snapshot = mGpuSnapshot;
     const auto& profile = renderer.GetGpuProfile();
     if (profile.capability == GpuProfileMode::Off)
     {
@@ -153,7 +169,7 @@ static void DrawGpuProfile(IRenderer& renderer, GpuProfile& snapshot)
     }
     else ImGui::TextDisabled("Frame timer only");
 
-    // Show the first available result immediately, then follow the CPU panel cadence.
+    // 最初の計測結果はすぐに表示し、以降は CPU 統計と同じ間隔で更新する。
     if (profile.session != snapshot.session || !snapshot.latest.frame) snapshot = profile;
     const auto& result = snapshot.latest;
     if (profile.missed)
@@ -189,97 +205,167 @@ static void DrawGpuProfile(IRenderer& renderer, GpuProfile& snapshot)
     }
 }
 
-void DebugMonitor::DrawPanel()
+void DebugMonitor::DrawPerformance()
 {
-    // F3 を閉じて ImGui が再生成されても、ゲーム起動中は移動先を保つ。
     const auto size = ImGui::GetIO().DisplaySize;
-    const float width = std::min(310.0f, std::max(1.0f, size.x - 24));
-    ImGui::SetNextWindowPos({std::clamp(mPanelPosition.x, 0.f, std::max(0.f, size.x - width)),
-                             std::clamp(mPanelPosition.y, 0.f, std::max(0.f, size.y - 36.f))},
+    const float width = std::min(220.f, std::max(1.f, size.x - 12));
+    ImGui::SetNextWindowPos({std::clamp(mPerformancePosition.x, 0.f, std::max(0.f, size.x - width)),
+                             std::clamp(mPerformancePosition.y, 0.f, std::max(0.f, size.y - 40.f))},
                             ImGuiCond_Appearing);
-    ImGui::SetNextWindowSizeConstraints({width, 0}, {width, std::max(1.0f, size.y - 20)});
-    ImGui::SetNextWindowBgAlpha(0.90f);
-    constexpr auto flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
-                           ImGuiWindowFlags_NoFocusOnAppearing;
+    ImGui::SetNextWindowSize({width, 0});
+    ImGui::SetNextWindowBgAlpha(0.76f);
+    constexpr auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
+                           ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing;
+    if (ImGui::Begin("###PerformanceMonitor", nullptr, flags))
+    {
+        ImGui::TextDisabled("%s", mBackendName.c_str());
+        ImGui::SameLine();
+        ImGui::TextWrapped("%s", mDeviceName.c_str());
+        ImGui::TextColored({mTextColor.x, mTextColor.y, mTextColor.z, 1}, "%.1f FPS", mSnapshot.FPS);
+        if (mSampleCount > 1)
+            ImGui::PlotLines("##FPS", mFPSHistory.data(), mSampleCount,
+                             mSampleCount == HistorySize ? mNextSample : 0, nullptr, 0.f, FLT_MAX, {-1, 32});
+        const auto timing = [](const char* label, float ms) {
+            ImGui::TextUnformatted(label);
+            ImGui::SameLine(94);
+            ImGui::Text("%7.2f ms", ms);
+        };
+        timing("Frame", mSnapshot.DeltaTimeMs);
+        timing("Update", mSnapshot.UpdateTotalTimeMs);
+        timing("Render", mSnapshot.RenderTimeMs);
+        const auto& gpu = mApp.GetRenderer()->GetGpuProfile();
+        if (gpu.mode != GpuProfileMode::Off && gpu.session == mGpuSnapshot.session && mGpuSnapshot.latest.frame)
+            timing("GPU", mGpuSnapshot.latest.ms);
+        ImGui::Text("Draw calls");
+        ImGui::SameLine(94);
+        ImGui::Text("%7d", mSnapshot.DrawCallCount);
+    }
+    const auto pos = ImGui::GetWindowPos();
+    mPerformancePosition = Vector2(pos.x, pos.y);
+    ImGui::End();
+}
+
+void DebugMonitor::DrawPanel(bool external)
+{
+    const auto size = ImGui::GetIO().DisplaySize;
+    ImGuiWindowFlags flags = ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing;
+    if (external)
+    {
+        ImGui::SetNextWindowPos({0, 0});
+        ImGui::SetNextWindowSize(size);
+        flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize;
+    }
+    else
+    {
+        const float width = std::min(310.f, std::max(1.f, size.x - 24));
+        ImGui::SetNextWindowPos({std::clamp(mPanelPosition.x, 0.f, std::max(0.f, size.x - width)),
+                                 std::clamp(mPanelPosition.y, 0.f, std::max(0.f, size.y - 36.f))},
+                                ImGuiCond_Appearing);
+        ImGui::SetNextWindowSizeConstraints({width, 0}, {width, std::max(1.f, size.y - 20)});
+        ImGui::SetNextWindowBgAlpha(0.90f);
+        flags |= ImGuiWindowFlags_AlwaysAutoResize;
+    }
     const auto& stats = mSnapshot;
     // FPS が変わっても同じウィンドウとして扱う。
     char title[96];
-    std::snprintf(title, sizeof(title), "F3  Debug Monitor    %.1f FPS###ToyLibDebugMonitor", stats.FPS);
+    std::snprintf(title, sizeof(title), "F7  Debug Monitor    %.1f FPS###ToyLibDebugMonitor", stats.FPS);
     if (ImGui::Begin(title, nullptr, flags))
     {
+        if (external) ImGui::Text("%.1f FPS", stats.FPS);
         ImGui::TextWrapped("%s", mDeviceName.c_str());
         ImGui::TextDisabled("%s   %d x %d", mBackendName.c_str(), stats.ScreenW, stats.ScreenH);
 
-        const auto timing = [](const char* label, float ms)
+        if (ImGui::BeginTabBar("MonitorTabs"))
         {
-            ImGui::TextUnformatted(label);
-            ImGui::SameLine(170);
-            ImGui::Text("%9.3f ms", ms);
-        };
-        const auto count = [](const char* label, int value)
-        {
-            ImGui::TextUnformatted(label);
-            ImGui::SameLine(170);
-            ImGui::Text("%9d", value);
-        };
-        if (ImGui::CollapsingHeader("Performance", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            DrawFPSHistory(mTextColor);
-            timing("Frame", stats.DeltaTimeMs);
-            timing("Update total", stats.UpdateTotalTimeMs);
-            timing("Render", stats.RenderTimeMs);
-            DrawGpuProfile(*mApp.GetRenderer(), mGpuSnapshot);
-        }
-        if (ImGui::CollapsingHeader("Renderer", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            DrawRendererSettings();
-        }
-        if (ImGui::CollapsingHeader("Scene", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            count("Actors", stats.ActorCount);
-            count("Colliders", stats.ColliderCount);
-            count("Draw calls", stats.DrawCallCount);
-            count("  Shadow calls", stats.ShadowDrawCallCount);
-            count("Queue items", stats.DrawObjectCount);
-            count("Captures", stats.CaptureCount);
-            count("RTT queue items", stats.OffDrawObjectCount);
-            count("RTT calls", stats.OffDrawCallCount);
-        }
-        if (ImGui::CollapsingHeader("Assets"))
-        {
-            // 展開中だけ他の統計と同じ間隔で集計し、毎フレームの全件走査を避ける。
-            if (!mAssetSnapshot) mAssetSnapshot = mApp.GetAssetManager()->GetStats();
-            const auto& assets = *mAssetSnapshot;
-            const auto assetCount = [](const char* label, unsigned long long value) {
-                ImGui::TextUnformatted(label);
-                ImGui::SameLine(170);
-                ImGui::Text("%9llu", value);
+            // F7 を閉じると ImGui のコンテキストが作り直されることがある。
+            // 再表示したフレームだけ前回の選択を復元し、以後はタブ操作に任せる。
+            const bool restore = ImGui::IsWindowAppearing();
+            const auto tab = [&](Tab id, const char* label) {
+                const auto tabFlags = restore && mSelectedTab == id ? ImGuiTabItemFlags_SetSelected : 0;
+                if (!ImGui::BeginTabItem(label, nullptr, tabFlags)) return;
+                // SetSelected は次のフレームで反映される。復元中は先頭タブで上書きしない。
+                if (!restore) mSelectedTab = id;
+                ImGui::EndTabItem();
             };
-            assetCount("Textures", assets.textures);
-            assetCount("Meshes", assets.meshes);
-            assetCount("Sound effects", assets.soundEffects);
-            assetCount("Music", assets.music);
-            assetCount("Fonts", assets.fonts);
-            assetCount("Cache only", assets.unused);
-            ImGui::Separator();
-            assetCount("Cache hits", assets.hits);
-            assetCount("Cache misses", assets.misses);
-            assetCount("Load failures", assets.failures);
-        }
-        if (ImGui::CollapsingHeader("Update breakdown", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            timing("Game", stats.UpdateGameTimeMs);
-            timing("Physics", stats.PhysicsTimeMs);
-            timing("Actors", stats.ActorUpdateTimeMs);
-            timing("Actor finalize", stats.ActorFinalizeTimeMs);
-            timing("Sound", stats.SoundTimeMs);
-            timing("Time of day", stats.TimeOfDayTimeMs);
-            timing("Debug stats", stats.DebugStatsTimeMs);
+            tab(Tab::Main, "Main");
+            tab(Tab::Render, "Render");
+            tab(Tab::GPU, "GPU");
+            tab(Tab::Assets, "Assets");
+            ImGui::EndTabBar();
+            switch (mSelectedTab)
+            {
+                case Tab::Main:   DrawMainTab();   break;
+                case Tab::Render: DrawRenderTab(); break;
+                case Tab::GPU:    DrawGpuTab();    break;
+                case Tab::Assets: DrawAssetsTab(); break;
+            }
         }
     }
     const auto pos = ImGui::GetWindowPos();
-    mPanelPosition = Vector2(pos.x, pos.y);
+    if (!external) mPanelPosition = Vector2(pos.x, pos.y);
     ImGui::End();
+}
+
+static void DrawCount(const char* label, unsigned long long value)
+{
+    ImGui::TextUnformatted(label);
+    ImGui::SameLine(170);
+    ImGui::Text("%9llu", value);
+}
+
+void DebugMonitor::DrawMainTab()
+{
+    const auto timing = [](const char* label, float ms) {
+        ImGui::TextUnformatted(label);
+        ImGui::SameLine(170);
+        ImGui::Text("%9.3f ms", ms);
+    };
+    DrawFPSHistory(mTextColor);
+    timing("Frame", mSnapshot.DeltaTimeMs);
+    timing("Update total", mSnapshot.UpdateTotalTimeMs);
+    timing("Render", mSnapshot.RenderTimeMs);
+    ImGui::Separator();
+    DrawCount("Actors", mSnapshot.ActorCount);
+    DrawCount("Colliders", mSnapshot.ColliderCount);
+    if (ImGui::CollapsingHeader("Update breakdown", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        timing("Game", mSnapshot.UpdateGameTimeMs);
+        timing("Physics", mSnapshot.PhysicsTimeMs);
+        timing("Actors", mSnapshot.ActorUpdateTimeMs);
+        timing("Actor finalize", mSnapshot.ActorFinalizeTimeMs);
+        timing("Sound", mSnapshot.SoundTimeMs);
+        timing("Time of day", mSnapshot.TimeOfDayTimeMs);
+        timing("Debug stats", mSnapshot.DebugStatsTimeMs);
+    }
+}
+
+void DebugMonitor::DrawRenderTab()
+{
+    DrawRendererSettings();
+    ImGui::Separator();
+    DrawCount("Draw calls", mSnapshot.DrawCallCount);
+    DrawCount("  Shadow calls", mSnapshot.ShadowDrawCallCount);
+    DrawCount("Queue items", mSnapshot.DrawObjectCount);
+    DrawCount("Captures", mSnapshot.CaptureCount);
+    DrawCount("RTT queue items", mSnapshot.OffDrawObjectCount);
+    DrawCount("RTT calls", mSnapshot.OffDrawCallCount);
+}
+
+void DebugMonitor::DrawAssetsTab()
+{
+    // 選択中だけ他の統計と同じ間隔で集計し、毎フレームの全件走査を避ける。
+    if (!mAssetSnapshot) mAssetSnapshot = mApp.GetAssetManager()->GetStats();
+    const auto& assets = *mAssetSnapshot;
+    DrawCount("Textures", assets.textures);
+    DrawCount("Meshes", assets.meshes);
+    DrawCount("Sound effects", assets.soundEffects);
+    DrawCount("Music", assets.music);
+    DrawCount("Fonts", assets.fonts);
+    DrawCount("Cache only", assets.unused);
+    ImGui::Separator();
+    DrawCount("Cache hits", assets.hits);
+    DrawCount("Cache misses", assets.misses);
+    DrawCount("Load failures", assets.failures);
 }
 
 void DebugMonitor::ProcessInput(const InputState& state)
@@ -287,6 +373,11 @@ void DebugMonitor::ProcessInput(const InputState& state)
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F3) == EPressed)
     {
         SetEnabled(!IsEnabled());
+    }
+
+    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F7) == EPressed)
+    {
+        SetDetailsEnabled(!IsDetailsEnabled());
     }
 
     if (state.Keyboard.GetKeyState(SDL_SCANCODE_F4) == EPressed)
