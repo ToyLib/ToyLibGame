@@ -130,10 +130,14 @@ void MessageBoxActor::SetEnabled(bool enabled)
     }
 }
 
-void MessageBoxActor::Open(const std::string& text, std::function<void()> onClose)
+void MessageBoxActor::AttachChoiceList(ChoiceListActor* list)
+{
+    mChoiceList = list ? list->GetHandle() : ActorHandle{};
+}
+
+void MessageBoxActor::Show(const std::string& text, std::function<void()> onClose)
 {
     mOnClose = std::move(onClose);
-    mOpen = true;
 
     // 通常メッセージとして開く（前回の選択肢は捨てる）
     mChoices.clear();
@@ -142,55 +146,45 @@ void MessageBoxActor::Open(const std::string& text, std::function<void()> onClos
     mChoiceCancelled = false;
 
     SetEnabled(true);
-    PushToUIStack();
 
     // 直前にDescが変わってても正しく反映
     ApplyLayout();
 
     mText->SetMessage(text);
 
-    BeginShow();
+    UIScreen::Show();
 }
 
-void MessageBoxActor::OpenWithChoices(const std::string& text,
+void MessageBoxActor::ShowWithChoices(const std::string& text,
                                       const std::vector<std::string>& choices,
                                       DecideFn onDecide)
 {
-    if (!mChoiceList)
+    if (!mChoiceList.Resolve())
     {
-        toy::LogWarn("[MessageBox] OpenWithChoices: ChoiceList is not attached. Opened as a plain message.");
+        toy::LogWarn("[MessageBox] ShowWithChoices: ChoiceList is not attached. Opened as a plain message.");
     }
 
-    Open(text);
+    Show(text);
 
-    if (mChoiceList)
+    if (mChoiceList.Resolve())
     {
         mChoices  = choices;
         mOnDecide = std::move(onDecide);
     }
 }
 
-void MessageBoxActor::Close()
+void MessageBoxActor::OnHide()
 {
-    if (!mOpen)
-    {
-        return;
-    }
-
     // 外から閉じられた場合も選択肢リストを片付ける
-    if (mChoiceShown && mChoiceList)
+    if (auto* list = static_cast<ChoiceListActor*>(mChoiceList.Resolve()); mChoiceShown && list)
     {
         mChoiceShown = false;
-        mChoiceList->Close();
+        list->Hide();
     }
     mChoices.clear();
     mOnDecide = nullptr;
 
-    mOpen = false;
-    RemoveFromUIStack();   // 入力はすぐ手放す（見た目はフェードアウト後に消える）
-    BeginHide();
-
-    // コールバック内で Open し直すと mOnClose が差し替わるので、退避してから呼ぶ
+    // コールバック内で Show し直すと mOnClose が差し替わるので、退避してから呼ぶ
     auto onClose = std::move(mOnClose);
     mOnClose = nullptr;
     if (onClose)
@@ -202,7 +196,7 @@ void MessageBoxActor::Close()
 void MessageBoxActor::OnHidden()
 {
     // 閉じるアニメーションが終わったら部品を隠す
-    if (!mOpen)
+    if (!IsOpen())
     {
         SetEnabled(false);
     }
@@ -210,7 +204,7 @@ void MessageBoxActor::OnHidden()
 
 void MessageBoxActor::OnInput(const InputState& state)
 {
-    if (!mOpen || !mEnabled)
+    if (!IsOpen() || !mEnabled)
     {
         return;
     }
@@ -232,19 +226,19 @@ void MessageBoxActor::OnInput(const InputState& state)
         }
         else
         {
-            Close();
+            Hide();
         }
     }
 
     if (mDesc.enableBToClose && !HasPendingChoices() && state.Pressed(Button::B))
     {
-        Close();
+        Hide();
     }
 }
 
 void MessageBoxActor::OnUpdate(float dt)
 {
-    if (!mOpen || !mEnabled)
+    if (!IsOpen() || !mEnabled)
     {
         return;
     }
@@ -268,7 +262,8 @@ bool MessageBoxActor::IsOnLastPageReady() const
 
 void MessageBoxActor::ShowChoices()
 {
-    if (!mChoiceList || mChoices.empty())
+    auto* list = static_cast<ChoiceListActor*>(mChoiceList.Resolve());
+    if (!list || mChoices.empty())
     {
         return;
     }
@@ -277,33 +272,37 @@ void MessageBoxActor::ShowChoices()
     const UIRect root = GetUIRootRect(GetApp()->GetRenderer());
     const UIRect& box = GetRect();
 
-    UILayout layout = mChoiceList->GetListLayout();   // 幅などはリスト側の設定を使う
+    UILayout layout = list->GetListLayout();   // 幅などはリスト側の設定を使う
     layout.anchor = UIAnchor::TopLeft;
     layout.pivot  = UIAnchor::BottomRight;
     layout.offset = Vector2(box.Right() - root.Left(), box.Top() - mDesc.choiceGap - root.Top());
     layout.stretch = UIStretch::None;
-    mChoiceList->SetListLayout(layout);
+    list->SetListLayout(layout);
 
     mChoiceShown     = true;
     mChoiceCancelled = false;
 
-    mChoiceList->Open(mChoices,
-                      [this](int index)
+    list->Show(mChoices,
+                      [handle = GetHandle()](int index)
                       {
-                          // 閉じてから通知（onDecide の中で Open し直せるように）
-                          auto onDecide = std::move(mOnDecide);
-                          mChoiceShown = false;
-                          Close();
+                          auto* box = static_cast<MessageBoxActor*>(handle.Resolve());
+                          if (!box) return;
+                          // 閉じてから通知（onDecide の中で Show し直せるように）
+                          auto onDecide = std::move(box->mOnDecide);
+                          box->mChoiceShown = false;
+                          box->Hide();
                           if (onDecide)
                           {
                               onDecide(index);
                           }
                       },
-                      [this]()
+                      [handle = GetHandle()]()
                       {
+                          auto* box = static_cast<MessageBoxActor*>(handle.Resolve());
+                          if (!box) return;
                           // キャンセル：メッセージに戻る（A でもう一度出せる）
-                          mChoiceShown     = false;
-                          mChoiceCancelled = true;
+                          box->mChoiceShown     = false;
+                          box->mChoiceCancelled = true;
                       });
 }
 

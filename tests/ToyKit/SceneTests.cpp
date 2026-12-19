@@ -296,12 +296,12 @@ void ManagedPlayer()
     room->effect.Start(1.5f);
     toy::UIScreen pause(&app);
     pause.SetPausesGame(true);
-    pause.PushToUIStack();
+    pause.Show();
     flow.ProcessInput(input);
     flow.Update(10.f);
     CHECK(room->log == "IPSNTI");
     CHECK(room->effect.IsActive() && room->effect.Progress() == 0);
-    pause.RemoveFromUIStack();
+    pause.Hide();
     flow.Update(.75f);
     CHECK(room->effect.Progress() == .5f);
 

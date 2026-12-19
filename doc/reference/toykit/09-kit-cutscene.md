@@ -9,7 +9,7 @@
 ```cpp
 // first と second は会話する二人の Prefab&。
 if (!mShot->Begin(first, second)) return;
-mDialogue->Open("次の村まで一緒に行こう。", [this] {
+mDialogue->Show("次の村まで一緒に行こう。", [this] {
     mShot->Return([this] { RequestChange("Village"); });
 });
 ```

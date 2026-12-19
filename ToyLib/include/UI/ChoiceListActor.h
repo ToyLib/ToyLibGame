@@ -19,7 +19,7 @@ class TextFont;
 // ChoiceListActor
 //  - タイトルメニューや会話で使う縦並びの選択肢。決定結果は選択した項目のインデックスで渡す。
 //  - 背景・枠線(UIFrame) + カーソル帯(9-slice) + 項目(TextSprite × N)
-//  - Open で UIStack に積み、決定 / キャンセルで閉じてからコールバックを呼ぶ
+//  - Show で UIStack に積み、決定 / キャンセルで閉じてからコールバックを呼ぶ
 //    （コールバック内で次の UI を開いたりシーンを切り替えてよい）
 //
 // 操作
@@ -102,15 +102,13 @@ public:
 
     void OnInput(const struct InputState& state) override;
 
-    void Open(const std::vector<std::string>& items,
+    void Show(const std::vector<std::string>& items,
               DecideFn onDecide,
               CancelFn onCancel = nullptr,
               int initialIndex = 0);
-    void Close();
 
-    bool IsOpen() const { return mOpen; }
 
-    // 表示位置の差し替え（次の Open から反映。他の UI に添えて出す場合など）
+    // 表示位置の差し替え（次の Show から反映。他の UI に添えて出す場合など）
     void SetListLayout(const UILayout& layout) { mDesc.layout = layout; }
     const UILayout& GetListLayout() const { return mDesc.layout; }   // size.y <= 0 なら高さ自動
 
@@ -138,12 +136,11 @@ private:
     TextSpriteComponent* mHeading { nullptr };
     NineSliceSpriteComponent* mCursor { nullptr };
 
-    // 項目テキスト（Open のたびに不足分だけ作る。余りは非表示で使い回す）
+    // 項目テキスト（Show のたびに不足分だけ作る。余りは非表示で使い回す）
     std::vector<TextSpriteComponent*> mItemTexts;
     std::vector<std::string>          mItems;
 
     int  mSelected { 0 };
-    bool mOpen     { false };
 
     DecideFn mOnDecide;
     CancelFn mOnCancel;

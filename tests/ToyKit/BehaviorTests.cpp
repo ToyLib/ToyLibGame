@@ -157,7 +157,7 @@ void ConfirmedMenu()
     struct Dialog
     {
         std::function<void(bool)> result;
-        void Open(const std::string& question, std::function<void(bool)> callback)
+        void Show(const std::string& question, std::function<void(bool)> callback)
         {
             CHECK(question == "Move?");
             result = std::move(callback);

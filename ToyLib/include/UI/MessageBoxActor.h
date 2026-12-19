@@ -20,10 +20,10 @@ class TextFont;
 // MessageBoxActor
 //  - 背景・枠線(UIFrame) + 本文(MessageTextComponent) + 送りインジケータを束ねた UI Actor
 //  - 本文や背景の初期設定は生成時に Desc でまとめて指定する。
-//  - Open で UIStack に積み、Close で外す（表示中は Modal として入力を占有）
+//  - Show で UIStack に積み、Hide で外す（表示中は Modal として入力を占有）
 //
 // 選択肢付きメッセージ
-//  - AttachChoiceList() で選択肢リストを渡しておき、OpenWithChoices() で開く
+//  - AttachChoiceList() で選択肢リストを渡しておき、ShowWithChoices() で開く
 //  - 最後のページを出し切ると、メッセージの右上に選択肢を出す
 //    （選択中もメッセージは表示したまま。入力は選択肢リストが受け取る）
 //  - 決定するとメッセージを閉じてから onDecide(index) を呼ぶ
@@ -103,18 +103,16 @@ public:
     
     using DecideFn = std::function<void(int index)>;
 
-    void Open(const std::string& text, std::function<void()> onClose = nullptr);
-    void Close();
+    void Show(const std::string& text, std::function<void()> onClose = nullptr);
 
     // 選択肢付き（事前に AttachChoiceList が必要）
-    void OpenWithChoices(const std::string& text,
+    void ShowWithChoices(const std::string& text,
                          const std::vector<std::string>& choices,
                          DecideFn onDecide);
 
     // 選択肢に使うリスト（寿命は呼び出し側＝Scene が管理する）
-    void AttachChoiceList(ChoiceListActor* list) { mChoiceList = list; }
+    void AttachChoiceList(ChoiceListActor* list);
     
-    bool IsOpen() const { return mOpen; }
     
     void SetFrameVisible(bool visible) { SetFrameVisible(visible, visible); }
     void SetFrameVisible(bool background, bool border);
@@ -129,13 +127,14 @@ public:
     
 protected:
     void OnLayoutChanged(const UIRect& rect) override;
+    void OnHide() override;
     void OnHidden() override;
     
 private:
     void ApplyIndicatorStyle();
     void UpdateIndicator(float dt);
 
-    bool HasPendingChoices() const { return !mChoices.empty(); }
+    bool HasPendingChoices() const { return !mChoices.empty() && mChoiceList.Resolve(); }
     bool IsOnLastPageReady() const;
     void ShowChoices();
     
@@ -151,13 +150,12 @@ private:
     Vector3 mIndicatorBase { Vector3::Zero };
     float   mIndicatorTime { 0.0f };
     
-    bool mOpen      { false };
     bool mEnabled   { false };
 
     std::function<void()> mOnClose;
 
     // 選択肢付きメッセージ
-    ChoiceListActor*         mChoiceList { nullptr };
+    ActorHandle mChoiceList;
     std::vector<std::string> mChoices;
     DecideFn                 mOnDecide;
     bool mChoiceShown     { false };   // 選択肢リストを表示中

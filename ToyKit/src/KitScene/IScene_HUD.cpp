@@ -47,7 +47,7 @@ bool IScene::ShowResult(const ResultDesc& desc)
     list.pauseGame = true;
     list.allowCancel = false;
     mResultMenu = CreateActor<ChoiceListActor>(list);
-    mResultMenu->Open(labels, [this, retry = desc.retry, title = desc.titleScene](int index) {
+    mResultMenu->Show(labels, [this, retry = desc.retry, title = desc.titleScene](int index) {
         if (retry && index == 0) RequestRestart();
         else RequestChange(title);
     });

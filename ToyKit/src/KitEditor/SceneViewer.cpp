@@ -6,6 +6,7 @@ SceneViewer::SceneViewer(toy::Application* app) : UIScreen(app)
 {
     SetPausesGame(true);
     SetModal(true);
+    SetTransition({.duration = 0.f});
 }
 
 SceneViewer::~SceneViewer() = default;
@@ -13,7 +14,7 @@ SceneViewer::~SceneViewer() = default;
 void SceneViewer::Open(IScene& owner)
 {
     auto* gui = ImGuiSystem::Get(*GetApp());
-    if (!gui || IsOpen())
+    if (!gui || HasSession())
     {
         return;
     }
@@ -83,7 +84,7 @@ void SceneViewer::SetPaused(bool paused)
     {
         // 再開時にカメラを戻せるように視点を保存し、下書きで変更した行だけプレビューに反映する。
         mSession->view = GetApp()->GetRenderer()->GetViewMatrix();
-        PushToUIStack();
+        Show();
         for (const auto& group : mSession->draft.groups)
         {
             for (const auto& row : group.rows)
@@ -102,13 +103,13 @@ void SceneViewer::SetPaused(bool paused)
         mSession->RestoreOverview(*GetApp()->GetRenderer());
         mSession->Restore();
         GetApp()->GetRenderer()->SetViewMatrix(mSession->view);
-        RemoveFromUIStack();
+        Hide();
     }
 }
 
 void SceneViewer::Close()
 {
-    if (!IsOpen())
+    if (!HasSession())
     {
         return;
     }
@@ -126,7 +127,7 @@ void SceneViewer::Close()
 
 void SceneViewer::DrawPanel()
 {
-    if (!IsOpen() || (IsOnUIStack() && !HasFocus()))
+    if (!HasSession() || (IsOnUIStack() && !HasFocus()))
     {
         return;
     }

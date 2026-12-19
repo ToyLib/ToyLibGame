@@ -26,9 +26,10 @@ void GameFlow::ToggleSceneSelector()
     {
         mSelector = std::make_unique<UIScreen>(mApp);
         mSelector->SetModal(true);
+        mSelector->SetTransition({.duration = 0.f});
         mSelector->SetPausesGame(true);
     }
-    mSelector->PushToUIStack();
+    mSelector->Show();
     mSelectorPanel = gui->RegisterPanel([this] { DrawSceneSelector(); });
 }
 
@@ -39,7 +40,7 @@ void GameFlow::CloseSceneSelector()
         return;
     }
     mSelectorPanel.reset();
-    mSelector->RemoveFromUIStack();
+    mSelector->Hide();
     mConfirmScene.reset();
 }
 

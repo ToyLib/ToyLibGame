@@ -39,7 +39,9 @@ void UIStack::RemoveWithoutNotify(UIScreen* screen)
 
 void UIStack::Clear()
 {
-    mScreens.clear();
+    const auto screens = mScreens;
+    for (auto it = screens.rbegin(); it != screens.rend(); ++it)
+        if (auto* screen = it->Resolve()) screen->Hide();
     RefreshFocus();
 }
 

@@ -67,10 +67,10 @@ ChoiceListActor::ChoiceListActor(Application* app, const Desc& desc)
 }
 
 //=============================================================================
-// Open / Close
+// Show / Hide
 //=============================================================================
 
-void ChoiceListActor::Open(const std::vector<std::string>& items,
+void ChoiceListActor::Show(const std::vector<std::string>& items,
                            DecideFn onDecide,
                            CancelFn onCancel,
                            int initialIndex)
@@ -78,7 +78,6 @@ void ChoiceListActor::Open(const std::vector<std::string>& items,
     mItems    = items;
     mOnDecide = std::move(onDecide);
     mOnCancel = std::move(onCancel);
-    mOpen     = true;
 
     // 選択肢の数に合わせて表示用のテキストを用意する。メニューを開き直すときは既存のものを再利用する。
     while (mItemTexts.size() < mItems.size())
@@ -97,25 +96,12 @@ void ChoiceListActor::Open(const std::vector<std::string>& items,
     SetVisible(true);
     SetLayout(ComputeLayout());   // 項目数で高さが変わるので毎回解決し直す
     RefreshItemColors();
-    PushToUIStack();
-    BeginShow();
-}
-
-void ChoiceListActor::Close()
-{
-    if (!mOpen)
-    {
-        return;
-    }
-
-    mOpen = false;
-    RemoveFromUIStack();   // 入力はすぐ手放す（見た目はフェードアウト後に消える）
-    BeginHide();
+    UIScreen::Show();
 }
 
 void ChoiceListActor::OnHidden()
 {
-    if (!mOpen)
+    if (!IsOpen())
     {
         SetVisible(false);
     }
@@ -163,12 +149,12 @@ void ChoiceListActor::MoveCursor(int delta)
 
 void ChoiceListActor::Decide()
 {
-    if (!mOpen || mItems.empty() || GetApp()->GetUIStack()->GetTop() != this)
+    if (!IsOpen() || mItems.empty() || GetApp()->GetUIStack()->GetTop() != this)
     {
         return;
     }
 
-    // 閉じてから通知（コールバック内で再 Open / 次の UI を開けるように）
+    // 閉じてから通知（コールバック内で再 Show / 次の UI を開けるように）
     const int index = mSelected;
     if (!mDesc.decideSound.empty())
     {
@@ -176,7 +162,7 @@ void ChoiceListActor::Decide()
         GetApp()->GetAudioSystem()->PlaySE(mount, path, {.volume = .6f});
     }
     auto onDecide = mOnDecide;
-    Close();
+    Hide();
 
     if (onDecide)
     {
@@ -186,14 +172,14 @@ void ChoiceListActor::Decide()
 
 void ChoiceListActor::Cancel()
 {
-    if (!mOpen || !mDesc.allowCancel || GetApp()->GetUIStack()->GetTop() != this) return;
+    if (!IsOpen() || !mDesc.allowCancel || GetApp()->GetUIStack()->GetTop() != this) return;
     if (!mDesc.cancelSound.empty())
     {
         const auto [mount, path] = GetApp()->GetAssetManager()->SplitPath(mDesc.cancelSound);
         GetApp()->GetAudioSystem()->PlaySE(mount, path, {.volume = .6f});
     }
     auto onCancel = mOnCancel;
-    Close();
+    Hide();
 
     if (onCancel)
     {
@@ -207,7 +193,7 @@ void ChoiceListActor::Cancel()
 
 void ChoiceListActor::OnInput(const InputState& state)
 {
-    if (!mOpen)
+    if (!IsOpen())
     {
         return;
     }

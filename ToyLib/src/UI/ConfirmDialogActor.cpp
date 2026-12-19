@@ -86,13 +86,12 @@ ConfirmDialogActor::ConfirmDialogActor(Application* app, const Desc& desc)
 }
 
 //=============================================================================
-// Open / Close
+// Show / Hide
 //=============================================================================
 
-void ConfirmDialogActor::Open(const std::string& text, ResultFn onResult, bool defaultYes)
+void ConfirmDialogActor::Show(const std::string& text, ResultFn onResult, bool defaultYes)
 {
     mOnResult = std::move(onResult);
-    mOpen     = true;
 
     SetVisible(true);
     ApplyLayout();   // 折り返し幅を決めてから本文を入れる
@@ -101,25 +100,12 @@ void ConfirmDialogActor::Open(const std::string& text, ResultFn onResult, bool d
     mText->FinishTyping();
 
     SetSelectedYes(defaultYes);
-    PushToUIStack();
-    BeginShow();
-}
-
-void ConfirmDialogActor::Close()
-{
-    if (!mOpen)
-    {
-        return;
-    }
-
-    mOpen = false;
-    RemoveFromUIStack();   // 入力はすぐ手放す（見た目はフェードアウト後に消える）
-    BeginHide();
+    UIScreen::Show();
 }
 
 void ConfirmDialogActor::OnHidden()
 {
-    if (!mOpen)
+    if (!IsOpen())
     {
         SetVisible(false);
     }
@@ -127,10 +113,10 @@ void ConfirmDialogActor::OnHidden()
 
 void ConfirmDialogActor::Decide(bool yes)
 {
-    // 閉じてから通知（コールバック内でシーン切り替え / 再 Open できるように）
+    // 閉じてから通知（コールバック内でシーン切り替え / 再 Show できるように）
     auto onResult = std::move(mOnResult);
     mOnResult = nullptr;
-    Close();
+    Hide();
 
     if (onResult)
     {
@@ -144,7 +130,7 @@ void ConfirmDialogActor::Decide(bool yes)
 
 void ConfirmDialogActor::OnInput(const InputState& state)
 {
-    if (!mOpen)
+    if (!IsOpen())
     {
         return;
     }

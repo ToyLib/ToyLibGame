@@ -21,6 +21,7 @@ DialogueShot::DialogueShot(Application* app, IRenderer* renderer)
 {
     SetPausesGame(true);
     SetModal(true);
+    SetTransition({.duration = 0.f});
 }
 
 DialogueShot::~DialogueShot()
@@ -55,7 +56,7 @@ bool DialogueShot::Begin(Prefab& first, Prefab& second, const DialogueShotDesc& 
     mDuration = desc.duration;
     mFacing = Tween(mDuration * .5f, Ease::SmoothStep);
     if (mFacing.IsFinished()) FaceEachOther(1.f);
-    PushToUIStack();
+    Show();
     return true;
 }
 
@@ -143,7 +144,7 @@ void DialogueShot::Finish(bool completed)
     mViewID = 0;
     mFocus.reset();
     FaceEachOther(0.f);
-    RemoveFromUIStack();
+    Hide();
     if (completed && done) done();
 }
 

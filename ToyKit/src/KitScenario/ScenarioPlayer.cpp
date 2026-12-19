@@ -161,9 +161,9 @@ ScenarioPlayer::Present ScenarioPlayer::MessageBox(toy::MessageBoxActor& box)
 {
     return [&box](const ScenarioLine& line, Decide decide) {
         if (line.choices.empty())
-            box.Open(line.Message(), [decide = std::move(decide)] { decide(0); });
+            box.Show(line.Message(), [decide = std::move(decide)] { decide(0); });
         else
-            box.OpenWithChoices(line.Message(), line.choices, std::move(decide));
+            box.ShowWithChoices(line.Message(), line.choices, std::move(decide));
     };
 }
 
@@ -195,7 +195,7 @@ void ScenarioPlayer::Show(const std::string& id)
         toy::LogError("Scenario %s / %s: cannot switch environment to %s",
                       mScenario.eventID.c_str(), id.c_str(), line.environment->c_str());
     if (line.camera && mOnCamera) mOnCamera(*line.camera);
-    // Close() も通常の決定通知を送る。中断・再生し直し・二重決定では行を進めない。
+    // Hide() も通常の決定通知を送る。中断・再生し直し・二重決定では行を進めない。
     mPending = std::make_shared<Decide>([this, &line](int index) {
         mPending.reset();
         Advance(line.routes.at(index));

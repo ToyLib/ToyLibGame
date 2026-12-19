@@ -113,7 +113,7 @@ void IScene::Unload()
 {
     for (auto& [id, dialogue] : mDialogues) dialogue->Cancel();
     mPendingTalks.clear();
-    if (mResultMenu) mResultMenu->Close();
+    if (mResultMenu) mResultMenu->Hide();
     mResultMenu = nullptr;
     mHud = {};
     mHudSample = nullptr;

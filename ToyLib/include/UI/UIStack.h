@@ -39,9 +39,6 @@ public:
     //--------------------------------------------------------------------------
     // Stack 操作
     //--------------------------------------------------------------------------
-    // 既に積まれていれば最前面へ移動する
-    void Push(UIScreen* screen);
-    void Remove(UIScreen* screen);
     void Clear();
 
     bool Contains(const UIScreen* screen) const;
@@ -67,6 +64,8 @@ public:
 
 private:
     friend class UIScreen;
+    void Push(UIScreen* screen);
+    void Remove(UIScreen* screen);
 
     // 破棄中の UIScreen から呼ぶ（仮想関数を呼ばない）
     void RemoveWithoutNotify(UIScreen* screen);
