@@ -121,3 +121,9 @@ CMake Debug と Xcode Debug は GL・VK 両対応版、VK 専用版ともビル�
 ## パイプライン作成時の検査
 
 Vulkan Debug はプリセットと実際の SPIR-V を照合する。検査範囲は [Shader Reflection](shader-reflection.md)、追加・診断の手順は [描画リファレンス](../../reference/toylib/06-render.md) を参照。
+
+## 半透明合成の出力アルファ統一
+
+通常合成の RGB は両 API とも従来のまま。GL のアルファ係数を ONE と ONE_MINUS_SRC_ALPHA に変更し、VK と同じ `Aout = As + Ad × (1 − As)` に揃えた。加算合成は変更していない。RenderSurface がキャプチャ画像のアルファに不透明度を掛け、一部の PostEffect も入力アルファを引き継ぐため、不透明背景の合成後もアルファを 1 に保つ。
+
+M4 Pro の CMake Debug（GL・VK 両対応、Makefiles、compile_commands.json あり）で MaterialSmoke をビルドし、build から `python3 -B ../tests/Smoke/MaterialBlend.py` を実行。検証用コピーだけ背景のアルファを切り替え、フレーム3の1280×720画素を比較した。不透明背景では全画素255、透明背景では背景0・半透明部分128・不透明部分255となり、両条件で RGB とアルファがそれぞれ全画素一致した。

@@ -17,6 +17,13 @@
 
 namespace toy {
 
+static void SetAlphaBlendFactors()
+{
+    // Straight-alpha RGB, source-over coverage. Match VKPipelineDesc::BlendMode::Alpha.
+    glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA,
+                        GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+}
+
 //==============================================================================
 // GL state apply
 //  - RenderItem が要求する描画状態を OpenGL に反映
@@ -61,7 +68,7 @@ void GLRenderer::ApplyState(const RenderItem& it)
         }
         else
         {
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            SetAlphaBlendFactors();
         }
     }
 
@@ -379,7 +386,7 @@ void GLRenderer::RestoreAfterShadowPass()
     glFrontFace(GL_CCW);
 
     glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    SetAlphaBlendFactors();
 
     // シャドウパス終了後に SceneUBO をアップロードする。
     // ここで行う理由:
@@ -422,7 +429,7 @@ void GLRenderer::DrawSkyPass()
     glFrontFace(GL_CCW);
 
     glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    SetAlphaBlendFactors();
 }
 
 
@@ -442,7 +449,7 @@ void GLRenderer::DrawWorldPass()
         DrawBucket_World(mFrameQueue.buckets.worldOpaque);
 
         glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        SetAlphaBlendFactors();
     }
 
     // 3) WORLD EFFECT (PRE)
@@ -453,7 +460,7 @@ void GLRenderer::DrawWorldPass()
         glDisable(GL_CULL_FACE);
 
         glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        SetAlphaBlendFactors();
 
         DrawBucket_World(mFrameQueue.buckets.effectPre);
 
@@ -469,7 +476,7 @@ void GLRenderer::DrawWorldPass()
         glDepthMask(GL_FALSE);
 
         glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        SetAlphaBlendFactors();
 
         DrawBucket_World(mFrameQueue.buckets.worldTransparent);
 
@@ -487,7 +494,7 @@ void GLRenderer::DrawWorldPass()
         glDisable(GL_CULL_FACE);
 
         glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        SetAlphaBlendFactors();
 
         DrawBucket_World(mFrameQueue.buckets.effectOverlay);
 
@@ -509,7 +516,7 @@ void GLRenderer::DrawOverlayScreenPass()
     glDisable(GL_CULL_FACE);
 
     glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    SetAlphaBlendFactors();
 
     DrawBucket_World(mFrameQueue.buckets.overlayScreen);
 
@@ -532,7 +539,7 @@ void GLRenderer::DrawFadePass()
     glDisable(GL_CULL_FACE);
 
     glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    SetAlphaBlendFactors();
 
     auto sh = GetShader("Fade");
     if (!sh)
@@ -566,7 +573,7 @@ void GLRenderer::DrawUIPass()
     glDisable(GL_CULL_FACE);
 
     glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    SetAlphaBlendFactors();
 
     DrawBucket_World(mFrameQueue.buckets.ui);
 
