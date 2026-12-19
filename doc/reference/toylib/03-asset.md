@@ -63,7 +63,7 @@ const auto stats = assets->GetStats();
 | `Application::GetAssetManager()` | ゲームとシステムで共用するアセットマネージャーを取得します。 |
 | `GetMesh(mount, fileName, isRightHanded = false)` | モデルを `std::shared_ptr<Mesh>` で取得します。 |
 | `GetTexture(mount, fileName)` / `GetEmbeddedTexture(nameKey, data, dataSize)` | ファイルまたは埋め込みデータからテクスチャを取得します。 |
-| `GetSoundEffect(mount, fileName)` / `GetMusic(mount, fileName)` | 効果音またはストリーミング再生用の音源を取得します。 |
+| `GetSoundEffect(mount, fileName)` / `GetMusic(mount, fileName)` | 効果音または楽曲情報を取得します。PCM を直接読む場合は、再生ごとに MusicDecoder を作り、Open(music->GetFilePath()) の成功後に ReadChunk と Rewind を使います。 |
 | `GetFont(mount, fileName, pointSize)` | 指定したポイントサイズのフォントを取得します。 |
 | `GetWhite1x1Texture()` / `GetRoundedRectTexture(radius, lineWidth)` | 白い単色テクスチャや、UI の枠などに使える角丸テクスチャを取得します。 |
 

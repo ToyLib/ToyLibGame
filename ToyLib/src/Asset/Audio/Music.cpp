@@ -1,31 +1,38 @@
 #include "Asset/Audio/Music.h"
 #include "Asset/AssetManager.h"
-#include <filesystem>
+#include "stb_vorbis.h"
 
 namespace toy {
-
-Music::Music()
-{
-}
-
-Music::~Music()
-{
-    Unload();
-}
 
 bool Music::Load(const std::string& fileName, AssetManager* manager)
 {
     Unload();
+    MusicDecoder probe;
+    const auto path = manager->ResolveLogicalPath(fileName).string();
+    if (!probe.Open(path)) return false;
+    mFilePath = path;
+    mRate = probe.GetRate();
+    mChannels = probe.GetChannels();
+    return true;
+}
 
-    mFilePath = manager->ResolveLogicalPath(fileName).string();
+void Music::Unload()
+{
+    mRate = 0;
+    mChannels = 0;
+    mFilePath.clear();
+}
 
+MusicDecoder::~MusicDecoder()
+{
+    if (mHandle) stb_vorbis_close(mHandle);
+}
+
+bool MusicDecoder::Open(const std::string& path)
+{
+    if (mHandle) stb_vorbis_close(mHandle);
     int error = 0;
-    mHandle = stb_vorbis_open_filename(
-        mFilePath.c_str(),
-        &error,
-        nullptr
-    );
-
+    mHandle = stb_vorbis_open_filename(path.c_str(), &error, nullptr);
     if (!mHandle)
     {
         mRate = 0;
@@ -41,20 +48,7 @@ bool Music::Load(const std::string& fileName, AssetManager* manager)
     return true;
 }
 
-void Music::Unload()
-{
-    if (mHandle)
-    {
-        stb_vorbis_close(mHandle);
-        mHandle = nullptr;
-    }
-
-    mRate = 0;
-    mChannels = 0;
-    mFilePath.clear();
-}
-
-void Music::Rewind()
+void MusicDecoder::Rewind()
 {
     if (mHandle)
     {
@@ -62,7 +56,7 @@ void Music::Rewind()
     }
 }
 
-size_t Music::ReadChunk(unsigned char* out, size_t chunkSize)
+size_t MusicDecoder::ReadChunk(unsigned char* out, size_t chunkSize)
 {
     if (!mHandle || !out || chunkSize == 0)
     {

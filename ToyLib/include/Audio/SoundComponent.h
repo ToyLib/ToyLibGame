@@ -4,10 +4,9 @@
 #include <string>
 #include <memory>
 
-#include <AL/al.h>
-#include <AL/alc.h>
 
 namespace toy {
+namespace detail { class EffectVoice; }
 //----------------------------------------------
 // SoundComponent
 //  - Actor に取り付けて使用する 3D/2D サウンド再生コンポーネント
@@ -29,36 +28,22 @@ public:
     bool IsPlaying() const;
     
     // 基本設定
-    void SetVolume(float volume)
-    {
-        mVolume = volume;
-        if (mSource)
-        {
-            alSourcef(mSource, AL_GAIN, volume);
-        }
-    }
-    void SetLoop(bool loop)
-    {
-        mIsLoop = loop;
-        if (mSource)
-        {
-            alSourcei(mSource, AL_LOOPING, loop ? AL_TRUE : AL_FALSE);
-        }
-    }
+    void SetVolume(float volume);
+    void SetLoop(bool loop);
     void SetAutoPlay(bool autoPlay) { mAutoPlay = autoPlay; }
     
     // 既定は 2D。true で Actor に追従する。再生中の変更も即時反映する。
     void Enable3DSound(bool use3DSound);
 
     // 排他モード
-    //  - true の場合、他の SoundComponent が同じ音を再生中なら再生しない
+    //  - true の場合、このコンポーネントが再生中なら再生しない
     void SetExclusive(bool isExclusive) { mIsExclusive = isExclusive; }
     
     // 毎フレーム呼ばれる（Actor の位置を反映し、減衰計算など）
     void Update(float deltaTime) override;
     
 private:
-    void ApplySpatialMode();
+    const Vector3* SpatialPosition() const;
 
     // 再生するサウンド名（AssetManager のキーになる）
     std::string mSoundName;
@@ -73,8 +58,7 @@ private:
 
     bool  mHasPlayed    { false };      // AutoPlay 用フラグ
 
-    std::shared_ptr<class SoundEffect> mBoundSound;
-    ALuint mSource      {};             // OpenAL ソース（このコンポ用）
+    std::weak_ptr<detail::EffectVoice> mVoice;
 };
 
 } // namespace toy
