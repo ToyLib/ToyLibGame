@@ -373,7 +373,7 @@ void CheckOcean(toy::Application& app)
     ocean->SetWindDirection(Vector2(0, 3));
     ocean->SetWaveSpeed(.5f);
     ocean->SetFogEnabled(false);
-    ocean->Update(2.f);
+    ocean->OnUpdate(2.f);
     toy::RenderQueue queue;
     ocean->GatherRenderItems(queue);
     CHECK(queue.Items().size() == 1);
@@ -590,7 +590,7 @@ void CheckFieldBoundary(toy::Application& app)
     auto* mesh = hero->CreateComponent<toy::SkeletalMeshComponent>();
     mesh->SetMesh(app.GetAssetManager()->GetMesh(toy::Mount::ToyKit, "Models/Hero/hero_m.gltf"));
     mesh->SetAnimID(0, true);
-    mesh->Update(.05f);
+    mesh->OnUpdate(.05f);
     capture->attachment.mode = CaptureMount::FollowBone;
     capture->attachment.bone = "skull";
     capture->attachment.position = Vector3::Zero;

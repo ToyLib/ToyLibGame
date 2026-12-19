@@ -59,7 +59,7 @@ void FollowCameraComponent::SetFallOutOfViewThreshold(float thresholdY,
 //  ・Orbit と同じ割当（S:上 / W:下）
 //  ・ここでは蓄積だけして、UpdateCamera で 1フレーム消費する
 //======================================================================
-void FollowCameraComponent::ProcessInput(const InputState& state)
+void FollowCameraComponent::OnInput(const InputState& state)
 {
     float heightInput = 0.0f;
 

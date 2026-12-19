@@ -31,7 +31,7 @@ public:
     void Stop();
     void Reset();
 
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
     void GatherRenderItems(RenderQueue& outQueue) override;
 
 private:

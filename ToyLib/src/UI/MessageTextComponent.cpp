@@ -130,7 +130,7 @@ size_t MessageTextComponent::NextUtf8CharBytes(const std::string& s, size_t i)
 //  - UTF-8 をバイト途中で切らないように、mCharEnds を使って substr する
 //    → 不正UTF-8による「□」表示を防止
 //==============================================================
-void MessageTextComponent::Update(float dt)
+void MessageTextComponent::OnUpdate(float dt)
 {
     if (!mTyping)
     {

@@ -23,7 +23,7 @@ MoveComponent::MoveComponent(class Actor* a, int updateOrder)
 // ・ここでは「単純な移動」のみを担当し、壁判定付きの移動は
 //   TryMoveWithRayCheck() 側に任せる想定。
 //------------------------------------------------------------------------------
-void MoveComponent::Update(float deltaTime)
+void MoveComponent::OnUpdate(float deltaTime)
 {
     // 現在の回転を取得
     Quaternion rot = GetOwner()->GetRotation();

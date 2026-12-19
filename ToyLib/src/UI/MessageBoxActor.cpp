@@ -208,7 +208,7 @@ void MessageBoxActor::OnHidden()
     }
 }
 
-void MessageBoxActor::ActorInput(const InputState& state)
+void MessageBoxActor::OnInput(const InputState& state)
 {
     if (!mOpen || !mEnabled)
     {
@@ -242,7 +242,7 @@ void MessageBoxActor::ActorInput(const InputState& state)
     }
 }
 
-void MessageBoxActor::UpdateActor(float dt)
+void MessageBoxActor::OnUpdate(float dt)
 {
     if (!mOpen || !mEnabled)
     {

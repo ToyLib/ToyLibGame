@@ -33,12 +33,12 @@ public:
     virtual ~CameraComponent();
 
     //------------------------------------------------------------------
-    // Component::Update()
+    // Component::OnUpdate()
     //
     //  ・CameraManager で「自分がアクティブかどうか」を判定
     //  ・アクティブ && Enabled の場合のみ UpdateCamera() を呼ぶ
     //------------------------------------------------------------------
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
 
     //------------------------------------------------------------------
     // 各カメラ固有の挙動

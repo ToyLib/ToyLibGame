@@ -16,10 +16,10 @@ public:
     FPSMoveComponent(class Actor* owner, int updateOrder = 10);
    
     // 入力 → 移動量のセット
-    void ProcessInput(const struct InputState& state) override;
+    void OnInput(const struct InputState& state) override;
     
     // 回転＋前後移動（壁判定付き）
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
     
 private:
     float mTurnSpeed { 180.0f };   // 左右回転速度（度/秒）

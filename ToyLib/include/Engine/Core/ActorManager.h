@@ -1,4 +1,5 @@
 #pragma once
+#include <type_traits>
 
 #include "Engine/Core/Actor.h"
 #include <cstddef>
@@ -26,6 +27,7 @@ public:
     template<class T, class... Args>
     T* Create(Args&&... args)
     {
+        static_assert(!std::is_same_v<T, StandaloneActor>, "StandaloneActor is ticked by its owner");
         auto actor = std::make_unique<T>(mApp, std::forward<Args>(args)...);
         auto* result = actor.get();
         Add(std::move(actor));

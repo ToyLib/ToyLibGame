@@ -61,7 +61,7 @@ bool SoundComponent::IsPlaying() const
     return voice && voice->Playing();
 }
 
-void SoundComponent::Update(float)
+void SoundComponent::OnUpdate(float)
 {
     if (mAutoPlay && !mHasPlayed)
     {

@@ -86,7 +86,7 @@ void SnowFieldComponent::RespawnParticle(SnowParticle& p, const Vector3& center,
     p.alpha = RandRange(0.6f, 1.0f);
 }
 
-void SnowFieldComponent::Update(float deltaTime)
+void SnowFieldComponent::OnUpdate(float deltaTime)
 {
     if (!mEnabled)
     {

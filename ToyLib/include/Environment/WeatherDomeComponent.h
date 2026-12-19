@@ -20,7 +20,7 @@ public:
 
     // 天候の反映を切り替える。時刻は Update() で TimeOfDaySystem から取得する。
     void SetWeatherEnabled(bool enabled);
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
 
 
     // WeatherManager から次の更新で使う天候を受け取る。

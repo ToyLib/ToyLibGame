@@ -32,7 +32,7 @@ void ActorManager::ProcessInput(const InputState& state, bool uiCaptured)
         {
             continue;
         }
-        actor->ProcessInput(state);
+        actor->DispatchInput(state);
     }
 }
 
@@ -45,7 +45,7 @@ void ActorManager::Update(float deltaTime, bool uiPaused)
         {
             continue;
         }
-        actor->Update(deltaTime);
+        actor->DispatchUpdate(deltaTime);
     }
     mUpdating = false;
 }

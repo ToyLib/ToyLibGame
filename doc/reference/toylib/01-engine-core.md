@@ -54,7 +54,7 @@ inline constexpr int VirtualHeight = 240;
 | フック | 用途 |
 |---|---|
 | `void InitGame()` | 起動時の Actor 生成やゲームデータの準備。 |
-| `void ProcessInput(const InputState& input)` | ゲーム全体の入力処理。Actor 固有の入力は `ActorInput()` で扱えます。 |
+| `void ProcessInput(const InputState& input)` | ゲーム全体の入力処理。Actor 固有の入力は `OnInput()` で扱えます。 |
 | `void ProcessCapturedInput(const InputState& input)` | モーダル UI が入力を占有したフレームに ProcessInput の代わりに呼ばれます。ポーズ解除など、占有中も受け付ける操作だけを実装します。 |
 | `void UpdateGame(float deltaTime)` | ゲーム全体の更新。通常のフレームでは Actor の更新より先に呼ばれます。 |
 | `void ShutdownGame()` | ゲーム固有の終了処理。 |
@@ -76,9 +76,9 @@ inline constexpr int VirtualHeight = 240;
 | `GetWorldTransform()` / `GetRenderWorldTransform()` | 通常のワールド行列、または描画用の姿勢を合成したワールド行列を返します。必要に応じて行列を再計算します。 |
 | `CreateComponent<T>(args...)` | 自身を所有 Actor として、第1引数に渡して Component を生成・登録します。 |
 | `GetComponent<T>()` / `GetAllComponents<T>()` | 型に一致する最初の Component、またはすべての Component を取得します。一致する要素がなければ、それぞれ `nullptr`、空の配列を返します。 |
-| `RemoveComponent(component)` | 登録済みの Component を取り除き、その場で破棄します。 |
+| `RemoveComponent(component)` | 配信対象から即座に外します。走査中は最外の走査後に破棄し、追加分もその時点で公開します。 |
 
-Actor 固有の処理は `UpdateActor(float deltaTime)` と `ActorInput(const InputState& state)` に記述します。フレーム更新は Actor 固有処理、Component 更新、必要に応じた行列の再計算の順に進みます。入力は Component、Actor 固有処理の順に渡ります。
+Actor 固有の処理は `OnUpdate(float deltaTime)` と `OnInput(const InputState& state)` に記述します。フレーム更新は Actor 固有処理、Component 更新、必要に応じた行列の再計算の順に進みます。入力は Component、Actor 固有処理の順に渡ります。
 
 `ActorManager::Create<T>()` が返すポインタは非所有です。フレームをまたぐ参照には [ActorHandle](../../toykit/actor-lifecycle.md) が使えます。`CreateComponent<T>()` や検索 API が返すポインタは Actor が所有する Component を指します。それぞれ破棄後は無効になります。
 
@@ -89,9 +89,10 @@ Actor 固有の処理は `UpdateActor(float deltaTime)` と `ActorInput(const In
 | API | 挙動 |
 |---|---|
 | `Component(Actor* owner, int order = 100)` | 所有 Actor と更新順を指定します。値が小さい Component から先に更新され、同じ値では登録順になります。 |
-| `Update(float deltaTime)` | フレームごとに行う処理を実装します。 |
-| `ProcessInput(const InputState& state)` | Component 固有の入力処理を実装します。 |
-| `OnUpdateWorldTransform()` | 所有 Actor のワールド行列が再計算された直後に呼ばれます。 |
+| `OnUpdate(float deltaTime)` | フレームごとに行う処理を実装します。 |
+| `OnInput(const InputState& state)` | Component 固有の入力処理を実装します。 |
+| `SetTickEnabled(bool)` / `IsTickEnabled()` | 入力と更新の配信を制御します。行列の通知、描画、衝突は独立しています。 |
+| `OnTransformChanged()` | 所有 Actor のワールド行列が再計算された直後に呼ばれます。 |
 | `GetOwner()` / `GetPosition()` / `GetUpdateOrder()` | 所有 Actor、位置、更新順を取得します。`GetPosition()` の既定実装は所有 Actor の位置を返します。 |
 
 [Component.h](../../../ToyLib/include/Engine/Core/Component.h)
@@ -111,7 +112,7 @@ public:
     {
     }
 
-    void Update(float deltaTime) override
+    void OnUpdate(float deltaTime) override
     {
         toy::Actor* owner = GetOwner();
         Vector3 position = owner->GetPosition();

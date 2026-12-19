@@ -16,8 +16,8 @@ class OrbitMoveComponent : public MoveComponent
 public:
     OrbitMoveComponent(class Actor* owner, int updateOrder = 10);
 
-    void Update(float deltaTime) override;
-    void ProcessInput(const struct InputState& state) override;
+    void OnUpdate(float deltaTime) override;
+    void OnInput(const struct InputState& state) override;
 
     // 移動直前に中心を解決する。対象が消滅した場合は nullptr を返す。
     void SetCenterResolver(std::function<Actor*()> resolve) { mResolveCenter = std::move(resolve); }

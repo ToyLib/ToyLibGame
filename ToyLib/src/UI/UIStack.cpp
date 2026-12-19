@@ -119,7 +119,7 @@ bool UIStack::ProcessInput(const InputState& state)
         }
 
         const bool modal = screen->IsModal();
-        screen->ProcessInput(state);
+        screen->DispatchInput(state);
 
         if (modal)
         {

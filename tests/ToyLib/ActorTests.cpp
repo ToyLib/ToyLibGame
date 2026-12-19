@@ -11,9 +11,9 @@ struct Recorder : toy::Component
         : Component(owner, order), log(log), id(id) {}
     std::string& log;
     char id;
-    void ProcessInput(const toy::InputState&) override { log += id; }
-    void Update(float) override { log += id; }
-    void OnUpdateWorldTransform() override { log += 't'; }
+    void OnInput(const toy::InputState&) override { log += id; }
+    void OnUpdate(float) override { log += id; }
+    void OnTransformChanged() override { log += 't'; }
 };
 
 struct Probe : toy::Actor
@@ -21,8 +21,8 @@ struct Probe : toy::Actor
     using Actor::Actor;
     std::string log;
     bool destroy = false;
-    void ActorInput(const toy::InputState&) override { log += 'i'; }
-    void UpdateActor(float) override
+    void OnInput(const toy::InputState&) override { log += 'i'; }
+    void OnUpdate(float) override
     {
         log += 'u';
         if (destroy) DestroyActor();
@@ -57,8 +57,8 @@ void DestroyDuringDispatch()
     struct Killer : toy::Component
     {
         using Component::Component;
-        void ProcessInput(const toy::InputState&) override { GetOwner()->DestroyActor(); }
-        void Update(float) override { GetOwner()->DestroyActor(); }
+        void OnInput(const toy::InputState&) override { GetOwner()->DestroyActor(); }
+        void OnUpdate(float) override { GetOwner()->DestroyActor(); }
     };
     toy::Application app;
     auto* actors = app.GetActorManager();
@@ -83,8 +83,8 @@ void Mutation()
         using Component::Component;
         Recorder* next = nullptr;
         ~Mutator() override { static_cast<Probe*>(GetOwner())->log += 'd'; }
-        void OnUpdateWorldTransform() override { GetOwner()->RemoveComponent(this); }
-        void ProcessInput(const toy::InputState&) override
+        void OnTransformChanged() override { GetOwner()->RemoveComponent(this); }
+        void OnInput(const toy::InputState&) override
         {
             auto* owner = static_cast<Probe*>(GetOwner());
             owner->RemoveComponent(next);
@@ -114,7 +114,12 @@ void PoseOnly()
     const auto before = actor.GetRenderWorldTransform().GetXAxis();
     actor.SetPoseRotation(Quaternion::FromEulerDegrees(Vector3(0, 90, 0)));
     CHECK(actor.GetWorldTransform().GetXAxis() == before);
-    CHECK(actor.GetRenderWorldTransform().GetXAxis() == before);
+    CHECK((actor.GetRenderWorldTransform().GetXAxis() - before).LengthSq() > 1.f);
+    actor.SetPositionBoundsXZ(Vector3(2,0,3), Vector3(-1,0,-2));
+    actor.SetPosition(Vector3(4,5,-6));
+    CHECK(actor.GetPosition() == Vector3(2,5,-2));
+    actor.SetForward(Vector3::UnitX);
+    CHECK((actor.GetForward() - Vector3::UnitX).LengthSq() < .0001f);
 }
 
 } // namespace

@@ -16,10 +16,10 @@ public:
     DirMoveComponent(class Actor* owner, int updateOrder = 10);
 
     // メイン更新（カメラ基準移動 → 衝突付き移動 → 向き調整）
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
 
     // 入力受付（左スティック・DPad を速度に反映）
-    void ProcessInput(const struct InputState& state) override;
+    void OnInput(const struct InputState& state) override;
 
 private:
     // カメラ基準の移動速度（前後左右の最大値）

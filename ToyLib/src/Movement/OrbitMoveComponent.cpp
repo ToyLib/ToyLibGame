@@ -17,7 +17,7 @@ OrbitMoveComponent::OrbitMoveComponent(class Actor* owner, int updateOrder)
 //  ・上下：中心へ近づく/離れる → mForwardSpeed に半径方向速度をセット
 //  ・左右：カメラ左右基準の公転 → mRightSpeed に円周方向速度をセット
 //----------------------------------------
-void OrbitMoveComponent::ProcessInput(const struct InputState& state)
+void OrbitMoveComponent::OnInput(const struct InputState& state)
 {
     if (!mIsMovable)
     {
@@ -71,7 +71,7 @@ void OrbitMoveComponent::ProcessInput(const struct InputState& state)
 //  ・左右向きは「カメラから見た左右」に合わせる
 //  ・常にセンターを向く（ロックオン）
 //----------------------------------------
-void OrbitMoveComponent::Update(float deltaTime)
+void OrbitMoveComponent::OnUpdate(float deltaTime)
 {
     
     if (!mIsMovable)
@@ -201,7 +201,7 @@ void OrbitMoveComponent::Update(float deltaTime)
         GetOwner()->SetRotation(smoothRot);
     }
 
-    // ※ MoveComponent::Update(deltaTime) は呼ばない。
+    // ※ MoveComponent::OnUpdate(deltaTime) は呼ばない。
     //   （呼ぶと mForwardSpeed/mRightSpeed による「通常移動」と二重で動いてしまう）
 }
 

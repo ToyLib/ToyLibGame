@@ -90,7 +90,7 @@ public:
     
     // アクターのワールド行列更新時に呼ばれる
     // OBB の中心・軸・半径・バウンディングスフィア半径などを更新
-    void OnUpdateWorldTransform() override;
+    void OnTransformChanged() override;
     
     //--------------------------------------------------------------------------
     // ゲッター

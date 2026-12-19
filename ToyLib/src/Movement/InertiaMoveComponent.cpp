@@ -15,9 +15,9 @@ InertiaMoveComponent::InertiaMoveComponent(class Actor* owner, int updateOrder)
 //------------------------------------------------------------------------------
 // 慣性付きの速度更新
 //   - 現在速度 → 目標速度へ徐々に Lerp
-//   - 実際の座標反映は MoveComponent::Update() に任せる
+//   - 実際の座標反映は MoveComponent::OnUpdate() に任せる
 //------------------------------------------------------------------------------
-void InertiaMoveComponent::Update(float deltaTime)
+void InertiaMoveComponent::OnUpdate(float deltaTime)
 {
     // 線形速度の追従
     float newForward = Math::Lerp(GetForwardSpeed(),  mTargetForwardSpeed,  mAcceleration * deltaTime);
@@ -35,7 +35,7 @@ void InertiaMoveComponent::Update(float deltaTime)
     SetAngularSpeed(newAngular);
     
     // 通常の移動処理（座標更新/回転更新）は MoveComponent に任せる
-    MoveComponent::Update(deltaTime);
+    MoveComponent::OnUpdate(deltaTime);
 }
 
 } // namespace toy

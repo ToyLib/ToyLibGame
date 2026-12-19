@@ -31,7 +31,7 @@ toy::Actor* IScene::PlayParticle(const std::string& type, const Vector3& positio
     Actor* actor;
     if (life > 0)
     {
-        mTimedParticles.push_back({std::make_unique<Actor>(mApp), life});
+        mTimedParticles.push_back({std::make_unique<StandaloneActor>(mApp), life});
         actor = mTimedParticles.back().actor.get();
     }
     else
@@ -45,7 +45,7 @@ toy::Actor* IScene::PlayParticle(const std::string& type, const Vector3& positio
 void IScene::UpdateParticles(float deltaTime)
 {
     std::erase_if(mTimedParticles, [deltaTime](TimedParticle& p) {
-        p.actor->Update(deltaTime);
+        p.actor->Tick(deltaTime);
         p.remaining -= deltaTime;
         return p.remaining <= 0;
     });

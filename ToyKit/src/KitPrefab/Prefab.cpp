@@ -30,7 +30,7 @@ public:
         , mOwner(owner)
     {}
 
-    void UpdateActor(float deltaTime) override
+    void OnUpdate(float deltaTime) override
     {
         if (mOwner)
         {
@@ -40,7 +40,7 @@ public:
 
     // Prefab が破棄されるときに呼ぶ。
     // Actor 自体は Dead マーク後も同フレーム中に Update() され得るため、
-    // 参照先が既に破棄されたあとの UpdateActor() 呼び出しに備えて
+    // 参照先が既に破棄されたあとの OnUpdate() 呼び出しに備えて
     // 逆参照を確実に断つ。
     void ClearOwner() { mOwner = nullptr; }
     Prefab* GetPrefab() const { return mOwner; }

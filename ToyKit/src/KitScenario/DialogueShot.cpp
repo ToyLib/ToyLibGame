@@ -104,7 +104,7 @@ void DialogueShot::Cancel()
     Finish(false);
 }
 
-void DialogueShot::UpdateActor(float dt)
+void DialogueShot::OnUpdate(float dt)
 {
     if (!IsPlaying()) return;
     using State = CameraManager::ViewState;

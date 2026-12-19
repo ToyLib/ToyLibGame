@@ -98,8 +98,8 @@ public:
     explicit MessageBoxActor(class Application* app, const Desc& desc);
     ~MessageBoxActor() override = default;
     
-    void UpdateActor(float dt) override;
-    void ActorInput(const struct InputState& state) override;
+    void OnUpdate(float dt) override;
+    void OnInput(const struct InputState& state) override;
     
     using DecideFn = std::function<void(int index)>;
 

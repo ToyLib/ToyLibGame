@@ -11,7 +11,7 @@ namespace toy {
 //==============================================================
 // UIScreenTransitionDriver
 //  - UIScreen の開閉アニメーションを毎フレーム進める内部コンポーネント
-//  - 派生クラスが UpdateActor で基底を呼ばなくても動くようにするため
+//  - 派生クラスが OnUpdate で基底を呼ばなくても動くようにするため
 //==============================================================
 class UIScreenTransitionDriver : public Component
 {
@@ -21,7 +21,7 @@ public:
     {
     }
 
-    void Update(float dt) override
+    void OnUpdate(float dt) override
     {
         static_cast<UIScreen*>(GetOwner())->TickTransition(dt);
     }

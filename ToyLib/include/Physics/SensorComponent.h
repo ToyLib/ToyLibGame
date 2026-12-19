@@ -32,7 +32,7 @@ public:
     SensorComponent(Actor* owner, int order = 5);
     SensorComponent(Actor* owner, const Desc& d, int order = 5);
 
-    void Update(float dt) override;
+    void OnUpdate(float dt) override;
     const Desc& GetDesc() const { return mDesc; }
 
     // 次の Update またはセンサー破棄まで有効。対象は使用時に PhysWorld::ResolveViewHit で確認する。

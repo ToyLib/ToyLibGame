@@ -46,7 +46,7 @@ public:
     void GatherRenderItems(RenderQueue& out) override;
     void GatherShadowItems(RenderQueue& out) override;
 
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
 
     void SetAnimID(unsigned int animID, bool mode) override;
     void SetMesh(std::shared_ptr<class Mesh> m) override;

@@ -26,7 +26,7 @@ class MountedCapture : public SceneCaptureComponent
 public:
     explicit MountedCapture(Actor* actor);
     void Bind(ActorHandle target);
-    void Update(float dt) override;
+    void OnUpdate(float dt) override;
     // 追従先やボーンが見つからない場合、または注視方向が定まらない場合は、
     // カメラの姿勢を変えずに false を返す。
     bool ApplyPose();

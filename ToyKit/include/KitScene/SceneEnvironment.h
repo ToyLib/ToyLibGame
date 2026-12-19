@@ -11,7 +11,7 @@
 
 namespace toy {
 
-class Actor;
+class Actor; class StandaloneActor;
 class Application;
 class WeatherManager;
 }
@@ -98,7 +98,7 @@ private:
     Application& mApp;
     WeatherType mAppliedWeather { WeatherType::CLEAR };
     WeatherManager& mWeather;
-    std::unique_ptr<Actor> mSpaceActor;
+    std::unique_ptr<StandaloneActor> mSpaceActor;
     bool LoadFile(const std::string& path);
     std::string mSceneID;
     std::string mDefaultPath;
@@ -109,7 +109,8 @@ private:
     EnvironmentDesc mSettings;
     EnvironmentDesc mSaved;
     EnvironmentDesc mPrevious;
-    std::vector<std::unique_ptr<Actor>> mLights, mParticles;
+    std::vector<std::unique_ptr<Actor>> mLights;
+    std::vector<std::unique_ptr<StandaloneActor>> mParticles;
 };
 
 } // namespace toy::kit

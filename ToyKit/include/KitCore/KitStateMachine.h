@@ -38,8 +38,8 @@ namespace toy::kit {
 //
 //    mFSM.Start(WolfState::Idle);  // 初期ステートを指定して開始
 //
-//    // UpdateActor で毎フレーム呼ぶだけ
-//    void WolfActor::UpdateActor(float dt) { mFSM.Update(dt); }
+//    // OnUpdate で毎フレーム呼ぶだけ
+//    void WolfActor::OnUpdate(float dt) { mFSM.Update(dt); }
 //
 //  【遷移ルール】
 //    - To() を呼んだ次の Update() 先頭で遷移が確定する
@@ -91,7 +91,7 @@ public:
     void To(TStateEnum nextState);
 
     //-------------------------------------------------------------------------
-    // 毎フレーム呼ぶ（UpdateActor の deltaTime をそのまま渡す）
+    // 毎フレーム呼ぶ（OnUpdate の deltaTime をそのまま渡す）
     //-------------------------------------------------------------------------
     void Update(float deltaTime);
 

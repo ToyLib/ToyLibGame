@@ -452,7 +452,7 @@ private:
     toy::FixedCameraComponent* mFixedCamera { nullptr };
     void BindCaptureTargets();
     // Scene が生成した Actor 一覧
-    struct TimedParticle { std::unique_ptr<Actor> actor; float remaining; };
+    struct TimedParticle { std::unique_ptr<StandaloneActor> actor; float remaining; };
     std::vector<TimedParticle> mTimedParticles;
     void UpdateParticles(float deltaTime);
     std::vector<ActorHandle> mActors;

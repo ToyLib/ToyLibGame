@@ -18,7 +18,7 @@ public:
     FollowMoveComponent(class Actor* owner, int updateOrder = 10);
     
     // 追従処理本体（回転＋距離維持＋壁回避付き移動）
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
     
     // 追従対象の設定
     void SetTarget(class Actor* target)      { mTarget = target ? target->GetHandle() : ActorHandle{}; }

@@ -16,7 +16,7 @@ SensorComponent::SensorComponent(Actor* owner, const Desc& d, int order)
 {
 }
 
-void SensorComponent::Update(float)
+void SensorComponent::OnUpdate(float)
 {
     auto* phys = GetOwner()->GetApp()->GetPhysWorld();
     if (!phys)

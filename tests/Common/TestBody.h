@@ -46,6 +46,6 @@ struct Body final : Prefab
         return col;
     }
 
-    void Scan() { GetActor()->GetComponent<toy::SensorComponent>()->Update(0); }
+    void Scan() { GetActor()->GetComponent<toy::SensorComponent>()->OnUpdate(0); }
 };
 } // namespace tests

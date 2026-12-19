@@ -1,11 +1,8 @@
 #pragma once
 #include "Engine/Core/ComponentCollection.h"
 
-#include "Utils/MathUtil.h"
-
-#include <algorithm>
+#include "Engine/Core/Transform.h"
 #include <memory>
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -65,20 +62,11 @@ public:
     //=========================================================================
     // Update / Input
     //=========================================================================
-    // フレーム更新（内部 → 派生Actor → コンポーネント → Transform確定）
-    void Update(float deltaTime);
+protected:
+    virtual void OnUpdate(float deltaTime) {}
+    virtual void OnInput(const struct InputState& state) {}
 
-    // Component 更新
-
-    // 派生 Actor が override する更新処理
-    virtual void UpdateActor(float deltaTime) {}
-
-    // 入力を全 Component に伝える
-    void ProcessInput(const struct InputState& state);
-
-    // Actor 固有の入力処理
-    virtual void ActorInput(const struct InputState& state) {};
-
+public:
     // UI（Modal な UIScreen）が入力を占有中でも入力を受け取るか
     // ・デバッグ用 Actor など、会話中・メニュー中も効かせたいものだけ true にする
     void SetAlwaysReceiveInput(bool b) { mAlwaysReceiveInput = b; }
@@ -92,23 +80,25 @@ public:
     //=========================================================================
     // Transform (SRT)  ※保持しているのはワールド基準の値
     //=========================================================================
-    // 変更が入ったら MarkWorldDirty() を立て、WorldTransform は遅延再計算する
-    const Vector3& GetPosition() const { return mPosition; }
-    void SetPosition(const Vector3& pos);
+    const Vector3& GetPosition() const { return mTransform.Position(); }
+    void SetPosition(const Vector3& pos) { mTransform.SetPosition(pos); }
 
     // Actor の中心をワールド座標の XZ 矩形内に保つ。
-    void SetPositionBoundsXZ(const Vector3& min, const Vector3& max);
+    void SetPositionBoundsXZ(const Vector3& min, const Vector3& max)
+    {
+        mTransform.SetPositionBoundsXZ(min, max);
+    }
 
-    const float& GetScale() const { return mScale; }
-    void SetScale(float sc) { mScale = sc; MarkWorldDirty(); }
+    float GetScale() const { return mTransform.Scale(); }
+    void SetScale(float sc) { mTransform.SetScale(sc); }
 
-    const Quaternion& GetRotation() const { return mRotation; }
-    void SetRotation(const Quaternion& rot) { mRotation = rot; MarkWorldDirty(); }
+    const Quaternion& GetRotation() const { return mTransform.Rotation(); }
+    void SetRotation(const Quaternion& rot) { mTransform.SetRotation(rot); }
 
     // Forward/Right/Up
-    const Vector3 GetForward() const { return Vector3::Transform(Vector3::UnitZ, mRotation); }
-    const Vector3 GetRight()   const { return Vector3::Transform(Vector3::UnitX, mRotation); }
-    const Vector3 GetUpward()  const { return Vector3::Transform(Vector3::UnitY, mRotation); }
+    const Vector3 GetForward() const { return Vector3::Transform(Vector3::UnitZ, mTransform.Rotation()); }
+    const Vector3 GetRight()   const { return Vector3::Transform(Vector3::UnitX, mTransform.Rotation()); }
+    const Vector3 GetUpward()  const { return Vector3::Transform(Vector3::UnitY, mTransform.Rotation()); }
 
     // Forward を直接セットする（内部で回転を調整）
     void SetForward(const Vector3& dir);
@@ -116,8 +106,6 @@ public:
     //=========================================================================
     // World Transform (lazy recompute)
     //=========================================================================
-    // 変更が入ったら MarkWorldDirty() を立て、必要時にのみ再計算する
-    void MarkWorldDirty();
 
     // ワールド行列の計算（dirty のときだけ実行）
     void ComputeWorldTransform();
@@ -126,7 +114,7 @@ public:
     const Matrix4& GetWorldTransform()
     {
         ComputeWorldTransform();
-        return mWorldTransform;
+        return mTransform.World();
     }
 
     //=========================================================================
@@ -134,13 +122,13 @@ public:
     //=========================================================================
     // ・描画用の姿勢（Pitch/Roll など）。物理には基本適用しない
     // ・RenderWorldTransform = Pose * WorldTransform
-    void SetPoseRotation(const Quaternion& q) { mPoseRotation = q; }
-    const Quaternion& GetPoseRotation() const { return mPoseRotation; }
+    void SetPoseRotation(const Quaternion& q) { mTransform.SetPose(q); }
+    const Quaternion& GetPoseRotation() const { return mTransform.Pose(); }
 
     const Matrix4& GetRenderWorldTransform()
     {
         ComputeWorldTransform();
-        return mRenderWorldTransform;
+        return mTransform.RenderWorld();
     }
 
     //=========================================================================
@@ -193,36 +181,16 @@ public:
 
 private:
     friend class ActorManager;
+    friend class UIStack;
+    friend class StandaloneActor;
+    void DispatchInput(const InputState& state);
+    void DispatchUpdate(float deltaTime);
     virtual bool UsesUIStack() const { return false; }
     virtual void OnViewportChanged() {}
 
     //=========================================================================
-    // Transform (stored values)
-    //=========================================================================
-    // ・mPosition/mRotation/mScale は「保持値」（ワールド基準）
-    // ・mWorldTransform は dirty のときだけ ComputeWorldTransform で再構築
-    Matrix4     mWorldTransform { Matrix4::Identity };     // ワールド行列
-    struct PositionBoundsXZ
-    {
-        Vector3 min;
-        Vector3 max;
-    };
-    std::optional<PositionBoundsXZ> mPositionBoundsXZ;
-
-    Vector3     mPosition       { Vector3::Zero };         // 位置（ワールド）
-    Quaternion  mRotation       { Quaternion::Identity };  // 回転（ワールド）
-    float       mScale          { 1.0f };                  // スケール（ワールド）
-    bool        mIsRecomputeWorldTransform { true };
-
-    //=========================================================================
-    // Pose (render-only)
-    //=========================================================================
-    Quaternion  mPoseRotation         { Quaternion::Identity };
-    Matrix4     mRenderWorldTransform { Matrix4::Identity };
-
-    //=========================================================================
-    // Component / Application
-    //=========================================================================
+    // 所有する値とコンポーネント
+    detail::Transform mTransform;
     class Application* mApp {};
     std::shared_ptr<ActorHandle::Slot> mHandleSlot;
 
@@ -234,6 +202,14 @@ private:
     bool        mUpdateWhilePaused  { false };
     std::string mActorID { "Unnamed Actor" };
     detail::ComponentCollection mComponents;
+};
+
+// シーンが直接所有し、独自の時間で進める背景や一時エフェクト用。
+class StandaloneActor final : public Actor
+{
+public:
+    using Actor::Actor;
+    void Tick(float dt) { DispatchUpdate(dt); }
 };
 
 } // namespace toy

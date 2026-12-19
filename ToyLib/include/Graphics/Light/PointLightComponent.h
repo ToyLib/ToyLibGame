@@ -39,7 +39,7 @@ public:
     //==============================================================
     // Component interface
     //==============================================================
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
 
     // ライトのワールド座標を取得
     // （Actor のワールド行列の平行移動成分）

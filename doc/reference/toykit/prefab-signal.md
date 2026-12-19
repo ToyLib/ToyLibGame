@@ -82,9 +82,9 @@ Character が決めて渡す）だったが、それだと Character が「カ�
 
 - 内部に `toy::Actor` を1つ持つが、**外からは一切見せない**。
   `detail::PrefabActorAdapter`（Prefab.cpp 内に閉じた非公開クラス）が実体の `toy::Actor` で、
-  `UpdateActor()` から `Prefab::TickFromActor()` を呼び返すだけの薄いブリッジ。
+  `OnUpdate()` から `Prefab::TickFromActor()` を呼び返すだけの薄いブリッジ。
   - `Prefab` 破棄時に `ClearOwner()` で逆参照を断ってから `DestroyActor()` する
-    （Dead マーク後も同フレーム内でもう一度 `UpdateActor()` が呼ばれうるため、
+    （Dead マーク後も同フレーム内でもう一度 `OnUpdate()` が呼ばれうるため、
     先に参照を切らないと解放済みメモリへアクセスする）。
 - 提供する共通 Interface: `SetPosition/GetPosition`, `SetRotation/GetRotation`, `SetScale/GetScale`,
   `GetWorldTransform`, `GetForward`。

@@ -49,7 +49,7 @@ CameraComponent::~CameraComponent()
 //
 //  ・条件を満たしたときのみ UpdateCamera() を呼ぶ
 //======================================================================
-void CameraComponent::Update(float deltaTime)
+void CameraComponent::OnUpdate(float deltaTime)
 {
     if (!mIsEnabled)
     {

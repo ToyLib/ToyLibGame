@@ -32,7 +32,7 @@ GravityComponent::GravityComponent(Actor* a)
 // Update
 // ・deltaTime をサブステップに分割して安定した重力・接地判定を行う
 //------------------------------------------------------------------------------
-void GravityComponent::Update(float dt)
+void GravityComponent::OnUpdate(float dt)
 {
     ColliderComponent* foot = FindFootCollider();
     if (!foot)

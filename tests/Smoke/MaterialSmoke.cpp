@@ -149,7 +149,7 @@ struct MaterialSmoke final : toy::Application
         CHECK(audioSystem->GetStats().components == 1);
         sound->Enable3DSound(true);
         actor->SetPosition(Vector3(2, 0, 1));
-        sound->Update(0);
+        sound->OnUpdate(0);
         sound->Enable3DSound(false);
         CHECK(alGetError() == AL_NO_ERROR);
         auto effect = assets->GetSoundEffect(toy::Mount::ToyKit, "SE/Walk.wav");

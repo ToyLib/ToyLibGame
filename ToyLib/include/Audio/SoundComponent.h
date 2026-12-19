@@ -39,7 +39,7 @@ public:
     void SetExclusive(bool isExclusive) { mIsExclusive = isExclusive; }
     
     // 毎フレーム呼ばれる（Actor の位置を反映し、減衰計算など）
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
     
 private:
     const Vector3* SpatialPosition() const;

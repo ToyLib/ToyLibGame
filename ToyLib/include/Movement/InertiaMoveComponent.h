@@ -11,7 +11,7 @@ namespace toy {
 // ・現在の速度を目標速度に徐々に近づけて、加速と減速を表現する。
 // ・Forward/Right/Vertical/Angular それぞれに「目標速度」を設定し、
 //   Lerp を使って徐々に現在速度に追従させる。
-// ・実際の座標更新は MoveComponent::Update() に任せる。
+// ・実際の座標更新は MoveComponent::OnUpdate() に任せる。
 // ・アナログスティックの“ゆっくり開始／ゆっくり終了”などに有効。
 //------------------------------------------------------------------------------
 class InertiaMoveComponent : public MoveComponent
@@ -20,7 +20,7 @@ public:
     InertiaMoveComponent(class Actor* owner, int updateOrder = 10);
     
     // 慣性付きの速度更新
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
     
     //--- 目標速度の設定（外部入力から与える） -------------------------------
     void SetTargetForwardSpeed (float speed) { mTargetForwardSpeed  = speed; }

@@ -25,3 +25,7 @@ Dead への遷移時にハンドルを失効させ、後続の入力・更新・
 ### Phase 2
 
 ComponentCollection が更新順と所有権を管理する。走査中は削除を即時に検索・配信に反映し、最外の走査後に追加を公開して削除分を破棄する。SetTickEnabled(false) は入力と更新だけを止める。入れ子の通知中の自己削除、後続の削除、同順位の追加を含め ActorTests と RuntimeTests が通過。
+
+### Phase 3
+
+Transform は位置・回転・スケールと描画姿勢を別々に追跡する。姿勢だけの変更も描画に反映し、物理用行列の変更通知は出さない。SetForward の角度単位も修正。Actor と Component の入力・更新を OnInput / OnUpdate、Component の行列通知を OnTransformChanged に統一した。Scene 所有の背景と一時エフェクトは StandaloneActor::Tick で進める。CMake と CTest 24 件、Game 配下の登録用ファイル等を除く 36 翻訳単位の構文検査が通過。

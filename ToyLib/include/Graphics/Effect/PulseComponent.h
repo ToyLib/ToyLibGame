@@ -42,7 +42,7 @@ public:
     bool Emit(const Vector3& position, const Desc& desc);
     void Clear();
 
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
     void GatherRenderItems(RenderQueue& queue) override;
 
 private:

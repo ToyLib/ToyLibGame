@@ -176,19 +176,19 @@ void ActorFrameOrder()
         using Actor::Actor;
         int inputs = 0;
         int updates = 0;
-        void ActorInput(const toy::InputState&) override { ++inputs; }
-        void UpdateActor(float) override { ++updates; }
+        void OnInput(const toy::InputState&) override { ++inputs; }
+        void OnUpdate(float) override { ++updates; }
     };
     struct Parent : toy::Actor
     {
         using Actor::Actor;
         Probe* fromInput = nullptr;
         Probe* fromUpdate = nullptr;
-        void ActorInput(const toy::InputState&) override
+        void OnInput(const toy::InputState&) override
         {
             if (!fromInput) fromInput = GetApp()->GetActorManager()->Create<Probe>();
         }
-        void UpdateActor(float) override
+        void OnUpdate(float) override
         {
             if (!fromUpdate) fromUpdate = GetApp()->GetActorManager()->Create<Probe>();
         }
@@ -295,7 +295,7 @@ void TemporaryCameraView()
         manager.SetActiveCamera(camera);
         const auto id = begin(1.f);
         CHECK(id && !begin(1.f));
-        camera->Update(.1f);
+        camera->OnUpdate(.1f);
         CHECK(camera->updates == 0 && manager.GetActiveCamera() == camera);
         CHECK(manager.UpdateTemporaryView(renderer, id, .5f) == State::Moving);
         CHECK(manager.TemporaryViewWeight(id) == .5f);
@@ -306,7 +306,7 @@ void TemporaryCameraView()
         CHECK(manager.UpdateTemporaryView(renderer, id, .25f) == State::Restored);
         CHECK(manager.UpdateTemporaryView(renderer, id, 1.f) == State::Inactive);
         restored();
-        camera->Update(.1f);
+        camera->OnUpdate(.1f);
         CHECK(camera->updates == 1 && camera->activations == 1);
 
         const auto second = begin(0.f);

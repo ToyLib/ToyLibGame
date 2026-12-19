@@ -115,7 +115,7 @@ void OrbitCameraComponent::OnActivated(const Vector3& prevPos,
 //======================================================================
 // ProcessInput
 //======================================================================
-void OrbitCameraComponent::ProcessInput(const InputState& state)
+void OrbitCameraComponent::OnInput(const InputState& state)
 {
     // rad/sec
     const float yawSpeedBase = Math::ToRadians(120.0f);
