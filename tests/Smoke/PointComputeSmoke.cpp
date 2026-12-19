@@ -114,7 +114,8 @@ struct ComputeSmoke final : toygen::App
             auto* p = AddObject().CreateComponent<toy::ParticleComponent>();
             if (i == 0) emitter = p;
             p->SetTexture(material.GetDiffuseMap());
-            p->Init({.particle = {.size = .05f}});
+            CHECK(p->Configure({.particle = {.size = .05f}}));
+            p->Play();
         }
         cloud = AddPointCloud(64);
         compute = AddPointCompute("PointStep.comp", {});
@@ -190,8 +191,7 @@ struct ComputeSmoke final : toygen::App
                 compute->Dispatch(.25f); // This queued job must be cancelled by Reset.
                 compute->Reset(initial);
                 compute->Dispatch(.125f);
-                emitter->Reset();
-                emitter->Start();
+                emitter->Restart();
                 return;
             }
             SDL_Event quit{};
@@ -217,19 +217,19 @@ struct ComputeSmoke final : toygen::App
         {
             case 14:
                 activeDraws = draws;
-                emitter->Stop();
+                emitter->Clear();
                 break;
             case 15:
                 CHECK(draws + 1 == activeDraws);
-                emitter->Start();
+                emitter->Play();
                 break;
             case 16:
                 CHECK(draws == activeDraws);
-                emitter->Reset();
+                emitter->Clear();
                 break;
             case 17:
                 CHECK(draws + 1 == activeDraws);
-                emitter->Start();
+                emitter->Play();
                 break;
             case 20:
                 CHECK(draws == activeDraws);

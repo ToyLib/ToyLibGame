@@ -19,19 +19,14 @@ public:
     explicit GLParticleBackend(class Actor* owner);
     ~GLParticleBackend() override;
 
-    void Init(const ParticleDesc& desc) override;
+    void Initialize(const ParticleDesc& desc) override;
 
-    void Start() override;
-    void Stop() override;
-    void Reset() override;
-
-    void Update(float deltaTime) override;
+    void Update(const ParticleFrameParams& frame) override;
 
     void GatherRenderItems(RenderQueue& outQueue,
                            const VisualComponent& host) override;
 
 private:
-
 
 
     void InitIfNeeded();
@@ -55,12 +50,9 @@ private:
     std::string mRenderPipelineName;
 
     ParticleDesc mDesc {};
+    ParticleFrameParams mFrame {};
     bool  mInitialized { false };
     bool  mPingPong    { false };
-    bool  mRunning     { false };
-
-    float mComponentLifeAcc { 0.0f };
-    float mTimeAcc          { 0.0f };
 
     unsigned int mQuadVBO {};
     unsigned int mQuadIBO {};
@@ -71,8 +63,6 @@ private:
     unsigned int mUpdateVAO {};
     unsigned int mRenderVAO {};
 
-    bool mPendingHardReset { true };
-    int  mSkipDrawFrames   { 2 };
 };
 
 } // namespace toy

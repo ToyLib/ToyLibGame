@@ -69,8 +69,8 @@ void EffectActor::CreateEffects(const EffectActorDesc& desc)
         {
             auto* effect = CreateComponent<ParticleComponent>();
             effect->SetTexture(texture);
-            effect->Init(config.desc);
-            effect->Start();
+            effect->Configure(config.desc);
+            effect->Play();
         }
     }
     if (desc.pointLight)

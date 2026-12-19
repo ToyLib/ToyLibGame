@@ -80,99 +80,23 @@ GLParticleBackend::~GLParticleBackend()
 //======================================================================
 // Public API
 //======================================================================
-void GLParticleBackend::Init(const ParticleDesc& desc)
+void GLParticleBackend::Initialize(const ParticleDesc& desc)
 {
-    const bool needRebuild =
-        (!mInitialized) || (mDesc.emission.capacity != desc.emission.capacity);
-
     mDesc = desc;
-
-    mRunning = true;
-    mTimeAcc = 0.0f;
-    mComponentLifeAcc = 0.0f;
-
-    if (needRebuild)
-    {
-        ReleaseGL();
-        InitIfNeeded();
-    }
-
-    InitParticleBuffers(mDesc.emission.warmStart);
+    InitIfNeeded();
+    InitParticleBuffers(desc.emission.warmStart);
 }
 
-void GLParticleBackend::Start()
+void GLParticleBackend::Update(const ParticleFrameParams& frame)
 {
-    mRunning = true;
+    if (!mInitialized) return;
+    mFrame = frame;
+    UpdateParticlesGPU(frame.deltaTime);
 }
 
-void GLParticleBackend::Stop()
-{
-    mRunning = false;
-}
-
-void GLParticleBackend::Reset()
-{
-    mPendingHardReset = true;
-    mSkipDrawFrames   = 2;
-    mRunning          = false;
-}
-
-//======================================================================
-// Update
-//======================================================================
-void GLParticleBackend::Update(float deltaTime)
-{
-    if (mPendingHardReset)
-    {
-        mPendingHardReset = false;
-
-        if (mInitialized)
-        {
-            InitParticleBuffers(mDesc.emission.warmStart);
-            mTimeAcc = 0.0f;
-            mComponentLifeAcc = 0.0f;
-        }
-
-        mSkipDrawFrames = std::max(mSkipDrawFrames, 1);
-        return;
-    }
-
-    if (!mRunning || !mInitialized)
-    {
-        return;
-    }
-
-    if (mDesc.emission.duration > 0.0f)
-    {
-        mComponentLifeAcc += deltaTime;
-        if (mComponentLifeAcc >= mDesc.emission.duration)
-        {
-            mRunning = false;
-            return;
-        }
-    }
-
-    mTimeAcc += deltaTime;
-    UpdateParticlesGPU(deltaTime);
-}
-
-//======================================================================
-// RenderQueue
-//======================================================================
 void GLParticleBackend::GatherRenderItems(RenderQueue& outQueue,
                                           const VisualComponent& host)
 {
-    if (mSkipDrawFrames > 0)
-    {
-        --mSkipDrawFrames;
-        return;
-    }
-
-    if (!host.IsVisible() || !mRunning)
-    {
-        return;
-    }
-
     if (!mInitialized || !host.GetTexture())
     {
         return;
@@ -352,13 +276,11 @@ void GLParticleBackend::UpdateParticlesGPU(float deltaTime)
 
     mUpdateShader->SetActive();
     mUpdateShader->SetFloatUniform(ParticleUpdate::DeltaTime, deltaTime);
-    mUpdateShader->SetFloatUniform(ParticleUpdate::Time,      mTimeAcc);
+    mUpdateShader->SetFloatUniform(ParticleUpdate::Time,      mFrame.elapsed);
     mUpdateShader->SetFloatUniform(ParticleUpdate::LifeMax,   mDesc.particle.lifetime);
 
-    const Matrix4 actorWorld = GetOwner()->GetWorldTransform();
-    const Vector3 emitterWorld = mDesc.emission.worldSpaceOffset
-        ? actorWorld.GetTranslation() + mDesc.emission.offset
-        : Vector3::Transform(mDesc.emission.offset, actorWorld);
+    const auto emitterWorld = mFrame.origin;
+    mUpdateShader->SetIntUniform("uEmitting", mFrame.emitting ? 1 : 0);
     mUpdateShader->SetVectorUniform(ParticleUpdate::EmitterPos, emitterWorld);
 
     mUpdateShader->SetIntUniform  (ParticleUpdate::Mode,    (int)mDesc.mode);
@@ -372,16 +294,7 @@ void GLParticleBackend::UpdateParticlesGPU(float deltaTime)
     mUpdateShader->SetVectorUniform("uWind", mDesc.motion.wind);
     if (mDesc.mode == ParticleMode::SnowField)
     {
-        Vector3 fieldCenter = emitterWorld;
-        if (mDesc.field.followCamera)
-        {
-            if (auto* renderer = GetOwner()->GetApp()->GetRenderer())
-            {
-                fieldCenter = renderer->GetInvViewMatrix().GetTranslation();
-            }
-        }
-
-        mUpdateShader->SetVectorUniform("uFieldCenter", fieldCenter);
+        mUpdateShader->SetVectorUniform("uFieldCenter", emitterWorld);
         mUpdateShader->SetVectorUniform("uFieldExtent", mDesc.field.extent);
         mUpdateShader->SetIntUniform   ("uRespawnTop",  mDesc.field.respawnTop ? 1 : 0);
     }

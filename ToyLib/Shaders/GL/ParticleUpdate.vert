@@ -99,6 +99,7 @@ uniform float uLifeMax;
 uniform vec3  uEmitterPos;
 
 uniform int   uMode;
+uniform int   uEmitting;
 
 uniform float uGravity;
 uniform float uLift;
@@ -204,7 +205,12 @@ void main()
     //------------------------------------------------------------------
     // Dead particle handling
     //------------------------------------------------------------------
-    if (dead)
+    bool emitting = uEmitting != 0;
+    if (dead && !emitting)
+    {
+        vel = vec3(0.0);
+    }
+    else if (dead)
     {
         if (uMode == 3)
         {
@@ -282,7 +288,7 @@ void main()
             bool outZ = abs(pos.z - uFieldCenter.z) > halfExt.z;
             bool outY = (pos.y < (uFieldCenter.y - halfExt.y));
 
-            if (outX || outZ || outY)
+            if (emitting && (outX || outZ || outY))
             {
                 pos = randomFieldPos(id, uTime, uFieldCenter, uFieldExtent, (uRespawnTop != 0));
 

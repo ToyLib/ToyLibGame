@@ -21,13 +21,9 @@ public:
     explicit VKParticleBackend(class Actor* owner);
     ~VKParticleBackend() override;
 
-    void Init(const ParticleDesc& desc) override;
+    void Initialize(const ParticleDesc& desc) override;
 
-    void Start() override;
-    void Stop() override;
-    void Reset() override;
-
-    void Update(float deltaTime) override;
+    void Update(const ParticleFrameParams& frame) override;
 
     void GatherRenderItems(RenderQueue& outQueue,
                            const VisualComponent& host) override;
@@ -52,15 +48,10 @@ private:
 
 private:
     ParticleDesc mDesc {};
+    ParticleFrameParams mFrame {};
     bool  mInitialized { false };
     bool  mPingPong    { false };
-    bool  mRunning     { false };
 
-    float mComponentLifeAcc { 0.0f };
-    float mTimeAcc          { 0.0f };
-
-    bool mPendingHardReset { true };
-    int  mSkipDrawFrames   { 2 };
     
     bool mUseComputeUpdate { false };
     bool mNeedsComputeDispatch { false };

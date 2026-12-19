@@ -31,7 +31,7 @@ toy::Actor* IScene::PlayParticle(const std::string& type, const Vector3& positio
     Actor* actor;
     if (life > 0)
     {
-        mTimedParticles.push_back({std::make_unique<StandaloneActor>(mApp), life});
+        mTimedParticles.push_back({std::make_unique<StandaloneActor>(mApp), life + definition.desc.particle.lifetime});
         actor = mTimedParticles.back().actor.get();
     }
     else

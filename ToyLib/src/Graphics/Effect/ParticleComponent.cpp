@@ -1,3 +1,4 @@
+#include "ParticleInitial.h"
 #include "Graphics/Effect/ParticleComponent.h"
 
 #include "Graphics/Effect/IParticleBackend.h"
@@ -14,63 +15,37 @@ ParticleComponent::ParticleComponent(Actor* owner, int drawOrder)
 
 ParticleComponent::~ParticleComponent() = default;
 
-void ParticleComponent::Init(const Desc& desc)
+bool ParticleComponent::Configure(const ParticleDesc& desc)
 {
-    if (!desc.IsValid()) return;
-    mDesc = desc;
-
+    if (!mEmitter.Configure(desc)) return false;
+    mConfigured = true;
     SetBlendAdd(desc.render.additive);
-    SetLayer(VisualLayer::Effect3D);
-
-    if (mBackend)
-    {
-        mBackend->Init(mDesc);
-    }
+    return true;
 }
 
-void ParticleComponent::Start()
+void ParticleComponent::Play()
 {
-    if (mBackend)
-    {
-        mBackend->Start();
-    }
+    if (mEmitter.State() == ParticleState::Paused) Resume();
+    else if (!mEmitter.Emitting()) Restart();
 }
 
-void ParticleComponent::Stop()
+void ParticleComponent::Restart()
 {
-    if (mBackend)
-    {
-        mBackend->Stop();
-    }
+    if (!mConfigured || !mBackend) return;
+    mBackend->Initialize(mEmitter.Settings());
+    mEmitter.Restart();
 }
 
-void ParticleComponent::Reset()
+void ParticleComponent::OnUpdate(float dt)
 {
-    if (mBackend)
-    {
-        mBackend->Reset();
-    }
+    if (mBackend && mEmitter.Advance(dt))
+        mBackend->Update({dt, mEmitter.Elapsed(), particle::Origin(mEmitter.Settings(), *GetOwner()),
+                          mEmitter.Emitting()});
 }
 
-void ParticleComponent::OnUpdate(float deltaTime)
+void ParticleComponent::GatherRenderItems(RenderQueue& queue)
 {
-    if (mBackend)
-    {
-        mBackend->Update(deltaTime);
-    }
+    if (mBackend && IsVisible() && mEmitter.Visible())
+        mBackend->GatherRenderItems(queue, *this);
 }
-
-void ParticleComponent::GatherRenderItems(RenderQueue& outQueue)
-{
-    if (!IsVisible())
-    {
-        return;
-    }
-
-    if (mBackend)
-    {
-        mBackend->GatherRenderItems(outQueue, *this);
-    }
-}
-
 } // namespace toy

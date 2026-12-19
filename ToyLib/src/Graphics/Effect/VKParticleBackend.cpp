@@ -137,94 +137,28 @@ VKParticleBackend::~VKParticleBackend()
     ReleaseVK();
 }
 
-void VKParticleBackend::Init(const ParticleDesc& desc)
+void VKParticleBackend::Initialize(const ParticleDesc& desc)
 {
     mDesc = desc;
-    
-    mRunning = true;
-    mTimeAcc = 0.0f;
-    mComponentLifeAcc = 0.0f;
-    mPendingHardReset = true;
-    mSkipDrawFrames   = 2;
-    
     InitIfNeeded();
+    InitParticleBuffers(desc.emission.warmStart);
 }
 
-void VKParticleBackend::Start()
+void VKParticleBackend::Update(const ParticleFrameParams& frame)
 {
-    mRunning = true;
-}
-
-void VKParticleBackend::Stop()
-{
-    mRunning = false;
-}
-
-void VKParticleBackend::Reset()
-{
-    mPendingHardReset = true;
-    mSkipDrawFrames   = 2;
-    mRunning          = false;
-}
-
-void VKParticleBackend::Update(float deltaTime)
-{
-    if (mPendingHardReset)
-    {
-        mPendingHardReset = false;
-        mTimeAcc = 0.0f;
-        mComponentLifeAcc = 0.0f;
-        mSkipDrawFrames = std::max(mSkipDrawFrames, 1);
-
-        if (mInitialized)
-        {
-            InitParticleBuffers(mDesc.emission.warmStart);
-        }
-        return;
-    }
-
-    if (!mRunning || !mInitialized)
-    {
-        return;
-    }
-
-    if (mDesc.emission.duration > 0.0f)
-    {
-        mComponentLifeAcc += deltaTime;
-        if (mComponentLifeAcc >= mDesc.emission.duration)
-        {
-            mRunning = false;
-            return;
-        }
-    }
-
-    mTimeAcc += deltaTime;
-
+    if (!mInitialized) return;
+    mFrame = frame;
     if (mUseComputeUpdate)
     {
         mNeedsComputeDispatch = true;
-        mPendingComputeDeltaTime = deltaTime;
+        mPendingComputeDeltaTime = frame.deltaTime;
     }
-    else
-    {
-        UpdateParticlesCPU(deltaTime);
-    }
+    else UpdateParticlesCPU(frame.deltaTime);
 }
 
 void VKParticleBackend::GatherRenderItems(RenderQueue& outQueue,
                                           const VisualComponent& host)
 {
-    if (mSkipDrawFrames > 0)
-    {
-        --mSkipDrawFrames;
-        return;
-    }
-    
-    if (!host.IsVisible() || !mRunning)
-    {
-        return;
-    }
-    
     if (!mInitialized || !host.GetTexture())
     {
         return;
@@ -313,7 +247,6 @@ void VKParticleBackend::InitIfNeeded()
         return;
     }
     
-    InitParticleBuffers(mDesc.emission.warmStart);
     
     mUseComputeUpdate = CreateUpdatePipeline();
     mInitialized = true;
@@ -477,11 +410,7 @@ void VKParticleBackend::UpdateParticlesCPU(float deltaTime)
     //==========================================================
     // GL版の uEmitterPos 相当
     //==========================================================
-    Vector3 emitterPos = mDesc.emission.offset;
-    if (GetOwner())
-    {
-        emitterPos += GetOwner()->GetPosition();
-    }
+    const auto emitterPos = mFrame.origin;
     
     const VkDeviceSize bufSize =
     static_cast<VkDeviceSize>(sizeof(ParticleGPU) * count);
@@ -540,12 +469,12 @@ void VKParticleBackend::UpdateParticlesCPU(float deltaTime)
     {
         float ramp = (mDesc.emission.ramp <= 0.0f)
         ? 1.0f
-        : Math::Clamp(mTimeAcc / mDesc.emission.ramp, 0.0f, 1.0f);
+        : Math::Clamp(mFrame.elapsed / mDesc.emission.ramp, 0.0f, 1.0f);
         
         float p = 1.0f - std::exp(-std::max(mDesc.emission.rate, 0.0f) * deltaTime);
         p *= ramp;
         
-        float r = hash11(static_cast<float>(id) * 3.17f + std::floor(mTimeAcc * 60.0f) * 0.77f);
+        float r = hash11(static_cast<float>(id) * 3.17f + std::floor(mFrame.elapsed * 60.0f) * 0.77f);
         return (r < p);
     };
     
@@ -567,12 +496,12 @@ void VKParticleBackend::UpdateParticlesCPU(float deltaTime)
             //--------------------------------------------------
             // dead 粒：respawn するか、死体のまま維持
             //--------------------------------------------------
-            if (mDesc.emission.rate > 0.0f && spawnGate(static_cast<int>(i)))
+            if (mFrame.emitting && mDesc.emission.rate > 0.0f && spawnGate(static_cast<int>(i)))
             {
                 life = 0.0f;
                 pos  = emitterPos;
                 
-                Vector3 dir = randomDir(static_cast<int>(i), mTimeAcc);
+                Vector3 dir = randomDir(static_cast<int>(i), mFrame.elapsed);
                 
                 if (mDesc.mode == ParticleMode::Water)
                 {
@@ -701,27 +630,12 @@ void VKParticleBackend::QueueParticleUpdate(VKRenderer& renderer, float deltaTim
 
     const float lifeMax = std::max(0.01f, mDesc.particle.lifetime);
 
-    Vector3 emitterPos = mDesc.emission.offset;
-    if (GetOwner())
-    {
-        emitterPos += GetOwner()->GetPosition();
-    }
+    const auto emitterPos = mFrame.origin;
 
-    Vector3 fieldCenter = emitterPos;
-    if (mDesc.mode == ParticleMode::SnowField && mDesc.field.followCamera)
-    {
-        if (auto* app = GetOwner() ? GetOwner()->GetApp() : nullptr)
-        {
-            if (auto* renderer = app->GetRenderer())
-            {
-                fieldCenter = renderer->GetInvViewMatrix().GetTranslation();
-            }
-        }
-    }
-
+    const auto fieldCenter = emitterPos;
     VKParticleUpdatePC pc{};
     pc.deltaTime = deltaTime;
-    pc.time      = mTimeAcc;
+    pc.time      = mFrame.elapsed;
     pc.lifeMax   = lifeMax;
     pc.mode      = static_cast<int>(mDesc.mode);
 
@@ -738,7 +652,7 @@ void VKParticleBackend::QueueParticleUpdate(VKRenderer& renderer, float deltaTim
     pc.misc1[0] = mDesc.emission.ramp;
     pc.misc1[1] = static_cast<float>(mDesc.emission.capacity);
     pc.misc1[2] = mDesc.field.respawnTop ? 1.0f : 0.0f;
-    pc.misc1[3] = 0.0f;
+    pc.misc1[3] = mFrame.emitting ? 1.f : 0.f;
 
     pc.fieldCenter[0] = fieldCenter.x;
     pc.fieldCenter[1] = fieldCenter.y;

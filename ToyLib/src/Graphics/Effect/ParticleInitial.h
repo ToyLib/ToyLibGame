@@ -6,6 +6,17 @@
 #include <vector>
 
 namespace toy::particle {
+inline Vector3 Origin(const ParticleDesc& desc, Actor& owner)
+{
+    const auto& world = owner.GetWorldTransform();
+    Vector3 emitterPos = desc.emission.worldSpaceOffset ? owner.GetPosition() + desc.emission.offset
+        : Vector3::Transform(desc.emission.offset, world);
+    if (desc.field.followCamera && owner.GetApp()->GetRenderer())
+        emitterPos = owner.GetApp()->GetRenderer()->GetInvViewMatrix().GetTranslation() + desc.emission.offset;
+
+    return emitterPos;
+}
+
 // GL と VK の頂点配置を保ちながら、同じ種から初期位置・速度・寿命を決める。
 template<class T>
 std::vector<T> Initial(const ParticleDesc& desc, Actor& owner, bool warmStart)
@@ -14,11 +25,7 @@ std::vector<T> Initial(const ParticleDesc& desc, Actor& owner, bool warmStart)
 
     const float lifeMax = std::max(0.01f, desc.particle.lifetime);
 
-    const auto& world = owner.GetWorldTransform();
-    Vector3 emitterPos = desc.emission.worldSpaceOffset ? owner.GetPosition() + desc.emission.offset
-        : Vector3::Transform(desc.emission.offset, world);
-    if (desc.field.followCamera && owner.GetApp()->GetRenderer())
-        emitterPos = owner.GetApp()->GetRenderer()->GetInvViewMatrix().GetTranslation();
+    const auto emitterPos = Origin(desc, owner);
 
     auto hash11 = [](float n) -> float
     {

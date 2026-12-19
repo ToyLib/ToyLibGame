@@ -467,6 +467,36 @@ void CameraWallCollision()
 }
 } // namespace
 
+static void ParticlePlayback()
+{
+    using namespace toy;
+    ParticleEmitter emitter;
+    auto settings = ParticlePreset::SnowField();
+    settings.emission.duration = 1.f;
+    settings.particle.lifetime = .5f;
+    CHECK(emitter.Configure(settings) && !emitter.Visible());
+    emitter.Restart();
+    CHECK(emitter.Advance(.75f) && emitter.Emitting());
+    emitter.Pause();
+    CHECK(!emitter.Advance(3.f) && emitter.Visible() && emitter.Elapsed() == .75f);
+    emitter.Resume();
+    CHECK(emitter.Advance(.375f) && emitter.State() == ParticleState::Draining);
+    emitter.Stop();
+    CHECK(!emitter.Advance(.375f) && emitter.State() == ParticleState::Stopped);
+    emitter.Restart();
+    emitter.Stop();
+    CHECK(emitter.Advance(.25f) && !emitter.Emitting());
+    emitter.Pause();
+    CHECK(!emitter.Advance(2.f));
+    emitter.Resume();
+    CHECK(!emitter.Advance(.25f));
+    emitter.Restart();
+    settings.emission.capacity = 0;
+    CHECK(!emitter.Configure(settings) && emitter.Emitting());
+    emitter.Clear();
+    CHECK(!emitter.Visible() && emitter.Elapsed() == 0.f);
+}
+
 void RunRuntimeTests()
 {
     LogLevels();
@@ -479,5 +509,6 @@ void RunRuntimeTests()
     CameraOutput();
     TemporaryCameraView();
     CameraWallCollision();
+    ParticlePlayback();
 }
 } // namespace tests

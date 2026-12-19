@@ -214,10 +214,11 @@ ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& r
     d.particle.size *= ref.scale;
     d.field.extent = d.field.extent * ref.scale;
     d.emission.offset = ref.offset + d.emission.offset * ref.scale;
+    if (!d.IsValid()) return nullptr;
     auto* effect = reuse ? reuse : actor.CreateComponent<ParticleComponent>();
     effect->SetTexture(tex);
-    effect->Init(d);
-    effect->Start();
+    effect->Configure(d);
+    effect->Play();
     return effect;
 }
 }
