@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 #include "Asset/Audio/Music.h"
 #include <cstring>
+#include <AL/alc.h>
 #include "Asset/AssetManager.h"
 #include "Asset/Audio/SoundEffect.h"
 #include "Audio/SoundMixer.h"
@@ -125,6 +126,14 @@ struct MaterialSmoke final : toy::Application
         sound->SetVolume(0);
         sound->SetSound("ToyKit/SE/Walk.wav");
         sound->SetLoop(true);
+        mixer->SetSoundEnable(false);
+        sound->Play();
+        CHECK(!sound->IsPlaying());
+        mixer->SetSoundEnable(true);
+        sound->Play();
+        mixer->SetSoundEnable(false);
+        CHECK(sound->IsPlaying());
+        mixer->SetSoundEnable(true);
         sound->Play();
         CHECK(sound->IsPlaying());
         sound->Enable3DSound(true);

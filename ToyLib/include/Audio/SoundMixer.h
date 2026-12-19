@@ -2,16 +2,13 @@
 #pragma once
 
 #include <string>
-#include <vector>
 #include <memory>
 
-#include <AL/al.h>
-#include <AL/alc.h>
 
 #include "Utils/MathUtil.h"      // Matrix4 / Vector3
 
 namespace toy {
-namespace detail { class MusicPlayer; class AudioDevice; class AudioSource; }
+namespace detail { class MusicPlayer; class AudioDevice; class SoundEffectPlayer; }
 
 //--------------------------------------
 // サウンド制御クラス
@@ -67,25 +64,12 @@ public:
     void ShutdownOpenAL();
 
 private:
-    
-    void PlayOneShot(const std::string& fileName, float volumeScale, const Vector3* position);
-
-    class AssetManager* mAssetManager { nullptr };   // アセット取得用ポインタ（非所有）
-    
+    friend class SoundComponent;
+    // メンバーは逆順に破棄され、デバイスはすべての再生ソースより長く生存する。
     std::unique_ptr<detail::AudioDevice> mDevice;
-
-    // 効果音（ワンショット再生用ソース群）
-    // OpenAL が参照するバッファはソースの破棄まで保持する。
-    struct OneShot
-    {
-        std::shared_ptr<class SoundEffect> sound;
-        std::unique_ptr<detail::AudioSource> source;
-    };
-    std::vector<OneShot> mOneShotSources;
-
     std::unique_ptr<detail::MusicPlayer> mMusic;
-    bool mSoundEnabled{true};
-    float mMasterVolume    { 1.0f };
+    std::unique_ptr<detail::SoundEffectPlayer> mEffects;
+    float mMasterVolume{1.0f};
 };
 
 } // namespace toy

@@ -1,23 +1,17 @@
-#include "MusicPlayer.h"
-#include "AudioDevice.h"
-#include "AudioSource.h"
-// Audio/SoundMixer.cpp
-#include "Utils/Log.h"
 #include "Audio/SoundMixer.h"
-#include "SourcePosition.h"
-
-#include "Asset/AssetManager.h"
-#include "Asset/Audio/Music.h"
-#include "Asset/Audio/SoundEffect.h"
-
-#include <cstdio>
+#include "MusicPlayer.h"
+#include "SoundEffectPlayer.h"
 #include <algorithm>
 
 namespace toy {
 
-SoundMixer::SoundMixer(AssetManager* assetManager) : mAssetManager(assetManager),
-    mDevice(std::make_unique<detail::AudioDevice>()),
-    mMusic(std::make_unique<detail::MusicPlayer>(assetManager, *mDevice)) {}
+SoundMixer::SoundMixer(AssetManager* assetManager)
+    : mDevice(std::make_unique<detail::AudioDevice>())
+    , mMusic(std::make_unique<detail::MusicPlayer>(assetManager, *mDevice))
+    , mEffects(std::make_unique<detail::SoundEffectPlayer>(assetManager, *mDevice))
+{
+}
+
 SoundMixer::~SoundMixer() = default;
 
 //--------------------------------------
@@ -31,7 +25,7 @@ void SoundMixer::InitOpenAL()
 void SoundMixer::ShutdownOpenAL()
 {
     mMusic->Shutdown();
-    mOneShotSources.clear();
+    mEffects->Clear();
     mDevice->Close();
 }
 
@@ -40,7 +34,7 @@ void SoundMixer::ShutdownOpenAL()
 //--------------------------------------
 void SoundMixer::SetSoundEnable(bool enable)
 {
-    mSoundEnabled = enable;
+    mEffects->SetEnabled(enable);
 }
 
 void SoundMixer::SetMasterVolume(float volume)
@@ -83,71 +77,20 @@ bool SoundMixer::IsPreviewingBGM() const { return mMusic->IsPreviewingBGM(); }
 //--------------------------------------
 void SoundMixer::PlaySoundEffect2D(const std::string& fileName, float volumeScale)
 {
-    PlayOneShot(fileName, volumeScale, nullptr);
+    mEffects->Play(fileName, volumeScale, nullptr);
 }
 
 void SoundMixer::PlaySoundEffect3D(const std::string& fileName, const Vector3& position, float volumeScale)
 {
-    PlayOneShot(fileName, volumeScale, &position);
+    mEffects->Play(fileName, volumeScale, &position);
 }
 
-void SoundMixer::PlayOneShot(const std::string& fileName, float volumeScale, const Vector3* position)
+void SoundMixer::Update(float deltaTime, const Matrix4& invViewMatrix)
 {
-    if (!mDevice->Ready() || !mSoundEnabled)
-    {
-        return;
-    }
-
-    const auto [soundMount, soundRelative] = mAssetManager->SplitPath(fileName);
-    auto se = mAssetManager->GetSoundEffect(soundMount, soundRelative);
-    if (!se)
-    {
-        return;
-    }
-
-    auto source = std::make_unique<detail::AudioSource>();
-    if (!source->Create()) return;
-    const auto src = source->Id();
-    alSourcei(src, AL_BUFFER, se->GetBuffer());
-    alSourcef(src, AL_GAIN, std::clamp(volumeScale, 0.0f, 1.0f));
-    if (position)
-    {
-        detail::SetSource3D(src, position->x, position->y, position->z);
-    }
-    else
-    {
-        detail::SetSource2D(src);
-    }
-
-    alSourcePlay(src);
-    mOneShotSources.push_back({std::move(se), std::move(source)});
-}
-
-//--------------------------------------
-// 毎フレーム更新
-//  - リスナー位置更新（カメラの invViewMatrix ベース）
-//  - BGM ストリーミング
-//  - 再生終了した SE ソースの削除
-//--------------------------------------
-void SoundMixer::Update(float deltaTime,
-                        const Matrix4& invViewMatrix)
-{
-    if (!mDevice->Ready())
-    {
-        return;
-    }
+    if (!mDevice->Ready()) return;
     detail::UpdateListener(invViewMatrix);
-
     mMusic->Update(deltaTime);
-
-    //====================
-    // SE ソースの掃除
-    //====================
-    std::erase_if(mOneShotSources, [](const OneShot& shot) {
-        if (shot.source->State() != AL_STOPPED) return false;
-        shot.source->Reset();
-        return true;
-    });
+    mEffects->Update();
 }
 
 } // namespace toy

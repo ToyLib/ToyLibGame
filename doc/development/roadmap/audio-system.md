@@ -25,3 +25,7 @@ AudioDevice がコンテキストを管理し、UpdateListener は従来のカ�
 ### Phase 2
 
 Music は検証済みのパスと形式を保持する。MusicPlayer は三つの再生枠の優先順位と復帰を管理し、MusicStream はそれぞれ専用の MusicDecoder、ソース、キューを所有する。低レベルの ReadChunk と Rewind は MusicDecoder に移した。初回は形式の検証と再生開始でファイルをそれぞれ開く。再生中に全曲をメモリへ展開しない。
+
+### Phase 3
+
+SoundEffectPlayer が単発音と Component の再生を所有し、EffectVoice が定位、音量、ループ、バッファ保持を担当する。Component は弱参照で操作する。SetSoundEnable(false) は両方の新規再生を抑止し、再生中の音は継続する。Component の音量も 0〜1 に揃える。
