@@ -1,0 +1,67 @@
+# 設計・計測記録
+
+[開発資料](README.md) · ファイル名順。過去のコード例は当時の検証条件を示します。
+
+## 構成
+
+- [1 フレームの処理順](architecture/frame.md)
+- [構成](architecture/toygen.md)
+- [ToyLib と ToyKit の全体構成](architecture/toylib-toykit.md)
+
+## 設計判断
+
+- [敵の行動を部品に分ける（第1段階）](design/behavior-blocks.md)
+- [Behavior攻撃アクション設計 ドラフトメモ（未確定）](design/combat-draft.md)
+- [GameFlow の見直し](design/gameflow-review.md)
+- [ToyLib Renderer リファクタリング記録（R1〜R7）](design/renderer-refactor.md)
+- [ToyLib と ToyKit の設計判断](design/runtime.md)
+- [ToyLib の視界判定と ToyKit のロックオンの整理計画](design/sensor-lockon-refactor.md)
+- [設計判断](design/toygen.md)
+- [ToyKit 設計方針](design/toykit.md)
+
+## 計画・実装・計測
+
+- [Actor・Component 設計整理](roadmap/actor-component.md)
+- [Assimp 撤去後のメッシュとアニメーションの整理](roadmap/animation-cleanup.md)
+- [スケルタルアニメーションの設計整理](roadmap/animation-system.md)
+- [AssetManager 設計整理](roadmap/asset-manager.md)
+- [AudioSystem 設計整理](roadmap/audio-system.md)
+- [Billboard の照明対応と TextBillboard の互換性](roadmap/billboard.md)
+- [大型の敵の部位別コライダー](roadmap/boss-colliders.md)
+- [カメラの責務分離](roadmap/camera-system.md)
+- [会話演出から ToyLib へ移す機能](roadmap/cutscene.md)
+- [公式マニュアル刷新計画](roadmap/documentation.md)
+- [FirstLight の Vulkan 画像取得待ち](roadmap/firstlight-acquire.md)
+- [FirstLight の GL・VK 性能比較と macOS の描画先取得待ち](roadmap/firstlight-performance.md)
+- [First Light での SPIR-V 1.0 と 1.6 の比較](roadmap/firstlight-spirv.md)
+- [FirstLight の Swapchain と画像取得待ち](roadmap/firstlight-swapchain.md)
+- [FirstLight の Vulkan 移行前後の実測](roadmap/firstlight-vulkan-migration.md)
+- [GPU プロファイリング導入計画](roadmap/gpu-profiling.md)
+- [ToyGenからGPU計算と描画をつなぐ](roadmap/gpu-programming.md)
+- [GPU リソース寿命管理の統一計画](roadmap/gpu-resource-lifetime.md)
+- [GPU リソース転送管理の導入計画](roadmap/gpu-resource-uploads.md)
+- [Vulkan 描画パイプラインの Push Descriptors 移行計画](roadmap/graphics-push-descriptors.md)
+- [Hero と Noriko の描画比較](roadmap/hero-noriko.md)
+- [InputSystem 設計整理](roadmap/input-system.md)
+- [Material・Shader の設計整理](roadmap/material-shader-design.md)
+- [Object Designer で組み立てる複合オブジェクト（Prefab）](roadmap/object-prefabs.md)
+- [OniTaiji から ToyKit へ共通機能を移す計画](roadmap/onitaiji-reuse.md)
+- [鬼退治 開発計画](roadmap/onitaiji.md)
+- [Particle の責務分離](roadmap/particle-system.md)
+- [物理・衝突判定の設計整理](roadmap/physics-collision.md)
+- [ToyLib 公開 API 整理](roadmap/public-api-cleanup.md)
+- [Phase 0 移行前の比較基準](roadmap/push-baseline/README.md)
+- [Vulkan Push Descriptors 移行計画](roadmap/push-descriptors.md)
+- [ToyLib から Assimp 依存を取り除く計画](roadmap/remove-assimp.md)
+- [描画バックエンドの移行案](roadmap/render-backends.md)
+- [Render Graph 導入計画](roadmap/render-graph.md)
+- [Shadow・SceneCapture・PostEffect のリソース管理分離](roadmap/render-pass-resources.md)
+- [Renderer の責務分離計画](roadmap/renderer-responsibilities.md)
+- [ボーンに取り付けたメッシュの描画修正](roadmap/rigid-mesh-attachments.md)
+- [Scene Marker 実装メモ](roadmap/scene-markers.md)
+- [Shader Reflection 導入計画](roadmap/shader-reflection.md)
+- [Star Relay から考える ToyKit 標準アセットと Studio 連携](roadmap/star-relay-reuse.md)
+- [ToDo](roadmap/todo.md)
+- [ImGui を ToyKit に移した結果](roadmap/toykit-imgui-overlay.md)
+- [ToyKit の機能候補](roadmap/toykit.md)
+- [ゲーム UI の設計整理](roadmap/ui-system.md)
