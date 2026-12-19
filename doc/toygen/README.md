@@ -72,7 +72,7 @@ inline constexpr char DisplayName[] = "Sphere Demo";
 | Windows（PowerShell） | `.\GameApp.exe --game SphereDemo` |
 | macOS・Linux | `./GameApp --game SphereDemo` |
 
-水色の球体とラベルが見えたら、左ドラッグとホイールで視点を動かします。作品が一覧に出ない場合は、[登録方法](../../README.md#起動するゲーム) に沿ってフォルダ名と名前空間の末尾が一致しているか確認します。
+水色の球体とラベルが見えたら、左ドラッグとホイールで視点を動かします。作品が一覧に出ない場合は、[登録方法](../setup/launcher.md#起動するゲーム) に沿ってフォルダ名と名前空間の末尾が一致しているか確認します。
 
 ## デモにルールを加えてゲームにする
 
