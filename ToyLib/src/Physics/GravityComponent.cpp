@@ -89,17 +89,11 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     //==========================================================================
     // Pre) 動く床への追従（前フレームの接地床で“予測”追従）
     //==========================================================================
-    if (mIsGrounded && mGroundCollider)
+    if (mIsGrounded)
     {
-        // mGroundCollider が PhysWorld に登録されているかを確認
-        if (!phys->HasCollider(mGroundCollider))
+        if (auto* ground = mGroundCollider.Resolve())
         {
-            // 床が削除された場合はクリア
-            mGroundCollider = nullptr;
-        }
-        else if (mGroundCollider->GetEnabled())
-        {
-            if (Actor* groundOwner = mGroundCollider->GetOwner())
+            if (Actor* groundOwner = ground->GetOwner())
             {
                 const Vector3 groundPos = groundOwner->GetPosition();
                 const Vector3 deltaG    = groundPos - mPrevGroundPos;
@@ -161,7 +155,7 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     {
         mGroundPose.valid    = false;
         mGroundPose.grounded = false;
-        mGroundPose.collider = nullptr;
+        mGroundPose.collider = {};
     }
 
     //==========================================================================
@@ -171,9 +165,9 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     {
         if (hit.source == GroundSource::Collider && hit.collider && hit.collider->HasFlag(C_GROUND))
         {
-            if (mGroundCollider != hit.collider)
+            if (mGroundCollider.Resolve() != hit.collider)
             {
-                mGroundCollider = hit.collider;
+                mGroundCollider = hit.collider->GetHandle();
 
                 if (Actor* groundOwner = hit.collider->GetOwner())
                 {
@@ -183,7 +177,7 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
         }
         else
         {
-            mGroundCollider = nullptr;
+            mGroundCollider = {};
         }
     }
 
@@ -210,12 +204,12 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
 
             if (hit.source == GroundSource::Collider && hit.collider)
             {
-                mGroundCollider = hit.collider;
+                mGroundCollider = hit.collider->GetHandle();
                 mPrevGroundPos  = hit.collider->GetOwner()->GetPosition();
             }
             else
             {
-                mGroundCollider = nullptr;
+                mGroundCollider = {};
             }
 
             UpdateGroundPoseCache(owner, hit, deltaTime, true, wasGrounded);
@@ -243,12 +237,12 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
 
                 if (hit.source == GroundSource::Collider && hit.collider)
                 {
-                    mGroundCollider = hit.collider;
+                    mGroundCollider = hit.collider->GetHandle();
                     mPrevGroundPos  = hit.collider->GetOwner()->GetPosition();
                 }
                 else
                 {
-                    mGroundCollider = nullptr;
+                    mGroundCollider = {};
                 }
 
                 UpdateGroundPoseCache(owner, hit, deltaTime, true, wasGrounded);
@@ -290,12 +284,12 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
         {
             if (hit.source == GroundSource::Collider && hit.collider)
             {
-                mGroundCollider = hit.collider;
+                mGroundCollider = hit.collider->GetHandle();
                 mPrevGroundPos  = hit.collider->GetOwner()->GetPosition();
             }
             else
             {
-                mGroundCollider = nullptr;
+                mGroundCollider = {};
             }
 
             Vector3 cur = owner->GetPosition();
@@ -341,12 +335,12 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
                 // ここは「床を信じて確定」
                 if (hit.source == GroundSource::Collider && hit.collider)
                 {
-                    mGroundCollider = hit.collider;
+                    mGroundCollider = hit.collider->GetHandle();
                     mPrevGroundPos  = hit.collider->GetOwner()->GetPosition();
                 }
                 else
                 {
-                    mGroundCollider = nullptr;
+                    mGroundCollider = {};
                 }
 
                 Vector3 cur = owner->GetPosition();
@@ -370,7 +364,7 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     // 6) 自由落下
     //==========================================================================
     mIsGrounded     = false;
-    mGroundCollider = nullptr;
+    mGroundCollider = {};
 
     mGroundPose.valid    = hasGround;
     mGroundPose.grounded = false;
@@ -424,7 +418,7 @@ void GravityComponent::UpdateGroundPoseCache(Actor* owner,
     mGroundPose.grounded = groundedNow;
     mGroundPose.y        = hit.y;
     mGroundPose.normal   = hit.normal;
-    mGroundPose.collider = hit.collider;
+    mGroundPose.collider = hit.collider ? hit.collider->GetHandle() : ColliderHandle{};
 
     Quaternion inv = owner->GetRotation();
     inv.Conjugate();

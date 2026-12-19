@@ -264,7 +264,7 @@ bool PhysWorld::RayHitWallEx(const Vector3& start,
     bool    hit      = false;
     Vector3 bestN    = Vector3::UnitY;
 
-    for (auto* col : mColliders)
+    for (auto* col : mRegistry.Items())
     {
         if (!col || !col->GetEnabled())
         {
@@ -350,7 +350,7 @@ bool PhysWorld::Raycast(const Vector3& origin,
     bool    hitAny   = false;
     Vector3 bestN    = Vector3::UnitY;
 
-    for (auto* col : mColliders)
+    for (auto* col : mRegistry.Items())
     {
         if (!col || !col->GetEnabled())
         {

@@ -15,3 +15,7 @@ main 72d23bc7 から codex/physics-collision で実施。PhysWorld を窓口と�
 ### Phase 0
 
 PhysicsTests に壁、Trigger、無効化、登録解除、Ray、Sphere、地形を追加。Actor・Runtime・Sensor・LockOn を合わせた 5 件が通過。MoveComponent が移動後にも壁の押し戻しを実行する点を維持する。
+
+### Phase 1
+
+登録ごとに弱参照を発行。接触、視界、移動床、影のキャッシュから寿命切れの対象を参照しない。Collider が境界を所有し描画の参照経路も移行した。削除、再登録、Dead を含む関連 5 件が通過。

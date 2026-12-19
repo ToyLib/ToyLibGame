@@ -27,16 +27,25 @@ void Contacts()
     CHECK(world.GetColliderCount() == 2);
     wall->SetIsTrigger(true);
     world.Test();
-    CHECK(body->GetTargetColliders().size() == 1);
+    CHECK(body->Contacts().size() == 1);
     CHECK(player.GetPosition() == Vector3::Zero);
     wall->SetEnabled(false);
     world.Test();
-    CHECK(body->GetTargetColliders().empty());
+    CHECK(body->Contacts().empty());
     wall->SetEnabled(true);
     wall->SetIsTrigger(false);
     world.Test();
     CHECK(player.GetPosition().x < -0.49f);
+    auto contact = body->Contacts().front();
+    CHECK(contact.Resolve() == wall);
     obstacle.RemoveComponent(wall);
+    CHECK(!contact.Resolve());
+    auto* replacement = Box(obstacle, C_WALL, 1);
+    auto handle = replacement->GetHandle();
+    CHECK(!contact.Resolve() && handle.Resolve() == replacement);
+    obstacle.DestroyActor();
+    CHECK(!handle.Resolve());
+    obstacle.RemoveComponent(replacement);
     CHECK(world.GetColliderCount() == 1);
 }
 

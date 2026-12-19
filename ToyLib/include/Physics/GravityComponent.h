@@ -2,6 +2,7 @@
 // GravityComponent.h
 //======================================================================
 #pragma once
+#include "Physics/ColliderRegistry.h"
 
 #include "Engine/Core/Component.h"
 #include "Utils/MathUtil.h"
@@ -83,7 +84,7 @@ public:
     float GetVelocityY() const { return mVelocityY; }
 
     // 現在乗っている床（Collider 床のみ）
-    const class ColliderComponent* GetGroundCollider() const { return mGroundCollider; }
+    const class ColliderComponent* GetGroundCollider() const { return mGroundCollider.Resolve(); }
 
     //--------------------------------------------------------------------------
     // Ground pose cache（外部参照用）
@@ -109,7 +110,7 @@ public:
         Quaternion smooth { Quaternion::Identity };
 
         // Collider 床のときのみ有効
-        const class ColliderComponent* collider { nullptr };
+        ColliderHandle collider;
     };
 
     const GroundPose& GetGroundPose() const { return mGroundPose; }
@@ -168,7 +169,7 @@ private:
     float mPenetrationEps   {};
 
     // 現在乗っている床
-    const ColliderComponent* mGroundCollider { nullptr };
+    ColliderHandle mGroundCollider;
     Vector3 mPrevGroundPos  { Vector3::Zero };
 
     // 地面情報キャッシュ

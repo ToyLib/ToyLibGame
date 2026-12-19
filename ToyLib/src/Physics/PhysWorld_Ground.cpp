@@ -216,7 +216,7 @@ bool PhysWorld::GetNearestGroundHitAtXZ(const Vector3& pos, GroundHit& outHit, c
     const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
 
     // Collider床：上面サンプル
-    for (const ColliderComponent* c : mColliders)
+    for (const ColliderComponent* c : mRegistry.Items())
     {
         if (ignore && c && c->GetOwner() == ignore)
         {
@@ -276,7 +276,7 @@ bool PhysWorld::GetGroundHitRayDown(const Vector3& origin,
     const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
 
     // Collider床
-    for (const ColliderComponent* c : mColliders)
+    for (const ColliderComponent* c : mRegistry.Items())
     {
         if (!c || !c->GetEnabled())
         {
@@ -350,7 +350,7 @@ bool PhysWorld::GetGroundHitSweepDown(float startY,
     const float cosMaxSlope = cosf(Math::ToRadians(mMaxGroundSlopeDeg));
 
     // Collider床
-    for (const ColliderComponent* c : mColliders)
+    for (const ColliderComponent* c : mRegistry.Items())
     {
         if (!c || c == ignore)
         {

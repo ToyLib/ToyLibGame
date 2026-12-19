@@ -89,7 +89,7 @@ bool PhysWorld::ResolveCeiling(Actor* a,
     const float kBroadEps = 0.02f;
     bool hitAny = false;
 
-    for (auto* c1 : mColliders)
+    for (auto* c1 : mRegistry.Items())
     {
         if (!c1)
         {
@@ -116,7 +116,7 @@ bool PhysWorld::ResolveCeiling(Actor* a,
             continue;
         }
 
-        for (auto* c2 : mColliders)
+        for (auto* c2 : mRegistry.Items())
         {
             if (!c2)
             {
@@ -192,7 +192,7 @@ void PhysWorld::QueryView(const ViewQueryDesc& desc,
     const float nearD   = std::max(0.0f, desc.nearOverrideDist);
     const float nearDSq = nearD * nearD;
 
-    for (auto* col : mColliders)
+    for (auto* col : mRegistry.Items())
     {
         if (!col)
         {
@@ -265,7 +265,7 @@ void PhysWorld::QueryView(const ViewQueryDesc& desc,
 
                 bool blocked = false;
 
-                for (auto* blockCol : mColliders)
+                for (auto* blockCol : mRegistry.Items())
                 {
                     if (!blockCol)
                     {
@@ -319,8 +319,7 @@ void PhysWorld::QueryView(const ViewQueryDesc& desc,
         }
 
         ViewQueryHit h;
-        h.mCollider = col;
-        h.mRegistration = mColliderRegistrations.at(col);
+        h.collider = col->GetHandle();
         h.dist     = dist;
         h.cosAngle = cosAng;
         outHits.emplace_back(h);
@@ -329,17 +328,13 @@ void PhysWorld::QueryView(const ViewQueryDesc& desc,
 
 const ColliderComponent* PhysWorld::ResolveViewHit(const ViewQueryHit& hit) const
 {
-    const auto it = mColliderRegistrations.find(hit.mCollider);
-    if (it == mColliderRegistrations.end() || it->second != hit.mRegistration)
-    {
-        return nullptr;
-    }
-    return it->first->GetEnabled() ? it->first : nullptr;
+    auto* c = hit.collider.Resolve();
+    return mRegistry.Contains(c) ? c : nullptr;
 }
 
 bool PhysWorld::HasCollider(const ColliderComponent* c) const
 {
-    return mColliderRegistrations.contains(c);
+    return mRegistry.Contains(c);
 }
 
 } // namespace toy

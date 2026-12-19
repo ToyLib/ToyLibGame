@@ -46,6 +46,7 @@ public:
                 [target](const Item& item) { return item.get() == target; });
             if (it == list->end()) continue;
             auto removed = std::move(*it);
+            removed->mAttached = false;
             if (mDepth) mRetired.push_back(std::move(removed));
             else list->erase(it);
             return;

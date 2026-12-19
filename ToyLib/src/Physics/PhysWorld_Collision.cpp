@@ -25,7 +25,7 @@ void PhysWorld::UpdateMovementTracking()
     // 前フレームの判定結果をクリア（mLastActorPositions は履歴として残す）
     mIsMovingThisFrame.clear();
 
-    for (auto* c : mColliders)
+    for (auto* c : mRegistry.Items())
     {
         if (!c)
         {
@@ -72,43 +72,46 @@ bool PhysWorld::IsActorMoving(const Actor* actor) const
 //=============================================================================
 // Collider 管理
 //=============================================================================
+ColliderComponent* ColliderHandle::Resolve() const
+{
+    const auto slot = mSlot.lock();
+    return slot && slot->collider->GetEnabled() ? slot->collider : nullptr;
+}
+
+uint64_t ColliderHandle::Id() const
+{
+    const auto slot = mSlot.lock();
+    return slot ? slot->id : 0;
+}
+
+void ColliderRegistry::Add(ColliderComponent* c)
+{
+    if (!c || Contains(c)) return;
+    auto slot = std::make_shared<ColliderHandle::Slot>(ColliderHandle::Slot{c, mNextId++});
+    mSlots.emplace(c, slot);
+    c->mHandle = ColliderHandle(slot);
+    mItems.push_back(c);
+}
+
+bool ColliderRegistry::Remove(ColliderComponent* c)
+{
+    if (!mSlots.erase(c)) return false;
+    std::erase(mItems, c);
+    return true;
+}
+
 void PhysWorld::AddCollider(ColliderComponent* c)
 {
-    if (!c)
-    {
-        return;
-    }
-
-    if (!mColliderRegistrations.emplace(c, mNextRegistration).second)
-    {
-        return;
-    }
-    ++mNextRegistration;
-    mColliders.emplace_back(c);
+    mRegistry.Add(c);
 }
 
 void PhysWorld::RemoveCollider(ColliderComponent* c)
 {
-    if (!c)
-    {
-        return;
-    }
-
-    auto it = std::find(mColliders.begin(), mColliders.end(), c);
-    if (it == mColliders.end())
-    {
-        return;
-    }
-
+    if (!mRegistry.Remove(c)) return;
     Actor* owner = c->GetOwner();
-    mColliders.erase(it);
-    mColliderRegistrations.erase(c);
-
-    // 他の Collider がまだ同じ Actor を参照していなければ、
-    // 移動判定キャッシュ（ダングリングポインタ化を防ぐ）も破棄する
     if (owner)
     {
-        const bool stillReferenced = std::any_of(mColliders.begin(), mColliders.end(),
+        const bool stillReferenced = std::any_of(mRegistry.Items().begin(), mRegistry.Items().end(),
             [owner](const ColliderComponent* other) { return other && other->GetOwner() == owner; });
 
         if (!stillReferenced)
@@ -125,7 +128,7 @@ void PhysWorld::RemoveCollider(ColliderComponent* c)
 void PhysWorld::GetCollidersByAnyFlags(uint32_t mask,
                                       std::vector<ColliderComponent*>& out) const
 {
-    for (auto* col : mColliders)
+    for (auto* col : mRegistry.Items())
     {
         if (!col)
         {
@@ -147,7 +150,7 @@ void PhysWorld::GetCollidersByAnyFlags(uint32_t mask,
 void PhysWorld::GetCollidersByAllFlags(uint32_t mask,
                                       std::vector<ColliderComponent*>& out) const
 {
-    for (auto* col : mColliders)
+    for (auto* col : mRegistry.Items())
     {
         if (!col)
         {
@@ -179,7 +182,7 @@ void PhysWorld::CollideAndCallback(uint32_t flagA,
 {
     constexpr float kMinPushSq = 1e-10f;
 
-    for (auto* c1 : mColliders)
+    for (auto* c1 : mRegistry.Items())
     {
         if (!c1 || !c1->GetEnabled())
         {
@@ -201,7 +204,7 @@ void PhysWorld::CollideAndCallback(uint32_t flagA,
         float   bestLenSq = 0.0f;
         bool    hasPush   = false;
 
-        for (auto* c2 : mColliders)
+        for (auto* c2 : mRegistry.Items())
         {
             if (!c2 || !c2->GetEnabled())
             {
@@ -293,11 +296,11 @@ void PhysWorld::Test()
     UpdateMovementTracking();
 
     // 前フレームの衝突情報をクリア
-    for (auto* c : mColliders)
+    for (auto* c : mRegistry.Items())
     {
         if (c)
         {
-            c->ClearCollidBuffer();
+            c->ClearContacts();
         }
     }
 
@@ -327,14 +330,14 @@ void PhysWorld::Test()
     const uint32_t atkMask = C_PLAYER_TEAM | C_HITBOX;
     const uint32_t defMask = C_ENEMY_TEAM  | C_HURTBOX;
 
-    for (auto* c1 : mColliders)
+    for (auto* c1 : mRegistry.Items())
     {
         if (!HasAll(c1, atkMask))
         {
             continue;
         }
 
-        for (auto* c2 : mColliders)
+        for (auto* c2 : mRegistry.Items())
         {
             if (!HasAll(c2, defMask))
             {

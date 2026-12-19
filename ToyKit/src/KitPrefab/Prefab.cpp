@@ -372,8 +372,11 @@ void Prefab::DetectCollisionEvents()
         return;
     }
 
-    for (auto* other : mCollider->GetTargetColliders())
+    const auto contacts = mCollider->Contacts();
+    for (const auto& contact : contacts)
     {
+        auto* other = contact.Resolve();
+        if (!other) continue;
         mOnCollision.Emit(CollisionEvent{ other });
         if (!IsActive())
         {

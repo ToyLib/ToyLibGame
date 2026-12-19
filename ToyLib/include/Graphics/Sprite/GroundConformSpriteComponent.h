@@ -1,4 +1,5 @@
 #pragma once
+#include "Physics/ColliderRegistry.h"
 #include "Graphics/Sprite/FootSpriteComponent.h"
 
 #include <memory>
@@ -65,7 +66,7 @@ private:
     float   mPrevDepth { 0.0f };
     int     mPrevDiv   { -1 };
     
-    const class ColliderComponent* mPrevGroundCol { nullptr };
+    ColliderHandle mPrevGroundCol;
     float mPrevBaseY { 0 };
 };
 

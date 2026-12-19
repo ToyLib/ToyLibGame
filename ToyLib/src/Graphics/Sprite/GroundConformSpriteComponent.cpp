@@ -58,7 +58,7 @@ bool GroundConformSpriteComponent::SampleGroundAtXZ(const Vector3& pos, GroundHi
         {
             const auto& gp = grav->GetGroundPose();
             refY   = gp.y;
-            refCol = gp.collider;
+            refCol = gp.collider.Resolve();
         }
     }
 
@@ -226,12 +226,12 @@ void GroundConformSpriteComponent::RebuildGridIfNeeded()
         if (grav->HasGroundPose())
         {
             const auto& gp = grav->GetGroundPose();
-            curCol    = gp.collider;
+            curCol    = gp.collider.Resolve();
             curY      = gp.y;
             curNormal = gp.normal;
 
             // (1) 乗ってる床が変わった
-            if (curCol != mPrevGroundCol)
+            if (curCol != mPrevGroundCol.Resolve())
             {
                 groundChanged = true;
             }
@@ -253,7 +253,7 @@ void GroundConformSpriteComponent::RebuildGridIfNeeded()
         else
         {
             // GroundPose 無い状態に変わったなら再構築扱い
-            if (mPrevGroundCol != nullptr)
+            if (mPrevGroundCol.Resolve() != nullptr)
             {
                 groundChanged = true;
             }
@@ -301,14 +301,14 @@ void GroundConformSpriteComponent::RebuildGridIfNeeded()
             }
             else
             {
-                mPrevGroundCol  = nullptr;
+                mPrevGroundCol  = {};
                 mPrevBaseY      = mBaseY;
                 mPrevBaseNormal = Vector3::UnitY;
             }
         }
         else
         {
-            mPrevGroundCol  = nullptr;
+            mPrevGroundCol  = {};
             mPrevBaseY      = mBaseY;
             mPrevBaseNormal = Vector3::UnitY;
         }

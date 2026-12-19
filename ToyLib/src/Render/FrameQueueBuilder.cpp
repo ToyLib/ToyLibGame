@@ -2,6 +2,7 @@
 #include "Engine/Core/Actor.h"
 #include "Graphics/VisualComponent.h"
 #include "Physics/BoundingVolumeComponent.h"
+#include "Physics/ColliderComponent.h"
 #include "Utils/FrustumUtil.h"
 
 #include <algorithm>
@@ -33,7 +34,8 @@ void FrameQueueBuilder::Build(std::span<VisualComponent* const> visuals, const M
             const auto first = static_cast<uint32_t>(queue.Items().size());
             visual->GatherShadowItems(queue);
             auto* owner = visual->GetOwner();
-            const auto* bounds = owner ? owner->GetComponent<BoundingVolumeComponent>() : nullptr;
+            auto* collider = owner ? owner->GetComponent<ColliderComponent>() : nullptr;
+            const auto* bounds = collider ? collider->GetBoundingVolume() : (owner ? owner->GetComponent<BoundingVolumeComponent>() : nullptr);
             const Cube box = bounds ? bounds->GetWorldAABB() : Cube{};
             for (size_t c = 0; c < cascades.size(); ++c)
             {

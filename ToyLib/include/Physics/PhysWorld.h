@@ -2,6 +2,7 @@
 // PhysWorld.h
 //=============================================================================
 #pragma once
+#include "Physics/ColliderRegistry.h"
 
 #include "Utils/MathUtil.h"
 #include "Physics/ColliderFlags.h"
@@ -115,10 +116,7 @@ struct ViewQueryHit
     float dist     { 0.0f };
     float cosAngle { -1.0f };
 
-private:
-    friend class PhysWorld;
-    const ColliderComponent* mCollider { nullptr };
-    uint64_t mRegistration             { 0 };
+    ColliderHandle collider;
 };
 
 //=============================================================================
@@ -268,7 +266,7 @@ public:
                         uint32_t ceilingFlag,
                         Vector3& outPush) const;
     
-    size_t GetColliderCount() const { return mColliders.size(); }
+    size_t GetColliderCount() const { return mRegistry.Items().size(); }
     
 
     //=============================================================
@@ -381,10 +379,8 @@ private:
     std::vector<Polygon> mTerrainPolygons;
     TerrainGrid          mTerrainGrid{};
 
-    std::vector<ColliderComponent*> mColliders;
-    // 同じアドレスに生成された別の Collider を古い検知結果から参照しない。
-    std::unordered_map<const ColliderComponent*, uint64_t> mColliderRegistrations;
-    uint64_t mNextRegistration { 1 };
+    ColliderRegistry mRegistry;
+
 
     std::unordered_map<const Actor*, Vector3> mLastActorPositions;
     std::unordered_map<const Actor*, bool>    mIsMovingThisFrame;

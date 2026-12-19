@@ -107,7 +107,7 @@ bool PhysWorld::SampleGroundAtPoint(const Vector3& samplePos,
     //==============================
     // (A) Collider床：OBB上面サンプル（統一）
     //==============================
-    for (const ColliderComponent* col : mColliders)
+    for (const ColliderComponent* col : mRegistry.Items())
     {
         if (!col || !col->GetEnabled())
         {
