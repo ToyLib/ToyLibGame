@@ -11,7 +11,7 @@
 #include "Utils/MathUtil.h"      // Matrix4 / Vector3
 
 namespace toy {
-namespace detail { class AudioDevice; class AudioSource; }
+namespace detail { class MusicPlayer; class AudioDevice; class AudioSource; }
 
 //--------------------------------------
 // サウンド制御クラス
@@ -47,7 +47,7 @@ public:
     bool PreviewBGM(const std::string& file, float volume, float fadeInSec);
     void SetPreviewVolume(float volume);
     void StopBGMPreview();
-    bool IsPreviewingBGM() const { return bool(mPreview); }
+    bool IsPreviewingBGM() const;
     
     // 効果音のワンショット再生
     void PlaySoundEffect2D(const std::string& fileName, float volumeScale = 1.0f);
@@ -60,7 +60,7 @@ public:
     void Update(float deltaTime, const Matrix4& invViewMatrix);
     
     float GetMasterVolume() const { return mMasterVolume; }
-    float GetBgmVolume() const { return mBgmVolume; }
+    float GetBgmVolume() const;
     
     // OpenAL 初期化/終了
     void InitOpenAL();
@@ -69,11 +69,6 @@ public:
 private:
     
     void PlayOneShot(const std::string& fileName, float volumeScale, const Vector3* position);
-
-    struct Stream;
-    Stream* ActiveStream() const;
-    void ReplaceStream(std::unique_ptr<Stream>& slot, std::unique_ptr<Stream> next);
-    bool StartTemporary(std::unique_ptr<Stream>& slot, const std::string& file, float volume, float fadeInSec);
 
     class AssetManager* mAssetManager { nullptr };   // アセット取得用ポインタ（非所有）
     
@@ -88,14 +83,8 @@ private:
     };
     std::vector<OneShot> mOneShotSources;
 
-    // 試聴 → イベント演出 → 通常曲の順で優先。下の曲は再生位置を保持する。
-    std::unique_ptr<Stream> mPreview, mOverride, mSceneMusic;
-    std::shared_ptr<class Music> mLoadedBGM;
-
-    // 共通設定（ミュート系／音量）
-    bool  mBgmEnabled   { true };                      // BGM 全体の ON/OFF
-    bool  mSoundEnabled { true };                      // 効果音 全体の ON/OFF
-    float mBgmVolume       { 1.0f };                      // BGM全体ボリューム（効果音には影響しない）
+    std::unique_ptr<detail::MusicPlayer> mMusic;
+    bool mSoundEnabled{true};
     float mMasterVolume    { 1.0f };
 };
 

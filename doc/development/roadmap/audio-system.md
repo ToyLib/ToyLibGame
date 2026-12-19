@@ -21,3 +21,7 @@ SceneAudio がシーン曲、AudioPanel が試聴、KitCore とゲームが単�
 ### Phase 1
 
 AudioDevice がコンテキストを管理し、UpdateListener は従来のカメラ座標変換を維持する。音声が使えない場合は再生開始を見送る。Music と単発音のソースは AudioSource で所有し、バッファ解放前に破棄する。
+
+### Phase 2
+
+Music は検証済みのパスと形式を保持する。MusicPlayer は三つの再生枠の優先順位と復帰を管理し、MusicStream はそれぞれ専用の MusicDecoder、ソース、キューを所有する。低レベルの ReadChunk と Rewind は MusicDecoder に移した。初回は形式の検証と再生開始でファイルをそれぞれ開く。再生中に全曲をメモリへ展開しない。

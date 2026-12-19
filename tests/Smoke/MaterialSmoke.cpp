@@ -1,4 +1,6 @@
 #include "TestSupport.h"
+#include "Asset/Audio/Music.h"
+#include <cstring>
 #include "Asset/AssetManager.h"
 #include "Asset/Audio/SoundEffect.h"
 #include "Audio/SoundMixer.h"
@@ -96,6 +98,18 @@ struct MaterialSmoke final : toy::Application
         assets->Mount("AudioTest", std::filesystem::path(__FILE__).parent_path().parent_path()
             .parent_path() / "Game/OniTaiji/Assets");
         const char* song = "AudioTest/BGM/MusMus-BGM-112.ogg";
+        auto track = assets->GetMusic("AudioTest", "BGM/MusMus-BGM-112.ogg");
+        CHECK(track);
+        toy::MusicDecoder first, second;
+        CHECK(first.Open(track->GetFilePath()) && second.Open(track->GetFilePath()));
+        alignas(short) unsigned char head[4096], next[4096];
+        CHECK(first.ReadChunk(head, sizeof(head)) == sizeof(head));
+        CHECK(first.ReadChunk(next, sizeof(next)) == sizeof(next));
+        CHECK(second.ReadChunk(next, sizeof(next)) == sizeof(next));
+        CHECK(std::memcmp(head, next, sizeof(head)) == 0);
+        first.Rewind();
+        CHECK(first.ReadChunk(next, sizeof(next)) == sizeof(next));
+        CHECK(std::memcmp(head, next, sizeof(head)) == 0);
         CHECK(mixer->PlaySceneBGM(song, 0, 1));
         CHECK(mixer->PlaySceneBGM(song, 0, 0));
         CHECK(mixer->PlayBGMOverride(song, 0));
