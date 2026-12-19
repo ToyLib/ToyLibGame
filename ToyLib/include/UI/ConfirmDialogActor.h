@@ -101,7 +101,6 @@ public:
     ConfirmDialogActor(class Application* app, const Desc& desc);
     ~ConfirmDialogActor() override = default;
 
-    void OnInput(const struct InputState& state) override;
 
     // defaultYes：開いたときに「はい」を選んだ状態にするか
     void Show(const std::string& text, ResultFn onResult, bool defaultYes = true);
@@ -109,6 +108,7 @@ public:
 
 protected:
     void OnLayoutChanged(const UIRect& rect) override;
+    void OnUIInput(const UIInput& input) override;
     void OnHidden() override;
 
 private:

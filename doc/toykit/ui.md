@@ -124,7 +124,7 @@ if (auto* gauge = Hud().Gauge("Pulse"))
 メッセージ・選択肢・確認ダイアログは **Modal**（入力を占有する）。開いている間は:
 
 - Scene の `ProcessInput()` が呼ばれない（`GameFlow` が止める）
-- 通常の Actor の `OnInput()` / Component の `ProcessInput()` も呼ばれない
+- 通常の Actor の `OnInput()` / Component の `OnInput()` も呼ばれない
 
 なので Scene 側で「メッセージが開いているかどうか」を調べて入力を無視する、といった処理は書かなくてよい。
 プレイヤーキャラ（`mPlayer->ProcessInput()` のように Scene から呼んでいるもの）も自動的に止まる。
@@ -473,9 +473,9 @@ protected:
     }
     void OnHidden() override { SetVisible(false); }
 
-    void OnInput(const toy::InputState& state) override
+    void OnUIInput(const toy::UIInput& input) override
     {
-        // スタックに積まれている間だけ呼ばれる
+        if (input.Cancel()) Hide();
     }
 
 private:

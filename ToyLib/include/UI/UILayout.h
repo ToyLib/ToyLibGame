@@ -56,7 +56,9 @@ struct UIRect
     Vector2 GetPoint(UIAnchor anchor) const;
 
     // 内側に余白をとった矩形
-    UIRect Inset(const Vector2& padding) const;
+    UIRect Inset(const Vector2& padding) const { return Inset(padding, padding); }
+    UIRect Inset(const Vector2& start, const Vector2& end) const;
+    Vector2 ToLocal(const Vector2& point) const { return point - pos; }
 };
 
 struct UILayout
@@ -72,6 +74,7 @@ struct UILayout
 
     // 親矩形から自分の矩形を求める
     UIRect Resolve(const UIRect& parent) const;
+    static UILayout FromRect(const UIRect& rect, const UIRect& parent);
 };
 
 // UI のルート矩形（実画面を UI 論理座標に換算したもの）

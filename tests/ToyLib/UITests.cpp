@@ -75,6 +75,29 @@ void StackMutation()
     CHECK(stack.IsEmpty() && !base.HasFocus() && !front.HasFocus());
 }
 
+void Navigation()
+{
+    UIRepeat repeat;
+    CHECK(repeat.Pulse(true, true));
+    repeat.Advance(.3f);
+    CHECK(!repeat.Pulse(false, true));
+    repeat.Advance(.11f);
+    CHECK(repeat.Pulse(false, true));
+    CHECK(!repeat.Pulse(false, true));
+    repeat.Advance(.1f);
+    CHECK(repeat.Pulse(false, true));
+    CHECK(!repeat.Pulse(false, false));
+    CHECK(!repeat.Pulse(false, true));
+    CHECK(UIInput::MoveSelection(0, -1, 3, true) == 2);
+    CHECK(UIInput::MoveSelection(2, 1, 3, false) == 2);
+    CHECK(UIInput::MoveSelection(0, 1, 0, true) == 0);
+    UIRect root{Vector2(-10, 20), Vector2(100, 200)};
+    const auto r = root.Inset(Vector2(5, 6), Vector2(8, 220));
+    CHECK(r.size.x == 87 && r.size.y == 0);
+    const auto resolved = UILayout::FromRect(r, root).Resolve(root);
+    CHECK(resolved.pos.x == -5 && resolved.pos.y == 26);
+}
+
 void TransitionAndLayout()
 {
     Application app;
@@ -116,6 +139,7 @@ void TransitionAndLayout()
 
 void RunUITests()
 {
+    Navigation();
     StackAndInput();
     StackMutation();
     TransitionAndLayout();

@@ -23,3 +23,7 @@ UIStack は ActorHandle と登録ごとの番号で配信対象を確認する�
 ### Phase 2
 
 Show と Hide でスタックと開閉状態を同期し、閉じ始めに入力を解放する。4 種の通知、途中反転、即時完了と二重終了を検証。入力専用の画面は即時遷移とし、Scene Viewer のセッションは HasSession で区別した。関連 6 件が通過。
+
+### Phase 3
+
+UIInput で方向リピート、決定・取消を共通化し、入力の割り当ては InputSystem に従う。HUD の既存 Resolve 処理を保ち、親座標変換と非対称余白を UILayout / UIRect に集約。Starter のボタン表記も Button に移行。StarterSmoke がビルドでき、CTest 26 件が通過。

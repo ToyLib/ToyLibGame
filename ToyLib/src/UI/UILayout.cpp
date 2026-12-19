@@ -36,14 +36,18 @@ Vector2 UIRect::GetPoint(UIAnchor anchor) const
     return Vector2(pos.x + size.x * r.x, pos.y + size.y * r.y);
 }
 
-UIRect UIRect::Inset(const Vector2& padding) const
+UIRect UIRect::Inset(const Vector2& start, const Vector2& end) const
 {
-    UIRect r;
-    r.pos  = Vector2(pos.x + padding.x, pos.y + padding.y);
-    // 余白が元の矩形より大きい場合も、内側の幅と高さは 0 未満にしない。
-    r.size = Vector2(Math::Max(0.0f, size.x - padding.x * 2.0f),
-                     Math::Max(0.0f, size.y - padding.y * 2.0f));
-    return r;
+    return {pos + start, Vector2(Math::Max(0.f, size.x - start.x - end.x),
+                                 Math::Max(0.f, size.y - start.y - end.y))};
+}
+
+UILayout UILayout::FromRect(const UIRect& rect, const UIRect& parent)
+{
+    UILayout layout;
+    layout.offset = parent.ToLocal(rect.pos);
+    layout.size = rect.size;
+    return layout;
 }
 
 //=============================================================================

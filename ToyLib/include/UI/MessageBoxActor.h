@@ -99,7 +99,6 @@ public:
     ~MessageBoxActor() override = default;
     
     void OnUpdate(float dt) override;
-    void OnInput(const struct InputState& state) override;
     
     using DecideFn = std::function<void(int index)>;
 
@@ -128,6 +127,7 @@ public:
 protected:
     void OnLayoutChanged(const UIRect& rect) override;
     void OnHide() override;
+    void OnUIInput(const UIInput& input) override;
     void OnHidden() override;
     
 private:

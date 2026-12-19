@@ -100,7 +100,6 @@ public:
     ChoiceListActor(class Application* app, const Desc& desc);
     ~ChoiceListActor() override = default;
 
-    void OnInput(const struct InputState& state) override;
 
     void Show(const std::vector<std::string>& items,
               DecideFn onDecide,
@@ -120,6 +119,7 @@ public:
 
 protected:
     void OnLayoutChanged(const UIRect& rect) override;
+    void OnUIInput(const UIInput& input) override;
     void OnHidden() override;
 
 private:

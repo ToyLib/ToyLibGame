@@ -202,14 +202,14 @@ void MessageBoxActor::OnHidden()
     }
 }
 
-void MessageBoxActor::OnInput(const InputState& state)
+void MessageBoxActor::OnUIInput(const UIInput& input)
 {
     if (!IsOpen() || !mEnabled)
     {
         return;
     }
 
-    if (state.Pressed(Button::A))
+    if (input.Confirm())
     {
         if (mText->IsTyping())
         {
@@ -230,7 +230,7 @@ void MessageBoxActor::OnInput(const InputState& state)
         }
     }
 
-    if (mDesc.enableBToClose && !HasPendingChoices() && state.Pressed(Button::B))
+    else if (mDesc.enableBToClose && !HasPendingChoices() && input.Cancel())
     {
         Hide();
     }
@@ -275,7 +275,7 @@ void MessageBoxActor::ShowChoices()
     UILayout layout = list->GetListLayout();   // 幅などはリスト側の設定を使う
     layout.anchor = UIAnchor::TopLeft;
     layout.pivot  = UIAnchor::BottomRight;
-    layout.offset = Vector2(box.Right() - root.Left(), box.Top() - mDesc.choiceGap - root.Top());
+    layout.offset = root.ToLocal(Vector2(box.Right(), box.Top() - mDesc.choiceGap));
     layout.stretch = UIStretch::None;
     list->SetListLayout(layout);
 
@@ -357,11 +357,12 @@ void MessageBoxActor::OnLayoutChanged(const UIRect& rect)
     mFrame.SetRect(GetLocalRect());
 
     // 本文の折り返し条件
-    mText->SetTextBoxSize(rect.size - mDesc.padding - mEndPadding);
+    const auto inner = GetLocalRect().Inset(mDesc.padding, mEndPadding);
+    mText->SetTextBoxSize(inner.size);
     mText->SetPadding(Vector2::Zero);
 
     // 本文開始位置（padding分だけ内側）
-    const auto origin = mDesc.padding + mTextOffset;
+    const auto origin = inner.pos + mTextOffset;
     mText->SetOffset(Vector3(origin.x, origin.y, 0.0f));
 
     // インジケータ：padding の内側、右下

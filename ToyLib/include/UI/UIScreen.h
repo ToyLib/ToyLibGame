@@ -2,6 +2,7 @@
 
 #include "Engine/Core/Actor.h"
 #include "UI/UILayout.h"
+#include "UI/UIInput.h"
 #include "Utils/Easing.h"
 
 
@@ -117,6 +118,10 @@ protected:
     // レイアウトが解決されたときに呼ばれる（中の部品の配置はここで行う）
     virtual void OnLayoutChanged(const UIRect& rect) {}
 
+    // 独自の生入力が必要な画面では Actor の OnInput を直接 override できる。
+    void OnInput(const InputState& state) override;
+    virtual void OnUIInput(const UIInput&) {}
+
     virtual void OnShow() {}
     virtual void OnShown() {}
     virtual void OnHide() {}
@@ -141,6 +146,7 @@ private:
     UILayout mLayout;
     UIRect   mRect;
 
+    UIInput mInput;
     UITransition mTransition;
     float mTransitionT{}; // 0 = 閉じた状態 / 1 = 開いた状態
     UIScreenState mState{UIScreenState::Hidden};

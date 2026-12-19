@@ -315,10 +315,7 @@ void HudMessageStyle::ApplyTo(MessageBoxActor& box, const UIRect& rect) const
 {
     box.SetFrameVisible(showBackground, showBorder);
     box.SetTextInsets(start, end, textOffset);
-    UILayout layout;
-    layout.offset = rect.pos - GetUIRootRect(box.GetApp()->GetRenderer()).pos;
-    layout.size = rect.size;
-    box.SetLayout(layout);
+    box.SetLayout(UILayout::FromRect(rect, GetUIRootRect(box.GetApp()->GetRenderer())));
 }
 
 void HudBindings::BindMessageBox(std::string id, MessageBoxActor* box)

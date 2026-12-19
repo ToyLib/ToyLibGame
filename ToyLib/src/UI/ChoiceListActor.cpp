@@ -131,16 +131,7 @@ void ChoiceListActor::MoveCursor(int delta)
         return;
     }
 
-    int next = mSelected + delta;
-    if (mDesc.wrap)
-    {
-        next = (next % count + count) % count;
-    }
-    else
-    {
-        next = Math::Clamp(next, 0, count - 1);
-    }
-
+    const int next = UIInput::MoveSelection(mSelected, delta, count, mDesc.wrap);
     if (next != mSelected)
     {
         SetSelectedIndex(next);
@@ -149,7 +140,7 @@ void ChoiceListActor::MoveCursor(int delta)
 
 void ChoiceListActor::Decide()
 {
-    if (!IsOpen() || mItems.empty() || GetApp()->GetUIStack()->GetTop() != this)
+    if (!IsOpen() || mItems.empty() || !HasFocus())
     {
         return;
     }
@@ -172,7 +163,7 @@ void ChoiceListActor::Decide()
 
 void ChoiceListActor::Cancel()
 {
-    if (!IsOpen() || !mDesc.allowCancel || GetApp()->GetUIStack()->GetTop() != this) return;
+    if (!IsOpen() || !mDesc.allowCancel || !HasFocus()) return;
     if (!mDesc.cancelSound.empty())
     {
         const auto [mount, path] = GetApp()->GetAssetManager()->SplitPath(mDesc.cancelSound);
@@ -191,28 +182,20 @@ void ChoiceListActor::Cancel()
 // Input
 //=============================================================================
 
-void ChoiceListActor::OnInput(const InputState& state)
+void ChoiceListActor::OnUIInput(const UIInput& input)
 {
     if (!IsOpen())
     {
         return;
     }
 
-    if (state.Pressed(Button::DPadUp) || state.Pressed(Button::Up))
-    {
-        MoveCursor(-1);
-    }
-    else if (state.Pressed(Button::DPadDown) || state.Pressed(Button::Down))
-    {
-        MoveCursor(+1);
-    }
+    if (const int delta = input.Vertical()) MoveCursor(delta);
 
-    if (state.Pressed(Button::A))
+    if (input.Confirm())
     {
         Decide();
     }
-    else if (mDesc.allowCancel &&
-             (state.Pressed(Button::B) || state.Keyboard.Pressed(toy::Key::Escape)))
+    else if (mDesc.allowCancel && input.Cancel())
     {
         Cancel();
     }

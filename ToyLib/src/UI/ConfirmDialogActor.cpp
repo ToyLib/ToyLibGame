@@ -128,28 +128,23 @@ void ConfirmDialogActor::Decide(bool yes)
 // Input
 //=============================================================================
 
-void ConfirmDialogActor::OnInput(const InputState& state)
+void ConfirmDialogActor::OnUIInput(const UIInput& input)
 {
     if (!IsOpen())
     {
         return;
     }
 
-    const bool toggle =
-        state.Pressed(Button::DPadLeft) || state.Pressed(Button::DPadRight) ||
-        state.Pressed(Button::DPadUp)   || state.Pressed(Button::DPadDown)  ||
-        state.Pressed(Button::Left)     || state.Pressed(Button::Right);
-    if (toggle)
+    if (input.Horizontal() || input.Vertical())
     {
         SetSelectedYes(!mSelectedYes);
     }
 
-    if (state.Pressed(Button::A))
+    if (input.Confirm())
     {
         Decide(mSelectedYes);
     }
-    else if (mDesc.allowCancel &&
-             (state.Pressed(Button::B) || state.Keyboard.Pressed(toy::Key::Escape)))
+    else if (mDesc.allowCancel && input.Cancel())
     {
         Decide(false);
     }
@@ -194,9 +189,8 @@ void ConfirmDialogActor::OnLayoutChanged(const UIRect& rect)
     auto placeLabel = [](TextSpriteComponent* label, const UIRect& r)
     {
         const Vector2 ts = TextSize(label);
-        label->SetOffset(Vector3(r.Left() + (r.size.x - ts.x) * 0.5f,
-                                 r.Top()  + (r.size.y - ts.y) * 0.5f,
-                                 0.0f));
+        const auto center = r.GetPoint(UIAnchor::Center);
+        label->SetOffset(Vector3(center.x - ts.x * .5f, center.y - ts.y * .5f, 0.0f));
     };
     placeLabel(mYes, yesRect);
     placeLabel(mNo,  noRect);

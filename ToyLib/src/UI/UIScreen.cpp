@@ -97,6 +97,7 @@ void UIScreen::Hide()
 
 void UIScreen::TickTransition(float dt)
 {
+    mInput.Advance(dt);
     if (!IsTransitioning()) return;
     const bool opening = mState == UIScreenState::Opening;
     const float step = mTransition.duration > 0 ? std::max(0.f, dt) / mTransition.duration : 1.f;
@@ -149,6 +150,13 @@ void UIScreen::ApplyStackDepth(int depth)
         visual->mOrderOffset = depth * kDepthStep;
 }
 
+void UIScreen::OnInput(const InputState& state)
+{
+    if (!HasFocus() || !IsOpen()) return;
+    mInput.Read(state);
+    OnUIInput(mInput);
+}
+
 void UIScreen::SetFocus(bool focus)
 {
     if (mHasFocus == focus)
@@ -157,6 +165,7 @@ void UIScreen::SetFocus(bool focus)
     }
 
     mHasFocus = focus;
+    mInput = {};
     if (focus)
     {
         OnFocusGained();
