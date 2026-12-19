@@ -62,3 +62,24 @@ Push Descriptor の有無、動的オフセット、CPU 側の頂点 stride、�
 - [Material・Shader 設計](material-shader-design.md) と開発者向けリファレンスに、新規シェーダーの追加、検査の実行、エラーの読み方、依存更新と未検証環境を記載する。
 
 完了条件は既存作品の描画結果が維持され、意図した不一致がテストと Debug の両方で検出されること。未対応の型や環境は独立した課題として残す。
+
+## 実施記録
+
+### Phase 0
+
+SDK 1.4.328.1 の SPIRV-Reflect（Apache-2.0、実装約222 KB）を採用。SPIRV-Cross（同ライセンス、core 4 cpp 約252 KB＋ヘッダー）も SPIR-V 1.6 と LocalSizeId を扱える。今回は変換機能を使わず、単一翻訳単位で組み込める Reflect に固定する。特殊化が必要な寸法は未対応として通知する。
+
+| プリセット | SPIR-V の基底名 | 頂点入力 |
+|---|---|---|
+| Sprite、UnlitQuad、Fade、RenderSurface | 同名 | Pos3Uv2（各定義を参照） |
+| UnlitWire、Ocean、SkyDome | 同名、SkyDome は WeatherDome | Pos3 |
+| Mesh、SkinnedMesh | 各 vert と共通 MeshPhong.frag | Pos3Nrm3Uv2、後者は骨と重み付き |
+| ShadowMesh、ShadowSkinnedMesh | Shadow_Mesh、Shadow_SkinnedMesh | Pos3、後者は骨と重み付き |
+| WeatherOverlay、WeatherOverlayAdd、PostEffect | 前二者は WeatherScreen 共用、後者は同名 | Pos2 |
+| Particle、PointCloud | 同名 | インスタンス、点群 |
+| ParticleUpdate | 同名 comp | 固定64 |
+| 遅延作成する作品 Compute | FirstLight/Galaxy、Sandbox の PhotonDrift/Drift、試験専用 PointStep | Storage、作品別定数 |
+
+組み込みは全30モジュール。StarField.glsl は include。Scene は短い先頭部分だけを宣言するシェーダーがあり、名前とブロック全長の一致は要求しない。
+
+M4 Pro で MaterialSmoke GL/VK 成功。Debug 計測版の作成32回合計119.831 ms、ウィンドウ作成成功から VK 初期化完了150 ms（通常版165 ms）。Release GameApp 5,592,184 bytes。Field・First Light の全10枚と上記描画回数が既存基準に一致。
