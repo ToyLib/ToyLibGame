@@ -46,8 +46,8 @@ public:
     bool HasEditorWindow() const override { return bool(mEditor); }
 
     // 直前のフレームで ImGui が必要とした入力。ゲームの停止・入力制御は呼び出し側が決める。
-    bool WantsMouse() const;
-    bool WantsKeyboard() const;
+    bool WantsMouse() const override;
+    bool WantsKeyboard() const override;
 
     // 現在の ImGui コンテキストにゲーム内ツール共通のフォントと配色を設定する。
     static void ConfigureContext(const std::string& font = {});

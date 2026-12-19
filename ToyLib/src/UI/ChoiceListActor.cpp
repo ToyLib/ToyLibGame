@@ -212,21 +212,21 @@ void ChoiceListActor::ActorInput(const InputState& state)
         return;
     }
 
-    if (state.IsButtonPressed(GameButton::DPadUp) || state.IsButtonPressed(GameButton::KeyW))
+    if (state.Pressed(Button::DPadUp) || state.Pressed(Button::Up))
     {
         MoveCursor(-1);
     }
-    else if (state.IsButtonPressed(GameButton::DPadDown) || state.IsButtonPressed(GameButton::KeyS))
+    else if (state.Pressed(Button::DPadDown) || state.Pressed(Button::Down))
     {
         MoveCursor(+1);
     }
 
-    if (state.IsButtonPressed(GameButton::A))
+    if (state.Pressed(Button::A))
     {
         Decide();
     }
     else if (mDesc.allowCancel &&
-             (state.IsButtonPressed(GameButton::B) || state.Keyboard.GetKeyState(SDL_SCANCODE_ESCAPE) == EPressed))
+             (state.Pressed(Button::B) || state.Keyboard.Pressed(toy::Key::Escape)))
     {
         Cancel();
     }

@@ -293,6 +293,7 @@ void DebugMonitor::DrawPanel(bool external)
             tab(Tab::GPU, "GPU");
             tab(Tab::Assets, "Assets");
             tab(Tab::Audio, "Audio");
+            tab(Tab::Input, "Input");
             ImGui::EndTabBar();
             switch (mSelectedTab)
             {
@@ -301,6 +302,7 @@ void DebugMonitor::DrawPanel(bool external)
                 case Tab::GPU:    DrawGpuTab();    break;
                 case Tab::Assets: DrawAssetsTab(); break;
                 case Tab::Audio:  DrawAudioTab();  break;
+                case Tab::Input:  DrawInputTab();  break;
             }
         }
     }
@@ -354,6 +356,120 @@ void DebugMonitor::DrawRenderTab()
     DrawCount("RTT calls", mSnapshot.OffDrawCallCount);
 }
 
+namespace {
+
+// 中心が原点。ゲームの上方向を画面上側に合わせる。
+void DrawStick(const char* label, const Vector2& value)
+{
+    const float unit = ImGui::GetFontSize();
+    const float w = ImGui::GetContentRegionAvail().x;
+    const float radius = std::max(1.f, std::min(2.1f * unit, w * .45f));
+    const auto start = ImGui::GetCursorScreenPos();
+    const ImVec2 center(start.x + .5f * w, start.y + radius + 2);
+    auto* draw = ImGui::GetWindowDrawList();
+    const auto line = ImGui::GetColorU32(ImGuiCol_Border);
+    const auto accent = ImGui::GetColorU32(ImGuiCol_CheckMark);
+    draw->AddCircleFilled(center, radius, ImGui::GetColorU32(ImGuiCol_FrameBg));
+    draw->AddCircle(center, radius, line);
+    draw->AddLine({center.x - radius, center.y}, {center.x + radius, center.y}, line);
+    draw->AddLine({center.x, center.y - radius}, {center.x, center.y + radius}, line);
+    const ImVec2 point(center.x + value.x * radius, center.y - value.y * radius);
+    draw->AddLine(center, point, accent, 2.f);
+    draw->AddCircleFilled(point, unit * .23f, accent);
+    ImGui::Dummy({w, 2 * radius + 4});
+    ImGui::Text("%s %+.2f %+.2f", label, value.x, value.y);
+}
+
+void DrawTrigger(const char* label, float value)
+{
+    char text[32];
+    std::snprintf(text, sizeof(text), "%s %.2f", label, value);
+    ImGui::ProgressBar(value, {-1, 0}, text);
+}
+
+template<class Code>
+void DrawDown(const char* label, const ButtonStates<Code>& buttons)
+{
+    std::string names;
+    for (int i = 0; i < static_cast<int>(Code::Count); ++i)
+    {
+        const auto code = static_cast<Code>(i);
+        if (!buttons.Down(code)) continue;
+        if (!names.empty()) names += "  ";
+        names += InputName(code);
+    }
+    ImGui::TextWrapped("%s   %s", label, names.empty() ? "-" : names.c_str());
+}
+
+} // namespace
+
+void DebugMonitor::DrawInputTab()
+{
+    const auto& system = *mApp.GetInputSystem();
+    const auto& input = system.State();
+    const auto& capture = system.Capture();
+    const auto& mouse = input.Mouse;
+    const auto& pad = input.Gamepad;
+    const char* target = capture.auxiliary ? "Tool window" : capture.modal ? "Modal UI"
+                       : capture.text ? "Text input" : capture.keyboard || capture.mouse ? "ImGui" : "Gameplay";
+    ImGui::Text("Focus   %s", target);
+    ImGui::TextDisabled("Modal %s   Text %s", capture.modal ? "on" : "off", capture.text ? "on" : "off");
+    if (capture.keyboard) ImGui::TextDisabled("Keyboard   Captured");
+    else DrawDown("Keyboard", input.Keyboard);
+
+    ImGui::SeparatorText("Mouse");
+    if (capture.mouse) ImGui::TextDisabled("Captured");
+    else
+    {
+        ImGui::Text("Position %5.0f %5.0f", mouse.Position().x, mouse.Position().y);
+        ImGui::Text("Delta    %5.1f %5.1f", mouse.Delta().x, mouse.Delta().y);
+        ImGui::Text("Wheel    %5.1f %5.1f", mouse.Wheel().x, mouse.Wheel().y);
+        DrawDown("Buttons", mouse);
+    }
+
+    ImGui::SeparatorText("Gamepad");
+    if (!pad.IsConnected()) ImGui::TextDisabled("Disconnected");
+    else
+    {
+        ImGui::TextWrapped("%s", pad.Name().empty() ? "Connected" : pad.Name().c_str());
+        if (ImGui::BeginTable("##sticks", 2, ImGuiTableFlags_SizingStretchSame))
+        {
+            ImGui::TableNextColumn();
+            DrawStick("L", pad.LeftStick());
+            DrawTrigger("LT", pad.LeftTrigger());
+            ImGui::TableNextColumn();
+            DrawStick("R", pad.RightStick());
+            DrawTrigger("RT", pad.RightTrigger());
+            ImGui::EndTable();
+        }
+        DrawDown("Buttons", pad);
+    }
+
+    ImGui::SeparatorText("Logical buttons");
+    if (ImGui::BeginTable("##bindings", 3, ImGuiTableFlags_RowBg))
+    {
+        ImGui::TableSetupColumn("Button");
+        ImGui::TableSetupColumn("State");
+        ImGui::TableSetupColumn("Binding");
+        ImGui::TableHeadersRow();
+        for (int i = 0; i < static_cast<int>(Button::Count); ++i)
+        {
+            const auto button = static_cast<Button>(i);
+            const auto state = input.State(button);
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(InputName(button));
+            ImGui::TableNextColumn();
+            if (state == ButtonState::Idle) ImGui::TextDisabled("-");
+            else ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_CheckMark), "%s",
+                    state == ButtonState::Pressed ? "Pressed" : state == ButtonState::Held ? "Held" : "Released");
+            ImGui::TableNextColumn();
+            ImGui::TextWrapped("%s", system.ButtonLabel(button).c_str());
+        }
+        ImGui::EndTable();
+    }
+}
+
 void DebugMonitor::DrawAudioTab()
 {
     const auto stats = mApp.GetAudioSystem()->GetStats();
@@ -396,27 +512,27 @@ void DebugMonitor::DrawAssetsTab()
 
 void DebugMonitor::ProcessInput(const InputState& state)
 {
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F3) == EPressed)
+    if (state.Keyboard.Pressed(toy::Key::F3))
     {
         SetEnabled(!IsEnabled());
     }
 
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F7) == EPressed)
+    if (state.Keyboard.Pressed(toy::Key::F7))
     {
         SetDetailsEnabled(!IsDetailsEnabled());
     }
 
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F4) == EPressed)
+    if (state.Keyboard.Pressed(toy::Key::F4))
     {
         SetWireVisible(!IsWireVisible());
     }
 
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F5) == EPressed)
+    if (state.Keyboard.Pressed(toy::Key::F5))
     {
         mApp.SetDebugLinesVisible(!AreDebugLinesVisible());
     }
 
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F6) == EPressed)
+    if (state.Keyboard.Pressed(toy::Key::F6))
     {
         if (auto* renderer = mApp.GetRenderer())
         {
@@ -424,7 +540,7 @@ void DebugMonitor::ProcessInput(const InputState& state)
         }
     }
 
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F2) == EPressed)
+    if (state.Keyboard.Pressed(toy::Key::F2))
     {
         auto* renderer = mApp.GetRenderer();
         if (renderer)

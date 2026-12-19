@@ -100,18 +100,18 @@ void Game::InitGame()
 
 void Game::ProcessInput(const toy::InputState& input)
 {
-    if (Pressed(input, SDL_SCANCODE_R) || (mFlight.hull == 0 && Pressed(input, SDL_SCANCODE_RETURN)))
+    if (Pressed(input, toy::Key::R) || (mFlight.hull == 0 && Pressed(input, toy::Key::Enter)))
     {
         mFlight.Reset();
         mPaused = false;
         mBank = 0.0f;
     }
-    if (Pressed(input, SDL_SCANCODE_P) && mFlight.hull != 0)
+    if (Pressed(input, toy::Key::P) && mFlight.hull != 0)
     {
         mPaused = !mPaused;
     }
     mMove = ReadMove2D(input);
-    mFire = KeyDown(input, SDL_SCANCODE_SPACE);
+    mFire = KeyDown(input, toy::Key::Space);
 }
 
 void Game::UpdateGame(float seconds)

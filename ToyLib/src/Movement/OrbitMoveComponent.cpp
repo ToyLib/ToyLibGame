@@ -29,8 +29,8 @@ void OrbitMoveComponent::ProcessInput(const struct InputState& state)
     mAngularSpeed = 0.0f; // このコンポーネントでは使わない（常に中心を向く）
     
     // 左スティック
-    const float sx = -state.Controller.GetLeftStick().x; // 左右
-    const float sy = -state.Controller.GetLeftStick().y; // 上下
+    const float sx = -state.Gamepad.LeftStick().x; // 左右
+    const float sy = -state.Gamepad.LeftStick().y; // 上下
     constexpr float deadZone = 0.2f;
     
     if (Math::Abs(sx) > deadZone)
@@ -45,20 +45,20 @@ void OrbitMoveComponent::ProcessInput(const struct InputState& state)
     }
     
     // DPad（キーボード矢印想定）
-    if (state.IsButtonDown(GameButton::DPadLeft))
+    if (state.Down(Button::DPadLeft))
     {
         mRightSpeed = mMaxOrbitSpeed;
     }
-    else if (state.IsButtonDown(GameButton::DPadRight))
+    else if (state.Down(Button::DPadRight))
     {
         mRightSpeed =  -mMaxOrbitSpeed;
     }
     
-    if (state.IsButtonDown(GameButton::DPadUp))
+    if (state.Down(Button::DPadUp))
     {
         mForwardSpeed =  -mMaxRadialSpeed;   // 近づく
     }
-    else if (state.IsButtonDown(GameButton::DPadDown))
+    else if (state.Down(Button::DPadDown))
     {
         mForwardSpeed = mMaxRadialSpeed;   // 離れる
     }

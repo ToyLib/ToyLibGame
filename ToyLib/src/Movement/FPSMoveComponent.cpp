@@ -22,23 +22,23 @@ void FPSMoveComponent::ProcessInput(const struct InputState& state)
     }
     
     // 左スティックの縦成分を前進速度、横成分を旋回速度に変換する。
-    mForwardSpeed = mSpeed     * state.Controller.GetLeftStick().y;
-    mAngularSpeed = mTurnSpeed * state.Controller.GetLeftStick().x;
+    mForwardSpeed = mSpeed     * state.Gamepad.LeftStick().y;
+    mAngularSpeed = mTurnSpeed * state.Gamepad.LeftStick().x;
     
     // キーボード（DPad）補助入力
-    if (state.IsButtonDown(GameButton::DPadLeft))
+    if (state.Down(Button::DPadLeft))
     {
         mAngularSpeed = -mTurnSpeed;
     }
-    if (state.IsButtonDown(GameButton::DPadRight))
+    if (state.Down(Button::DPadRight))
     {
         mAngularSpeed =  mTurnSpeed;
     }
-    if (state.IsButtonDown(GameButton::DPadUp))
+    if (state.Down(Button::DPadUp))
     {
         mForwardSpeed =  mSpeed;
     }
-    if (state.IsButtonDown(GameButton::DPadDown))
+    if (state.Down(Button::DPadDown))
     {
         mForwardSpeed = -mSpeed;
     }

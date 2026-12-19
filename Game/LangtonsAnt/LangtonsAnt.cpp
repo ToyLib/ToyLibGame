@@ -182,49 +182,49 @@ void Game::ShutdownGame()
 void Game::ProcessInput(const toy::InputState& input)
 {
     mCamera->Navigate(input);
-    if (Pressed(input, SDL_SCANCODE_C))
+    if (Pressed(input, toy::Key::C))
     {
         mCamera->SetView(mSimulation.IsPlanar() ? PlanarView : DefaultView);
         SetViewCenter({});
     }
-    else if (Pressed(input, SDL_SCANCODE_F))
+    else if (Pressed(input, toy::Key::F))
     {
         SetViewCenter(mSimulation.Position());
     }
-    if (Pressed(input, SDL_SCANCODE_G))
+    if (Pressed(input, toy::Key::G))
     {
         mShowGuide = !mShowGuide;
         mGuide->SetVisible(mShowGuide);
     }
 
-    if (Pressed(input, SDL_SCANCODE_2) && !mSimulation.IsPlanar())
+    if (Pressed(input, toy::Key::Num2) && !mSimulation.IsPlanar())
     {
         ResetSimulation(Mode::Planar);
         return;
     }
-    if (Pressed(input, SDL_SCANCODE_3) && mSimulation.IsPlanar())
+    if (Pressed(input, toy::Key::Num3) && mSimulation.IsPlanar())
     {
         ResetSimulation(mSpatialMode);
         return;
     }
-    if (Pressed(input, SDL_SCANCODE_H) && !mSimulation.IsPlanar())
+    if (Pressed(input, toy::Key::H) && !mSimulation.IsPlanar())
     {
         mSpatialMode = mSpatialMode == Mode::Highway ? Mode::Standard : Mode::Highway;
         ResetSimulation(mSpatialMode);
         return;
     }
-    if (Pressed(input, SDL_SCANCODE_R))
+    if (Pressed(input, toy::Key::R))
     {
         ResetSimulation(mSimulation.GetMode());
         return;
     }
-    if (Pressed(input, SDL_SCANCODE_SPACE))
+    if (Pressed(input, toy::Key::Space))
     {
         mPaused = !mPaused;
         mStepBudget = 0;
         RefreshHud();
     }
-    if (Pressed(input, SDL_SCANCODE_N))
+    if (Pressed(input, toy::Key::N))
     {
         mPaused = true;
         mStepBudget = 0;
@@ -232,12 +232,12 @@ void Game::ProcessInput(const toy::InputState& input)
         RefreshVolume();
         RefreshHud();
     }
-    if (Pressed(input, SDL_SCANCODE_UP))
+    if (Pressed(input, toy::Key::Up))
     {
         mSpeed = std::min(mSpeed + 1, Rates.size() - 1);
         RefreshHud();
     }
-    if (Pressed(input, SDL_SCANCODE_DOWN) && mSpeed > 0)
+    if (Pressed(input, toy::Key::Down) && mSpeed > 0)
     {
         --mSpeed;
         RefreshHud();

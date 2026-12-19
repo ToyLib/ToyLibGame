@@ -230,20 +230,25 @@ void Application::TogglePause()
     });
 }
 
+void Application::ProcessCapturedInput(const InputState& input)
+{
+    if (!round.Finished() && pauseMenu->IsOpen() && input.Pressed(Button::Start)) TogglePause();
+}
+
 void Application::ProcessInput(const InputState& input)
 {
     if (round.Finished()) return;
-    if (input.IsButtonPressed(GameButton::Start)) return TogglePause();
+    if (input.Pressed(Button::Start)) return TogglePause();
     // メニューを閉じたフレームの決定ボタンをジャンプに使わない。
     if (GetUIStack()->IsInputCaptured()) return;
-    const bool confirm = input.IsButtonPressed(GameButton::A);
+    const bool confirm = input.Pressed(Button::A);
     if (confirm && CanDeliver())
     {
         round.state = Round::State::Clear;
         return;
     }
     if (confirm && gravity->GetVelocityY() == 0.f) gravity->Jump();
-    if (input.IsButtonPressed(GameButton::Y) && round.Activate())
+    if (input.Pressed(Button::Y) && round.Activate())
         GetAudioSystem()->PlaySE(toy::Mount::ToyKit, "SE/FireCast.wav", {.volume = .5f});
 }
 
@@ -260,7 +265,7 @@ void Application::UpdateGame(float dt)
     {
         footsteps->Stop();
         auto* result = round.state == Round::State::Clear ? clearMenu : timeoutMenu;
-        const auto key = GetInputSystem()->ButtonLabel(GameButton::A);
+        const auto key = GetInputSystem()->ButtonLabel(Button::A);
         result->Open({key.empty() ? "再挑戦" : "再挑戦   " + key}, [this](int) { Reset(); });
     }
 }
@@ -344,9 +349,9 @@ void Application::CreateHUD()
     auto* input = GetInputSystem();
     text(28,669,Vector3(1,1,1))->SetFormat(
         "矢印 / 左スティック  移動     {}  磁石＋無敵     {}  ジャンプ・渡す     {}  ポーズ     トゲに触れると －3秒",
-        input->ButtonLabel(GameButton::Y), input->ButtonLabel(GameButton::A), input->ButtonLabel(GameButton::Start));
+        input->ButtonLabel(Button::Y), input->ButtonLabel(Button::A), input->ButtonLabel(Button::Start));
     hint = text(515,570,Vector3(1,1,1));
-    hint->SetFormat("{}   師匠に星を渡す", input->ButtonLabel(GameButton::A));
+    hint->SetFormat("{}   師匠に星を渡す", input->ButtonLabel(Button::A));
 
     ChoiceListActor::Desc list;
     list.defaultFontPath = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
@@ -385,7 +390,7 @@ void Application::RefreshHUD()
     else if (round.Finished()) goal->SetText("時間切れ！　もう一度挑戦しよう");
     else if (round.state == Round::State::Ready) goal->SetText("移動でスタート！　金色の星を集めよう");
     else if (round.protection > 0) goal->SetText("トゲに接触！　－3 秒");
-    else if (round.collected == stars.size()) goal->SetFormat("師匠に届けよう！　{}", input->ButtonLabel(GameButton::A));
+    else if (round.collected == stars.size()) goal->SetFormat("師匠に届けよう！　{}", input->ButtonLabel(Button::A));
     else if (round.pulse > 0) goal->SetText("磁石発動中！　トゲも無効");
     else goal->SetText("星を全部集めて師匠へ");
     hint->SetVisible(CanDeliver());

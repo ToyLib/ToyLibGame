@@ -57,7 +57,7 @@ void StandardPlayerBehavior::OnInput(Prefab&, const InputState& input)
 
 bool StandardPlayerBehavior::TryAction(const InputState& input)
 {
-    if (!mCanAttack || !input.IsButtonPressed(GameButton::X)) return false;
+    if (!mCanAttack || !input.Pressed(Button::X)) return false;
     mBody->PlayAttack(mMotions.attack, mMotions.idle, {0.30f, 0.55f});
     return true;
 }

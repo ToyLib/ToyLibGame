@@ -17,8 +17,7 @@ class UIScreen;
 //                              Modal な画面に当たったらそこで止める
 //   2. 通常 Actor            : UI が入力を占有していなければ配送
 //                              （Actor::SetAlwaysReceiveInput(true) は常に配送）
-//   3. Application::ProcessInput(state) フック（ゲーム側）
-//                              占有中かどうかは IsInputCaptured() で判断する
+//   3. ゲーム側のフック      : 占有時は ProcessCapturedInput、通常は ProcessInput へ配送
 //
 // 一時停止（Application::UpdateFrame / GameFlow::Update）
 //   IsGamePaused() の間は TimeOfDay・物理・通常 Actor・Scene の更新を止める

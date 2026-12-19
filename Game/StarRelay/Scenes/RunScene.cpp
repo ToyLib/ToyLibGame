@@ -92,7 +92,7 @@ void RunScene::SpawnCharacters()
     hero = SpawnLayoutPlayer("Toby");
     if (hero) hero->SetFootstepLoop(true);
     RegisterNPCInteraction("Master", {
-        .radius = 3.5f, .prompt = ButtonLabel(toy::GameButton::A) + "   師匠に星を渡す",
+        .radius = 3.5f, .prompt = ButtonLabel(toy::Button::A) + "   師匠に星を渡す",
         .available = [this] { return CanDeliver(); },
         .onInteract = [this] { Finish(); }
     });
@@ -121,7 +121,7 @@ void RunScene::DefineUI()
     });
     Hud().BindText("Controls", [this](auto& text, const Vector3&) {
         text.SetFormat("矢印 / 左スティック  移動     {}  磁石＋無敵     {}  ジャンプ・渡す     {}  ポーズ     トゲに触れると －3秒",
-                       ButtonLabel(toy::GameButton::Y), ButtonLabel(toy::GameButton::A), ButtonLabel(toy::GameButton::Start));
+                       ButtonLabel(toy::Button::Y), ButtonLabel(toy::Button::A), ButtonLabel(toy::Button::Start));
     });
 }
 
@@ -129,7 +129,7 @@ void RunScene::ProcessInput(const toy::InputState& input)
 {
     if (LayoutBlocked() || round.Finished() || !hero) return;
     IScene::ProcessInput(input);
-    if (!round.Finished() && input.IsButtonPressed(toy::GameButton::Y) && pulseCooldown.IsReady())
+    if (!round.Finished() && input.Pressed(toy::Button::Y) && pulseCooldown.IsReady())
     {
         round.Start();
         pulseCooldown.Start(PulseCooldownSec);
@@ -151,7 +151,7 @@ void RunScene::UpdateGoal(toy::TextSpriteComponent& goal) const
     else if (LayoutBlocked()) goal.SetText("Layout と Master の設定を確認してください");
     else if (!round.Playing()) goal.SetText("移動でスタート！　金色の星を集めよう");
     else if (protection.IsActive()) goal.SetText("トゲに接触！　－3 秒");
-    else if (CanDeliver()) goal.SetText("師匠に届けよう！　" + ButtonLabel(toy::GameButton::A));
+    else if (CanDeliver()) goal.SetText("師匠に届けよう！　" + ButtonLabel(toy::Button::A));
     else if (pulse.IsActive()) goal.SetText("磁石発動中！　トゲも無効");
     else goal.SetText("星を全部集めて師匠へ");
 }

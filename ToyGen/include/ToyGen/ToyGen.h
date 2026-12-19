@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Input/InputSystem.h"
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
 #include "ToyGen/Gradient.h"
@@ -378,10 +379,10 @@ protected:
     std::optional<Vector2> Project(const Vector3& position) const;
     std::optional<Vector2> Pointer(const toy::InputState& input) const;
 
-    static bool Pressed(const toy::InputState& input, SDL_Scancode key);
-    static bool KeyDown(const toy::InputState& input, SDL_Scancode key);
+    static bool Pressed(const toy::InputState& input, toy::Key key);
+    static bool KeyDown(const toy::InputState& input, toy::Key key);
     static Vector2 ReadMove2D(const toy::InputState& input);
-    static bool MousePressed(const toy::InputState& input, Uint8 button);
+    static bool MousePressed(const toy::InputState& input, toy::MouseButton button);
 };
 
 } // namespace toygen

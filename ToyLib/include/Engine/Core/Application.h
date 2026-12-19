@@ -91,6 +91,8 @@ protected:
     virtual void InitGame() {}
     virtual void ShutdownGame() {}
     virtual void ProcessInput(const struct InputState& input) {}
+    // モーダル UI の表示中に必要なメニュー操作だけを扱う。
+    virtual void ProcessCapturedInput(const struct InputState&) {}
 
     void InitAssetManager(const std::string& path);
     

@@ -56,7 +56,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | 主な宣言 | ヘッダー | `ToyLib.h` |
 |---|---|---|
 | `BlendInfo`, `AnimationPlayer` | [`Animation/AnimationPlayer.h`](../../../ToyLib/include/Animation/AnimationPlayer.h) | 直接 |
-| `ButtonState`, `GameButton`, `ButtonBinding`, `KeyboardState`, `MouseState`, `ControllerState`, `InputState`, `InputSystem` | [`Input/InputSystem.h`](../../../ToyLib/include/Input/InputSystem.h) | 直接 |
+| `ButtonState`, `Button`, `Key`, `PadButton`, `MouseButton`, `ButtonStates`, `MouseState`, `GamepadState`, `InputState`, `InputSystem` | [`Input/InputSystem.h`](../../../ToyLib/include/Input/InputSystem.h) | 直接 |
 | `SingleInstance` | [`Engine/Runtime/SingleInstance.h`](../../../ToyLib/include/Engine/Runtime/SingleInstance.h) | 直接 |
 | `GameTime`, `TimeOfDaySystem` | [`Environment/TimeOfDaySystem.h`](../../../ToyLib/include/Environment/TimeOfDaySystem.h) | 直接 |
 

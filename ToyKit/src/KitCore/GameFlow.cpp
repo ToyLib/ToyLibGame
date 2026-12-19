@@ -302,11 +302,11 @@ void GameFlow::ToggleSceneEditor()
 void GameFlow::ProcessInput(const InputState& input)
 {
     const bool developer = mApp->IsDeveloperMode() && ImGuiSystem::Get(*mApp);
-    const bool select = developer && input.Keyboard.GetKeyState(SDL_SCANCODE_F9) == EPressed &&
+    const bool select = developer && input.Keyboard.Pressed(toy::Key::F9) &&
                         StudioPaths::IsManaged(*mApp->GetAssetManager());
     if (IsSceneSelectorOpen())
     {
-        if (!developer || select || input.Keyboard.GetKeyState(SDL_SCANCODE_ESCAPE) == EPressed)
+        if (!developer || select || input.Keyboard.Pressed(toy::Key::Escape))
         {
             CloseSceneSelector();
         }
@@ -321,7 +321,7 @@ void GameFlow::ProcessInput(const InputState& input)
         ToggleSceneSelector();
         return;
     }
-    if (developer && input.Keyboard.GetKeyState(SDL_SCANCODE_F10) == EPressed &&
+    if (developer && input.Keyboard.Pressed(toy::Key::F10) &&
         StudioPaths::IsManaged(*mApp->GetAssetManager()))
     {
         ToggleSceneEditor();
@@ -332,7 +332,7 @@ void GameFlow::ProcessInput(const InputState& input)
         return;
     }
     // ポーズメニューの開閉（Scene には流さない）
-    if (input.IsButtonPressed(mPauseDesc.toggleButton) && TogglePauseMenu())
+    if (input.Pressed(mPauseDesc.toggleButton) && TogglePauseMenu())
     {
         return;
     }

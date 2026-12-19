@@ -55,6 +55,7 @@ inline constexpr int VirtualHeight = 240;
 |---|---|
 | `void InitGame()` | 起動時の Actor 生成やゲームデータの準備。 |
 | `void ProcessInput(const InputState& input)` | ゲーム全体の入力処理。Actor 固有の入力は `ActorInput()` で扱えます。 |
+| `void ProcessCapturedInput(const InputState& input)` | モーダル UI が入力を占有したフレームに ProcessInput の代わりに呼ばれます。ポーズ解除など、占有中も受け付ける操作だけを実装します。 |
 | `void UpdateGame(float deltaTime)` | ゲーム全体の更新。通常のフレームでは Actor の更新より先に呼ばれます。 |
 | `void ShutdownGame()` | ゲーム固有の終了処理。 |
 

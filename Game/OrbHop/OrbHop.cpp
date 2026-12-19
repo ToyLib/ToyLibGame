@@ -75,13 +75,13 @@ void Game::InitGame()
 
 void Game::ProcessInput(const toy::InputState& input)
 {
-    if (Pressed(input, SDL_SCANCODE_R) || (mWon && Pressed(input, SDL_SCANCODE_RETURN)))
+    if (Pressed(input, toy::Key::R) || (mWon && Pressed(input, toy::Key::Enter)))
     {
         Reset();
     }
     const auto move = ReadMove2D(input);
     mMove = Vector3{-move.x, 0, -move.y};
-    mJumpRequested = mJumpRequested || Pressed(input, SDL_SCANCODE_SPACE);
+    mJumpRequested = mJumpRequested || Pressed(input, toy::Key::Space);
 }
 
 void Game::UpdateGame(float seconds)

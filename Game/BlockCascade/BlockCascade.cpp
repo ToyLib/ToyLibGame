@@ -59,7 +59,7 @@ void Game::InitGame()
 
 void Game::ProcessInput(const toy::InputState& input)
 {
-    if (Pressed(input, SDL_SCANCODE_R) || (mBoard.Finished() && Pressed(input, SDL_SCANCODE_RETURN)))
+    if (Pressed(input, toy::Key::R) || (mBoard.Finished() && Pressed(input, toy::Key::Enter)))
     {
         mBoard.Reset();
         mPaused = false;
@@ -68,7 +68,7 @@ void Game::ProcessInput(const toy::InputState& input)
         mDown.Reset();
         return;
     }
-    if (Pressed(input, SDL_SCANCODE_P))
+    if (Pressed(input, toy::Key::P))
     {
         mPaused = !mPaused;
     }
@@ -77,25 +77,25 @@ void Game::ProcessInput(const toy::InputState& input)
         return;
     }
 
-    const bool left = mLeft.Step(input, SDL_SCANCODE_LEFT, mFrameSeconds);
-    const bool right = mRight.Step(input, SDL_SCANCODE_RIGHT, mFrameSeconds);
+    const bool left = mLeft.Step(input, toy::Key::Left, mFrameSeconds);
+    const bool right = mRight.Step(input, toy::Key::Right, mFrameSeconds);
     if (left != right)
     {
         mBoard.Move(right ? 1 : -1);
     }
-    if (Pressed(input, SDL_SCANCODE_UP))
+    if (Pressed(input, toy::Key::Up))
     {
         mBoard.Rotate(1);
     }
-    if (Pressed(input, SDL_SCANCODE_Z))
+    if (Pressed(input, toy::Key::Z))
     {
         mBoard.Rotate(-1);
     }
-    if (Pressed(input, SDL_SCANCODE_SPACE))
+    if (Pressed(input, toy::Key::Space))
     {
         mBoard.Drop();
     }
-    else if (mDown.Step(input, SDL_SCANCODE_DOWN, mFrameSeconds))
+    else if (mDown.Step(input, toy::Key::Down, mFrameSeconds))
     {
         mBoard.SoftDrop();
     }

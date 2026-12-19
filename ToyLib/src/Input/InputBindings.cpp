@@ -1,0 +1,189 @@
+#include "InputBindings.h"
+#include "Utils/Log.h"
+#include "Utils/JsonHelper.h"
+
+namespace toy {
+
+const char* InputName(MouseButton code)
+{
+    static constexpr const char* names[] = {"Left", "Middle", "Right", "X1", "X2"};
+    static_assert(std::size(names) == static_cast<size_t>(MouseButton::Count));
+    const auto index = static_cast<size_t>(code);
+    return index < std::size(names) ? names[index] : "?";
+}
+
+const char* InputName(Key code)
+{
+    static constexpr const char* names[] = {
+        "A", "B", "C", "D", "E", "F", "G", "H",
+        "I", "J", "K", "L", "M", "N", "O", "P",
+        "Q", "R", "S", "T", "U", "V", "W", "X",
+        "Y", "Z", "Num0", "Num1", "Num2", "Num3", "Num4", "Num5",
+        "Num6", "Num7", "Num8", "Num9", "F1", "F2", "F3", "F4",
+        "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
+        "Space", "Escape", "Enter", "Tab", "Backspace", "LeftShift", "RightShift", "LeftCtrl",
+        "RightCtrl", "LeftAlt", "RightAlt", "LeftGui", "RightGui", "Up", "Down", "Left",
+        "Right", "Minus", "Equals", "Comma", "Period", "Slash", "Backslash", "Semicolon",
+        "Apostrophe", "LeftBracket", "RightBracket", "Grave", "Delete", "Insert", "Home", "End",
+        "PageUp", "PageDown", "KeypadEnter", "Keypad0", "Keypad1", "Keypad2", "Keypad3", "Keypad4",
+        "Keypad5", "Keypad6", "Keypad7", "Keypad8", "Keypad9",
+    };
+    static_assert(std::size(names) == static_cast<size_t>(Key::Count));
+    const auto index = static_cast<size_t>(code);
+    return index < std::size(names) ? names[index] : "?";
+}
+
+const char* InputName(PadButton code)
+{
+    static constexpr const char* names[] = {
+        "South", "East", "West", "North", "Back", "Guide", "Start", "LeftStick",
+        "RightStick", "LeftShoulder", "RightShoulder", "DPadUp", "DPadDown", "DPadLeft", "DPadRight", "Misc1",
+        "RightPaddle1", "LeftPaddle1", "RightPaddle2", "LeftPaddle2", "Touchpad",
+    };
+    static_assert(std::size(names) == static_cast<size_t>(PadButton::Count));
+    const auto index = static_cast<size_t>(code);
+    return index < std::size(names) ? names[index] : "?";
+}
+
+const char* InputName(Button code)
+{
+    static constexpr const char* names[] = {
+        "A", "B", "X", "Y", "L1", "L2", "R1", "R2",
+        "Start", "Select", "DPadUp", "DPadDown", "DPadLeft", "DPadRight", "Up", "Left",
+        "Down", "Right",
+    };
+    static_assert(std::size(names) == static_cast<size_t>(Button::Count));
+    const auto index = static_cast<size_t>(code);
+    return index < std::size(names) ? names[index] : "?";
+}
+
+namespace detail {
+namespace {
+template<class Code>
+Code ParseCode(const std::string& name)
+{
+    for (int i = 0; i < static_cast<int>(Code::Count); ++i)
+        if (name == InputName(static_cast<Code>(i))) return static_cast<Code>(i);
+    LogWarn("[InputSystem] Unknown binding: %s", name.c_str());
+    return Code::Count;
+}
+
+// 設定ファイルは従来の名前も読み込む。表示ラベルには設定内の表記を使う。
+Button ParseButton(const std::string& name)
+{
+    if (name == "KeyW") return Button::Up;
+    if (name == "KeyA") return Button::Left;
+    if (name == "KeyS") return Button::Down;
+    if (name == "KeyD") return Button::Right;
+    return ParseCode<Button>(name);
+}
+
+PadButton ParsePad(const std::string& name)
+{
+    if (name == "A") return PadButton::South;
+    if (name == "B") return PadButton::East;
+    if (name == "X") return PadButton::West;
+    if (name == "Y") return PadButton::North;
+    return ParseCode<PadButton>(name);
+}
+} // namespace
+
+bool InputBindings::Load(const std::string& defaultPath, const std::string& userPath)
+{
+    //---------------------------------------------------------
+    // デフォルト設定を読み込み、実行環境ごとの設定ファイル(userPath)で上書き。
+    // userPath が無ければデフォルト値で新規生成する。
+    //---------------------------------------------------------
+    nlohmann::json root;
+    if (!JsonHelper::LoadWithUserOverride(defaultPath, userPath, root))
+    {
+        toy::LogError("[InputSystem] Failed to open button config: %s", defaultPath.c_str());
+        return false;
+    }
+
+    if (!root.contains("buttons") || !root["buttons"].is_object())
+    {
+        toy::LogError("[InputSystem] 'buttons' object not found in: %s", defaultPath.c_str());
+        return false;
+    }
+
+    const auto& buttonsObj = root["buttons"];
+
+    // 既存のバインドをクリア
+    for (auto& b : mButtonBindings)
+    {
+        b.label.clear();
+        b.Keyboard.clear();
+        b.Gamepad.clear();
+    }
+
+    // "buttons": { "A": { "keyboard": [...], "gamepad": [...] }, ... }
+    for (auto it = buttonsObj.begin(); it != buttonsObj.end(); ++it)
+    {
+        const std::string       buttonName = it.key();
+        const nlohmann::json&   buttonJson = it.value();
+
+        const auto gb = ParseButton(buttonName);
+        if (gb == Button::Count)
+        {
+            toy::LogWarn("[InputSystem] Unknown Button in config: %s", buttonName.c_str());
+            continue;
+        }
+
+        auto idx = static_cast<size_t>(gb);
+        ButtonBinding& binding = mButtonBindings[idx];
+
+        // キーボード側
+        std::vector<std::string> keyNames;
+        if (JsonHelper::GetStringArray(buttonJson, "keyboard", keyNames))
+        {
+            for (const auto& keyName : keyNames)
+            {
+                Key sc = ParseCode<Key>(keyName);
+                if (sc != Key::Count)
+                {
+                    if (binding.Keyboard.empty()) binding.label = keyName;
+                    binding.Keyboard.push_back(sc);
+                }
+            }
+        }
+
+        // ゲームパッド側（トリガーはここでは扱わない）
+        std::vector<std::string> padNames;
+        if (JsonHelper::GetStringArray(buttonJson, "gamepad", padNames))
+        {
+            for (const auto& padName : padNames)
+            {
+                PadButton b = ParsePad(padName);
+                if (b != PadButton::Count)
+                {
+                    if (binding.Gamepad.empty())
+                    {
+                        if (!binding.label.empty()) binding.label += " / ";
+                        binding.label += padName;
+                    }
+                    binding.Gamepad.push_back(b);
+                }
+            }
+        }
+    }
+
+    toy::Log("[InputSystem] Loaded button config: %s (override: %s)", defaultPath.c_str(), userPath.c_str());
+    return true;
+}
+
+// すべての入力元を合成してからフレーム間の変化を判定する。
+bool InputBindings::Down(const InputState& state, Button button) const
+{
+    const auto& binding = mButtonBindings.at(static_cast<size_t>(button));
+    for (auto key : binding.Keyboard)
+        if (state.Keyboard.Down(key)) return true;
+    for (auto pad : binding.Gamepad)
+        if (state.Gamepad.Down(pad)) return true;
+    if (button == Button::L2) return state.Gamepad.LeftTrigger() >= .5f;
+    if (button == Button::R2) return state.Gamepad.RightTrigger() >= .5f;
+    return false;
+}
+
+} // namespace detail
+} // namespace toy

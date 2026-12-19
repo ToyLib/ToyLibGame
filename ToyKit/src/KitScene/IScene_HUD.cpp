@@ -19,7 +19,7 @@ std::shared_ptr<TextFont> IScene::StandardFont(int size) const
     return mApp->GetAssetManager()->GetFont(fontMount, fontRelative, size);
 }
 
-std::string IScene::ButtonLabel(GameButton button) const
+std::string IScene::ButtonLabel(Button button) const
 {
     const auto* input = mApp->GetInputSystem();
     return input ? input->ButtonLabel(button) : std::string{};
@@ -35,7 +35,7 @@ bool IScene::ShowResult(const ResultDesc& desc)
     std::vector<std::string> labels;
     if (desc.retry)
     {
-        const auto key = ButtonLabel(GameButton::A);
+        const auto key = ButtonLabel(Button::A);
         labels.push_back(desc.retryText + (key.empty() ? "" : "   " + key));
     }
     if (!desc.titleScene.empty()) labels.push_back(desc.titleText);

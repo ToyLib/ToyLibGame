@@ -322,7 +322,7 @@ flow.EnablePauseMenu({.restart = true, .titleScene = "Title"});
 
 ### 標準テーマとリザルト
 
-`StandardUI::Menu()` は ToyKit のフォント、背景、選択色、決定音とキャンセル音を設定した `ChoiceListActor::Desc` を返します。色や幅は個別に変更できます。`decideSound` と `cancelSound` は空文字で無音になります。シーンでは `StandardFont(24)` で標準フォントを取得し、`ButtonLabel(toy::GameButton::A)` で入力設定の先頭のキーとパッド名を表示できます。
+`StandardUI::Menu()` は ToyKit のフォント、背景、選択色、決定音とキャンセル音を設定した `ChoiceListActor::Desc` を返します。色や幅は個別に変更できます。`decideSound` と `cancelSound` は空文字で無音になります。シーンでは `StandardFont(24)` で標準フォントを取得し、`ButtonLabel(toy::Button::A)` で入力設定の先頭のキーとパッド名を表示できます。
 
 ```cpp
 // 登録済みのゲームシーンで一度だけ呼び出す。

@@ -13,6 +13,8 @@ public:
     virtual void BeforeSDLInit() {}
     virtual void Initialize() {}
     virtual void OnGameStarted() {}
+    virtual bool WantsKeyboard() const { return false; }
+    virtual bool WantsMouse() const { return false; }
     virtual void PrepareInput() {}
     virtual bool ProcessEvent(const SDL_Event&) { return false; }
     virtual bool HasEditorWindow() const { return false; }

@@ -55,7 +55,7 @@ struct PauseMenuDesc
     std::string resumeText { "再開" };
 
     // 開閉ボタン（開いている間にもう一度押すと再開）
-    toy::GameButton toggleButton { toy::GameButton::Start };
+    toy::Button toggleButton { toy::Button::Start };
 
     // 見た目・配置（pauseGame は常に true として扱う）
     toy::ChoiceListActor::Desc list = StandardUI::Menu();

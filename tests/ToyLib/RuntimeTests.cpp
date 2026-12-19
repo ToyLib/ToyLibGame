@@ -139,9 +139,9 @@ void DeveloperModeSettings()
     std::ofstream(buttons) << R"({"buttons":{"A":{"keyboard":["C","Z"],"gamepad":["B"]},"B":{"keyboard":["X"]}}})";
     auto* input = app.GetInputSystem();
     CHECK(input->LoadButtonConfig(buttons, (dir / "custom.json").string()));
-    CHECK(input->ButtonLabel(toy::GameButton::A) == "C / B");
-    CHECK(input->ButtonLabel(toy::GameButton::B) == "X");
-    CHECK(input->ButtonLabel(toy::GameButton::Y).empty());
+    CHECK(input->ButtonLabel(toy::Button::A) == "C / B");
+    CHECK(input->ButtonLabel(toy::Button::B) == "X");
+    CHECK(input->ButtonLabel(toy::Button::Y).empty());
     app.SetDeveloperMode(true);
     CHECK(app.IsDeveloperMode());
     app.SetDeveloperMode(false);

@@ -29,6 +29,7 @@ class Application final : public toy::Application
     const char* GetGameWindowTitle() const override { return DisplayName; }
     void InitGame() override;
     void ProcessInput(const toy::InputState&) override;
+    void ProcessCapturedInput(const toy::InputState& input) override;
     void UpdateGame(float dt) override;
     friend struct GameplaySmoke;
     void Reset();

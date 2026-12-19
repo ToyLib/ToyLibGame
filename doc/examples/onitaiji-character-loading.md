@@ -185,7 +185,7 @@ public:
 
     bool TryAction(const toy::InputState& input) override
     {
-        if (!input.IsButtonPressed(toy::GameButton::Y))
+        if (!input.Pressed(toy::Button::Y))
             return StandardPlayerBehavior::TryAction(input);
 
         mBody->PlayAttack(mMotions.attack, mMotions.idle, {0.30f, 0.55f, 3.0f, 2.5f});

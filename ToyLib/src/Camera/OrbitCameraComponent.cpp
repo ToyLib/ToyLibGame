@@ -123,23 +123,23 @@ void OrbitCameraComponent::ProcessInput(const InputState& state)
     float yawInput    = 0.0f;
     float heightInput = 0.0f;
 
-    if (state.IsButtonDown(GameButton::KeyD))
+    if (state.Down(Button::Right) || state.Gamepad.RightStick().x > 0.3f)
     {
         yawInput += 1.0f;
     }
 
-    if (state.IsButtonDown(GameButton::KeyA))
+    if (state.Down(Button::Left) || state.Gamepad.RightStick().x < -0.3f)
     {
         yawInput -= 1.0f;
     }
 
     // 既存仕様踏襲：S = 上 / W = 下
-    if (state.IsButtonDown(GameButton::KeyS))
+    if (state.Down(Button::Down) || state.Gamepad.RightStick().y < -0.3f)
     {
         heightInput += 1.0f;
     }
 
-    if (state.IsButtonDown(GameButton::KeyW))
+    if (state.Down(Button::Up) || state.Gamepad.RightStick().y > 0.3f)
     {
         heightInput -= 1.0f;
     }

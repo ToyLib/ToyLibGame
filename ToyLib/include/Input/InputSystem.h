@@ -1,226 +1,148 @@
 #pragma once
-
 #include "Utils/MathUtil.h"
-
-#include <SDL3/SDL.h>   // SDL3 はこれ1つでOK
-#include <string>
-#include <vector>
 #include <array>
-#include <unordered_map>
+#include <cstdint>
+#include <memory>
+#include <string>
 
 namespace toy {
+namespace detail { class InputDevices; class InputBindings; class InputRouter; }
 
-//-------------------------------------------------------------
-// ボタンステータス
-// ・1フレーム単位での状態を表す
-//-------------------------------------------------------------
-enum ButtonState
+enum class ButtonState : uint8_t { Idle, Pressed, Held, Released };
+
+// 論理ボタン。末尾の方向入力は既存設定の KeyW/A/S/D に対応する。
+enum class Button : uint8_t
 {
-    ENone,      // 何もしていない
-    EPressed,   // このフレームで押された
-    EReleased,  // このフレームで離された
-    EHeld       // 押しっぱなし
-};
-
-//=============================================================
-// 論理ボタン（ゲーム側で使う入力）
-// ・「どのキー／パッドに割り当てるか」はバインディングで決める
-//=============================================================
-enum class GameButton
-{
-    A,
-    B,
-    X,
-    Y,
-    L1,
-    L2,
-    R1,
-    R2,
-    Start,
-    Select,
-    DPadUp,
-    DPadDown,
-    DPadLeft,
-    DPadRight,
-
-    KeyW,
-    KeyA,
-    KeyS,
-    KeyD,
-
+    A, B, X, Y, L1, L2, R1, R2,
+    Start, Select, DPadUp, DPadDown, DPadLeft, DPadRight, Up, Left,
+    Down, Right,
     Count
 };
 
-//=============================================================
-// バインディング構造体
-// ・1つの GameButton に対して
-//   複数のキーボードキー／ゲームパッドボタンを割り当てられる
-//=============================================================
-struct ButtonBinding
+enum class Key : uint8_t
 {
-    std::string label; // 設定で最初に有効なキーとパッドの表示名
-    std::vector<SDL_Scancode>      Keyboard; // キーボード
-    std::vector<SDL_GamepadButton> Gamepad;  // パッドボタン (SDL3 Gamepad)
+    A, B, C, D, E, F, G, H,
+    I, J, K, L, M, N, O, P,
+    Q, R, S, T, U, V, W, X,
+    Y, Z, Num0, Num1, Num2, Num3, Num4, Num5,
+    Num6, Num7, Num8, Num9, F1, F2, F3, F4,
+    F5, F6, F7, F8, F9, F10, F11, F12,
+    Space, Escape, Enter, Tab, Backspace, LeftShift, RightShift, LeftCtrl,
+    RightCtrl, LeftAlt, RightAlt, LeftGui, RightGui, Up, Down, Left,
+    Right, Minus, Equals, Comma, Period, Slash, Backslash, Semicolon,
+    Apostrophe, LeftBracket, RightBracket, Grave, Delete, Insert, Home, End,
+    PageUp, PageDown, KeypadEnter, Keypad0, Keypad1, Keypad2, Keypad3, Keypad4,
+    Keypad5, Keypad6, Keypad7, Keypad8, Keypad9,
+    Count
 };
 
-//=============================================================
-// 低レベル入力：キーボード
-// ・SDL の生状態（スキャンコード）をラップ
-//=============================================================
-class KeyboardState
+enum class PadButton : uint8_t
 {
-public:
-    friend class InputSystem;
-
-    // 現在押されているか
-    bool GetKeyValue(SDL_Scancode keyCode) const;
-
-    // 1フレーム単位での状態を返す（押された／離された／保持 等）
-    ButtonState GetKeyState(SDL_Scancode keyCode) const;
-
-private:
-    const Uint8* mCurrState { nullptr };                     // SDL_GetKeyboardState()
-    Uint8        mPrevState[SDL_SCANCODE_COUNT]{};         // 前フレームの状態
+    South, East, West, North, Back,
+    Guide, Start, LeftStick, RightStick, LeftShoulder,
+    RightShoulder, DPadUp, DPadDown, DPadLeft, DPadRight,
+    Misc1, RightPaddle1, LeftPaddle1, RightPaddle2, LeftPaddle2,
+    Touchpad,
+    Count
 };
 
-class MouseState
-{
-public:
-    bool GetButtonValue(Uint8 button) const;
-    ButtonState GetButtonState(Uint8 button) const;
+enum class MouseButton : uint8_t { Left, Middle, Right, X1, X2, Count };
 
-    // Position is relative to the SDL window, in window coordinates.
-    const Vector2& GetPosition() const { return mPosition; }
-    const Vector2& GetDelta() const { return mDelta; }
-    const Vector2& GetWheelDelta() const { return mWheelDelta; }
+const char* InputName(Key key);
+const char* InputName(MouseButton button);
+const char* InputName(Button button);
+const char* InputName(PadButton button);
 
-private:
-    friend class InputSystem;
-
-    Vector2 mPosition                     { Vector2::Zero };
-    Vector2 mDelta                        { Vector2::Zero };
-    Vector2 mWheelDelta                   { Vector2::Zero };
-    SDL_MouseButtonFlags mButtons         { 0 };
-    SDL_MouseButtonFlags mPreviousButtons { 0 };
-};
-
-//=============================================================
-// 低レベル入力：コントローラー（SDL3 Gamepad）
-// ・ボタン／スティック／トリガーをラップ
-//=============================================================
-class ControllerState
+// 同じ判定規則を物理ボタンと論理ボタンに使う。フレーム外の参照を持たない。
+template<class Code>
+class ButtonStates
 {
 public:
-    friend class InputSystem;
-
-    bool GetButtonValue(SDL_GamepadButton button) const;
-    ButtonState GetButtonState(SDL_GamepadButton button) const;
-
-    const Vector2& GetLeftStick()  const { return mLeftStick;  }
-    const Vector2& GetRightStick() const { return mRightStick; }
-    float GetLeftTrigger()  const { return mLeftTrigger;  }
-    float GetRightTrigger() const { return mRightTrigger; }
-
-    // アナログトリガーの入力をボタンと同じ形式で取得する。
-    ButtonState GetTriggerState(bool isLeft) const;
-
-    bool GetIsConnected() const { return mIsConnected; }
+    ButtonState State(Code code) const { return mValues.at(static_cast<size_t>(code)); }
+    bool Down(Code code) const
+    {
+        const auto value = State(code);
+        return value == ButtonState::Pressed || value == ButtonState::Held;
+    }
+    bool Pressed(Code code) const { return State(code) == ButtonState::Pressed; }
+    bool Released(Code code) const { return State(code) == ButtonState::Released; }
 
 private:
-    Uint8   mCurrButtons[SDL_GAMEPAD_BUTTON_COUNT] {};   // 現フレームのボタン状態
-    Uint8   mPrevButtons[SDL_GAMEPAD_BUTTON_COUNT] {};   // 前フレームのボタン状態
-
-    Vector2 mLeftStick        { Vector2::Zero };
-    Vector2 mRightStick       { Vector2::Zero };
-    float   mLeftTrigger      {};
-    float   mRightTrigger     {};
-    // トリガーの前フレーム値
-    float   mPrevLeftTrigger  {};
-    float   mPrevRightTrigger {};
-
-    bool    mIsConnected      { false };
+    friend class detail::InputDevices;
+    friend class detail::InputRouter;
+    void Advance(Code code, bool down)
+    {
+        const bool previous = Down(code);
+        mValues[static_cast<size_t>(code)] = down
+            ? (previous ? ButtonState::Held : ButtonState::Pressed)
+            : (previous ? ButtonState::Released : ButtonState::Idle);
+    }
+    std::array<ButtonState, static_cast<size_t>(Code::Count)> mValues{};
 };
 
-//=============================================================
-// 高レベル入力：InputState
-// ・KeyboardState / MouseState / ControllerState をまとめたフレームスナップショット
-// ・GameButton 単位の問い合わせもここから行う
-//=============================================================
-struct InputState
+class MouseState : public ButtonStates<MouseButton>
 {
-    KeyboardState   Keyboard   {};
-    MouseState      Mouse      {};
-    ControllerState Controller {};
-
-    // 論理ボタンの状態問い合わせ
-    bool IsButtonDown(GameButton button) const;
-    bool IsButtonPressed(GameButton button) const;
-    bool IsButtonReleased(GameButton button) const;
-
-    // 自分を管理する InputSystem を登録
-    void SetOwner(class InputSystem* inputSystem);
+public:
+    // メインウィンドウの論理座標。移動とホイールはフレーム内の累積値。
+    const Vector2& Position() const { return mPosition; }
+    const Vector2& Delta() const { return mDelta; }
+    const Vector2& Wheel() const { return mWheelDelta; }
 
 private:
-    const class InputSystem* mOwner { nullptr };
+    friend class detail::InputDevices;
+    friend class detail::InputRouter;
+    Vector2 mPosition{Vector2::Zero}, mDelta{Vector2::Zero}, mWheelDelta{Vector2::Zero};
 };
 
-//=============================================================
-// 入力システム本体
-// ・SDL イベントから KeyboardState / ControllerState を更新
-// ・GameButton 単位の問い合わせ API を提供
-// ・バインディング設定（JSON）にも対応
-//=============================================================
+class GamepadState : public ButtonStates<PadButton>
+{
+public:
+    bool IsConnected() const { return mConnected; }
+    const std::string& Name() const { return mName; }
+    const Vector2& LeftStick() const { return mLeft; }
+    const Vector2& RightStick() const { return mRight; }
+    float LeftTrigger() const { return mLT; }
+    float RightTrigger() const { return mRT; }
+
+private:
+    friend class detail::InputDevices;
+    bool mConnected{};
+    std::string mName;
+    Vector2 mLeft{Vector2::Zero}, mRight{Vector2::Zero};
+    float mLT{}, mRT{};
+};
+
+struct InputState : ButtonStates<Button>
+{
+    ButtonStates<Key> Keyboard;
+    MouseState Mouse;
+    GamepadState Gamepad;
+};
+
+struct InputCapture
+{
+    bool auxiliary{}, keyboard{}, mouse{}, text{}, modal{};
+};
+
 class InputSystem
 {
 public:
-    // 初期化（Gamepad オープンなどを行う）
-    bool Initialize(SDL_Window* window);
-    void Shutdown();
-    
-    // SDL_PollEvents 前に呼ぶ（前フレーム状態の確保など）
-    void PrepareForUpdate();
-
-    // PrepareForUpdate と Update の間に、SDL_PollEvent で受け取ったイベントを渡す。
-    void ProcessEvent(const SDL_Event& event);
-
-    // SDL_PollEvents 後に呼ぶ（実際の入力更新）
-    void Update(bool editorFocused = false);
-    
-    // 現在の入力状態（フレームスナップショット）を取得
-    const InputState& GetState() const { return mState; }
-    
-    // JSON からボタンバインディングを読み込み
-    bool LoadButtonConfig(const std::string& defaultPath, const std::string& userPath);
-    
-    std::string ButtonLabel(GameButton button) const
-    {
-        return mButtonBindings.at(static_cast<size_t>(button)).label;
-    }
-
-    // 論理ボタン問い合わせ API
-    bool IsButtonDown(GameButton button) const;
-    bool IsButtonPressed(GameButton button) const;
-    bool IsButtonReleased(GameButton button) const;
-    
-    // テキスト入力モード（SDL_StartTextInput / StopTextInput 用）
+    InputSystem();
+    ~InputSystem();
+    const InputState& State() const { return mState; }
+    const InputCapture& Capture() const { return mCapture; }
+    bool LoadButtonConfig(const std::string& defaults, const std::string& overrides);
+    std::string ButtonLabel(Button button) const;
     void SetTextInputMode(bool enabled);
     bool IsTextInputMode() const { return mTextInputMode; }
-    
+
 private:
-    // スティック／トリガー入力のデッドゾーンフィルタ（1D / 2D）
-    float   Filter1D(int input);
-    Vector2 Filter2D(int inputX, int inputY);
-    
-    SDL_Gamepad* mGamepad { nullptr };  // SDL3 Gamepad ハンドル
-    InputState   mState {};             // 現在の入力状態
-    Uint8 mEditorKeys[SDL_SCANCODE_COUNT]{};
-    
-    // GameButton ごとのバインディング
-    std::array<ButtonBinding, static_cast<size_t>(GameButton::Count)> mButtonBindings;
-    
-    bool mTextInputMode { false };      // テキスト入力中かどうか
-    SDL_Window* mWindow { nullptr };    // 必要に応じて IME 等に利用
-    SDL_WindowID mWindowId { 0 };
+    friend class detail::InputRouter;
+    std::unique_ptr<detail::InputDevices> mDevices;
+    std::unique_ptr<detail::InputBindings> mBindings;
+    InputState mState{};
+    InputCapture mCapture{};
+    bool mTextInputMode{};
 };
 
 } // namespace toy

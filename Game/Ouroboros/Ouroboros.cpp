@@ -57,10 +57,10 @@ void Game::InitGame()
 
 void Game::ProcessInput(const toy::InputState& input)
 {
-    if (Pressed(input, SDL_SCANCODE_SPACE)) mClock.TogglePause();
-    if (Pressed(input, SDL_SCANCODE_R) || Pressed(input, SDL_SCANCODE_1)) mClock.Reset();
-    if (Pressed(input, SDL_SCANCODE_2)) { mClock.Reset(); mClock.Advance(LoopSeconds); }
-    if (Pressed(input, SDL_SCANCODE_3)) { mClock.Reset(); mClock.Advance(LoopSeconds + GridSnake::Seconds); }
+    if (Pressed(input, toy::Key::Space)) mClock.TogglePause();
+    if (Pressed(input, toy::Key::R) || Pressed(input, toy::Key::Num1)) mClock.Reset();
+    if (Pressed(input, toy::Key::Num2)) { mClock.Reset(); mClock.Advance(LoopSeconds); }
+    if (Pressed(input, toy::Key::Num3)) { mClock.Reset(); mClock.Advance(LoopSeconds + GridSnake::Seconds); }
     mCamera->Navigate(input);
     mCamera->Aim(Vector3::Zero);
 }
