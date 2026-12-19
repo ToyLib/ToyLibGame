@@ -86,7 +86,7 @@ if (smoke->Configure(desc)) smoke->Play();
 
 ## 使用例
 
-[Particle Designer](../../../tools/Studio/ParticleDesigner/README.md) で保存した定義を ID で指定します。例えば `Explosion` は `Studio/Particles/Explosion.json` に対応します。
+[Particle Designer](../../toykit/designers/particle.md) で保存した定義を ID で指定します。例えば `Explosion` は `Studio/Particles/Explosion.json` に対応します。
 
 ```cpp
 #include "ToyLib.h"

@@ -14,7 +14,7 @@ def inventory(library):
             "`tools/Scripts/manual_index.py` で更新します。型名はファイル内の宣言を探す手掛かりです。自由関数やメンバー、条件付き宣言の詳細はヘッダーを開いてください。",
             "統合は入口、直接はその include 先、個別はその他のヘッダーです。内部用の型も含みます。", ""]
     group = None
-    for path in sorted(base.rglob("*.h")):
+    for path in sorted(base.rglob("*.h"), key=lambda f: f.relative_to(base).parts):
         key = path.relative_to(base).as_posix()
         folder = key.split("/")[0] if "/" in key else library
         if group != folder:
@@ -25,7 +25,6 @@ def inventory(library):
         names = ", ".join("`" + name + "`" for name in dict.fromkeys(names) if name != "namespace")
         access = "統合" if path == umbrella else "直接" if key in includes else "個別"
         rows.append(f"| [`{key}`](../../../{library}/include/{key}) | {names or '—'} | {access} |")
-        # A blank line separates the last row from the following heading.
     return "\n".join(rows).replace("\n## ", "\n\n## ") + "\n"
 
 

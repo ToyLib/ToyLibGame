@@ -18,7 +18,13 @@ for page in sorted((root / "reference/toylib").glob("[0-9]*.md")):
         raise SystemExit(f"Missing example in {page}")
     (out / (page.stem[:2] + ".cpp")).write_text("\n".join(examples), encoding="utf8")
 
-for name, path in [("SignalTap", "toykit/signal-tap.md"), ("SphereDemo", "toygen/README.md")]:
+for page in sorted((root / "reference/toykit").glob("0[1-4]-*.md")):
+    examples = [s for s in blocks(page) if s.startswith("#include")]
+    if not examples:
+        raise SystemExit(f"Missing example in {page}")
+    (out / ("Kit" + page.stem[:2] + ".cpp")).write_text("\n".join(examples), encoding="utf8")
+
+for name, path in [("Meadow", "toykit/character-workflow.md"), ("SignalTap", "toykit/signal-tap.md"), ("SphereDemo", "toygen/README.md")]:
     code = "\n".join(blocks(root / path))
     (out / (name + ".h")).write_text(code, encoding="utf8")
     (out / (name + ".cpp")).write_text(

@@ -25,7 +25,7 @@ OnitaijiPlayer（型は toy::kit::Agent<toy::kit::Character>）
 
 ## 2. Toby の JSON から身体を作る
 
-[Character Designer](../../tools/Studio/CharacterDesigner/README.md) の一覧で [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を開く。変更後は **Save** で `Studio/Characters/Toby.json` に保存する。ファイル名と ID は `Toby` にそろえる。
+[Character Designer](../toykit/designers/character.md) の一覧で [Toby](../../Game/OniTaiji/Studio/Characters/Toby.json) を開く。変更後は **Save** で `Studio/Characters/Toby.json` に保存する。ファイル名と ID は `Toby` にそろえる。
 
 | 設定場所 | 項目 |
 |---|---|

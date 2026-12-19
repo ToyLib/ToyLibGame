@@ -1,6 +1,6 @@
 # 新しいゲームで最初のシーンを作る
 
-[制作ガイド](README.md) · [Character Designer の操作](../../tools/Studio/CharacterDesigner/README.md) · [フィールドの作り方](field.md)
+[制作ガイド](README.md) · [Character Designer の操作](designers/character.md) · [フィールドの作り方](field.md)
 
 草原を歩くゲーム **Meadow** を例に、案内役の Guide を 1 人、敵の Scout を 1 体配置します。Character Designer で登場人物を作り、ゲーム内の **F10 → Scene Editor** で朝の光、音楽、ネームボード、出現位置を調整します。ゲームを起動し直して、同じ草原から遊び始められたら完成です。
 
@@ -16,6 +16,8 @@
 
 ## 1. Studio を用意する
 
+まず `Game/Meadow/` を作り、第 3・4 節の完成コードを順に `Entry.h` へ保存します。まだ起動せず、この節で素材の保存先を作ります。
+
 ゲーム直下に `Studio/` があると Studio 管理中です。導入前は各 Designer のゲーム一覧に表示されず、開発者モードでも F9・F10 のシーンツールは開きません。**Studio Config** のみ、未導入ゲームを選んで管理を開始できます。ゲームを選ぶだけではフォルダーは作成されません。
 
 [環境構築](../setup/README.md) を済ませ、**ToyLib Game Launcher → ToyLib Studio → Studio Config** で未導入の **Meadow** を選びます。**Studio 管理を開始…** で作成先を確認して **作成** を押すと、`Game/Meadow/Studio/` に標準フォルダーと `Settings.json` ができます。ビルド先から起動するとコピー側に作成されるため、開発中はリポジトリ直下で起動してください。ランチャーで **ToyLib Studio → Character Designer** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の Studio でも選択でき、初回に以下の 11 フォルダが作成されます。
@@ -25,10 +27,10 @@
 | `Characters/` | キャラクター定義 JSON | Designer の「編集中」、Layout の NPC、仲間、敵 |
 | `Models/` | アニメーション付きモデルと関連ファイル | Designer → New |
 | `Textures/` | PNG、JPEG、BMP | マーカー画像、パーティクル画像 |
-| `Particles/` | [Particle Designer](../../tools/Studio/ParticleDesigner/README.md) の定義 JSON | Object Designer、Layout、Environment |
+| `Particles/` | [Particle Designer](designers/particle.md) の定義 JSON | Object Designer、Layout、Environment |
 | `SE/` | WAV | Designer → Footstep WAV |
 | `Terrain/` | 地形メッシュ | F10 → Stage → Ground |
-| `Objects/` | 背景や小物のメッシュ、[Object Designer](../../tools/Studio/ObjectDesigner/README.md) の定義 JSON | F10 → Layout → + Static |
+| `Objects/` | 背景や小物のメッシュ、[Object Designer](designers/object.md) の定義 JSON | F10 → Layout → + Static |
 | `BGM/` | Ogg Vorbis | F10 → Audio → BGM |
 | `Scenes/<シーンID>/` | Layout.json と Environment.json |
 | `HUDs/` | HUD の定義 | HUD Designer |
@@ -89,7 +91,7 @@ ID はファイル名の拡張子を除いた部分と一致させます。表�
 
 ## 3. ゲームに生成と更新を組み込む
 
-以下の **2 つのコードを順番に同じ `Game/Meadow/Entry.h` に書きます**。ToyKit が各シーンでキャラクター定義を探し、Layout に配置された NPC、仲間、敵を生成・更新します。プレイヤーは `SpawnLayoutPlayer` で生成・登録します。
+第 1 節で保存する **2 つのコードを順番に同じ `Game/Meadow/Entry.h` に書きます**。ToyKit が各シーンでキャラクター定義を探し、Layout に配置された NPC、仲間、敵を生成・更新します。プレイヤーは `SpawnLayoutPlayer` で生成・登録します。
 
 ```cpp
 #pragma once
@@ -99,7 +101,7 @@ ID はファイル名の拡張子を除いた部分と一致させます。表�
 
 namespace meadow {
 
-class MeadowScene final : public toy::kit::IScene
+struct MeadowScene final : public toy::kit::IScene
 {
     static constexpr auto SceneID = "Meadow";
     const char* GetSceneID() const override { return SceneID; }

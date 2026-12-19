@@ -6,6 +6,8 @@
 
 ## 変更箇所から調べる
 
+独立アプリ用の [CMake テンプレート](cmake_templates) は開発用の参考資料です。Studio の通常ビルドにはリポジトリ直下の CMakeLists.txt を使います。
+
 - 公開面を変える前に [API の整理方針](roadmap/public-api-cleanup.md) と [マニュアル編集](manual.md) を確認。
 - 毎フレームの動作は [Actor](roadmap/actor-component.md) → [入力](roadmap/input-system.md) → [物理](roadmap/physics-collision.md) → [カメラ](roadmap/camera-system.md) を参照。
 - 見た目と音は [素材](roadmap/asset-manager.md)・[アニメーション](roadmap/animation-system.md)・[粒子](roadmap/particle-system.md)・[UI](roadmap/ui-system.md)・[音声](roadmap/audio-system.md) を参照。

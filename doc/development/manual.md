@@ -15,3 +15,19 @@
 ## 更新時
 
 公開 API を変えたら索引と説明、該当する教材・テンプレート、関連する Designer の手順を照合する。履歴にある古い名前を入門章に持ち込まない。検証した構成を記録し、他 OS での実行を推測で補わない。
+
+## 検証コマンド
+
+CMake の通常の依存関係と Python 3 を用意します。以下は macOS・Linux の例です。Windows の複数構成ビルドではビルドに `--config Debug`、CTest に `-C Debug` を付けます。
+
+```sh
+cmake -S . -B build -DBUILD_TESTING=ON
+cmake --build build --target ManualCheck
+ctest --test-dir build -R Manual --output-on-failure
+```
+
+- ManualCheck は Catch Bar、StarRelayRaw、生成テンプレートのテスト実行ファイルをビルドします。ToyLib 13 章と ToyKit 1〜4 章の include で始まる例、Meadow、Signal Tap、Sphere Demo もコンパイルします。コード片と起動可能な教材の区別は章ごとに確認してください。
+- ManualRound はウィンドウを開かず、得点・連打・再挑戦・失敗を検査します。ManualLinks はローカルの Markdown リンク、画像と見出しを検査します。外部サイトは対象外です。ManualIndex は生成結果を照合します。ヘッダーの追加時は `python3 tools/Scripts/manual_index.py` で更新し、差分を確認します。
+- Python がない場合、ManualRound のみ登録されます。ゲームを通常ビルドするだけなら Python は不要です。
+
+描画は別途確認します。通常のビルド出力にリソースがあることを確認し、macOS では build に移動して `./tests/ManualSmoke GL`、`./tests/ManualSmoke VK`、`./tests/StarRelayRawSmoke`、`./StarterSmoke` を実行します。自動終了するため、実際の操作は各教材の手順でも試してください。
