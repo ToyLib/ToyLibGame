@@ -1,3 +1,7 @@
+#include "Camera/CameraManager.h"
+#include "Camera/FixedCameraComponent.h"
+#include "Camera/FollowCameraComponent.h"
+#include "Camera/OrbitCameraComponent.h"
 #include "KitDeveloper/DebugMonitor.h"
 #include "Engine/Core/Application.h"
 #include "Physics/PhysWorld.h"
@@ -304,6 +308,7 @@ void DebugMonitor::DrawPanel(bool external)
             tab(Tab::Actors, "Actors");
             tab(Tab::Physics, "Physics");
             tab(Tab::UI, "UI");
+            tab(Tab::Camera, "Camera");
             ImGui::EndTabBar();
             switch (mSelectedTab)
             {
@@ -312,6 +317,7 @@ void DebugMonitor::DrawPanel(bool external)
                 case Tab::GPU:    DrawGpuTab();    break;
                 case Tab::Assets: DrawAssetsTab(); break;
                 case Tab::Audio:  DrawAudioTab();  break;
+                case Tab::Camera: DrawCameraTab(); break;
                 case Tab::UI: DrawUITab(); break;
                 case Tab::Physics: DrawPhysicsTab(); break;
                 case Tab::Actors: DrawActorsTab(); break;
@@ -453,6 +459,46 @@ static std::string FlagNames(uint32_t flags)
         text += label;
     }
     return text.empty() ? (flags ? "Custom" : "None") : text;
+}
+
+void DebugMonitor::DrawCameraTab()
+{
+    const auto& manager = *mApp.GetCameraManager();
+    const auto* active = manager.GetActiveCamera();
+    const auto vector = [](const char* name, const Vector3& v) {
+        ImGui::Text("%s  (%.2f, %.2f, %.2f)", name, v.x, v.y, v.z);
+    };
+
+    // 演出・編集時は表示中の視点と選択カメラの追従位置が異なる。
+    ImGui::SeparatorText("Current view");
+    ImGui::Text("Temporary view  %s", manager.HasTemporaryView() ? "Active" : "Inactive");
+    const auto world = mApp.GetRenderer()->GetInvViewMatrix();
+    vector("Eye", world.GetTranslation());
+    vector("Forward", world.GetZAxis());
+
+    ImGui::SeparatorText("Cameras");
+    ImGui::Text("Registered  %zu", manager.CameraCount());
+    if (!active)
+    {
+        ImGui::TextDisabled("No active camera");
+        return;
+    }
+    const char* type = dynamic_cast<const FixedCameraComponent*>(active) ? "Fixed" :
+                       dynamic_cast<const OrbitCameraComponent*>(active) ? "Orbit" :
+                       dynamic_cast<const FollowCameraComponent*>(active) ? "Follow" : "Custom";
+    ImGui::Text("Active  %s #%llu%s", type, static_cast<unsigned long long>(active->Handle().id),
+                active->GetIsEnabled() ? "" : " (disabled)");
+    ImGui::TextWrapped("Owner  %s", active->GetOwner()->GetActorID().c_str());
+    const auto& eye = active->GetCameraPosition();
+    const auto& target = active->GetCameraTarget();
+    vector("Eye", eye);
+    vector("Target", target);
+    ImGui::Text("Distance  %.2f", (eye - target).Length());
+    if (const auto* tracking = dynamic_cast<const TrackingCameraComponent*>(active))
+    {
+        ImGui::Text("Wall collision  %s", tracking->IsWallCollisionEnabled() ? "Enabled" : "Disabled");
+        ImGui::Text("Air Y control  %s", tracking->GetFreezeYInAir() ? "Enabled" : "Disabled");
+    }
 }
 
 void DebugMonitor::DrawUITab()

@@ -1,3 +1,4 @@
+#include "Camera/CameraManager.h"
 #include "Utils/Log.h"
 #include "KitStudio/StudioPaths.h"
 #include "KitBehavior/PatrolBehavior.h"
@@ -48,7 +49,7 @@ void SceneCharacters::SetPlayer(Prefab& body, bool placed)
 {
     if (mOwnedPlayer && &mOwnedPlayer->GetBody() != &body) return;
     mPlayer = body.GetTargetHandle();
-    if (mScene.mFixedCamera)
+    if (mScene.mApp->GetCameraManager()->Resolve(mScene.mFixedCamera))
         if (auto* player = dynamic_cast<Character*>(&body)) player->SetAutoCamera(false);
     if (const auto* layout = mScene.GetSceneDesc(); layout && layout->player)
     {

@@ -60,7 +60,7 @@
   `Actor`を公開していないため難しく、かつ`enableLockOnCombat`はカメラ切替とセットなので
   NPCに使うとカメラを奪ってしまう問題があり見送った
   （**2026-09-15追記**: このカメラ結合自体はその後解消した——`Humanoid`はもう
-  `CameraManager::SetActiveCamera()`を自分で呼ばず、`OnPlayModeChanged()`で
+  `CameraManager::Activate()`を自分で呼ばず、`OnPlayModeChanged()`で
   Free/Lockedが切り替わった事実だけを通知し、実際にどのカメラを有効化するかは
   Game Logic側の判断・実行になった。詳細は
   [prefab-signal.md](../../reference/toykit/prefab-signal.md)の

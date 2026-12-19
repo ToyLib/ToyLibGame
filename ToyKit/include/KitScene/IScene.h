@@ -1,4 +1,5 @@
 #pragma once
+#include "Camera/CameraRegistry.h"
 
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
@@ -25,7 +26,7 @@
 #include <functional>
 #include <type_traits>
 
-namespace toy { class FixedCameraComponent; class NineSliceSpriteComponent; }
+namespace toy { class NineSliceSpriteComponent; }
 
 namespace toy::kit {
 
@@ -449,7 +450,7 @@ private:
     toy::Actor* mHudImageActor = nullptr;
     std::vector<toy::NineSliceSpriteComponent*> mHudSprites;
     toy::Application* mApp { nullptr };
-    toy::FixedCameraComponent* mFixedCamera { nullptr };
+    toy::CameraHandle mFixedCamera;
     void BindCaptureTargets();
     // Scene が生成した Actor 一覧
     struct TimedParticle { std::unique_ptr<StandaloneActor> actor; float remaining; };

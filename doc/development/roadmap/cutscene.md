@@ -19,7 +19,7 @@
 
 ## 3. 一時視点の開始・復帰・中断（実装済み）
 
-- [CameraManager](../../../ToyLib/src/Camera/CameraManager.cpp) が[一時視点](../../reference/toylib/04-camera.md)を管理する。まず同時に一つを扱い、通常カメラの選択と追従状態を保持する。`SetActiveCamera` による再選択は `OnActivated` で追従の初期位置を変えるため、復帰には使わない。
+- [CameraManager](../../../ToyLib/src/Camera/CameraManager.cpp) が[一時視点](../../reference/toylib/04-camera.md)を管理する。まず同時に一つを扱い、通常カメラの選択と追従状態を保持する。`Activate` による再選択は `OnActivated` で追従の初期位置を変えるため、復帰には使わない。
 - ポーズ中も動く現在の `DialogueShot` から更新し、ビューの適用箇所を一本化する。ゲームの入力停止と終了通知は演出側で管理する。
 - 通常終了と中断を区別する。復帰完了後に一度だけ終了を通知し、シーン破棄時は通知を破棄する。元カメラの登録解除、二重開始、途中キャンセルで古い参照を使わないことを確認する。
 

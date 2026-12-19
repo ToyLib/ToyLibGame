@@ -36,10 +36,16 @@ void IScene::Init(const SceneContext& ctx)
 bool IScene::UseFixedCamera(const Vector3& eye, const Vector3& target)
 {
     if ((eye - target).IsZero()) return false;
-    if (!mFixedCamera) mFixedCamera = CreateActor<Actor>()->CreateComponent<FixedCameraComponent>();
+    auto& cameras = *mApp->GetCameraManager();
+    auto* fixed = dynamic_cast<FixedCameraComponent*>(cameras.Resolve(mFixedCamera));
+    if (!fixed)
+    {
+        fixed = CreateActor<Actor>()->CreateComponent<FixedCameraComponent>();
+        mFixedCamera = fixed->Handle();
+    }
     if (auto* player = dynamic_cast<Character*>(mCharacters.Player())) player->SetAutoCamera(false);
-    mFixedCamera->LookAt(eye, target);
-    mApp->GetCameraManager()->Activate(mFixedCamera->Handle());
+    fixed->LookAt(eye, target);
+    cameras.Activate(mFixedCamera);
     return true;
 }
 
@@ -128,7 +134,7 @@ void IScene::Unload()
     UnloadScene();
     mDialogues.clear();
 
-    mFixedCamera = nullptr;
+    mFixedCamera = {};
     mAudio.Release();
     mStage.Release();
     mPostEffect.Release();

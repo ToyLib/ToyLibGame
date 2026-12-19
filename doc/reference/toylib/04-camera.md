@@ -9,7 +9,7 @@
 | API | 挙動 |
 |---|---|
 | `Application::GetCameraManager()` | アプリケーションのカメラ管理を取得します。 |
-| `CameraManager::SetActiveCamera(camera)` / `GetActiveCamera()` | 表示に使うカメラを切り替え、現在のカメラを取得します。 |
+| `CameraManager::Activate(camera->Handle())` / `GetActiveCamera()` | 表示に使うカメラを切り替え、現在のカメラを取得します。 |
 | `CameraComponent::UpdateCamera(deltaTime)` | 独自カメラで視点の更新を実装するフックです。 |
 | `CameraComponent::OnActivated(...)` | 切り替え時に呼ばれます。派生カメラが以前の視点を引き継ぐために使えます。 |
 
@@ -17,16 +17,34 @@
 
 [CameraManager.h](../../../ToyLib/include/Camera/CameraManager.h) · [CameraComponent.h](../../../ToyLib/include/Camera/CameraComponent.h)
 
+フレームをまたいで選択を保存するときは `ActiveHandle()` を使います。
+`Resolve(handle)` は破棄済みなら `nullptr` を返し、`Activate(handle)` は現在の選択を維持して失敗します。
+`Activate({})` で選択を解除できます。同じカメラの再指定では補間を初期化しません。
+
+## 視点の反映
+
+独自カメラの `UpdateCamera` では `SubmitPose({eye, target, up})` を呼びます。
+`CameraPose` は視点と注視点が一致した場合や視線が上方向と重なった場合もビュー行列を作れます。
+カメラが選択中かつ有効で、一時視点がないときに CameraManager が描画へ反映します。
+音声リスナーは Actor 更新後の逆ビュー行列を使います。
+
+エディタなどで行列を直接指定する場合は `SetManualView(view)` を使います。
+即時に反映され、選択中のカメラが次に更新されると上書きされます。
+一時視点の使用中や描画先が未接続のときは false を返します。
+
+F7 の Camera タブでは Current view に表示中の位置と向き、Cameras に通常カメラの位置・注視点・距離を表示します。
+Follow と Orbit では壁判定と空中の高さ制御の設定も確認できます。
+
 ## 会話や演出用の一時視点
 
-`CameraManager` は同時に一つの一時視点を管理します。通常カメラの選択を保持し、その間は `CameraComponent::Update` による追従を止めます。復帰には開始時のビュー行列を使用するため、通常カメラの `OnActivated` は呼ばれません。
+`CameraManager` は同時に一つの一時視点を管理します。通常カメラの選択を保持し、その間は `CameraComponent::OnUpdate` による追従を止めます。復帰には開始時のビュー行列を使用するため、通常カメラの `OnActivated` は呼ばれません。
 
-1. `auto id = cameras.BeginTemporaryView(renderer, eye, target, 0.6f);` で開始します。既に使用中なら 0 を返すため、演出を開始せずに戻ります。
-2. 演出側で毎フレーム `cameras.UpdateTemporaryView(renderer, id, dt)` を一度呼びます。移動中は `Moving`、到着後は `Holding` です。ポーズ中も更新される呼び出し元を使います。
+1. `auto id = cameras.BeginTemporaryView(eye, target, 0.6f);` で開始します。既に使用中なら 0 を返すため、演出を開始せずに戻ります。
+2. 演出側で毎フレーム `cameras.UpdateTemporaryView(id, dt)` を一度呼びます。移動中は `Moving`、到着後は `Holding` です。ポーズ中も更新される呼び出し元を使います。
 3. `cameras.ReturnTemporaryView(id, seconds)` で現在の位置から復帰を開始します。復帰中は `Returning`、完了した更新で一度だけ `Restored` が返ります。0 秒を指定すると次の更新で復帰します。
-4. シーン破棄時は `cameras.CancelTemporaryView(renderer, id)` で即時に元のビューを適用します。中断後と期限切れの ID では更新結果が `Inactive` になります。
+4. シーン破棄時は `cameras.CancelTemporaryView(id)` で即時に元のビューを適用します。中断後と期限切れの ID では更新結果が `Inactive` になります。
 
-`renderer` は開始から終了まで同じ `IRenderer` を参照で渡します。カメラの進み具合は `TemporaryViewWeight(id)` で取得できます。OniTaiji の師匠との会話では、早送りしたときに振り向きとカメラの復帰時間を揃えるために使います。
+カメラの進み具合は `TemporaryViewWeight(id)` で取得できます。OniTaiji の師匠との会話では、早送りしたときに振り向きとカメラの復帰時間を揃えるために使います。
 
 ## カメラの種類
 
@@ -57,6 +75,6 @@ void UseFixedCamera(toy::Application& app)
     auto* actor = app.GetActorManager()->Create<toy::Actor>();
     auto* camera = actor->CreateComponent<toy::FixedCameraComponent>();
     camera->LookAt(Vector3(0.0f, 5.0f, -10.0f), Vector3::Zero);
-    app.GetCameraManager()->SetActiveCamera(camera);
+    app.GetCameraManager()->Activate(camera->Handle());
 }
 ```

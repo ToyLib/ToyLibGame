@@ -18,3 +18,14 @@ SceneCapture の独立視点、投影行列、分割画面、シェイクなど�
 Actor 更新中に通常カメラが視点を反映し、音声は Renderer の逆ビューからリスナーを更新する。
 DialogueShot は UI 更新から演出を進める。SceneViewer と LayoutMarkers は編集時に行列を直接指定する。
 同フレーム内の読み取りを維持するため、視点の反映は遅延させない。
+
+## 実装と検証
+
+- Phase 1 で選択と復元を CameraHandle に移行した。Phase 4 で IScene の定点カメラの保存にも適用した。
+- Phase 2 で通常視点、手動行列、会話の出力先を CameraManager に集約した。描画側の逆ビューを音声でも引き続き使う。
+- Phase 3 で TrackingCameraComponent と CameraOrbitInput に設定・入力を集約した。壁からの復帰には Follow のばねと Orbit の距離補間を維持した。
+- Phase 4 で F7 に Camera タブを追加した。[カメラの利用ガイド](../../reference/toylib/04-camera.md)を参照。
+
+macOS で CMake、Xcode Debug、CTest 26 件を確認した。GameplaySmoke と OverlaySmoke は GL・VK、StarRelayRawSmoke は VK で実行した。
+Camera タブは検証用に選択を固定した OverlaySmoke で両バックエンドの描画経路を確認した。
+操作感とエディタの目視比較は手動確認項目として残る。
