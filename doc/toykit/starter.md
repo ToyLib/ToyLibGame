@@ -1,14 +1,22 @@
-# Studio 対応のゲームを作る
+# 1　MyGame を作る
 
-リポジトリ直下で次を実行します。ID は大文字の英字で始め、半角英数字と単独のアンダースコアを使います。既存のゲーム・ツールと同名の ID は使えません。
+[Studio 目次](README.md) · [テンプレートの原本](../../ToyKit/Templates/Starter)
+
+[ランチャーを起動](../setup/launcher.md)できる状態で、いったん終了します。以下は保存・共有する作品を `Game/MyGame` に作る例です。すでに同名のフォルダがあれば別の ID を選び、以降も読み替えます。
 
 ```sh
 cmake -DID=MyGame -P cmake/NewGame.cmake
-cmake -S . -B build
-cmake --build build --target GameApp
 ```
 
-ランチャーで **MyGame** を選択します。矢印キーか左スティックで移動すると計時が始まります。15 秒以内に師匠へ近づき、画面に表示された決定ボタンを押すとクリアです。結果画面から再挑戦できます。
+個人用なら代わりに `cmake -DID=MyGame -DSANDBOX=ON -P cmake/NewGame.cmake` を実行します。保存先は `Sandbox/MyGame` です。両方に同じ ID は作れません。ID は大文字の英字で始め、英数字と連続しないアンダースコアを使います。
+
+## 一覧に追加する
+
+1. ランチャーの「次回のビルド」で MyGame にチェックを入れます。生成コマンドだけでは作品は選択されません。
+2. ランチャーを終了し、[OS 別の再ビルドと起動](../setup/launcher.md) を行います。
+3. 最初は動かず、残り 15 秒が減らないことを確認します。次に移動してそのまま待ち、TIME UP から再挑戦します。
+
+矢印キーか左スティックで移動すると計時が始まります。15 秒以内に師匠へ近づき、画面に表示された決定ボタンを押すとクリアです。結果画面から再挑戦できます。
 
 ## 変更する場所
 
@@ -27,3 +35,6 @@ cmake --build build --target GameApp
 ## ひな形の検証
 
 BUILD_TESTING を有効にして StarterSmoke ターゲットをビルドし、ビルド先で実行します。Fixtures/StarterFixture に生成したシーンを使い、環境・Player・HUD、待機中の残り時間、時間切れ時のメニュー表示を検査します。
+
+
+[次へ　師匠を移動する](layout.md)
