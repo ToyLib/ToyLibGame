@@ -21,6 +21,8 @@ class SoundEffect
 public:
     SoundEffect();
     ~SoundEffect();
+    SoundEffect(const SoundEffect&) = delete;
+    SoundEffect& operator=(const SoundEffect&) = delete;
 
     //----------------------------------------------------------------------
     // Load()
@@ -55,6 +57,7 @@ private:
     );
     
 private:
+    ALCcontext* mContext{};
     ALuint      mBuffer { 0 };    // OpenAL バッファ
     std::string mFilePath;        // デバッグ・再読み込み用
 

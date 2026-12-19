@@ -2,7 +2,7 @@
 
 [API リファレンス目次](README.md)
 
-ToyKit のランチャーの **設定 → Application → 開発機能 → 開発者モード (Developer Mode)** をオンにして保存し、ゲームを起動します。**F3** で Debug Monitor、Studio 管理中の ToyKit ゲームでは **F9** で [Scene Selector](../toykit/01-kit-core.md)、**F10** で Scene Editor を開けます。ビルド構成の Debug / Release とは独立した起動設定です。
+ToyKit のランチャーの **設定 → Application → 開発機能 → 開発者モード (Developer Mode)** をオンにして保存し、ゲームを起動します。**F3** で性能表示、**F7** で Debug Monitor、Studio 管理中の ToyKit ゲームでは **F9** で [Scene Selector](../toykit/01-kit-core.md)、**F10** で Scene Editor を開けます。ビルド構成の Debug / Release とは独立した起動設定です。
 
 統計とデバッグ描画は ToyLib の `Engine/Developer/`、ImGui のパネルとモニターは ToyKit の `KitDeveloper/` にあります。
 
@@ -43,18 +43,23 @@ Windows の未処理例外、多重起動防止、コマンドライン引数の
 | API | 挙動 |
 |---|---|
 | `Application::GetDebugStats()` | ミリ秒単位の各処理時間など、デバッグ統計を参照します。 |
-| `DebugMonitor::SetEnabled(enabled)` | デバッグ統計のオーバーレイ表示を設定します。 |
+| `DebugMonitor::SetEnabled(enabled)` | F3 の性能表示を切り替えます。`IsEnabled()` で状態を確認できます。 |
+| `DebugMonitor::SetDetailsEnabled(enabled)` | F7 の詳細表示を切り替えます。`IsDetailsEnabled()` で状態を確認できます。 |
 | `DebugMonitor::SetWireVisible(visible)` | デバッグ用ワイヤ表示の状態を設定します。 |
 | `DebugWireframeComponent` | デバッグ表示に使うワイヤフレーム Component です。 |
 
 ToyKit の `ImGuiSystem` は開発者モード有効時に `InitGame()` の後で `DebugMonitor` を生成します。`gui->GetDebugMonitor()` は生成前と開発者モード無効時に `nullptr` を返します。モニターは Actor 数に含まれず、UI のポーズ中も統計を更新します。
 
-F3 でゲーム画面左上のパネルを開閉します。タイトルバーをドラッグして移動できます。ゲーム起動中は F3 で閉じて開き直しても位置を保持します。ゲームを止めずに統計を確認でき、各見出しはクリックで折りたためます。
+**F3** でゲーム画面内の半透明パネルを開閉します。ドラッグで移動できます。デバイス名、バックエンド、FPS とグラフ、Frame・Update・Render の時間、描画回数を表示します。GPU 計測中は結果が届くと GPU 時間も表示します。
 
-- **Performance** のグラフは直近 180 フレームの実測 FPS を左から右へ表示します。下の数値は表示中のフレーム数と最低・最高 FPS です。F3 を開き直すと履歴をリセットします。見出しの FPS は平滑化した値で、ほかの統計値とともに約 0.25 秒ごとに更新します。
-- **Performance → GPU profiling** で GPU の計測を開始します。初期状態は OFF です。F3 を閉じると計測を停止し、結果を消去します。パス別計測に対応する環境では **Details** を外すと全体だけを測れます。
-- **Renderer** のチェックボックスで VSync（F2）、ワイヤ表示（F4）、登録したデバッグ線（F5）、影（F6）を切り替えます。ゲーム画面では F3 を閉じていても各キーを使用できます。設定ファイルには保存しません。
-- **Scene** には Actor 数や描画回数、**Update breakdown** には物理やゲーム更新などの処理時間を表示します。
+**F7** で詳細な Debug Monitor を開閉します。開発者モードの `editorWindow` が有効なら、Scene Editor とは独立した別ウィンドウで開きます。無効な場合や別ウィンドウを初期化できない場合はゲーム画面内に表示します。ウィンドウの閉じるボタンでも F7 だけを閉じられます。
+
+F3 と F7 は単独でも同時でも使えます。片方を閉じても FPS 履歴と GPU 計測を維持します。両方を閉じると計測を停止し、次回は新しい履歴で始めます。F7 の初期タブは **Main** で、ゲーム起動中は前回の選択を保持します。
+
+- **Main** には直近 180 フレームの実測 FPS と最低・最高値、フレーム・更新・描画時間、Actor 数と Collider 数を表示します。**Update breakdown** は折りたためます。
+- **Render** には描画回数、キュー件数、Capture と RTT の統計を表示します。VSync（F2）、ワイヤ表示（F4）、デバッグ線（F5）、影（F6）はチェックボックスで切り替えます。ゲーム画面ではほかのタブや両パネルを閉じた状態でも各キーを使用できます。設定ファイルには保存しません。
+- **GPU** の **GPU profiling** で計測を始めます。初期状態は OFF です。対応環境では **Details** でパス別計測を切り替えます。計測を開始してから F7 を閉じ、F3 だけで GPU 時間を監視することもできます。
+- **Assets** には[種類別の保持件数とキャッシュ統計](03-asset.md#f7-の-assets)を表示します。選択中だけ約 0.25 秒間隔で集計します。
 
 `DebugStats::DeltaTimeMs` と `FPS` は実際のフレーム間隔から算出します。ゲーム更新には従来どおり最大 25 ms の時間刻みを使用します。
 
@@ -89,7 +94,7 @@ void DrawForward(const toy::Actor& actor)
 
 GameApp はランチャー経由と `--game` のどちらでも UI を登録します。`toy::kit::GameApplication` も自動で登録します。独自の `toy::Application` に組み込む場合は ToyKit をリンクし、コンストラクタで `toy::ImGuiSystem::Attach(*this);` を呼びます。登録は同じアプリに対して繰り返しても一度だけです。ImGui の API を直接使うターゲットには `target_link_libraries(MyGame PRIVATE ToyKit ToyKitImGui)` を指定します。
 
-ToyLib 単体では `DebugStats` の収集と `DebugDraw` は利用できます。F3 のパネルと F8 の音量操作には ToyKit の UI が必要です。開発者モードでは `app.SetDebugLinesVisible(true)` でデバッグ線を表示できます。
+ToyLib 単体では `DebugStats` の収集と `DebugDraw` は利用できます。F3・F7 のパネルと F8 の音量操作には ToyKit の UI が必要です。開発者モードでは `app.SetDebugLinesVisible(true)` でデバッグ線を表示できます。
 
 [ImGuiSystem.h](../../../ToyKit/include/KitDeveloper/ImGuiSystem.h) の `RegisterPanel()` に描画処理を登録します。返されたハンドルをパネルの所有者が保持し、閉じるときに `reset()` します。最後のハンドルを破棄すると登録が解除されます。
 
@@ -146,7 +151,7 @@ private:
 - 閉じると未保存の配置は破棄され、環境のプレビューはゲームに残ります。Stage と Layout は同じ下書きと `Layout.json` を共有します。保存や再読み込みでシーンを再起動する前に、必要な環境変更を Environment の **Save** で保存してください。
 - **F10** で Scene Editor を開いている間は、ゲーム画面の外周に赤い枠が表示されます。Tab でパネルを隠したときや別ウィンドウで編集するときも表示され、エディタを閉じると消えます。
 - 画面内表示の Scene Editor、Object Designer、Particle Designer、Character Designer では **Tab** で操作パネルを隠し、もう一度押すと戻せます。Scene Editor の **Layout** と **HUD** ではガイドを残し、Top View の配置点や HUD の枠・ハンドルを引き続き操作できます。各 Designer ではグリッド、軸、選択枠なども一緒に隠れます。別ウィンドウ表示中、文字入力中、ポップアップ表示中は切り替わりません。
-- エディタにフォーカスがある間は F3・F9・F10 以外のキーボード入力をゲームに渡しません。エディタのマウス座標はウィンドウ内の論理座標で扱います。
+- エディタや外部 Debug Monitor にフォーカスがある間は F3・F7・F9・F10 以外のキーボード入力をゲームに渡しません。エディタのマウス座標はウィンドウ内の論理座標で扱います。
 - 別ウィンドウはゲーム本体を表示しているディスプレイの DPI 設定に合わせて開きます。異なる表示倍率のディスプレイへ移動すると、移動先の倍率に合わせて UI とマウス座標を調整します。
 - `RegisterEditorPanel(title, draw, close)` で登録したツールは、別ウィンドウ時に専用の ImGui コンテキストと SDL Renderer を使用します。ゲーム側の OpenGL / Vulkan に依存しません。初期化できない場合はゲーム画面内表示に戻ります。
 

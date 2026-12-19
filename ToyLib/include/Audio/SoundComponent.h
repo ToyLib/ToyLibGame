@@ -2,6 +2,7 @@
 #pragma once
 #include "Engine/Core/Component.h"
 #include <string>
+#include <memory>
 
 #include <AL/al.h>
 #include <AL/alc.h>
@@ -72,6 +73,7 @@ private:
 
     bool  mHasPlayed    { false };      // AutoPlay 用フラグ
 
+    std::shared_ptr<class SoundEffect> mBoundSound;
     ALuint mSource      {};             // OpenAL ソース（このコンポ用）
 };
 

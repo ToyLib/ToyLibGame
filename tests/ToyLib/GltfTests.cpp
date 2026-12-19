@@ -205,6 +205,34 @@ void RunGltfTests()
         CHECK((triangle.c - Vector3::UnitY).LengthSq() == 0);
     }
 
+    // 読み込み失敗をキャッシュしない。同じ名前でも画像の由来が違えば共有しない。
+    toy::detail::AssetCache<int, toy::detail::TextureSource> cache;
+    using Source = toy::detail::TextureSource;
+    CHECK(!cache.Get({"A", "image"}, [](int&) { return false; }));
+    auto file = cache.Get({"A", "image"}, [](int&) { return true; });
+    auto embedded = cache.Get({"A", "image", Source::Embedded}, [](int&) { return true; });
+    CHECK(file && embedded && file != embedded);
+    CHECK(file == cache.Get({"A", "image"}, [](int&) { return false; }));
+
+    const auto summary = cache.Stats();
+    CHECK(summary.entries == 2 && summary.hits == 1 && summary.misses == 3);
+    CHECK(summary.failures == 1 && summary.unused == 0);
+
+    assets.Mount("Fixture", root / "fixtures");
+    const auto left = assets.GetMesh("Fixture", "GltfVertices.gltf", false);
+    CHECK(left && left == assets.GetMesh("Fixture", "GltfVertices.gltf", false));
+    auto right = assets.GetMesh("Fixture", "GltfVertices.gltf", true);
+    CHECK(right && left != right);
+    CHECK(right == assets.GetMesh("Fixture", "./GltfVertices.gltf", true));
+    std::weak_ptr<toy::Mesh> released = right;
+    right.reset();
+    CHECK(assets.CollectUnused() >= 1);
+    CHECK(released.expired());
+    CHECK(left == assets.GetMesh("Fixture", "GltfVertices.gltf"));
+    CHECK(assets.CollectUnused() == 0);
+    assets.Unmount("Fixture");
+    CHECK(left->GetVertexArray().size() == 1);
+
     assets.Mount(toy::Mount::ToyKit, root.parent_path() / "ToyKit/Assets");
     TestHeadPoses(assets);
 }

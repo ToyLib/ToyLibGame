@@ -7,6 +7,7 @@
 #include "Render/VK/VKRenderer.h"
 #include <imgui.h>
 #include <iostream>
+#include <string_view>
 
 namespace {
 struct OverlaySmoke final : toy::Application
@@ -65,6 +66,19 @@ struct OverlaySmoke final : toy::Application
         CHECK(SDL_PushEvent(&key));
     }
 
+    void CloseMonitorWindow()
+    {
+        int count = 0;
+        auto windows = SDL_GetWindows(&count);
+        SDL_Event close{};
+        close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+        for (int i = 0; i < count; ++i)
+            if (std::string_view(SDL_GetWindowTitle(windows[i])) == "Debug Monitor (F7)")
+                close.window.windowID = SDL_GetWindowID(windows[i]);
+        SDL_free(windows);
+        CHECK(close.window.windowID && SDL_PushEvent(&close));
+    }
+
     void ToggleVolume()
     {
         SDL_Event key{};
@@ -90,6 +104,7 @@ struct OverlaySmoke final : toy::Application
         {
         case 0:
             monitor->SetEnabled(true);
+            monitor->SetDetailsEnabled(true);
             GetRenderer()->SetGpuProfileMode(toy::GpuProfileMode::Passes);
             panel = gui->RegisterPanel([this] {
                 CHECK(ImGui::GetIO().BackendRendererUserData);
@@ -107,7 +122,10 @@ struct OverlaySmoke final : toy::Application
             ToggleVolume();
             break;
         case 3:
-            CHECK(draws > 0 && monitor->IsEnabled());
+            CHECK(draws > 0 && monitor->IsEnabled() && monitor->IsDetailsEnabled());
+            CHECK(gui->HasMonitorWindow() == UsesEditorWindow());
+            monitor->SetEnabled(false);
+            CHECK(monitor->IsDetailsEnabled());
             flow.ToggleSceneSelector();
             flow.ToggleSceneEditor();
             CHECK(flow.IsSceneEditorOpen());
@@ -121,6 +139,9 @@ struct OverlaySmoke final : toy::Application
             });
             break;
         case 6:
+            CHECK(!monitor->IsEnabled() && monitor->IsDetailsEnabled());
+            CHECK(gui->HasMonitorWindow() == UsesEditorWindow());
+            monitor->SetEnabled(true);
             CHECK(gui->HasEditorWindow() == UsesEditorWindow());
             PressTab();
             CHECK(SDL_SetWindowSize(GetSDLWindow(), 960, 540));
@@ -131,12 +152,23 @@ struct OverlaySmoke final : toy::Application
             PressTab();
             CHECK(SDL_SetWindowSize(GetSDLWindow(), 1024, 576));
             break;
+        case 12:
+            if (UsesEditorWindow()) CloseMonitorWindow();
+            break;
         case 14:
+        {
             CHECK(!gui->IsEditorHidden());
+            const auto mode = GetRenderer()->GetGpuProfile().mode;
+            CHECK(flow.IsSceneEditorOpen());
+            if (UsesEditorWindow()) CHECK(!monitor->IsDetailsEnabled());
+            else monitor->SetDetailsEnabled(false);
+            CHECK(monitor->IsEnabled() && GetRenderer()->GetGpuProfile().mode == mode);
             CHECK((hiddenDraws > 0) == !UsesEditorWindow());
             PressTab();
             break;
+        }
         case 18:
+            CHECK(!gui->HasMonitorWindow());
             CHECK(gui->IsEditorHidden() == !UsesEditorWindow());
             if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
             {
@@ -166,11 +198,14 @@ struct OverlaySmoke final : toy::Application
             CHECK(borderChecks >= 16);
             borderProbe.reset();
             CHECK(!gui->HasEditorWindow() && !gui->IsEditorHidden());
-            monitor->SetEnabled(true);
+            monitor->SetDetailsEnabled(true);
+            CHECK(!monitor->IsEnabled());
             CHECK(!GetRenderer()->GetGpuProfile().latest.frame);
             break;
         case 26:
         {
+            CHECK(gui->HasMonitorWindow() == UsesEditorWindow());
+            CHECK(!gui->HasEditorWindow());
             if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
             {
                 const auto info = vk->GetOverlayDevice();

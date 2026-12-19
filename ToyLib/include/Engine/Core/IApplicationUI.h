@@ -16,6 +16,7 @@ public:
     virtual void PrepareInput() {}
     virtual bool ProcessEvent(const SDL_Event&) { return false; }
     virtual bool HasEditorWindow() const { return false; }
+    virtual bool HasAuxiliaryWindow() const { return HasEditorWindow(); }
     virtual void ProcessInput(const struct InputState&) {}
     virtual void Update() {}
     virtual void Render() {}

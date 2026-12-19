@@ -51,6 +51,18 @@ void AssetMounts()
         auto common = assets.GetFont(toy::Mount::ToyKit, "Font/Hermit-Bold.otf", 16);
         auto local = assets.GetFont(toy::Mount::Assets, "Hermit-Bold.otf", 16);
         CHECK(common && local);
+        auto larger = assets.GetFont(toy::Mount::Assets, "Hermit-Bold.otf", 24);
+        CHECK(larger && larger != local);
+        assets.Mount(toy::Mount::ToyKit, kit);
+        CHECK(assets.GetFont(toy::Mount::ToyKit, "./Font//Hermit-Bold.otf", 16) == common);
+        CHECK(assets.GetFont(toy::Mount::ToyKit, "Font\\Hermit-Bold.otf", 16) == common);
+        assets.Mount("Alias", kit, {{"UI", "Font"}});
+        CHECK(assets.ResolvePath("Alias", "./UI/icon.png") == fonts / "icon.png");
+        auto previous = assets.GetFont("Alias", "UI/Hermit-Bold.otf", 16);
+        CHECK(previous);
+        assets.Mount("Alias", kit, {{"UI", "Font"}, {"Other", "Models"}});
+        auto replacement = assets.GetFont("Alias", "UI/Hermit-Bold.otf", 16);
+        CHECK(replacement && previous != replacement);
         assets.Mount("Custom", fonts);
         auto custom = assets.GetFont("Custom", "Hermit-Bold.otf", 16);
         CHECK(custom && custom != local);
@@ -476,8 +488,18 @@ void StudioDirectorySettings()
     CHECK(LoadSceneHud(game, "Snow").id == "Field");
 
     const auto other = game / "Other";
-    fs::create_directories(other / "Studio");
+    fs::create_directories(other / "Studio/Models");
+    // 同じ論理名を持つ別作品に切り替える。旧モデルの外部参照があっても新規取得する。
+    const auto fixture = fs::path(__FILE__).parent_path().parent_path() / "fixtures/GltfVertices.gltf";
+    fs::copy_file(fixture, mesh, fs::copy_options::overwrite_existing);
+    fs::copy_file(fixture, other / hero.model);
+    const auto oldModel = assets.GetMesh(toy::Mount::Studio, "Models/Hero.gltf");
+    CHECK(oldModel && assets.GetStats().meshes == 1);
     StudioPaths::MountProject(assets, other);
+    CHECK(assets.GetStats().meshes == 0);
+    const auto newModel = assets.GetMesh(toy::Mount::Studio, "Models/Hero.gltf");
+    CHECK(newModel && newModel != oldModel);
+    CHECK(assets.GetStats().meshes == 1);
     CHECK(assets.ResolveLogicalPath(hero.model) == other / hero.model);
     for (const char* bad : {"../escape", "/absolute", "bad/../path", "C:/outside", ""})
     {
