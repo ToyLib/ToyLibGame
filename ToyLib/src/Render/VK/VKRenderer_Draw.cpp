@@ -804,13 +804,6 @@ void VKRenderer::DrawItem_Particle(VkCommandBuffer cmd, const RenderItem& it, Vk
 
     if (!BindTextured(cmd, pipeline, sceneSet, it.texture.ptr)) return;
 
-    struct VKParticlePC
-    {
-        float cameraRight[4];
-        float cameraUp[4];
-        float params[4]; // x=size, y=lifeMax
-    };
-
     VKParticlePC pc{};
     pc.cameraRight[0] = pp.cameraRight.x;
     pc.cameraRight[1] = pp.cameraRight.y;

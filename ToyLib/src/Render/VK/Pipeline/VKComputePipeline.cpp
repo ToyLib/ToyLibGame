@@ -3,6 +3,7 @@
 
 #include "Render/VK/VKUtil.h"
 #include "ShaderReflection.h"
+#include "VKPipelineLayout.h"
 #include <vector>
 
 namespace toy
@@ -18,33 +19,10 @@ VKComputePipeline::~VKComputePipeline()
 //======================================================================
 void VKComputePipeline::Destroy()
 {
-    if (mDevice == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    if (mPipeline != VK_NULL_HANDLE)
-    {
-        vkDestroyPipeline(mDevice, mPipeline, nullptr);
-        mPipeline = VK_NULL_HANDLE;
-    }
-
-    if (mLayout != VK_NULL_HANDLE)
-    {
-        vkDestroyPipelineLayout(mDevice, mLayout, nullptr);
-        mLayout = VK_NULL_HANDLE;
-    }
-
-    for (auto& sl : mSetLayouts)
-    {
-        if (sl != VK_NULL_HANDLE)
-        {
-            vkDestroyDescriptorSetLayout(mDevice, sl, nullptr);
-            sl = VK_NULL_HANDLE;
-        }
-    }
-    mSetLayouts.clear();
-
+    if (!mDevice) return;
+    if (mPipeline) vkDestroyPipeline(mDevice, mPipeline, nullptr);
+    mPipeline = VK_NULL_HANDLE;
+    vkutil::DestroyPipelineLayout(mDevice, mLayout, mSetLayouts);
     mDevice = VK_NULL_HANDLE;
 }
 
@@ -112,93 +90,13 @@ bool VKComputePipeline::Create(VkDevice device, const VKComputePipelineDesc& des
     VkShaderModule cs = vkutil::CreateShaderModule(device, csBytes);
     if (cs == VK_NULL_HANDLE)
     {
-        toy::LogError("[VKComputePipeline] LoadShaderModule failed: %s", desc.csPath.c_str());
+        toy::LogError("[VKComputePipeline] CreateShaderModule failed: %s", desc.csPath.c_str());
         return false;
     }
 
-    //----------------------------------------------------------
-    // Descriptor set layouts
-    //----------------------------------------------------------
-    std::vector<VkDescriptorSetLayout> setLayouts;
-    mSetLayouts.clear();
-
-    if (!desc.setLayouts.empty())
+    if (!vkutil::CreatePipelineLayout(device, desc.setLayouts, desc.pushDescriptorSet,
+                                      desc.pushConstants, mLayout, mSetLayouts))
     {
-        uint32_t maxSet = 0;
-        for (const auto& sl : desc.setLayouts)
-        {
-            maxSet = std::max(maxSet, sl.set);
-        }
-
-        mSetLayouts.resize(maxSet + 1, VK_NULL_HANDLE);
-        setLayouts.resize(maxSet + 1, VK_NULL_HANDLE);
-
-        for (const auto& sl : desc.setLayouts)
-        {
-            std::vector<VkDescriptorSetLayoutBinding> bindingsDesc;
-            bindingsDesc.reserve(sl.bindings.size());
-
-            for (const auto& b : sl.bindings)
-            {
-                VkDescriptorSetLayoutBinding vkbind{};
-                vkbind.binding            = b.binding;
-                vkbind.descriptorType     = b.type;
-                vkbind.descriptorCount    = b.count;
-                vkbind.stageFlags         = b.stages;
-                vkbind.pImmutableSamplers = nullptr;
-                bindingsDesc.push_back(vkbind);
-            }
-
-            VkDescriptorSetLayoutCreateInfo linfo{};
-            linfo.sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-            if (desc.pushDescriptorSet == sl.set)
-                linfo.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT;
-            linfo.bindingCount = static_cast<uint32_t>(bindingsDesc.size());
-            linfo.pBindings    = bindingsDesc.empty() ? nullptr : bindingsDesc.data();
-
-            VkDescriptorSetLayout layout = VK_NULL_HANDLE;
-            VkResult lres = vkCreateDescriptorSetLayout(device, &linfo, nullptr, &layout);
-            if (lres != VK_SUCCESS)
-            {
-                toy::LogError("[VKComputePipeline] vkCreateDescriptorSetLayout failed: %d", static_cast<int>(lres));
-                vkDestroyShaderModule(device, cs, nullptr);
-                Destroy();
-                return false;
-            }
-
-            mSetLayouts[sl.set] = layout;
-            setLayouts[sl.set]  = layout;
-        }
-    }
-
-    //----------------------------------------------------------
-    // Push constant ranges
-    //----------------------------------------------------------
-    std::vector<VkPushConstantRange> pcRanges;
-    pcRanges.reserve(desc.pushConstants.size());
-
-    for (const auto& pc : desc.pushConstants)
-    {
-        VkPushConstantRange r{};
-        r.stageFlags = pc.stages;
-        r.offset     = pc.offset;
-        r.size       = pc.size;
-        pcRanges.push_back(r);
-    }
-
-    //----------------------------------------------------------
-    // Pipeline layout
-    //----------------------------------------------------------
-    VkPipelineLayoutCreateInfo pl{};
-    pl.sType                  = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-    pl.setLayoutCount         = static_cast<uint32_t>(setLayouts.size());
-    pl.pSetLayouts            = setLayouts.empty() ? nullptr : setLayouts.data();
-    pl.pushConstantRangeCount = static_cast<uint32_t>(pcRanges.size());
-    pl.pPushConstantRanges    = pcRanges.empty() ? nullptr : pcRanges.data();
-
-    if (vkCreatePipelineLayout(device, &pl, nullptr, &mLayout) != VK_SUCCESS)
-    {
-        toy::LogError("[VKComputePipeline] vkCreatePipelineLayout failed");
         vkDestroyShaderModule(device, cs, nullptr);
         Destroy();
         return false;

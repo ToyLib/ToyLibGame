@@ -15,6 +15,7 @@
 #include "Render/RenderBackendState.h"
 #include "Render/RenderQueue.h"
 #include "../../ToyLib/src/Graphics/Effect/VKPointCompute.h"
+#include "../../ToyLib/src/Render/VK/Pipeline/VKPipelineLayout.h"
 #include <array>
 #include <cstring>
 #include <iostream>
@@ -37,6 +38,17 @@ struct ComputeSmoke final : toygen::App
 
     void CheckOwnership()
     {
+        // Set 1 is unused, but the pipeline layout still needs a valid slot.
+        const auto device = vk->GetVKDevice();
+        VkPipelineLayout layout = VK_NULL_HANDLE;
+        std::vector<VkDescriptorSetLayout> sets;
+        toy::VKDescriptorSetLayoutDesc output{2, {
+            {0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT}}};
+        CHECK(toy::vkutil::CreatePipelineLayout(device, {output, {}}, 2, {}, layout, sets));
+        CHECK(layout && sets.size() == 3 && sets[0] && sets[1] && sets[2]);
+        toy::vkutil::DestroyPipelineLayout(device, layout, sets);
+        CHECK(!layout && sets.empty());
+
         auto owner = toy::RenderBackendState::Get().GetVKRetirement().lock();
         CHECK(owner);
         const auto& stats = owner->Stats();

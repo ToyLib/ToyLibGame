@@ -631,31 +631,10 @@ VKComputePipelineDesc MakeParticleUpdateCompute(const std::string& base)
     d.setLayouts.push_back(set0);
 
     //==========================================================
-    // Push Constants
-    //
-    // C++ 側:
-    // struct VKParticleUpdatePC
-    // {
-    //     float deltaTime;
-    //     float time;
-    //     float lifeMax;
-    //     int   mode;
-    //
-    //     float emitterPos[4];
-    //     float misc0[4];
-    //     float misc1[4];
-    //
-    //     float fieldCenter[4];
-    //     float fieldExtent[4];
-    //     float wind[4];
-    // };
-    //
-    // 16 + 16 + 16 + 16 + 16 + 16 + 16 = 112 bytes
-    //==========================================================
     VKPushConstantDesc pc{};
     pc.stages = VK_SHADER_STAGE_COMPUTE_BIT;
     pc.offset = 0;
-    pc.size   = sizeof(VKParticleUpdatePC); // = 112
+    pc.size   = sizeof(VKParticleUpdatePC);
     d.pushConstants.push_back(pc);
 
     return d;

@@ -153,20 +153,16 @@ public:
         return (uint32_t)mSetLayouts.size();
     }
 
+    static void BuildVertexInput(VKPipelineDesc::VertexLayout layout,
+                                 std::vector<VkVertexInputBindingDescription>& outBindings,
+                                 std::vector<VkVertexInputAttributeDescription>& outAttrs);
+
 private:
     VkDevice         mDevice   { VK_NULL_HANDLE };
     VkPipeline       mPipeline { VK_NULL_HANDLE };
     VkPipelineLayout mLayout   { VK_NULL_HANDLE };
 
     std::vector<VkDescriptorSetLayout> mSetLayouts {};
-
-public:
-    static void BuildVertexInput(VKPipelineDesc::VertexLayout layout,
-                                 std::vector<VkVertexInputBindingDescription>& outBindings,
-                                 std::vector<VkVertexInputAttributeDescription>& outAttrs);
-
-private:
-    bool CreateDescriptorSetLayouts(const VKPipelineDesc& desc);
 };
 
 } // namespace toy
