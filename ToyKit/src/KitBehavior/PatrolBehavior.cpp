@@ -35,7 +35,7 @@ void PatrolBehavior::OnUpdate(Prefab& body, float dt)
     const int clip = Waiting() ? mIdleClip : mWalkClip;
     if (clip >= 0 && clip != mCurrentClip)
     {
-        body.PlayAnimationBlend(clip, .15f);
+        body.CrossFadeAnimation(clip, .15f);
         mCurrentClip = clip;
     }
 }

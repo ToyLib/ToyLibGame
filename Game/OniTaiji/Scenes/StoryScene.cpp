@@ -13,7 +13,7 @@ void StoryScene::DefineWorld()
     a->SetPosition(Vector3(0.0f, 0.0f, 0.0f));
     Quaternion q = Quaternion::Identity;
     a->SetRotation(q);
-    mesh->GetAnimPlayer()->Play(17);
+    mesh->Animation()->Play(17);
 
     auto font = StandardFont(20);
     // メッセージボックス生成

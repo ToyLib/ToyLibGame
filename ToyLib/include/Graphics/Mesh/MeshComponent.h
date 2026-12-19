@@ -61,9 +61,6 @@ public:
     void SetContourColor(const Vector3& color) { mContourColor = color; }
     const Vector3& GetContourColor() const { return mContourColor; }
 
-    // Skeletal側でoverrideする想定
-    virtual void SetAnimID(unsigned int /*animID*/, bool /*mode*/) {}
-
     // ローカル補正
     void SetLocalScale(float scale) { mLocalScale = scale; }
     void SetAxisScale(const Vector3& scale) { mAxisScale = scale; }

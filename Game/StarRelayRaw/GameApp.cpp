@@ -93,7 +93,7 @@ void Application::InitGame()
     wizard->SetMesh(assets->GetMesh(toy::Mount::ToyKit, "Models/RPGCharacters/Wizard.gltf"));
     wizard->SetToonRender(false);
     wizard->SetYawOffset(Math::Pi);
-    wizard->SetAnimID(1, true);
+    if (auto* player = wizard->Animation()) player->Play(1);
     auto* obstacle = master->CreateComponent<ColliderComponent>();
     obstacle->GetBoundingVolume()->ComputeFromMeshComponent(wizard);
     obstacle->GetBoundingVolume()->AdjustBoundingBox(Vector3(0,.36f,-.22f), Vector3(.37f,.86f,.46f));
@@ -188,7 +188,7 @@ void Application::Reset()
     move->SetForwardSpeed(0);
     move->SetRightSpeed(0);
     motion = 17;
-    model->SetAnimID(motion, true);
+    if (auto* player = model->Animation()) player->Play(motion);
     for (size_t i = 0; i < stars.size(); ++i)
     {
         if (!stars[i])
@@ -287,7 +287,7 @@ void Application::UpdateRound(float dt)
     if (motion != clip)
     {
         motion = clip;
-        model->SetAnimID(motion, true);
+        if (auto* player = model->Animation()) player->Play(motion);
     }
     const auto delta = pos - previousPosition;
     previousPosition = pos;

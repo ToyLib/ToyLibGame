@@ -97,14 +97,17 @@ static void TestPlaybackBoundaries(toy::AssetManager& assets, const std::filesys
     CHECK(pose[0].GetTranslation().z == 4.f);
 
     // 位置のキャンセル設定が変わったときだけ、保持中の終端姿勢にも反映する。
-    mesh->SetCancelNodeName("Joint");
-    mesh->SetCancelRootTranslation(true);
+    player.FixTranslation("Joint");
     player.Update(0.f);
     CHECK(pose[0].GetTranslation().z == 1.f && pose[0].GetScale().x == 3.f);
-    mesh->SetCancelNodeName("Other");
+    other.PlayOnce(0);
+    other.Update(2.f);
+    CHECK(other.Palette()[0].GetTranslation().z == 4.f);
+    CHECK(player.Palette()[0].GetTranslation().z == 1.f);
+    player.FixTranslation("Other");
     player.Update(0.f);
     CHECK(pose[0].GetTranslation().z == 4.f);
-    mesh->SetCancelRootTranslation(false);
+    player.FixTranslation({});
     player.PlayOnce(0);
     player.Update(.1f);
     CHECK(!player.IsFinished() && pose[0].GetTranslation().z == 1.f);

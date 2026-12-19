@@ -123,7 +123,7 @@ void CharacterCombat::UpdateAttack(Character& body)
     {
         return;
     }
-    const auto* anim = body.mMesh->GetAnimPlayer();
+    const auto* anim = body.mMesh->Animation();
     if (body.mMovable || anim->CurrentClip() != mAttackClip || anim->IsLooping() || anim->IsFinished())
     {
         // PlayOnce は最終フレームで待機クリップへ戻り、進捗が0にリセットされる。

@@ -136,8 +136,6 @@ struct CharacterDesigner::Workspace
         error.clear();
         status.clear();
         app.GetRenderer()->WaitIdle();
-        mesh->SetCancelRootTranslation(!next.appearance.rootBone.empty());
-        mesh->SetCancelNodeName(next.appearance.rootBone);
         character = next;
         markers.selected = 0;
         // 非戦闘の JSON に省略されたクリップも、後で戦闘を有効にできるようにする。
@@ -147,10 +145,11 @@ struct CharacterDesigner::Workspace
         defaults = character;
         appearance.Reload();
         skin->SetMesh(mesh);
+        skin->Animation()->FixTranslation(next.appearance.rootBone);
         skin->SetContourColor(toy::kit::CharacterDesc{}.contourColor);
         meshBounds = toy::BoundingVolumeComponent::MeshBounds(mesh->GetVertexArray());
         clip = IdleClip();
-        skin->GetAnimPlayer()->Play(clip);
+        skin->Animation()->Play(clip);
         rate = 1;
     }
 
@@ -445,7 +444,7 @@ struct CharacterDesigner::Workspace
                     c.behavior.standard = {Routine::Idle, CombatTrigger::OnSight};
                 }
                 clip = IdleClip();
-                skin->GetAnimPlayer()->Play(clip);
+                skin->Animation()->Play(clip);
                 if (role != CharacterRole::NPC && c.behavior.standard.routine == Routine::Chase)
                     c.behavior.standard.routine = Routine::Idle;
             }
@@ -569,7 +568,7 @@ struct CharacterDesigner::Workspace
 
     void Animations()
     {
-        auto* player = skin->GetAnimPlayer();
+        auto* player = skin->Animation();
         if (!player) return;
         const auto& clips = skin->GetMesh()->GetAnimationClips();
         auto label = [&](int i) { return std::to_string(i) + "   " + clips[i].mName; };

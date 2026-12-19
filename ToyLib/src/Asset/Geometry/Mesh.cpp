@@ -44,20 +44,6 @@ bool Mesh::Load(const std::string& fileName,
     return false;
 }
 
-void Mesh::SetCancelRootTranslation(bool enabled)
-{
-    if (mCancelRootTranslation == enabled) return;
-    mCancelRootTranslation = enabled;
-    ++mPoseRevision;
-}
-
-void Mesh::SetCancelNodeName(std::string name)
-{
-    if (mCancelNodeName == name) return;
-    mCancelNodeName = std::move(name);
-    ++mPoseRevision;
-}
-
 void Mesh::Unload()
 {
     // Load もここを通る。同じ数のボーンを持つ別モデルへの差し替えも検出する。
@@ -98,7 +84,7 @@ void Mesh::ComputePoseAtTime(
     }
 
     LocalPose local;
-    AnimationSampler::SampleClip(mSkeleton, clip, animationTime, FixedTranslationNode(), local);
+    AnimationSampler::SampleClip(mSkeleton, clip, animationTime, nullptr, local);
     SkeletonEvaluator::Evaluate(mSkeleton, local, outTransforms);
 }
 

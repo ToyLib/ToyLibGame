@@ -26,7 +26,7 @@ public:
 
     // アニメーションを持たないため何もしない
     void PlayAnimation(int /*clipIndex*/, toy::AnimFlags /*flags*/ = toy::AnimFlags::None) override {}
-    void PlayAnimationBlend(int /*clipIndex*/, float /*blendDuration*/,
+    void CrossFadeAnimation(int /*clipIndex*/, float /*blendDuration*/,
                             toy::AnimFlags /*flags*/ = toy::AnimFlags::None) override {}
 
 private:

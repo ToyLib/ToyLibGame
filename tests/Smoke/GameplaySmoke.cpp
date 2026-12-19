@@ -590,7 +590,7 @@ void CheckFieldBoundary(toy::Application& app)
     auto* hero = app.GetActorManager()->Create<toy::Actor>();
     auto* mesh = hero->CreateComponent<toy::SkeletalMeshComponent>();
     mesh->SetMesh(app.GetAssetManager()->GetMesh(toy::Mount::ToyKit, "Models/Hero/hero_m.gltf"));
-    mesh->SetAnimID(0, true);
+    if (auto* player = mesh->Animation()) player->Play(0);
     mesh->OnUpdate(.05f);
     capture->attachment.mode = CaptureMount::FollowBone;
     capture->attachment.bone = "skull";

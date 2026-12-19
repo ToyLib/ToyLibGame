@@ -28,7 +28,7 @@ public:
         const int clip = mFollowing ? mRun : mIdle;
         if (clip != mClip)
         {
-            ctx.body.PlayAnimationBlend(clip, 0.2f);
+            ctx.body.CrossFadeAnimation(clip, 0.2f);
         }
         mClip = clip;
     }

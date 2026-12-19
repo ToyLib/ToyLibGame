@@ -14,7 +14,7 @@ public:
 
     void OnEnter(const ActionContext& ctx) override
     {
-        ctx.body.PlayAnimationBlend(mClip, mBlendSec);
+        ctx.body.CrossFadeAnimation(mClip, mBlendSec);
     }
 
     void OnUpdate(const ActionContext& ctx, float dt) override

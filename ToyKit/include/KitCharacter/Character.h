@@ -49,12 +49,12 @@ public:
     }
 
     void PlayAnimation(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None) override;
-    void PlayAnimationBlend(int clipIndex, float blendDuration,
+    void CrossFadeAnimation(int clipIndex, float blendDuration,
                             toy::AnimFlags flags = toy::AnimFlags::None) override;
     void PlayAnimationOnce(int clipIndex, int returnClipIndex, toy::AnimFlags flags = toy::AnimFlags::None);
     void PlayAnimationOnce(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None);
     bool IsPlayingAnimationOnce() const;
-    void SetAnimPlayRate(float rate);
+    void SetAnimationSpeed(float rate);
     void UpdatePausedIdle(float dt) override;
     std::optional<Vector3> FindMarkerWorldPosition(const std::string& id) const override;
     // AnimFlags::Trail を付けて再生したときの残像の見た目

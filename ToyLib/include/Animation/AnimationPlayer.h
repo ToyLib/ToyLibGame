@@ -32,6 +32,12 @@ public:
     void Play(int clip, AnimFlags flags = AnimFlags::None);
     void PlayOnce(int clip, int next = -1, AnimFlags flags = AnimFlags::None);
     void CrossFade(int clip, float duration, AnimFlags flags = AnimFlags::None);
+    void FixTranslation(std::string node)
+    {
+        if (mFixedNode == node) return;
+        mFixedNode = std::move(node);
+        mRevision = 0;
+    }
     void SetSpeed(float speed);
     void Pause() { mPaused = true; }
     void Resume() { mPaused = false; }
@@ -64,6 +70,7 @@ private:
         bool frozen = false;
     };
     std::shared_ptr<Mesh> mMesh;
+    std::string mFixedNode;
     PlaybackState mState;
     Fade mFade;
     float mSpeed = 1.f;

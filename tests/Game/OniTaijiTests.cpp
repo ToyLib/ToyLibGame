@@ -36,7 +36,7 @@ void PlayerControls()
         void Jump() { velocity = 1; }
         void PlayAnimation(int id) { clip = id; }
         void PlayAnimationOnce(int id, int) { clip = id; }
-        void SetAnimPlayRate(float) {}
+        void SetAnimationSpeed(float) {}
         void ReleaseTarget() { locked = false; }
         void TryLockOnTarget() { locked = true; }
         void SelectPrevTarget() { locked = true; }

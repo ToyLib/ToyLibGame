@@ -300,7 +300,7 @@ void Prefab::UpdateLifecycle(float deltaTime)
         }
         break;
     case LifecycleState::Dying:
-        if (auto* anim = mLifecycleMesh ? mLifecycleMesh->GetAnimPlayer() : nullptr)
+        if (auto* anim = mLifecycleMesh ? mLifecycleMesh->Animation() : nullptr)
         {
             if (!anim->IsLooping() && !anim->IsFinished())
             {

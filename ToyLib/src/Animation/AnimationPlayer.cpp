@@ -155,7 +155,7 @@ void AnimationPlayer::Update(float dt)
     const float length = clip.mDurationSeconds;
     const float time = mState.loop ? LoopTime(mState.time, length) : mState.time;
     mState.progress = mState.finished ? 1.f : (length > 0.f ? time / length : 0.f);
-    const auto* fixed = mMesh->FixedTranslationNode();
+    const auto* fixed = mFixedNode.empty() ? nullptr : &mFixedNode;
     AnimationSampler::SampleClip(rig, clip, time, fixed, mPose);
     if (Valid(mFade.source))
     {

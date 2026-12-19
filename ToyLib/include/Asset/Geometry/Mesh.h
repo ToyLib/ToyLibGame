@@ -68,7 +68,6 @@ public:
     // この Mesh のクリップを指定時刻（秒）で評価し、ボーンと固定パーツの行列を返す。
     // ループ時刻への変換は呼び出し側で行う。キーの範囲外では最寄りの端の値を使う。
     const Skeleton& Rig() const { return mSkeleton; }
-    const std::string* FixedTranslationNode() const { return mCancelRootTranslation ? &mCancelNodeName : nullptr; }
     void ComputePoseAtTime(float animationTime,
                            const AnimationClip& clip,
                            std::vector<Matrix4>& outTransforms);
@@ -85,10 +84,6 @@ public:
     // アニメーションが1つ以上存在するか
     bool HasAnimation() const { return !mAnimationClips.empty(); }
     
-    // ルートノードの移動をキャンセルするか
-    void SetCancelRootTranslation(bool enabled);
-    void SetCancelNodeName(std::string name);
-
     // 同じ Mesh を共有する各プレイヤーが、保持中の姿勢を再評価すべきか判断する。
     uint32_t GetPoseRevision() const { return mPoseRevision; }
 
@@ -111,8 +106,6 @@ private:
 
     float mMinBoneWeightThreshold { 0.01f };
     
-    bool mCancelRootTranslation { false };
-    std::string mCancelNodeName { "Root" };
 };
 
 } // namespace toy

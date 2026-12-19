@@ -17,7 +17,7 @@ public:
 
     void OnEnter(const ActionContext& ctx) override
     {
-        ctx.body.PlayAnimationBlend(mClip, mBlendSec);
+        ctx.body.CrossFadeAnimation(mClip, mBlendSec);
         if (!ctx.target || mFacing == Facing::Keep)
         {
             return;

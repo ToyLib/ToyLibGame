@@ -128,7 +128,7 @@ void PlayerControlBehavior::Attack(PlayerAction action)
 void PlayerControlBehavior::OnDefeated()
 {
     mSpells.Cancel();
-    mBody->SetAnimPlayRate(1.0f);
+    mBody->SetAnimationSpeed(1.0f);
     StandardPlayerBehavior::OnDefeated();
 }
 

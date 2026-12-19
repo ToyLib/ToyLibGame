@@ -115,7 +115,7 @@ public:
 
     // 現在再生中のクリップから clipIndex へ blendDuration 秒かけてブレンドする。
     // 「from」は Prefab 側が自分の再生中クリップから自動で拾う。
-    virtual void PlayAnimationBlend(int clipIndex, float blendDuration,
+    virtual void CrossFadeAnimation(int clipIndex, float blendDuration,
                                     toy::AnimFlags flags = toy::AnimFlags::None) = 0;
 
     // ダメージを受けたときの処理。HP を持たない本体では既定のまま何もしない。

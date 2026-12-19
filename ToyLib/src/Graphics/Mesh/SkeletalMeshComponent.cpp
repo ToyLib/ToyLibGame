@@ -23,7 +23,7 @@ void SkeletalMeshComponent::OnUpdate(float deltaTime)
     if (mAnimPlayer)
     {
         mAnimPlayer->Update(deltaTime);
-        UpdateTrail(deltaTime);
+        mTrail.Update(deltaTime, mTrailStyle, *mAnimPlayer, *this);
     }
 }
 
@@ -43,50 +43,43 @@ bool SkeletalMeshComponent::BoneWorld(const std::string& name, Matrix4& out) con
     return true;
 }
 
-void SkeletalMeshComponent::UpdateTrail(float deltaTime)
+void SkeletalMeshComponent::TrailHistory::Update(float deltaTime, const TrailStyle& style,
+                                                     const AnimationPlayer& player, const SkeletalMeshComponent& mesh)
 {
     // アニメーションの停止中は残像の時間も止め、同じ姿勢を繰り返し記録しない。
-    if (mAnimPlayer->IsPaused())
+    if (player.IsPaused())
     {
         return;
     }
 
-    const float lifetime = mTrailStyle.interval * static_cast<float>(mTrailStyle.count);
+    const float lifetime = style.interval * static_cast<float>(style.count);
 
-    for (auto& sample : mTrail)
+    for (auto& sample : samples)
     {
         sample.age += deltaTime;
     }
-    while (!mTrail.empty() && mTrail.front().age >= lifetime)
+    while (!samples.empty() && samples.front().age >= lifetime)
     {
-        mTrail.pop_front();
+        samples.pop_front();
     }
 
     // フラグが消えたら記録だけをやめ、残りは順に消えるに任せる
-    const auto& mats = mAnimPlayer->Palette();
-    if (!mIsVisible || !GetOwner() || mats.empty() ||
-        !HasFlag(mAnimPlayer->GetFlags(), AnimFlags::Trail))
+    const auto& mats = player.Palette();
+    if (!mesh.mIsVisible || !mesh.GetOwner() || mats.empty() ||
+        !HasFlag(player.GetFlags(), AnimFlags::Trail))
     {
-        mTrailTimer = 0.0f;
+        timer = 0.0f;
         return;
     }
 
-    mTrailTimer += deltaTime;
-    if (mTrailTimer < mTrailStyle.interval)
+    timer += deltaTime;
+    if (timer < style.interval)
     {
         return;
     }
-    mTrailTimer = 0.0f;
+    timer = 0.0f;
 
-    mTrail.push_back({ mats, ComputeMeshWorld(), 0.0f });
-}
-
-void SkeletalMeshComponent::SetAnimID(unsigned int animID, bool /*mode*/)
-{
-    if (mAnimPlayer)
-    {
-        mAnimPlayer->Play(animID);
-    }
+    samples.push_back({ mats, mesh.ComputeMeshWorld(), 0.0f });
 }
 
 void SkeletalMeshComponent::SetMesh(std::shared_ptr<Mesh> mesh)
@@ -102,8 +95,7 @@ void SkeletalMeshComponent::SetMesh(std::shared_ptr<Mesh> mesh)
         mAnimPlayer.reset();
     }
 
-    mTrail.clear();
-    mTrailTimer = 0.0f;
+    mTrail = {};
 }
 
 void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
@@ -202,7 +194,7 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
         //  - 加算合成・深度は書かない。影は落とさない
         //=====================================================
         const float lifetime = mTrailStyle.interval * static_cast<float>(mTrailStyle.count);
-        for (const auto& sample : mTrail)
+        for (const auto& sample : mTrail.samples)
         {
             // 記録した直後は本体に重なるので出さない
             if (sample.age <= 0.0f)
