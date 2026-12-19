@@ -43,6 +43,24 @@ std::filesystem::path AssetManager::ResolveLogicalPath(const std::filesystem::pa
     return mMounts.ResolveLogicalPath(logical);
 }
 
+AssetStats AssetManager::GetStats() const
+{
+    AssetStats result;
+    const auto tally = [&](const detail::CacheStats& stats) {
+        result.unused += stats.unused;
+        result.hits += stats.hits;
+        result.misses += stats.misses;
+        result.failures += stats.failures;
+        return stats.entries;
+    };
+    result.textures = tally(mTextures.Stats());
+    result.meshes = tally(mMeshes.Stats());
+    result.soundEffects = tally(mSoundEffects.Stats());
+    result.music = tally(mMusics.Stats());
+    result.fonts = tally(mTextFonts.Stats());
+    return result;
+}
+
 size_t AssetManager::CollectUnused()
 {
     // Mesh が Material 経由で保持していた Texture も同じ呼び出しで回収する。

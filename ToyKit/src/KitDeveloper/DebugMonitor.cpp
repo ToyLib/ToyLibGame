@@ -58,6 +58,7 @@ void DebugMonitor::SampleStats()
 {
     mRefreshAccum = 0.0f;
     mSnapshot = mApp.GetDebugStats();
+    mAssetSnapshot.reset();
     mGpuSnapshot = mApp.GetRenderer()->GetGpuProfile();
     mSnapshot.FPS = mSmoothedFPS;
 }
@@ -243,6 +244,27 @@ void DebugMonitor::DrawPanel()
             count("Captures", stats.CaptureCount);
             count("RTT queue items", stats.OffDrawObjectCount);
             count("RTT calls", stats.OffDrawCallCount);
+        }
+        if (ImGui::CollapsingHeader("Assets"))
+        {
+            // 展開中だけ他の統計と同じ間隔で集計し、毎フレームの全件走査を避ける。
+            if (!mAssetSnapshot) mAssetSnapshot = mApp.GetAssetManager()->GetStats();
+            const auto& assets = *mAssetSnapshot;
+            const auto assetCount = [](const char* label, unsigned long long value) {
+                ImGui::TextUnformatted(label);
+                ImGui::SameLine(170);
+                ImGui::Text("%9llu", value);
+            };
+            assetCount("Textures", assets.textures);
+            assetCount("Meshes", assets.meshes);
+            assetCount("Sound effects", assets.soundEffects);
+            assetCount("Music", assets.music);
+            assetCount("Fonts", assets.fonts);
+            assetCount("Cache only", assets.unused);
+            ImGui::Separator();
+            assetCount("Cache hits", assets.hits);
+            assetCount("Cache misses", assets.misses);
+            assetCount("Load failures", assets.failures);
         }
         if (ImGui::CollapsingHeader("Update breakdown", ImGuiTreeNodeFlags_DefaultOpen))
         {

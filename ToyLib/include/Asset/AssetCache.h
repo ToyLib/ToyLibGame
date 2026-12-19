@@ -1,10 +1,17 @@
 #pragma once
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <unordered_map>
 #include <variant>
 
 namespace toy::detail {
+
+struct CacheStats
+{
+    size_t entries{}, unused{};
+    uint64_t hits{}, misses{}, failures{};
+};
 
 // 同じ文字列でもファイル、モデル内の画像、組み込み画像は別のリソース。
 enum class TextureSource { File, Embedded, Builtin };
@@ -26,13 +33,30 @@ public:
     template<class Load>
     std::shared_ptr<T> Get(Key key, Load load)
     {
-        if (auto it = mItems.find(key); it != mItems.end()) return it->second;
+        if (auto it = mItems.find(key); it != mItems.end())
+        {
+            ++mHits;
+            return it->second;
+        }
+        ++mMisses;
 
         // ロード中に別アセットを要求できるよう、成功した時点で初めて登録する。
         // 失敗は保存せず、ファイルを修正した後の再試行を許す。
         auto value = std::make_shared<T>();
-        if (!load(*value)) return {};
+        if (!load(*value))
+        {
+            ++mFailures;
+            return {};
+        }
         return mItems.try_emplace(std::move(key), std::move(value)).first->second;
+    }
+
+    CacheStats Stats() const
+    {
+        CacheStats result{mItems.size(), 0, mHits, mMisses, mFailures};
+        for (const auto& entry : mItems)
+            if (entry.second.use_count() == 1) ++result.unused;
+        return result;
     }
 
     void Clear(const std::string& mount)
@@ -57,6 +81,7 @@ private:
                 ^ (std::hash<Option>{}(key.option) << 2);
         }
     };
+    uint64_t mHits{}, mMisses{}, mFailures{};
     std::unordered_map<Key, std::shared_ptr<T>, Hash> mItems;
 };
 

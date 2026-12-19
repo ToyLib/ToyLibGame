@@ -9,6 +9,12 @@
 
 namespace toy {
 
+struct AssetStats
+{
+    size_t textures{}, meshes{}, soundEffects{}, music{}, fonts{}, unused{};
+    uint64_t hits{}, misses{}, failures{};
+};
+
 //=====================================================================
 // AssetManager
 //
@@ -95,6 +101,9 @@ public:
     // シーン切り替えなど、描画キューの消費後にメインスレッドから明示的に呼ぶ。
     // キャッシュだけが持つアセットを解放し、取り除いたエントリー数を返す。
     size_t CollectUnused();
+
+    // 現在の件数と、生成時からの累計を返す。単独所有の判定は全エントリーを走査する。
+    AssetStats GetStats() const;
 
     // 共有中でもキャッシュから外す。呼び出し元の shared_ptr は引き続き有効。
     // 引数なしは組み込み画像も含む全キャッシュが対象。

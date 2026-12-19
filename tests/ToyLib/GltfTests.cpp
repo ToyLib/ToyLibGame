@@ -214,6 +214,10 @@ void RunGltfTests()
     CHECK(file && embedded && file != embedded);
     CHECK(file == cache.Get({"A", "image"}, [](int&) { return false; }));
 
+    const auto summary = cache.Stats();
+    CHECK(summary.entries == 2 && summary.hits == 1 && summary.misses == 3);
+    CHECK(summary.failures == 1 && summary.unused == 0);
+
     assets.Mount("Fixture", root / "fixtures");
     const auto left = assets.GetMesh("Fixture", "GltfVertices.gltf", false);
     CHECK(left && left == assets.GetMesh("Fixture", "GltfVertices.gltf", false));

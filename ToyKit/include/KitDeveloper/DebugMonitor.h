@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Engine/Developer/DebugStats.h"
+#include "Asset/AssetManager.h"
+#include <optional>
 #include "Render/GpuProfile.h"
 #include "KitDeveloper/ImGuiSystem.h"
 #include "Utils/MathUtil.h"
@@ -44,6 +46,7 @@ private:
     Application& mApp;
     DebugStats mSnapshot;
     GpuProfile mGpuSnapshot;
+    std::optional<AssetStats> mAssetSnapshot;
     static constexpr int HistorySize { 180 };
     std::array<float, HistorySize> mFPSHistory{};
     int mNextSample    { 0 };

@@ -488,8 +488,18 @@ void StudioDirectorySettings()
     CHECK(LoadSceneHud(game, "Snow").id == "Field");
 
     const auto other = game / "Other";
-    fs::create_directories(other / "Studio");
+    fs::create_directories(other / "Studio/Models");
+    // 同じ論理名を持つ別作品に切り替える。旧モデルの外部参照があっても新規取得する。
+    const auto fixture = fs::path(__FILE__).parent_path().parent_path() / "fixtures/GltfVertices.gltf";
+    fs::copy_file(fixture, mesh, fs::copy_options::overwrite_existing);
+    fs::copy_file(fixture, other / hero.model);
+    const auto oldModel = assets.GetMesh(toy::Mount::Studio, "Models/Hero.gltf");
+    CHECK(oldModel && assets.GetStats().meshes == 1);
     StudioPaths::MountProject(assets, other);
+    CHECK(assets.GetStats().meshes == 0);
+    const auto newModel = assets.GetMesh(toy::Mount::Studio, "Models/Hero.gltf");
+    CHECK(newModel && newModel != oldModel);
+    CHECK(assets.GetStats().meshes == 1);
     CHECK(assets.ResolveLogicalPath(hero.model) == other / hero.model);
     for (const char* bad : {"../escape", "/absolute", "bad/../path", "C:/outside", ""})
     {

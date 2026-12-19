@@ -43,3 +43,9 @@ AssetMountTable へ分離し、既存の型名は別名として維持。区切�
 ### Phase 3 実施記録
 
 BuiltinTextures に生成処理を移し、CollectUnused は Mesh、Texture の順でキャッシュの単独所有分を回収する。Mesh は共有頂点配列の強制解放をやめ、SE は OpenAL ソースが使用中の共有参照を保持し最終解放時にバッファを破棄する。Gltf・Render と MaterialSmoke GL/VK（TOY_TEST_AUDIO_LIFETIME=1、音量ゼロ）成功。停止後のバッファ解放、単発 SE のマウント解放時の保持、組み込み画像の回収を確認。
+
+### Phase 4 実施記録
+
+[利用手順](../../reference/toylib/03-asset.md) を更新。F3 の Assets を展開中だけ、他の統計と同じ 0.25 秒間隔で単独所有数を走査する。検証用の OverlaySmoke と DebugMonitor のコピーでパネルを展開し、白画像を 2 回取得した後、GL と VK の表示用データが保持 1、単独所有 1、ヒット 1、ミス 1 になることを確認した。
+
+M4 Pro / macOS の Debug で CMake・Xcode の GL＋VK と VK 専用ビルドが成功。CMake の CTest は両構成とも 22/22。StudioConfigTests では StudioPaths::MountProject で同名モデルを持つ別作品に切り替え、保持中の旧モデルと別のインスタンスを取得。MaterialSmoke、OverlaySmoke、PointComputeSmoke、FirstLightSmoke の 3 経路と UploadSmoke の VK 2 構成の計 14 実行が成功。Vulkan 同期検証のエラー、終了時の回収残件ともになし。MaterialBlend は不透明・透明の両背景で GL と VK の全画素一致。Windows・Linux と Release は今回の実機検証対象外。

@@ -122,10 +122,14 @@ struct MaterialSmoke final : toy::Application
         auto rounded = images.GetRoundedRectTexture(4, 6);
         CHECK(rounded && rounded == images.GetRoundedRectTexture(4, 4));
         CHECK(images.GetWhite1x1Texture() && images.GetSoftShadowTexture());
+        const auto stats = images.GetStats();
+        CHECK(stats.textures == 3 && stats.unused == 2);
+        CHECK(stats.hits == 1 && stats.misses == 3 && stats.failures == 0);
         CHECK(images.CollectUnused() == 2);
         std::weak_ptr<toy::Texture> held = rounded;
         rounded.reset();
         CHECK(images.CollectUnused() == 1 && held.expired());
+        CHECK(images.GetStats().textures == 0 && images.GetStats().hits == 1);
 
         capture.rt = GetRenderer()->CreateRenderTarget();
         CHECK(capture.rt && capture.rt->Create(256, 256));
