@@ -49,3 +49,29 @@ BuiltinTextures に生成処理を移し、CollectUnused は Mesh、Texture の�
 [利用手順](../../reference/toylib/03-asset.md) を更新。F3 の Assets を展開中だけ、他の統計と同じ 0.25 秒間隔で単独所有数を走査する。検証用の OverlaySmoke と DebugMonitor のコピーでパネルを展開し、白画像を 2 回取得した後、GL と VK の表示用データが保持 1、単独所有 1、ヒット 1、ミス 1 になることを確認した。
 
 M4 Pro / macOS の Debug で CMake・Xcode の GL＋VK と VK 専用ビルドが成功。CMake の CTest は両構成とも 22/22。StudioConfigTests では StudioPaths::MountProject で同名モデルを持つ別作品に切り替え、保持中の旧モデルと別のインスタンスを取得。MaterialSmoke、OverlaySmoke、PointComputeSmoke、FirstLightSmoke の 3 経路と UploadSmoke の VK 2 構成の計 14 実行が成功。Vulkan 同期検証のエラー、終了時の回収残件ともになし。MaterialBlend は不透明・透明の両背景で GL と VK の全画素一致。Windows・Linux と Release は今回の実機検証対象外。
+
+## Phase 4 完了後の計画
+
+Phase 4 の後にデバッグ表示を分割した。現在は F3 が画面内のパフォーマンス表示、F7 が Debug Monitor で、キャッシュ統計は F7 の Assets タブで確認できる。
+
+### 優先度 高　ロード処理とリソース本体の責務分離
+
+ゲーム側の取得 API、同期ロード、キャッシュの共有規則を維持し、次の順で進める。
+
+1. Texture を先行例に、ファイルや埋め込みデータから画像をデコードする処理と、GPU リソースを生成する処理を分ける。パス解決には AssetMountTable を使い、GPU 転送は [Renderer の既存の仕組み](gpu-resource-uploads.md) に接続する。
+2. Mesh が Material と Texture を取得する経路を整理する。外部画像と埋め込み画像の識別、依存先の共有、読み込み失敗時の再試行を確認する。
+3. 画像とモデルで得た知見をもとに、音声とフォントでも読み込みとリソース生成を分ける利点を評価する。
+
+GL・VK で描画結果を比較し、キャッシュの再利用、参照中のリソースの保持、未使用分の回収、Studio の作品切り替えに回帰がないことを確認して一区切りとする。
+
+### その後の検討候補
+
+| 優先度 | 項目 | 検討内容 |
+|---|---|---|
+| 中 | メモリ使用量 | F7 の Assets に CPU・GPU 別の推定使用量を表示する。共有分の二重計上を避け、推定できない項目を明示する。 |
+| 中 | 未使用リソースの回収 | シーン遷移時などに CollectUnused を呼ぶ効果と処理時間を測り、自動回収の要否を判断する。 |
+| 中 | ホットリロード | Studio で変更した画像やモデルを再読み込みし、失敗時には直前の表示を維持する。 |
+| 低 | 非同期ロード | ロード待ちが問題になる作品で、CPU 側の読み込みとデコードをバックグラウンドに移す。 |
+| 低 | パッケージ化 | 独立アプリの配布時にも、ゲーム側のマウント名と相対パスを維持できる形式を検討する。 |
+
+エンジン全体の次の見直し候補は AudioSystem、InputSystem、Actor・Component の寿命管理、Physics・Collision、シーン管理と遷移。着手順は未定。
