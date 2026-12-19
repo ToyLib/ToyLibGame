@@ -86,13 +86,12 @@ ConfirmDialogActor::ConfirmDialogActor(Application* app, const Desc& desc)
 }
 
 //=============================================================================
-// Open / Close
+// Show / Hide
 //=============================================================================
 
-void ConfirmDialogActor::Open(const std::string& text, ResultFn onResult, bool defaultYes)
+void ConfirmDialogActor::Show(const std::string& text, ResultFn onResult, bool defaultYes)
 {
     mOnResult = std::move(onResult);
-    mOpen     = true;
 
     SetVisible(true);
     ApplyLayout();   // 折り返し幅を決めてから本文を入れる
@@ -101,25 +100,12 @@ void ConfirmDialogActor::Open(const std::string& text, ResultFn onResult, bool d
     mText->FinishTyping();
 
     SetSelectedYes(defaultYes);
-    PushToUIStack();
-    BeginShow();
-}
-
-void ConfirmDialogActor::Close()
-{
-    if (!mOpen)
-    {
-        return;
-    }
-
-    mOpen = false;
-    RemoveFromUIStack();   // 入力はすぐ手放す（見た目はフェードアウト後に消える）
-    BeginHide();
+    UIScreen::Show();
 }
 
 void ConfirmDialogActor::OnHidden()
 {
-    if (!mOpen)
+    if (!IsOpen())
     {
         SetVisible(false);
     }
@@ -127,10 +113,10 @@ void ConfirmDialogActor::OnHidden()
 
 void ConfirmDialogActor::Decide(bool yes)
 {
-    // 閉じてから通知（コールバック内でシーン切り替え / 再 Open できるように）
+    // 閉じてから通知（コールバック内でシーン切り替え / 再 Show できるように）
     auto onResult = std::move(mOnResult);
     mOnResult = nullptr;
-    Close();
+    Hide();
 
     if (onResult)
     {
@@ -142,28 +128,23 @@ void ConfirmDialogActor::Decide(bool yes)
 // Input
 //=============================================================================
 
-void ConfirmDialogActor::OnInput(const InputState& state)
+void ConfirmDialogActor::OnUIInput(const UIInput& input)
 {
-    if (!mOpen)
+    if (!IsOpen())
     {
         return;
     }
 
-    const bool toggle =
-        state.Pressed(Button::DPadLeft) || state.Pressed(Button::DPadRight) ||
-        state.Pressed(Button::DPadUp)   || state.Pressed(Button::DPadDown)  ||
-        state.Pressed(Button::Left)     || state.Pressed(Button::Right);
-    if (toggle)
+    if (input.Horizontal() || input.Vertical())
     {
         SetSelectedYes(!mSelectedYes);
     }
 
-    if (state.Pressed(Button::A))
+    if (input.Confirm())
     {
         Decide(mSelectedYes);
     }
-    else if (mDesc.allowCancel &&
-             (state.Pressed(Button::B) || state.Keyboard.Pressed(toy::Key::Escape)))
+    else if (mDesc.allowCancel && input.Cancel())
     {
         Decide(false);
     }
@@ -208,9 +189,8 @@ void ConfirmDialogActor::OnLayoutChanged(const UIRect& rect)
     auto placeLabel = [](TextSpriteComponent* label, const UIRect& r)
     {
         const Vector2 ts = TextSize(label);
-        label->SetOffset(Vector3(r.Left() + (r.size.x - ts.x) * 0.5f,
-                                 r.Top()  + (r.size.y - ts.y) * 0.5f,
-                                 0.0f));
+        const auto center = r.GetPoint(UIAnchor::Center);
+        label->SetOffset(Vector3(center.x - ts.x * .5f, center.y - ts.y * .5f, 0.0f));
     };
     placeLabel(mYes, yesRect);
     placeLabel(mNo,  noRect);

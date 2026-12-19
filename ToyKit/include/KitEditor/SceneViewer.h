@@ -21,7 +21,7 @@ public:
 
     // 開いている間の再呼び出しは無視する。別のシーンを編集するときは先に Close する。
     void Open(IScene& owner);
-    bool IsOpen() const { return mSession != nullptr; }
+    bool HasSession() const { return mSession != nullptr; }
     void Close();
 
 private:

@@ -2,9 +2,9 @@
 
 #include "Engine/Core/Actor.h"
 #include "UI/UILayout.h"
+#include "UI/UIInput.h"
 #include "Utils/Easing.h"
 
-#include <unordered_map>
 
 namespace toy {
 
@@ -36,10 +36,7 @@ struct UITransition
 // ・非 Modal（HUD 等）：入力を受け取りつつ、下にもそのまま流す
 // ・PausesGame（既定 false）：積まれている間、ゲームの更新を止める
 //
-// 使い方
-// ・派生クラスで開くときに PushToUIStack()、閉じるときに RemoveFromUIStack()
-// ・破棄時はデストラクタで自動的にスタックから外れる
-// ・積んだ順に描画順が底上げされる（後から開いた画面が必ず手前に描かれる）
+// Show で入力を受け始め、Hide で直ちに手放す。退場演出中も描画は継続する。
 //
 // レイアウト
 // ・SetLayout() で画面（UI ルート矩形）に対する配置を指定する
@@ -48,14 +45,8 @@ struct UITransition
 //   → OnLayoutChanged() を override して部品のサイズ・位置を合わせる
 // ・ウィンドウサイズ変更時は Application が ApplyLayout() を呼び直す
 //
-// 開閉アニメーション
-// ・派生クラスの Open で部品を表示してから BeginShow()、
-//   Close で BeginHide() を呼ぶ
-// ・閉じ終わると OnHidden() が呼ばれる → 派生で部品を非表示にする
-// ・閉じる途中に BeginShow() されたら、その位置から開き直す
-// ・アルファは各 VisualComponent の倍率（SetAlphaMultiplier）で掛けるので、
-//   部品ごとのアルファ設定はそのまま保たれる
-//==============================================================
+enum class UIScreenState { Hidden, Opening, Visible, Closing };
+
 class UIScreen : public Actor
 {
     bool UsesUIStack() const final { return true; }
@@ -68,9 +59,12 @@ public:
     //--------------------------------------------------------------------------
     // Stack
     //--------------------------------------------------------------------------
-    // 既に積まれていれば最前面へ移動する
-    void PushToUIStack();
-    void RemoveFromUIStack();
+    void Show();
+    void Hide();
+    UIScreenState GetScreenState() const { return mState; }
+    float GetTransitionProgress() const { return mTransitionT; }
+    bool IsOpen() const { return mState == UIScreenState::Opening || mState == UIScreenState::Visible; }
+    bool IsVisible() const { return mState != UIScreenState::Hidden; }
     bool IsOnUIStack() const;
 
     //--------------------------------------------------------------------------
@@ -118,17 +112,19 @@ public:
     const UITransition& GetTransition() const { return mTransition; }
 
     // 開閉アニメーション中か
-    bool IsTransitioning() const { return mTransitionDir != 0; }
+    bool IsTransitioning() const { return mState == UIScreenState::Opening || mState == UIScreenState::Closing; }
 
 protected:
     // レイアウトが解決されたときに呼ばれる（中の部品の配置はここで行う）
     virtual void OnLayoutChanged(const UIRect& rect) {}
 
-    // 開く / 閉じるアニメーションを開始する（派生の Open / Close から呼ぶ）
-    void BeginShow();
-    void BeginHide();
+    // 独自の生入力が必要な画面では Actor の OnInput を直接 override できる。
+    void OnInput(const InputState& state) override;
+    virtual void OnUIInput(const UIInput&) {}
 
-    // 閉じるアニメーションが終わったときに呼ばれる
+    virtual void OnShow() {}
+    virtual void OnShown() {}
+    virtual void OnHide() {}
     virtual void OnHidden() {}
 
 private:
@@ -150,13 +146,11 @@ private:
     UILayout mLayout;
     UIRect   mRect;
 
+    UIInput mInput;
     UITransition mTransition;
-    float mTransitionT   { 1.0f };   // 0 = 閉じた状態 / 1 = 開いた状態
-    int   mTransitionDir { 0 };      // +1 開く途中 / -1 閉じる途中 / 0 停止
-    bool  mShown         { false };  // 表示中（開く途中・閉じる途中を含む）
-
-    // 各 VisualComponent の元の描画順（底上げ前）
-    std::unordered_map<class VisualComponent*, int> mBaseDrawOrder;
+    float mTransitionT{}; // 0 = 閉じた状態 / 1 = 開いた状態
+    UIScreenState mState{UIScreenState::Hidden};
+    int mDepth{};
 };
 
 } // namespace toy

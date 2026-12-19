@@ -147,6 +147,7 @@
 // UI
 //======================================
 #include "UI/UILayout.h"
+#include "UI/UIInput.h"
 #include "UI/UIScreen.h"
 #include "UI/UIFrame.h"
 #include "UI/UIStack.h"

@@ -115,7 +115,7 @@ DialogueController* IScene::CreateDialogue(std::string id, MessageBoxActor::Desc
         message->AttachChoiceList(CreateActor<ChoiceListActor>(*choices));
     }
     DialogueController::Display display{
-        ScenarioPlayer::MessageBox(*message), [message] { message->Close(); }, choices.has_value()};
+        ScenarioPlayer::MessageBox(*message), [message] { message->Hide(); }, choices.has_value()};
     auto& controller = mDialogues.emplace_back(std::move(id), std::make_unique<DialogueController>(
         *this, *shot, std::move(display), StudioPaths::Base(*mApp->GetAssetManager())));
     return controller.second.get();

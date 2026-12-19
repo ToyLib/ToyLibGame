@@ -1,187 +1,162 @@
 #include "UI/UIStack.h"
 #include "UI/UIScreen.h"
-
 #include <algorithm>
 
 namespace toy {
 
-UIStack::~UIStack()
+UIScreen* UIStack::Entry::Resolve() const
 {
-    mScreens.clear();
-    mFocused = nullptr;
+    return static_cast<UIScreen*>(handle.Resolve());
 }
 
-//=============================================================================
-// Stack 操作
-//=============================================================================
+void UIStack::Erase(UIScreen* screen)
+{
+    std::erase_if(mScreens, [screen](const Entry& entry) {
+        auto* current = entry.Resolve();
+        return !current || current == screen;
+    });
+}
 
 void UIStack::Push(UIScreen* screen)
 {
-    if (!screen)
-    {
-        return;
-    }
-
-    // 既にあれば一度外して最前面へ
-    mScreens.erase(std::remove(mScreens.begin(), mScreens.end(), screen), mScreens.end());
-    mScreens.push_back(screen);
-
-    // 積んだ順に描画順を底上げ（後から積んだ画面が手前）
-    // ・外した画面は閉じるアニメーション中も、外す前の段のまま描く
-    for (size_t i = 0; i < mScreens.size(); ++i)
-    {
-        mScreens[i]->ApplyStackDepth(static_cast<int>(i) + 1);
-    }
-
+    if (!screen || screen->GetState() == Actor::State::Dead) return;
+    Erase(screen);
+    ForgetClosing(screen);
+    mScreens.push_back({screen->GetHandle(), ++mSerial});
     RefreshFocus();
 }
 
 void UIStack::Remove(UIScreen* screen)
 {
-    if (!Contains(screen))
-    {
-        return;
-    }
-
-    mScreens.erase(std::remove(mScreens.begin(), mScreens.end(), screen), mScreens.end());
-
-    // スタックから外れた画面はフォーカスを失う
-    if (mFocused == screen)
-    {
-        mFocused = nullptr;
-        screen->SetFocus(false);
-    }
-
+    Erase(screen);
+    if (screen->GetScreenState() == UIScreenState::Closing)
+        mClosing.push_back(screen->GetHandle());
     RefreshFocus();
 }
 
 void UIStack::RemoveWithoutNotify(UIScreen* screen)
 {
-    mScreens.erase(std::remove(mScreens.begin(), mScreens.end(), screen), mScreens.end());
-
-    if (mFocused == screen)
-    {
-        mFocused = nullptr;
-    }
-
+    if (mFocused.Resolve() == screen) mFocused = {};
+    Erase(screen);
+    ForgetClosing(screen);
     RefreshFocus();
+}
+
+void UIStack::ForgetClosing(UIScreen* screen)
+{
+    std::erase_if(mClosing, [screen](const ActorHandle& h) {
+        auto* current = h.Resolve();
+        return !current || current == screen;
+    });
+}
+
+std::vector<UIStack::ScreenInfo> UIStack::Inspect() const
+{
+    std::vector<ScreenInfo> result;
+    result.reserve(mScreens.size() + mClosing.size());
+    auto append = [&](const UIScreen* s) {
+        if (!s) return;
+        result.push_back({s->GetActorID(), s->GetScreenState(), s->mDepth, s->HasFocus(),
+                          s->IsModal(), s->PausesGame(), s->GetRect(), s->GetTransitionProgress()});
+    };
+    for (auto it = mScreens.rbegin(); it != mScreens.rend(); ++it) append(it->Resolve());
+    for (const auto& closing : mClosing) append(static_cast<UIScreen*>(closing.Resolve()));
+    return result;
 }
 
 void UIStack::Clear()
 {
-    mScreens.clear();
-
-    if (mFocused)
-    {
-        UIScreen* prev = mFocused;
-        mFocused = nullptr;
-        prev->SetFocus(false);
-    }
+    const auto screens = mScreens;
+    for (auto it = screens.rbegin(); it != screens.rend(); ++it)
+        if (auto* screen = it->Resolve()) screen->Hide();
+    RefreshFocus();
 }
 
 bool UIStack::Contains(const UIScreen* screen) const
 {
-    return std::find(mScreens.begin(), mScreens.end(), screen) != mScreens.end();
+    return screen && std::any_of(mScreens.begin(), mScreens.end(),
+        [screen](const Entry& entry) { return entry.Resolve() == screen; });
 }
 
 UIScreen* UIStack::GetTop() const
 {
     for (auto it = mScreens.rbegin(); it != mScreens.rend(); ++it)
-    {
-        if ((*it)->GetState() != Actor::State::Dead)
-        {
-            return *it;
-        }
-    }
+        if (auto* screen = it->Resolve()) return screen;
     return nullptr;
 }
-
-//=============================================================================
-// Input
-//=============================================================================
 
 bool UIStack::ProcessInput(const InputState& state)
 {
     mInputCaptured = false;
-
-    // 入力処理で画面が増減しても走査順が変わらないよう、開始時点の一覧を使う。
-    // 新しく開いた画面への入力は次のフレームから。モーダル画面を閉じた入力も背後には渡さない。
+    RefreshFocus();
     const auto snapshot = mScreens;
-
     for (auto it = snapshot.rbegin(); it != snapshot.rend(); ++it)
     {
-        UIScreen* screen = *it;
-
-        // 他の画面の入力処理で外された / 破棄予約済み
-        if (!Contains(screen) || screen->GetState() == Actor::State::Dead)
-        {
-            continue;
-        }
-
+        auto* screen = it->Resolve();
+        // 閉じて再登録した画面にも、開くきっかけになった入力を送らない。
+        if (!screen || std::none_of(mScreens.begin(), mScreens.end(),
+            [&](const Entry& entry) { return entry.serial == it->serial; })) continue;
         const bool modal = screen->IsModal();
         screen->DispatchInput(state);
-
-        if (modal)
+        RefreshFocus();
+        // 登録番号は重なり順。配信先自身がモーダルに切り替わった場合もここで止める。
+        const auto serial = it->serial;
+        if (modal || std::any_of(mScreens.begin(), mScreens.end(), [serial](const Entry& entry) {
+            auto* active = entry.Resolve();
+            return entry.serial >= serial && active && active->IsModal();
+        }))
         {
             mInputCaptured = true;
             break;
         }
     }
-
-    // 非 Modal な画面が入力で Modal な画面を開いた場合も、同じ入力を下に流さない
-    if (!mInputCaptured && HasActiveModal())
-    {
-        mInputCaptured = true;
-    }
-
+    mInputCaptured = mInputCaptured || HasActiveModal();
     return mInputCaptured;
 }
 
-//=============================================================================
-// Pause
-//=============================================================================
-
 bool UIStack::IsGamePaused() const
 {
-    return std::any_of(mScreens.begin(), mScreens.end(),
-                       [](const UIScreen* s)
-                       {
-                           return s->PausesGame() && s->GetState() != Actor::State::Dead;
-                       });
+    for (const auto& entry : mScreens)
+        if (auto* s = entry.Resolve(); s && s->PausesGame()) return true;
+    return false;
 }
-
-//=============================================================================
-// Internal
-//=============================================================================
 
 bool UIStack::HasActiveModal() const
 {
-    return std::any_of(mScreens.begin(), mScreens.end(),
-                       [](const UIScreen* s)
-                       {
-                           return s->IsModal() && s->GetState() != Actor::State::Dead;
-                       });
+    for (const auto& entry : mScreens)
+        if (auto* s = entry.Resolve(); s && s->IsModal()) return true;
+    return false;
 }
 
 void UIStack::RefreshFocus()
 {
-    UIScreen* top = GetTop();
-    if (top == mFocused)
+    // 通知中の Push / Remove はこのループで吸収する。通知のたびに先頭を取り直す。
+    if (mRefreshing) return;
+    mRefreshing = true;
+    for (;;)
     {
-        return;
+        Erase(nullptr);
+        auto* previous = static_cast<UIScreen*>(mFocused.Resolve());
+        auto* top = GetTop();
+        if (previous == top) break;
+        if (previous)
+        {
+            mFocused = {};
+            previous->SetFocus(false);
+        }
+        else if (top)
+        {
+            mFocused = top->GetHandle();
+            top->SetFocus(true);
+        }
     }
-
-    UIScreen* prev = mFocused;
-    mFocused = top;
-
-    if (prev)
+    int depth = 0;
+    for (const auto& entry : mScreens)
     {
-        prev->SetFocus(false);
+        auto* screen = entry.Resolve();
+        if (screen->mDepth != ++depth) screen->ApplyStackDepth(depth);
     }
-    if (top)
-    {
-        top->SetFocus(true);
-    }
+    mRefreshing = false;
 }
 
 } // namespace toy

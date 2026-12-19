@@ -29,7 +29,7 @@ inline PauseMenuItem ConfirmedPauseItem(auto& dialog, std::string label, std::st
                                         std::function<void()> confirmed)
 {
     return {std::move(label), [&dialog, question = std::move(question), confirmed = std::move(confirmed)] {
-        dialog.Open(question, [confirmed](bool yes) {
+        dialog.Show(question, [confirmed](bool yes) {
             if (yes && confirmed) confirmed();
         });
     }, false};

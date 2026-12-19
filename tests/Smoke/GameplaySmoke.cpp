@@ -738,7 +738,7 @@ struct SmokeApp : toy::Application
         {
             auto* box = dynamic_cast<toy::MessageBoxActor*>(GetUIStack()->GetTop());
             CHECK(box && box->IsOpen());
-            box->Close();
+            box->Hide();
             CHECK(box->IsOpen());
             SDL_Event quit{};
             quit.type = SDL_EVENT_QUIT;

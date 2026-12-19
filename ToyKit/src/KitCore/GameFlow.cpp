@@ -277,7 +277,7 @@ void GameFlow::EnableSceneEditor()
 
 bool GameFlow::IsSceneEditorOpen() const
 {
-    return mViewer && mViewer->IsOpen();
+    return mViewer && mViewer->HasSession();
 }
 
 void GameFlow::ToggleSceneEditor()
@@ -458,7 +458,7 @@ void GameFlow::ClosePauseMenu()
 {
     if (IsPauseMenuOpen())
     {
-        mPauseMenu->Close();
+        mPauseMenu->Hide();
     }
 }
 
@@ -527,7 +527,7 @@ void GameFlow::OpenPauseMenu(int initialIndex)
         labels.push_back(item.label);
     }
 
-    mPauseMenu->Open(labels,
+    mPauseMenu->Show(labels,
                      [this, items](int index)
                      {
                          const PauseMenuItem& item = items[index];

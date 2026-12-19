@@ -219,13 +219,13 @@ void Application::TogglePause()
 {
     if (pauseMenu->IsOpen())
     {
-        pauseMenu->Close();
+        pauseMenu->Hide();
         return;
     }
     footsteps->Stop();
     move->SetForwardSpeed(0);
     move->SetRightSpeed(0);
-    pauseMenu->Open({"再開", "やり直す"}, [this](int index) {
+    pauseMenu->Show({"再開", "やり直す"}, [this](int index) {
         if (index == 1) Reset();
     });
 }
@@ -266,7 +266,7 @@ void Application::UpdateGame(float dt)
         footsteps->Stop();
         auto* result = round.state == Round::State::Clear ? clearMenu : timeoutMenu;
         const auto key = GetInputSystem()->ButtonLabel(Button::A);
-        result->Open({key.empty() ? "再挑戦" : "再挑戦   " + key}, [this](int) { Reset(); });
+        result->Show({key.empty() ? "再挑戦" : "再挑戦   " + key}, [this](int) { Reset(); });
     }
 }
 

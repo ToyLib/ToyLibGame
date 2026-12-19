@@ -29,7 +29,7 @@ void TitleScene::ProcessInput(const toy::InputState& input)
     if (input.Pressed(toy::Button::A)
         || input.Pressed(toy::Button::Start))
     {
-        mMenu->Open({ "次へ進む", "やめる" },
+        mMenu->Show({ "次へ進む", "やめる" },
                     [this](int index)
                     {
                         if (index == 0)

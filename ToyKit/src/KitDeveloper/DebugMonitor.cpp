@@ -1,6 +1,7 @@
 #include "KitDeveloper/DebugMonitor.h"
 #include "Engine/Core/Application.h"
 #include "Physics/PhysWorld.h"
+#include "UI/UIStack.h"
 #include "Audio/AudioSystem.h"
 #include "Input/InputSystem.h"
 #include "Render/RenderBackendState.h"
@@ -302,6 +303,7 @@ void DebugMonitor::DrawPanel(bool external)
             tab(Tab::Input, "Input");
             tab(Tab::Actors, "Actors");
             tab(Tab::Physics, "Physics");
+            tab(Tab::UI, "UI");
             ImGui::EndTabBar();
             switch (mSelectedTab)
             {
@@ -310,6 +312,7 @@ void DebugMonitor::DrawPanel(bool external)
                 case Tab::GPU:    DrawGpuTab();    break;
                 case Tab::Assets: DrawAssetsTab(); break;
                 case Tab::Audio:  DrawAudioTab();  break;
+                case Tab::UI: DrawUITab(); break;
                 case Tab::Physics: DrawPhysicsTab(); break;
                 case Tab::Actors: DrawActorsTab(); break;
                 case Tab::Input:  DrawInputTab();  break;
@@ -450,6 +453,57 @@ static std::string FlagNames(uint32_t flags)
         text += label;
     }
     return text.empty() ? (flags ? "Custom" : "None") : text;
+}
+
+void DebugMonitor::DrawUITab()
+{
+    const auto& stack = *mApp.GetUIStack();
+    const auto screens = stack.Inspect();
+    const auto root = GetUIRootRect(mApp.GetRenderer());
+    const auto* top = stack.GetTop();
+    const auto count = std::count_if(screens.begin(), screens.end(), [](const auto& s) {
+        return s.state != UIScreenState::Closing;
+    });
+    ImGui::Text("Stack %d   Closing %d", int(count), int(screens.size() - count));
+    ImGui::TextWrapped("Top  %s", top ? top->GetActorID().c_str() : "-");
+    ImGui::Text("Modal %s   Paused %s", stack.HasActiveModal() ? "Yes" : "No",
+                stack.IsGamePaused() ? "Yes" : "No");
+    ImGui::Text("Input captured  %s", stack.IsInputCaptured() ? "Yes" : "No");
+    ImGui::SeparatorText("Logical viewport");
+    ImGui::Text("Origin %.1f, %.1f   %.1f x %.1f", root.pos.x, root.pos.y, root.size.x, root.size.y);
+    ImGui::SeparatorText("Front to back");
+    if (!count) ImGui::TextDisabled("No active screens");
+    bool closing = false;
+    for (const auto& screen : screens)
+    {
+        if (!closing && screen.state == UIScreenState::Closing)
+        {
+            ImGui::SeparatorText("Closing (draw only)");
+            closing = true;
+        }
+        ImGui::PushID(static_cast<int>(&screen - screens.data()));
+        if (ImGui::TreeNodeEx(screen.name.c_str(), ImGuiTreeNodeFlags_DefaultOpen,
+                              "%d  %s%s", screen.depth, screen.name.c_str(),
+                              screen.focused ? "  [Focus]" : ""))
+        {
+            const char* state = "Hidden";
+            switch (screen.state)
+            {
+                case UIScreenState::Opening: state = "Opening"; break;
+                case UIScreenState::Visible: state = "Visible"; break;
+                case UIScreenState::Closing: state = "Closing"; break;
+                case UIScreenState::Hidden: break;
+            }
+            ImGui::ProgressBar(screen.progress, ImVec2(-1, 0), state);
+            ImGui::Text("Modal %s   Pause %s", screen.modal ? "Yes" : "No",
+                        screen.pausesGame ? "Yes" : "No");
+            const auto& rect = screen.rect;
+            ImGui::Text("Pos %.1f, %.1f", rect.pos.x, rect.pos.y);
+            ImGui::Text("Size %.1f x %.1f", rect.size.x, rect.size.y);
+            ImGui::TreePop();
+        }
+        ImGui::PopID();
+    }
 }
 
 void DebugMonitor::DrawPhysicsTab()

@@ -54,7 +54,7 @@ public:
     void SetLayer(VisualLayer layer) { mLayer = layer; }
     VisualLayer GetLayer() const { return mLayer; }
 
-    int  GetDrawOrder() const { return mDrawOrder; }
+    int  GetDrawOrder() const { return mDrawOrder + mOrderOffset; }
     void SetDrawOrder(int order) { mDrawOrder = order; }
 
     //void SetShader(std::shared_ptr<class Shader> shader) { mShader = shader; }
@@ -81,6 +81,8 @@ protected:
     float       mAlphaMultiplier { 1.0f };
     VisualLayer mLayer {};
     int         mDrawOrder {};
+    friend class UIScreen;
+    int mOrderOffset{};
 
     bool        mEnableShadow { false };
     bool        mDisableFrustumCulling { false };

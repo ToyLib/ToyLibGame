@@ -1,5 +1,6 @@
 #include "TestSupport.h"
 #include "Input/InputSystem.h"
+#include "UI/UIInput.h"
 #include "../../ToyLib/src/Input/InputRouter.h"
 #include "../../ToyLib/src/Input/InputDevices.h"
 #include <SDL3/SDL.h>
@@ -43,6 +44,15 @@ void RunInputTests()
     raw[SDL_SCANCODE_SPACE] = false;
     devices.SampleKeyboard(keys, raw, {});
     CHECK(keys.Keyboard.Released(Key::Space) && initial.Keyboard.Pressed(Key::Space));
+    raw[SDL_SCANCODE_ESCAPE] = true;
+    devices.SampleKeyboard(keys, raw, {});
+    UIInput cancel;
+    cancel.Read(keys);
+    CHECK(cancel.Cancel());
+    devices.SampleKeyboard(keys, raw, {});
+    cancel.Read(keys);
+    CHECK(!cancel.Cancel());
+    raw[SDL_SCANCODE_ESCAPE] = false;
     raw[SDL_SCANCODE_A] = true;
     raw[SDL_SCANCODE_F3] = raw[SDL_SCANCODE_F7] = raw[SDL_SCANCODE_F9] = raw[SDL_SCANCODE_F10] = true;
     devices.SampleKeyboard(keys, raw, {.auxiliary = true, .keyboard = true});
@@ -59,7 +69,7 @@ void RunInputTests()
     const auto dir = std::filesystem::temp_directory_path() / ("ToyLib-input-" + std::to_string(SDL_GetTicksNS()));
     CHECK(std::filesystem::create_directory(dir));
     const auto config = (dir / "input.json").string();
-    std::ofstream(config) << R"({"buttons":{"A":{"gamepad":["A","B"]}}})";
+    std::ofstream(config) << R"({"buttons":{"A":{"gamepad":["A","B"]},"DPadDown":{"gamepad":["DPadDown"]}}})";
     CHECK(system.LoadButtonConfig(config, (dir / "override.json").string()));
     std::filesystem::remove_all(dir);
 
@@ -90,9 +100,23 @@ void RunInputTests()
         SDL_UpdateJoysticks();
         router.Update();
     };
+    UIInput navigation;
+    frame(SDL_GAMEPAD_BUTTON_DPAD_DOWN, true);
+    navigation.Read(state);
+    CHECK(navigation.Down() && navigation.Vertical() == 1);
+    frame(SDL_GAMEPAD_BUTTON_DPAD_DOWN, true);
+    navigation.Read(state);
+    CHECK(!navigation.Down());
+    navigation.Advance(.41f);
+    navigation.Read(state);
+    CHECK(navigation.Down());
+    frame(SDL_GAMEPAD_BUTTON_DPAD_DOWN, false);
     frame(0, true);
     CHECK(state.Gamepad.Name() == desc.name);
     CHECK(state.Pressed(Button::A));
+    UIInput ui;
+    ui.Read(state);
+    CHECK(ui.Confirm() && !ui.Cancel());
     const auto captured = state;
     router.BeginFrame();
     const auto& tools = router.Update({.auxiliary = true});
@@ -100,6 +124,8 @@ void RunInputTests()
     CHECK(system.Capture().keyboard && system.Capture().mouse && state.Gamepad.Down(PadButton::South));
     frame(1, true);
     CHECK(!state.Pressed(Button::A) && state.Down(Button::A));
+    ui.Read(state);
+    CHECK(!ui.Confirm());
     frame(0, false);
     CHECK(!state.Released(Button::A) && state.Down(Button::A));
     frame(1, false);

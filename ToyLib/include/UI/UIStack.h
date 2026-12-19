@@ -1,10 +1,10 @@
 #pragma once
+#include "UI/UIScreen.h"
+#include <cstdint>
 
 #include <vector>
 
 namespace toy {
-
-class UIScreen;
 
 //==============================================================
 // UIStack
@@ -29,7 +29,7 @@ class UIStack
 {
 public:
     UIStack() = default;
-    ~UIStack();
+    ~UIStack() = default;
 
     UIStack(const UIStack&) = delete;
     UIStack& operator=(const UIStack&) = delete;
@@ -37,13 +37,10 @@ public:
     //--------------------------------------------------------------------------
     // Stack 操作
     //--------------------------------------------------------------------------
-    // 既に積まれていれば最前面へ移動する
-    void Push(UIScreen* screen);
-    void Remove(UIScreen* screen);
     void Clear();
 
     bool Contains(const UIScreen* screen) const;
-    bool IsEmpty() const { return mScreens.empty(); }
+    bool IsEmpty() const { return GetTop() == nullptr; }
 
     // 最前面（Dead は除く）
     UIScreen* GetTop() const;
@@ -62,18 +59,43 @@ public:
     //--------------------------------------------------------------------------
     // PausesGame な画面が積まれているか（ゲームの更新を止めるべきか）
     bool IsGamePaused() const;
+    bool HasActiveModal() const;
+
+    // 表示用の値だけをコピーし、デバッグ画面から画面の寿命に影響させない。
+    struct ScreenInfo
+    {
+        std::string name;
+        UIScreenState state;
+        int depth;
+        bool focused, modal, pausesGame;
+        UIRect rect;
+        float progress;
+    };
+    std::vector<ScreenInfo> Inspect() const;
 
 private:
     friend class UIScreen;
+    void Push(UIScreen* screen);
+    void Remove(UIScreen* screen);
 
     // 破棄中の UIScreen から呼ぶ（仮想関数を呼ばない）
     void RemoveWithoutNotify(UIScreen* screen);
 
-    bool HasActiveModal() const;
     void RefreshFocus();
+    void ForgetClosing(UIScreen* screen);
 
-    std::vector<UIScreen*> mScreens;       // 末尾が最前面
-    UIScreen* mFocused     { nullptr };
+    struct Entry
+    {
+        ActorHandle handle;
+        uint64_t serial;
+        UIScreen* Resolve() const;
+    };
+    void Erase(UIScreen* screen);
+    std::vector<Entry> mScreens; // 末尾が最前面
+    std::vector<ActorHandle> mClosing; // 描画のみ継続し、入力・停止判定からは除外
+    ActorHandle mFocused;
+    uint64_t mSerial{};
+    bool mRefreshing{};
     bool mInputCaptured    { false };
 };
 

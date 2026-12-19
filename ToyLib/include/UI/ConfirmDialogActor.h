@@ -19,7 +19,7 @@ class TextFont;
 // ConfirmDialogActor
 //  - はい / いいえ の確認ダイアログ（既定：画面中央）
 //  - 背景・枠線(UIFrame) + 質問文(折り返しあり) + 横並びの はい / いいえ
-//  - Open() で UIStack に登録する。決定・キャンセル時はダイアログを閉じてから onResult に結果を渡す。
+//  - Show() で UIStack に登録する。決定・キャンセル時はダイアログを閉じてから onResult に結果を渡す。
 //
 // 操作
 //  - 選択：左右（上下・A / D キーも可）
@@ -101,16 +101,14 @@ public:
     ConfirmDialogActor(class Application* app, const Desc& desc);
     ~ConfirmDialogActor() override = default;
 
-    void OnInput(const struct InputState& state) override;
 
     // defaultYes：開いたときに「はい」を選んだ状態にするか
-    void Open(const std::string& text, ResultFn onResult, bool defaultYes = true);
-    void Close();
+    void Show(const std::string& text, ResultFn onResult, bool defaultYes = true);
 
-    bool IsOpen() const { return mOpen; }
 
 protected:
     void OnLayoutChanged(const UIRect& rect) override;
+    void OnUIInput(const UIInput& input) override;
     void OnHidden() override;
 
 private:
@@ -129,7 +127,6 @@ private:
     TextSpriteComponent*      mNo     { nullptr };
 
     bool mSelectedYes { true };
-    bool mOpen        { false };
 
     ResultFn mOnResult;
 };

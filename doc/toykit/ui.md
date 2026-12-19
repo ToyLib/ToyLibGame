@@ -110,7 +110,7 @@ if (auto* gauge = Hud().Gauge("Pulse"))
 どの部品も同じ流儀で使う:
 
 1. Scene の `DefineUI()` で `Desc` を組み立てて `CreateActor()` し、ポインタをメンバに持つ
-2. 必要になったら `Open(..., コールバック)` で開く
+2. 必要になったら `Show(..., コールバック)` で開く
 3. プレイヤーが決定・閉じると、**UI が閉じてから** コールバックが呼ばれる
 
 コールバックの中でシーン切り替え（`RequestChange`）や、別の UI を開く・同じ UI を開き直すことをしてよい。
@@ -124,7 +124,7 @@ if (auto* gauge = Hud().Gauge("Pulse"))
 メッセージ・選択肢・確認ダイアログは **Modal**（入力を占有する）。開いている間は:
 
 - Scene の `ProcessInput()` が呼ばれない（`GameFlow` が止める）
-- 通常の Actor の `OnInput()` / Component の `ProcessInput()` も呼ばれない
+- 通常の Actor の `OnInput()` / Component の `OnInput()` も呼ばれない
 
 なので Scene 側で「メッセージが開いているかどうか」を調べて入力を無視する、といった処理は書かなくてよい。
 プレイヤーキャラ（`mPlayer->ProcessInput()` のように Scene から呼んでいるもの）も自動的に止まる。
@@ -184,7 +184,7 @@ d.font          = font;
 mMsg = CreateActor<toy::MessageBoxActor>(d);
 
 // 開く（閉じたときの処理は省略可）
-mMsg->Open("こんにちは。\nここは ToyLib の村です。",
+mMsg->Show("こんにちは。\nここは ToyLib の村です。",
            [this]() { /* 閉じた後の処理 */ });
 ```
 
@@ -211,12 +211,12 @@ mMsg->Open("こんにちは。\nここは ToyLib の村です。",
 
 ---
 
-## 4. 選択肢付きメッセージ（`OpenWithChoices`）
+## 4. 選択肢付きメッセージ（`ShowWithChoices`）
 
 以下の遷移例では [GameApp](../../Game/OniTaiji/GameApp.cpp) でシーンを ID 登録しておく。
 
 メッセージを読み終えたところで選択肢を出したい場合は、メッセージに選択肢リストを渡しておき、
-`OpenWithChoices()` で開く（[StoryScene.cpp](../../Game/OniTaiji/Scenes/StoryScene.cpp)）。
+`ShowWithChoices()` で開く（[StoryScene.cpp](../../Game/OniTaiji/Scenes/StoryScene.cpp)）。
 
 ```cpp
 // DefineUI() など：選択肢リストを作ってメッセージに渡す
@@ -227,7 +227,7 @@ choiceDesc.allowCancel = false;                   // 必ずどれかを選ばせ
 mMsg->AttachChoiceList(CreateActor<toy::ChoiceListActor>(choiceDesc));
 
 // 開く
-mMsg->OpenWithChoices(story, { "次へ進む", "もう一度読む" },
+mMsg->ShowWithChoices(story, { "次へ進む", "もう一度読む" },
                       [this](int index)
                       {
                           if (index == 0) RequestChange("Field");
@@ -242,7 +242,7 @@ mMsg->OpenWithChoices(story, { "次へ進む", "もう一度読む" },
 - 選択肢付きのときは、メッセージの B で閉じる機能は無効になる（選ばずに閉じられないように）。
 - 選択肢リストで B（キャンセル）した場合はメッセージに戻り、A でもう一度選択肢を出せる。
   キャンセル自体を禁止するなら `allowCancel = false`。
-- `AttachChoiceList()` をせずに `OpenWithChoices()` を呼ぶと、ログを出して普通のメッセージとして開く。
+- `AttachChoiceList()` をせずに `ShowWithChoices()` を呼ぶと、ログを出して普通のメッセージとして開く。
 
 ---
 
@@ -260,7 +260,7 @@ menuDesc.layout.size   = Vector2(240.0f, 0.0f);   // 高さ 0 = 項目数から�
 mMenu = CreateActor<toy::ChoiceListActor>(menuDesc);
 
 // ProcessInput() など
-mMenu->Open({ "次へ進む", "やめる" },
+mMenu->Show({ "次へ進む", "やめる" },
             [this](int index) { if (index == 0) RequestChange("Story"); },
             nullptr,   // キャンセル時の処理（省略可）
             0);        // 最初に選んでおく項目（省略可）
@@ -268,7 +268,7 @@ mMenu->Open({ "次へ進む", "やめる" },
 
 - **上下**で選択、**A** で決定、**B** でキャンセル（`allowCancel = false` で無効）。
 - `wrap = true`（既定）なら、端から反対側へ回り込む。
-- 項目数は `Open()` のたびに変えてよい。
+- 項目数は `Show()` のたびに変えてよい。
 
 主な `Desc` 項目: `layout` / `padding` / `itemHeight`（1行の高さ、既定 36px）/ `frame` / `transition` /
 `cursorColor`・`cursorAlpha`・`cursorRadius`（カーソル帯）/ `textColor`・`selectedTextColor` /
@@ -288,7 +288,7 @@ confirmDesc.pauseGame = true;
 mConfirm = CreateActor<toy::ConfirmDialogActor>(confirmDesc);
 
 // 開きたいところで（FieldScene ではポーズメニューの項目から開いている。7章）
-mConfirm->Open("雪原へ移動しますか？",
+mConfirm->Show("雪原へ移動しますか？",
                [this](bool yes)
                {
                    if (yes) RequestChange("Snow");
@@ -297,7 +297,7 @@ mConfirm->Open("雪原へ移動しますか？",
 
 - **左右**（上下・A / D キーでも可）で はい / いいえ を切り替え、**A** で決定。
 - **B** は「いいえ」として扱う（`allowCancel = false` で無効）。
-- `Open()` の第3引数 `defaultYes`（既定 true）を `false` にすると、「いいえ」を選んだ状態で開く。
+- `Show()` の第3引数 `defaultYes`（既定 true）を `false` にすると、「いいえ」を選んだ状態で開く。
   セーブデータの削除など、うっかり決定されると困る確認では `false` にする。
 - 質問文は枠の幅で折り返す。長い文章を入れる場合は `layout.size` を大きくする（既定 400x160）。
 - ボタンの文言は `yesText` / `noText` で変えられる。
@@ -463,20 +463,9 @@ public:
         SetVisible(false);                // 初期は非表示（自分で用意する関数）
     }
 
-    void Open()
-    {
-        SetVisible(true);
-        PushToUIStack();   // 入力を受け取り始める（Modal）
-        BeginShow();       // 開くアニメーション
-    }
-
-    void Close()
-    {
-        RemoveFromUIStack();   // 入力をすぐ手放す
-        BeginHide();           // 閉じるアニメーション → 終わると OnHidden()
-    }
-
 protected:
+    void OnShow() override { SetVisible(true); }
+
     void OnLayoutChanged(const toy::UIRect& rect) override
     {
         mFrame.SetRect(GetLocalRect());
@@ -484,9 +473,9 @@ protected:
     }
     void OnHidden() override { SetVisible(false); }
 
-    void OnInput(const toy::InputState& state) override
+    void OnUIInput(const toy::UIInput& input) override
     {
-        // スタックに積まれている間だけ呼ばれる
+        if (input.Cancel()) Hide();
     }
 
 private:

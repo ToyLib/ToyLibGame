@@ -40,7 +40,7 @@ struct RunScene final : toy::kit::IScene
         Hud().BindText("Goal", [this](auto& text, const Vector3&) {
             if (!player || LayoutBlocked()) text.SetText("Layout の Player と Master を確認してください");
             else text.SetFormat("移動で開始！ 師匠の近くで {} を押そう    残り {:.0f} 秒",
-                                ButtonLabel(toy::GameButton::A), std::ceil(round.Remaining()));
+                                ButtonLabel(toy::Button::A), std::ceil(round.Remaining()));
         });
     }
 

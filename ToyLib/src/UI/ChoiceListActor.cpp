@@ -67,10 +67,10 @@ ChoiceListActor::ChoiceListActor(Application* app, const Desc& desc)
 }
 
 //=============================================================================
-// Open / Close
+// Show / Hide
 //=============================================================================
 
-void ChoiceListActor::Open(const std::vector<std::string>& items,
+void ChoiceListActor::Show(const std::vector<std::string>& items,
                            DecideFn onDecide,
                            CancelFn onCancel,
                            int initialIndex)
@@ -78,7 +78,6 @@ void ChoiceListActor::Open(const std::vector<std::string>& items,
     mItems    = items;
     mOnDecide = std::move(onDecide);
     mOnCancel = std::move(onCancel);
-    mOpen     = true;
 
     // 選択肢の数に合わせて表示用のテキストを用意する。メニューを開き直すときは既存のものを再利用する。
     while (mItemTexts.size() < mItems.size())
@@ -97,25 +96,12 @@ void ChoiceListActor::Open(const std::vector<std::string>& items,
     SetVisible(true);
     SetLayout(ComputeLayout());   // 項目数で高さが変わるので毎回解決し直す
     RefreshItemColors();
-    PushToUIStack();
-    BeginShow();
-}
-
-void ChoiceListActor::Close()
-{
-    if (!mOpen)
-    {
-        return;
-    }
-
-    mOpen = false;
-    RemoveFromUIStack();   // 入力はすぐ手放す（見た目はフェードアウト後に消える）
-    BeginHide();
+    UIScreen::Show();
 }
 
 void ChoiceListActor::OnHidden()
 {
-    if (!mOpen)
+    if (!IsOpen())
     {
         SetVisible(false);
     }
@@ -145,16 +131,7 @@ void ChoiceListActor::MoveCursor(int delta)
         return;
     }
 
-    int next = mSelected + delta;
-    if (mDesc.wrap)
-    {
-        next = (next % count + count) % count;
-    }
-    else
-    {
-        next = Math::Clamp(next, 0, count - 1);
-    }
-
+    const int next = UIInput::MoveSelection(mSelected, delta, count, mDesc.wrap);
     if (next != mSelected)
     {
         SetSelectedIndex(next);
@@ -163,12 +140,12 @@ void ChoiceListActor::MoveCursor(int delta)
 
 void ChoiceListActor::Decide()
 {
-    if (!mOpen || mItems.empty() || GetApp()->GetUIStack()->GetTop() != this)
+    if (!IsOpen() || mItems.empty() || !HasFocus())
     {
         return;
     }
 
-    // 閉じてから通知（コールバック内で再 Open / 次の UI を開けるように）
+    // 閉じてから通知（コールバック内で再 Show / 次の UI を開けるように）
     const int index = mSelected;
     if (!mDesc.decideSound.empty())
     {
@@ -176,7 +153,7 @@ void ChoiceListActor::Decide()
         GetApp()->GetAudioSystem()->PlaySE(mount, path, {.volume = .6f});
     }
     auto onDecide = mOnDecide;
-    Close();
+    Hide();
 
     if (onDecide)
     {
@@ -186,14 +163,14 @@ void ChoiceListActor::Decide()
 
 void ChoiceListActor::Cancel()
 {
-    if (!mOpen || !mDesc.allowCancel || GetApp()->GetUIStack()->GetTop() != this) return;
+    if (!IsOpen() || !mDesc.allowCancel || !HasFocus()) return;
     if (!mDesc.cancelSound.empty())
     {
         const auto [mount, path] = GetApp()->GetAssetManager()->SplitPath(mDesc.cancelSound);
         GetApp()->GetAudioSystem()->PlaySE(mount, path, {.volume = .6f});
     }
     auto onCancel = mOnCancel;
-    Close();
+    Hide();
 
     if (onCancel)
     {
@@ -205,28 +182,20 @@ void ChoiceListActor::Cancel()
 // Input
 //=============================================================================
 
-void ChoiceListActor::OnInput(const InputState& state)
+void ChoiceListActor::OnUIInput(const UIInput& input)
 {
-    if (!mOpen)
+    if (!IsOpen())
     {
         return;
     }
 
-    if (state.Pressed(Button::DPadUp) || state.Pressed(Button::Up))
-    {
-        MoveCursor(-1);
-    }
-    else if (state.Pressed(Button::DPadDown) || state.Pressed(Button::Down))
-    {
-        MoveCursor(+1);
-    }
+    if (const int delta = input.Vertical()) MoveCursor(delta);
 
-    if (state.Pressed(Button::A))
+    if (input.Confirm())
     {
         Decide();
     }
-    else if (mDesc.allowCancel &&
-             (state.Pressed(Button::B) || state.Keyboard.Pressed(toy::Key::Escape)))
+    else if (mDesc.allowCancel && input.Cancel())
     {
         Cancel();
     }

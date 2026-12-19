@@ -1,4 +1,5 @@
 #include "UI/UIScreen.h"
+#include <algorithm>
 #include "UI/UIStack.h"
 
 #include "Engine/Core/Application.h"
@@ -43,19 +44,9 @@ UIScreen::~UIScreen()
     }
 }
 
-void UIScreen::PushToUIStack()
-{
-    GetApp()->GetUIStack()->Push(this);
-}
-
-void UIScreen::RemoveFromUIStack()
-{
-    GetApp()->GetUIStack()->Remove(this);
-}
-
 bool UIScreen::IsOnUIStack() const
 {
-    return const_cast<UIScreen*>(this)->GetApp()->GetUIStack()->Contains(this);
+    return GetApp()->GetUIStack()->Contains(this);
 }
 
 void UIScreen::SetLayout(const UILayout& layout)
@@ -77,77 +68,52 @@ void UIScreen::ApplyLayout()
 // Transition
 //=============================================================================
 
-void UIScreen::BeginShow()
+void UIScreen::Show()
 {
-    if (mTransition.duration <= 0.0f)
+    if (GetState() == State::Dead) return;
+    if (!IsOpen())
     {
-        mTransitionT   = 1.0f;
-        mTransitionDir = 0;
+        mState = UIScreenState::Opening;
+        OnShow();
     }
-    else if (!mShown)
-    {
-        // 閉じきった状態から：最初から再生
-        mTransitionT   = 0.0f;
-        mTransitionDir = +1;
-    }
-    else if (mTransitionDir < 0)
-    {
-        // 閉じる途中から：その位置から開き直す
-        mTransitionDir = +1;
-    }
-    // 開いている / 開く途中なら、そのまま続ける
-
-    mShown = true;
-
-    // 最初のフレームから開始状態で描かれるよう、すぐ反映する
-    ApplyTransitionVisual();
+    if (!IsOpen() || GetState() == State::Dead) return;
+    GetApp()->GetUIStack()->Push(this);
+    if (!IsOpen() || GetState() == State::Dead) return;
+    // 再表示で増えた項目にも現在の深度と透明度を反映する。
+    ApplyStackDepth(mDepth);
+    if (IsTransitioning()) TickTransition(0);
+    else ApplyTransitionVisual();
 }
 
-void UIScreen::BeginHide()
+void UIScreen::Hide()
 {
-    if (mTransition.duration <= 0.0f)
-    {
-        mTransitionT   = 0.0f;
-        mTransitionDir = 0;
-        mShown         = false;
-        ApplyTransitionVisual();
-        OnHidden();
-        return;
-    }
-
-    if (!mShown)
-    {
-        return;
-    }
-    mTransitionDir = -1;
+    if (!IsOpen()) return;
+    mState = UIScreenState::Closing;
+    GetApp()->GetUIStack()->Remove(this);
+    if (mState != UIScreenState::Closing) return;
+    OnHide();
+    if (mState == UIScreenState::Closing) TickTransition(0);
 }
 
 void UIScreen::TickTransition(float dt)
 {
-    if (mTransitionDir == 0)
+    mInput.Advance(dt);
+    if (!IsTransitioning()) return;
+    const bool opening = mState == UIScreenState::Opening;
+    const float step = mTransition.duration > 0 ? std::max(0.f, dt) / mTransition.duration : 1.f;
+    mTransitionT = std::clamp(mTransitionT + (opening ? step : -step), 0.f, 1.f);
+    ApplyTransitionVisual();
+    if (opening && mTransitionT == 1.f)
     {
-        return;
+        mState = UIScreenState::Visible;
+        OnShown();
     }
-
-    mTransitionT += static_cast<float>(mTransitionDir) * dt / mTransition.duration;
-
-    if (mTransitionT >= 1.0f)
+    else if (!opening && mTransitionT == 0.f)
     {
-        mTransitionT   = 1.0f;
-        mTransitionDir = 0;
-        ApplyTransitionVisual();
-    }
-    else if (mTransitionT <= 0.0f)
-    {
-        mTransitionT   = 0.0f;
-        mTransitionDir = 0;
-        mShown         = false;
-        ApplyTransitionVisual();
+        mState = UIScreenState::Hidden;
+        GetApp()->GetUIStack()->ForgetClosing(this);
+        ApplyStackDepth(0);
         OnHidden();
-    }
-    else
-    {
-        ApplyTransitionVisual();
     }
 }
 
@@ -178,18 +144,18 @@ void UIScreen::UpdateScreenPosition()
 void UIScreen::ApplyStackDepth(int depth)
 {
     // 1 段あたりの底上げ量。部品の描画順（~10000）より十分大きくとる
+    // 元の描画順は各部品が保持する。取り外された部品のアドレスは記録しない。
     constexpr int kDepthStep = 100000;
+    mDepth = depth;
+    for (auto* visual : GetAllComponents<VisualComponent>())
+        visual->mOrderOffset = depth * kDepthStep;
+}
 
-    for (auto* vc : GetAllComponents<VisualComponent>())
-    {
-        // 初めて見る部品は、今の値を元の描画順として覚える
-        auto it = mBaseDrawOrder.find(vc);
-        if (it == mBaseDrawOrder.end())
-        {
-            it = mBaseDrawOrder.emplace(vc, vc->GetDrawOrder()).first;
-        }
-        vc->SetDrawOrder(it->second + depth * kDepthStep);
-    }
+void UIScreen::OnInput(const InputState& state)
+{
+    if (!HasFocus() || !IsOpen()) return;
+    mInput.Read(state);
+    OnUIInput(mInput);
 }
 
 void UIScreen::SetFocus(bool focus)
@@ -200,6 +166,7 @@ void UIScreen::SetFocus(bool focus)
     }
 
     mHasFocus = focus;
+    mInput = {};
     if (focus)
     {
         OnFocusGained();
