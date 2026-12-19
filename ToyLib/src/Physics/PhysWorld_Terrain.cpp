@@ -12,7 +12,7 @@ namespace toy {
 //=============================================================================
 // Terrain polygon utilities
 //=============================================================================
-bool PhysWorld::IsInPolygon(const Polygon* pl, const Vector3& p) const
+bool TerrainCollision::IsInPolygon(const Polygon* pl, const Vector3& p) const
 {
     if (!pl)
     {
@@ -43,7 +43,7 @@ bool PhysWorld::IsInPolygon(const Polygon* pl, const Vector3& p) const
     return !(hasNeg && hasPos);
 }
 
-float PhysWorld::PolygonHeight(const Polygon* pl, const Vector3& p) const
+float TerrainCollision::PolygonHeight(const Polygon* pl, const Vector3& p) const
 {
     const float wa =
         (pl->c.z - pl->a.z) * (pl->b.y - pl->a.y) -
@@ -65,7 +65,7 @@ float PhysWorld::PolygonHeight(const Polygon* pl, const Vector3& p) const
     return -(wa * (p.x - pl->a.x) + wb * (p.z - pl->a.z)) / wc + pl->a.y;
 }
 
-Vector3 PhysWorld::PolygonNormal(const Polygon& pl) const
+Vector3 TerrainCollision::PolygonNormal(const Polygon& pl) const
 {
     const Vector3 e1 = pl.b - pl.a;
     const Vector3 e2 = pl.c - pl.a;
@@ -92,13 +92,13 @@ Vector3 PhysWorld::PolygonNormal(const Polygon& pl) const
 //=============================================================================
 // Ground (Terrain only)
 //=============================================================================
-bool PhysWorld::GetGroundHitAt(const Vector3& pos, GroundHit& outHit) const
+bool TerrainCollision::HighestAt(const Vector3& pos, GroundHit& outHit) const
 {
-    return GetTerrainHitBelow(pos, std::numeric_limits<float>::max(), outHit);
+    return Below(pos, std::numeric_limits<float>::max(), outHit);
 }
 
 // 上下に重なる地形では、探索開始点より上の面を除いてから最高面を選ぶ。
-bool PhysWorld::GetTerrainHitBelow(const Vector3& pos, float maxY, GroundHit& outHit) const
+bool TerrainCollision::Below(const Vector3& pos, float maxY, GroundHit& outHit) const
 {
     outHit = GroundHit{};
 
@@ -133,7 +133,7 @@ bool PhysWorld::GetTerrainHitBelow(const Vector3& pos, float maxY, GroundHit& ou
                 outHit.pos      = Vector3(pos.x, y, pos.z);
                 outHit.normal   = PolygonNormal(poly);
                 outHit.source   = GroundSource::Terrain;
-                outHit.collider = nullptr;
+                outHit.collider = {};
             }
         }
 
@@ -208,12 +208,12 @@ bool PhysWorld::GetTerrainHitBelow(const Vector3& pos, float maxY, GroundHit& ou
     outHit.pos      = Vector3(pos.x, highestY, pos.z);
     outHit.normal   = bestNormal;
     outHit.source   = GroundSource::Terrain;
-    outHit.collider = nullptr;
+    outHit.collider = {};
 
     return true;
 }
 
-void PhysWorld::SetGroundPolygons(const std::vector<Polygon>& polys)
+void TerrainCollision::SetPolygons(const std::vector<Polygon>& polys)
 {
     mTerrainPolygons = polys;
     mTerrainGrid.Clear();
@@ -302,16 +302,6 @@ void PhysWorld::SetGroundPolygons(const std::vector<Polygon>& polys)
             }
         }
     }
-}
-
-float PhysWorld::GetGroundHeightAt(const Vector3& pos) const
-{
-    GroundHit hit;
-    if (GetNearestGroundHitAtXZ(pos, hit))
-    {
-        return hit.y;
-    }
-    return -std::numeric_limits<float>::max();
 }
 
 } // namespace toy

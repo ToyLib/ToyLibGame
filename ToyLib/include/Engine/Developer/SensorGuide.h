@@ -6,7 +6,7 @@
 
 namespace toy {
 
-// QueryView の距離・内積判定をローカル +Z 前方の水平／垂直断面で示す。
+// View の距離・内積判定をローカル +Z 前方の水平／垂直断面で示す。
 template<class Line>
 void DrawSensorGuide(float fovRad, float sight, float nearDistance, bool top, Line line)
 {

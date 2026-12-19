@@ -3,6 +3,7 @@
 //  OBB / MTV / 押し戻し計算・接触情報
 //=============================================================================
 #include "Physics/PhysWorld.h"
+#include "CollisionDetection.h"
 
 #include "Physics/ColliderComponent.h"
 #include "Physics/BoundingVolumeComponent.h"
@@ -15,10 +16,10 @@ namespace toy {
 //=============================================================================
 // OBB 判定（SAT 基本）
 //=============================================================================
-bool PhysWorld::CompareLengthOBB(const OBB* cA,
-                                 const OBB* cB,
-                                 const Vector3& vSep,
-                                 const Vector3& vDistance) const
+bool CollisionDetection::CompareLengthOBB(const OBB* cA,
+                                          const OBB* cB,
+                                          const Vector3& vSep,
+                                          const Vector3& vDistance) const
 {
     const float kAxisEps = 1e-6f;
     const float lenSq = vSep.LengthSq();
@@ -49,15 +50,15 @@ bool PhysWorld::CompareLengthOBB(const OBB* cA,
     return (length <= (lenA + lenB));
 }
 
-bool PhysWorld::JudgeWithOBB(const ColliderComponent* col1,
-                             const ColliderComponent* col2) const
+bool CollisionDetection::JudgeWithOBB(const ColliderComponent* col1,
+                                      const ColliderComponent* col2) const
 {
     auto obb1 = col1->GetBoundingVolume()->GetOBB();
     auto obb2 = col2->GetBoundingVolume()->GetOBB();
     return IsCollideBoxOBB(obb1.get(), obb2.get());
 }
 
-bool PhysWorld::IsCollideBoxOBB(const OBB* cA, const OBB* cB) const
+bool CollisionDetection::IsCollideBoxOBB(const OBB* cA, const OBB* cB) const
 {
     const Vector3 vDistance = cB->pos - cA->pos;
 
@@ -133,8 +134,8 @@ bool PhysWorld::IsCollideBoxOBB(const OBB* cA, const OBB* cB) const
 //=============================================================================
 // 半径（Sphere）判定（Broad Phase）
 //=============================================================================
-bool PhysWorld::JudgeWithRadius(const ColliderComponent* col1,
-                                const ColliderComponent* col2) const
+bool CollisionDetection::JudgeWithRadius(const ColliderComponent* col1,
+                                         const ColliderComponent* col2) const
 {
     const Vector3 d = col1->GetPosition() - col2->GetPosition();
     const float len = d.Length();
@@ -149,11 +150,11 @@ bool PhysWorld::JudgeWithRadius(const ColliderComponent* col1,
 //=============================================================================
 // MTV（最小押し戻し量）算出
 //=============================================================================
-bool PhysWorld::CompareLengthOBB_MTV(const OBB* cA,
-                                     const OBB* cB,
-                                     const Vector3& vSep,
-                                     const Vector3& vDistance,
-                                     MTVResult& mtv) const
+bool CollisionDetection::CompareLengthOBB_MTV(const OBB* cA,
+                                              const OBB* cB,
+                                              const Vector3& vSep,
+                                              const Vector3& vDistance,
+                                              MTVResult& mtv) const
 {
     const float kAxisEps = 1e-6f;
     const float lenSq = vSep.LengthSq();
@@ -196,9 +197,9 @@ bool PhysWorld::CompareLengthOBB_MTV(const OBB* cA,
     return true;
 }
 
-bool PhysWorld::IsCollideBoxOBB_MTV(const OBB* cA,
-                                    const OBB* cB,
-                                    MTVResult& mtv) const
+bool CollisionDetection::IsCollideBoxOBB_MTV(const OBB* cA,
+                                             const OBB* cB,
+                                             MTVResult& mtv) const
 {
     const Vector3 vDistance = cB->pos - cA->pos;
 
@@ -223,7 +224,7 @@ bool PhysWorld::IsCollideBoxOBB_MTV(const OBB* cA,
 //=============================================================================
 // 押し戻し方向決定
 //=============================================================================
-Vector3 PhysWorld::ComputePushBackDirection(const ColliderComponent* a,
+Vector3 CollisionDetection::ComputePushBackDirection(const ColliderComponent* a,
                                             const ColliderComponent* b,
                                             bool allowY) const
 {
@@ -293,9 +294,9 @@ Vector3 PhysWorld::ComputePushBackDirection(const ColliderComponent* a,
 //=============================================================================
 // OBB 接触情報（Contact）
 //=============================================================================
-bool PhysWorld::IntersectOBBContact(const OBB* a,
-                                    const OBB* b,
-                                    Contact& out) const
+bool CollisionDetection::IntersectOBBContact(const OBB* a,
+                                             const OBB* b,
+                                             Contact& out) const
 {
     out = Contact{};
 

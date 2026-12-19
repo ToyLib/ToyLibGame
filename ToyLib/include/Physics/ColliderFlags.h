@@ -52,7 +52,7 @@ enum ColliderFlags : uint32_t
 ENABLE_BITMASK_OPERATORS(ColliderFlags)
 
 // 視界の候補条件は Collider ごとに評価する。各条件は 0 なら制限なし。
-struct ViewFilter
+struct ColliderFilter
 {
     uint32_t anyOf  {}; // いずれかを持つ
     uint32_t allOf  {}; // すべて持つ

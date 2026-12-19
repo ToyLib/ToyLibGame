@@ -44,7 +44,7 @@ void ApplyBody(const CharacterData& c, CharacterDesc& body)
     body.visionRequireLOS = c.requireLOS;
 }
 
-void ConfigureAIBody(CharacterDesc& body, toy::ViewFilter filter)
+void ConfigureAIBody(CharacterDesc& body, toy::ColliderFilter filter)
 {
     body.colliderFlags = toy::C_GROUND | toy::C_WALL | toy::C_FOOT;
     body.enableVision = true;

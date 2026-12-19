@@ -91,11 +91,11 @@ void WeatherOverlayComponent::GatherRenderItems(RenderQueue& outQueue)
                 const float maxDist = (sunWorldPos - rayOrigin).Length();
 
                 RaycastHit hit;
-                const bool hitSomething = phys->Raycast(
+                const bool hitSomething = phys->Queries().Raycast(
                     rayOrigin,
                     dirCamToSun,
                     maxDist,
-                    C_WALL | C_GROUND | C_CEILING | C_ENEMY_TEAM,
+                    {.anyOf = C_WALL | C_GROUND | C_CEILING | C_ENEMY_TEAM},
                     hit
                 );
 

@@ -19,18 +19,13 @@ LockOnController::LockOnController(Prefab& observer, const CharacterDesc& desc, 
 {
 }
 
-toy::ColliderComponent* LockOnController::Body(Prefab* target)
+const toy::ColliderComponent* LockOnController::Body(Prefab* target)
 {
     if (!target || !target->IsActive() || target->IsDefeated())
     {
         return nullptr;
     }
-    auto* col = target->mCollider;
-    if (!target->GetApp()->GetPhysWorld()->HasCollider(col))
-    {
-        return nullptr;
-    }
-    return col->GetOwner() == target->GetActor() && col->GetEnabled() ? col : nullptr;
+    return target->GetBodyCollider();
 }
 
 const toy::ColliderComponent* LockOnController::LockedCollider() const

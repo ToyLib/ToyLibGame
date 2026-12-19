@@ -248,6 +248,7 @@ void Application::RunLoop()
 {
     while (mIsActive)
     {
+        mPhysWorld->BeginFrame();
         mRenderer->BeginResourceUpdates();
         ProcessInput();
         UpdateFrame();
@@ -598,7 +599,7 @@ void Application::UpdateFrame()
     Uint64 physBegin = SDL_GetPerformanceCounter();
     if (!uiPaused)
     {
-        mPhysWorld->Test();
+        mPhysWorld->Step();
     }
     Uint64 physEnd = SDL_GetPerformanceCounter();
     mDebugStats.PhysicsTimeMs = ToMs(physBegin, physEnd);

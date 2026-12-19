@@ -4,6 +4,7 @@
 #include <cstdint>
 
 namespace toy {
+namespace detail { class ComponentCollection; }
 
 //-------------------------------------------------------------
 // Component
@@ -25,6 +26,7 @@ public:
     
 protected:
     friend class Actor;
+    bool IsAttached() const { return mAttached; }
     // 通常の毎フレーム更新（必要なら override）
     virtual void OnUpdate(float deltaTime);
     
@@ -53,6 +55,8 @@ public:
     class Actor* GetOwner() const { return mOwnerActor; }
     
 private:
+    friend class detail::ComponentCollection;
+    bool mAttached = true;
     bool mTickEnabled { true };
     // この Component を所有している Actor
     class Actor* mOwnerActor { nullptr };

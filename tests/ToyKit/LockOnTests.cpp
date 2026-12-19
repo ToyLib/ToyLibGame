@@ -211,9 +211,11 @@ void ColliderLifetime()
 
     // 同じアドレス、同じ Actor でも、再登録した Collider は次の検知まで選ばない。
     world->RemoveCollider(col);
+    CHECK(!enemy.GetBodyCollider());
     lock.Update(0, false, true);
     CHECK(!eye.HasSensorHit() && !eye.CanSee(enemy) && !lock.LockedCollider());
     world->AddCollider(col);
+    CHECK(enemy.GetBodyCollider() == col);
     CHECK(!world->ResolveViewHit(old) && !selector.Select(eye).Resolve());
     CHECK(!lock.TryLock(false));
     eye.Scan();

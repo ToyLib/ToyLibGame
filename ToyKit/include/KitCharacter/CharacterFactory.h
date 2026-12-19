@@ -25,12 +25,12 @@ NPCFactory MakeNPCFactory(std::filesystem::path path);
 enum class EnemyTargeting { Fixed, PlayerTeam };
 
 // プレイヤーと味方の索敵では同じ敵本体を候補にする。
-inline toy::ViewFilter EnemyBodyFilter()
+inline toy::ColliderFilter EnemyBodyFilter()
 {
     return { .allOf = toy::C_ENEMY_TEAM | toy::C_HURTBOX, .noneOf = toy::C_HITBOX };
 }
 
-inline toy::ViewFilter EnemyVisionFilter(EnemyTargeting targeting)
+inline toy::ColliderFilter EnemyVisionFilter(EnemyTargeting targeting)
 {
     if (targeting == EnemyTargeting::PlayerTeam)
     {

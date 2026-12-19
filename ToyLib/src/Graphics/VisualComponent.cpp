@@ -3,6 +3,7 @@
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
 #include "Physics/BoundingVolumeComponent.h"
+#include "Physics/ColliderComponent.h"
 #include "Render/LightingManager.h"
 
 namespace toy {
@@ -28,7 +29,8 @@ VisualComponent::VisualComponent(Actor* owner, int drawOrder, VisualLayer layer)
 bool VisualComponent::GetCullingBounds(Cube& bounds) const
 {
     auto* owner = GetOwner();
-    auto* volume = owner ? owner->GetComponent<BoundingVolumeComponent>() : nullptr;
+    auto* collider = owner ? owner->GetComponent<ColliderComponent>() : nullptr;
+    auto* volume = collider ? collider->GetBoundingVolume() : (owner ? owner->GetComponent<BoundingVolumeComponent>() : nullptr);
     if (!volume) return false;
     bounds = volume->GetWorldAABB();
     return true;

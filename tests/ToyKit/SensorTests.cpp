@@ -13,12 +13,12 @@ using namespace toy::kit;
 void FilterConditions()
 {
     using namespace toy;
-    const ViewFilter any { .anyOf = C_ENEMY_TEAM | C_HURTBOX };
-    CHECK(ViewFilter{}.Matches(C_NONE));
+    const ColliderFilter any { .anyOf = C_ENEMY_TEAM | C_HURTBOX };
+    CHECK(ColliderFilter{}.Matches(C_NONE));
     CHECK(any.Matches(C_ENEMY_TEAM) && any.Matches(C_HURTBOX));
     CHECK(!any.Matches(C_BODY));
 
-    const ViewFilter filter {
+    const ColliderFilter filter {
         .anyOf = C_PLAYER_TEAM | C_ENEMY_TEAM,
         .allOf = C_BODY | C_HURTBOX,
         .noneOf = C_HITBOX | C_SENSOR

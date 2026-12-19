@@ -20,7 +20,7 @@ function(add_regression_tests module dependency)
     endforeach()
 endfunction()
 
-add_regression_tests(ToyLib ToyLib Runtime Render Gltf Input Actor)
+add_regression_tests(ToyLib ToyLib Runtime Render Gltf Input Actor Physics)
 add_regression_tests(ToyKit ToyKit ActiveGames Scene Character Behavior Sensor LockOn Layout Hud)
 target_link_libraries(ToyKitTests PRIVATE ToyKitImGui ToyGen)
 add_regression_tests(Studio StudioDocuments StudioConfig CharacterDesigner Scenario Environment)

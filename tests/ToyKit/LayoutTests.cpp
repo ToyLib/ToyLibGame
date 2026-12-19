@@ -270,7 +270,7 @@ void LayoutTopSurface()
     };
     toy::Application app;
     app.GetAssetManager()->Mount(toy::Mount::Assets, assets.string());
-    app.GetPhysWorld()->SetGroundPolygons({toy::Polygon{Vector3(0,2,0),Vector3(0,2,10),Vector3(10,2,0)}});
+    app.GetPhysWorld()->Terrain().SetPolygons({toy::Polygon{Vector3(0,2,0),Vector3(0,2,10),Vector3(10,2,0)}});
     Scene scene;
     scene.Init({&app});
     auto* layout = scene.GetSceneDesc();
@@ -307,7 +307,7 @@ void LayoutTopSurface()
     CHECK(!stage.GetPlayArea() && !app.GetNameBoardDistance());
     // シーン外で登録された地形は解除しない。
     toy::GroundHit hit;
-    CHECK(app.GetPhysWorld()->GetGroundHitAt(Vector3(1,1,1), hit) && hit.y == 2);
+    CHECK(app.GetPhysWorld()->Terrain().HighestAt(Vector3(1,1,1), hit) && hit.y == 2);
     fs::remove_all(assets);
 }
 
@@ -319,19 +319,19 @@ void DistantTerrain()
                             Vector3(origin + 10, y, origin)};
     };
     // 平面の下から進入しても、足元の地形を見落とさない。
-    world.SetGroundPolygons({patch(0, -3), patch(0, 0)});
+    world.Terrain().SetPolygons({patch(0, -3), patch(0, 0)});
     toy::GroundHit floor;
-    CHECK(world.GetGroundHitAt(Vector3(1,-1,1), floor) && floor.y == 0);
-    CHECK(world.GetGroundHitSweepDown(-1, -4, 1, 1, toy::C_GROUND, floor, nullptr) && floor.y == -3);
-    CHECK(world.GetGroundHitRayDown(Vector3(1,-1,1), 3, toy::C_GROUND, floor) && floor.y == -3);
-    CHECK(!world.GetGroundHitRayDown(Vector3(1,-1,1), 1, toy::C_GROUND, floor));
-    CHECK(world.GetGroundHitSweepDown(1, -4, 1, 1, toy::C_GROUND, floor, nullptr) && floor.y == 0);
+    CHECK(world.Terrain().HighestAt(Vector3(1,-1,1), floor) && floor.y == 0);
+    CHECK(world.Ground().SweepDown(-1, -4, 1, 1, {.anyOf = toy::C_GROUND}, floor, nullptr) && floor.y == -3);
+    CHECK(world.Ground().RayDown(Vector3(1,-1,1), 3, {.anyOf = toy::C_GROUND}, floor) && floor.y == -3);
+    CHECK(!world.Ground().RayDown(Vector3(1,-1,1), 1, {.anyOf = toy::C_GROUND}, floor));
+    CHECK(world.Ground().SweepDown(1, -4, 1, 1, {.anyOf = toy::C_GROUND}, floor, nullptr) && floor.y == 0);
 
-    world.SetGroundPolygons({patch(0, 1), patch(1000000, 2)});
+    world.Terrain().SetPolygons({patch(0, 1), patch(1000000, 2)});
     toy::GroundHit hit;
-    CHECK(world.GetGroundHitAt(Vector3(1, 10, 1), hit) && hit.y == 1);
-    CHECK(!world.GetGroundHitAt(Vector3(500000, 10, 500000), hit));
-    CHECK(world.GetGroundHitAt(Vector3(1000001, 10, 1000001), hit) && hit.y == 2);
+    CHECK(world.Terrain().HighestAt(Vector3(1, 10, 1), hit) && hit.y == 1);
+    CHECK(!world.Terrain().HighestAt(Vector3(500000, 10, 500000), hit));
+    CHECK(world.Terrain().HighestAt(Vector3(1000001, 10, 1000001), hit) && hit.y == 2);
 }
 
 void SceneSettingsPaths()

@@ -75,7 +75,7 @@ public:
     TargetHandle GetTargetHandle() const { return TargetHandle(mTargetSlot); }
     // 近接攻撃は本人、飛び道具は発射者。発生源が不明なら空。
     virtual TargetHandle GetDamageSource() const { return {}; }
-    const toy::ColliderComponent* GetBodyCollider() const { return mCollider; }
+    const toy::ColliderComponent* GetBodyCollider() const;
     static uint64_t TargetId(const toy::ColliderComponent* collider);
 
     Prefab(const Prefab&)            = delete;
@@ -166,7 +166,7 @@ protected:
     // filter に一致するコライダーが fovDeg/maxDist 以内にあれば
     // HasSensorHit() が true になる。requireLOS=true なら losBlock相当の壁
     // 等に遮られている場合は検出しない（既定 false ＝壁越しでも検出する）。
-    void SetupSensor(float fovDeg, float maxDist, toy::ViewFilter filter, bool requireLOS = false,
+    void SetupSensor(float fovDeg, float maxDist, toy::ColliderFilter filter, bool requireLOS = false,
                      float nearDist = 4.0f);
     // 未設定なら空。次のセンサー更新をまたいで保持しない。
     std::span<const toy::ViewQueryHit> GetSensorHits() const;

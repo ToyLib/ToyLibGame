@@ -86,7 +86,7 @@ void MoveComponent::Reset()
 //  1. 現在位置から「理想的な移動先」まで Ray を飛ばす。
 //  2. Ray が壁に当たった場合は、衝突点(stopPos) までに位置を制限。
 //  3. 何も当たらなければ、そのまま goal まで移動。
-//  4. 念のため CollideAndCallback(C_PLAYER, C_WALL, ...) を呼び、
+//  4. 念のため ResolveAfterMovement() を呼び、
 //     OBB などの MTV 押し戻しを実行して最終的なめり込みを防ぐ。
 //
 // 戻り値：現状は常に true（呼び出し成功）
@@ -132,7 +132,7 @@ bool MoveComponent::TryMoveWithRayCheck(const Vector3& moveVec, float deltaTime)
 
         const float cosFloorLike = filterFloorLike ? kCosFloorLike : 0.0f;
 
-        if (phys->RayHitWallEx(s, g, C_WALL, /*ignoreActor*/owner,
+        if (phys->Queries().CastWall(s, g, {.anyOf = C_WALL}, /*ignoreActor*/owner,
                                cosFloorLike, stop, n))
         {
             stop.y = goal.y;
@@ -156,7 +156,7 @@ bool MoveComponent::TryMoveWithRayCheck(const Vector3& moveVec, float deltaTime)
     //   （床がWALL兼用だと詰まりやすいので、押し戻し量が大きい時だけにする）
     //========================================================
     //const Vector3 before = owner->GetPosition();
-    phys->CollideAndCallback(C_PLAYER_TEAM, C_WALL, true, false);
+    phys->ResolveAfterMovement();
     //const Vector3 after = owner->GetPosition();
 
     // 押し戻しが大きすぎる（=床側面を壁扱いしてる）なら戻す、なども可能

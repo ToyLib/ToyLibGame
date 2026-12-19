@@ -45,7 +45,7 @@ bool Near(Vector3 a, Vector3 b, float radius)
 Vector3 Application::Ground(float x, float z, float height) const
 {
     GroundHit hit;
-    if (GetPhysWorld()->GetGroundHitAt(Vector3(x,0,z), hit)) height += hit.y;
+    if (GetPhysWorld()->Terrain().HighestAt(Vector3(x,0,z), hit)) height += hit.y;
     return Vector3{x,height,z};
 }
 
@@ -65,7 +65,7 @@ void Application::InitGame()
         auto faces = part->GetWorldPolygons(Matrix4::Identity);
         polygons.insert(polygons.end(), faces.begin(), faces.end());
     }
-    GetPhysWorld()->SetGroundPolygons(polygons);
+    GetPhysWorld()->Terrain().SetPolygons(polygons);
     GetTimeOfDaySystem()->SetTime(14,43);
     GetTimeOfDaySystem()->SetRunning(false);
     auto* sky = actor();

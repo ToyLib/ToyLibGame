@@ -66,26 +66,19 @@ public:
     //--------------------------------------------------------------------------
     // PhysWorld から「このコライダーと当たったよ」と通知される。
     // ・同一相手は重複登録しない。
-    // ・mIsCollided フラグも立てる。
     void Collided(ColliderComponent* c);
     
     // 当フレーム中に衝突した相手一覧（PhysWorld が埋める）
-    const std::vector<ColliderComponent*>& GetTargetColliders() const { return mTargetColliders; }
+    ColliderHandle GetHandle() const { return mHandle; }
+    const std::vector<ColliderHandle>& Contacts() const { return mContacts; }
+    void ClearContacts() { mContacts.clear(); }
+
+    void OnTransformChanged() override;
+
+    class BoundingVolumeComponent* GetBoundingVolume() const { return mBoundingVolume.get(); }
     
-    // 衝突バッファをクリア（毎フレーム PhysWorld 側から呼ぶ想定）
-    void ClearCollidBuffer() { mTargetColliders.clear(); }
-    
-    void OnUpdate(float deltaTime) override;
-    
-    // 自前の BoundingVolume を取得
-    class BoundingVolumeComponent* GetBoundingVolume() const { return mBoundingVolume; }
-    
-    // 現在衝突状態かどうか（少なくとも1つ以上当たっているか）
-    bool GetCollided() const { return mIsCollided; }
-    void SetCollided(bool b) { mIsCollided = b; }
-    
-    // 有効/無効
-    bool GetEnabled() const { return mEnabled; }
+    // 無効化、取り外し、Actor の破棄予約を反映した判定可否
+    bool GetEnabled() const;
     void SetEnabled(bool b) { mEnabled = b; }
     
     // レイを取得（レイコライダー用に派生クラスで override する）
@@ -100,14 +93,14 @@ private:
     // 攻撃判定はデバッグ表示で見分けられるように色を変える。
     void UpdateDebugColor();
 
-    // 少なくとも 1 つ以上のコライダーと当たっているか
-    bool mIsCollided    { false };
+    friend class ColliderRegistry;
+    ColliderHandle mHandle;
     
     // 判定を行うかどうかのフラグ
     bool mEnabled       { true };
     
     // 自動で生成されたバウンディングボリューム
-    class BoundingVolumeComponent* mBoundingVolume { nullptr };
+    std::unique_ptr<BoundingVolumeComponent> mBoundingVolume;
     
     // 自分のコライダー種別（ビットフラグ）
     uint32_t mFlags     { C_NONE };
@@ -117,7 +110,7 @@ private:
     int mDamage         { 0 };
     
     // このフレーム中に衝突した相手の一覧
-    std::vector<ColliderComponent*> mTargetColliders;
+    std::vector<ColliderHandle> mContacts;
     
     // Trigger当たっても反応しない
     bool mIsTrigger     { false };

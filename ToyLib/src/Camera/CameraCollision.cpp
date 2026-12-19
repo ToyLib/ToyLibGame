@@ -25,7 +25,7 @@ std::optional<WallHit> FindWall(const Actor& owner, const Vector3& origin, const
     direction *= 1.0f / length;
 
     RaycastHit hit;
-    if (!world->Raycast(origin, direction, length + padding, C_WALL, hit))
+    if (!world->Queries().Raycast(origin, direction, length + padding, {.anyOf = C_WALL}, hit))
     {
         return {};
     }
@@ -51,7 +51,7 @@ void ResolveGround(const Actor& owner, Vector3& cameraPos, const Vector3& target
     }
     const Vector3 origin = cameraPos + Vector3::UnitY * 0.05f;
     GroundHit hit;
-    if (!world->GetGroundHitRayDown(origin, 50.0f, C_GROUND, hit) || !hit.hit)
+    if (!world->Ground().RayDown(origin, 50.0f, {.anyOf = C_GROUND}, hit) || !hit.hit)
     {
         return;
     }

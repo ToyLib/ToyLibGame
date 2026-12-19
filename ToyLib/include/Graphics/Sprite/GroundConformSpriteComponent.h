@@ -1,4 +1,5 @@
 #pragma once
+#include "Physics/ColliderRegistry.h"
 #include "Graphics/Sprite/FootSpriteComponent.h"
 
 #include <memory>
@@ -9,7 +10,7 @@ namespace toy {
 // GroundConformSpriteComponent
 //  - FootSprite を “地面の起伏に沿う” メッシュに差し替えて描画する派生
 //  - ジャンプ中でも地面に貼り付く（OwnerのYは無視して地面Yを取る）
-//  - Terrain + Collider床 両対応（PhysWorld::GetNearestGroundHitAtXZ を使用）
+//  - Terrain + Collider床 両対応（PhysWorld::HighestAt を使用）
 //
 // 注意：VertexArray は動的更新が無い前提なので、必要時に作り直す。
 //------------------------------------------------------------------------------
@@ -65,7 +66,7 @@ private:
     float   mPrevDepth { 0.0f };
     int     mPrevDiv   { -1 };
     
-    const class ColliderComponent* mPrevGroundCol { nullptr };
+    ColliderHandle mPrevGroundCol;
     float mPrevBaseY { 0 };
 };
 

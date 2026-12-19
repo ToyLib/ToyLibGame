@@ -19,7 +19,7 @@ ColliderComponent::ColliderComponent(Actor* a)
     : Component(a)
 {
     // 当たり判定形状（AABB/OBB/Polygon）を持つコンポーネントを自動生成
-    mBoundingVolume = GetOwner()->CreateComponent<BoundingVolumeComponent>();
+    mBoundingVolume = std::make_unique<BoundingVolumeComponent>(a);
     
     // 物理ワールドへ登録
     GetOwner()->GetApp()->GetPhysWorld()->AddCollider(this);
@@ -47,28 +47,23 @@ void ColliderComponent::UpdateDebugColor()
 }
 
 //------------------------------------------------------------------------------
-// Update
-//------------------------------------------------------------------------------
-// 衝突結果は PhysWorld が一括でクリアする。各コンポーネントの更新順に依存させない。
-//------------------------------------------------------------------------------
-void ColliderComponent::OnUpdate(float deltaTime)
+// 境界は Collider と同時に破棄し、所有 Actor の姿勢変更だけを転送する。
+void ColliderComponent::OnTransformChanged()
 {
+    mBoundingVolume->OnTransformChanged();
 }
 
-//------------------------------------------------------------------------------
-// Collided
-//------------------------------------------------------------------------------
-// ・PhysWorld 側から「このコライダーと当たった」と通知されるエントリポイント。
-// ・同一コライダーが二重登録されないようにチェックしてから追加する。
-// ・何か 1 件でも追加されたら mIsCollided を true にする。
-//------------------------------------------------------------------------------
-void ColliderComponent::Collided(ColliderComponent* c)
+bool ColliderComponent::GetEnabled() const
 {
-    if (std::find(mTargetColliders.begin(), mTargetColliders.end(), c) == mTargetColliders.end())
-    {
-        mTargetColliders.emplace_back(c);
-        mIsCollided = true;
-    }
+    return mEnabled && IsAttached() && GetOwner()->GetState() != Actor::State::Dead;
+}
+
+void ColliderComponent::Collided(ColliderComponent* other)
+{
+    const auto handle = other->GetHandle();
+    if (std::none_of(mContacts.begin(), mContacts.end(),
+                     [&](const auto& c) { return c.Id() == handle.Id(); }))
+        mContacts.push_back(handle);
 }
 
 Vector3 ColliderComponent::GetCenterPosition() const

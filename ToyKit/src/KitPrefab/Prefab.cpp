@@ -365,15 +365,26 @@ void Prefab::TickFromActor(float deltaTime)
     UpdateLifecycle(deltaTime);
 }
 
+const toy::ColliderComponent* Prefab::GetBodyCollider() const
+{
+    // 取り外した本体を参照しない。再登録された場合は同じ所有者かも確認する。
+    if (!mCollider || !mApp->GetPhysWorld()->HasCollider(mCollider)) return nullptr;
+    return mCollider->GetOwner() == mActor && mCollider->GetEnabled() ? mCollider : nullptr;
+}
+
 void Prefab::DetectCollisionEvents()
 {
-    if (!mCollider)
+    const auto* body = GetBodyCollider();
+    if (!body)
     {
         return;
     }
 
-    for (auto* other : mCollider->GetTargetColliders())
+    const auto contacts = body->Contacts();
+    for (const auto& contact : contacts)
     {
+        auto* other = contact.Resolve();
+        if (!other) continue;
         mOnCollision.Emit(CollisionEvent{ other });
         if (!IsActive())
         {
@@ -480,7 +491,7 @@ void Prefab::UpdateTargetSprites()
 //=============================================================================
 // 視界センサー
 //=============================================================================
-void Prefab::SetupSensor(float fovDeg, float maxDist, toy::ViewFilter filter, bool requireLOS, float nearDist)
+void Prefab::SetupSensor(float fovDeg, float maxDist, toy::ColliderFilter filter, bool requireLOS, float nearDist)
 {
     if (mSensor)
     {

@@ -62,9 +62,9 @@ bool IntersectRayTriangle(const Ray& ray,
 //=============================================================================
 // Ray vs OBB（スラブ法）
 //=============================================================================
-bool PhysWorld::IntersectRayOBB(const Ray& ray,
-                                const OBB* obb,
-                                float& outT) const
+bool PhysicsQueries::IntersectRayOBB(const Ray& ray,
+                                     const OBB* obb,
+                                     float& outT) const
 {
     const float epsilon = 1e-6f;
 
@@ -131,10 +131,10 @@ bool PhysWorld::IntersectRayOBB(const Ray& ray,
 //=============================================================================
 // Ray vs OBB（法線付き）
 //=============================================================================
-bool PhysWorld::IntersectRayOBB_WithNormal(const Ray& ray,
-                                           const OBB* obb,
-                                           float& outT,
-                                           Vector3& outNormal) const
+bool PhysicsQueries::IntersectRayOBB_WithNormal(const Ray& ray,
+                                                const OBB* obb,
+                                                float& outT,
+                                                Vector3& outNormal) const
 {
     const float eps = 1e-6f;
 
@@ -232,23 +232,15 @@ bool PhysWorld::IntersectRayOBB_WithNormal(const Ray& ray,
 //=============================================================================
 // Wall ヒット（start → end の線分）
 //=============================================================================
-bool PhysWorld::RayHitWall(const Vector3& start,
-                           const Vector3& end,
-                           Vector3& hitPos) const
+bool PhysicsQueries::CastWall(const Vector3& start,
+                              const Vector3& end,
+                              ColliderFilter filter,
+                              const Actor* ignoreActor,
+                              float cosFloorLike,          // 例: cos(45deg)=0.707
+                              Vector3& outHitPos,
+                              Vector3& outHitNormal) const
 {
-    Vector3 n;
-    return RayHitWallEx(start, end, C_WALL, /*ignoreActor*/nullptr,
-                        /*cosFloorLike*/0.0f, hitPos, n);
-}
-
-bool PhysWorld::RayHitWallEx(const Vector3& start,
-                            const Vector3& end,
-                            uint32_t wallMask,
-                            const Actor* ignoreActor,
-                            float cosFloorLike,          // 例: cos(45deg)=0.707
-                            Vector3& outHitPos,
-                            Vector3& outHitNormal) const
-{
+    ++mStats.rays;
     Ray ray;
     ray.start = start;
     ray.dir   = end - start;
@@ -264,7 +256,7 @@ bool PhysWorld::RayHitWallEx(const Vector3& start,
     bool    hit      = false;
     Vector3 bestN    = Vector3::UnitY;
 
-    for (auto* col : mColliders)
+    for (auto* col : mRegistry.Items())
     {
         if (!col || !col->GetEnabled())
         {
@@ -272,7 +264,7 @@ bool PhysWorld::RayHitWallEx(const Vector3& start,
         }
 
         // 対象マスク（通常 C_WALL を渡す）
-        if (!col->HasAnyFlag(wallMask))
+        if (!filter.Matches(col->GetFlags()))
         {
             continue;
         }
@@ -332,12 +324,13 @@ bool PhysWorld::RayHitWallEx(const Vector3& start,
 //=============================================================================
 // 汎用 Raycast（normal 対応）
 //=============================================================================
-bool PhysWorld::Raycast(const Vector3& origin,
-                        const Vector3& dir,
-                        float maxDist,
-                        uint32_t flagMask,
-                        RaycastHit& outHit) const
+bool PhysicsQueries::Raycast(const Vector3& origin,
+                             const Vector3& dir,
+                             float maxDist,
+                             ColliderFilter filter,
+                             RaycastHit& outHit) const
 {
+    ++mStats.rays;
     outHit = RaycastHit{};
 
     Ray ray(origin, dir);
@@ -350,13 +343,13 @@ bool PhysWorld::Raycast(const Vector3& origin,
     bool    hitAny   = false;
     Vector3 bestN    = Vector3::UnitY;
 
-    for (auto* col : mColliders)
+    for (auto* col : mRegistry.Items())
     {
         if (!col || !col->GetEnabled())
         {
             continue;
         }
-        if ((col->GetFlags() & flagMask) == 0)
+        if (!filter.Matches(col->GetFlags()))
         {
             continue;
         }
@@ -379,7 +372,7 @@ bool PhysWorld::Raycast(const Vector3& origin,
                 hitAny   = true;
 
                 outHit.hit      = true;
-                outHit.actor    = col->GetOwner();
+                outHit.collider = col->GetHandle();
                 outHit.distance = t;
                 outHit.point    = ray.start + ray.dir * t;
                 outHit.normal   = bestN;
@@ -388,6 +381,31 @@ bool PhysWorld::Raycast(const Vector3& origin,
     }
 
     return hitAny;
+}
+
+// 球の中心を OBB の各軸へ投影し、箱上の最近点との距離を調べる。
+std::vector<ColliderHandle> PhysicsQueries::OverlapSphere(const Vector3& center, float radius,
+                                                          ColliderFilter filter) const
+{
+    ++mStats.spheres;
+    std::vector<ColliderHandle> hits;
+    if (radius < 0) return hits;
+    for (auto* c : mRegistry.Items())
+    {
+        if (!c->GetEnabled() || !filter.Matches(c->GetFlags())) continue;
+        const auto box = c->GetBoundingVolume()->GetOBB();
+        if (!box) continue;
+        const auto delta = center - box->pos;
+        auto nearest = box->pos;
+        auto project = [&](const Vector3& axis, float extent) {
+            nearest += axis * std::clamp(Vector3::Dot(delta, axis), -extent, extent);
+        };
+        project(box->axisX, box->radius.x);
+        project(box->axisY, box->radius.y);
+        project(box->axisZ, box->radius.z);
+        if ((nearest - center).LengthSq() <= radius * radius) hits.push_back(c->GetHandle());
+    }
+    return hits;
 }
 
 } // namespace toy

@@ -27,7 +27,7 @@ void CheckSimpleShadow(toy::Application& app)
 {
     auto* physics = app.GetPhysWorld();
     // 勾配 1/2 の床。上方の別の面に影が飛ばず、端も地面から離れないこと。
-    physics->SetGroundPolygons({
+    physics->Terrain().SetPolygons({
         {Vector3(-20,-10,-20), Vector3(0,0,20), Vector3(20,10,-20)},
         {Vector3(-20,20,-20), Vector3(0,20,20), Vector3(20,20,-20)}
     });
@@ -109,7 +109,7 @@ void CheckSimpleShadow(toy::Application& app)
     queue.Clear();
     shadow->GatherRenderItems(queue);
     CHECK(queue.Items().empty());
-    physics->SetGroundPolygons({});
+    physics->Terrain().SetPolygons({});
 }
 
 void CheckProjectile(toy::Application& app)
@@ -333,9 +333,9 @@ void CheckMenus(toy::Application& app)
     auto area = run->PlaceGround(plane);
     CHECK(area && area->min == Vector3(-4,0,-6) && area->max == Vector3(14,0,12));
     toy::GroundHit hit;
-    CHECK(app.GetPhysWorld()->GetGroundHitAt(Vector3(6,5,3), hit) && hit.y == -2);
-    CHECK(!app.GetPhysWorld()->GetGroundHitAt(Vector3(16,5,3), hit));
-    CHECK(app.GetPhysWorld()->GetGroundHitAt(Vector3(14.5f,5,3), hit));
+    CHECK(app.GetPhysWorld()->Terrain().HighestAt(Vector3(6,5,3), hit) && hit.y == -2);
+    CHECK(!app.GetPhysWorld()->Terrain().HighestAt(Vector3(16,5,3), hit));
+    CHECK(app.GetPhysWorld()->Terrain().HighestAt(Vector3(14.5f,5,3), hit));
     plane.planeSize = 1;
     area = run->GetStage().PlaceGround(plane);
     CHECK(area && area->Valid() && std::abs(area->max.x - area->min.x - .8f) < .0001f);
@@ -541,7 +541,7 @@ void CheckFieldBoundary(toy::Application& app)
         toy::GroundHit hit;
         for (const auto& offset : {Vector3::Zero, Vector3::UnitX, Vector3::UnitZ,
                                    Vector3::UnitX * -1.f, Vector3::UnitZ * -1.f})
-            CHECK(app.GetPhysWorld()->GetGroundHitAt(p + offset * .5f, hit));
+            CHECK(app.GetPhysWorld()->Terrain().HighestAt(p + offset * .5f, hit));
     }
     auto shared = ParseHudLayout(R"({"version":1,"id":"Field","slots":[
         {"id":"MirrorView","type":"Image","captureId":"FieldMirror","layout":{"size":[128,128]}}
@@ -553,7 +553,7 @@ void CheckFieldBoundary(toy::Application& app)
     CHECK(!field.GetStage().GetTerrainArea() && !field.GetPlayArea());
     CHECK(!app.GetNameBoardDistance());
     toy::GroundHit removed;
-    CHECK(!app.GetPhysWorld()->GetGroundHitAt(area.min, removed));
+    CHECK(!app.GetPhysWorld()->Terrain().HighestAt(area.min, removed));
     CHECK(!field.CaptureActor("FieldMirror"));
     app.GetActorManager()->Finalize();
 

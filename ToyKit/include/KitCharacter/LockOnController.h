@@ -49,7 +49,7 @@ private:
     bool Contains(const Prefab* target) const;
     void ChooseInitial();
     void Lock(TargetHandle target);
-    static toy::ColliderComponent* Body(Prefab* target);
+    static const toy::ColliderComponent* Body(Prefab* target);
 
     Prefab& mObserver;
     ProjectX mProject;

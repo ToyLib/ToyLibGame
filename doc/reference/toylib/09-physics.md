@@ -17,17 +17,35 @@
 
 [ColliderComponent.h](../../../ToyLib/include/Physics/ColliderComponent.h) · [ColliderFlags.h](../../../ToyLib/include/Physics/ColliderFlags.h) · [BoundingVolumeComponent.h](../../../ToyLib/include/Physics/BoundingVolumeComponent.h) · [LaserColliderComponent.h](../../../ToyLib/include/Physics/LaserColliderComponent.h)
 
+## 衝突ルールと寿命
+
+`Contacts()` は直近の物理更新で接触した相手のハンドルを登録順に保持します。複数ルールに一致した相手は最初の一度だけ記録します。使用時に `Resolve()` し、無効化、登録解除、破棄予約で `nullptr` が返った場合はスキップします。境界は Collider が所有し、同時に破棄されます。
+
+```cpp
+toy::CollisionRules rules;
+rules.Add(toy::C_PLAYER_TEAM, toy::C_WALL, toy::Response::PushXZ, true);
+rules.Add(toy::C_PLAYER_TEAM | toy::C_HITBOX,
+          toy::C_ENEMY_TEAM | toy::C_HURTBOX, toy::Response::Overlap);
+app.GetPhysWorld()->SetCollisionRules(rules);
+```
+
+指定した一覧で既定ルールを置き換えます。既定に追加するときは `CollisionRules::Defaults()` から始めます。整数のマスクは全ビット一致です。`ColliderFilter` で `anyOf`、`allOf`、`noneOf` を組み合わせることもできます。PushXZ と PushXYZ は第 1 引数側を押し戻し、Trigger は接触だけを記録します。最後の true は MoveComponent の移動後にも適用する指定です。
+
 ## 問い合わせ・重力・センサー
 
 | API | 挙動 |
 |---|---|
 | `Application::GetPhysWorld()` | シーンの物理ワールドを取得します。 |
-| `PhysWorld::Raycast(origin, dir, maxDist, flagMask, outHit)` | フラグが一致する有効なコライダーの OBB を調べ、最も近いヒットを返します。 |
-| `PhysWorld::QueryView(desc, outHits)` | 視野条件に合う対象を問い合わせます。 |
+| `world.Queries().Raycast(origin, dir, maxDist, filter, outHit)` | フラグが一致する有効なコライダーの OBB を調べ、最も近いヒットを返します。 |
+| `world.Queries().View(desc, outHits)` | 視野条件に合う対象を問い合わせます。 |
+| `world.Queries().OverlapSphere(center, radius, filter)` | 球と接する OBB のハンドルを登録順に返します。 |
+| `world.Terrain().SetPolygons(polygons)` / `HighestAt(pos, hit)` | 三角形地形を登録し、指定 XZ の最高面を調べます。 |
+| `world.Ground().HighestAt(pos, hit, ignore)` | 地形と床 Collider を含めた最高面を調べます。 |
+| `world.Ground().RayDown(origin, distance, filter, hit)` | 指定位置以下の地面を探します。フィルターは床 Collider に適用されます。 |
 | `GravityComponent::Jump()` / `IsGrounded()` / `GetVelocityY()` | ジャンプ、接地状態、鉛直速度を扱います。 |
-| `SensorComponent::GetNearestActor()` / `GetBestTarget()` | センサーが絞り込んだ候補から、最も近い Actor や最適なターゲットを取得します。 |
+| `SensorComponent::GetHits()` | センサーが検知した候補を取得します。 |
 
-`Raycast()` が成功した場合、`RaycastHit` から衝突点、法線、距離、Actor を参照できます。
+`Raycast()` が成功した場合、`RaycastHit` から衝突点、法線、距離を参照できます。対象は `hit.collider.Resolve()` で確認します。
 
 [PhysWorld.h](../../../ToyLib/include/Physics/PhysWorld.h) · [GravityComponent.h](../../../ToyLib/include/Physics/GravityComponent.h) · [SensorComponent.h](../../../ToyLib/include/Physics/SensorComponent.h)
 
@@ -53,7 +71,7 @@
 bool FindWall(toy::Application& app, const Vector3& origin,
               toy::RaycastHit& hit)
 {
-    return app.GetPhysWorld()->Raycast(
-        origin, Vector3::UnitZ, 10.0f, toy::C_WALL, hit);
+    return app.GetPhysWorld()->Queries().Raycast(
+        origin, Vector3::UnitZ, 10.0f, {.anyOf = toy::C_WALL}, hit);
 }
 ```

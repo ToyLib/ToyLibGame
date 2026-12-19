@@ -37,7 +37,7 @@ void SensorComponent::OnUpdate(float)
     q.nearOverrideDist = mDesc.nearOverrideDist;
     q.nearOverrideRequireLOS = mDesc.nearOverrideRequireLOS;
 
-    phys->QueryView(q, mHits);
+    phys->Queries().View(q, mHits);
 }
 
 } // namespace toy

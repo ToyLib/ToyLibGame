@@ -5,6 +5,7 @@
 //  ・水平面だけを調べる場合は AABBOverlapXZ で高さの違いを除外する。
 //=============================================================================
 #include "Physics/PhysWorld.h"
+#include "CollisionDetection.h"
 
 #include "Physics/ColliderComponent.h"
 #include "Physics/BoundingVolumeComponent.h"
@@ -43,37 +44,7 @@ inline bool AABBOverlapXZ(const Cube& a, const Cube& b, float eps = 0.0f)
 
 
 //=============================================================================
-// FindFootCollider
-//  ・Actor が持つ Collider のうち C_FOOT を持つものを返す
-//  ・足元判定用（Ground / Gravity 系で使用）
-//=============================================================================
-ColliderComponent* PhysWorld::FindFootCollider(const Actor* a) const
-{
-    if (!a)
-    {
-        return nullptr;
-    }
-
-    for (auto* comp : a->GetAllComponents<ColliderComponent>())
-    {
-        if (!comp)
-        {
-            continue;
-        }
-        if (comp->HasAnyFlag(C_FOOT))
-        {
-            return comp;
-        }
-    }
-    return nullptr;
-}
-
-//=============================================================================
-// ResolveCeiling
-//  ・Actor の Collider（moverFlag）と
-//    天井 Collider（ceilingFlag）のめり込みを解消する
-//  ・下方向への MTV のみを集計して押し戻す
-//=============================================================================
+// 天井との接触解決
 bool PhysWorld::ResolveCeiling(Actor* a,
                                uint32_t moverFlag,
                                uint32_t ceilingFlag,
@@ -89,7 +60,7 @@ bool PhysWorld::ResolveCeiling(Actor* a,
     const float kBroadEps = 0.02f;
     bool hitAny = false;
 
-    for (auto* c1 : mColliders)
+    for (auto* c1 : mRegistry.Items())
     {
         if (!c1)
         {
@@ -116,7 +87,7 @@ bool PhysWorld::ResolveCeiling(Actor* a,
             continue;
         }
 
-        for (auto* c2 : mColliders)
+        for (auto* c2 : mRegistry.Items())
         {
             if (!c2)
             {
@@ -148,8 +119,8 @@ bool PhysWorld::ResolveCeiling(Actor* a,
                 continue;
             }
 
-            Contact contact;
-            if (!IntersectOBBContact(aObb, bObb, contact))
+            CollisionDetection::Contact contact;
+            if (!CollisionDetection{}.IntersectOBBContact(aObb, bObb, contact))
             {
                 continue;
             }
@@ -167,13 +138,14 @@ bool PhysWorld::ResolveCeiling(Actor* a,
 }
 
 //=============================================================================
-// QueryView
+// View
 //  ・視界（FOV + 距離 + LOS）に入っている Actor を列挙する
 //  ・センサー／ロックオン候補などに使用
 //=============================================================================
-void PhysWorld::QueryView(const ViewQueryDesc& desc,
+void PhysicsQueries::View(const ViewQueryDesc& desc,
                           std::vector<ViewQueryHit>& outHits) const
 {
+    ++mStats.views;
     outHits.clear();
 
     Vector3 fwd = desc.forward;
@@ -192,7 +164,7 @@ void PhysWorld::QueryView(const ViewQueryDesc& desc,
     const float nearD   = std::max(0.0f, desc.nearOverrideDist);
     const float nearDSq = nearD * nearD;
 
-    for (auto* col : mColliders)
+    for (auto* col : mRegistry.Items())
     {
         if (!col)
         {
@@ -265,7 +237,7 @@ void PhysWorld::QueryView(const ViewQueryDesc& desc,
 
                 bool blocked = false;
 
-                for (auto* blockCol : mColliders)
+                for (auto* blockCol : mRegistry.Items())
                 {
                     if (!blockCol)
                     {
@@ -319,8 +291,7 @@ void PhysWorld::QueryView(const ViewQueryDesc& desc,
         }
 
         ViewQueryHit h;
-        h.mCollider = col;
-        h.mRegistration = mColliderRegistrations.at(col);
+        h.collider = col->GetHandle();
         h.dist     = dist;
         h.cosAngle = cosAng;
         outHits.emplace_back(h);
@@ -329,17 +300,13 @@ void PhysWorld::QueryView(const ViewQueryDesc& desc,
 
 const ColliderComponent* PhysWorld::ResolveViewHit(const ViewQueryHit& hit) const
 {
-    const auto it = mColliderRegistrations.find(hit.mCollider);
-    if (it == mColliderRegistrations.end() || it->second != hit.mRegistration)
-    {
-        return nullptr;
-    }
-    return it->first->GetEnabled() ? it->first : nullptr;
+    auto* c = hit.collider.Resolve();
+    return mRegistry.Contains(c) ? c : nullptr;
 }
 
 bool PhysWorld::HasCollider(const ColliderComponent* c) const
 {
-    return mColliderRegistrations.contains(c);
+    return mRegistry.Contains(c);
 }
 
 } // namespace toy

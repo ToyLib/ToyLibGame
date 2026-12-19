@@ -1,0 +1,112 @@
+#include "TestSupport.h"
+#include "ToyLib.h"
+#include "Physics/SphereQueries.h"
+
+namespace tests {
+namespace {
+using namespace toy;
+
+ColliderComponent* Box(Actor& actor, uint32_t flags, float x)
+{
+    actor.SetPosition(Vector3(x, 0, 0));
+    auto* c = actor.CreateComponent<ColliderComponent>();
+    c->SetFlags(flags);
+    auto* bounds = c->GetBoundingVolume();
+    bounds->ComputeBoundingVolume(Vector3(-1,-1,-1), Vector3(1,1,1));
+    actor.ComputeWorldTransform();
+    return c;
+}
+
+void Contacts()
+{
+    Application app;
+    auto& world = *app.GetPhysWorld();
+    Actor player(&app), obstacle(&app);
+    auto* body = Box(player, C_PLAYER_TEAM, 0);
+    auto* wall = Box(obstacle, C_WALL, 1.5f);
+    CHECK(world.GetColliderCount() == 2);
+    PhysWorld unrelated;
+    unrelated.AddCollider(wall);
+    CHECK(unrelated.GetColliderCount() == 0);
+    CollisionRules custom;
+    custom.Add(C_PLAYER_TEAM | C_BODY, C_WALL, Response::Overlap);
+    world.SetCollisionRules(custom);
+    world.Step();
+    CHECK(body->Contacts().empty());
+    body->AddFlag(C_BODY);
+    world.Step();
+    CHECK(body->Contacts().size() == 1 && player.GetPosition() == Vector3::Zero);
+    world.SetCollisionRules(CollisionRules::Defaults());
+    wall->SetIsTrigger(true);
+    world.Step();
+    CHECK(body->Contacts().size() == 1);
+    CHECK(player.GetPosition() == Vector3::Zero);
+    wall->SetEnabled(false);
+    world.Step();
+    CHECK(body->Contacts().empty());
+    wall->SetEnabled(true);
+    wall->SetIsTrigger(false);
+    world.BeginFrame();
+    world.Step();
+    CHECK(player.GetPosition().x < -0.49f);
+    CHECK(world.Stats().candidates == 1 && world.Stats().narrowTests == 1);
+    CHECK(world.Stats().contacts == 1 && world.Stats().pushbacks == 1);
+    const auto snapshot = world.InspectColliders();
+    CHECK(snapshot.size() == 2 && snapshot[0].contacts.size() == 1);
+    CHECK(snapshot[0].contacts.front() == snapshot[1].id);
+    auto contact = body->Contacts().front();
+    CHECK(contact.Resolve() == wall);
+    obstacle.RemoveComponent(wall);
+    CHECK(!contact.Resolve());
+    CHECK(world.InspectColliders()[0].contacts.empty());
+    world.BeginFrame();
+    CHECK(world.Stats().contacts == 0 && world.Stats().pushbacks == 0);
+    auto* replacement = Box(obstacle, C_WALL, 1);
+    auto handle = replacement->GetHandle();
+    CHECK(!contact.Resolve() && handle.Resolve() == replacement);
+    obstacle.DestroyActor();
+    CHECK(!handle.Resolve());
+    obstacle.RemoveComponent(replacement);
+    CHECK(world.GetColliderCount() == 1);
+}
+
+void Queries()
+{
+    Application app;
+    auto& world = *app.GetPhysWorld();
+    Actor obstacle(&app);
+    Box(obstacle, C_WALL, 4);
+    RaycastHit hit;
+    CHECK(world.Queries().Raycast(Vector3::Zero, Vector3::UnitX, 10, {.anyOf = C_WALL}, hit));
+    CHECK(hit.collider.Resolve()->GetOwner() == &obstacle);
+    CHECK(world.Queries().OverlapSphere(Vector3::Zero, 3, {.allOf = C_WALL}).size() == 1);
+    CHECK(world.Queries().OverlapSphere(Vector3::Zero, 2.9f).empty());
+    CHECK(world.Queries().OverlapSphere(Vector3::Zero, 4, {.noneOf = C_WALL}).empty());
+    CHECK(!world.Queries().Raycast(Vector3::Zero, Vector3::UnitX, 1, {.anyOf = C_WALL}, hit));
+    CHECK(physics::SpheresOverlap(Vector3::Zero, 1, Vector3::UnitX, 1));
+    CHECK(!physics::SpheresOverlap(Vector3::Zero, 1, Vector3(3,0,0), 1));
+
+    Polygon floor;
+    floor.a = Vector3(-4,0,-4);
+    floor.b = Vector3(0,0,4);
+    floor.c = Vector3(4,0,-4);
+    world.Terrain().SetPolygons({floor});
+    GroundHit ground;
+    CHECK(world.Terrain().HighestAt(Vector3(0,2,0), ground));
+    CHECK(ground.source == GroundSource::Terrain && ground.y == 0);
+    CHECK(!world.Terrain().HighestAt(Vector3(9,2,9), ground));
+    floor.b.y = 2;
+    world.Terrain().SetPolygons({floor});
+    CHECK(world.Ground().RayDown(Vector3(0,3,0), 4, {.allOf = C_GROUND}, ground));
+    CHECK(std::abs(ground.y - 1.f) < 0.001f);
+    CHECK(world.Stats().rays == 2 && world.Stats().spheres == 3 && world.Stats().ground == 1);
+    CHECK(ground.normal.y > 0.9f && ground.normal.y < 1.f);
+}
+} // namespace
+
+void RunPhysicsTests()
+{
+    Contacts();
+    Queries();
+}
+} // namespace tests
