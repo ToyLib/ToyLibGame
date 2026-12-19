@@ -252,7 +252,6 @@ void Mesh::GltfLoader::Build()
         }
     }
     Require(!mesh.mVertexArray.empty(), "no mesh in scene");
-    mesh.mShaderName = mesh.mSkeleton.mInverseBindMatrices.empty() ? "Mesh" : "Skinned";
     Animations();
 }
 

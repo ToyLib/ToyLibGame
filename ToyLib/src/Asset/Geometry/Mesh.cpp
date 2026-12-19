@@ -59,7 +59,6 @@ void Mesh::Unload()
     mSkeleton.mBoneMapping.clear();
 
     mSkeleton.mRootEvalNodeIndex = -1;
-    mShaderName.clear();
     mSkeleton.mGlobalInverseTransform = Matrix4::Identity;
 }
 

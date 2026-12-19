@@ -66,16 +66,6 @@ inline constexpr const char* Time         = "uTime";
 inline constexpr const char* FlipY        = "uFlipY";
 }
 
-//============================================================
-// 従来のシェーダーが個別に参照する行列の Uniform 名。
-//============================================================
-namespace Legacy
-{
-inline constexpr const char* ViewProj          = "uViewProj";
-inline constexpr const char* WorldTransform    = "uWorldTransform";
-inline constexpr const char* LightSpaceMatrix  = "uLightSpaceMatrix";
-}
-
 namespace ParticleUpdate
 {
 inline constexpr const char* DeltaTime    = "uDeltaTime";

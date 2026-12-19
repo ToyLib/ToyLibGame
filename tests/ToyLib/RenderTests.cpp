@@ -877,7 +877,7 @@ static void TestRigidAttachments()
             CHECK(part.paletteOffset == 0 && part.paletteCount == bind.size());
     }
     auto terrain = assets.GetMesh(toy::Mount::ToyKit, "Terrain/Field.glb");
-    CHECK(terrain && terrain->SkinParts().empty() && terrain->GetShaderName() == "Mesh");
+    CHECK(terrain && terrain->SkinParts().empty() && terrain->Rig().mInverseBindMatrices.empty());
 
     // 同じ Mesh に別モデルを読み込んでも以前のノードやクリップが残らない。
     toy::Mesh reloaded;
