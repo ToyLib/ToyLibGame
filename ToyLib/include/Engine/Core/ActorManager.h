@@ -1,5 +1,6 @@
 #pragma once
 #include <type_traits>
+#include <typeindex>
 
 #include "Engine/Core/Actor.h"
 #include <cstddef>
@@ -36,6 +37,26 @@ public:
 
     void Destroy(Actor* actor);
     std::size_t GetCount() const { return mActors.size(); }
+
+    // 診断時だけ作る読み取り用のコピー。回収後も Actor や Component を参照しない。
+    struct ComponentInfo
+    {
+        std::type_index type;
+        int order;
+        bool tickEnabled;
+    };
+    struct ActorInfo
+    {
+        std::string id;
+        std::type_index type;
+        Actor::State state;
+        bool pending;
+        Vector3 position;
+        Quaternion rotation;
+        float scale;
+        std::vector<ComponentInfo> components;
+    };
+    std::vector<ActorInfo> Inspect() const;
 
     // フレーム進行は Application が担当する。Actor のコールバックからは呼ばない。
     void ProcessInput(const InputState& state, bool uiCaptured);

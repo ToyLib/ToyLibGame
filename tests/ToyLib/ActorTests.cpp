@@ -42,6 +42,7 @@ void OrderAndLifetime()
     CHECK(a->log == "abciuabcttt");
     a->log.clear();
     const auto handle = a->GetHandle();
+    const auto snapshot = actors->Inspect();
     a->destroy = true;
     actors->Update(0, false);
     CHECK(!handle.Resolve());
@@ -50,6 +51,10 @@ void OrderAndLifetime()
     CHECK(a->GetState() == toy::Actor::State::Dead && !a->GetHandle().Resolve());
     actors->Finalize();
     CHECK(actors->GetCount() == 0);
+    CHECK(actors->Inspect().empty());
+    CHECK(snapshot.size() == 1 && snapshot[0].type == typeid(Probe));
+    CHECK(snapshot[0].components.size() == 3);
+    CHECK(snapshot[0].components[0].order == 10 && snapshot[0].components[2].order == 20);
 }
 
 void DestroyDuringDispatch()
@@ -103,6 +108,8 @@ void Mutation()
     actors->ProcessInput({}, false);
     CHECK(a->log == "tmdi");
     CHECK(a->GetAllComponents<Recorder>().size() == 2);
+    const auto info = actors->Inspect();
+    CHECK(!info[0].components[0].tickEnabled && info[0].components[1].tickEnabled);
     actors->Update(0, false);
     CHECK(a->log == "tmdiun");
 }
@@ -110,11 +117,14 @@ void Mutation()
 void PoseOnly()
 {
     toy::Application app;
+    std::string log;
     toy::Actor actor(&app);
+    actor.CreateComponent<Recorder>(1, log, 'a');
     const auto before = actor.GetRenderWorldTransform().GetXAxis();
     actor.SetPoseRotation(Quaternion::FromEulerDegrees(Vector3(0, 90, 0)));
     CHECK(actor.GetWorldTransform().GetXAxis() == before);
     CHECK((actor.GetRenderWorldTransform().GetXAxis() - before).LengthSq() > 1.f);
+    CHECK(log == "t");
     actor.SetPositionBoundsXZ(Vector3(2,0,3), Vector3(-1,0,-2));
     actor.SetPosition(Vector3(4,5,-6));
     CHECK(actor.GetPosition() == Vector3(2,5,-2));

@@ -67,6 +67,28 @@ void ActorManager::Finalize()
     if (!retired.empty()) std::erase(mActors, nullptr);
 }
 
+std::vector<ActorManager::ActorInfo> ActorManager::Inspect() const
+{
+    std::vector<ActorInfo> result;
+    result.reserve(mActors.size() + mPendingActors.size());
+    for (const auto* list : {&mActors, &mPendingActors})
+    {
+        for (const auto& item : *list)
+        {
+            if (!item) continue;
+            const Actor& actor = *item;
+            ActorInfo info{actor.GetActorID(), typeid(actor), actor.GetState(),
+                           list == &mPendingActors, actor.GetPosition(), actor.GetRotation(),
+                           actor.GetScale(), {}};
+            for (const auto* component : actor.GetAllComponents<Component>())
+                info.components.push_back({typeid(*component), component->GetUpdateOrder(),
+                                           component->IsTickEnabled()});
+            result.push_back(std::move(info));
+        }
+    }
+    return result;
+}
+
 void ActorManager::ApplyScreenLayouts()
 {
     for (auto* list : { &mActors, &mPendingActors })
