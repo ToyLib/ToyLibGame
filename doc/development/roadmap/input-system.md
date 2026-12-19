@@ -11,3 +11,7 @@ main fc1188dd から codex/input-system で実施。旧 C++ API は廃止し、�
 | Phase 4 | F7 Input タブに入力先、物理・論理状態、スティックとトリガーを表示。CMake、Xcode、CTest、GL・VK の実行を検証 |
 
 複数人対応、リプレイ、専用設定画面、振動、タッチ、アクションマッピング、別バックエンドは今回の範囲外。
+
+### Phase 0
+
+Application が SDL イベントを集め、UIStack、開発 UI、ActorManager、ゲームに順に渡す。RuntimeTests が終了キー、ラベル、モーダル時の Actor を検査する。InputTests は SDL のダミー画面と仮想パッドでマウスの窓判定とフォーカス喪失、同じ論理ボタンへの二重割り当てを再現する。従来は二つ目の押下で再び Pressed、片方の解放で Down と Released が同時に成立する。Phase 2 で期待値を更新する。
