@@ -217,9 +217,17 @@ void RunGltfTests()
     assets.Mount("Fixture", root / "fixtures");
     const auto left = assets.GetMesh("Fixture", "GltfVertices.gltf", false);
     CHECK(left && left == assets.GetMesh("Fixture", "GltfVertices.gltf", false));
-    const auto right = assets.GetMesh("Fixture", "GltfVertices.gltf", true);
+    auto right = assets.GetMesh("Fixture", "GltfVertices.gltf", true);
     CHECK(right && left != right);
     CHECK(right == assets.GetMesh("Fixture", "./GltfVertices.gltf", true));
+    std::weak_ptr<toy::Mesh> released = right;
+    right.reset();
+    CHECK(assets.CollectUnused() >= 1);
+    CHECK(released.expired());
+    CHECK(left == assets.GetMesh("Fixture", "GltfVertices.gltf"));
+    CHECK(assets.CollectUnused() == 0);
+    assets.Unmount("Fixture");
+    CHECK(left->GetVertexArray().size() == 1);
 
     assets.Mount(toy::Mount::ToyKit, root.parent_path() / "ToyKit/Assets");
     TestHeadPoses(assets);

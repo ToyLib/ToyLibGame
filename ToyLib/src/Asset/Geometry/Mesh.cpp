@@ -133,14 +133,7 @@ void Mesh::Unload()
 {
     // Load もここを通る。同じ数のボーンを持つ別モデルへの差し替えも検出する。
     ++mPoseRevision;
-    for (auto& v : mVertexArray)
-    {
-        if (v)
-        {
-            v->Unload();
-        }
-    }
-
+    // 他の描画部品が共有している頂点バッファは、最後の参照が外れた時点で破棄する。
     mVertexArray.clear();
     mSkinParts.clear();
     mAttachmentCount = 0;

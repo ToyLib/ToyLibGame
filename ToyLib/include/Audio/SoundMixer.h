@@ -81,7 +81,13 @@ private:
     ALCcontext* mContext  { nullptr };
 
     // 効果音（ワンショット再生用ソース群）
-    std::vector<ALuint> mOneShotSources;
+    // OpenAL が参照するバッファはソースの破棄まで保持する。
+    struct OneShot
+    {
+        ALuint source;
+        std::shared_ptr<class SoundEffect> sound;
+    };
+    std::vector<OneShot> mOneShotSources;
 
     // 試聴 → イベント演出 → 通常曲の順で優先。下の曲は再生位置を保持する。
     std::unique_ptr<Stream> mPreview, mOverride, mSceneMusic;

@@ -42,6 +42,11 @@ public:
 
     void Clear() { mItems.clear(); }
 
+    size_t CollectUnused()
+    {
+        return std::erase_if(mItems, [](const auto& item) { return item.second.use_count() == 1; });
+    }
+
 private:
     struct Hash
     {

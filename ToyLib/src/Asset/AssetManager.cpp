@@ -7,9 +7,8 @@
 #include "Asset/Audio/Music.h"
 #include "Asset/Font/TextFont.h"
 #include <algorithm>
-#include <cmath>
+#include "BuiltinTextures.h"
 #include <string>
-#include <vector>
 
 namespace toy {
 
@@ -44,8 +43,20 @@ std::filesystem::path AssetManager::ResolveLogicalPath(const std::filesystem::pa
     return mMounts.ResolveLogicalPath(logical);
 }
 
+size_t AssetManager::CollectUnused()
+{
+    // Mesh が Material 経由で保持していた Texture も同じ呼び出しで回収する。
+    size_t removed = mMeshes.CollectUnused();
+    removed += mTextures.CollectUnused();
+    removed += mMusics.CollectUnused();
+    removed += mSoundEffects.CollectUnused();
+    removed += mTextFonts.CollectUnused();
+    return removed;
+}
+
 void AssetManager::UnloadData(const std::string& name)
 {
+    if (name.empty()) return; // 空のマウントは組み込み画像専用。
     mMeshes.Clear(name);
     mTextures.Clear(name);
     mMusics.Clear(name);
@@ -117,78 +128,21 @@ std::shared_ptr<Texture> AssetManager::GetEmbeddedTexture(const std::string& nam
 
 std::shared_ptr<Texture> AssetManager::GetSoftShadowTexture()
 {
-    return mTextures.Get({{}, "SoftShadow", detail::TextureSource::Builtin}, [](Texture& texture) {
-        return texture.CreateAlphaCircle(128, .5f, .5f, Vector3::Zero, .8f);
-    });
+    return mTextures.Get({{}, "SoftShadow", detail::TextureSource::Builtin}, BuiltinTextures::SoftShadow);
 }
 
 std::shared_ptr<Texture> AssetManager::GetWhite1x1Texture()
 {
-    return mTextures.Get({{}, "White", detail::TextureSource::Builtin}, [](Texture& texture) {
-        uint8_t px[4] = {255, 255, 255, 255};
-        return texture.CreateFromPixels(px, 1, 1, true);
-    });
+    return mTextures.Get({{}, "White", detail::TextureSource::Builtin}, BuiltinTextures::White);
 }
 
-namespace {
-
-// 角丸矩形（原点中心、半サイズ half、角の半径 r）までの符号付き距離（内側が負）
-float RoundedRectSDF(float px, float py, float half, float r)
+std::shared_ptr<Texture> AssetManager::GetRoundedRectTexture(int radius, int lineWidth)
 {
-    const float qx = std::fabs(px) - (half - r);
-    const float qy = std::fabs(py) - (half - r);
-    const float ox = std::max(qx, 0.0f);
-    const float oy = std::max(qy, 0.0f);
-    return std::sqrt(ox * ox + oy * oy) + std::min(std::max(qx, qy), 0.0f) - r;
-}
-
-// 距離 → 被覆率（1px 幅でアンチエイリアス）
-float Coverage(float sdf)
-{
-    return std::clamp(0.5f - sdf, 0.0f, 1.0f);
-}
-
-} // namespace
-
-std::shared_ptr<class Texture> AssetManager::GetRoundedRectTexture(int radius, int lineWidth)
-{
-    radius    = std::max(radius, 1);
+    radius = std::max(radius, 1);
     lineWidth = std::clamp(lineWidth, 0, radius);
-
-    const std::string nameKey =
-        "__sys_ROUNDRECT_r" + std::to_string(radius) + "_w" + std::to_string(lineWidth);
-    return mTextures.Get({{}, nameKey, detail::TextureSource::Builtin}, [&](Texture& texture) {
-        // 角 radius px ＋ 中央 4px（9-slice で伸ばす部分）
-        const int   size = radius * 2 + 4;
-        const float half = size * 0.5f;
-
-        std::vector<uint8_t> px(static_cast<size_t>(size) * size * 4);
-        for (int y = 0; y < size; ++y)
-        {
-            for (int x = 0; x < size; ++x)
-            {
-                // ピクセル中心で評価
-                const float cx = (x + 0.5f) - half;
-                const float cy = (y + 0.5f) - half;
-
-                float a = Coverage(RoundedRectSDF(cx, cy, half, static_cast<float>(radius)));
-                if (lineWidth > 0)
-                {
-                    // 内側の角丸矩形をくり抜いて枠線にする
-                    const float inner = Coverage(RoundedRectSDF(cx, cy, half - lineWidth,
-                                                                static_cast<float>(radius - lineWidth)));
-                    a = std::max(0.0f, a - inner);
-                }
-
-                uint8_t* p = &px[(static_cast<size_t>(y) * size + x) * 4];
-                p[0] = 255;
-                p[1] = 255;
-                p[2] = 255;
-                p[3] = static_cast<uint8_t>(a * 255.0f + 0.5f);
-            }
-        }
-
-        return texture.CreateFromPixels(px.data(), size, size, true);
+    const auto key = "RoundedRect/" + std::to_string(radius) + "/" + std::to_string(lineWidth);
+    return mTextures.Get({{}, key, detail::TextureSource::Builtin}, [&](Texture& texture) {
+        return BuiltinTextures::RoundedRect(texture, radius, lineWidth);
     });
 }
 

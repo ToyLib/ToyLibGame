@@ -103,7 +103,10 @@ void SoundComponent::Play()
     }
 
     // バッファ・ボリューム・ループ設定
+    // 再生中のソースはバッファを交換できない。前回の参照を外す前に停止する。
+    if (mBoundSound) Stop();
     alSourcei(mSource, AL_BUFFER, sound->GetBuffer());
+    mBoundSound = std::move(sound);
     alSourcef(mSource, AL_GAIN, mVolume);
     alSourcei(mSource, AL_LOOPING, mIsLoop ? AL_TRUE : AL_FALSE);
 
@@ -121,6 +124,8 @@ void SoundComponent::Stop()
     if (mSource != 0)
     {
         alSourceStop(mSource);
+        alSourcei(mSource, AL_BUFFER, 0);
+        mBoundSound.reset();
     }
 }
 
@@ -151,7 +156,8 @@ void SoundComponent::Update(float)
         mHasPlayed = true;
     }
 
-    if (mUse3DSound && IsPlaying())
+    if (mBoundSound && !IsPlaying()) Stop();
+    if (mUse3DSound && mBoundSound)
     {
         const auto& pos = GetOwner()->GetPosition();
         alSource3f(mSource, AL_POSITION, pos.x, pos.y, pos.z);

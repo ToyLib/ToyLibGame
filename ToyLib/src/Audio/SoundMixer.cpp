@@ -165,8 +165,9 @@ void SoundMixer::ShutdownOpenAL()
     mLoadedBGM.reset();
 
     // SE 用ワンショットソースの片付け
-    for (ALuint src : mOneShotSources)
+    for (const auto& shot : mOneShotSources)
     {
+        const auto src = shot.source;
         alSourceStop(src);
         alDeleteSources(1, &src);
     }
@@ -400,7 +401,7 @@ void SoundMixer::PlayOneShot(const std::string& fileName, float volumeScale, con
     }
 
     alSourcePlay(src);
-    mOneShotSources.push_back(src);
+    mOneShotSources.push_back({src, std::move(se)});
 }
 
 //--------------------------------------
@@ -446,25 +447,13 @@ void SoundMixer::Update(float deltaTime,
     //====================
     // SE ソースの掃除
     //====================
-    std::vector<ALuint> alive;
-    alive.reserve(mOneShotSources.size());
-
-    for (ALuint src : mOneShotSources)
-    {
+    std::erase_if(mOneShotSources, [](const OneShot& shot) {
         ALint state = 0;
-        alGetSourcei(src, AL_SOURCE_STATE, &state);
-
-        if (state == AL_STOPPED)
-        {
-            alDeleteSources(1, &src);
-        }
-        else
-        {
-            alive.push_back(src);
-        }
-    }
-
-    mOneShotSources.swap(alive);
+        alGetSourcei(shot.source, AL_SOURCE_STATE, &state);
+        if (state != AL_STOPPED) return false;
+        alDeleteSources(1, &shot.source);
+        return true;
+    });
 }
 
 } // namespace toy

@@ -92,7 +92,12 @@ public:
     std::filesystem::path ResolveLogicalPath(const std::filesystem::path& logical) const;
     std::string GetAssetsPath() const { return ResolvePath(toy::Mount::Assets, {}).string(); }
 
-    // 引数なしは全マウントのキャッシュを解放する。
+    // シーン切り替えなど、描画キューの消費後にメインスレッドから明示的に呼ぶ。
+    // キャッシュだけが持つアセットを解放し、取り除いたエントリー数を返す。
+    size_t CollectUnused();
+
+    // 共有中でもキャッシュから外す。呼び出し元の shared_ptr は引き続き有効。
+    // 引数なしは組み込み画像も含む全キャッシュが対象。
     void UnloadData(const std::string& name);
     void UnloadData();
 

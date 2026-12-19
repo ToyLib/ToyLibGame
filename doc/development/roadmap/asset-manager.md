@@ -39,3 +39,7 @@ AssetMountTable へ分離し、既存の型名は別名として維持。区切�
 ### Phase 2 実施記録
 
 5種類のキャッシュに同一の取得・消去規則を適用。Mesh の左右差、同一条件での再利用、フォントサイズ、画像の由来、ロード失敗後の再試行を含む Gltf・StudioConfig・Render が成功。
+
+### Phase 3 実施記録
+
+BuiltinTextures に生成処理を移し、CollectUnused は Mesh、Texture の順でキャッシュの単独所有分を回収する。Mesh は共有頂点配列の強制解放をやめ、SE は OpenAL ソースが使用中の共有参照を保持し最終解放時にバッファを破棄する。Gltf・Render と MaterialSmoke GL/VK（TOY_TEST_AUDIO_LIFETIME=1、音量ゼロ）成功。停止後のバッファ解放、単発 SE のマウント解放時の保持、組み込み画像の回収を確認。

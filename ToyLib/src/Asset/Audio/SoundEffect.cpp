@@ -14,12 +14,13 @@ SoundEffect::SoundEffect()
 
 SoundEffect::~SoundEffect()
 {
-    //Unload();
+    Unload();
 }
 
 bool SoundEffect::Load(const std::string& fileName, AssetManager* manager)
 {
     const std::string fullPath = manager->ResolveLogicalPath(fileName).string();
+    Unload();
     mFilePath = fullPath;
 
     std::vector<char> data;
@@ -34,6 +35,7 @@ bool SoundEffect::Load(const std::string& fileName, AssetManager* manager)
     }
 
     // OpenAL バッファ生成
+    mContext = alcGetCurrentContext();
     alGenBuffers(1, &mBuffer);
     ALenum err = alGetError();
     if (err != AL_NO_ERROR)
@@ -68,11 +70,11 @@ bool SoundEffect::Load(const std::string& fileName, AssetManager* manager)
 //------------------------------------------
 void SoundEffect::Unload()
 {
-    if (mBuffer != 0)
-    {
+    // 終了後に外部参照が外れた場合、別のコンテキストに同じ番号を渡さない。
+    if (mBuffer && mContext && alcGetCurrentContext() == mContext)
         alDeleteBuffers(1, &mBuffer);
-        mBuffer = 0;
-    }
+    mBuffer = 0;
+    mContext = nullptr;
 }
 
 //------------------------------------------

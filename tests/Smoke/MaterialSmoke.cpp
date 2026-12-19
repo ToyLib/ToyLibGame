@@ -1,4 +1,8 @@
 #include "TestSupport.h"
+#include "Asset/AssetManager.h"
+#include "Asset/Audio/SoundEffect.h"
+#include "Audio/SoundMixer.h"
+#include "Audio/SoundComponent.h"
 #include "Render/IRenderTarget.h"
 #include "Render/RenderQueue.h"
 #include "ToyLib.h"
@@ -7,6 +11,7 @@
 #include "Graphics/Mesh/MeshComponent.h"
 #include "Render/RenderBackendState.h"
 #include <iostream>
+#include <cstdlib>
 
 namespace {
 // Exercise missing material and a translucent one-bone mesh without external assets.
@@ -81,9 +86,47 @@ struct MaterialSmoke final : toy::Application
         expect("Skinned", "SkinnedMesh_Add");
     }
 
+    // 音声デバイスを使える環境でのみ実行する。再生音量はどちらもゼロ。
+    void CheckSoundLifetime()
+    {
+        CHECK(alcGetCurrentContext());
+        auto* assets = GetAssetManager();
+        auto* actor = GetActorManager()->Create<toy::Actor>();
+        auto sound = actor->CreateComponent<toy::SoundComponent>();
+        sound->SetVolume(0);
+        sound->SetSound("ToyKit/SE/Walk.wav");
+        sound->Play();
+        auto effect = assets->GetSoundEffect(toy::Mount::ToyKit, "SE/Walk.wav");
+        CHECK(effect);
+        const auto buffer = effect->GetBuffer();
+        std::weak_ptr<toy::SoundEffect> bound = effect;
+        effect.reset();
+        assets->CollectUnused();
+        CHECK(!bound.expired() && alIsBuffer(buffer));
+        sound->Stop();
+        assets->CollectUnused();
+        CHECK(bound.expired() && !alIsBuffer(buffer));
+
+        GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/Cast.wav", 0);
+        bound = assets->GetSoundEffect(toy::Mount::ToyKit, "SE/Cast.wav");
+        assets->UnloadData(toy::Mount::ToyKit);
+        CHECK(!bound.expired());
+    }
+
     void InitGame() override
     {
         CheckPipelines();
+        if (std::getenv("TOY_TEST_AUDIO_LIFETIME")) CheckSoundLifetime();
+        // 外部参照が残る間は回収せず、最後の参照を外した次の回収でのみ破棄する。
+        toy::AssetManager images;
+        auto rounded = images.GetRoundedRectTexture(4, 6);
+        CHECK(rounded && rounded == images.GetRoundedRectTexture(4, 4));
+        CHECK(images.GetWhite1x1Texture() && images.GetSoftShadowTexture());
+        CHECK(images.CollectUnused() == 2);
+        std::weak_ptr<toy::Texture> held = rounded;
+        rounded.reset();
+        CHECK(images.CollectUnused() == 1 && held.expired());
+
         capture.rt = GetRenderer()->CreateRenderTarget();
         CHECK(capture.rt && capture.rt->Create(256, 256));
         capture.view = Matrix4::CreateLookAt(Vector3(0, 4, -9), Vector3(0, 1, 0), Vector3(0,1,0));
