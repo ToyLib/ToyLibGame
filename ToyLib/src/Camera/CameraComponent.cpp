@@ -16,7 +16,7 @@ CameraComponent::CameraComponent(Actor* owner, int updateOrder)
     {
         if (auto* mgr = app->GetCameraManager())
         {
-            mgr->RegisterCamera(this);
+            mHandle = mgr->RegisterCamera(*this);
         }
     }
 }
@@ -30,7 +30,7 @@ CameraComponent::~CameraComponent()
     {
         if (auto* mgr = app->GetCameraManager())
         {
-            mgr->UnregisterCamera(this);
+            mgr->UnregisterCamera(mHandle);
         }
     }
 }

@@ -296,14 +296,17 @@ void TemporaryCameraView()
         return manager.BeginTemporaryView(renderer, Vector3(4, 2, 0), Vector3::Zero, seconds);
     };
     toy::CameraManager::ViewID last;
+    toy::CameraHandle stale;
     {
         toy::Actor actor(&app);
         auto* camera = actor.CreateComponent<Camera>();
         auto* other = actor.CreateComponent<Camera>();
-        manager.SetActiveCamera(other);
+        stale = camera->Handle();
+        CHECK(manager.CameraCount() == 2);
+        manager.Activate(other->Handle());
         other->Seed();
-        manager.SetActiveCamera(camera);
-        manager.SetActiveCamera(camera);
+        manager.Activate(camera->Handle());
+        manager.Activate(camera->Handle());
         CHECK(camera->previousEye == Vector3::UnitX && camera->previousTarget == Vector3::UnitY);
         CHECK(!other->GetIsEnabled() && camera->GetIsEnabled());
         camera->SetIsEnabled(false);
@@ -352,6 +355,7 @@ void TemporaryCameraView()
         last = begin(.5f);
     }
     CHECK(!manager.GetActiveCamera());
+    CHECK(!manager.Resolve(stale) && !manager.Activate(stale) && manager.CameraCount() == 0);
     CHECK(manager.UpdateTemporaryView(renderer, last, 1.f) == State::Holding);
     CHECK(manager.ReturnTemporaryView(last, 0.f));
     CHECK(manager.UpdateTemporaryView(renderer, last, 0.f) == State::Restored);

@@ -77,11 +77,11 @@ std::unique_ptr<Agent<Character>> CreatePlayer(const CharacterData& c, Applicati
         auto* cameras = app->GetCameraManager();
         if (e.locked)
         {
-            cameras->SetActiveCamera(body.GetFollowCamera());
+            if (auto* camera = body.GetFollowCamera()) cameras->Activate(camera->Handle());
         }
         else
         {
-            cameras->SetActiveCamera(body.GetOrbitCamera());
+            if (auto* camera = body.GetOrbitCamera()) cameras->Activate(camera->Handle());
         }
     });
     return player;

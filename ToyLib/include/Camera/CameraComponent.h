@@ -10,13 +10,14 @@
 //        - 派生クラスの UpdateCamera() でビュー行列を更新し、レンダラーに渡す。
 //
 //  ・CameraManager との関係：
-//        - SetActiveCamera() 時に OnActivated() が呼ばれる
+//        - Activate() 時に OnActivated() が呼ばれる
 //        - prevPos / prevTarget に
 //              「直前まで表示していたカメラの情報」
 //          が渡されるため、
 //              → そこからスムーズに遷移したい場合に活用する
 //======================================================================
 #pragma once
+#include "Camera/CameraRegistry.h"
 
 #include "Engine/Core/Component.h"
 #include "Utils/MathUtil.h"
@@ -31,6 +32,7 @@ class CameraComponent : public Component
 public:
     CameraComponent(class Actor* owner, int updateOrder = 200);
     virtual ~CameraComponent();
+    CameraHandle Handle() const { return mHandle; }
 
     //------------------------------------------------------------------
     // Component::OnUpdate()
@@ -108,6 +110,9 @@ protected:
     }
 
     bool mIsEnabled { true };
+
+private:
+    CameraHandle mHandle;
 };
 
 } // namespace toy

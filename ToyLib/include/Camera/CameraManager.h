@@ -1,74 +1,21 @@
-//======================================================================
-// CameraManager
-//
-//  ・複数の CameraComponent を登録・管理する
-//  ・登録したカメラのうち、同時に有効にできるのは 1 台まで。
-//  ・カメラ切替時：
-//       - 直前カメラの位置/注視点を次カメラへ渡す
-//       - 必要なら OnActivated() 内でスムーズな遷移を実装可能
-//
-//  ※ CameraComponent 側の想定
-//     - RegisterCamera() / UnregisterCamera() は
-//       CameraComponent の ctor / dtor から呼ばれる想定
-//======================================================================
 #pragma once
-
+#include "Camera/CameraRegistry.h"
 #include "Camera/CameraTransition.h"
 #include "Utils/Tween.h"
 #include <optional>
-#include <cstdint>
-#include <vector>
-#include <algorithm>
 
 namespace toy {
-
-class CameraComponent;
 class IRenderer;
 
 class CameraManager
 {
 public:
-    CameraManager() = default;
-    ~CameraManager() = default;
-
-    //------------------------------------------------------------------
-    // カメラ登録
-    //  - CameraComponent のコンストラクタから呼ぶ想定
-    //------------------------------------------------------------------
-    void RegisterCamera(CameraComponent* cam);
-
-    //------------------------------------------------------------------
-    // カメラ登録解除
-    //  - CameraComponent のデストラクタから呼ぶ想定
-    //  - アクティブ中のカメラが消える場合は Active をクリア
-    //------------------------------------------------------------------
-    void UnregisterCamera(CameraComponent* cam);
-
-    //------------------------------------------------------------------
-    // アクティブカメラ切替
-    //
-    //  ・同じカメラを再指定した場合は何もしない
-    //  ・前カメラの
-    //        - 位置 (CameraPosition)
-    //        - 注視点 (CameraTarget)
-    //    を取得して、
-    //        → 次カメラの OnActivated(prevPos, prevTarget)
-    //    に渡す
-    //
-    //  ・前カメラは Disable
-    //  ・新カメラは Enable
-    //------------------------------------------------------------------
-    void SetActiveCamera(CameraComponent* next);
-
-    //------------------------------------------------------------------
-    // 現在アクティブなカメラを取得
-    //------------------------------------------------------------------
-    CameraComponent* GetActiveCamera() const { return mActiveCamera; }
-
-    //------------------------------------------------------------------
-    // 登録済みカメラ一覧（デバッグ用途など）
-    //------------------------------------------------------------------
-    const std::vector<CameraComponent*>& GetAllCameras() const { return mCameras; }
+    // 空ハンドルで解除。期限切れの指定は現在の選択を変更しない。
+    bool Activate(CameraHandle handle);
+    CameraComponent* Resolve(CameraHandle handle) const { return mRegistry.Resolve(handle); }
+    CameraHandle ActiveHandle() const { return mActive; }
+    CameraComponent* GetActiveCamera() const { return Resolve(mActive); }
+    std::size_t CameraCount() const { return mRegistry.Count(); }
 
     // 一時視点の更新は開始した側が行う。0 は開始失敗。古い ID からの操作は無視する。
     using ViewID = std::uint64_t;
@@ -97,8 +44,10 @@ private:
     };
     std::optional<TemporaryView> mView;
     ViewID mViewID = 0;
-    std::vector<CameraComponent*> mCameras{};
-    CameraComponent* mActiveCamera { nullptr };
+    friend class CameraComponent;
+    CameraHandle RegisterCamera(CameraComponent& camera) { return mRegistry.Add(camera); }
+    void UnregisterCamera(CameraHandle handle);
+    CameraRegistry mRegistry;
+    CameraHandle mActive;
 };
-
 } // namespace toy

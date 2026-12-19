@@ -1,78 +1,45 @@
+#include <atomic>
 #include "Camera/CameraManager.h"
 #include "Camera/CameraComponent.h"
 #include "Render/IRenderer.h"
 
 namespace toy {
 
-void CameraManager::RegisterCamera(CameraComponent *cam)
+CameraHandle CameraRegistry::Add(CameraComponent& camera)
 {
-    if (!cam)
-    {
-        return;
-    }
-    mCameras.push_back(cam);
+    static std::atomic<std::uint64_t> next{1};
+    const auto id = next.fetch_add(1, std::memory_order_relaxed);
+    mEntries.emplace(id, &camera);
+    return {id};
 }
 
-void CameraManager::UnregisterCamera(CameraComponent* cam)
+void CameraManager::UnregisterCamera(CameraHandle handle)
 {
-    if (!cam)
-    {
-        return;
-    }
-    
-    auto it = std::find(mCameras.begin(), mCameras.end(), cam);
-    if (it != mCameras.end())
-    {
-        // アクティブカメラが消える場合は無効化
-        if (mActiveCamera == cam)
-        {
-            mActiveCamera = nullptr;
-        }
-
-        mCameras.erase(it);
-    }
+    if (mActive.id == handle.id) mActive = {};
+    mRegistry.Remove(handle);
 }
 
-//------------------------------------------------------------------
-// SetActiveCamera
-//
-//  ・アクティブカメラを切替える
-//  ・前カメラ → 次カメラへ
-//      「最後に描画していた位置/注視点」を引き継ぐため
-//      prevPos / prevTarget を渡す
-//------------------------------------------------------------------
-void CameraManager::SetActiveCamera(CameraComponent *next)
+bool CameraManager::Activate(CameraHandle handle)
 {
-    // 既にアクティブなら何もしない
-    if (mActiveCamera == next)
+    auto* next = Resolve(handle);
+    if (handle.id && !next) return false;
+    if (mActive.id == handle.id) return true;
+
+    Vector3 eye = Vector3::Zero;
+    Vector3 target = Vector3::Zero;
+    if (auto* previous = GetActiveCamera())
     {
-        return;
+        eye = previous->GetCameraPosition();
+        target = previous->GetCameraTarget();
+        previous->SetIsEnabled(false);
     }
-
-    Vector3 prevPos    = Vector3::Zero;
-    Vector3 prevTarget = Vector3::Zero;
-
-    // 旧カメラの情報を取得
-    if (mActiveCamera)
+    mActive = handle;
+    if (next)
     {
-        prevPos    = mActiveCamera->GetCameraPosition();
-        prevTarget = mActiveCamera->GetCameraTarget();
-
-        // 旧カメラは無効化
-        mActiveCamera->SetIsEnabled(false);
+        next->SetIsEnabled(true);
+        next->OnActivated(eye, target);
     }
-
-    // 切替
-    mActiveCamera = next;
-
-    if (mActiveCamera)
-    {
-        // 切り替え先の OnActivated() で視点を補間できるよう、直前のカメラ位置と注視点を渡す。
-        mActiveCamera->OnActivated(prevPos, prevTarget);
-
-        // 新カメラは有効化
-        mActiveCamera->SetIsEnabled(true);
-    }
+    return true;
 }
 
 CameraManager::ViewID CameraManager::BeginTemporaryView(IRenderer& renderer, const Vector3& eye,

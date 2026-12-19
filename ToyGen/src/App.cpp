@@ -305,7 +305,7 @@ void App::AddTriangles(std::span<const Vector3> vertices, const Vector3& color,
 OrbitCamera App::AddOrbitCamera(OrbitView view)
 {
     auto* camera = AddObject().CreateComponent<toy::FixedCameraComponent>();
-    GetCameraManager()->SetActiveCamera(camera);
+    GetCameraManager()->Activate(camera->Handle());
     OrbitCamera orbit(*camera, view);
     orbit.Aim(Vector3::Zero);
     return orbit;

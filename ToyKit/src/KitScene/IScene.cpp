@@ -39,7 +39,7 @@ bool IScene::UseFixedCamera(const Vector3& eye, const Vector3& target)
     if (!mFixedCamera) mFixedCamera = CreateActor<Actor>()->CreateComponent<FixedCameraComponent>();
     if (auto* player = dynamic_cast<Character*>(mCharacters.Player())) player->SetAutoCamera(false);
     mFixedCamera->LookAt(eye, target);
-    mApp->GetCameraManager()->SetActiveCamera(mFixedCamera);
+    mApp->GetCameraManager()->Activate(mFixedCamera->Handle());
     return true;
 }
 
