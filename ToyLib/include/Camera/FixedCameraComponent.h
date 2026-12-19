@@ -19,7 +19,7 @@ namespace toy {
 //  ------------------------------------------------------------
 //    auto* cam = actor->CreateComponent<toy::FixedCameraComponent>();
 //    cam->LookAt(Vector3(0, 1.5f, -10), Vector3(0, 1.5f, 0));
-//    app->GetCameraManager()->SetActiveCamera(cam);
+//    app->GetCameraManager()->Activate(cam->Handle());
 //======================================================================
 class FixedCameraComponent : public CameraComponent
 {

@@ -1,3 +1,8 @@
+#include "CameraDiagram.h"
+#include "Camera/CameraManager.h"
+#include "Camera/FixedCameraComponent.h"
+#include "Camera/FollowCameraComponent.h"
+#include "Camera/OrbitCameraComponent.h"
 #include "KitDeveloper/DebugMonitor.h"
 #include "Engine/Core/Application.h"
 #include "Physics/PhysWorld.h"
@@ -304,6 +309,7 @@ void DebugMonitor::DrawPanel(bool external)
             tab(Tab::Actors, "Actors");
             tab(Tab::Physics, "Physics");
             tab(Tab::UI, "UI");
+            tab(Tab::Camera, "Camera");
             ImGui::EndTabBar();
             switch (mSelectedTab)
             {
@@ -312,6 +318,7 @@ void DebugMonitor::DrawPanel(bool external)
                 case Tab::GPU:    DrawGpuTab();    break;
                 case Tab::Assets: DrawAssetsTab(); break;
                 case Tab::Audio:  DrawAudioTab();  break;
+                case Tab::Camera: DrawCameraTab(); break;
                 case Tab::UI: DrawUITab(); break;
                 case Tab::Physics: DrawPhysicsTab(); break;
                 case Tab::Actors: DrawActorsTab(); break;
@@ -453,6 +460,173 @@ static std::string FlagNames(uint32_t flags)
         text += label;
     }
     return text.empty() ? (flags ? "Custom" : "None") : text;
+}
+
+namespace {
+constexpr ImU32 CameraColor = IM_COL32(87, 211, 255, 255);
+constexpr ImU32 TargetColor = IM_COL32(255, 204, 80, 255);
+constexpr ImU32 OwnerColor = IM_COL32(99, 227, 156, 255);
+
+// 視錐台を平面に落とした輪郭。真下を向く場合は視点が輪郭の内側に入る。
+void DrawViewHull(ImDrawList& draw, std::array<ImVec2, 8> points)
+{
+    std::sort(points.begin(), points.end(), [](ImVec2 a, ImVec2 b) {
+        return a.x == b.x ? a.y < b.y : a.x < b.x;
+    });
+    ImVec2 hull[16];
+    int count = 0;
+    const auto append = [&](ImVec2 p, int start) {
+        while (count >= start + 2)
+        {
+            const auto a = hull[count - 2], b = hull[count - 1];
+            if ((b.x-a.x)*(p.y-a.y) > (b.y-a.y)*(p.x-a.x)) break;
+            --count;
+        }
+        hull[count++] = p;
+    };
+    for (const auto p : points) append(p, 0);
+    const int start = count - 1;
+    for (int i = 6; i >= 0; --i) append(points[i], start);
+    if (--count < 3) return;
+    draw.AddConvexPolyFilled(hull, count, IM_COL32(60, 178, 230, 45));
+    for (int i = 0; i < count; ++i)
+        draw.AddLine(hull[i], hull[(i+1)%count], IM_COL32(87, 211, 255, 155), 1.3f);
+}
+
+void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const CameraComponent* active)
+{
+    const float font = ImGui::GetFontSize();
+    const float width = ImGui::GetContentRegionAvail().x;
+    if (width < 6 * font) return;
+    const float height = std::clamp(width * .55f, 10 * font, 16 * font);
+    const ImVec2 a = ImGui::GetCursorScreenPos(), b(a.x + width, a.y + height);
+    ImGui::Dummy({width, height});
+    if (!ImGui::IsItemVisible()) return;
+    auto& draw = *ImGui::GetWindowDrawList();
+    draw.AddRectFilled(a, b, IM_COL32(12, 21, 32, 255), 5.f);
+    draw.PushClipRect(a, b, true);
+    auto lo = d.Project(d.eye, side), hi = lo;
+    const auto include = [&](Vector3 point) {
+        const auto p = d.Project(point, side);
+        lo.x = std::min(lo.x, p.x);
+        lo.y = std::min(lo.y, p.y);
+        hi.x = std::max(hi.x, p.x);
+        hi.y = std::max(hi.y, p.y);
+    };
+    for (auto corner : d.corners) include(corner);
+    if (active) include(active->GetCameraTarget());
+    const float scale = std::min((width - 3*font) / std::max(.001f, hi.x - lo.x),
+                                 (height - 3*font) / std::max(.001f, hi.y - lo.y));
+    const ImVec2 center(a.x + width*.5f, a.y + height*.5f + font*.4f);
+    const auto screen = [&](Vector3 point) {
+        const auto p = d.Project(point, side);
+        return ImVec2(center.x + (p.x - (lo.x + hi.x)*.5f)*scale,
+                      center.y - (p.y - (lo.y + hi.y)*.5f)*scale);
+    };
+    const auto zero = screen(Vector3::Zero);
+    const float unit = std::exp2(std::ceil(std::log2(1.4f * font / scale)));
+    const float step = unit * scale;
+    constexpr auto grid = IM_COL32(37, 53, 69, 255);
+    constexpr auto axis = IM_COL32(112, 137, 155, 210);
+    for (float x = a.x + std::fmod(zero.x - a.x, step); x < b.x; x += step)
+        draw.AddLine({x,a.y}, {x,b.y}, grid);
+    for (float y = a.y + std::fmod(zero.y - a.y, step); y < b.y; y += step)
+        draw.AddLine({a.x,y}, {b.x,y}, grid);
+    draw.AddLine({a.x,zero.y}, {b.x,zero.y}, axis);
+    if (!side) draw.AddLine({zero.x,a.y}, {zero.x,b.y}, axis);
+    std::array<ImVec2, 8> points;
+    std::transform(d.corners.begin(), d.corners.end(), points.begin(), screen);
+    DrawViewHull(draw, points);
+
+    const auto eye = screen(d.eye), tip = screen(d.eye + d.forward*d.depth);
+    const float dx = tip.x - eye.x, dy = tip.y - eye.y;
+    const float len = std::hypot(dx, dy);
+    if (len > 1.f)
+    {
+        const float x = dx/len, y = dy/len;
+        for (float t = 0; t < len; t += 9.f)
+        {
+            const float end = std::min(t + 5.f, len);
+            draw.AddLine({eye.x+x*t,eye.y+y*t}, {eye.x+x*end,eye.y+y*end}, CameraColor);
+        }
+        draw.AddTriangleFilled({eye.x+9*x, eye.y+9*y}, {eye.x-5*x-6*y, eye.y-5*y+6*x},
+                               {eye.x-5*x+6*y, eye.y-5*y-6*x}, CameraColor);
+    }
+    else draw.AddCircleFilled(eye, 5.f, CameraColor);
+    if (active)
+    {
+        draw.AddCircle(screen(active->GetOwner()->GetPosition()), 8.f, OwnerColor, 0, 2.f);
+        draw.AddCircleFilled(screen(active->GetCameraTarget()), 4.f, TargetColor);
+    }
+    char title[96];
+    std::snprintf(title, sizeof(title), "%s    Grid %.3g", side ? "Side   +Y up" : "Top   +Z up", unit);
+    draw.AddText({a.x+7,a.y+3}, IM_COL32(196, 214, 227, 255), title);
+    const char* right = side ? "Forward >" : "+X >";
+    draw.AddText({b.x - ImGui::CalcTextSize(right).x - 7, b.y - font - 4},
+                 IM_COL32(196, 214, 227, 255), right);
+    draw.PopClipRect();
+}
+} // namespace
+
+void DebugMonitor::DrawCameraTab()
+{
+    const auto& manager = *mApp.GetCameraManager();
+    const auto* active = manager.GetActiveCamera();
+    const auto vector = [](const char* name, const Vector3& v) {
+        ImGui::Text("%s  (%.2f, %.2f, %.2f)", name, v.x, v.y, v.z);
+    };
+
+    // 演出・編集時は表示中の視点と選択カメラの追従位置が異なる。
+    ImGui::SeparatorText("Current view");
+    ImGui::Text("Temporary view  %s", manager.HasTemporaryView() ? "Active" : "Inactive");
+    const auto world = mApp.GetRenderer()->GetInvViewMatrix();
+    const float distance = active ? (active->GetCameraTarget() - world.GetTranslation()).Length() : 0.f;
+    if (const auto view = monitor::CameraDiagram::Make(world, mApp.GetRenderer()->GetProjectionMatrix(), distance))
+    {
+        DrawCameraPlane(*view, false, active);
+        DrawCameraPlane(*view, true, active);
+        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(CameraColor), "Camera");
+        if (active)
+        {
+            ImGui::SameLine();
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(TargetColor), "Target");
+            ImGui::SameLine();
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(OwnerColor), "Owner");
+        }
+        const auto f = view->forward;
+        ImGui::Text("Yaw %.1f   Pitch %.1f", Math::ToDegrees(std::atan2(f.x, f.z)),
+                    Math::ToDegrees(std::atan2(f.y, std::hypot(f.x, f.z))));
+        if (view->perspective)
+            ImGui::Text("FOV H %.1f   V %.1f", view->horizontalFov, view->verticalFov);
+        else ImGui::TextUnformatted("Orthographic");
+        ImGui::Text("Aspect %.3f   Preview depth %.2f", view->aspect, view->depth);
+    }
+    vector("Eye", world.GetTranslation());
+    vector("Forward", world.GetZAxis());
+
+    ImGui::SeparatorText("Cameras");
+    ImGui::Text("Registered  %zu", manager.CameraCount());
+    if (!active)
+    {
+        ImGui::TextDisabled("No active camera");
+        return;
+    }
+    const char* type = dynamic_cast<const FixedCameraComponent*>(active) ? "Fixed" :
+                       dynamic_cast<const OrbitCameraComponent*>(active) ? "Orbit" :
+                       dynamic_cast<const FollowCameraComponent*>(active) ? "Follow" : "Custom";
+    ImGui::Text("Active  %s #%llu%s", type, static_cast<unsigned long long>(active->Handle().id),
+                active->GetIsEnabled() ? "" : " (disabled)");
+    ImGui::TextWrapped("Owner  %s", active->GetOwner()->GetActorID().c_str());
+    const auto& eye = active->GetCameraPosition();
+    const auto& target = active->GetCameraTarget();
+    vector("Eye", eye);
+    vector("Target", target);
+    ImGui::Text("Distance  %.2f", (eye - target).Length());
+    if (const auto* tracking = dynamic_cast<const TrackingCameraComponent*>(active))
+    {
+        ImGui::Text("Wall collision  %s", tracking->IsWallCollisionEnabled() ? "Enabled" : "Disabled");
+        ImGui::Text("Air Y control  %s", tracking->GetFreezeYInAir() ? "Enabled" : "Disabled");
+    }
 }
 
 void DebugMonitor::DrawUITab()

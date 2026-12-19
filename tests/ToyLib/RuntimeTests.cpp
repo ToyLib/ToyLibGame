@@ -264,6 +264,32 @@ void CameraTransitionPath()
     }
 }
 
+void CameraOutput()
+{
+    toy::VKRenderer renderer;
+    toy::Application app;
+    auto& manager = *app.GetCameraManager();
+    manager.BindOutput(&renderer);
+    toy::Actor actor(&app);
+    auto* fixed = actor.CreateComponent<toy::FixedCameraComponent>();
+    const Vector3 eye(0, 8, 0);
+    fixed->LookAt(eye, Vector3::Zero);
+    CHECK(manager.Activate(fixed->Handle()));
+    fixed->OnUpdate(0.f);
+    CHECK((renderer.GetCameraPosition() - eye).Length() < .0001f);
+    const auto view = renderer.GetViewMatrix();
+    fixed->LookAt(eye, eye);
+    fixed->OnUpdate(0.f);
+    CHECK((renderer.GetCameraPosition() - eye).Length() < .0001f);
+    const auto id = manager.BeginTemporaryView(Vector3::UnitX, Vector3::Zero, 0.f);
+    CHECK(id && !manager.SetManualView(view));
+    fixed->UpdateCamera(0.f);
+    CHECK((renderer.GetCameraPosition() - Vector3::UnitX).Length() < .0001f);
+    CHECK(manager.CancelTemporaryView(id));
+    CHECK(manager.SetManualView(view));
+    CHECK((renderer.GetInvViewMatrix().GetTranslation() - eye).Length() < .0001f);
+}
+
 void TemporaryCameraView()
 {
     struct Camera : toy::CameraComponent
@@ -271,14 +297,22 @@ void TemporaryCameraView()
         using CameraComponent::CameraComponent;
         int updates = 0, activations = 0;
         void UpdateCamera(float) override { ++updates; }
-        void OnActivated(const Vector3&, const Vector3&) override { ++activations; }
+        Vector3 previousEye, previousTarget;
+        void OnActivated(const Vector3& eye, const Vector3& target) override
+        {
+            ++activations;
+            previousEye = eye;
+            previousTarget = target;
+        }
+        void Seed() { mCameraPosition = Vector3::UnitX; mCameraTarget = Vector3::UnitY; }
     };
     using State = toy::CameraManager::ViewState;
     toy::Application app;
     toy::VKRenderer renderer;
     auto& manager = *app.GetCameraManager();
     const auto start = Matrix4::CreateLookAt(Vector3(0, 1, -8), Vector3::Zero, Vector3::UnitY);
-    renderer.SetViewMatrix(start);
+    app.GetCameraManager()->BindOutput(&renderer);
+    app.GetCameraManager()->SetManualView(start);
     auto restored = [&] {
         const auto view = renderer.GetViewMatrix();
         for (int i = 0; i < 4; ++i)
@@ -286,58 +320,72 @@ void TemporaryCameraView()
                 CHECK(view.mat[i][j] == start.mat[i][j]);
     };
     auto begin = [&](float seconds) {
-        return manager.BeginTemporaryView(renderer, Vector3(4, 2, 0), Vector3::Zero, seconds);
+        return manager.BeginTemporaryView(Vector3(4, 2, 0), Vector3::Zero, seconds);
     };
     toy::CameraManager::ViewID last;
+    toy::CameraHandle stale;
     {
         toy::Actor actor(&app);
         auto* camera = actor.CreateComponent<Camera>();
-        manager.SetActiveCamera(camera);
+        auto* other = actor.CreateComponent<Camera>();
+        stale = camera->Handle();
+        CHECK(manager.CameraCount() == 2);
+        manager.Activate(other->Handle());
+        other->Seed();
+        manager.Activate(camera->Handle());
+        manager.Activate(camera->Handle());
+        CHECK(camera->previousEye == Vector3::UnitX && camera->previousTarget == Vector3::UnitY);
+        CHECK(!other->GetIsEnabled() && camera->GetIsEnabled());
+        camera->SetIsEnabled(false);
+        camera->OnUpdate(.1f);
+        CHECK(camera->updates == 0);
+        camera->SetIsEnabled(true);
         const auto id = begin(1.f);
         CHECK(id && !begin(1.f));
         camera->OnUpdate(.1f);
         CHECK(camera->updates == 0 && manager.GetActiveCamera() == camera);
-        CHECK(manager.UpdateTemporaryView(renderer, id, .5f) == State::Moving);
+        CHECK(manager.UpdateTemporaryView(id, .5f) == State::Moving);
         CHECK(manager.TemporaryViewWeight(id) == .5f);
         CHECK(manager.ReturnTemporaryView(id, .5f));
         CHECK(!manager.ReturnTemporaryView(id, .5f));
-        CHECK(manager.UpdateTemporaryView(renderer, id, .25f) == State::Returning);
+        CHECK(manager.UpdateTemporaryView(id, .25f) == State::Returning);
         CHECK(manager.TemporaryViewWeight(id) == .25f);
-        CHECK(manager.UpdateTemporaryView(renderer, id, .25f) == State::Restored);
-        CHECK(manager.UpdateTemporaryView(renderer, id, 1.f) == State::Inactive);
+        CHECK(manager.UpdateTemporaryView(id, .25f) == State::Restored);
+        CHECK(manager.UpdateTemporaryView(id, 1.f) == State::Inactive);
         restored();
         camera->OnUpdate(.1f);
         CHECK(camera->updates == 1 && camera->activations == 1);
 
         const auto second = begin(0.f);
-        CHECK(second && second != id && !manager.CancelTemporaryView(renderer, id));
-        CHECK(manager.UpdateTemporaryView(renderer, second, 0.f) == State::Holding);
+        CHECK(second && second != id && !manager.CancelTemporaryView(id));
+        CHECK(manager.UpdateTemporaryView(second, 0.f) == State::Holding);
         CHECK((renderer.GetCameraPosition() - Vector3(4, 2, 0)).Length() < .0001f);
         CHECK(manager.ReturnTemporaryView(second, 1.f));
-        CHECK(manager.CancelTemporaryView(renderer, second));
-        CHECK(manager.UpdateTemporaryView(renderer, second, 2.f) == State::Inactive);
+        CHECK(manager.CancelTemporaryView(second));
+        CHECK(manager.UpdateTemporaryView(second, 2.f) == State::Inactive);
         restored();
         const auto cut = begin(1.f);
         const Vector3 eye(2, 3, -2);
-        CHECK(!manager.RetargetTemporaryView(renderer, second, eye, Vector3::Zero, 0.f));
-        CHECK(manager.RetargetTemporaryView(renderer, cut, eye, Vector3::Zero, 0.f));
+        CHECK(!manager.RetargetTemporaryView(second, eye, Vector3::Zero, 0.f));
+        CHECK(manager.RetargetTemporaryView(cut, eye, Vector3::Zero, 0.f));
         CHECK((renderer.GetCameraPosition() - eye).Length() < .0001f);
-        CHECK(manager.RetargetTemporaryView(renderer, cut, Vector3(4, 1, 2), Vector3::Zero, 1.f));
-        CHECK(manager.UpdateTemporaryView(renderer, cut, .5f) == State::Moving);
+        CHECK(manager.RetargetTemporaryView(cut, Vector3(4, 1, 2), Vector3::Zero, 1.f));
+        CHECK(manager.UpdateTemporaryView(cut, .5f) == State::Moving);
         const auto midway = renderer.GetCameraPosition();
         CHECK((midway - eye).Length() > .1f);
         CHECK(manager.ReturnTemporaryView(cut, .5f));
-        CHECK(!manager.RetargetTemporaryView(renderer, cut, eye, Vector3::Zero, 0.f));
-        CHECK(manager.UpdateTemporaryView(renderer, cut, 0.f) == State::Returning);
+        CHECK(!manager.RetargetTemporaryView(cut, eye, Vector3::Zero, 0.f));
+        CHECK(manager.UpdateTemporaryView(cut, 0.f) == State::Returning);
         CHECK((renderer.GetCameraPosition() - midway).Length() < .0001f);
-        CHECK(manager.UpdateTemporaryView(renderer, cut, .5f) == State::Restored);
+        CHECK(manager.UpdateTemporaryView(cut, .5f) == State::Restored);
         restored();
         last = begin(.5f);
     }
     CHECK(!manager.GetActiveCamera());
-    CHECK(manager.UpdateTemporaryView(renderer, last, 1.f) == State::Holding);
+    CHECK(!manager.Resolve(stale) && !manager.Activate(stale) && manager.CameraCount() == 0);
+    CHECK(manager.UpdateTemporaryView(last, 1.f) == State::Holding);
     CHECK(manager.ReturnTemporaryView(last, 0.f));
-    CHECK(manager.UpdateTemporaryView(renderer, last, 0.f) == State::Restored);
+    CHECK(manager.UpdateTemporaryView(last, 0.f) == State::Restored);
     CHECK(!manager.HasTemporaryView());
     restored();
 }
@@ -428,6 +476,7 @@ void RunRuntimeTests()
     ActorHandleLifetime();
     ActorFrameOrder();
     CameraTransitionPath();
+    CameraOutput();
     TemporaryCameraView();
     CameraWallCollision();
 }

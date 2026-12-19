@@ -1,3 +1,4 @@
+#include "Camera/CameraManager.h"
 #include "KitEditor/EditorPanel.h"
 #include "Entry.h"
 #include "Common/Project.h"
@@ -529,7 +530,7 @@ struct ObjectDesigner::Workspace
             const Vector3 dir(std::sin(yaw)*std::cos(pitch), std::sin(pitch), std::cos(yaw)*std::cos(pitch));
             auto view = Matrix4::CreateLookAt(target + dir * distance, target, Vector3::UnitY);
             auto* renderer = app.GetRenderer();
-            renderer->SetViewMatrix(view);
+            app.GetCameraManager()->SetManualView(view);
             auto proj = renderer->GetProjectionMatrix();
             proj.mat[2][0] = -width / size.x;
             renderer->SetProjectionMatrix(proj);

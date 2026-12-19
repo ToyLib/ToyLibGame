@@ -37,33 +37,7 @@ void FixedCameraComponent::LookAt(const Vector3& eye,
 //======================================================================
 void FixedCameraComponent::UpdateCamera(float /*deltaTime*/)
 {
-    Vector3 eye = mCameraPosition;
-    Vector3 at  = mCameraTarget;
-    Vector3 up  = mUpVector;
-
-    Vector3 forward = at - eye;
-
-    // 視点と注視点が重なってもビュー行列を組み立てられるよう、前方に +Z を使う。
-    if (forward.IsZero())
-    {
-        forward = Vector3::UnitZ;
-        at      = eye + forward;
-    }
-
-    forward.Normalize();
-
-    // 視線と上方向がほぼ平行なら上方向を差し替える
-    if (std::fabs(Vector3::Dot(forward, up)) > 0.99f)
-    {
-        up = Vector3::UnitX;
-
-        if (std::fabs(Vector3::Dot(forward, up)) > 0.99f)
-        {
-            up = Vector3::UnitZ;
-        }
-    }
-
-    SetViewMatrix(Matrix4::CreateLookAt(eye, at, up));
+    SubmitPose({mCameraPosition, mCameraTarget, mUpVector});
 }
 
 } // namespace toy

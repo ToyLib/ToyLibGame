@@ -9,6 +9,7 @@
 #include "Render/LightingManager.h"
 #include <cstring>
 #include "ToyLib.h"
+#include "Render/RenderBackendState.h"
 #include "../../ToyLib/src/Render/FrameQueueBuilder.h"
 #include "../../ToyKit/src/KitEditor/Layout/StagePanel.h"
 #include <iostream>
@@ -754,8 +755,9 @@ struct SmokeApp : toy::Application
 };
 } // namespace
 
-int main()
+int main(int argc, char** argv)
 {
+    if (argc > 1) toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
     SmokeApp app;
     if (!app.Initialize()) return 1;
     app.RunLoop();

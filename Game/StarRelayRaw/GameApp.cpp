@@ -84,7 +84,7 @@ void Application::InitGame()
     auto* camera = actor()->CreateComponent<FixedCameraComponent>();
     auto center = Ground(0,0);
     camera->LookAt(center + Vector3(0,26,-19), center);
-    GetCameraManager()->SetActiveCamera(camera);
+    GetCameraManager()->Activate(camera->Handle());
 
     master = actor();
     master->SetPosition(center);

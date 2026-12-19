@@ -3,8 +3,7 @@
 //======================================================================
 #pragma once
 
-#include "Camera/CameraComponent.h"
-#include "Camera/CameraAirYController.h"
+#include "Camera/TrackingCameraComponent.h"
 #include "Utils/MathUtil.h"
 
 namespace toy {
@@ -27,7 +26,7 @@ namespace toy {
 //    “上に逃がさず” target 側へ距離を詰める。
 //    距離はスムーズに縮め、壁が無ければゆっくり戻す。
 //======================================================================
-class OrbitCameraComponent : public CameraComponent
+class OrbitCameraComponent : public TrackingCameraComponent
 {
 public:
     explicit OrbitCameraComponent(class Actor* owner);
@@ -47,19 +46,6 @@ public:
     float GetYawSpeed() const { return mYawSpeed; }
     void  SetYawSpeed(float speed) { mYawSpeed = speed; }
 
-    //------------------------------------------------------------------
-    // Air Y behavior control (delegates to CameraAirYController)
-    //------------------------------------------------------------------
-    void SetWallCollisionEnabled(bool enabled) { mWallCollisionEnabled = enabled; }
-    bool IsWallCollisionEnabled() const { return mWallCollisionEnabled; }
-
-    void SetFreezeYInAir(bool enable) { mAirY.SetEnabled(enable); }
-    bool GetFreezeYInAir() const { return mAirY.IsEnabled(); }
-
-    void SetRecoverSeconds(float targetSec, float cameraSec);
-    void SetFallAssistSeconds(float targetSec, float cameraSec);
-    void SetFallOutOfViewThreshold(float thresholdY, float hysteresisY);
-
 private:
     //==================================================================
     // Internal helpers
@@ -78,8 +64,6 @@ private:
                                     const Vector3& target,
                                     const Vector3& desiredPos);
 
-    void ApplyView(const Vector3& cameraPos,
-                   const Vector3& target);
 
 private:
     //==================================================================
@@ -111,11 +95,6 @@ private:
     // 遮蔽で寄せる補間（強すぎると“飛び”やすいので 12 推奨）
     float   mWallLerpSpeed { 12.0f };
 
-    //==================================================================
-    // Air Y control (composed)
-    //==================================================================
-    CameraAirYController mAirY {};
-    bool mWallCollisionEnabled { true };
 
     //==================================================================
     // Wall collision tuning (distance control)

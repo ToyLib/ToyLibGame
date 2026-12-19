@@ -1,101 +1,82 @@
+#include <atomic>
 #include "Camera/CameraManager.h"
 #include "Camera/CameraComponent.h"
 #include "Render/IRenderer.h"
 
 namespace toy {
 
-void CameraManager::RegisterCamera(CameraComponent *cam)
+CameraHandle CameraRegistry::Add(CameraComponent& camera)
 {
-    if (!cam)
-    {
-        return;
-    }
-    mCameras.push_back(cam);
+    static std::atomic<std::uint64_t> next{1};
+    const auto id = next.fetch_add(1, std::memory_order_relaxed);
+    mEntries.emplace(id, &camera);
+    return {id};
 }
 
-void CameraManager::UnregisterCamera(CameraComponent* cam)
+void CameraManager::UnregisterCamera(CameraHandle handle)
 {
-    if (!cam)
-    {
-        return;
-    }
-    
-    auto it = std::find(mCameras.begin(), mCameras.end(), cam);
-    if (it != mCameras.end())
-    {
-        // アクティブカメラが消える場合は無効化
-        if (mActiveCamera == cam)
-        {
-            mActiveCamera = nullptr;
-        }
-
-        mCameras.erase(it);
-    }
+    if (mActive.id == handle.id) mActive = {};
+    mRegistry.Remove(handle);
 }
 
-//------------------------------------------------------------------
-// SetActiveCamera
-//
-//  ・アクティブカメラを切替える
-//  ・前カメラ → 次カメラへ
-//      「最後に描画していた位置/注視点」を引き継ぐため
-//      prevPos / prevTarget を渡す
-//------------------------------------------------------------------
-void CameraManager::SetActiveCamera(CameraComponent *next)
+bool CameraManager::Activate(CameraHandle handle)
 {
-    // 既にアクティブなら何もしない
-    if (mActiveCamera == next)
+    auto* next = Resolve(handle);
+    if (handle.id && !next) return false;
+    if (mActive.id == handle.id) return true;
+
+    Vector3 eye = Vector3::Zero;
+    Vector3 target = Vector3::Zero;
+    if (auto* previous = GetActiveCamera())
     {
-        return;
+        eye = previous->GetCameraPosition();
+        target = previous->GetCameraTarget();
+        previous->SetIsEnabled(false);
     }
-
-    Vector3 prevPos    = Vector3::Zero;
-    Vector3 prevTarget = Vector3::Zero;
-
-    // 旧カメラの情報を取得
-    if (mActiveCamera)
+    mActive = handle;
+    if (next)
     {
-        prevPos    = mActiveCamera->GetCameraPosition();
-        prevTarget = mActiveCamera->GetCameraTarget();
-
-        // 旧カメラは無効化
-        mActiveCamera->SetIsEnabled(false);
+        next->SetIsEnabled(true);
+        next->OnActivated(eye, target);
     }
-
-    // 切替
-    mActiveCamera = next;
-
-    if (mActiveCamera)
-    {
-        // 切り替え先の OnActivated() で視点を補間できるよう、直前のカメラ位置と注視点を渡す。
-        mActiveCamera->OnActivated(prevPos, prevTarget);
-
-        // 新カメラは有効化
-        mActiveCamera->SetIsEnabled(true);
-    }
+    return true;
 }
 
-CameraManager::ViewID CameraManager::BeginTemporaryView(IRenderer& renderer, const Vector3& eye,
+bool CameraManager::SetManualView(const Matrix4& view)
+{
+    if (!mOutput || mView) return false;
+    mOutput->SetViewMatrix(view);
+    return true;
+}
+
+void CameraManager::Submit(CameraHandle source, const CameraPose& pose)
+{
+    if (source.id != mActive.id) return;
+    auto* camera = GetActiveCamera();
+    if (camera && camera->GetIsEnabled()) SetManualView(pose.ToViewMatrix());
+}
+
+CameraManager::ViewID CameraManager::BeginTemporaryView(const Vector3& eye,
                                                         const Vector3& target, float seconds, Ease ease)
 {
-    if (mView) return 0;
+    if (!mOutput || mView) return 0;
     if (++mViewID == 0) ++mViewID;
     // 復帰用にカメラのポインタを保持せず、開始時のビューを軌道に保存する。
-    const auto original = renderer.GetViewMatrix();
+    const auto original = mOutput->GetViewMatrix();
     mView.emplace(TemporaryView{original, CameraTransition(original, eye, target), Tween(seconds, ease)});
-    if (mView->tween.IsFinished()) renderer.SetViewMatrix(mView->path.ViewAt(1.f));
+    if (mView->tween.IsFinished()) mOutput->SetViewMatrix(mView->path.ViewAt(1.f));
     return mViewID;
 }
 
-bool CameraManager::RetargetTemporaryView(IRenderer& renderer, ViewID id, const Vector3& eye,
+bool CameraManager::RetargetTemporaryView(ViewID id, const Vector3& eye,
                                           const Vector3& target, float seconds)
 {
-    if (!mView || id != mViewID || mView->returning || !std::isfinite(seconds) ||
+    if (!mOutput || !mView || id != mViewID || mView->returning || !std::isfinite(seconds) ||
         seconds < 0.f || (eye - target).IsZero()) return false;
     mView->retargeted = true;
-    mView->path = CameraTransition(renderer.GetViewMatrix(), eye, target);
+    mView->path = CameraTransition(mOutput->GetViewMatrix(), eye, target);
     mView->tween = Tween(seconds, Ease::SmoothStep);
-    if (seconds == 0.f) renderer.SetViewMatrix(mView->path.ViewAt(1.f));
+    if (seconds == 0.f) mOutput->SetViewMatrix(mView->path.ViewAt(1.f));
     return true;
 }
 
@@ -106,7 +87,7 @@ float CameraManager::TemporaryViewWeight(ViewID id) const
 
 bool CameraManager::ReturnTemporaryView(ViewID id, float seconds)
 {
-    if (!mView || id != mViewID || mView->returning) return false;
+    if (!mOutput || !mView || id != mViewID || mView->returning) return false;
     if (mView->retargeted)
     {
         // 早送りで補間中に終了した場合も、最後に表示した構図から開始時のビューへ戻す。
@@ -121,26 +102,26 @@ bool CameraManager::ReturnTemporaryView(ViewID id, float seconds)
     return true;
 }
 
-CameraManager::ViewState CameraManager::UpdateTemporaryView(IRenderer& renderer, ViewID id, float dt)
+CameraManager::ViewState CameraManager::UpdateTemporaryView(ViewID id, float dt)
 {
-    if (!mView || id != mViewID) return ViewState::Inactive;
+    if (!mOutput || !mView || id != mViewID) return ViewState::Inactive;
     auto& tween = mView->tween;
     if (!mView->returning && tween.IsFinished()) return ViewState::Holding;
     tween.Update(dt);
     if (mView->returning && tween.IsFinished())
     {
-        CancelTemporaryView(renderer, id);
+        CancelTemporaryView(id);
         return ViewState::Restored;
     }
-    renderer.SetViewMatrix(mView->path.ViewAt(tween.GetValue()));
+    mOutput->SetViewMatrix(mView->path.ViewAt(tween.GetValue()));
     if (mView->returning) return ViewState::Returning;
     return tween.IsFinished() ? ViewState::Holding : ViewState::Moving;
 }
 
-bool CameraManager::CancelTemporaryView(IRenderer& renderer, ViewID id)
+bool CameraManager::CancelTemporaryView(ViewID id)
 {
-    if (!mView || id != mViewID) return false;
-    renderer.SetViewMatrix(mView->original);
+    if (!mOutput || !mView || id != mViewID) return false;
+    mOutput->SetViewMatrix(mView->original);
     mView.reset();
     return true;
 }

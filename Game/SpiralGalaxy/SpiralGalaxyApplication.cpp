@@ -325,7 +325,7 @@ void SpiralGalaxyApplication::InitGame()
 
     mField = GetActorManager()->Create<toy::Actor>()->CreateComponent<StarField>();
     mCamera = GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::FixedCameraComponent>();
-    GetCameraManager()->SetActiveCamera(mCamera);
+    GetCameraManager()->Activate(mCamera->Handle());
 
     auto* hud = GetActorManager()->Create<toy::Actor>();
     const auto small = GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/Hermit-Bold.otf", 15);

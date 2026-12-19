@@ -1,7 +1,6 @@
 #pragma once
 
-#include "Camera/CameraComponent.h"
-#include "Camera/CameraAirYController.h"
+#include "Camera/TrackingCameraComponent.h"
 #include "Input/InputSystem.h" // InputState, Button
 
 namespace toy {
@@ -62,7 +61,7 @@ inline void UpdateSpring(
 //      - 落下中   : 見失いそうな時のみ追従
 //      - 着地後   : target 早め / camera 遅めで自然復帰
 //======================================================================
-class FollowCameraComponent : public CameraComponent
+class FollowCameraComponent : public TrackingCameraComponent
 {
 public:
     explicit FollowCameraComponent(Actor* owner);
@@ -111,27 +110,6 @@ public:
         mHeightSpeed = speed;
     }
 
-    //------------------------------------------------------------------
-    // Air-Y behavior (delegates)
-    //------------------------------------------------------------------
-    void SetWallCollisionEnabled(bool enabled) { mWallCollisionEnabled = enabled; }
-    bool IsWallCollisionEnabled() const { return mWallCollisionEnabled; }
-
-    void SetFreezeYInAir(bool enable)
-    {
-        mAirY.SetEnabled(enable);
-    }
-
-    bool GetFreezeYInAir() const
-    {
-        return mAirY.IsEnabled();
-    }
-
-    void SetRecoverSeconds(float targetSec, float cameraSec);
-    void SetFallAssistSeconds(float targetSec, float cameraSec);
-    void SetFallOutOfViewThreshold(float thresholdY,
-                                   float hysteresisY);
-
 private:
     void ResolveWall(Vector3& position, const Vector3& target);
     Vector3 ComputeIdealPos() const;
@@ -163,11 +141,6 @@ private:
     float mMinVertDist { 1.0f };
     float mMaxVertDist { 10.0f };
 
-    // ------------------------------------------------------------
-    // Air Y controller (composed)
-    // ------------------------------------------------------------
-    CameraAirYController mAirY {};
-    bool mWallCollisionEnabled { false };
 };
 
 } // namespace toy

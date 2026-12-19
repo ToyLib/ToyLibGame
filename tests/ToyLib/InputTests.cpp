@@ -1,4 +1,5 @@
 #include "TestSupport.h"
+#include "../../ToyLib/src/Camera/CameraOrbitInput.h"
 #include "Input/InputSystem.h"
 #include "UI/UIInput.h"
 #include "../../ToyLib/src/Input/InputRouter.h"
@@ -145,11 +146,17 @@ void RunInputTests()
     CHECK(SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 32767));
     pump();
     CHECK(state.Gamepad.LeftTrigger() > .99f && state.Down(Button::L2));
+    CHECK(SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 32767));
+    CHECK(SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, 32767));
+    pump();
+    const auto orbit = CameraOrbitInput::Read(state);
+    CHECK(orbit.yawSpeed == Math::ToRadians(120.f) && orbit.height == 1.f);
     SDL_CloseJoystick(pad);
     CHECK(SDL_DetachVirtualJoystick(id));
     pump();
     CHECK(!state.Gamepad.IsConnected());
     CHECK(state.Gamepad.LeftStick().x == 0);
+    CHECK(CameraOrbitInput::Read(state).yawSpeed == 0.f);
     CHECK(state.Released(Button::A));
     pump();
     CHECK(!state.Released(Button::A));

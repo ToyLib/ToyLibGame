@@ -16,8 +16,8 @@ std::optional<Vector3> FocusPoint(const Prefab& actor, const std::string& marker
 }
 } // namespace
 
-DialogueShot::DialogueShot(Application* app, IRenderer* renderer)
-    : UIScreen(app), mRenderer(renderer ? renderer : app->GetRenderer())
+DialogueShot::DialogueShot(Application* app)
+    : UIScreen(app)
 {
     SetPausesGame(true);
     SetModal(true);
@@ -31,7 +31,7 @@ DialogueShot::~DialogueShot()
 
 bool DialogueShot::Begin(Prefab& first, Prefab& second, const DialogueShotDesc& desc)
 {
-    if (!mRenderer || IsPlaying() || &first == &second || !std::isfinite(desc.duration) || desc.duration < 0.f) return false;
+    if (IsPlaying() || &first == &second || !std::isfinite(desc.duration) || desc.duration < 0.f) return false;
     const auto a = first.GetPosition();
     const auto b = second.GetPosition();
     Vector3 towardFirst = a - b;
@@ -46,7 +46,7 @@ bool DialogueShot::Begin(Prefab& first, Prefab& second, const DialogueShotDesc& 
     const auto eye = center + side * desc.sideDistance + towardFirst * desc.towardFirst
                    + Vector3(0, desc.eyeHeight, 0);
     const auto target = center + Vector3(0, desc.targetHeight, 0);
-    mViewID = GetApp()->GetCameraManager()->BeginTemporaryView(*mRenderer, eye, target, desc.duration);
+    mViewID = GetApp()->GetCameraManager()->BeginTemporaryView(eye, target, desc.duration);
     if (!mViewID) return false;
 
     mFirst = {first.GetTargetHandle(), first.GetRotation(),
@@ -76,7 +76,7 @@ ScenarioPlayer::OnCamera DialogueShot::CameraHandler(const IScene& scene, std::m
                 return;
             }
             const auto target = *point + offset;
-            if (GetApp()->GetCameraManager()->RetargetTemporaryView(*mRenderer, mViewID,
+            if (GetApp()->GetCameraManager()->RetargetTemporaryView(mViewID,
                     marker->position, target, cue.duration))
             {
                 mFocus = Focus{it->second, marker->position, offset, target, cue.marker};
@@ -101,7 +101,7 @@ void DialogueShot::Return(std::function<void()> done)
 void DialogueShot::Cancel()
 {
     if (!IsPlaying()) return;
-    GetApp()->GetCameraManager()->CancelTemporaryView(*mRenderer, mViewID);
+    GetApp()->GetCameraManager()->CancelTemporaryView(mViewID);
     Finish(false);
 }
 
@@ -109,7 +109,7 @@ void DialogueShot::OnUpdate(float dt)
 {
     if (!IsPlaying()) return;
     using State = CameraManager::ViewState;
-    const auto state = GetApp()->GetCameraManager()->UpdateTemporaryView(*mRenderer, mViewID, dt);
+    const auto state = GetApp()->GetCameraManager()->UpdateTemporaryView(mViewID, dt);
     if (state == State::Restored || state == State::Inactive)
     {
         Finish(state == State::Restored);
@@ -123,7 +123,7 @@ void DialogueShot::OnUpdate(float dt)
             {
                 const auto target = *point + mFocus->offset;
                 if (target != mFocus->target && GetApp()->GetCameraManager()->RetargetTemporaryView(
-                        *mRenderer, mViewID, mFocus->eye, target, 0.f))
+                        mViewID, mFocus->eye, target, 0.f))
                     mFocus->target = target;
             }
         }

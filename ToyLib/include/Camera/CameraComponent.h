@@ -7,16 +7,18 @@
 //  ・Update() では：
 //        - CameraManager から「自分がアクティブか」を確認
 //        - アクティブなら UpdateCamera() を呼び出す
-//        - 派生クラスの UpdateCamera() でビュー行列を更新し、レンダラーに渡す。
+//        - 派生クラスの UpdateCamera() で視点を計算し、Manager に渡す。
 //
 //  ・CameraManager との関係：
-//        - SetActiveCamera() 時に OnActivated() が呼ばれる
+//        - Activate() 時に OnActivated() が呼ばれる
 //        - prevPos / prevTarget に
 //              「直前まで表示していたカメラの情報」
 //          が渡されるため、
 //              → そこからスムーズに遷移したい場合に活用する
 //======================================================================
 #pragma once
+#include "Camera/CameraPose.h"
+#include "Camera/CameraRegistry.h"
 
 #include "Engine/Core/Component.h"
 #include "Utils/MathUtil.h"
@@ -31,6 +33,7 @@ class CameraComponent : public Component
 public:
     CameraComponent(class Actor* owner, int updateOrder = 200);
     virtual ~CameraComponent();
+    CameraHandle Handle() const { return mHandle; }
 
     //------------------------------------------------------------------
     // Component::OnUpdate()
@@ -44,7 +47,7 @@ public:
     // 各カメラ固有の挙動
     //
     //  ・派生クラスで「位置更新」「ターゲット更新」
-    //  ・最後に View 行列を SetViewMatrix() で登録する想定
+    //  ・最後に 視点を SubmitPose() で登録する想定
     //------------------------------------------------------------------
     virtual void UpdateCamera(float deltaTime) {}
 
@@ -94,20 +97,12 @@ protected:
     Vector3 mCameraPosition { Vector3::Zero };
     Vector3 mCameraTarget   { Vector3::Zero };
 
-    //------------------------------------------------------------------
-    // Renderer に View 行列を渡す
-    //------------------------------------------------------------------
-    void SetViewMatrix(const Matrix4& view);
-
-    //------------------------------------------------------------------
-    // カメラ位置の内部保持用ヘルパ
-    //------------------------------------------------------------------
-    void SetCameraPosition(const Vector3& pos)
-    {
-        mCameraPosition = pos;
-    }
+    void SubmitPose(const CameraPose& pose);
 
     bool mIsEnabled { true };
+
+private:
+    CameraHandle mHandle;
 };
 
 } // namespace toy

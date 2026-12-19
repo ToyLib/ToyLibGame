@@ -1,3 +1,4 @@
+#include "Camera/CameraManager.h"
 #include "KitEditor/EditorPanel.h"
 #include "Entry.h"
 #include "Project.h"
@@ -778,7 +779,7 @@ struct CharacterDesigner::Workspace
             view = Matrix4::CreateLookAt(at + Vector3(std::sin(angle) * distance, 3, std::cos(angle) * distance),
                                          at, Vector3::UnitY);
         }
-        app.GetRenderer()->SetViewMatrix(view);
+        app.GetCameraManager()->SetManualView(view);
         Guides world{view, projection, size, ImGui::GetWindowDrawList()};
         if (showGrid) world.Grid(48);
         if (showAxes) world.Axes();
@@ -993,7 +994,7 @@ struct CharacterDesigner::Workspace
             const Vector3 eye = at + Vector3(std::sin(angle) * distance, 0.5f, std::cos(angle) * distance);
             view = Matrix4::CreateLookAt(eye, at, Vector3::UnitY);
         }
-        app.GetRenderer()->SetViewMatrix(view);
+        app.GetCameraManager()->SetManualView(view);
         if (!skin->GetMesh()) return;
         Guides guides{view, projection, size, ImGui::GetWindowDrawList()};
         if (showGrid) guides.Grid(top ? c.sight : distance);

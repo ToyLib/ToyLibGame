@@ -45,7 +45,7 @@ void FermatApplication::InitGame()
     RefreshSearchHUD();
     mCamera = GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::FixedCameraComponent>();
     AimCamera();
-    GetCameraManager()->SetActiveCamera(mCamera);
+    GetCameraManager()->Activate(mCamera->Handle());
 }
 
 void FermatApplication::ShutdownGame()

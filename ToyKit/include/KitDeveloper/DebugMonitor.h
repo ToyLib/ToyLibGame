@@ -41,7 +41,7 @@ public:
     void SetTextColor(const Vector3& color) { mTextColor = color; }
 
 private:
-    enum class Tab { Main, Render, GPU, Assets, Audio, Input, Actors, Physics, UI };
+    enum class Tab { Main, Render, GPU, Assets, Audio, Input, Actors, Physics, UI, Camera };
     Tab mSelectedTab{Tab::Main};
 
     friend class ImGuiSystem;
@@ -58,6 +58,7 @@ private:
     void DrawActorsTab();
     void DrawPhysicsTab();
     void DrawUITab();
+    void DrawCameraTab();
     char mPhysicsSearch[96]{};
     int mPhysicsFilter{};
     char mActorSearch[96]{};

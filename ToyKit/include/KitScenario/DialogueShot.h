@@ -23,7 +23,7 @@ struct DialogueShotDesc
 class DialogueShot final : public UIScreen
 {
 public:
-    explicit DialogueShot(Application* app, IRenderer* renderer = nullptr);
+    explicit DialogueShot(Application* app);
     ~DialogueShot() override;
 
     // 会話 UI を開く前に呼ぶ。一時視点が使用中なら何も変更しない。
@@ -44,7 +44,6 @@ private:
     void FaceEachOther(float weight);
     void Finish(bool completed);
 
-    IRenderer* mRenderer;
     Turn mFirst, mSecond;
     struct Focus
     {

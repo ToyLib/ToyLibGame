@@ -7,7 +7,7 @@ namespace character_designer {
 
 PlayerTest::PlayerTest(toy::Application& app, const toy::kit::character::CharacterData& player,
                        PlayerTestMode mode, const toy::kit::character::CharacterData& target)
-    : mCameras(*app.GetCameraManager()), mPrevious(mCameras.GetActiveCamera()),
+    : mCameras(*app.GetCameraManager()), mPrevious(mCameras.ActiveHandle()),
       mPlayer(toy::kit::character::CreatePlayer(player, &app))
 {
     using namespace toy::kit::character;
@@ -41,7 +41,7 @@ PlayerTest::PlayerTest(toy::Application& app, const toy::kit::character::Charact
 PlayerTest::~PlayerTest()
 {
     // Actor の回収より先にカメラと判定を外す。Restart でも旧個体を残さない。
-    mCameras.SetActiveCamera(mPrevious);
+    mCameras.Activate(mPrevious);
     Body().SetAttackColliderActive(false);
     Body().SetCollisionEnabled(false);
     for (auto& dummy : mDummies) dummy->SetCollisionEnabled(false);

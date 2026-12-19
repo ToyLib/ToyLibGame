@@ -1,3 +1,4 @@
+#include "Camera/CameraManager.h"
 #include "SceneViewerSession.h"
 
 namespace toy::kit {
@@ -68,7 +69,7 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
                 for (const auto& [id, handle] : mSession->owner->Captures())
                     if (handle.Resolve()) mSession->hud->captureIds.push_back(id);
             }
-            GetApp()->GetRenderer()->SetViewMatrix(mSession->view);
+            GetApp()->GetCameraManager()->SetManualView(mSession->view);
         }
     }
     mTab = tab;
@@ -102,7 +103,7 @@ void SceneViewer::SetPaused(bool paused)
         mMarker.reset();
         mSession->RestoreOverview(*GetApp()->GetRenderer());
         mSession->Restore();
-        GetApp()->GetRenderer()->SetViewMatrix(mSession->view);
+        GetApp()->GetCameraManager()->SetManualView(mSession->view);
         Hide();
     }
 }
@@ -271,7 +272,7 @@ void SceneViewer::DrawPanel()
     {
         if (mMarker)
         {
-            GetApp()->GetRenderer()->SetViewMatrix(session.view);
+            GetApp()->GetCameraManager()->SetManualView(session.view);
         }
         if (mTab != SceneEditorTab::Layout)
         {

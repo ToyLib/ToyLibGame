@@ -1,3 +1,4 @@
+#include "Camera/CameraRegistry.h"
 #pragma once
 
 #include "KitCharacter/CharacterFactory.h"
@@ -20,7 +21,7 @@ public:
 
 private:
     toy::CameraManager& mCameras;
-    toy::CameraComponent* mPrevious;
+    toy::CameraHandle mPrevious;
     std::unique_ptr<toy::kit::Agent<toy::kit::Character>> mPlayer;
     std::vector<std::unique_ptr<toy::kit::Character>> mDummies;
     std::unique_ptr<toy::kit::Agent<toy::kit::Character>> mEnemy;
