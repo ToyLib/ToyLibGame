@@ -15,7 +15,7 @@ Object Designer の配置物と SceneCapture、C++ から配置するエフェ�
 
 [ObjectData.h](../../../ToyKit/include/KitObject/ObjectData.h) の `ObjectData` は、モデルまたは Billboard 画像、描画設定、当たり判定、音、パーティクルを保持します。`ReadObject` と `SaveObject` で読み書きし、`ObjectJson` で保存内容を確認できます。
 
-通常は [Object Designer](../../../tools/Studio/ObjectDesigner/README.md) で保存した定義を **Layout → Refresh Assets → + Static** から `Object/<ID>` として選びます。`IScene::RefreshStudioObjects` が配置処理を登録するので、個別の生成関数は不要です。
+通常は [Object Designer](../../toykit/designers/object.md) で保存した定義を **Layout → Refresh Assets → + Static** から `Object/<ID>` として選びます。`IScene::RefreshStudioObjects` が配置処理を登録するので、個別の生成関数は不要です。
 
 [ObjectPlacement.h](../../../ToyKit/include/KitObject/ObjectPlacement.h) の `PlaceObject(actor, data, item)` は、生成したばかりの Actor にコンポーネントを追加します。位置は `ScenePlacement`、倍率は配置側の指定があればその値、なければ定義の値を使います。回転はモデルの補正と配置時の回転を合成します。プレビューと配置処理は `ApplyObjectMesh` または `ApplyObjectBillboard` と、当たり判定の `ObjectData::Bounds` を共有します。
 
@@ -66,13 +66,6 @@ HUD は撮影テクスチャを直接表示します。板の Surface エフェ�
 
 [EffectActor.h](../../../ToyKit/include/KitObject/EffectActor.h) の `EffectActor` は `toy::Actor` の派生クラスです。ワールド座標に単独で配置するか、`StaticObject` に取り付けます。取り付けた場合は親のローカル座標をワールド座標に変換して追従し、親が破棄されると自身も終了します。[焚き火の配置例](../../toykit/field.md) を参照してください。
 
-## 以前の C++ コードからの移行
+## 配置 API の選択
 
-| 旧 API | 現在の API |
-|---|---|
-| `KitPrefab/StudioObject.h`、`StudioObject` | `KitObject/ObjectData.h`、`ObjectData` |
-| `data.ApplyMesh(mesh)` | `KitObject/ObjectPlacement.h` の `ApplyObjectMesh(mesh, data)` |
-| `data.Place(actor, item)` | `KitObject/ObjectPlacement.h` の `PlaceObject(actor, data, item)` |
-| `KitPrefab/EffectObject.h`、`EffectObject`、`EffectObjectDesc` | `KitObject/EffectActor.h`、`EffectActor`、`EffectActorDesc` |
-
-レイアウトの `Object/<ID>` はそのまま使えます。`ToyKit.Object.1` の旧ファイルは、[Brick.json](../../../Game/OniTaiji/Studio/Objects/Brick.json) を参考に不足項目を補ってください。モデルには `outline` が必要です。モデルと画像の両方で `collider.gravity`、`particles`、`simpleShadow` が必須です。簡易影を使わない場合も `enabled` を false にして `mode`、`maxStretch`、`scale`、`alpha` を指定します。
+[ObjectPlacement.h](../../../ToyKit/include/KitObject/ObjectPlacement.h) の ApplyObjectMesh はメッシュに定義を適用します。既存 Actor に配置情報も反映する場合は PlaceObject を使用します。[Brick の保存例](../../../Game/OniTaiji/Studio/Objects/Brick.json) と [Designer の操作](../../toykit/designers/object.md) を参照してください。

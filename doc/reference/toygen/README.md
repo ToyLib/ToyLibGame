@@ -1,4 +1,13 @@
-# 公開 API
+# ToyGen API リファレンス
+
+[宣言索引](headers.md) · [球体を表示する完成例](../../toygen/README.md#最小例)
+
+## 描画方法を選ぶ
+
+- 画面の座標で図形を描くときは [Canvas2D](../../../ToyGen/include/ToyGen/Canvas2D.h)、立体と照明には [Scene3D](../../../ToyGen/include/ToyGen/Scene3D.h) を使います。
+- 大量の点は [点群の描画](#点群の描画) を選びます。GL でも起動する作品では Compute を生成できなかった場合の更新方法を決めてください。
+
+## アプリと基本操作
 
 [ドキュメント総合目次](../../README.md)
 

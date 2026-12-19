@@ -22,6 +22,17 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 
 現行APIを使う上での課題と追加機能の優先順位は [機能候補](../../development/roadmap/toykit.md) にまとめています。設計方針や Actor の寿命管理については、[ToyKit 設計方針](../../development/design/toykit.md) と [Actor ライフサイクルのルール](../../toykit/actor-lifecycle.md) を参照してください。
 
+## 制作中の逆引き
+
+[宣言索引](headers.md) · [Prefab と Signal の役割](prefab-signal.md)
+
+| 症状 | 確認する宣言 | 最初の確認 |
+|---|---|---|
+| 作品の開始時に失敗 | [GameApplication](../../../ToyKit/include/KitCore/GameApplication.h) | ConfigureGame が返す ID が登録済みか。初期シーンを作れない場合は例外 |
+| 制限時間が減らない | [TimedRound](../../../ToyKit/include/KitGameplay/TimedRound.h) | Ready で Start し、Update に秒数を渡したか |
+| 演出が見えない | [ParticleDefinition](../../../ToyKit/include/KitParticle/ParticleDefinition.h) | Attach の戻り値と配置先 Actor の寿命を確認 |
+| 設定が別の場所に保存された | [StudioPaths](../../../ToyKit/include/KitStudio/StudioPaths.h) | プロジェクトと実行時の作業ディレクトリを確認 |
+
 ## 開発機能とランチャー
 
 以下は ToyKit が提供します。既存の名前空間 `toy` を維持しています。利用するヘッダーを直接インクルードしてください。
