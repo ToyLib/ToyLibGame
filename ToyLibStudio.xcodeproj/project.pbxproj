@@ -49,7 +49,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-        7DC342BD222BF0087E0AE103 /* RenderBackends.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = cmake/RenderBackends.xcconfig; sourceTree = "<group>"; };
+		7DC342BD222BF0087E0AE103 /* cmake/RenderBackends.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = cmake/RenderBackends.xcconfig; sourceTree = "<group>"; };
 		7EDCE8A02ED72F7F0069EE3D /* ToyLibStudio */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = ToyLibStudio; sourceTree = BUILT_PRODUCTS_DIR; };
 		B70F00000000000000000001 /* ToyLib/src/Engine/Core/main.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ToyLib/src/Engine/Core/main.cpp; sourceTree = SOURCE_ROOT; };
 		B70F0000000000000000000B /* libToyLib.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libToyLib.a; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -154,7 +154,7 @@
 				7EDCE9BE2ED72FD00069EE3D /* Frameworks */,
 				7EDCE8A12ED72F7F0069EE3D /* Products */,
 				7E0377422EFE21FC005A8DE2 /* doc */,
-				7DC342BD222BF0087E0AE103 /* RenderBackends.xcconfig */,
+				7DC342BD222BF0087E0AE103 /* cmake/RenderBackends.xcconfig */,
 				FC82D5A2F6514B32BFAC5097 /* cmake/ToyLibStudio.xcconfig */,
 				7E347F0330D2780B00F1591E /* Recovered References */,
 			);
@@ -366,7 +366,7 @@
 /* Begin XCBuildConfiguration section */
 		7EDCE8A52ED72F7F0069EE3D /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 7DC342BD222BF0087E0AE103 /* RenderBackends.xcconfig */;
+			baseConfigurationReference = 7DC342BD222BF0087E0AE103 /* cmake/RenderBackends.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -437,7 +437,7 @@
 		};
 		7EDCE8A62ED72F7F0069EE3D /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 7DC342BD222BF0087E0AE103 /* RenderBackends.xcconfig */;
+			baseConfigurationReference = 7DC342BD222BF0087E0AE103 /* cmake/RenderBackends.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
