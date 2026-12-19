@@ -59,7 +59,7 @@ class CollisionResolver
 {
 public:
     void Consider(const ColliderComponent& a, const ColliderComponent& b, bool allowY);
-    void Apply(class Actor& actor) const;
+    bool Apply(class Actor& actor) const;
 private:
     Vector3 mPush = Vector3::Zero;
     float mLengthSq = 1e-10f;

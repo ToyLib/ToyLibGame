@@ -240,6 +240,7 @@ bool PhysicsQueries::CastWall(const Vector3& start,
                               Vector3& outHitPos,
                               Vector3& outHitNormal) const
 {
+    ++mStats.rays;
     Ray ray;
     ray.start = start;
     ray.dir   = end - start;
@@ -329,6 +330,7 @@ bool PhysicsQueries::Raycast(const Vector3& origin,
                              ColliderFilter filter,
                              RaycastHit& outHit) const
 {
+    ++mStats.rays;
     outHit = RaycastHit{};
 
     Ray ray(origin, dir);
@@ -385,6 +387,7 @@ bool PhysicsQueries::Raycast(const Vector3& origin,
 std::vector<ColliderHandle> PhysicsQueries::OverlapSphere(const Vector3& center, float radius,
                                                           ColliderFilter filter) const
 {
+    ++mStats.spheres;
     std::vector<ColliderHandle> hits;
     if (radius < 0) return hits;
     for (auto* c : mRegistry.Items())

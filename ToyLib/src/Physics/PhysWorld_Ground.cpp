@@ -165,6 +165,7 @@ static inline void UpdateBestByHigherY(const GroundHit& candidate, bool& found, 
 //=============================================================================
 bool GroundQueries::HighestAt(const Vector3& pos, GroundHit& outHit, const Actor* ignore) const
 {
+    ++mStats.ground;
     outHit = GroundHit{};
 
     bool  found = false;
@@ -220,6 +221,7 @@ bool GroundQueries::RayDown(const Vector3& origin,
                             ColliderFilter filter,
                             GroundHit& outHit) const
 {
+    ++mStats.ground;
     outHit = GroundHit{};
     if (maxDist <= 0.0f)
     {
@@ -295,6 +297,7 @@ bool GroundQueries::SweepDown(float startY,
                               GroundHit& outHit,
                               const ColliderComponent* ignore) const
 {
+    ++mStats.ground;
     outHit = GroundHit{};
     if (endY > startY)
     {

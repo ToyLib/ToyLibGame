@@ -191,6 +191,7 @@ bool GroundQueries::SampleFoot(const ColliderComponent* foot,
                                ColliderFilter filter,
                                GroundHit& outHit) const
 {
+    ++mStats.ground;
     outHit = GroundHit{};
     if (!foot)
     {

@@ -27,3 +27,7 @@ PhysicsTests に壁、Trigger、無効化、登録解除、Ray、Sphere、地形
 ### Phase 3
 
 Terrain、Ground、Queries を用途別の入口にした。Ray・Sphere・View・床検索に ColliderFilter を使用し、接地確定と移動床追跡の重複を解消。球と OBB の境界、斜面の高さと法線、重層地形を含む CTest 25 件が通過。
+
+### Phase 4
+
+フレーム先頭で判定・検索カウンターを初期化し、F7 Physics 選択時に登録一覧と接触先をコピーする。別ワールドへの誤登録を防ぎ、Prefab とロックオンが登録解除を確認する経路を共通化した。macOS で CMake、Xcode Debug、CTest 25 件、Game の 36 翻訳単位の構文検査が通過。GL と VK で OverlaySmoke、MaterialSmoke、FirstLightSmoke が通過。検証用に Physics タブを選択して接触中の 2 個体を作り、別ウィンドウと画面内の双方で検索と展開を確認。GameplaySmoke と StarRelayRawSmoke も通過。

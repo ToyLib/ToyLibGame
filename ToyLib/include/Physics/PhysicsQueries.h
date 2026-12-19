@@ -154,9 +154,19 @@ struct TerrainGrid
     }
 };
 
+// 1 フレーム中の実行回数。移動後の再判定も含む。
+struct PhysicsStats
+{
+    uint64_t candidates{}, narrowTests{}, contacts{}, pushbacks{};
+    uint64_t rays{}, spheres{}, ground{}, views{};
+};
+
 class TerrainCollision
 {
 public:
+    size_t PolygonCount() const { return mTerrainPolygons.size(); }
+    int Columns() const { return mTerrainGrid.cols; }
+    int Rows() const { return mTerrainGrid.rows; }
     void SetPolygons(const std::vector<Polygon>& polys);
     bool HighestAt(const Vector3& pos, GroundHit& outHit) const;
     bool Below(const Vector3& pos, float maxY, GroundHit& outHit) const;
@@ -172,8 +182,8 @@ private:
 class GroundQueries
 {
 public:
-    GroundQueries(const ColliderRegistry& registry, const TerrainCollision& terrain)
-        : mRegistry(registry), mTerrain(terrain) {}
+    GroundQueries(const ColliderRegistry& registry, const TerrainCollision& terrain, PhysicsStats& stats)
+        : mRegistry(registry), mStats(stats), mTerrain(terrain) {}
 
     bool HighestAt(const Vector3& pos, GroundHit& outHit, const Actor* ignore = nullptr) const;
 
@@ -199,6 +209,7 @@ public:
 
 private:
     const ColliderRegistry& mRegistry;
+    PhysicsStats& mStats;
     const TerrainCollision& mTerrain;
     bool SampleGroundAtPoint(const Vector3& samplePos,   // xz is important
                              float startY,
@@ -226,7 +237,8 @@ private:
 class PhysicsQueries
 {
 public:
-    explicit PhysicsQueries(const ColliderRegistry& registry) : mRegistry(registry) {}
+    PhysicsQueries(const ColliderRegistry& registry, PhysicsStats& stats)
+        : mRegistry(registry), mStats(stats) {}
     std::vector<ColliderHandle> OverlapSphere(const Vector3& center, float radius,
                                               ColliderFilter filter = {}) const;
     bool CastWall(const Vector3& start,
@@ -252,6 +264,7 @@ public:
 
 private:
     const ColliderRegistry& mRegistry;
+    PhysicsStats& mStats;
     bool IntersectRayOBB(const Ray& ray,
                          const struct OBB* obb,
                          float& outT) const;

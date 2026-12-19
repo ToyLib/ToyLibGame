@@ -5,12 +5,11 @@
 #include "Physics/PhysWorld.h"
 
 #include "Physics/ColliderComponent.h"
-#include "Physics/GravityComponent.h"
+#include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
 #include "CollisionDetection.h"
 
 #include <algorithm>
-#include <iostream>
 
 namespace toy {
 
@@ -102,7 +101,8 @@ bool ColliderRegistry::Remove(ColliderComponent* c)
 
 void PhysWorld::AddCollider(ColliderComponent* c)
 {
-    mRegistry.Add(c);
+    // デストラクタで登録解除する所有ワールドだけが参照を保持する。
+    if (c && c->GetOwner()->GetApp()->GetPhysWorld() == this) mRegistry.Add(c);
 }
 
 void PhysWorld::RemoveCollider(ColliderComponent* c)
@@ -135,9 +135,11 @@ void CollisionResolver::Consider(const ColliderComponent& a, const ColliderCompo
     }
 }
 
-void CollisionResolver::Apply(Actor& actor) const
+bool CollisionResolver::Apply(Actor& actor) const
 {
-    if (mPush.LengthSq() > 0) actor.SetPosition(actor.GetPosition() + mPush);
+    if (mPush.LengthSq() == 0) return false;
+    actor.SetPosition(actor.GetPosition() + mPush);
+    return true;
 }
 
 void PhysWorld::ApplyRule(const CollisionRule& rule)
@@ -151,14 +153,18 @@ void PhysWorld::ApplyRule(const CollisionRule& rule)
         for (auto* b : mRegistry.Items())
         {
             if (!b->GetEnabled() || !rule.target.Matches(b->GetFlags()) || owner == b->GetOwner()) continue;
-            if (!detection.JudgeWithRadius(a, b) || !detection.JudgeWithOBB(a, b)) continue;
+            ++mStats.candidates;
+            if (!detection.JudgeWithRadius(a, b)) continue;
+            ++mStats.narrowTests;
+            if (!detection.JudgeWithOBB(a, b)) continue;
+            ++mStats.contacts;
             a->Collided(b);
             b->Collided(a);
             if (rule.response == Response::Overlap || a->IsTrigger() || b->IsTrigger()) continue;
             if (!IsActorMoving(owner) && IsActorMoving(b->GetOwner())) continue;
             resolver.Consider(*a, *b, rule.response == Response::PushXYZ);
         }
-        resolver.Apply(*owner);
+        if (resolver.Apply(*owner)) ++mStats.pushbacks;
     }
 }
 
@@ -173,6 +179,22 @@ void PhysWorld::ResolveAfterMovement()
 {
     for (const auto& rule : mRules.Entries())
         if (rule.afterMovement) ApplyRule(rule);
+}
+
+std::vector<PhysWorld::ColliderInfo> PhysWorld::InspectColliders() const
+{
+    std::vector<ColliderInfo> result;
+    result.reserve(GetColliderCount());
+    for (const auto* c : mRegistry.Items())
+    {
+        const auto& owner = *c->GetOwner();
+        ColliderInfo info{c->GetHandle().Id(), owner.GetActorID(), typeid(owner),
+                          c->GetFlags(), c->GetEnabled(), c->IsTrigger(), {}};
+        for (const auto& contact : c->Contacts())
+            if (contact.Resolve()) info.contacts.push_back(contact.Id());
+        result.push_back(std::move(info));
+    }
+    return result;
 }
 
 } // namespace toy

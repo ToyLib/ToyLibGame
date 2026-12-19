@@ -25,6 +25,9 @@ void Contacts()
     auto* body = Box(player, C_PLAYER_TEAM, 0);
     auto* wall = Box(obstacle, C_WALL, 1.5f);
     CHECK(world.GetColliderCount() == 2);
+    PhysWorld unrelated;
+    unrelated.AddCollider(wall);
+    CHECK(unrelated.GetColliderCount() == 0);
     CollisionRules custom;
     custom.Add(C_PLAYER_TEAM | C_BODY, C_WALL, Response::Overlap);
     world.SetCollisionRules(custom);
@@ -43,12 +46,21 @@ void Contacts()
     CHECK(body->Contacts().empty());
     wall->SetEnabled(true);
     wall->SetIsTrigger(false);
+    world.BeginFrame();
     world.Step();
     CHECK(player.GetPosition().x < -0.49f);
+    CHECK(world.Stats().candidates == 1 && world.Stats().narrowTests == 1);
+    CHECK(world.Stats().contacts == 1 && world.Stats().pushbacks == 1);
+    const auto snapshot = world.InspectColliders();
+    CHECK(snapshot.size() == 2 && snapshot[0].contacts.size() == 1);
+    CHECK(snapshot[0].contacts.front() == snapshot[1].id);
     auto contact = body->Contacts().front();
     CHECK(contact.Resolve() == wall);
     obstacle.RemoveComponent(wall);
     CHECK(!contact.Resolve());
+    CHECK(world.InspectColliders()[0].contacts.empty());
+    world.BeginFrame();
+    CHECK(world.Stats().contacts == 0 && world.Stats().pushbacks == 0);
     auto* replacement = Box(obstacle, C_WALL, 1);
     auto handle = replacement->GetHandle();
     CHECK(!contact.Resolve() && handle.Resolve() == replacement);
@@ -87,6 +99,7 @@ void Queries()
     world.Terrain().SetPolygons({floor});
     CHECK(world.Ground().RayDown(Vector3(0,3,0), 4, {.allOf = C_GROUND}, ground));
     CHECK(std::abs(ground.y - 1.f) < 0.001f);
+    CHECK(world.Stats().rays == 2 && world.Stats().spheres == 3 && world.Stats().ground == 1);
     CHECK(ground.normal.y > 0.9f && ground.normal.y < 1.f);
 }
 } // namespace

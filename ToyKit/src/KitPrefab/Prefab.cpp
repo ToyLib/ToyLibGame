@@ -365,14 +365,22 @@ void Prefab::TickFromActor(float deltaTime)
     UpdateLifecycle(deltaTime);
 }
 
+const toy::ColliderComponent* Prefab::GetBodyCollider() const
+{
+    // 取り外した本体を参照しない。再登録された場合は同じ所有者かも確認する。
+    if (!mCollider || !mApp->GetPhysWorld()->HasCollider(mCollider)) return nullptr;
+    return mCollider->GetOwner() == mActor && mCollider->GetEnabled() ? mCollider : nullptr;
+}
+
 void Prefab::DetectCollisionEvents()
 {
-    if (!mCollider)
+    const auto* body = GetBodyCollider();
+    if (!body)
     {
         return;
     }
 
-    const auto contacts = mCollider->Contacts();
+    const auto contacts = body->Contacts();
     for (const auto& contact : contacts)
     {
         auto* other = contact.Resolve();

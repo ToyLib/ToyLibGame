@@ -1,4 +1,6 @@
 #pragma once
+#include <string>
+#include <typeindex>
 #include "Physics/CollisionRules.h"
 #include "Physics/PhysicsQueries.h"
 
@@ -23,7 +25,21 @@ public:
     void RemoveCollider(ColliderComponent* c);
 
     void SetCollisionRules(const CollisionRules& rules) { mRules = rules; }
+    void BeginFrame() { mStats = {}; }
     void Step();
+
+    struct ColliderInfo
+    {
+        uint64_t id;
+        std::string owner;
+        std::type_index ownerType;
+        uint32_t flags;
+        bool enabled, trigger;
+        std::vector<uint64_t> contacts;
+    };
+    const PhysicsStats& Stats() const { return mStats; }
+    std::vector<ColliderInfo> InspectColliders() const;
+
     void ResolveAfterMovement();
 
     bool ResolveCeiling(Actor* a,
@@ -47,8 +63,9 @@ private:
     CollisionRules mRules = CollisionRules::Defaults();
     ColliderRegistry mRegistry;
     TerrainCollision mTerrain;
-    GroundQueries mGround{mRegistry, mTerrain};
-    PhysicsQueries mQueries{mRegistry};
+    PhysicsStats mStats;
+    GroundQueries mGround{mRegistry, mTerrain, mStats};
+    PhysicsQueries mQueries{mRegistry, mStats};
 
     std::unordered_map<const Actor*, Vector3> mLastActorPositions;
     std::unordered_map<const Actor*, bool>    mIsMovingThisFrame;

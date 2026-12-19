@@ -248,6 +248,7 @@ void Application::RunLoop()
 {
     while (mIsActive)
     {
+        mPhysWorld->BeginFrame();
         mRenderer->BeginResourceUpdates();
         ProcessInput();
         UpdateFrame();

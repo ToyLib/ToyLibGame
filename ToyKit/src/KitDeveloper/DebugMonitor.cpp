@@ -1,5 +1,6 @@
 #include "KitDeveloper/DebugMonitor.h"
 #include "Engine/Core/Application.h"
+#include "Physics/PhysWorld.h"
 #include "Audio/AudioSystem.h"
 #include "Input/InputSystem.h"
 #include "Render/RenderBackendState.h"
@@ -300,6 +301,7 @@ void DebugMonitor::DrawPanel(bool external)
             tab(Tab::Audio, "Audio");
             tab(Tab::Input, "Input");
             tab(Tab::Actors, "Actors");
+            tab(Tab::Physics, "Physics");
             ImGui::EndTabBar();
             switch (mSelectedTab)
             {
@@ -308,6 +310,7 @@ void DebugMonitor::DrawPanel(bool external)
                 case Tab::GPU:    DrawGpuTab();    break;
                 case Tab::Assets: DrawAssetsTab(); break;
                 case Tab::Audio:  DrawAudioTab();  break;
+                case Tab::Physics: DrawPhysicsTab(); break;
                 case Tab::Actors: DrawActorsTab(); break;
                 case Tab::Input:  DrawInputTab();  break;
             }
@@ -430,6 +433,84 @@ static const std::string& DisplayType(std::type_index type)
         if (name.starts_with("struct ")) name.erase(0, 7);
     }
     return it->second;
+}
+
+static std::string FlagNames(uint32_t flags)
+{
+    static constexpr struct { uint32_t bit; const char* label; } names[] = {
+        {C_PLAYER_TEAM, "Player"}, {C_ENEMY_TEAM, "Enemy"}, {C_HURTBOX, "HurtBox"},
+        {C_HITBOX, "HitBox"}, {C_WALL, "Wall"}, {C_GROUND, "Ground"}, {C_FOOT, "Foot"},
+        {C_CEILING, "Ceiling"}, {C_SENSOR, "Sensor"}, {C_BODY, "Body"}
+    };
+    std::string text;
+    for (const auto& [bit, label] : names)
+    {
+        if (!(flags & bit)) continue;
+        if (!text.empty()) text += " | ";
+        text += label;
+    }
+    return text.empty() ? (flags ? "Custom" : "None") : text;
+}
+
+void DebugMonitor::DrawPhysicsTab()
+{
+    const auto& world = *mApp.GetPhysWorld();
+    const auto& stats = world.Stats();
+    const auto& terrain = world.Terrain();
+    const auto colliders = world.InspectColliders();
+    size_t enabled = 0, triggers = 0;
+    for (const auto& c : colliders)
+    {
+        enabled += c.enabled;
+        triggers += c.trigger;
+    }
+    ImGui::Text("Colliders %zu   Triggers %zu", colliders.size(), triggers);
+    ImGui::Text("Enabled %zu   Disabled %zu", enabled, colliders.size() - enabled);
+    ImGui::SeparatorText("Collision / frame");
+    DrawCount("Candidate pairs", stats.candidates);
+    DrawCount("OBB tests", stats.narrowTests);
+    DrawCount("Contacts", stats.contacts);
+    DrawCount("Pushbacks", stats.pushbacks);
+    ImGui::SeparatorText("Queries / frame");
+    DrawCount("Ray / wall", stats.rays);
+    DrawCount("Sphere", stats.spheres);
+    DrawCount("Ground", stats.ground);
+    DrawCount("View", stats.views);
+    ImGui::SeparatorText("Terrain");
+    ImGui::Text("Polygons %zu   Grid %d x %d", terrain.PolygonCount(), terrain.Columns(), terrain.Rows());
+    ImGui::SeparatorText("Colliders");
+    ImGui::SetNextItemWidth(-1);
+    ImGui::InputTextWithHint("##physicsSearch", "ID, actor or flags", mPhysicsSearch, sizeof(mPhysicsSearch));
+    constexpr const char* filters[] = {"All", "Enabled", "Disabled", "Triggers", "Touching"};
+    ImGui::Combo("Show", &mPhysicsFilter, filters, IM_ARRAYSIZE(filters));
+    ImGuiTextFilter search(mPhysicsSearch);
+    std::unordered_map<uint64_t, std::string> labels;
+    for (const auto& c : colliders)
+        labels.emplace(c.id, "#" + std::to_string(c.id) + " " +
+            (c.owner == "Unnamed Actor" ? DisplayType(c.ownerType) : c.owner));
+
+    size_t shown = 0;
+    for (const auto& c : colliders)
+    {
+        if ((mPhysicsFilter == 1 && !c.enabled) || (mPhysicsFilter == 2 && c.enabled) ||
+            (mPhysicsFilter == 3 && !c.trigger) || (mPhysicsFilter == 4 && c.contacts.empty())) continue;
+        const auto& label = labels.at(c.id);
+        const auto flags = FlagNames(c.flags);
+        if (search.IsActive() && !search.PassFilter((label + " " + DisplayType(c.ownerType) + " " + flags).c_str()))
+            continue;
+        ++shown;
+        if (ImGui::TreeNode(label.c_str(), "%s%s%s (%zu)", label.c_str(),
+                            c.enabled ? "" : " [off]", c.trigger ? " [T]" : "", c.contacts.size()))
+        {
+            ImGui::TextWrapped("Owner  %s", DisplayType(c.ownerType).c_str());
+            ImGui::TextWrapped("%s  (0x%08X)", flags.c_str(), static_cast<unsigned>(c.flags));
+            for (auto id : c.contacts)
+                if (auto it = labels.find(id); it != labels.end())
+                    ImGui::TextWrapped("Contact  %s", it->second.c_str());
+            ImGui::TreePop();
+        }
+    }
+    if (!shown) ImGui::TextDisabled("No matching colliders");
 }
 
 void DebugMonitor::DrawActorsTab()

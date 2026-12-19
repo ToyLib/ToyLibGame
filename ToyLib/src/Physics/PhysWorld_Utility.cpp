@@ -145,6 +145,7 @@ bool PhysWorld::ResolveCeiling(Actor* a,
 void PhysicsQueries::View(const ViewQueryDesc& desc,
                           std::vector<ViewQueryHit>& outHits) const
 {
+    ++mStats.views;
     outHits.clear();
 
     Vector3 fwd = desc.forward;
