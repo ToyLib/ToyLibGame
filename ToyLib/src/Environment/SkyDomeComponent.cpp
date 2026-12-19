@@ -78,9 +78,6 @@ void SkyDomeComponent::GatherRenderItems(RenderQueue& outQueue)
     it.indexCount = mSkyVAO->GetNumIndices();
 
     SkyDomePayload sky{};
-    sky.world = world;
-    sky.useMVP = true;
-    sky.mvp = world * view * proj;
     FillSkyPayload(sky);
     it.payloadIndex = outQueue.PushSkyDomePayload(sky);
 

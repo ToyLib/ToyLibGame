@@ -1,3 +1,4 @@
+#include "Render/GL/GLTextureGPU.h"
 //======================================================================
 // GLRenderTarget.cpp
 //======================================================================
@@ -83,7 +84,8 @@ bool GLRenderTarget::Create(int w, int h)
     mColorTex = std::make_shared<Texture>();
     mColorTex->CreateRenderColorRGBA8(w, h);
 
-    if (!mColorTex || mColorTex->GetTextureID() == 0)
+    const auto colorID = GLTextureGPU::NativeID(*mColorTex);
+    if (!colorID)
     {
         return fail("CreateRenderColorRGBA8 failed");
     }
@@ -95,7 +97,7 @@ bool GLRenderTarget::Create(int w, int h)
     glFramebufferTexture2D(GL_FRAMEBUFFER,
                            GL_COLOR_ATTACHMENT0,
                            GL_TEXTURE_2D,
-                           mColorTex->GetTextureID(),
+                           colorID,
                            0);
 
     // ---------------------------------------------------------

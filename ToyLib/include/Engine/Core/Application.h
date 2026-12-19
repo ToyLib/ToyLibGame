@@ -77,10 +77,7 @@ public:
     void SetDebugWireVisible(const bool b)    { mDebugWireVisible = b; }
     
     SDL_Window* GetSDLWindow() const { return mWindow; }
-#if TOY_ENABLE_OPENGL
-    const SDL_GLContext GetGLContext() const { return mGLContext; }
-#endif
-    
+
 protected:
     //-----------------------------------------
     // ゲーム側でオーバーライドするフック関数

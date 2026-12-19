@@ -2,6 +2,7 @@
 #include "TestSupport.h"
 #include "../../Game/FirstLight/GpuCosmos.h"
 #if TOY_ENABLE_OPENGL
+#include "Render/GL/GLTextureGPU.h"
 #include "../../Game/FirstLight/GLStarlight.h"
 #endif
 #include "Asset/Material/Texture.h"
@@ -97,11 +98,11 @@ class Smoke final : public toygen::App
             const float zoom=arms ? 1.f : 1.7f;
             const float pitch=arms ? .82f : .12f;
             const auto* expected=reference.render(cpu,.25f,pitch,zoom,arms);
-            const auto count=renderer.render(cpu,.25f,pitch,zoom,arms,frame.GetTextureID());
+            const auto count=renderer.render(cpu,.25f,pitch,zoom,arms,toy::GLTextureGPU::NativeID(frame));
             CHECK(count==reference.visibleStars);
             GLint previous{};
             glGetIntegerv(GL_TEXTURE_BINDING_2D,&previous);
-            glBindTexture(GL_TEXTURE_2D,frame.GetTextureID());
+            glBindTexture(GL_TEXTURE_2D,toy::GLTextureGPU::NativeID(frame));
             glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
             glBindTexture(GL_TEXTURE_2D,previous);
             CHECK(glGetError()==GL_NO_ERROR);

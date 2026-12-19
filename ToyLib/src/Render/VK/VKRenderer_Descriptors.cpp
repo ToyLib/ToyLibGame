@@ -476,7 +476,7 @@ void VKRenderer::DestroySkyUBO()
 //==============================================================
 // Sky UBO update
 //==============================================================
-void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky)
+void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky, const Matrix4& world)
 {
     if (!mSkyUniform.IsCreated())
     {
@@ -488,7 +488,7 @@ void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky)
     // ---------------------------------------------------------
     // world
     // ---------------------------------------------------------
-    StoreMat4(ubo.world, sky.world);
+    StoreMat4(ubo.world, world);
 
     // ---------------------------------------------------------
     // time params

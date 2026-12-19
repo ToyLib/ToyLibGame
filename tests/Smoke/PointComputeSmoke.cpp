@@ -6,6 +6,9 @@
 #include "Render/VK/VKPostMidTarget.h"
 #include "Asset/Geometry/VK/VKVertexArrayBackend.h"
 #include "TestSupport.h"
+#if TOY_ENABLE_OPENGL
+#include "Render/GL/GLTextureGPU.h"
+#endif
 #include "ToyGen/ToyGen.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/VertexArray.h"
@@ -103,7 +106,10 @@ struct ComputeSmoke final : toygen::App
         const toy::Rgba8 pixel{255, 255, 255, 255};
         CHECK(texture->CreateFromPixels(pixel.data(), 1, 1, true));
         auto* gpu = texture->GetGPU();
-        CHECK(gpu && (texture->GetTextureID() != 0) == (vk == nullptr));
+        CHECK(gpu);
+#if TOY_ENABLE_OPENGL
+        CHECK((toy::GLTextureGPU::NativeID(*texture) != 0) == (vk == nullptr));
+#endif
         texture->Unload();
         CHECK(texture->CreateFromPixels(pixel.data(), 1, 1, true));
         CHECK(texture->GetGPU() == gpu);

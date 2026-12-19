@@ -1,3 +1,4 @@
+#include "Render/GL/GLTextureGPU.h"
 #include "Utils/Log.h"
 #include "Render/GL/GLRenderer.h"
 #include "GLGpuProfiler.h"
@@ -277,7 +278,7 @@ bool GLRenderer::InitializeShadowMapping()
             GL_FRAMEBUFFER,
             GL_DEPTH_ATTACHMENT,
             GL_TEXTURE_2D,
-            mShadowMapTexture[i]->GetTextureID(),
+            GLTextureGPU::NativeID(*mShadowMapTexture[i]),
             0
         );
 
