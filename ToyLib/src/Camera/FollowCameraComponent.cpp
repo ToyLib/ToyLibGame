@@ -63,11 +63,11 @@ void FollowCameraComponent::ProcessInput(const InputState& state)
 {
     float heightInput = 0.0f;
 
-    if (state.IsButtonDown(GameButton::KeyS))
+    if (state.IsButtonDown(GameButton::KeyS) || state.Controller.GetRightStick().y < -0.3f)
     {
         heightInput += 1.0f;
     }
-    if (state.IsButtonDown(GameButton::KeyW))
+    if (state.IsButtonDown(GameButton::KeyW) || state.Controller.GetRightStick().y > 0.3f)
     {
         heightInput -= 1.0f;
     }

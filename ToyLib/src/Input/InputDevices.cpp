@@ -31,14 +31,6 @@ void InputDevices::Initialize(SDL_Window* window, InputState& state)
         mouse.mPreviousButtons = mouse.mButtons;
     }
 
-    // キーボード状態取得
-    int numKeys = 0;
-    const bool* keys = SDL_GetKeyboardState(&numKeys);
-    state.Keyboard.mCurrState =
-        reinterpret_cast<const Uint8*>(keys);
-    std::memset(state.Keyboard.mPrevState, 0,
-                sizeof(state.Keyboard.mPrevState));
-
     OpenPad();
     state.Controller.mIsConnected = mGamepad != nullptr;
 }
@@ -122,24 +114,15 @@ void InputDevices::Sample(InputState& state, bool editorFocused)
 {
     // SDL のキーボード状態は全ウィンドウで共有される。エディタで入力した
     // 文字や Esc をゲームへ渡さず、ツールの開閉キーだけは両方で受け付ける。
-    const auto* keys = reinterpret_cast<const Uint8*>(SDL_GetKeyboardState(nullptr));
+    const auto* keys = SDL_GetKeyboardState(nullptr);
     auto& keyboard = state.Keyboard;
-    if (editorFocused)
+    for (int i = 0; i < SDL_SCANCODE_COUNT; ++i)
     {
-        for (int i = 0; i < SDL_SCANCODE_COUNT; ++i)
-        {
-            if (i == SDL_SCANCODE_F3 || i == SDL_SCANCODE_F7 ||
-                i == SDL_SCANCODE_F9 || i == SDL_SCANCODE_F10)
-            {
-                mEditorKeys[i] = keys[i];
-            }
-            else
-            {
-                keyboard.mPrevState[i] = 0;
-            }
-        }
+        const bool allowed = !editorFocused || i == SDL_SCANCODE_F3 || i == SDL_SCANCODE_F7 ||
+                             i == SDL_SCANCODE_F9 || i == SDL_SCANCODE_F10;
+        keyboard.mCurrState[i] = allowed && keys[i];
+        if (!allowed) keyboard.mPrevState[i] = 0;
     }
-    keyboard.mCurrState = editorFocused ? mEditorKeys : keys;
 
     auto& pad = state.Controller;
     pad.mIsConnected = mGamepad != nullptr;

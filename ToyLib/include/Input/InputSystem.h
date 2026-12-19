@@ -5,12 +5,10 @@
 #include <SDL3/SDL.h>   // SDL3 はこれ1つでOK
 #include <memory>
 #include <string>
-#include <vector>
 #include <array>
-#include <unordered_map>
 
 namespace toy {
-namespace detail { class InputDevices; }
+namespace detail { class InputDevices; class InputBindings; }
 
 //-------------------------------------------------------------
 // ボタンステータス
@@ -54,18 +52,6 @@ enum class GameButton
 };
 
 //=============================================================
-// バインディング構造体
-// ・1つの GameButton に対して
-//   複数のキーボードキー／ゲームパッドボタンを割り当てられる
-//=============================================================
-struct ButtonBinding
-{
-    std::string label; // 設定で最初に有効なキーとパッドの表示名
-    std::vector<SDL_Scancode>      Keyboard; // キーボード
-    std::vector<SDL_GamepadButton> Gamepad;  // パッドボタン (SDL3 Gamepad)
-};
-
-//=============================================================
 // 低レベル入力：キーボード
 // ・SDL の生状態（スキャンコード）をラップ
 //=============================================================
@@ -82,7 +68,7 @@ public:
     ButtonState GetKeyState(SDL_Scancode keyCode) const;
 
 private:
-    const Uint8* mCurrState { nullptr };                     // SDL_GetKeyboardState()
+    Uint8 mCurrState[SDL_SCANCODE_COUNT]{};
     Uint8        mPrevState[SDL_SCANCODE_COUNT]{};         // 前フレームの状態
 };
 
@@ -162,11 +148,9 @@ struct InputState
     bool IsButtonPressed(GameButton button) const;
     bool IsButtonReleased(GameButton button) const;
 
-    // 自分を管理する InputSystem を登録
-    void SetOwner(class InputSystem* inputSystem);
-
 private:
-    const class InputSystem* mOwner { nullptr };
+    friend class InputSystem;
+    std::array<ButtonState, static_cast<size_t>(GameButton::Count)> mButtons{};
 };
 
 //=============================================================
@@ -199,16 +183,8 @@ public:
     // JSON からボタンバインディングを読み込み
     bool LoadButtonConfig(const std::string& defaultPath, const std::string& userPath);
     
-    std::string ButtonLabel(GameButton button) const
-    {
-        return mButtonBindings.at(static_cast<size_t>(button)).label;
-    }
+    std::string ButtonLabel(GameButton button) const;
 
-    // 論理ボタン問い合わせ API
-    bool IsButtonDown(GameButton button) const;
-    bool IsButtonPressed(GameButton button) const;
-    bool IsButtonReleased(GameButton button) const;
-    
     // テキスト入力モード（SDL_StartTextInput / StopTextInput 用）
     void SetTextInputMode(bool enabled);
     bool IsTextInputMode() const { return mTextInputMode; }
@@ -217,9 +193,8 @@ private:
     std::unique_ptr<detail::InputDevices> mDevices;
     InputState mState{};
 
-    // GameButton ごとのバインディング
-    std::array<ButtonBinding, static_cast<size_t>(GameButton::Count)> mButtonBindings;
-    
+    std::unique_ptr<detail::InputBindings> mBindings;
+
     bool mTextInputMode { false };      // テキスト入力中かどうか
     SDL_Window* mWindow { nullptr };    // 必要に応じて IME 等に利用
 };

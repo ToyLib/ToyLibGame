@@ -19,3 +19,7 @@ Application が SDL イベントを集め、UIStack、開発 UI、ActorManager�
 ### Phase 1
 
 InputDevices が SDL の列挙・開閉・イベント受信・状態取得を担当し、InputFilter にスティックとトリガーの補正を分離した。仮想パッドで軸入力、切断、解放が 1 回だけ発生すること、再接続を確認した。InputTests と RuntimeTests が成功。
+
+### Phase 2
+
+InputState がキーボードを含むフレームの値を所有する。InputBindings で各入力元の押下を合成し、前回の論理状態との差で Pressed と Released を決める。右スティックは利用箇所のカメラに移し、メニューの WASD 操作にスティック入力が混ざらないようにした。二重押下、途中解放、コピー後の状態保持を検査する。

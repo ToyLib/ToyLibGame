@@ -61,12 +61,15 @@ void RunInputTests()
     };
     frame(0, true);
     CHECK(state.IsButtonPressed(GameButton::A));
+    const auto captured = state;
     frame(1, true);
-    CHECK(state.IsButtonPressed(GameButton::A));
+    CHECK(!state.IsButtonPressed(GameButton::A) && state.IsButtonDown(GameButton::A));
     frame(0, false);
-    CHECK(state.IsButtonReleased(GameButton::A) && state.IsButtonDown(GameButton::A));
+    CHECK(!state.IsButtonReleased(GameButton::A) && state.IsButtonDown(GameButton::A));
     frame(1, false);
     CHECK(state.IsButtonReleased(GameButton::A));
+    CHECK(captured.IsButtonPressed(GameButton::A));
+    CHECK(captured.Controller.GetButtonValue(SDL_GAMEPAD_BUTTON_SOUTH));
     const auto pump = [&] {
         system.PrepareForUpdate();
         SDL_Event e;

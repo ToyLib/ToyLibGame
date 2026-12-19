@@ -20,7 +20,6 @@ private:
     void ClosePad();
     SDL_Gamepad* mGamepad{};
     SDL_WindowID mWindowId{};
-    Uint8 mEditorKeys[SDL_SCANCODE_COUNT]{};
 };
 
 } // namespace toy::detail
