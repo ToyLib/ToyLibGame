@@ -635,6 +635,23 @@ void StudioAssetPaths()
     toy::kit::ParticleDefinition fx;
     fx.id = "Fire";
     fx.texture = "Studio/Textures/Fire.png";
+    // 明示した値はどのモードでも保存・復元時にプリセットで上書きしない。
+    for (auto mode : {toy::ParticleMode::Spark, toy::ParticleMode::Water,
+                      toy::ParticleMode::Smoke, toy::ParticleMode::SnowField})
+    {
+        auto sample = fx;
+        sample.id = ParticleModes[int(mode)];
+        sample.desc.mode = mode;
+        sample.desc.warmStart = false;
+        sample.desc.componentLife = 1.25f;
+        sample.desc.spawnRampSec = .3f;
+        sample.desc.wind = Vector3(-1, 2, 3);
+        sample.desc.emitterOffset = Vector3(4, 5, 6);
+        const auto path = paths.Directory(StudioPaths::Particles) / (sample.id + ".json");
+        SaveParticle(path, sample, {});
+        CHECK(ParticleJson(ReadParticle(path)) == ParticleJson(sample));
+        fs::remove(path);
+    }
     fx.desc.mode = toy::ParticleMode::Smoke;
     fx.desc.tint = Vector3(1,.5f,.25f);
     fx.desc.opacity = .7f;

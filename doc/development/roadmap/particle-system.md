@@ -12,3 +12,10 @@
 | 4 | ToyKit・Studio・ゲーム移行、F7 Particle タブ、利用ガイド | CMake、Xcode、CTest、GL・VK |
 
 生存数の GPU 読み戻し、Burst、カーブ、衝突、複合エフェクトは対象外。
+
+## Phase 0
+
+旧 Stop は即時非表示、Reset は次の更新で再初期化し描画を数回スキップしていた。
+GL はモードの既定値を暗黙適用し、VK は初期位置と速度の生成方法が異なっていた。
+PointComputeSmoke で両バックエンドの共存と描画数を確認した。
+既存の ToyKit.Particle.1 は必要な値を表現できるため維持する。配置固有の指定は ParticleRef が持つ。
