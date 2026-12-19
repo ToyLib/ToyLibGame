@@ -15,3 +15,7 @@ main fc1188dd から codex/input-system で実施。旧 C++ API は廃止し、�
 ### Phase 0
 
 Application が SDL イベントを集め、UIStack、開発 UI、ActorManager、ゲームに順に渡す。RuntimeTests が終了キー、ラベル、モーダル時の Actor を検査する。InputTests は SDL のダミー画面と仮想パッドでマウスの窓判定とフォーカス喪失、同じ論理ボタンへの二重割り当てを再現する。従来は二つ目の押下で再び Pressed、片方の解放で Down と Released が同時に成立する。Phase 2 で期待値を更新する。
+
+### Phase 1
+
+InputDevices が SDL の列挙・開閉・イベント受信・状態取得を担当し、InputFilter にスティックとトリガーの補正を分離した。仮想パッドで軸入力、切断、解放が 1 回だけ発生すること、再接続を確認した。InputTests と RuntimeTests が成功。

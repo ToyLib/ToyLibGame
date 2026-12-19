@@ -3,12 +3,14 @@
 #include "Utils/MathUtil.h"
 
 #include <SDL3/SDL.h>   // SDL3 はこれ1つでOK
+#include <memory>
 #include <string>
 #include <vector>
 #include <array>
 #include <unordered_map>
 
 namespace toy {
+namespace detail { class InputDevices; }
 
 //-------------------------------------------------------------
 // ボタンステータス
@@ -71,6 +73,7 @@ class KeyboardState
 {
 public:
     friend class InputSystem;
+    friend class detail::InputDevices;
 
     // 現在押されているか
     bool GetKeyValue(SDL_Scancode keyCode) const;
@@ -96,6 +99,7 @@ public:
 
 private:
     friend class InputSystem;
+    friend class detail::InputDevices;
 
     Vector2 mPosition                     { Vector2::Zero };
     Vector2 mDelta                        { Vector2::Zero };
@@ -112,6 +116,7 @@ class ControllerState
 {
 public:
     friend class InputSystem;
+    friend class detail::InputDevices;
 
     bool GetButtonValue(SDL_GamepadButton button) const;
     ButtonState GetButtonState(SDL_GamepadButton button) const;
@@ -173,6 +178,8 @@ private:
 class InputSystem
 {
 public:
+    InputSystem();
+    ~InputSystem();
     // 初期化（Gamepad オープンなどを行う）
     bool Initialize(SDL_Window* window);
     void Shutdown();
@@ -207,20 +214,14 @@ public:
     bool IsTextInputMode() const { return mTextInputMode; }
     
 private:
-    // スティック／トリガー入力のデッドゾーンフィルタ（1D / 2D）
-    float   Filter1D(int input);
-    Vector2 Filter2D(int inputX, int inputY);
-    
-    SDL_Gamepad* mGamepad { nullptr };  // SDL3 Gamepad ハンドル
-    InputState   mState {};             // 現在の入力状態
-    Uint8 mEditorKeys[SDL_SCANCODE_COUNT]{};
-    
+    std::unique_ptr<detail::InputDevices> mDevices;
+    InputState mState{};
+
     // GameButton ごとのバインディング
     std::array<ButtonBinding, static_cast<size_t>(GameButton::Count)> mButtonBindings;
     
     bool mTextInputMode { false };      // テキスト入力中かどうか
     SDL_Window* mWindow { nullptr };    // 必要に応じて IME 等に利用
-    SDL_WindowID mWindowId { 0 };
 };
 
 } // namespace toy

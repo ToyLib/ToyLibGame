@@ -67,9 +67,30 @@ void RunInputTests()
     CHECK(state.IsButtonReleased(GameButton::A) && state.IsButtonDown(GameButton::A));
     frame(1, false);
     CHECK(state.IsButtonReleased(GameButton::A));
-    system.Shutdown();
+    const auto pump = [&] {
+        system.PrepareForUpdate();
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) system.ProcessEvent(e);
+        system.Update();
+    };
+    frame(0, true);
+    CHECK(SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_LEFTX, 32767));
+    pump();
+    CHECK(state.Controller.GetLeftStick().x > .99f);
     SDL_CloseJoystick(pad);
     CHECK(SDL_DetachVirtualJoystick(id));
+    pump();
+    CHECK(!state.Controller.GetIsConnected());
+    CHECK(state.Controller.GetLeftStick().x == 0);
+    CHECK(state.IsButtonReleased(GameButton::A));
+    pump();
+    CHECK(!state.IsButtonReleased(GameButton::A));
+    const auto second = SDL_AttachVirtualJoystick(&desc);
+    CHECK(second);
+    pump();
+    CHECK(state.Controller.GetIsConnected());
+    system.Shutdown();
+    CHECK(SDL_DetachVirtualJoystick(second));
     SDL_DestroyWindow(window);
     SDL_Quit();
 }

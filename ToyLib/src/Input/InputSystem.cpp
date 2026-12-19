@@ -1,3 +1,4 @@
+#include "InputDevices.h"
 #include "Utils/Log.h"
 #include "Input/InputSystem.h"
 #include "Utils/JsonHelper.h"
@@ -237,72 +238,26 @@ void InputState::SetOwner(class InputSystem* inputSystem)
 //   - キーボード／Gamepad の初期状態セット
 //   - テキスト入力モード OFF
 //=============================================================
+InputSystem::InputSystem() = default;
+InputSystem::~InputSystem() = default;
+
 bool InputSystem::Initialize(SDL_Window* window)
 {
+    Shutdown();
     mWindow = window;
-    mWindowId = window ? SDL_GetWindowID(window) : 0;
-    mState.Mouse = {};
-    if (window && SDL_GetMouseFocus() == window)
-    {
-        auto& mouse = mState.Mouse;
-        mouse.mButtons = SDL_GetMouseState(&mouse.mPosition.x, &mouse.mPosition.y);
-        mouse.mPreviousButtons = mouse.mButtons;
-    }
-    
-    // キーボード状態取得
-    int numKeys = 0;
-    const bool* keys = SDL_GetKeyboardState(&numKeys);
-    mState.Keyboard.mCurrState =
-        reinterpret_cast<const Uint8*>(keys);
-    std::memset(mState.Keyboard.mPrevState, 0,
-                sizeof(mState.Keyboard.mPrevState));
-
-    // Gamepad 検出 (SDL3 Gamepad API)
-    mGamepad = nullptr;
-    int count = 0;
-    SDL_JoystickID* ids = SDL_GetGamepads(&count);
-    if (ids && count > 0)
-    {
-        // 検出した先頭のゲームパッドを使用する。
-        mGamepad = SDL_OpenGamepad(ids[0]);
-    }
-    if (ids)
-    {
-        SDL_free(ids);
-    }
-
-    mState.Controller.mIsConnected = (mGamepad != nullptr);
-    std::memset(mState.Controller.mCurrButtons, 0,
-                sizeof(mState.Controller.mCurrButtons));
-    std::memset(mState.Controller.mPrevButtons, 0,
-                sizeof(mState.Controller.mPrevButtons));
-
-    mState.Controller.mLeftStick        = Vector2::Zero;
-    mState.Controller.mRightStick       = Vector2::Zero;
-    mState.Controller.mLeftTrigger      = 0.0f;
-    mState.Controller.mRightTrigger     = 0.0f;
-    mState.Controller.mPrevLeftTrigger  = 0.0f;
-    mState.Controller.mPrevRightTrigger = 0.0f;
-
-    // InputState から InputSystem に逆参照できるようにセット
+    mDevices = std::make_unique<detail::InputDevices>();
+    mDevices->Initialize(window, mState);
     mState.SetOwner(this);
-
-    // デフォルトではテキスト入力 OFF
-    mTextInputMode = false;
-    SDL_StopTextInput(mWindow);
-
+    if (window) SDL_StopTextInput(window);
     return true;
 }
 
 void InputSystem::Shutdown()
 {
-    if (mGamepad)
-    {
-        SDL_CloseGamepad(mGamepad);
-        mGamepad = nullptr;
-    }
-    mState.Mouse = {};
-    mWindowId = 0;
+    mDevices.reset();
+    mState = {};
+    mWindow = nullptr;
+    mTextInputMode = false;
 }
 
 //=============================================================
@@ -331,166 +286,12 @@ void InputSystem::PrepareForUpdate()
 
 void InputSystem::ProcessEvent(const SDL_Event& event)
 {
-    if (mWindowId == 0)
-    {
-        return;
-    }
-
-    auto& mouse = mState.Mouse;
-    switch (event.type)
-    {
-        case SDL_EVENT_MOUSE_MOTION:
-            if (event.motion.windowID == mWindowId)
-            {
-                mouse.mPosition = Vector2(event.motion.x, event.motion.y);
-                mouse.mDelta += Vector2(event.motion.xrel, event.motion.yrel);
-            }
-            break;
-
-        case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        case SDL_EVENT_MOUSE_BUTTON_UP:
-            if (event.button.windowID == mWindowId)
-            {
-                mouse.mPosition = Vector2(event.button.x, event.button.y);
-                const auto mask = MouseButtonMask(event.button.button);
-                if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
-                {
-                    mouse.mButtons |= mask;
-                }
-                else
-                {
-                    mouse.mButtons &= ~mask;
-                }
-            }
-            break;
-
-        case SDL_EVENT_MOUSE_WHEEL:
-            if (event.wheel.windowID == mWindowId)
-            {
-                const float direction = event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0f : 1.0f;
-                mouse.mPosition = Vector2(event.wheel.mouse_x, event.wheel.mouse_y);
-                mouse.mWheelDelta += Vector2(event.wheel.x * direction, event.wheel.y * direction);
-            }
-            break;
-
-        case SDL_EVENT_WINDOW_FOCUS_LOST:
-            if (event.window.windowID == mWindowId)
-            {
-                mouse.mButtons = 0;
-                mouse.mDelta = Vector2::Zero;
-                mouse.mWheelDelta = Vector2::Zero;
-            }
-            break;
-
-        default:
-            break;
-    }
+    if (mDevices) mDevices->ProcessEvent(event, mState);
 }
 
-//=============================================================
-// フレーム更新
-//   - SDL_PollEvent による内部更新後に呼び出される想定
-//   - Gamepad 状態を SDL から取得
-//=============================================================
 void InputSystem::Update(bool editorFocused)
 {
-    // SDL のキーボード状態は全ウィンドウで共有される。エディタで入力した
-    // 文字や Esc をゲームへ渡さず、ツールの開閉キーだけは両方で受け付ける。
-    const auto* keys = reinterpret_cast<const Uint8*>(SDL_GetKeyboardState(nullptr));
-    auto& keyboard = mState.Keyboard;
-    if (editorFocused)
-    {
-        for (int i = 0; i < SDL_SCANCODE_COUNT; ++i)
-        {
-            if (i == SDL_SCANCODE_F3 || i == SDL_SCANCODE_F7 ||
-                i == SDL_SCANCODE_F9 || i == SDL_SCANCODE_F10)
-            {
-                mEditorKeys[i] = keys[i];
-            }
-            else
-            {
-                keyboard.mPrevState[i] = 0;
-            }
-        }
-    }
-    keyboard.mCurrState = editorFocused ? mEditorKeys : keys;
-
-    if (mState.Controller.mIsConnected && mGamepad)
-    {
-        // ボタン状態取得
-        for (int i = 0; i < SDL_GAMEPAD_BUTTON_COUNT; ++i)
-        {
-            mState.Controller.mCurrButtons[i] =
-                SDL_GetGamepadButton(
-                    mGamepad,
-                    static_cast<SDL_GamepadButton>(i)
-                );
-        }
-
-        // トリガー（0〜1 に正規化）
-        mState.Controller.mLeftTrigger =
-            Filter1D(SDL_GetGamepadAxis(mGamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
-        mState.Controller.mRightTrigger =
-            Filter1D(SDL_GetGamepadAxis(mGamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
-
-        // 左スティック
-        int x = SDL_GetGamepadAxis(mGamepad, SDL_GAMEPAD_AXIS_LEFTX);
-        int y = -SDL_GetGamepadAxis(mGamepad, SDL_GAMEPAD_AXIS_LEFTY);
-        mState.Controller.mLeftStick = Filter2D(x, y);
-
-        // 右スティック
-        x = SDL_GetGamepadAxis(mGamepad, SDL_GAMEPAD_AXIS_RIGHTX);
-        y = -SDL_GetGamepadAxis(mGamepad, SDL_GAMEPAD_AXIS_RIGHTY);
-        mState.Controller.mRightStick = Filter2D(x, y);
-    }
-}
-
-//=============================================================
-// アナログ入力フィルタ（1D）
-//   - デッドゾーン処理付きスカラー
-//=============================================================
-float InputSystem::Filter1D(int input)
-{
-    const int   deadZone = 250;
-    const float maxValue = 32767.0f;
-
-    float retVal = 0.0f;
-    int absValue = input > 0 ? input : -input;
-
-    if (absValue > deadZone)
-    {
-        retVal = static_cast<float>(absValue - deadZone) /
-                 (maxValue - deadZone);
-        retVal = input > 0 ? retVal : -retVal;
-        retVal = Math::Clamp(retVal, -1.0f, 1.0f);
-    }
-    return retVal;
-}
-
-//=============================================================
-// アナログ入力フィルタ（2D ベクトル）
-//   - 円形デッドゾーン & 正規化
-//=============================================================
-Vector2 InputSystem::Filter2D(int inputX, int inputY)
-{
-    const float deadZone = 8000.0f;
-    const float maxValue = 30000.0f;
-
-    Vector2 dir(static_cast<float>(inputX),
-                static_cast<float>(inputY));
-    float length = dir.Length();
-
-    if (length < deadZone)
-    {
-        dir = Vector2::Zero;
-    }
-    else
-    {
-        float f = (length - deadZone) / (maxValue - deadZone);
-        f = Math::Clamp(f, 0.0f, 1.0f);
-        dir *= f / length;
-    }
-    return dir;
+    if (mDevices) mDevices->Sample(mState, editorFocused);
 }
 
 //=============================================================
