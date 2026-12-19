@@ -71,11 +71,11 @@ SDK 1.4.328.1 の SPIRV-Reflect（Apache-2.0、実装約222 KB）を採用。SPI
 
 | プリセット | SPIR-V の基底名 | 頂点入力 |
 |---|---|---|
-| Sprite、UnlitQuad、Fade、RenderSurface | 同名 | Pos3Uv2（各定義を参照） |
+| Sprite、UnlitQuad、RenderSurface | 同名 | Pos3Uv2（各定義を参照） |
 | UnlitWire、Ocean、SkyDome | 同名、SkyDome は WeatherDome | Pos3 |
 | Mesh、SkinnedMesh | 各 vert と共通 MeshPhong.frag | Pos3Nrm3Uv2、後者は骨と重み付き |
 | ShadowMesh、ShadowSkinnedMesh | Shadow_Mesh、Shadow_SkinnedMesh | Pos3、後者は骨と重み付き |
-| WeatherOverlay、WeatherOverlayAdd、PostEffect | 前二者は WeatherScreen 共用、後者は同名 | Pos2 |
+| WeatherOverlay、WeatherOverlayAdd、Fade、PostEffect | 前二者は WeatherScreen 共用、後者は同名 | Pos2 |
 | Particle、PointCloud | 同名 | インスタンス、点群 |
 | ParticleUpdate | 同名 comp | 固定64 |
 | 遅延作成する作品 Compute | FirstLight/Galaxy、Sandbox の PhotonDrift/Drift、試験専用 PointStep | Storage、作品別定数 |
@@ -83,3 +83,7 @@ SDK 1.4.328.1 の SPIRV-Reflect（Apache-2.0、実装約222 KB）を採用。SPI
 組み込みは全30モジュール。StarField.glsl は include。Scene は短い先頭部分だけを宣言するシェーダーがあり、名前とブロック全長の一致は要求しない。
 
 M4 Pro で MaterialSmoke GL/VK 成功。Debug 計測版の作成32回合計119.831 ms、ウィンドウ作成成功から VK 初期化完了150 ms（通常版165 ms）。Release GameApp 5,592,184 bytes。Field・First Light の全10枚と上記描画回数が既存基準に一致。
+
+### Phase 1
+
+SPIRV-Reflect ef913b3a を同梱。main の入出力のうち検査対象を値にコピーし、モジュールを即時解放する。Debug CMake の ShaderReflectionTests で最適化済みの無名 PointStep、配列 stride、Push Constants、空・端数・不正ヘッダー・main 欠落を確認した。Release のリンク確認は最終検証で行う。
