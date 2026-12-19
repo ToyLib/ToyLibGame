@@ -274,7 +274,7 @@ void SceneEnvironment::RestartParticles()
         {
             actor = std::make_unique<StandaloneActor>(&mApp);
         }
-        actor->SetPosition(ref.followCamera ? mApp.GetRenderer()->GetInvViewMatrix().GetTranslation() : Vector3::Zero);
+        actor->SetActorID(ref.type);
         auto* reuse = actor->GetComponent<ParticleComponent>();
         if (!LoadParticle(mApp, ref.type).Attach(*actor, ref, reuse) && reuse)
         {
@@ -288,10 +288,6 @@ void SceneEnvironment::UpdateParticles(float deltaTime, const std::string& type)
     for (size_t i = 0; i < mParticles.size() && i < mSettings.particles.size(); ++i)
     {
         if (!type.empty() && mSettings.particles[i].type != type) continue;
-        if (mSettings.particles[i].followCamera)
-        {
-            mParticles[i]->SetPosition(mApp.GetRenderer()->GetInvViewMatrix().GetTranslation());
-        }
         if (deltaTime > 0)
         {
             mParticles[i]->Tick(deltaTime);

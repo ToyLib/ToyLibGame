@@ -114,7 +114,8 @@ struct ComputeSmoke final : toygen::App
             auto* p = AddObject().CreateComponent<toy::ParticleComponent>();
             if (i == 0) emitter = p;
             p->SetTexture(material.GetDiffuseMap());
-            p->Init({.maxParticles=64, .size=.05f, .studio=true});
+            CHECK(p->Configure({.particle = {.size = .05f}}));
+            p->Play();
         }
         cloud = AddPointCloud(64);
         compute = AddPointCompute("PointStep.comp", {});
@@ -190,8 +191,7 @@ struct ComputeSmoke final : toygen::App
                 compute->Dispatch(.25f); // This queued job must be cancelled by Reset.
                 compute->Reset(initial);
                 compute->Dispatch(.125f);
-                emitter->Reset();
-                emitter->Start();
+                emitter->Restart();
                 return;
             }
             SDL_Event quit{};
@@ -215,21 +215,30 @@ struct ComputeSmoke final : toygen::App
         const auto draws = GetRenderer()->GetDrawCallCount();
         switch (frame)
         {
+            case 10: emitter->Pause(); break;
+            case 11:
+                CHECK(emitter->Emitter().State() == toy::ParticleState::Paused);
+                emitter->Resume();
+                break;
+            case 12:
+                emitter->Stop();
+                CHECK(emitter->Emitter().State() == toy::ParticleState::Draining);
+                break;
             case 14:
                 activeDraws = draws;
-                emitter->Stop();
+                emitter->Clear();
                 break;
             case 15:
                 CHECK(draws + 1 == activeDraws);
-                emitter->Start();
+                emitter->Play();
                 break;
             case 16:
                 CHECK(draws == activeDraws);
-                emitter->Reset();
+                emitter->Clear();
                 break;
             case 17:
                 CHECK(draws + 1 == activeDraws);
-                emitter->Start();
+                emitter->Play();
                 break;
             case 20:
                 CHECK(draws == activeDraws);

@@ -1,3 +1,5 @@
+#include "Graphics/Effect/ParticleComponent.h"
+#include "KitParticle/ParticleDefinition.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Engine/Core/ActorManager.h"
@@ -26,8 +28,37 @@
 
 namespace toy {
 
+namespace {
+struct PreviewSwitch
+{
+    bool enabled = false;
+    double next = 0;
+
+    bool Refresh(const char* label, bool changed = false)
+    {
+        if (ImGui::Checkbox(label, &enabled)) next = 0;
+        const double now = ImGui::GetTime();
+        if (!enabled || (!changed && now < next)) return false;
+        next = now + 1.0 / 30.0;
+        return true;
+    }
+};
+}
+
+struct DebugMonitor::PreviewData
+{
+    PreviewSwitch skeleton, camera;
+    SkinningPalette scratch;
+    std::vector<Vector3> joints;
+    std::optional<monitor::CameraDiagram> view;
+    std::optional<Vector3> target;
+    Vector3 owner = Vector3::Zero;
+};
+
+DebugMonitor::~DebugMonitor() = default;
+
 DebugMonitor::DebugMonitor(Application& app)
-    : mApp(app)
+    : mPreview(std::make_unique<PreviewData>()), mApp(app)
 {
     mBackendName = RenderBackendState::Get().IsVK() ? "Vulkan" : "OpenGL";
     mDeviceName = mApp.GetRenderer()->GetDeviceName();
@@ -314,6 +345,7 @@ void DebugMonitor::DrawPanel(bool external)
             tab(Tab::UI, "UI");
             tab(Tab::Camera, "Camera");
             tab(Tab::Animation, "Animation");
+            tab(Tab::Particle, "Particle");
             ImGui::EndTabBar();
             switch (mSelectedTab)
             {
@@ -322,6 +354,7 @@ void DebugMonitor::DrawPanel(bool external)
                 case Tab::GPU:    DrawGpuTab();    break;
                 case Tab::Assets: DrawAssetsTab(); break;
                 case Tab::Audio:  DrawAudioTab();  break;
+                case Tab::Particle: DrawParticleTab(); break;
                 case Tab::Animation: DrawAnimationTab(); break;
                 case Tab::Camera: DrawCameraTab(); break;
                 case Tab::UI: DrawUITab(); break;
@@ -498,7 +531,7 @@ void DrawViewHull(ImDrawList& draw, std::array<ImVec2, 8> points)
         draw.AddLine(hull[i], hull[(i+1)%count], IM_COL32(87, 211, 255, 155), 1.3f);
 }
 
-void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const CameraComponent* active)
+void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const std::optional<Vector3>& target, Vector3 owner)
 {
     const float font = ImGui::GetFontSize();
     const float width = ImGui::GetContentRegionAvail().x;
@@ -519,7 +552,7 @@ void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const CameraCom
         hi.y = std::max(hi.y, p.y);
     };
     for (auto corner : d.corners) include(corner);
-    if (active) include(active->GetCameraTarget());
+    if (target) include(*target);
     const float scale = std::min((width - 3*font) / std::max(.001f, hi.x - lo.x),
                                  (height - 3*font) / std::max(.001f, hi.y - lo.y));
     const ImVec2 center(a.x + width*.5f, a.y + height*.5f + font*.4f);
@@ -558,10 +591,10 @@ void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const CameraCom
                                {eye.x-5*x+6*y, eye.y-5*y-6*x}, CameraColor);
     }
     else draw.AddCircleFilled(eye, 5.f, CameraColor);
-    if (active)
+    if (target)
     {
-        draw.AddCircle(screen(active->GetOwner()->GetPosition()), 8.f, OwnerColor, 0, 2.f);
-        draw.AddCircleFilled(screen(active->GetCameraTarget()), 4.f, TargetColor);
+        draw.AddCircle(screen(owner), 8.f, OwnerColor, 0, 2.f);
+        draw.AddCircleFilled(screen(*target), 4.f, TargetColor);
     }
     char title[96];
     std::snprintf(title, sizeof(title), "%s    Grid %.3g", side ? "Side   +Y up" : "Top   +Z up", unit);
@@ -622,8 +655,54 @@ void DrawSkeletonDiagram(const Skeleton& rig, const std::vector<Vector3>& joints
 }
 } // namespace
 
+void DebugMonitor::DrawParticleTab()
+{
+    // SceneEnvironment の単独 Actor も対象にする。参照はフレーム内だけで使用する。
+    std::vector<ParticleComponent*> effects;
+    size_t capacity = 0, bytes = 0;
+    for (auto* visual : mApp.GetRenderer()->VisualComponents())
+    {
+        if (auto* effect = dynamic_cast<ParticleComponent*>(visual))
+        {
+            effects.push_back(effect);
+            capacity += effect->Emitter().Settings().emission.capacity;
+            bytes += effect->BufferBytes();
+        }
+    }
+    ImGui::Text("Emitters  %zu    Capacity  %zu    Buffers  %.1f KiB", effects.size(), capacity, bytes / 1024.);
+    if (effects.empty()) return;
+
+    mParticleIndex = std::clamp(mParticleIndex, 0, int(effects.size()) - 1);
+    auto label = [&](int i) {
+        auto* effect = effects[i];
+        return std::to_string(i + 1) + "  " + kit::ParticleModes[int(effect->Emitter().Settings().mode)]
+            + "  " + effect->GetOwner()->GetActorID();
+    };
+    if (ImGui::BeginCombo("Emitter", label(mParticleIndex).c_str()))
+    {
+        for (int i = 0; i < int(effects.size()); ++i)
+            if (ImGui::Selectable(label(i).c_str(), i == mParticleIndex)) mParticleIndex = i;
+        ImGui::EndCombo();
+    }
+    auto* effect = effects[mParticleIndex];
+    const auto& emitter = effect->Emitter();
+    const auto& d = emitter.Settings();
+    constexpr const char* states[] = {"Stopped", "Playing", "Paused", "Draining"};
+    ImGui::Text("%s    %s    %.2f s", effect->BackendName(), states[int(emitter.State())], emitter.Elapsed());
+    ImGui::Text("Capacity  %u    Buffers  %.1f KiB", d.emission.capacity, effect->BufferBytes() / 1024.);
+    ImGui::TextDisabled("Capacity is the configured limit, not a live count.");
+    if (d.emission.duration > 0) ImGui::Text("Duration  %.2f s", d.emission.duration);
+    else ImGui::TextUnformatted("Duration  unlimited");
+    ImGui::Text("Lifetime  %.2f s    Size  %.3f", d.particle.lifetime, d.particle.size);
+    if (d.mode != ParticleMode::SnowField)
+        ImGui::Text("Rate  %.2f    Ramp  %.2f s", d.emission.rate, d.emission.ramp);
+    ImGui::Text("Warm start  %s    Follow camera  %s", d.emission.warmStart ? "yes" : "no",
+                d.field.followCamera ? "yes" : "no");
+}
+
 void DebugMonitor::DrawAnimationTab()
 {
+    const auto previousMesh = mAnimationMesh;
     const auto actors = mApp.GetActorManager()->ActorsWith<SkeletalMeshComponent>();
     if (actors.empty())
     {
@@ -687,9 +766,12 @@ void DebugMonitor::DrawAnimationTab()
         }
     }
     if (rig.mInverseBindMatrices.empty()) return;
-    std::vector<Vector3> joints;
-    SkinningPalette scratch;
-    SkeletonEvaluator::Evaluate(rig, player->Pose(), scratch, &joints);
+    auto& joints = mPreview->joints;
+    const bool changed = selected != mAnimationActor.Resolve() || previousMesh != mAnimationMesh ||
+                         joints.size() != rig.mEvalNodes.size();
+    if (mPreview->skeleton.Refresh("Skeleton Preview", changed))
+        SkeletonEvaluator::Evaluate(rig, player->Pose(), mPreview->scratch, &joints);
+    if (!mPreview->skeleton.enabled) return;
     if (ImGui::BeginTable("Skeleton", 2))
     {
         ImGui::TableNextColumn();
@@ -713,17 +795,33 @@ void DebugMonitor::DrawCameraTab()
     ImGui::Text("Temporary view  %s", manager.HasTemporaryView() ? "Active" : "Inactive");
     const auto world = mApp.GetRenderer()->GetInvViewMatrix();
     const float distance = active ? (active->GetCameraTarget() - world.GetTranslation()).Length() : 0.f;
-    if (const auto view = monitor::CameraDiagram::Make(world, mApp.GetRenderer()->GetProjectionMatrix(), distance))
+    auto& preview = *mPreview;
+    const bool refresh = preview.camera.Refresh("Camera Preview", bool(active) != preview.target.has_value());
+    // 数値は毎フレーム更新し、視錐台とマーカーは同じ時点の値で描く。
+    if (const auto view = monitor::CameraDiagram::Make(world, mApp.GetRenderer()->GetProjectionMatrix(), distance, refresh))
     {
-        DrawCameraPlane(*view, false, active);
-        DrawCameraPlane(*view, true, active);
-        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(CameraColor), "Camera");
-        if (active)
+        if (refresh)
         {
-            ImGui::SameLine();
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(TargetColor), "Target");
-            ImGui::SameLine();
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(OwnerColor), "Owner");
+            preview.view = view;
+            preview.target.reset();
+            if (active)
+            {
+                preview.target = active->GetCameraTarget();
+                preview.owner = active->GetOwner()->GetPosition();
+            }
+        }
+        if (preview.camera.enabled && preview.view)
+        {
+            DrawCameraPlane(*preview.view, false, preview.target, preview.owner);
+            DrawCameraPlane(*preview.view, true, preview.target, preview.owner);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(CameraColor), "Camera");
+            if (preview.target)
+            {
+                ImGui::SameLine();
+                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(TargetColor), "Target");
+                ImGui::SameLine();
+                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(OwnerColor), "Owner");
+            }
         }
         const auto f = view->forward;
         ImGui::Text("Yaw %.1f   Pitch %.1f", Math::ToDegrees(std::atan2(f.x, f.z)),

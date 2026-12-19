@@ -108,11 +108,10 @@ private:
         emitter->SetPosition(Project(start + Vector3(0, 0, 100)));
         smoke = emitter->CreateComponent<ParticleComponent>();
         smoke->SetTexture(GetApp()->GetAssetManager()->GetTexture(toy::Mount::Assets, "smoke.jpg"));
-        smoke->Init({.mode = ParticleMode::Smoke, .maxParticles = 5,
-                     .componentLife = .8f, .particleLife = 1.f, .size = 200.f,
-                     .spawnRatePerSec = 60.f, .spread = 80.f, .lift = 15.f,
-                     .additiveBlend = true, .warmStart = false, .studio = true});
-        smoke->Stop();
+        smoke->Configure({.mode = ParticleMode::Smoke,
+                     .emission = {.capacity = 5, .duration = .8f, .warmStart = false},
+                     .particle = {.lifetime = 1.f, .size = 200.f},
+                     .motion = {.spread = 80.f, .lift = 15.f}});
 
         // Stage で指定した背景は、時間帯ごとの森の上に重ねる。
         forest = CreateActor<Actor>()->CreateComponent<SpriteComponent>(-1, VisualLayer::Background2D);
@@ -171,8 +170,7 @@ private:
         if (t.tm_sec == 0)
         {
             runTime = 0;
-            smoke->Reset();
-            smoke->Start();
+            smoke->Restart();
         }
     }
 

@@ -19,20 +19,16 @@ public:
     explicit GLParticleBackend(class Actor* owner);
     ~GLParticleBackend() override;
 
-    void Init(const ParticleDesc& desc) override;
+    void Initialize(const ParticleDesc& desc) override;
 
-    void Start() override;
-    void Stop() override;
-    void Reset() override;
+    void Update(const ParticleFrameParams& frame) override;
 
-    void Update(float deltaTime) override;
-
-    void GatherRenderItems(RenderQueue& outQueue,
-                           const VisualComponent& host) override;
+    bool BindGeometry(RenderItem& item) override;
+    const char* Name() const override { return "GL Transform Feedback"; }
+    size_t BufferBytes() const override;
 
 private:
 
-    void ApplyModePresetIfNeeded();
 
     void InitIfNeeded();
     void ReleaseGL();
@@ -52,15 +48,11 @@ private:
 private:
     GLShader*   mUpdateShader { nullptr };
     std::string mUpdatePipelineName;
-    std::string mRenderPipelineName;
 
     ParticleDesc mDesc {};
+    ParticleFrameParams mFrame {};
     bool  mInitialized { false };
     bool  mPingPong    { false };
-    bool  mRunning     { false };
-
-    float mComponentLifeAcc { 0.0f };
-    float mTimeAcc          { 0.0f };
 
     unsigned int mQuadVBO {};
     unsigned int mQuadIBO {};
@@ -71,8 +63,6 @@ private:
     unsigned int mUpdateVAO {};
     unsigned int mRenderVAO {};
 
-    bool mPendingHardReset { true };
-    int  mSkipDrawFrames   { 2 };
 };
 
 } // namespace toy

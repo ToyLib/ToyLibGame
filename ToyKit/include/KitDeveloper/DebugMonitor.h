@@ -4,6 +4,7 @@
 #include "Engine/Developer/DebugStats.h"
 #include "Asset/AssetManager.h"
 #include <optional>
+#include <memory>
 #include "Render/GpuProfile.h"
 #include "KitDeveloper/ImGuiSystem.h"
 #include "Utils/MathUtil.h"
@@ -23,6 +24,7 @@ class DebugMonitor
 {
 public:
     explicit DebugMonitor(Application& app);
+    ~DebugMonitor();
     DebugMonitor(const DebugMonitor&) = delete;
     DebugMonitor& operator=(const DebugMonitor&) = delete;
 
@@ -42,7 +44,7 @@ public:
     void SetTextColor(const Vector3& color) { mTextColor = color; }
 
 private:
-    enum class Tab { Main, Render, GPU, Assets, Audio, Input, Actors, Physics, UI, Camera, Animation };
+    enum class Tab { Main, Render, GPU, Assets, Audio, Input, Actors, Physics, UI, Camera, Animation, Particle };
     Tab mSelectedTab{Tab::Main};
 
     friend class ImGuiSystem;
@@ -61,6 +63,10 @@ private:
     void DrawUITab();
     void DrawCameraTab();
     void DrawAnimationTab();
+    void DrawParticleTab();
+    int mParticleIndex = 0;
+    struct PreviewData;
+    std::unique_ptr<PreviewData> mPreview;
     ActorHandle mAnimationActor;
     int mAnimationMesh = 0;
     char mPhysicsSearch[96]{};

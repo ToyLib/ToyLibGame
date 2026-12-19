@@ -15,7 +15,7 @@ void PlaceParticle(Actor& actor, ParticleDefinition definition, Vector3 position
     actor.SetActorID(definition.id);
     actor.SetPosition(position);
     actor.SetScale(scale);
-    definition.desc.useActorScale = true;
+    definition.desc.render.useActorScale = true;
     definition.Attach(actor);
 }
 }
@@ -27,11 +27,11 @@ toy::Actor* IScene::PlayParticle(const std::string& type, const Vector3& positio
     {
         return nullptr;
     }
-    const float life = definition.desc.componentLife;
+    const float life = definition.desc.emission.duration;
     Actor* actor;
     if (life > 0)
     {
-        mTimedParticles.push_back({std::make_unique<StandaloneActor>(mApp), life});
+        mTimedParticles.push_back({std::make_unique<StandaloneActor>(mApp), life + definition.desc.particle.lifetime});
         actor = mTimedParticles.back().actor.get();
     }
     else

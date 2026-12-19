@@ -23,9 +23,8 @@ Projectile::Projectile(toy::Application* app, const ProjectileDesc& desc)
     }
     if (desc.particle)
     {
-        mParticle->Init(*desc.particle);
+        mParticle->Configure(*desc.particle);
     }
-    mParticle->Stop();
 
     mLight = GetActor()->CreateComponent<toy::PointLightComponent>();
     mLight->SetColor(mLightColor);
@@ -70,14 +69,13 @@ void Projectile::SetVisible(bool visible)
 {
     if (visible)
     {
-        mParticle->Start();
+        mParticle->Play();
         mLight->SetEnabled(true);
         mLight->SetColor(mLightColor);
     }
     else
     {
-        mParticle->Stop();
-        mParticle->Reset();
+        mParticle->Clear();
         mLight->SetEnabled(false);
     }
 }

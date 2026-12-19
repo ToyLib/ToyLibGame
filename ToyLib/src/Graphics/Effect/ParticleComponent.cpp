@@ -1,3 +1,7 @@
+#include "Render/RenderQueue.h"
+#include "Render/RenderItem.h"
+#include "Render/RenderItemPayloads.h"
+#include "ParticleInitial.h"
 #include "Graphics/Effect/ParticleComponent.h"
 
 #include "Graphics/Effect/IParticleBackend.h"
@@ -14,62 +18,69 @@ ParticleComponent::ParticleComponent(Actor* owner, int drawOrder)
 
 ParticleComponent::~ParticleComponent() = default;
 
-void ParticleComponent::Init(const Desc& desc)
+bool ParticleComponent::Configure(const ParticleDesc& desc)
 {
-    mDesc = desc;
-
-    SetBlendAdd(desc.additiveBlend);
-    SetLayer(VisualLayer::Effect3D);
-
-    if (mBackend)
-    {
-        mBackend->Init(mDesc);
-    }
+    if (!mEmitter.Configure(desc)) return false;
+    mConfigured = true;
+    SetBlendAdd(desc.render.additive);
+    return true;
 }
 
-void ParticleComponent::Start()
+void ParticleComponent::Play()
 {
-    if (mBackend)
-    {
-        mBackend->Start();
-    }
+    if (mEmitter.State() == ParticleState::Paused) Resume();
+    else if (!mEmitter.Emitting()) Restart();
 }
 
-void ParticleComponent::Stop()
+void ParticleComponent::Restart()
 {
-    if (mBackend)
-    {
-        mBackend->Stop();
-    }
+    if (!mConfigured || !mBackend) return;
+    mBackend->Initialize(mEmitter.Settings());
+    mEmitter.Restart();
 }
 
-void ParticleComponent::Reset()
+void ParticleComponent::OnUpdate(float dt)
 {
-    if (mBackend)
-    {
-        mBackend->Reset();
-    }
+    if (mBackend && mEmitter.Advance(dt))
+        mBackend->Update({dt, mEmitter.Elapsed(), particle::Origin(mEmitter.Settings(), *GetOwner()),
+                          mEmitter.Emitting()});
 }
 
-void ParticleComponent::OnUpdate(float deltaTime)
+void ParticleComponent::GatherRenderItems(RenderQueue& queue)
 {
-    if (mBackend)
-    {
-        mBackend->Update(deltaTime);
-    }
+    if (!mBackend || !IsVisible() || !mEmitter.Visible() || !GetTexture()) return;
+    auto& renderer = *GetOwner()->GetApp()->GetRenderer();
+    const auto& desc = mEmitter.Settings();
+    RenderItem item{};
+    if (!mBackend->BindGeometry(item)) return;
+
+    ParticlePayload payload{};
+    payload.cameraRight = renderer.GetInvViewMatrix().GetXAxis();
+    payload.cameraUp = renderer.GetInvViewMatrix().GetYAxis();
+    payload.tint = desc.render.tint;
+    payload.opacity = desc.render.opacity;
+    payload.particleLifeMax = desc.particle.lifetime;
+    payload.particleSize = desc.particle.size * (desc.render.useActorScale ? GetOwner()->GetScale() : 1.f);
+    item.payloadIndex = queue.PushParticlePayload(payload);
+    item.pass = RenderPass::World;
+    item.layer = GetLayer();
+    item.drawOrder = GetDrawOrder();
+    item.type = RenderItemType::Particle;
+    item.depthTest = true;
+    item.depthWrite = false;
+    item.blend = desc.render.additive ? BlendMode::Additive : BlendMode::Alpha;
+    item.frontFace = FrontFace::CCW;
+    item.pipeline = renderer.GetPipelineHandle("Particle");
+    item.texture.ptr = GetTexture().get();
+    item.textureUnit = 0;
+    item.world = Matrix4::Identity;
+    item.viewProj = renderer.GetViewMatrix() * renderer.GetProjectionMatrix();
+    item.instanceCount = static_cast<int>(desc.emission.capacity);
+    item.topology = PrimitiveTopology::Triangles;
+    item.indexCount = 6;
+    queue.Push(item);
 }
 
-void ParticleComponent::GatherRenderItems(RenderQueue& outQueue)
-{
-    if (!IsVisible())
-    {
-        return;
-    }
-
-    if (mBackend)
-    {
-        mBackend->GatherRenderItems(outQueue, *this);
-    }
-}
-
+const char* ParticleComponent::BackendName() const { return mBackend ? mBackend->Name() : "None"; }
+size_t ParticleComponent::BufferBytes() const { return mBackend ? mBackend->BufferBytes() : 0; }
 } // namespace toy

@@ -635,14 +635,31 @@ void StudioAssetPaths()
     toy::kit::ParticleDefinition fx;
     fx.id = "Fire";
     fx.texture = "Studio/Textures/Fire.png";
+    // 明示した値はどのモードでも保存・復元時にプリセットで上書きしない。
+    for (auto mode : {toy::ParticleMode::Spark, toy::ParticleMode::Water,
+                      toy::ParticleMode::Smoke, toy::ParticleMode::SnowField})
+    {
+        auto sample = fx;
+        sample.id = ParticleModes[int(mode)];
+        sample.desc.mode = mode;
+        sample.desc.emission.warmStart = false;
+        sample.desc.emission.duration = 1.25f;
+        sample.desc.emission.ramp = .3f;
+        sample.desc.motion.wind = Vector3(-1, 2, 3);
+        sample.desc.emission.offset = Vector3(4, 5, 6);
+        const auto path = paths.Directory(StudioPaths::Particles) / (sample.id + ".json");
+        SaveParticle(path, sample, {});
+        CHECK(ParticleJson(ReadParticle(path)) == ParticleJson(sample));
+        fs::remove(path);
+    }
     fx.desc.mode = toy::ParticleMode::Smoke;
-    fx.desc.tint = Vector3(1,.5f,.25f);
-    fx.desc.opacity = .7f;
+    fx.desc.render.tint = Vector3(1,.5f,.25f);
+    fx.desc.render.opacity = .7f;
     const auto file = paths.Directory(StudioPaths::Particles) / "Fire.json";
     SaveParticle(file,fx,{});
     const auto initial = ParticleJson(fx);
     CHECK(ParticleJson(toy::kit::LoadParticle(app,"Fire")) == initial);
-    fx.desc.size = 3;
+    fx.desc.particle.size = 3;
     SaveParticle(file,fx,initial);
     CHECK(fs::exists(file.string()+".bak01"));
     auto invalid = [&](const std::string& before) {
@@ -652,9 +669,9 @@ void StudioAssetPaths()
     };
     CHECK(invalid(initial));
     auto savedFx = ParticleJson(fx);
-    fx.desc.maxParticles = 0;
+    fx.desc.emission.capacity = 0;
     CHECK(invalid(savedFx));
-    fx.desc.maxParticles = 20;
+    fx.desc.emission.capacity = 20;
     fx.texture = "Studio/Textures/../../escape.png";
     CHECK(invalid(savedFx));
     town.RefreshStudioObjects();

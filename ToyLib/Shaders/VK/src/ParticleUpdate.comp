@@ -145,7 +145,12 @@ void main()
     //------------------------------------------------------------------
     // Dead particle handling
     //------------------------------------------------------------------
-    if (dead)
+    bool emitting = pc.misc1.w != 0.0;
+    if (dead && !emitting)
+    {
+        vel = vec3(0.0);
+    }
+    else if (dead)
     {
         if (pc.mode == 3)
         {
@@ -228,7 +233,7 @@ void main()
             bool outZ = abs(pos.z - pc.fieldCenter.z) > halfExt.z;
             bool outY = (pos.y < (pc.fieldCenter.y - halfExt.y));
 
-            if (outX || outZ || outY)
+            if (emitting && (outX || outZ || outY))
             {
                 bool topOnly = (pc.misc1.z != 0.0);
 

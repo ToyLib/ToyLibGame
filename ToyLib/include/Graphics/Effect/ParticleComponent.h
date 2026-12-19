@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Graphics/VisualComponent.h"
-#include "Graphics/Effect/ParticleDesc.h"
+#include "Graphics/Effect/ParticleEmitter.h"
 
 #include <memory>
 
@@ -19,23 +19,27 @@ class RenderQueue;
 class ParticleComponent : public VisualComponent
 {
 public:
-    using Desc = ParticleDesc;
-
-public:
     ParticleComponent(class Actor* owner, int drawOrder = 20);
     ~ParticleComponent() override;
 
-    void Init(const Desc& desc);
-
-    void Start();
-    void Stop();
-    void Reset();
+    // Configure は設定を保持して停止する。GPU 初期化は再生開始時に行う。
+    bool Configure(const ParticleDesc& desc);
+    void Play();
+    void Pause() { mEmitter.Pause(); }
+    void Resume() { mEmitter.Resume(); }
+    void Stop() { mEmitter.Stop(); }
+    void Clear() { mEmitter.Clear(); }
+    void Restart();
+    const char* BackendName() const;
+    size_t BufferBytes() const;
+    const ParticleEmitter& Emitter() const { return mEmitter; }
 
     void OnUpdate(float deltaTime) override;
     void GatherRenderItems(RenderQueue& outQueue) override;
 
 private:
-    Desc mDesc {};
+    ParticleEmitter mEmitter;
+    bool mConfigured = false;
     std::unique_ptr<IParticleBackend> mBackend;
 };
 
