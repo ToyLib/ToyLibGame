@@ -27,7 +27,7 @@ Component::~Component()
 
 // 毎フレーム更新（基底では何もしない）
 // ・派生クラス側で必要な処理を実装する
-void Component::Update(float deltaTime)
+void Component::OnUpdate(float deltaTime)
 {
     (void)deltaTime;
 }

@@ -66,7 +66,7 @@ PointLightComponent::~PointLightComponent()
     }
 }
 
-void PointLightComponent::Update(float /*deltaTime*/)
+void PointLightComponent::OnUpdate(float /*deltaTime*/)
 {
     //------------------------------------------------------------------
     // 演出拡張用（今は未使用）

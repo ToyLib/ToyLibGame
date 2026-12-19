@@ -51,12 +51,12 @@ void BoundingVolumeComponent::SetDebugColor(const Vector3& color)
 }
 
 //------------------------------------------------------------------------------
-// OnUpdateWorldTransform
+// OnTransformChanged
 // ・アクターのワールド変換が更新されたタイミングで呼ばれる。
 // ・OBB の中心・軸・半径・バウンディングスフィア半径を再計算。
 //------------------------------------------------------------------------------
 // row-vector (v * M) 前提の版
-void BoundingVolumeComponent::OnUpdateWorldTransform()
+void BoundingVolumeComponent::OnTransformChanged()
 {
     const Vector3 posW = GetOwner()->GetPosition();
     const float   sc   = GetOwner()->GetScale();

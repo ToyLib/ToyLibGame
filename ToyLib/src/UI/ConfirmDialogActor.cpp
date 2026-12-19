@@ -142,7 +142,7 @@ void ConfirmDialogActor::Decide(bool yes)
 // Input
 //=============================================================================
 
-void ConfirmDialogActor::ActorInput(const InputState& state)
+void ConfirmDialogActor::OnInput(const InputState& state)
 {
     if (!mOpen)
     {

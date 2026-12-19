@@ -15,7 +15,7 @@ public:
     SkyDomeComponent(class Actor* owner, int drawOrder = 0, VisualLayer layer = VisualLayer::Sky);
     ~SkyDomeComponent() override;          // VertexArray の型が確定する実装側で定義する。
 
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
     void GatherRenderItems(class RenderQueue& outQueue) override;
 
     void SetLightingManager(std::shared_ptr<LightingManager> mgr)

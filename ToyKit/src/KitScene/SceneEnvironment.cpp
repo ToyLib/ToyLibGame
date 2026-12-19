@@ -246,7 +246,7 @@ void SceneEnvironment::Apply(bool setClock)
     mWeather.SetLayers(d.sky == SkyType::Weather, !space && d.overlay);
     if (space && !mSpaceActor)
     {
-        mSpaceActor = std::make_unique<Actor>(&mApp);
+        mSpaceActor = std::make_unique<StandaloneActor>(&mApp);
         mSpaceActor->CreateComponent<SpaceDomeComponent>();
     }
     if (mSpaceActor)
@@ -272,7 +272,7 @@ void SceneEnvironment::RestartParticles()
         auto& actor = mParticles[i];
         if (!actor)
         {
-            actor = std::make_unique<Actor>(&mApp);
+            actor = std::make_unique<StandaloneActor>(&mApp);
         }
         actor->SetPosition(ref.followCamera ? mApp.GetRenderer()->GetInvViewMatrix().GetTranslation() : Vector3::Zero);
         auto* reuse = actor->GetComponent<ParticleComponent>();
@@ -294,7 +294,7 @@ void SceneEnvironment::UpdateParticles(float deltaTime, const std::string& type)
         }
         if (deltaTime > 0)
         {
-            mParticles[i]->Update(deltaTime);
+            mParticles[i]->Tick(deltaTime);
         }
     }
 }
@@ -310,7 +310,7 @@ void SceneEnvironment::Update(float deltaTime)
     }
     if (mSpaceActor && mSettings.sky == SkyType::Space && deltaTime > 0)
     {
-        mSpaceActor->Update(deltaTime);
+        mSpaceActor->Tick(deltaTime);
     }
     UpdateParticles(deltaTime);
 }

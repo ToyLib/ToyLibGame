@@ -8,6 +8,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <unordered_map>
+#if __has_include(<cxxabi.h>)
+#include <cxxabi.h>
+#endif
 
 namespace toy {
 
@@ -276,7 +281,7 @@ void DebugMonitor::DrawPanel(bool external)
         ImGui::TextWrapped("%s", mDeviceName.c_str());
         ImGui::TextDisabled("%s   %d x %d", mBackendName.c_str(), stats.ScreenW, stats.ScreenH);
 
-        if (ImGui::BeginTabBar("MonitorTabs"))
+        if (ImGui::BeginTabBar("MonitorTabs", ImGuiTabBarFlags_FittingPolicyScroll))
         {
             // F7 を閉じると ImGui のコンテキストが作り直されることがある。
             // 再表示したフレームだけ前回の選択を復元し、以後はタブ操作に任せる。
@@ -294,6 +299,7 @@ void DebugMonitor::DrawPanel(bool external)
             tab(Tab::Assets, "Assets");
             tab(Tab::Audio, "Audio");
             tab(Tab::Input, "Input");
+            tab(Tab::Actors, "Actors");
             ImGui::EndTabBar();
             switch (mSelectedTab)
             {
@@ -302,6 +308,7 @@ void DebugMonitor::DrawPanel(bool external)
                 case Tab::GPU:    DrawGpuTab();    break;
                 case Tab::Assets: DrawAssetsTab(); break;
                 case Tab::Audio:  DrawAudioTab();  break;
+                case Tab::Actors: DrawActorsTab(); break;
                 case Tab::Input:  DrawInputTab();  break;
             }
         }
@@ -402,6 +409,81 @@ void DrawDown(const char* label, const ButtonStates<Code>& buttons)
 }
 
 } // namespace
+
+static const std::string& DisplayType(std::type_index type)
+{
+    static std::unordered_map<std::type_index, std::string> names;
+    auto [it, inserted] = names.try_emplace(type);
+    if (inserted)
+    {
+        auto& name = it->second;
+        name = type.name();
+#if __has_include(<cxxabi.h>)
+        int status = 0;
+        if (char* decoded = abi::__cxa_demangle(type.name(), nullptr, nullptr, &status))
+        {
+            name = decoded;
+            std::free(decoded);
+        }
+#endif
+        if (name.starts_with("class ")) name.erase(0, 6);
+        if (name.starts_with("struct ")) name.erase(0, 7);
+    }
+    return it->second;
+}
+
+void DebugMonitor::DrawActorsTab()
+{
+    const auto actors = mApp.GetActorManager()->Inspect();
+    constexpr const char* filters[] = {"All", "Active", "Paused", "Dead", "Pending"};
+    int counts[5]{};
+    size_t total = 0;
+    for (const auto& actor : actors)
+    {
+        ++counts[1 + static_cast<int>(actor.state)];
+        if (actor.pending) ++counts[4];
+        total += actor.components.size();
+    }
+    ImGui::Text("Actors %zu   Components %zu", actors.size(), total);
+    ImGui::TextWrapped("Active %d   Paused %d   Dead %d   Pending %d",
+                       counts[1], counts[2], counts[3], counts[4]);
+    ImGui::SetNextItemWidth(-1);
+    ImGui::InputTextWithHint("##search", "ID, actor or component", mActorSearch, sizeof(mActorSearch));
+    ImGui::Combo("State", &mActorFilter, filters, IM_ARRAYSIZE(filters));
+    ImGuiTextFilter search(mActorSearch);
+    int shown = 0;
+    for (const auto& actor : actors)
+    {
+        const int state = 1 + static_cast<int>(actor.state);
+        if (mActorFilter == 4 ? !actor.pending : mActorFilter && mActorFilter != state) continue;
+        const auto& type = DisplayType(actor.type);
+        if (search.IsActive())
+        {
+            std::string text = actor.id + " " + type;
+            for (const auto& component : actor.components) text += " " + DisplayType(component.type);
+            if (!search.PassFilter(text.c_str())) continue;
+        }
+        ++shown;
+        ImGui::PushID(static_cast<int>(&actor - actors.data()));
+        const auto& label = actor.id == "Unnamed Actor" ? type : actor.id;
+        if (ImGui::TreeNode(label.c_str(), "%s (%zu)  %s%s", label.c_str(), actor.components.size(),
+                            filters[state], actor.pending ? " / Pending" : ""))
+        {
+            ImGui::TextWrapped("%s", type.c_str());
+            const auto& p = actor.position;
+            const auto& q = actor.rotation;
+            ImGui::Text("Pos %.2f %.2f %.2f", p.x, p.y, p.z);
+            ImGui::TextWrapped("Rot %.2f %.2f %.2f %.2f", q.x, q.y, q.z, q.w);
+            ImGui::Text("Scale %.2f", actor.scale);
+            for (const auto& component : actor.components)
+                ImGui::TextWrapped("%d  %s%s", component.order, DisplayType(component.type).c_str(),
+                                   component.tickEnabled ? "" : " (tick off)");
+            ImGui::TreePop();
+        }
+        ImGui::PopID();
+    }
+    if (!shown) ImGui::TextDisabled("No matching actors");
+}
 
 void DebugMonitor::DrawInputTab()
 {

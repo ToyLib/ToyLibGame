@@ -25,7 +25,7 @@ SkyDomeComponent::~SkyDomeComponent() = default;
 
 
 
-void SkyDomeComponent::Update(float /*deltaTime*/)
+void SkyDomeComponent::OnUpdate(float /*deltaTime*/)
 {
     // 天候の変化や背景の回転など、時間に依存する処理は派生クラスで行う。
 }

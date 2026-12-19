@@ -75,7 +75,7 @@ public:
     // 衝突バッファをクリア（毎フレーム PhysWorld 側から呼ぶ想定）
     void ClearCollidBuffer() { mTargetColliders.clear(); }
     
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
     
     // 自前の BoundingVolume を取得
     class BoundingVolumeComponent* GetBoundingVolume() const { return mBoundingVolume; }

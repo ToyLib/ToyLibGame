@@ -69,7 +69,7 @@ void SceneCaptureComponent::SetViewProj(const Matrix4& view, const Matrix4& proj
 //==============================================================================
 // Update
 //==============================================================================
-void SceneCaptureComponent::Update(float deltaTime)
+void SceneCaptureComponent::OnUpdate(float deltaTime)
 {
     if (!mDesc.enabled || !mRT)
     {

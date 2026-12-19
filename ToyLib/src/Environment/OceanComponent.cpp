@@ -19,7 +19,7 @@ void OceanComponent::SetWindDirection(const Vector2& direction)
         mSurface.wind = Vector2::Normalize(direction);
 }
 
-void OceanComponent::Update(float deltaTime)
+void OceanComponent::OnUpdate(float deltaTime)
 {
     mSurface.time += deltaTime * mWaveSpeed;
     mSurface.foamTime += deltaTime * mShore.foamSpeed;

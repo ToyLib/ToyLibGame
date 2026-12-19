@@ -87,9 +87,9 @@ public:
     // ・表示は UTF-8 の “文字境界” で切る（バイト切りしない）
     //
     // ※ToyLib の Component 体系に合わせて、
-    //   Actor 側の UpdateActor() から呼ぶ運用でもOK。
+    //   Actor 側の OnUpdate() から呼ぶ運用でもOK。
     //--------------------------------------------------------------------------
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
 
     bool IsTyping() const { return mTyping; }
 

@@ -35,9 +35,9 @@ void EventTriggers()
 
     auto* repeat = player.CreateEventTrigger({.eventID = "Talk", .cooldown = 1.0f});
     CHECK(repeat->Fire());
-    player.GetActor()->Update(0.5f);
+    app.GetActorManager()->Update(0.5f, false);
     CHECK(!repeat->Fire());
-    player.GetActor()->Update(0.5f);
+    app.GetActorManager()->Update(0.5f, false);
     CHECK(repeat->Fire());
 }
 
@@ -213,20 +213,20 @@ void DespawnOnDeath()
     int despawns = 0;
     retained.OnDespawned().Connect([&](const LifecycleEvent&) { ++despawns; });
     retained.BeginDying(desc.despawnOnDeath);
-    retained.GetActor()->Update(1.0f);
-    retained.GetActor()->Update(30.0f);
+    app.GetActorManager()->Update(1.0f, false);
+    app.GetActorManager()->Update(30.0f, false);
     CHECK(retained.GetLifecycleState() == LifecycleState::Downed);
     CHECK(retained.visible && !retained.collisionEnabled);
     CHECK(!retained.IsActive() && !retained.CanCollect() && despawns == 0);
     retained.Despawn();
-    retained.GetActor()->Update(1.0f);
+    app.GetActorManager()->Update(1.0f, false);
     CHECK(retained.CanCollect() && !retained.visible && despawns == 1);
 
     data["combat"]["despawnOnDeath"] = true;
     Body removed(app);
     removed.BeginDying(ParseCharacter(data.dump()).despawnOnDeath);
-    removed.GetActor()->Update(1.0f);
-    removed.GetActor()->Update(1.0f);
+    app.GetActorManager()->Update(1.0f, false);
+    app.GetActorManager()->Update(1.0f, false);
     CHECK(removed.IsDespawned() && removed.CanCollect());
 }
 } // namespace

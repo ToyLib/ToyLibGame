@@ -23,21 +23,27 @@ public:
     // 更新系（Actor から毎フレーム呼ばれる）
     //---------------------------------------------------------
     
+protected:
+    friend class Actor;
     // 通常の毎フレーム更新（必要なら override）
-    virtual void Update(float deltaTime);
+    virtual void OnUpdate(float deltaTime);
     
     // 入力処理フック（必要なコンポーネントで override）
-    virtual void ProcessInput(const struct InputState& state) {}
+    virtual void OnInput(const struct InputState& state) {}
     
     // Actor のワールド行列更新後に呼ばれるフック
     // 座標系の依存がある Component（Mesh 等）が override
-    virtual void OnUpdateWorldTransform() {}
+    virtual void OnTransformChanged() {}
     
     //---------------------------------------------------------
     // 情報取得
     //---------------------------------------------------------
     
-    // 更新順序（小さいほど優先）
+public:
+    // 入力と更新のみを停止する。Transform 通知や描画・衝突の登録は維持する。
+    void SetTickEnabled(bool enabled) { mTickEnabled = enabled; }
+    bool IsTickEnabled() const { return mTickEnabled; }
+
     int GetUpdateOrder() const { return mUpdateOrder; }
     
     // コンポーネントのワールド位置（必要に応じて override）
@@ -47,6 +53,7 @@ public:
     class Actor* GetOwner() const { return mOwnerActor; }
     
 private:
+    bool mTickEnabled { true };
     // この Component を所有している Actor
     class Actor* mOwnerActor { nullptr };
 

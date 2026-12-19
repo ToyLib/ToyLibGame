@@ -51,7 +51,7 @@ void ParticleComponent::Reset()
     }
 }
 
-void ParticleComponent::Update(float deltaTime)
+void ParticleComponent::OnUpdate(float deltaTime)
 {
     if (mBackend)
     {

@@ -15,19 +15,20 @@ FollowMoveComponent::FollowMoveComponent(Actor* owner, int updateOrder)
 //------------------------------------------------------------------------------
 // Update
 //------------------------------------------------------------------------------
-// 1. ベースの MoveComponent::Update() で通常の移動処理（※必要なら）
+// 1. ベースの MoveComponent::OnUpdate() で通常の移動処理（※必要なら）
 // 2. ターゲットとの方向 / 距離を計算
 // 3. 前方ベクトルを toTarget に寄せるよう Y 回転（最大 mRotationSpeed）
 // 4. 一定距離以上離れていれば、前方方向に向かって前進
 //    ※ 実際の移動は TryMoveWithRayCheck() を使用し、壁すり抜けを防止
 //------------------------------------------------------------------------------
-void FollowMoveComponent::Update(float deltaTime)
+void FollowMoveComponent::OnUpdate(float deltaTime)
 {
     // 通常の MoveComponent の移動処理（Angular/Forward/Right/Vertical）
-    MoveComponent::Update(deltaTime);
+    MoveComponent::OnUpdate(deltaTime);
     
     // 追従対象が無いなら何もしない
-    if (!mTarget)
+    auto* target = mTarget.Resolve();
+    if (!target)
     {
         return;
     }
@@ -35,7 +36,7 @@ void FollowMoveComponent::Update(float deltaTime)
     //============================================================
     // 1) ターゲット方向と距離
     //============================================================
-    Vector3 toTarget = mTarget->GetPosition() - GetOwner()->GetPosition();
+    Vector3 toTarget = target->GetPosition() - GetOwner()->GetPosition();
     const float dist = toTarget.Length();
     
     if (dist <= Math::NearZeroEpsilon)

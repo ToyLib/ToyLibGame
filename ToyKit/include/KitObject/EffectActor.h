@@ -46,7 +46,7 @@ public:
     // 親に追従させる場合は親からの相対位置を渡す。省略すると親の原点に配置する。
     EffectActor(Application* app, const EffectActorDesc& desc, StaticObject& parent,
                  const Vector3& localOffset = Vector3::Zero);
-    void UpdateActor(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
 
 private:
     class ParentLifetime;

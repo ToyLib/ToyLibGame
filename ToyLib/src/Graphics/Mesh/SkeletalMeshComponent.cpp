@@ -18,7 +18,7 @@ SkeletalMeshComponent::SkeletalMeshComponent(Actor* a, int drawOrder, VisualLaye
     
 }
 
-void SkeletalMeshComponent::Update(float deltaTime)
+void SkeletalMeshComponent::OnUpdate(float deltaTime)
 {
     if (mAnimPlayer)
     {

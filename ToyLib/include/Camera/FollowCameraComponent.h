@@ -70,7 +70,7 @@ public:
     //------------------------------------------------------------------
     // CameraComponent overrides
     //------------------------------------------------------------------
-    void ProcessInput(const InputState& state) override;
+    void OnInput(const InputState& state) override;
     void UpdateCamera(float deltaTime) override;
 
     void OnActivated(const Vector3& prevPos,

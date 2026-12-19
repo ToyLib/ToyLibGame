@@ -194,9 +194,9 @@ struct GameplaySmoke
             trail->SetMesh(wizard->GetMesh());
             trail->SetContourFactor(1.f);
             trail->GetAnimPlayer()->PlayBlend(1, 9, 1.f, toy::AnimFlags::Trail);
-            trail->Update(.05f);
+            trail->OnUpdate(.05f);
             const auto recorded = trail->GetAnimPlayer()->GetFinalMatrices();
-            trail->Update(.05f);
+            trail->OnUpdate(.05f);
             toy::RenderQueue trailQueue;
             trail->GatherRenderItems(trailQueue);
             const auto& trailItems = trailQueue.Items();

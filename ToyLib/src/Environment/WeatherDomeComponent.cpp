@@ -80,7 +80,7 @@ void WeatherDomeComponent::SetWeatherEnabled(bool enabled)
     }
 }
 
-void WeatherDomeComponent::Update(float deltaTime)
+void WeatherDomeComponent::OnUpdate(float deltaTime)
 {
     if (!mWeatherEnabled)
     {

@@ -32,7 +32,7 @@ public:
     bool IsPlaying() const { return mViewID != 0; }
     void Return(std::function<void()> done = {});
     void Cancel(); // 完了通知を破棄し、元の向きとビューを即時復元する。
-    void UpdateActor(float dt) override;
+    void OnUpdate(float dt) override;
 
 private:
     struct Turn

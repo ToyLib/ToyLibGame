@@ -15,7 +15,7 @@ public:
         mWeather.SetWeatherOverlay(CreateComponent<WeatherOverlayComponent>());
     }
 
-    void UpdateActor(float deltaTime) override { mWeather.Update(deltaTime); }
+    void OnUpdate(float deltaTime) override { mWeather.Update(deltaTime); }
 
 private:
     WeatherManager& mWeather;

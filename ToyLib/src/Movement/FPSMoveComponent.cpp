@@ -14,7 +14,7 @@ FPSMoveComponent::FPSMoveComponent(class Actor* a, int order)
 //------------------------------------------------------------------------------
 // 入力処理（移動量・回転量を設定）
 //------------------------------------------------------------------------------
-void FPSMoveComponent::ProcessInput(const struct InputState& state)
+void FPSMoveComponent::OnInput(const struct InputState& state)
 {
     if (!mIsMovable)
     {
@@ -47,7 +47,7 @@ void FPSMoveComponent::ProcessInput(const struct InputState& state)
 //------------------------------------------------------------------------------
 // FPS移動処理（回転→前後移動）
 //------------------------------------------------------------------------------
-void FPSMoveComponent::Update(float deltaTime)
+void FPSMoveComponent::OnUpdate(float deltaTime)
 {
     //------------------------------
     // 1. 回転（左右旋回 / Y軸）

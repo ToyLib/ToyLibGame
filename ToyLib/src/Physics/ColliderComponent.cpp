@@ -51,7 +51,7 @@ void ColliderComponent::UpdateDebugColor()
 //------------------------------------------------------------------------------
 // 衝突結果は PhysWorld が一括でクリアする。各コンポーネントの更新順に依存させない。
 //------------------------------------------------------------------------------
-void ColliderComponent::Update(float deltaTime)
+void ColliderComponent::OnUpdate(float deltaTime)
 {
 }
 

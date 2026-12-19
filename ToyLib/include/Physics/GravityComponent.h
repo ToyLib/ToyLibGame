@@ -35,7 +35,7 @@ public:
 
     // 鉛直速度と接地状態をフレームごとに更新する。
     // 内部で deltaTime を小さなサブステップに分割して処理する
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
 
     // 接地中のみジャンプ可能
     // 上向き初速を与えて空中状態に移行する

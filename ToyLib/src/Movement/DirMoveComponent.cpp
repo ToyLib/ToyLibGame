@@ -21,7 +21,7 @@ DirMoveComponent::DirMoveComponent(class Actor* a, int order)
 // ・TryMoveWithRayCheck() で壁すり抜け防止付き移動
 // ・位置差分から向き調整（歩いた方向に自動で向く）
 //------------------------------------------------------------------------------
-void DirMoveComponent::Update(float deltaTime)
+void DirMoveComponent::OnUpdate(float deltaTime)
 {
     mDidMoveByInput = false;
 
@@ -60,7 +60,7 @@ void DirMoveComponent::Update(float deltaTime)
 // ・左スティック / DPad を前後左右速度に反映
 // ・mIsMovable=false のときは入力禁止
 //------------------------------------------------------------------------------
-void DirMoveComponent::ProcessInput(const struct InputState& state)
+void DirMoveComponent::OnInput(const struct InputState& state)
 {
     if (!mIsMovable)
     {

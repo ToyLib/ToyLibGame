@@ -100,7 +100,7 @@ public:
     ChoiceListActor(class Application* app, const Desc& desc);
     ~ChoiceListActor() override = default;
 
-    void ActorInput(const struct InputState& state) override;
+    void OnInput(const struct InputState& state) override;
 
     void Open(const std::vector<std::string>& items,
               DecideFn onDecide,

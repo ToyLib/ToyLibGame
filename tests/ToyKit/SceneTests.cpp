@@ -380,12 +380,12 @@ void DialogueShotLifecycle()
         CHECK(!shot.Begin(first, second));
         CHECK(shot.IsPlaying() && app.GetUIStack()->IsGamePaused());
         CHECK(app.GetUIStack()->ProcessInput(toy::InputState{}));
-        shot.UpdateActor(.3f);
+        shot.OnUpdate(.3f);
         CHECK(Vector3::Dot(first.GetForward(), Vector3::UnitX) > .999f);
         CHECK(Vector3::Dot(second.GetForward(), Vector3::UnitX) < -.999f);
-        shot.UpdateActor(.3f);
+        shot.OnUpdate(.3f);
         const float beforeHold = first.pausedIdleTime;
-        shot.UpdateActor(.25f);
+        shot.OnUpdate(.25f);
         CHECK(beforeHold > 0.f && first.pausedIdleTime > beforeHold);
         CHECK(second.pausedIdleTime == first.pausedIdleTime && bystander.pausedIdleTime == 0.f);
         shot.Return([&] {
@@ -393,11 +393,11 @@ void DialogueShotLifecycle()
             CHECK(!app.GetCameraManager()->HasTemporaryView());
             ++completed;
         });
-        shot.UpdateActor(.3f);
+        shot.OnUpdate(.3f);
         CHECK(shot.IsPlaying() && completed == 0);
-        shot.UpdateActor(.3f);
+        shot.OnUpdate(.3f);
         const float afterReturn = first.pausedIdleTime;
-        shot.UpdateActor(.3f);
+        shot.OnUpdate(.3f);
         CHECK(first.pausedIdleTime == afterReturn);
         CHECK(completed == 1 && first.GetForward() == original);
 
@@ -406,12 +406,12 @@ void DialogueShotLifecycle()
         shot.Cancel();
         CHECK(!shot.IsPlaying() && first.GetForward() == original);
         CHECK(shot.Begin(first, second));
-        shot.UpdateActor(.1f);
+        shot.OnUpdate(.1f);
         shot.Return([&] { ++completed; });
     }
     // 復帰途中に片方が破棄されても、生存中の相手とカメラを戻せる。
     shot.Cancel();
-    shot.UpdateActor(1.f);
+    shot.OnUpdate(1.f);
     CHECK(first.GetForward() == original && completed == 1);
     CHECK(!app.GetCameraManager()->HasTemporaryView());
     CHECK(!app.GetUIStack()->ProcessInput(toy::InputState{}));
@@ -457,12 +457,12 @@ void DialoguePlayback()
     CHECK(intro.Play("Intro", first, second, done, {.duration = 1.f}));
     CHECK(!intro.Play("Intro", first, second, done));
     CHECK(app.GetUIStack()->IsGamePaused() && lines.back() == "Start");
-    shot.UpdateActor(1.f);
+    shot.OnUpdate(1.f);
     decide(0);
     decide(0);
-    shot.UpdateActor(.5f);
+    shot.OnUpdate(.5f);
     CHECK(signals.empty() && intro.IsPlaying());
-    shot.UpdateActor(.5f);
+    shot.OnUpdate(.5f);
     CHECK(signals.size() == 1 && signals.back() == "GoField");
 
     display.choices = true;
@@ -480,16 +480,16 @@ void DialoguePlayback()
     advance(0);
     advance(0);
     CHECK(lines.back() == "Travel?" && lines.size() == count + 2);
-    shot.UpdateActor(1.f);
+    shot.OnUpdate(1.f);
     decide(1);
-    shot.UpdateActor(1.f);
+    shot.OnUpdate(1.f);
     CHECK(signals.size() == 2 && signals.back() == "GoSnow");
 
     CHECK(field.Play("Intro", first, second, done));
-    shot.UpdateActor(1.f);
+    shot.OnUpdate(1.f);
     decide(0);
     field.Cancel();
-    shot.UpdateActor(1.f);
+    shot.OnUpdate(1.f);
     restored();
     CHECK(signals.size() == 2);
     CHECK(field.Play("Talk", first, second, done));
@@ -514,7 +514,7 @@ void StandaloneEffectActor()
     desc.scale = 2.5f;
     const Vector3 position(3, 4, 5);
     auto* effect = app.GetActorManager()->Create<EffectActor>(desc, position);
-    effect->UpdateActor(0.016f);
+    effect->OnUpdate(0.016f);
     CHECK(effect->GetPosition() == position && effect->GetScale() == desc.scale);
     CHECK(effect->GetState() != toy::Actor::State::Dead);
 }

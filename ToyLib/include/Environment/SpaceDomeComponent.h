@@ -19,7 +19,7 @@ class SpaceDomeComponent final : public SkyDomeComponent
 public:
     explicit SpaceDomeComponent(Actor* owner, int drawOrder = 0);
     void SetSettings(const SpaceDomeSettings& settings) { mSettings = settings; }
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
 
 private:
     void FillSkyPayload(SkyDomePayload& sky) const override;

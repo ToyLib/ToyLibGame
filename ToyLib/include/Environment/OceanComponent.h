@@ -12,7 +12,7 @@ class OceanComponent final : public GroundPlaneComponent
 {
 public:
     explicit OceanComponent(Actor* owner, int drawOrder = 100);
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
 
     void SetHeightMap(std::shared_ptr<const struct OceanHeightMap> map) { mHeightMap = std::move(map); }
     bool HasHeightMap() const { return mHeightMap != nullptr; }

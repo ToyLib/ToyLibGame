@@ -122,7 +122,7 @@ void PulseComponent::Clear()
     mPulses.clear();
 }
 
-void PulseComponent::Update(float deltaTime)
+void PulseComponent::OnUpdate(float deltaTime)
 {
     if (!std::isfinite(deltaTime) || deltaTime <= 0.0f)
     {

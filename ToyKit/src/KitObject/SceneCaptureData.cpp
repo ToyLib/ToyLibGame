@@ -175,11 +175,11 @@ bool MountedCapture::ApplyPose()
     return true;
 }
 
-void MountedCapture::Update(float dt)
+void MountedCapture::OnUpdate(float dt)
 {
     SetHiddenActor(attachment.mode != CaptureMount::World && attachment.hideTarget ? mTarget : ActorHandle{});
     ApplyPose(); // 追従先を失っても、最後に有効だった姿勢で撮影を続ける。
-    SceneCaptureComponent::Update(dt);
+    SceneCaptureComponent::OnUpdate(dt);
 }
 
 void SceneCaptureData::ApplySurface(RenderSurfaceComponent& plane) const

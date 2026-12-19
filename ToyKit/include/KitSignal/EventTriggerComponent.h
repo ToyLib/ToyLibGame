@@ -53,7 +53,7 @@ public:
         return true;
     }
 
-    void Update(float deltaTime) override
+    void OnUpdate(float deltaTime) override
     {
         if (mRemaining > 0.0f)
             mRemaining = std::max(0.0f, mRemaining - deltaTime);

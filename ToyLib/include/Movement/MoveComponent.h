@@ -10,7 +10,7 @@ namespace toy {
 //
 // Actor の移動と回転を扱う基底クラス。移動時の壁判定は派生クラスでも共有する。
 //
-// ・Actor::Update() の中で Update() が呼ばれ、速度に応じて位置更新。
+// ・Actor の更新時に OnUpdate() が呼ばれ、速度に応じて位置更新。
 // ・派生クラス（FollowMoveComponent, OrbitMoveComponent, FPSMoveComponent など）
 //   で入力処理や挙動を上書きしやすいよう、速度パラメータを持つ。
 // ・壁すり抜け防止（TryMoveWithRayCheck）にも対応。
@@ -26,7 +26,7 @@ public:
     // ・角速度 → 回転更新
     // ・前後/左右/上下 → 位置更新
     // ・壁のレイ判定つき移動もサポート
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
 
     //==============================
     // Getter / Setter

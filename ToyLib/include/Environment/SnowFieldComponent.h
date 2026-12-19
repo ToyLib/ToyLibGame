@@ -26,7 +26,7 @@ public:
                        int drawOrder = 200,
                        VisualLayer layer = VisualLayer::Object3D);
 
-    void Update(float deltaTime) override;
+    void OnUpdate(float deltaTime) override;
     void GatherRenderItems(RenderQueue& out) override;
 
     void SetEnabled(bool enabled)      { mEnabled = enabled; }

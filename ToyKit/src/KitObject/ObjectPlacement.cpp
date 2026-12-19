@@ -145,10 +145,10 @@ public:
     void Configure(const ObjectOutline& style)
     {
         mStyle = style;
-        Update(0);
+        OnUpdate(0);
     }
 
-    void Update(float dt) override
+    void OnUpdate(float dt) override
     {
         mElapsed += dt;
         if (mElapsed > mStyle.cycleSec)

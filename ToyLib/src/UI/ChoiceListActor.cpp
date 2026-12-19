@@ -205,7 +205,7 @@ void ChoiceListActor::Cancel()
 // Input
 //=============================================================================
 
-void ChoiceListActor::ActorInput(const InputState& state)
+void ChoiceListActor::OnInput(const InputState& state)
 {
     if (!mOpen)
     {
