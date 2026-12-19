@@ -1,0 +1,13 @@
+# ゲーム UI の設計整理
+
+main fb7ca02f から codex/ui-system で進める。計画書と各段階を個別にコミットする。Actor・Component の所有関係と HUD JSON は維持し、旧 API の利用側を同時に移行する。
+
+| 段階 | 実装と確認 |
+|---|---|
+| Phase 0 | UITests を追加し、スタック操作、フォーカス、入力占有、ポーズ、遷移、画面破棄、再配置を検証する |
+| Phase 1 | ActorHandle で画面を参照し、入力やフォーカス通知中の変更、描画深度と破棄時の復帰を管理する |
+| Phase 2 | Hidden、Opening、Visible、Closing に状態を統一。Show・Hide、開閉通知、即時完了、途中反転を共通化する |
+| Phase 3 | UIInput で方向・リピート・決定・取消を解釈し、選択とレイアウト計算を共通化。メニュー、会話、HUD と利用側を移行する |
+| Phase 4 | F7 UI タブにスタック、フォーカス、入力、停止、位置、遷移を表示。CMake、Xcode、CTest、GL・VK で確認する |
+
+入力は UIStack → 通常 Actor → Application の順とし、閉じる操作を背後に流さない。入力占有とゲーム停止を独立させ、閉じる演出中の描画を維持する。階層 Widget、自動配置、汎用ポインター操作、テーマ、専用描画パイプライン、Studio エディタと ImGui 自体の刷新は別途検討する。
