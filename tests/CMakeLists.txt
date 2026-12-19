@@ -34,3 +34,8 @@ target_link_libraries(StarRelayRawSmoke PRIVATE ToyLib)
 add_test(NAME ActiveGamesXcode COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/ActiveGamesXcode.cmake")
 add_test(NAME ProjectShaders COMMAND "${CMAKE_COMMAND}" "-DGLSLC_EXECUTABLE=${GLSLC_EXECUTABLE}"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ProjectShaders.cmake")
+
+add_executable(ManualSmoke Smoke/ManualSmoke.cpp)
+target_include_directories(ManualSmoke PRIVATE Common)
+target_link_libraries(ManualSmoke PRIVATE ToyLib)
+add_test(NAME ManualRound COMMAND ManualSmoke)
