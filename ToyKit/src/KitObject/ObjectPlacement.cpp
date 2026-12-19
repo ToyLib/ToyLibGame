@@ -266,7 +266,8 @@ void PlaceObject(Actor& actor, const ObjectData& data, const ScenePlacement& ite
     if (!data.sound.empty())
     {
         auto* audio = actor.CreateComponent<SoundComponent>();
-        audio->SetSound(data.sound);
+        const auto [mount, path] = assets->SplitPath(data.sound);
+        audio->SetSound(mount, path);
         audio->Enable3DSound(true);
         audio->SetLoop(data.loop);
         audio->SetVolume(data.volume);

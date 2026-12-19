@@ -1,6 +1,6 @@
 #include "KitDeveloper/DebugMonitor.h"
 #include "Engine/Core/Application.h"
-#include "Audio/SoundMixer.h"
+#include "Audio/AudioSystem.h"
 #include "Input/InputSystem.h"
 #include "Render/RenderBackendState.h"
 #include "Render/IRenderer.h"
@@ -356,10 +356,10 @@ void DebugMonitor::DrawRenderTab()
 
 void DebugMonitor::DrawAudioTab()
 {
-    const auto stats = mApp.GetSoundMixer()->GetStats();
+    const auto stats = mApp.GetAudioSystem()->GetStats();
     ImGui::Text("OpenAL   %s", stats.ready ? "Ready" : "Unavailable");
     ImGui::Text("Master   %.0f%%", stats.masterVolume * 100.f);
-    ImGui::Text("BGM      %.0f%%   %s", stats.bgmVolume * 100.f, stats.musicEnabled ? "On" : "Off");
+    ImGui::Text("BGM      %.0f%%   %s", stats.musicVolume * 100.f, stats.musicEnabled ? "On" : "Off");
     ImGui::Separator();
     const auto track = [](const char* label, const AudioStats::Track& slot) {
         const char* state = slot.playing ? "Playing" : slot.paused ? "Paused" : "Idle";

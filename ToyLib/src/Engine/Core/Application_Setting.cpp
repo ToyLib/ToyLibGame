@@ -2,7 +2,7 @@
 #include "Engine/Core/Application.h"
 #include "Utils/JsonHelper.h"
 #include "Render/RenderBackendState.h"
-#include "Audio/SoundMixer.h"
+#include "Audio/AudioSystem.h"
 
 namespace toy {
 
@@ -75,13 +75,13 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
     //---------------------------------------------------------
     if (data.contains("sound"))
     {
-        float masterVolume = mSoundMixer->GetMasterVolume();
+        float masterVolume = mAudioSystem->GetMasterVolume();
         JsonHelper::GetFloat(data["sound"], "master_volume", masterVolume);
-        mSoundMixer->SetMasterVolume(masterVolume);
+        mAudioSystem->SetMasterVolume(masterVolume);
 
-        float bgmVolume = mSoundMixer->GetBgmVolume();
+        float bgmVolume = mAudioSystem->GetMusicVolume();
         JsonHelper::GetFloat(data["sound"], "bgm_volume", bgmVolume);
-        mSoundMixer->SetBgmVolume(bgmVolume);
+        mAudioSystem->SetMusicVolume(bgmVolume);
     }
 
     //---------------------------------------------------------

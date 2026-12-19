@@ -1,7 +1,7 @@
 #include "Utils/Log.h"
 #include "KitCore/GameApplication.h"
 #include "KitStudio/StudioPaths.h"
-#include "Audio/SoundMixer.h"
+#include "Audio/AudioSystem.h"
 #include <stdexcept>
 
 namespace toy::kit {
@@ -49,7 +49,7 @@ void GameApplication::UpdateGame(float dt) { mFlow.Update(dt); }
 void GameApplication::ShutdownGame()
 {
     mFlow.Shutdown();
-    GetSoundMixer()->StopBGM();
+    GetAudioSystem()->StopAllMusic();
 }
 
 } // namespace toy::kit

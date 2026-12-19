@@ -5,7 +5,7 @@
 #include "KitDeveloper/DebugMonitor.h"
 #include "Asset/AssetManager.h"
 #include "Engine/Core/Application.h"
-#include "Audio/SoundMixer.h"
+#include "Audio/AudioSystem.h"
 #include "Render/IRenderer.h"
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
@@ -595,22 +595,22 @@ void ImGuiSystem::DrawEditorTools()
 
 void ImGuiSystem::RenderVolume()
 {
-    auto* mixer = mApp.GetSoundMixer();
+    auto* audioSystem = mApp.GetAudioSystem();
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
     if (ImGui::Begin("Volume (F8)", &mVolumeOpen,
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
     {
-        auto slider = [mixer](const char* label, float value, auto setter)
+        auto slider = [audioSystem](const char* label, float value, auto setter)
         {
             int percent = static_cast<int>(std::lround(value * 100.f));
             ImGui::SetNextItemWidth(220.f);
             if (ImGui::SliderInt(label, &percent, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp))
             {
-                (mixer->*setter)(percent / 100.f);
+                (audioSystem->*setter)(percent / 100.f);
             }
         };
-        slider("Master", mixer->GetMasterVolume(), &SoundMixer::SetMasterVolume);
-        slider("BGM", mixer->GetBgmVolume(), &SoundMixer::SetBgmVolume);
+        slider("Master", audioSystem->GetMasterVolume(), &AudioSystem::SetMasterVolume);
+        slider("BGM", audioSystem->GetMusicVolume(), &AudioSystem::SetMusicVolume);
     }
     ImGui::End();
 }

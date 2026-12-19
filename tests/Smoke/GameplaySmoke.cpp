@@ -1,6 +1,8 @@
 // ビルド先で GameplaySmoke を実行する。OniTaiji の素材だけを借り、ゲーム側の実装はリンクしない。
 #include "TestSupport.h"
 #include "ToyKit.h"
+#include "KitScene/SceneAudio.h"
+#include <cstdlib>
 #include "KitObject/ObjectPlacement.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Physics/PhysWorld.h"
@@ -654,6 +656,31 @@ struct SmokeApp : toy::Application
 #if TOY_ENABLE_OPENGL
         if (SDL_GL_GetCurrentContext()) GetRenderer()->SetVSync(false);
 #endif
+        if (std::getenv("TOY_TEST_AUDIO_LIFETIME"))
+        {
+            // 同名の曲が両方のマウントにある。再生中の参照で選択先を区別する。
+            using toy::MusicLayer;
+            const std::string path = "BGM/MusMus-BGM-112.ogg";
+            auto assets = GetAssetManager()->GetMusic(toy::Mount::Assets, path);
+            auto studio = GetAssetManager()->GetMusic(toy::Mount::Studio, path);
+            CHECK(assets && studio && assets != studio);
+            auto& audio = *GetAudioSystem();
+            SceneAudioSettings song{BGMMode::Play, path, 0, 0};
+            const auto baseline = assets.use_count();
+            CHECK(song.Play(audio, MusicLayer::Scene));
+            CHECK(assets.use_count() == baseline + 1);
+            song.file = "Studio/" + path;
+            const auto beforePreview = studio.use_count();
+            CHECK(song.Play(audio, MusicLayer::Preview));
+            CHECK(studio.use_count() == beforePreview + 1);
+            CHECK(!audio.IsPlaying(MusicLayer::Scene) && audio.IsPlaying(MusicLayer::Preview));
+            audio.SetLayerVolume(MusicLayer::Preview, 0);
+            audio.StopAllMusic();
+            CHECK(assets.use_count() == baseline && studio.use_count() == beforePreview);
+            audio.SetMusicEnabled(false);
+            CHECK(!song.Play(audio, MusicLayer::Scene));
+            audio.SetMusicEnabled(true);
+        }
         CheckSimpleShadow(*this);
         CheckOcean(*this);
         CheckFieldBoundary(*this);

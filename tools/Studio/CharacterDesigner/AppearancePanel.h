@@ -2,7 +2,7 @@
 
 #include "Project.h"
 #include "ToyLib.h"
-#include "Asset/Audio/SoundEffect.h"
+#include "Audio/SoundComponent.h"
 #include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Graphics/Sprite/GroundConformSpriteComponent.h"
 #include <imgui.h>
@@ -17,6 +17,7 @@ public:
     explicit AppearancePanel(toy::Application& app) : assets(*app.GetAssetManager())
     {
         board = app.GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::TextBillboardComponent>(101);
+        previewSound = board->GetOwner()->CreateComponent<toy::SoundComponent>();
         board->SetScale(.01f);
         board->SetVisible(false);
         marker = app.GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::GroundConformSpriteComponent>();
@@ -27,12 +28,12 @@ public:
         Scan();
     }
 
-    ~AppearancePanel() { StopPreview(); }
     AppearancePanel(const AppearancePanel&) = delete;
     AppearancePanel& operator=(const AppearancePanel&) = delete;
 
     void RemoveActors()
     {
+        StopPreview();
         board->GetOwner()->DestroyActor();
         marker->GetOwner()->DestroyActor();
     }
@@ -58,11 +59,11 @@ public:
         if (ImGui::SliderInt("Footstep Volume", &volume, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp))
         {
             c.footstepVolume = volume / 100.f;
-            if (previewSource) SetPreviewVolume(c.footstepVolume);
+            if (previewSound->IsPlaying()) previewSound->SetVolume(c.footstepVolume);
         }
-        if (ImGui::Button(previewSource ? "Stop##Footstep" : "Preview##Footstep"))
+        if (ImGui::Button(previewSound->IsPlaying() ? "Stop##Footstep" : "Preview##Footstep"))
         {
-            if (previewSource) StopPreview();
+            if (previewSound->IsPlaying()) StopPreview();
             else StartPreview(c);
         }
         ImGui::EndDisabled();
@@ -130,40 +131,20 @@ public:
     }
 
 private:
-    void SetPreviewVolume(float volume)
-    {
-        alSourcef(previewSource, AL_GAIN, volume);
-    }
-
     void StartPreview(const CharacterData& c)
     {
-        previewFailed = true;
-        if (!alcGetCurrentContext()) return;
-        const auto [soundMount, soundRelative] = assets.SplitPath(c.footstepSound);
-        auto sound = assets.GetSoundEffect(soundMount, soundRelative);
-        if (!sound || !sound->GetBuffer()) return;
-
-        alGenSources(1, &previewSource);
-        if (!previewSource) return;
-        // カメラの位置にかかわらず、設定した音量で試聴する。
-        alSourcei(previewSource, AL_SOURCE_RELATIVE, AL_TRUE);
-        alSourcei(previewSource, AL_BUFFER, sound->GetBuffer());
-        alSourcei(previewSource, AL_LOOPING, AL_TRUE);
-        SetPreviewVolume(c.footstepVolume);
-        alSourcePlay(previewSource);
-        ALint state = 0;
-        alGetSourcei(previewSource, AL_SOURCE_STATE, &state);
-        if (state != AL_PLAYING) StopPreview();
-        previewFailed = state != AL_PLAYING;
+        const auto [mount, path] = assets.SplitPath(c.footstepSound);
+        previewSound->SetSound(mount, path);
+        previewSound->SetVolume(c.footstepVolume);
+        previewSound->SetLoop(true);
+        previewSound->Play();
+        previewFailed = !previewSound->IsPlaying();
     }
 
     void StopPreview()
     {
         previewFailed = false;
-        if (!previewSource) return;
-        alSourceStop(previewSource);
-        alDeleteSources(1, &previewSource);
-        previewSource = 0;
+        previewSound->Stop();
     }
 
     void Scan()
@@ -195,7 +176,7 @@ private:
     }
 
     toy::AssetManager& assets;
-    ALuint previewSource = 0;
+    toy::SoundComponent* previewSound{};
     bool soundPanelVisible = false;
     bool previewFailed = false;
     toy::TextBillboardComponent* board;

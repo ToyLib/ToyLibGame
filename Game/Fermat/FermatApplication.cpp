@@ -5,7 +5,7 @@
 #include "Math/LatticePoints.h"
 
 #include "Asset/AssetManager.h"
-#include "Audio/SoundMixer.h"
+#include "Audio/AudioSystem.h"
 #include "Camera/CameraManager.h"
 #include "Camera/FixedCameraComponent.h"
 #include "Input/InputSystem.h"
@@ -227,7 +227,7 @@ void FermatApplication::PlayDiscoveries()
                                  static_cast<float>(point.b)}, pulse);
             if (point.exact && mPinLoaded && now >= mNextPinAt)
             {
-                GetSoundMixer()->PlaySoundEffect2D(PinSound);
+                GetAudioSystem()->PlaySE(toy::Mount::Assets, PinSound);
                 mNextPinAt = now + PinIntervalMs;
             }
         }

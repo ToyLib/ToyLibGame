@@ -1,7 +1,7 @@
 #include "AudioPanel.h"
 #include "Common/SceneFileControls.h"
 #include "Engine/Core/Application.h"
-#include "Audio/SoundMixer.h"
+#include "Audio/AudioSystem.h"
 #include "Asset/AssetManager.h"
 
 namespace toy::kit {
@@ -34,7 +34,7 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
     }
     if (editor::FileButton("Reset"))
     {
-        app.GetSoundMixer()->StopBGMPreview();
+        app.GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);
         mPreviewFailed = false;
         bgm = mAudio.Settings();
         mStatus = "Restored last saved settings";
@@ -44,11 +44,11 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
 
 void AudioPanel::DrawBGM(Application& app)
 {
-    auto& mixer = *app.GetSoundMixer();
+    auto& audioSystem = *app.GetAudioSystem();
     int mode = static_cast<int>(bgm.mode);
     if (ImGui::Combo("Mode##bgm", &mode, BGMModeNames, IM_ARRAYSIZE(BGMModeNames)))
     {
-        mixer.StopBGMPreview();
+        audioSystem.StopMusic(toy::MusicLayer::Preview);
         mPreviewFailed = false;
         bgm.mode = static_cast<BGMMode>(mode);
     }
@@ -73,7 +73,7 @@ void AudioPanel::DrawBGM(Application& app)
         {
             if (ImGui::Selectable(file.c_str(), bgm.file == file))
             {
-                mixer.StopBGMPreview();
+                audioSystem.StopMusic(toy::MusicLayer::Preview);
                 mPreviewFailed = false;
                 bgm.file = file;
             }
@@ -82,14 +82,14 @@ void AudioPanel::DrawBGM(Application& app)
     }
     if (ImGui::SliderFloat("Volume##bgm", &bgm.volume, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp))
     {
-        mixer.SetPreviewVolume(bgm.volume);
+        audioSystem.SetLayerVolume(MusicLayer::Preview, bgm.volume);
     }
     ImGui::DragFloat("Fade In (sec)", &bgm.fadeInSec, .1f, 0, 60, "%.1f", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SetItemTooltip("曲の再生開始から設定音量に達するまでの秒数です。");
     ImGui::BeginDisabled(bgm.file.empty());
     if (ImGui::Button("Preview##bgm"))
     {
-        mPreviewFailed = !mixer.PreviewBGM(bgm.file, bgm.volume, bgm.fadeInSec);
+        mPreviewFailed = !bgm.Play(audioSystem, MusicLayer::Preview);
     }
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
@@ -97,10 +97,10 @@ void AudioPanel::DrawBGM(Application& app)
         ImGui::SetTooltip("曲を選択して試聴します。シーンに反映するには Audio を保存します。");
     }
     ImGui::SameLine();
-    ImGui::BeginDisabled(!mixer.IsPreviewingBGM());
+    ImGui::BeginDisabled(!audioSystem.IsPlaying(toy::MusicLayer::Preview));
     if (ImGui::Button("Stop##bgm"))
     {
-        mixer.StopBGMPreview();
+        audioSystem.StopMusic(toy::MusicLayer::Preview);
     }
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
@@ -113,7 +113,7 @@ void AudioPanel::DrawBGM(Application& app)
     }
     else
     {
-        ImGui::TextDisabled(mixer.IsPreviewingBGM() ? "Previewing. Stop to resume." : "Save to apply. Fade in on track start.");
+        ImGui::TextDisabled(audioSystem.IsPlaying(toy::MusicLayer::Preview) ? "Previewing. Stop to resume." : "Save to apply. Fade in on track start.");
     }
     if (mPreviewFailed)
     {

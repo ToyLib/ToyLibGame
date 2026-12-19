@@ -456,7 +456,8 @@ struct ObjectDesigner::Workspace
             if (ImGui::Button("Preview"))
             {
                 audio->Stop();
-                audio->SetSound(draft.sound);
+                const auto [mount, path] = app.GetAssetManager()->SplitPath(draft.sound);
+                audio->SetSound(mount, path);
                 audio->SetVolume(draft.volume);
                 audio->SetLoop(draft.loop);
                 audio->Play();

@@ -4,13 +4,12 @@
 #include <string>
 #include <memory>
 
-
 namespace toy {
 namespace detail { class EffectVoice; }
 //----------------------------------------------
 // SoundComponent
 //  - Actor に取り付けて使用する 3D/2D サウンド再生コンポーネント
-//  - コンポーネントごとに OpenAL の再生ソースを 1 つ保持する。
+//  - 再生中の音源は AudioSystem が所有し、コンポーネントから弱参照で操作する。
 //  - 距離減衰やループ、オート再生、排他制御などをサポート
 //----------------------------------------------
 class SoundComponent : public Component
@@ -20,7 +19,7 @@ public:
     ~SoundComponent();
     
     // 再生する効果音ファイル（AssetManager 経由でロード）
-    void SetSound(const std::string& fileName);
+    void SetSound(const std::string& mount, const std::string& path);
     
     // 再生 / 停止 / 状態チェック
     void Play();
@@ -46,7 +45,7 @@ private:
     const Vector3* SpatialPosition() const;
 
     // 再生するサウンド名（AssetManager のキーになる）
-    std::string mSoundName;
+    std::string mMount, mPath;
     
     // ボリューム（0.0〜1.0）
     float mVolume       { 1.0f };

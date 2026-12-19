@@ -2,7 +2,7 @@
 
 #include <string>
 
-namespace toy { class SoundMixer; }
+namespace toy { class AudioSystem; enum class MusicLayer; }
 
 namespace toy::kit {
 
@@ -11,6 +11,7 @@ inline constexpr const char* BGMModeNames[] = {"Play", "Stop", "Continue"};
 
 struct SceneAudioSettings
 {
+    bool Play(AudioSystem& audio, MusicLayer layer) const;
     bool operator==(const SceneAudioSettings&) const = default;
     BGMMode mode { BGMMode::Continue };
     std::string file;
@@ -22,7 +23,7 @@ struct SceneAudioSettings
 class SceneAudio
 {
 public:
-    void Init(SoundMixer* mixer, const std::string& path);
+    void Init(AudioSystem* audioSystem, const std::string& path);
     void Release();
     const SceneAudioSettings& Settings() const { return mSettings; }
     const std::string& Path() const { return mPath; }
@@ -32,7 +33,7 @@ public:
 
 private:
     void Apply();
-    SoundMixer* mMixer = nullptr;
+    AudioSystem* mAudioSystem = nullptr;
     SceneAudioSettings mSettings;
     std::string mPath, mSource;
 };

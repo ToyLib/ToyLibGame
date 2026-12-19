@@ -1,6 +1,6 @@
 #include "KitScene/SceneAudio.h"
 #include "KitStudio/StudioPaths.h"
-#include "Audio/SoundMixer.h"
+#include "Audio/AudioSystem.h"
 #include "Utils/JsonHelper.h"
 #include "Utils/Log.h"
 #include <algorithm>
@@ -32,9 +32,18 @@ Json Encode(const SceneAudioSettings& bgm)
 }
 } // namespace
 
-void SceneAudio::Init(SoundMixer* mixer, const std::string& path)
+// 保存済みの BGM/... と Studio/BGM/... を API 境界で分ける。
+bool SceneAudioSettings::Play(AudioSystem& audio, MusicLayer layer) const
 {
-    mMixer = mixer;
+    const bool studio = file.starts_with(StudioPaths::Prefix(StudioPaths::BGM));
+    const auto path = studio ? file.substr(file.find('/') + 1) : file;
+    return !path.empty() && audio.PlayMusic(layer, studio ? Mount::Studio : Mount::Assets, path,
+                                             {.volume = volume, .fadeInSec = fadeInSec});
+}
+
+void SceneAudio::Init(AudioSystem* audioSystem, const std::string& path)
+{
+    mAudioSystem = audioSystem;
     mPath = path;
     std::error_code ec;
     if (!path.empty() && std::filesystem::exists(path, ec) && !Reload())
@@ -43,10 +52,10 @@ void SceneAudio::Init(SoundMixer* mixer, const std::string& path)
 
 void SceneAudio::Release()
 {
-    if (mMixer)
+    if (mAudioSystem)
     {
-        mMixer->StopBGMPreview();
-        mMixer->ClearBGMOverride();
+        mAudioSystem->StopMusic(toy::MusicLayer::Preview);
+        mAudioSystem->StopMusic(toy::MusicLayer::Override);
     }
     *this = {};
 }
@@ -108,21 +117,21 @@ bool SceneAudio::Save(const SceneAudioSettings& settings)
 
 void SceneAudio::Apply()
 {
-    if (!mMixer) return;
-    auto& mixer = *mMixer;
-    mixer.StopBGMPreview();
+    if (!mAudioSystem) return;
+    auto& audioSystem = *mAudioSystem;
+    audioSystem.StopMusic(toy::MusicLayer::Preview);
     const auto& bgm = mSettings;
     switch (bgm.mode)
     {
     case BGMMode::Continue:
         break;
     case BGMMode::Stop:
-        mixer.StopSceneBGM();
+        audioSystem.StopMusic(toy::MusicLayer::Scene);
         break;
     case BGMMode::Play:
-        if (!mixer.PlaySceneBGM(bgm.file, bgm.volume, bgm.fadeInSec))
+        if (!bgm.Play(audioSystem, MusicLayer::Scene))
         {
-            mixer.StopSceneBGM();
+            audioSystem.StopMusic(toy::MusicLayer::Scene);
             toy::LogError("BGM unavailable: %s", bgm.file.c_str());
         }
         break;

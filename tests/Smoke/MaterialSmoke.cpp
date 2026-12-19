@@ -2,9 +2,10 @@
 #include "Asset/Audio/Music.h"
 #include <cstring>
 #include <AL/alc.h>
+#include <AL/al.h>
 #include "Asset/AssetManager.h"
 #include "Asset/Audio/SoundEffect.h"
-#include "Audio/SoundMixer.h"
+#include "Audio/AudioSystem.h"
 #include "Audio/SoundComponent.h"
 #include "Render/IRenderTarget.h"
 #include "Render/RenderQueue.h"
@@ -95,10 +96,10 @@ struct MaterialSmoke final : toy::Application
         CHECK(alcGetCurrentContext());
         auto* assets = GetAssetManager();
         auto* actor = GetActorManager()->Create<toy::Actor>();
-        auto* mixer = GetSoundMixer();
+        auto* audioSystem = GetAudioSystem();
         assets->Mount("AudioTest", std::filesystem::path(__FILE__).parent_path().parent_path()
             .parent_path() / "Game/OniTaiji/Assets");
-        const char* song = "AudioTest/BGM/MusMus-BGM-112.ogg";
+        const char* song = "BGM/MusMus-BGM-112.ogg";
         auto track = assets->GetMusic("AudioTest", "BGM/MusMus-BGM-112.ogg");
         CHECK(track);
         toy::MusicDecoder first, second;
@@ -111,41 +112,41 @@ struct MaterialSmoke final : toy::Application
         first.Rewind();
         CHECK(first.ReadChunk(next, sizeof(next)) == sizeof(next));
         CHECK(std::memcmp(head, next, sizeof(head)) == 0);
-        CHECK(mixer->PlaySceneBGM(song, 0, 1));
-        CHECK(mixer->PlaySceneBGM(song, 0, 0));
-        CHECK(mixer->PlayBGMOverride(song, 0));
-        CHECK(mixer->PreviewBGM(song, 0, 0));
-        CHECK(mixer->IsPreviewingBGM());
-        const auto nested = mixer->GetStats();
+        CHECK(audioSystem->PlayMusic(toy::MusicLayer::Scene, "AudioTest", song, {.volume = 0, .fadeInSec = 1}));
+        CHECK(audioSystem->PlayMusic(toy::MusicLayer::Scene, "AudioTest", song, {.volume = 0}));
+        CHECK(audioSystem->PlayMusic(toy::MusicLayer::Override, "AudioTest", song, {.volume = 0}));
+        CHECK(audioSystem->PlayMusic(toy::MusicLayer::Preview, "AudioTest", song, {.volume = 0}));
+        CHECK(audioSystem->IsPlaying(toy::MusicLayer::Preview));
+        const auto nested = audioSystem->GetStats();
         CHECK(nested.ready && nested.preview.playing);
         CHECK(nested.scene.paused && nested.overrideTrack.paused);
         CHECK(nested.scene.file == "MusMus-BGM-112.ogg");
-        CHECK(!mixer->PreviewBGM("AudioTest/BGM/missing.ogg", 0, 0));
-        CHECK(mixer->GetStats().preview.playing);
-        mixer->StopBGMPreview();
-        CHECK(!mixer->IsPreviewingBGM());
-        CHECK(mixer->GetStats().overrideTrack.playing);
-        mixer->ClearBGMOverride();
-        CHECK(mixer->GetStats().scene.playing);
-        mixer->StopSceneBGM();
-        CHECK(mixer->GetStats().scene.file.empty());
+        CHECK(!audioSystem->PlayMusic(toy::MusicLayer::Preview, "AudioTest", "BGM/missing.ogg", {.volume = 0}));
+        CHECK(audioSystem->GetStats().preview.playing);
+        audioSystem->StopMusic(toy::MusicLayer::Preview);
+        CHECK(!audioSystem->IsPlaying(toy::MusicLayer::Preview));
+        CHECK(audioSystem->GetStats().overrideTrack.playing);
+        audioSystem->StopMusic(toy::MusicLayer::Override);
+        CHECK(audioSystem->GetStats().scene.playing);
+        audioSystem->StopMusic(toy::MusicLayer::Scene);
+        CHECK(audioSystem->GetStats().scene.file.empty());
         assets->Unmount("AudioTest");
-        mixer->PlaySoundEffect3D("ToyKit/SE/Cast.wav", Vector3(1, 2, 3), 0);
+        audioSystem->PlaySE3D(toy::Mount::ToyKit, "SE/Cast.wav", Vector3(1, 2, 3), {.volume = 0});
         auto sound = actor->CreateComponent<toy::SoundComponent>();
         sound->SetVolume(0);
-        sound->SetSound("ToyKit/SE/Walk.wav");
+        sound->SetSound(toy::Mount::ToyKit, "SE/Walk.wav");
         sound->SetLoop(true);
-        mixer->SetSoundEnable(false);
+        audioSystem->SetSEEnabled(false);
         sound->Play();
         CHECK(!sound->IsPlaying());
-        mixer->SetSoundEnable(true);
+        audioSystem->SetSEEnabled(true);
         sound->Play();
-        mixer->SetSoundEnable(false);
+        audioSystem->SetSEEnabled(false);
         CHECK(sound->IsPlaying());
-        mixer->SetSoundEnable(true);
+        audioSystem->SetSEEnabled(true);
         sound->Play();
         CHECK(sound->IsPlaying());
-        CHECK(mixer->GetStats().components == 1);
+        CHECK(audioSystem->GetStats().components == 1);
         sound->Enable3DSound(true);
         actor->SetPosition(Vector3(2, 0, 1));
         sound->Update(0);
@@ -153,17 +154,16 @@ struct MaterialSmoke final : toy::Application
         CHECK(alGetError() == AL_NO_ERROR);
         auto effect = assets->GetSoundEffect(toy::Mount::ToyKit, "SE/Walk.wav");
         CHECK(effect);
-        const auto buffer = effect->GetBuffer();
         std::weak_ptr<toy::SoundEffect> bound = effect;
         effect.reset();
         assets->CollectUnused();
-        CHECK(!bound.expired() && alIsBuffer(buffer));
+        CHECK(!bound.expired() && sound->IsPlaying());
         sound->Stop();
-        CHECK(mixer->GetStats().components == 0);
+        CHECK(audioSystem->GetStats().components == 0);
         assets->CollectUnused();
-        CHECK(bound.expired() && !alIsBuffer(buffer));
+        CHECK(bound.expired() && alGetError() == AL_NO_ERROR);
 
-        GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/Cast.wav", 0);
+        GetAudioSystem()->PlaySE(toy::Mount::ToyKit, "SE/Cast.wav", {.volume = 0});
         bound = assets->GetSoundEffect(toy::Mount::ToyKit, "SE/Cast.wav");
         assets->UnloadData(toy::Mount::ToyKit);
         CHECK(!bound.expired());

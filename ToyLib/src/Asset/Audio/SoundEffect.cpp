@@ -2,15 +2,16 @@
 #include "Asset/Audio/SoundEffect.h"
 #include "Asset/AssetManager.h"
 
+#include <AL/al.h>
+#include <AL/alc.h>
+#include <vector>
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
 
 namespace toy {
 
-SoundEffect::SoundEffect()
-{
-}
+static bool LoadWav16(const std::string&, std::vector<char>&, ALenum&, ALsizei&);
 
 SoundEffect::~SoundEffect()
 {
@@ -21,7 +22,7 @@ bool SoundEffect::Load(const std::string& fileName, AssetManager* manager)
 {
     const std::string fullPath = manager->ResolveLogicalPath(fileName).string();
     Unload();
-    mFilePath = fullPath;
+    if (!alcGetCurrentContext()) return false;
 
     std::vector<char> data;
     ALenum  format = 0;
@@ -93,7 +94,7 @@ struct ChunkHeader
     uint32_t size;       // チャンクのデータサイズ
 };
 
-bool SoundEffect::LoadWav16(const std::string& fullPath,
+static bool LoadWav16(const std::string& fullPath,
                             std::vector<char>& outData,
                             ALenum& outFormat,
                             ALsizei& outFreq)

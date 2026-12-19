@@ -2,7 +2,7 @@
 
 [API リファレンス目次](README.md)
 
-`SoundMixer` は BGM と手軽な効果音再生を扱います。Actor の位置にひもづく効果音には `SoundComponent` を使います。
+`AudioSystem` は BGM と手軽な効果音再生を扱います。Actor の位置にひもづく効果音には `SoundComponent` を使います。
 
 ToyKit の [UI を登録したアプリ](12-engine-developer.md#imgui-の開発用パネル) では開発者モードの設定にかかわらず、ゲームウィンドウで **F8** を押すと音量パネルを開閉できます。**Master** は全体、**BGM** は音楽だけに適用されます。再生中の音にも即座に反映され、ゲームは停止しません。変更はその起動中のみ有効です。
 
@@ -10,74 +10,58 @@ ToyKit の [UI を登録したアプリ](12-engine-developer.md#imgui-の開発�
 
 開発者モードで **F7 → Audio** を開くと、OpenAL の利用可否、音量、Scene・Override・Preview の曲名と状態を確認できます。Preview、Override、Scene の順に優先され、上位の曲を解除すると下位の曲が続きから再開します。Idle は停止中または再生待ちです。Playing sources は再生中の BGM、単発音、Component 音の合計で、一時停止中の曲を含みません。音量を変更するときは F8 を使います。
 
-`SoundMixer::GetStats()` で同じ情報を取得できます。OpenAL の初期化に失敗した場合は Unavailable と表示され、ゲームは無音で継続できます。
+`AudioSystem::GetStats()` で同じ情報を取得できます。OpenAL の初期化に失敗した場合は Unavailable と表示され、ゲームは無音で継続できます。
 
 ## BGM と全体設定
 
-ToyKit のシーン曲は [Audio の BGM](12-engine-developer.md#bgm) で設定します。戦闘などのイベントで一時的に曲を変える場合、次のようにミキサーを使えます。
+[AudioSystem](../../../ToyLib/include/Audio/AudioSystem.h) は Application が初期化・終了します。[AssetManager](03-asset.md) と同じくマウントと相対パスを別々に指定します。Studio の Audio.json は従来どおり `BGM/...` を Assets、`Studio/BGM/...` を Studio として読み込みます。
 
 ```cpp
-auto* mixer = GetApp()->GetSoundMixer();
-// イベント開始時。音量倍率 0.8、フェードイン 1 秒。
-mixer->PlayBGMOverride("BGM/Battle.ogg", 0.8f, 1.0f);
+auto* audio = GetApp()->GetAudioSystem();
+audio->PlayMusic(toy::MusicLayer::Scene, toy::Mount::Assets, "BGM/Field.ogg");
+audio->PlayMusic(toy::MusicLayer::Override, toy::Mount::Studio, "BGM/Battle.ogg",
+                 {.volume = 0.8f, .fadeInSec = 1.0f});
 
-// イベント終了時に元の曲の続きに戻す。
-mixer->ClearBGMOverride();
+// 戦闘終了時に元の曲へ戻す。
+audio->StopMusic(toy::MusicLayer::Override);
 ```
-
-一時再生が失敗すると `false` を返し、元の曲は再生を続けます。演出用の曲は JSON に保存されず、シーン終了時に解除されます。
 
 | API | 挙動 |
 |---|---|
-| `Application::GetSoundMixer()` | ゲームのサウンドミキサーを取得します。 |
-| `SoundMixer::LoadBGM(fileName)` | BGM を読み込み、成功時に `true` を返します。 |
-| `PlayBGM()` / `StopBGM()` | 読み込んだ BGM の再生・停止を行います。 |
-| `SetBGMEnable(enable)` / `SetSoundEnable(enable)` | BGM を無効にすると全曲を停止します。効果音の無効化は単発音と SoundComponent の新規再生に適用し、再生中の音は継続します。 |
-| `SetBgmVolume(volume)` / `SetMasterVolume(volume)` | BGM と全体の音量設定を操作します。BGM 音量は BGM だけ、全体音量は BGM と効果音に掛かります。起動時の値は `Application_Settings.json` の `sound.bgm_volume` / `sound.master_volume` で指定します。 |
-| `PlaySoundEffect2D(fileName, volumeScale)` | カメラの位置や向きに影響されない 2D 効果音を再生します。 |
-| `PlaySoundEffect3D(fileName, position, volumeScale)` | 指定したワールド座標（`Vector3`）に音源を固定し、カメラとの位置関係に応じて定位と音量を変えます。 |
+| `PlayMusic(layer, mount, path, params)` | Ogg Vorbis をストリーミング再生します。MusicParams の既定値は音量 1、フェードイン 0 秒。失敗時は false を返し、既存の曲を維持します。Scene に同じ曲を指定すると再生位置を保って音量だけを更新します。 |
+| `StopMusic(layer)` / `StopAllMusic()` | 指定した層だけ、または全曲を停止します。 |
+| `IsPlaying(layer)` | 再生中に true を返します。一時停止と再生待ちは false です。 |
+| `SetLayerVolume(layer, volume)` | 指定した層の現在の曲に音量を設定します。 |
+| `SetMusicEnabled(enabled)` / `SetSEEnabled(enabled)` | 音楽を無効にすると全曲停止します。SE の無効化は単発音と SoundComponent の新規再生を抑止し、再生中の音は継続します。 |
+| `SetMasterVolume(volume)` / `SetMusicVolume(volume)` | 0〜1 の全体音量と音楽音量を設定します。初期値は Application_Settings.json の sound.master_volume と sound.bgm_volume です。取得には GetMasterVolume と GetMusicVolume を使います。 |
 
-どちらも単発再生です。`volumeScale` は 0〜1 の範囲で指定し、省略時は 1 です。3D の定位にはモノラル WAV を使ってください。
+## 単発の効果音
 
 ```cpp
-mixer->PlaySoundEffect2D("SE/Attack.wav");
-mixer->PlaySoundEffect3D("SE/Hit.wav", hitPosition, 0.8f);
+audio->PlaySE(toy::Mount::ToyKit, "SE/Hit.wav", {.volume = 0.6f});
+audio->PlaySE3D(toy::Mount::Assets, "SE/Explosion.wav", position);
 ```
 
-BGM と効果音はゲームのアセット基準パスから取得されます。アセット側の型は [Asset](03-asset.md) を参照してください。
-
-[SoundMixer.h](../../../ToyLib/include/Audio/SoundMixer.h) · [Music.h](../../../ToyLib/include/Asset/Audio/Music.h) · [SoundEffect.h](../../../ToyLib/include/Asset/Audio/SoundEffect.h)
+16 bit PCM の WAV を使います。SoundParams の音量は既定で 1 です。PlaySE3D は再生開始時の位置に固定します。定位にはモノラル WAV を使ってください。
 
 ## Actor の効果音
 
 | API | 挙動 |
 |---|---|
-| `SoundComponent::SetSound(fileName)` | 再生する効果音のファイル名を設定します。 |
+| `SoundComponent::SetSound(mount, path)` | 再生する効果音のファイル名を設定します。 |
 | `Play()` / `Stop()` / `IsPlaying()` | 再生、停止、再生状態の確認を行います。 |
 | `Enable3DSound(enable)` | 既定の `false` は 2D 再生です。`true` は Actor の位置に追従し、距離に応じて減衰します。再生中にも切り替えられます。 |
 | `SetLoop(loop)` / `SetVolume(volume)` | ループと音量（0〜1）を設定します。再生中にも反映します。 |
 | `SetExclusive(exclusive)` | 有効にすると、すでに再生中の `Play()` をスキップします。 |
 
-位置のある音源は、音を出す Actor へ Component を取り付けて使います。
-
-[SoundComponent.h](../../../ToyLib/include/Audio/SoundComponent.h)
-
-## 使用例
-
-指定した BGM を読み込み、成功した場合に再生します。
+追従音やループ音は、音を出す Actor へ Component を取り付けて使います。
 
 ```cpp
-#include "ToyLib.h"
-
-bool StartMusic(toy::Application& app, const std::string& path)
-{
-    auto* mixer = app.GetSoundMixer();
-    if (!mixer->LoadBGM(path))
-    {
-        return false;
-    }
-
-    mixer->PlayBGM();
-    return true;
-}
+auto* sound = actor->CreateComponent<toy::SoundComponent>();
+sound->SetSound(toy::Mount::Assets, "SE/Engine.wav");
+sound->Enable3DSound(true);
+sound->SetLoop(true);
+sound->Play();
 ```
+
+[SoundComponent.h](../../../ToyLib/include/Audio/SoundComponent.h)

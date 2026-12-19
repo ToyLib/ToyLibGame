@@ -18,7 +18,8 @@ void Character::SetupPresentation(const CharacterDesc& desc)
 {
     auto sound = [&](const std::string& path, float volume) {
         auto* component = GetActor()->CreateComponent<toy::SoundComponent>();
-        component->SetSound(path);
+        const auto [mount, relative] = GetApp()->GetAssetManager()->SplitPath(path);
+        component->SetSound(mount, relative);
         component->SetVolume(volume);
         component->Enable3DSound(true);
         return component;

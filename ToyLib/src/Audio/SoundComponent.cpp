@@ -1,5 +1,5 @@
 #include "Audio/SoundComponent.h"
-#include "Audio/SoundMixer.h"
+#include "Audio/AudioSystem.h"
 #include "SoundEffectPlayer.h"
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
@@ -13,9 +13,10 @@ SoundComponent::SoundComponent(Actor* owner, int updateOrder)
 
 SoundComponent::~SoundComponent() { Stop(); }
 
-void SoundComponent::SetSound(const std::string& fileName)
+void SoundComponent::SetSound(const std::string& mount, const std::string& path)
 {
-    mSoundName = fileName;
+    mMount = mount;
+    mPath = path;
 }
 
 void SoundComponent::SetVolume(float volume)
@@ -43,9 +44,9 @@ void SoundComponent::Enable3DSound(bool use3DSound)
 
 void SoundComponent::Play()
 {
-    if (mSoundName.empty() || (mIsExclusive && IsPlaying())) return;
-    if (auto* mixer = GetOwner()->GetApp()->GetSoundMixer())
-        mixer->mEffects->Play(mSoundName, mVolume, SpatialPosition(), &mVoice, mIsLoop);
+    if (mPath.empty() || (mIsExclusive && IsPlaying())) return;
+    if (auto* audioSystem = GetOwner()->GetApp()->GetAudioSystem())
+        audioSystem->mEffects->Play(mMount, mPath, mVolume, SpatialPosition(), &mVoice, mIsLoop);
 }
 
 void SoundComponent::Stop()

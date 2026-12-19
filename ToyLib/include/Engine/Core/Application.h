@@ -43,7 +43,7 @@ public:
     class IRenderer*       GetRenderer()        const { return mRenderer.get(); }
     class PhysWorld*       GetPhysWorld()       const { return mPhysWorld.get(); }
     class AssetManager*    GetAssetManager()    const { return mAssetManager.get(); }
-    class SoundMixer*      GetSoundMixer()      const { return mSoundMixer.get(); }
+    class AudioSystem*      GetAudioSystem()      const { return mAudioSystem.get(); }
     class InputSystem*     GetInputSystem()     const { return mInputSys.get(); }
     class TimeOfDaySystem* GetTimeOfDaySystem() const { return mTimeOfDaySys.get(); }
     class CameraManager*   GetCameraManager()   const { return mCameraManager.get(); }
@@ -155,7 +155,7 @@ private:
     std::unique_ptr<class InputSystem>     mInputSys;
     std::unique_ptr<class PhysWorld>       mPhysWorld;
     std::unique_ptr<class AssetManager>    mAssetManager;
-    std::unique_ptr<class SoundMixer>      mSoundMixer;
+    std::unique_ptr<class AudioSystem>      mAudioSystem;
     std::unique_ptr<class TimeOfDaySystem> mTimeOfDaySys;
     std::unique_ptr<class CameraManager>   mCameraManager;
     // UIScreen のデストラクタから参照されるため、mActorManager より先に宣言する（後に破棄される）

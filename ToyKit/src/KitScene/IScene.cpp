@@ -72,7 +72,7 @@ void IScene::InitScene()
         }
     }
     const auto audioPath = dir.empty() ? std::string{} : mApp->GetAssetManager()->ResolveLogicalPath(dir + "Audio.json").string();
-    mAudio.Init(mApp->GetSoundMixer(), audioPath);
+    mAudio.Init(mApp->GetAudioSystem(), audioPath);
     DefineEnvironment();
     DefineWorld();
     if (!dir.empty())

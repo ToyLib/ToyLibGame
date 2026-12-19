@@ -11,7 +11,7 @@
 #include "Input/InputSystem.h"
 #include "Physics/PhysWorld.h"
 #include "Asset/AssetManager.h"
-#include "Audio/SoundMixer.h"
+#include "Audio/AudioSystem.h"
 #include "Environment/TimeOfDaySystem.h"
 #include "Camera/CameraManager.h"
 #include "UI/UIStack.h"
@@ -40,7 +40,7 @@ Application::Application()
     mInputSys      = std::make_unique<InputSystem>();
     mPhysWorld     = std::make_unique<PhysWorld>();
     mAssetManager  = std::make_unique<AssetManager>();
-    mSoundMixer    = std::make_unique<SoundMixer>(mAssetManager.get());
+    mAudioSystem    = std::make_unique<AudioSystem>(*mAssetManager);
     mTimeOfDaySys  = std::make_unique<TimeOfDaySystem>();
     mCameraManager = std::make_unique<CameraManager>();
     mUIStack       = std::make_unique<UIStack>();
@@ -224,7 +224,7 @@ bool Application::Initialize()
     // OpenAL 初期化（デバイス + コンテキスト）
     // ※ InitGame() 内でシーンの InitScene() が同期的に走り、
     //   その中で BGM/SE を再生するケースがあるため、必ず InitGame() より前に済ませる
-    mSoundMixer->InitOpenAL();
+    mAudioSystem->Initialize();
 
     LoadData();
     InitGame();
@@ -296,7 +296,7 @@ void Application::Shutdown()
     DebugDraw::Shutdown();
 
     mInputSys->Shutdown();
-    mSoundMixer->ShutdownOpenAL();
+    mAudioSystem->Shutdown();
     mRenderer->Shutdown();
     mRenderer.reset();
 
@@ -621,10 +621,10 @@ void Application::UpdateFrame()
     //==========================================================
     Uint64 soundBegin = SDL_GetPerformanceCounter();
 
-    if (mSoundMixer)
+    if (mAudioSystem)
     {
         Matrix4 inv = GetRenderer()->GetInvViewMatrix();
-        mSoundMixer->Update(deltaTime, inv);
+        mAudioSystem->Update(deltaTime, inv);
     }
 
     Uint64 soundEnd = SDL_GetPerformanceCounter();

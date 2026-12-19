@@ -4,9 +4,9 @@
 
 namespace game_entry::StarRelay {
 
-inline constexpr char PulseSound[] = "ToyKit/SE/FireCast.wav";
-inline constexpr char HitSound[] = "ToyKit/SE/Hit.wav";
-inline constexpr char CollectSound[] = "ToyKit/SE/Cast.wav";
+inline constexpr char PulseSound[] = "SE/FireCast.wav";
+inline constexpr char HitSound[] = "SE/Hit.wav";
+inline constexpr char CollectSound[] = "SE/Cast.wav";
 
 inline void CheckRunLayout(const toy::kit::SceneDesc& scene, const std::optional<toy::kit::PlayArea>& terrain,
                            toy::kit::SceneDiagnostics& report)

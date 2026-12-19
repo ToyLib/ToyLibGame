@@ -21,7 +21,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | [7. Environment](07-environment.md) | 空、天候、積雪 | [Environment](../../../ToyLib/include/Environment) |
 | [8. Movement](08-movement.md) | 方向移動、FPS 移動、追従、慣性、周回 | [Movement](../../../ToyLib/include/Movement) |
 | [9. Physics](09-physics.md) | 衝突判定、重力、センサー、物理ワールド | [Physics](../../../ToyLib/include/Physics) |
-| [10. Audio](10-audio.md) | 効果音と BGM の再生、サウンドミキサー | [Audio](../../../ToyLib/include/Audio) |
+| [10. Audio](10-audio.md) | 効果音と BGM の再生、AudioSystem | [Audio](../../../ToyLib/include/Audio) |
 | [11. UI](11-ui.md) | 画面管理、レイアウト、メッセージ、選択肢、確認ダイアログ | [UI](../../../ToyLib/include/UI) |
 | [12. Developer Mode](12-engine-developer.md) | シーン編集、デバッグ描画、統計 | [Engine/Developer](../../../ToyLib/include/Engine/Developer) |
 | [13. Utils](13-utils.md) | 数学、イージング、視錐台、JSON、文字列操作 | [Utils](../../../ToyLib/include/Utils) |
@@ -229,7 +229,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | 主な宣言 | ヘッダー | `ToyLib.h` |
 |---|---|---|
 | `SoundComponent` | [`Audio/SoundComponent.h`](../../../ToyLib/include/Audio/SoundComponent.h) | 直接 |
-| `SoundMixer` | [`Audio/SoundMixer.h`](../../../ToyLib/include/Audio/SoundMixer.h) | 直接 |
+| `AudioSystem` | [`Audio/AudioSystem.h`](../../../ToyLib/include/Audio/AudioSystem.h) | 直接 |
 
 ### UI
 

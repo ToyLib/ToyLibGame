@@ -47,9 +47,9 @@ void RunScene::ValidateLayout(const SceneDesc& scene, SceneDiagnostics& report) 
     CheckRunLayout(scene, GetTerrainArea(), report);
     if (!NPCs().contains("Master")) report.BlockLayout("Master", "delivery NPC definition required");
     report.Asset("StarRelay/Scenes/RunScene.cpp", "Menu", StandardUI::FontPath);
-    report.Asset("StarRelay/Scenes/RunScene.cpp", "Pulse", PulseSound);
-    report.Asset("StarRelay/Scenes/RunScene.cpp", "Hit", HitSound);
-    report.Asset("StarRelay/Scenes/RunScene.cpp", "Collect", CollectSound);
+    report.Asset("StarRelay/Scenes/RunScene.cpp", "Pulse", std::string(toy::Mount::ToyKit) + "/" + PulseSound);
+    report.Asset("StarRelay/Scenes/RunScene.cpp", "Hit", std::string(toy::Mount::ToyKit) + "/" + HitSound);
+    report.Asset("StarRelay/Scenes/RunScene.cpp", "Collect", std::string(toy::Mount::ToyKit) + "/" + CollectSound);
 }
 
 void RunScene::ValidateHud(const HudLayout& hud, SceneDiagnostics& report) const
@@ -134,7 +134,7 @@ void RunScene::ProcessInput(const toy::InputState& input)
         round.Start();
         pulseCooldown.Start(PulseCooldownSec);
         pulse.Start(PulseDurationSec);
-        PlaySE(GetApp(), PulseSound, .5f);
+        PlaySE(GetApp(), toy::Mount::ToyKit, PulseSound, {.volume = .5f});
     }
 }
 
@@ -173,7 +173,7 @@ void RunScene::Update(float dt)
         if (pulse.IsActive() || protection.IsActive() || !NearXZ(pos, spike.actor->GetPosition(), 1.45f)) continue;
         round.Penalize(3);
         protection.Start(HitProtectionSec);
-        PlaySE(GetApp(), HitSound, .6f);
+        PlaySE(GetApp(), toy::Mount::ToyKit, HitSound, {.volume = .6f});
     }
     if (round.Finished()) return Finish();
     for (auto& star : stars)
@@ -188,7 +188,7 @@ void RunScene::Update(float dt)
         star.actor->DestroyActor();
         star.actor = nullptr;
         ++collected;
-        PlaySE(GetApp(), CollectSound, .4f);
+        PlaySE(GetApp(), toy::Mount::ToyKit, CollectSound, {.volume = .4f});
     }
 }
 

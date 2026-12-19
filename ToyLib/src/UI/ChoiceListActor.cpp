@@ -2,7 +2,7 @@
 #include "UI/UIStack.h"
 
 #include "Engine/Core/Application.h"
-#include "Audio/SoundMixer.h"
+#include "Audio/AudioSystem.h"
 #include "Input/InputSystem.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Font/TextFont.h"
@@ -170,7 +170,11 @@ void ChoiceListActor::Decide()
 
     // 閉じてから通知（コールバック内で再 Open / 次の UI を開けるように）
     const int index = mSelected;
-    if (!mDesc.decideSound.empty()) GetApp()->GetSoundMixer()->PlaySoundEffect2D(mDesc.decideSound, .6f);
+    if (!mDesc.decideSound.empty())
+    {
+        const auto [mount, path] = GetApp()->GetAssetManager()->SplitPath(mDesc.decideSound);
+        GetApp()->GetAudioSystem()->PlaySE(mount, path, {.volume = .6f});
+    }
     auto onDecide = mOnDecide;
     Close();
 
@@ -183,7 +187,11 @@ void ChoiceListActor::Decide()
 void ChoiceListActor::Cancel()
 {
     if (!mOpen || !mDesc.allowCancel || GetApp()->GetUIStack()->GetTop() != this) return;
-    if (!mDesc.cancelSound.empty()) GetApp()->GetSoundMixer()->PlaySoundEffect2D(mDesc.cancelSound, .6f);
+    if (!mDesc.cancelSound.empty())
+    {
+        const auto [mount, path] = GetApp()->GetAssetManager()->SplitPath(mDesc.cancelSound);
+        GetApp()->GetAudioSystem()->PlaySE(mount, path, {.volume = .6f});
+    }
     auto onCancel = mOnCancel;
     Close();
 

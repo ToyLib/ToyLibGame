@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Audio/SoundMixer.h"
+#include "Audio/AudioSystem.h"
 #include "AudioDevice.h"
 #include "AudioSource.h"
 #include "SourcePosition.h"
@@ -20,7 +20,7 @@ public:
     {
         if (!mSource.Create()) return false;
         if (mSound) alSourceStop(mSource.Id());
-        alSourcei(mSource.Id(), AL_BUFFER, sound->GetBuffer());
+        alSourcei(mSource.Id(), AL_BUFFER, sound->mBuffer);
         mSound = std::move(sound);
         SetVolume(volume);
         SetLoop(loop);
@@ -52,17 +52,16 @@ private:
 class SoundEffectPlayer
 {
 public:
-    SoundEffectPlayer(AssetManager* assets, AudioDevice& device) : mAssets(assets), mDevice(device) {}
+    SoundEffectPlayer(AssetManager& assets, AudioDevice& device) : mAssets(assets), mDevice(device) {}
     void SetEnabled(bool enabled) { mEnabled = enabled; }
     void Clear() { mVoices.clear(); }
 
     // Component は弱参照だけを持つ。自然終了とデバイス終了の両方で解放できる。
-    void Play(const std::string& name, float volume, const Vector3* position,
+    void Play(const std::string& mount, const std::string& path, float volume, const Vector3* position,
               std::weak_ptr<EffectVoice>* component = nullptr, bool loop = false)
     {
         if (!mEnabled || !mDevice.Ready()) return;
-        const auto [mount, path] = mAssets->SplitPath(name);
-        auto sound = mAssets->GetSoundEffect(mount, path);
+        auto sound = mAssets.GetSoundEffect(mount, path);
         if (!sound) return;
 
         auto voice = component ? component->lock() : nullptr;
@@ -95,7 +94,7 @@ private:
         std::shared_ptr<EffectVoice> voice;
         bool component;
     };
-    AssetManager* mAssets;
+    AssetManager& mAssets;
     AudioDevice& mDevice;
     bool mEnabled{true};
     std::vector<Entry> mVoices;

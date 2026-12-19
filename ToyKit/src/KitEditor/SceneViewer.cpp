@@ -51,7 +51,7 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
         if (mTab == SceneEditorTab::Stage)
             mSession->stagePanel.Restore(*mSession->owner, mSession->scene);
         mSession->RestoreOverview(*GetApp()->GetRenderer());
-        GetApp()->GetSoundMixer()->StopBGMPreview();
+        GetApp()->GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);
         if (mTab == SceneEditorTab::HUD)
         {
             mSession->hud->CancelDrag();
@@ -112,7 +112,7 @@ void SceneViewer::Close()
     {
         return;
     }
-    GetApp()->GetSoundMixer()->StopBGMPreview();
+    GetApp()->GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);
     if (mSession->hud)
     {
         mSession->owner->Hud().SetImagePreview(false);

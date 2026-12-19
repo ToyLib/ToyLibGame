@@ -16,7 +16,7 @@
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
 #include "Asset/AssetManager.h"
-#include "Audio/SoundMixer.h"
+#include "Audio/AudioSystem.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <filesystem>

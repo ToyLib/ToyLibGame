@@ -115,7 +115,7 @@ void Application::InitGame()
     body->SetFlags(C_FOOT | C_BODY | C_PLAYER_TEAM);
     body->SetEnabled(true);
     footsteps = hero->CreateComponent<SoundComponent>();
-    footsteps->SetSound("ToyKit/SE/Walk.wav");
+    footsteps->SetSound(toy::Mount::ToyKit, "SE/Walk.wav");
     footsteps->SetVolume(1.f);
     footsteps->SetLoop(true);
     footsteps->Enable3DSound(true);
@@ -244,7 +244,7 @@ void Application::ProcessInput(const InputState& input)
     }
     if (confirm && gravity->GetVelocityY() == 0.f) gravity->Jump();
     if (input.IsButtonPressed(GameButton::Y) && round.Activate())
-        GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/FireCast.wav", .5f);
+        GetAudioSystem()->PlaySE(toy::Mount::ToyKit, "SE/FireCast.wav", {.volume = .5f});
 }
 
 void Application::UpdateGame(float dt)
@@ -295,7 +295,7 @@ void Application::UpdateRound(float dt)
     MoveSpikes();
     for (auto* spike : spikes)
         if (Near(pos, spike->GetPosition(), 1.45f) && round.Hit())
-            GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/Hit.wav", .6f);
+            GetAudioSystem()->PlaySE(toy::Mount::ToyKit, "SE/Hit.wav", {.volume = .6f});
     if (round.Finished()) return;
     for (size_t i = 0; i < stars.size(); ++i)
     {
@@ -309,7 +309,7 @@ void Application::UpdateRound(float dt)
         star->DestroyActor();
         star = nullptr;
         ++round.collected;
-        GetSoundMixer()->PlaySoundEffect2D("ToyKit/SE/Cast.wav", .4f);
+        GetAudioSystem()->PlaySE(toy::Mount::ToyKit, "SE/Cast.wav", {.volume = .4f});
     }
 }
 

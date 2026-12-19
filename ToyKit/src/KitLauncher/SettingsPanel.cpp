@@ -138,7 +138,7 @@ bool DrawField(ordered_json& data, const Field& field)
     }
     case Kind::Volume:
     {
-        // 項目が無いときは SoundMixer の初期値 (100%) を表示する
+        // 項目が無いときは AudioSystem の初期値 (100%) を表示する
         int percent = static_cast<int>(std::lround(ReadValue(data, path, 1.0) * 100.0));
         return ImGui::SliderInt(field.label, &percent, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp) &&
             WriteValue(data, path, percent / 100.0);
