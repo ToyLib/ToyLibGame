@@ -76,6 +76,37 @@ void DestroyDuringDispatch()
     CHECK(actors->GetCount() == 0);
 }
 
+void Mutation()
+{
+    struct Mutator : toy::Component
+    {
+        using Component::Component;
+        Recorder* next = nullptr;
+        ~Mutator() override { static_cast<Probe*>(GetOwner())->log += 'd'; }
+        void OnUpdateWorldTransform() override { GetOwner()->RemoveComponent(this); }
+        void ProcessInput(const toy::InputState&) override
+        {
+            auto* owner = static_cast<Probe*>(GetOwner());
+            owner->RemoveComponent(next);
+            owner->CreateComponent<Recorder>(2, owner->log, 'n');
+            owner->GetWorldTransform();
+            CHECK(!owner->GetComponent<Mutator>());
+            owner->log += 'm';
+        }
+    };
+    toy::Application app;
+    auto* actors = app.GetActorManager();
+    auto* a = actors->Create<Probe>();
+    auto* m = a->CreateComponent<Mutator>(1);
+    m->next = a->CreateComponent<Recorder>(2, a->log, 'x');
+    a->CreateComponent<Recorder>(2, a->log, 'a')->SetTickEnabled(false);
+    actors->ProcessInput({}, false);
+    CHECK(a->log == "tmdi");
+    CHECK(a->GetAllComponents<Recorder>().size() == 2);
+    actors->Update(0, false);
+    CHECK(a->log == "tmdiun");
+}
+
 void PoseOnly()
 {
     toy::Application app;
@@ -92,6 +123,7 @@ void RunActorTests()
 {
     OrderAndLifetime();
     DestroyDuringDispatch();
+    Mutation();
     PoseOnly();
 }
 } // namespace tests

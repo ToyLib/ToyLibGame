@@ -110,11 +110,10 @@ void Actor::ComputeWorldTransform()
     mIsRecomputeWorldTransform = false;
 
     // Component にワールド更新を通知
-    for (auto& comp : mComponents)
-    {
-        if (mStatus == State::Dead) break;
-        comp->OnUpdateWorldTransform();
-    }
+    mComponents.Visit([this](Component& comp) {
+        if (mStatus != State::Dead) comp.OnUpdateWorldTransform();
+        return mStatus != State::Dead;
+    });
 }
 
 //=============================================================================
@@ -136,92 +135,29 @@ void Actor::Update(float deltaTime)
     if (mStatus != State::Active) return;
 
     // Component の更新
-    UpdateComponents(deltaTime);
+    mComponents.Visit([&](Component& comp) {
+        if (comp.IsTickEnabled()) comp.Update(deltaTime);
+        return mStatus == State::Active;
+    });
     if (mStatus == State::Dead) return;
 
     // Transform の確定（必要な場合のみ）
     ComputeWorldTransform();
 }
 
-//-------------------------------------------------------------
-// Component 更新
-//-------------------------------------------------------------
-void Actor::UpdateComponents(float deltaTime)
+void Actor::ProcessInput(const InputState& state)
 {
-    for (auto& comp : mComponents)
-    {
-        if (mStatus != State::Active) break;
-        comp->Update(deltaTime);
-    }
-}
-
-//=============================================================================
-// Input
-//=============================================================================
-
-//-------------------------------------------------------------
-// 入力処理
-// ・Component → Actor の順で処理
-//-------------------------------------------------------------
-void Actor::ProcessInput(const struct InputState& state)
-{
-    if (mStatus != State::Active)
-    {
-        return;
-    }
-
-    for (auto& comp : mComponents)
-    {
-        if (mStatus != State::Active) break;
-        comp->ProcessInput(state);
-    }
-
+    if (mStatus != State::Active) return;
+    mComponents.Visit([&](Component& comp) {
+        if (comp.IsTickEnabled()) comp.ProcessInput(state);
+        return mStatus == State::Active;
+    });
     if (mStatus == State::Active) ActorInput(state);
 }
 
-
-
-//=============================================================================
-// Component management
-//=============================================================================
-
-//-------------------------------------------------------------
-// Component を追加（UpdateOrder 順）
-//-------------------------------------------------------------
-void Actor::AddComponent(std::unique_ptr<Component> component)
-{
-    int order = component->GetUpdateOrder();
-    auto iter = mComponents.begin();
-
-    for (; iter != mComponents.end(); ++iter)
-    {
-        if (order < (*iter)->GetUpdateOrder())
-        {
-            break;
-        }
-    }
-
-    mComponents.insert(iter, std::move(component));
-}
-
-//-------------------------------------------------------------
-// Component を削除
-//-------------------------------------------------------------
 void Actor::RemoveComponent(Component* component)
 {
-    auto iter = std::find_if(
-        mComponents.begin(),
-        mComponents.end(),
-        [component](const std::unique_ptr<Component>& c)
-        {
-            return c.get() == component;
-        }
-    );
-
-    if (iter != mComponents.end())
-    {
-        mComponents.erase(iter);
-    }
+    mComponents.Remove(component);
 }
 
 //=============================================================================

@@ -38,6 +38,10 @@ public:
     //---------------------------------------------------------
     
     // 更新順序（小さいほど優先）
+    // 入力と更新のみを停止する。Transform 通知や描画・衝突の登録は維持する。
+    void SetTickEnabled(bool enabled) { mTickEnabled = enabled; }
+    bool IsTickEnabled() const { return mTickEnabled; }
+
     int GetUpdateOrder() const { return mUpdateOrder; }
     
     // コンポーネントのワールド位置（必要に応じて override）
@@ -47,6 +51,7 @@ public:
     class Actor* GetOwner() const { return mOwnerActor; }
     
 private:
+    bool mTickEnabled { true };
     // この Component を所有している Actor
     class Actor* mOwnerActor { nullptr };
 

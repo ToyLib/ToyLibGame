@@ -21,3 +21,7 @@ ActorManager は UIStack が配信する UIScreen を入力から除外する。
 ### Phase 1
 
 Dead への遷移時にハンドルを失効させ、後続の入力・更新・通知を止める。追従先もハンドルで参照する。破棄は一覧から外してから行い、UI 固有の判断を UIScreen に移した。ActorTests と RuntimeTests が通過。
+
+### Phase 2
+
+ComponentCollection が更新順と所有権を管理する。走査中は削除を即時に検索・配信に反映し、最外の走査後に追加を公開して削除分を破棄する。SetTickEnabled(false) は入力と更新だけを止める。入れ子の通知中の自己削除、後続の削除、同順位の追加を含め ActorTests と RuntimeTests が通過。

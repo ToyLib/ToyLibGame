@@ -1,4 +1,5 @@
 #pragma once
+#include "Engine/Core/ComponentCollection.h"
 
 #include "Utils/MathUtil.h"
 
@@ -68,7 +69,6 @@ public:
     void Update(float deltaTime);
 
     // Component 更新
-    void UpdateComponents(float deltaTime);
 
     // 派生 Actor が override する更新処理
     virtual void UpdateActor(float deltaTime) {}
@@ -164,7 +164,6 @@ public:
     //=========================================================================
     // Component
     //=========================================================================
-    void AddComponent(std::unique_ptr<class Component> component);
     void RemoveComponent(class Component* component);
 
     // Component 生成（Owner = this）
@@ -173,39 +172,15 @@ public:
     {
         auto comp = std::make_unique<T>(this, std::forward<Args>(args)...);
         T* rawPtr = comp.get();
-        AddComponent(std::unique_ptr<class Component>(std::move(comp)));
+        mComponents.Add(std::move(comp));
         return rawPtr;
     }
 
-    // 最初に見つかった T を返す
     template <typename T>
-    T* GetComponent() const
-    {
-        for (const auto& comp : mComponents)
-        {
-            if (auto casted = dynamic_cast<T*>(comp.get()))
-            {
-                return casted;
-            }
-        }
-        return nullptr;
-    }
+    T* GetComponent() const { return mComponents.Find<T>(); }
 
-    // 該当 Component をすべて返す
     template <typename T>
-    std::vector<T*> GetAllComponents() const
-    {
-        std::vector<T*> results;
-        for (auto& comp : mComponents)
-        {
-            T* casted = dynamic_cast<T*>(comp.get());
-            if (casted)
-            {
-                results.emplace_back(casted);
-            }
-        }
-        return results;
-    }
+    std::vector<T*> GetAllComponents() const { return mComponents.FindAll<T>(); }
 
     // Actor削除用
     void DestroyActor() { SetState(State::Dead); }
@@ -248,7 +223,6 @@ private:
     //=========================================================================
     // Component / Application
     //=========================================================================
-    std::vector<std::unique_ptr<class Component>> mComponents;
     class Application* mApp {};
     std::shared_ptr<ActorHandle::Slot> mHandleSlot;
 
@@ -259,6 +233,7 @@ private:
     bool        mAlwaysReceiveInput { false };
     bool        mUpdateWhilePaused  { false };
     std::string mActorID { "Unnamed Actor" };
+    detail::ComponentCollection mComponents;
 };
 
 } // namespace toy
