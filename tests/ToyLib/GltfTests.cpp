@@ -205,11 +205,21 @@ void RunGltfTests()
         CHECK((triangle.c - Vector3::UnitY).LengthSq() == 0);
     }
 
+    // 読み込み失敗をキャッシュしない。同じ名前でも画像の由来が違えば共有しない。
+    toy::detail::AssetCache<int, toy::detail::TextureSource> cache;
+    using Source = toy::detail::TextureSource;
+    CHECK(!cache.Get({"A", "image"}, [](int&) { return false; }));
+    auto file = cache.Get({"A", "image"}, [](int&) { return true; });
+    auto embedded = cache.Get({"A", "image", Source::Embedded}, [](int&) { return true; });
+    CHECK(file && embedded && file != embedded);
+    CHECK(file == cache.Get({"A", "image"}, [](int&) { return false; }));
+
     assets.Mount("Fixture", root / "fixtures");
     const auto left = assets.GetMesh("Fixture", "GltfVertices.gltf", false);
     CHECK(left && left == assets.GetMesh("Fixture", "GltfVertices.gltf", false));
-    // Phase 0 の再現条件。座標系がキーに含まれず、先に取得した Mesh が返る。
-    CHECK(left == assets.GetMesh("Fixture", "GltfVertices.gltf", true));
+    const auto right = assets.GetMesh("Fixture", "GltfVertices.gltf", true);
+    CHECK(right && left != right);
+    CHECK(right == assets.GetMesh("Fixture", "./GltfVertices.gltf", true));
 
     assets.Mount(toy::Mount::ToyKit, root.parent_path() / "ToyKit/Assets");
     TestHeadPoses(assets);

@@ -1,5 +1,5 @@
 #include "Utils/Log.h"
-#include <stdexcept>
+#include <limits>
 #include "Asset/AssetManager.h"
 #include "Asset/Material/Texture.h"
 #include "Asset/Geometry/Mesh.h"
@@ -13,14 +13,11 @@
 
 namespace toy {
 
-AssetManager::AssetManager()
-{
-    
-}
+AssetManager::AssetManager() = default;
 AssetManager::~AssetManager()
 {
     UnloadData();
-}   
+}
 
 void AssetManager::Mount(const std::string& name, const std::filesystem::path& root, Directories directories)
 {
@@ -30,11 +27,6 @@ void AssetManager::Mount(const std::string& name, const std::filesystem::path& r
 void AssetManager::Unmount(const std::string& name)
 {
     if (mMounts.Unmount(name)) UnloadData(name);
-}
-
-std::string AssetManager::AssetKey(const std::string& mount, const std::string& path) const
-{
-    return mount + "/" + mMounts.Relative(mount, path);
 }
 
 std::filesystem::path AssetManager::ResolvePath(const std::string& mount, const std::filesystem::path& path) const
@@ -54,115 +46,90 @@ std::filesystem::path AssetManager::ResolveLogicalPath(const std::filesystem::pa
 
 void AssetManager::UnloadData(const std::string& name)
 {
-    const auto prefix = name + "/";
-    const auto belongs = [&](const auto& item) { return item.first.starts_with(prefix); };
-    std::erase_if(mTextures, belongs);
-    std::erase_if(mMeshes, belongs);
-    std::erase_if(mMusics, belongs);
-    std::erase_if(mSoundEffects, belongs);
-    std::erase_if(mTextFonts, belongs);
+    mMeshes.Clear(name);
+    mTextures.Clear(name);
+    mMusics.Clear(name);
+    mSoundEffects.Clear(name);
+    mTextFonts.Clear(name);
 }
 
 void AssetManager::UnloadData()
 {
-
-    mTextures.clear();
-
-    mMeshes.clear();
-
-    mMusics.clear();
-    mSoundEffects.clear();
-
-    mTextFonts.clear();
+    mMeshes.Clear();
+    mTextures.Clear();
+    mMusics.Clear();
+    mSoundEffects.Clear();
+    mTextFonts.Clear();
 }
 
-//======================================================================
-// テクスチャ取得
-//  - キャッシュに同名のテクスチャがあればそれを返す
-//  - なければロードして登録
-//======================================================================
+std::shared_ptr<Mesh> AssetManager::GetMesh(const std::string& mount, const std::string& path, bool isRightHanded)
+{
+    const auto relative = mMounts.Relative(mount, path);
+    return mMeshes.Get({mount, relative, isRightHanded}, [&](Mesh& asset) {
+        return asset.Load(mount + "/" + relative, this, isRightHanded);
+    });
+}
+
 std::shared_ptr<Texture> AssetManager::GetTexture(const std::string& mount, const std::string& path)
 {
-    const auto fileName = AssetKey(mount, path);
-    auto iter = mTextures.find(fileName);
-    if (iter != mTextures.end())
-    {
-        return iter->second;      // 既存テクスチャを返す
-    }
-    
-    auto tex = std::make_shared<Texture>();
-    // 読み込みに成功したときだけキャッシュに登録し、失敗したファイルは次の要求で再試行できるようにする。
-    if (tex->Load(fileName, this))
-    {
-        mTextures[fileName] = tex;
-        return tex;
-    }
-    
-    return nullptr;               // ロード失敗
+    const auto relative = mMounts.Relative(mount, path);
+    return mTextures.Get({mount, relative}, [&](Texture& asset) {
+        return asset.Load(mount + "/" + relative, this);
+    });
 }
 
-//======================================================================
-// 埋め込みテクスチャ（FBX/GLTFの aiTexture 用）
-//======================================================================
-std::shared_ptr<Texture> AssetManager::GetEmbeddedTexture(
-                                                          const std::string& nameKey,
-                                                          const uint8_t* data,
-                                                          size_t dataSize)
+std::shared_ptr<SoundEffect> AssetManager::GetSoundEffect(const std::string& mount, const std::string& path)
 {
-    auto iter = mTextures.find(nameKey);
-    if (iter != mTextures.end())
-    {
-        return iter->second;
-    }
-    
-    auto tex = std::make_shared<Texture>();
-    if (tex->LoadFromMemory(data, static_cast<unsigned int>(dataSize)))
-    {
-        mTextures[nameKey] = tex;
-        return tex;
-    }
-    
-    return nullptr;
+    const auto relative = mMounts.Relative(mount, path);
+    return mSoundEffects.Get({mount, relative}, [&](SoundEffect& asset) {
+        return asset.Load(mount + "/" + relative, this);
+    });
 }
 
-//=========================================================
-// 足元影用のテクスチャ生成
-// 識別キー不要
-//=========================================================
+std::shared_ptr<Music> AssetManager::GetMusic(const std::string& mount, const std::string& path)
+{
+    const auto relative = mMounts.Relative(mount, path);
+    return mMusics.Get({mount, relative}, [&](Music& asset) {
+        return asset.Load(mount + "/" + relative, this);
+    });
+}
+
+std::shared_ptr<TextFont> AssetManager::GetFont(const std::string& mount, const std::string& path, int pointSize)
+{
+    const auto relative = mMounts.Relative(mount, path);
+    return mTextFonts.Get({mount, relative, pointSize}, [&](TextFont& asset) {
+        const auto file = ResolvePath(mount, relative).string();
+        if (asset.Load(file, pointSize)) return true;
+        LogError("[AssetManager] Failed to load font: %s (size: %d)", file.c_str(), pointSize);
+        return false;
+    });
+}
+
+std::shared_ptr<Texture> AssetManager::GetEmbeddedTexture(const std::string& nameKey,
+                                                           const uint8_t* data, size_t dataSize)
+{
+    const auto [mount, path] = SplitPath(nameKey);
+    return mTextures.Get({mount, path, detail::TextureSource::Embedded}, [&](Texture& texture) {
+        return data && dataSize && dataSize <= std::numeric_limits<int>::max()
+            && texture.LoadFromMemory(data, static_cast<int>(dataSize));
+    });
+}
+
 std::shared_ptr<Texture> AssetManager::GetSoftShadowTexture()
 {
-    const std::string key = "__sys_SoftShadow";
-    if (auto it = mTextures.find(key); it != mTextures.end()) return it->second;
-    auto texture = std::make_shared<Texture>();
-    if (!texture->CreateAlphaCircle(128, .5f, .5f, Vector3::Zero, .8f)) return nullptr;
-    mTextures.emplace(key, texture);
-    return texture;
+    return mTextures.Get({{}, "SoftShadow", detail::TextureSource::Builtin}, [](Texture& texture) {
+        return texture.CreateAlphaCircle(128, .5f, .5f, Vector3::Zero, .8f);
+    });
 }
 
-// 白 1x1 テクスチャ生成
-std::shared_ptr<class Texture> AssetManager::GetWhite1x1Texture()
+std::shared_ptr<Texture> AssetManager::GetWhite1x1Texture()
 {
-    const std::string nameKey = "__sys_WHITE_1x1";
-    auto iter = mTextures.find(nameKey);
-    if (iter != mTextures.end())
-    {
-        return iter->second;
-    }
-    
-    auto tex = std::make_shared<Texture>();
-    uint8_t px[4] = {255, 255, 255, 255};
-    if (tex->CreateFromPixels(px, 1, 1, true))
-    {
-        mTextures[nameKey] = tex;
-        return tex;
-    }
-    toy::LogError("[Texture] White 1x1 Texture Cereate Error");
-    return nullptr;
+    return mTextures.Get({{}, "White", detail::TextureSource::Builtin}, [](Texture& texture) {
+        uint8_t px[4] = {255, 255, 255, 255};
+        return texture.CreateFromPixels(px, 1, 1, true);
+    });
 }
 
-//=========================================================
-// 角丸矩形テクスチャ生成
-//=========================================================
 namespace {
 
 // 角丸矩形（原点中心、半サイズ half、角の半径 r）までの符号付き距離（内側が負）
@@ -190,152 +157,39 @@ std::shared_ptr<class Texture> AssetManager::GetRoundedRectTexture(int radius, i
 
     const std::string nameKey =
         "__sys_ROUNDRECT_r" + std::to_string(radius) + "_w" + std::to_string(lineWidth);
-    auto iter = mTextures.find(nameKey);
-    if (iter != mTextures.end())
-    {
-        return iter->second;
-    }
+    return mTextures.Get({{}, nameKey, detail::TextureSource::Builtin}, [&](Texture& texture) {
+        // 角 radius px ＋ 中央 4px（9-slice で伸ばす部分）
+        const int   size = radius * 2 + 4;
+        const float half = size * 0.5f;
 
-    // 角 radius px ＋ 中央 4px（9-slice で伸ばす部分）
-    const int   size = radius * 2 + 4;
-    const float half = size * 0.5f;
-
-    std::vector<uint8_t> px(static_cast<size_t>(size) * size * 4);
-    for (int y = 0; y < size; ++y)
-    {
-        for (int x = 0; x < size; ++x)
+        std::vector<uint8_t> px(static_cast<size_t>(size) * size * 4);
+        for (int y = 0; y < size; ++y)
         {
-            // ピクセル中心で評価
-            const float cx = (x + 0.5f) - half;
-            const float cy = (y + 0.5f) - half;
-
-            float a = Coverage(RoundedRectSDF(cx, cy, half, static_cast<float>(radius)));
-            if (lineWidth > 0)
+            for (int x = 0; x < size; ++x)
             {
-                // 内側の角丸矩形をくり抜いて枠線にする
-                const float inner = Coverage(RoundedRectSDF(cx, cy, half - lineWidth,
-                                                            static_cast<float>(radius - lineWidth)));
-                a = std::max(0.0f, a - inner);
+                // ピクセル中心で評価
+                const float cx = (x + 0.5f) - half;
+                const float cy = (y + 0.5f) - half;
+
+                float a = Coverage(RoundedRectSDF(cx, cy, half, static_cast<float>(radius)));
+                if (lineWidth > 0)
+                {
+                    // 内側の角丸矩形をくり抜いて枠線にする
+                    const float inner = Coverage(RoundedRectSDF(cx, cy, half - lineWidth,
+                                                                static_cast<float>(radius - lineWidth)));
+                    a = std::max(0.0f, a - inner);
+                }
+
+                uint8_t* p = &px[(static_cast<size_t>(y) * size + x) * 4];
+                p[0] = 255;
+                p[1] = 255;
+                p[2] = 255;
+                p[3] = static_cast<uint8_t>(a * 255.0f + 0.5f);
             }
-
-            uint8_t* p = &px[(static_cast<size_t>(y) * size + x) * 4];
-            p[0] = 255;
-            p[1] = 255;
-            p[2] = 255;
-            p[3] = static_cast<uint8_t>(a * 255.0f + 0.5f);
         }
-    }
 
-    auto tex = std::make_shared<Texture>();
-    if (tex->CreateFromPixels(px.data(), size, size, true))
-    {
-        mTextures[nameKey] = tex;
-        return tex;
-    }
-    toy::LogError("[Texture] RoundedRect Texture Create Error");
-    return nullptr;
-}
-
-//======================================================================
-// メッシュ取得
-//======================================================================
-std::shared_ptr<Mesh> AssetManager::GetMesh(const std::string& mount, const std::string& path,
-                                            bool isRightHanded)
-{
-    const auto fileName = AssetKey(mount, path);
-    auto iter = mMeshes.find(fileName);
-    if (iter != mMeshes.end())
-    {
-        return iter->second;
-    }
-
-    auto mesh = std::make_shared<Mesh>();
-    if (mesh->Load(fileName, this, isRightHanded))
-    {
-        mMeshes[fileName] = mesh;
-        return mesh;
-    }
-
-    return nullptr;
-}
-
-//======================================================================
-// 効果音（SoundEffect）取得
-//======================================================================
-std::shared_ptr<SoundEffect> AssetManager::GetSoundEffect(const std::string& mount, const std::string& path)
-{
-    const auto fileName = AssetKey(mount, path);
-    auto iter = mSoundEffects.find(fileName);
-    if (iter != mSoundEffects.end())
-    {
-        return iter->second;
-    }
-
-    auto se = std::make_shared<SoundEffect>();
-    if (se->Load(fileName, this))
-    {
-        mSoundEffects[fileName] = se;
-        return se;
-    }
-
-    return nullptr;
-}
-
-//======================================================================
-// BGM（Music）取得
-//======================================================================
-std::shared_ptr<Music> AssetManager::GetMusic(const std::string& mount, const std::string& path)
-{
-    const auto fileName = AssetKey(mount, path);
-    auto iter = mMusics.find(fileName);
-    if (iter != mMusics.end())
-    {
-        return iter->second;
-    }
-
-    auto music = std::make_shared<Music>();
-    if (music->Load(fileName, this))
-    {
-        mMusics[fileName] = music;
-        return music;
-    }
-
-    return nullptr;
-}
-
-//======================================================================
-// フォント取得
-//  - サイズ違いも区別してキャッシュするため key にサイズを含む
-//  - DPI スケールを反映
-//======================================================================
-std::shared_ptr<TextFont> AssetManager::GetFont(const std::string& mount, const std::string& path,
-                                                int pointSize)
-{
-    const auto fileName = AssetKey(mount, path);
-    // サイズも含めたキー
-    const std::string key = fileName + "#" + std::to_string(pointSize);
-
-    // キャッシュ済みなら返す
-    auto iter = mTextFonts.find(key);
-    if (iter != mTextFonts.end())
-    {
-        return iter->second;
-    }
-
-    // 新規ロード（font->Load はフルパスを想定）
-    auto font = std::make_shared<TextFont>();
-
-    const std::string fullPath = ResolvePath(mount, path).string();
-
-    if (!font->Load(fullPath, pointSize))
-    {
-        toy::LogError("[AssetManager] Failed to load font: %s (size: %d)", fullPath.c_str(), pointSize);
-        return nullptr;
-    }
-
-    // 登録して返す
-    mTextFonts.emplace(key, font);
-    return font;
+        return texture.CreateFromPixels(px.data(), size, size, true);
+    });
 }
 
 } // namespace toy

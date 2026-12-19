@@ -51,6 +51,8 @@ void AssetMounts()
         auto common = assets.GetFont(toy::Mount::ToyKit, "Font/Hermit-Bold.otf", 16);
         auto local = assets.GetFont(toy::Mount::Assets, "Hermit-Bold.otf", 16);
         CHECK(common && local);
+        auto larger = assets.GetFont(toy::Mount::Assets, "Hermit-Bold.otf", 24);
+        CHECK(larger && larger != local);
         assets.Mount(toy::Mount::ToyKit, kit);
         CHECK(assets.GetFont(toy::Mount::ToyKit, "./Font//Hermit-Bold.otf", 16) == common);
         CHECK(assets.GetFont(toy::Mount::ToyKit, "Font\\Hermit-Bold.otf", 16) == common);

@@ -1,6 +1,6 @@
 #pragma once
 #include "Asset/AssetMountTable.h"
-#include <unordered_map>
+#include "Asset/AssetCache.h"
 #include <memory>
 #include <filesystem>
 #include <string>
@@ -14,8 +14,8 @@ namespace toy {
 //
 // ゲーム内で共有するアセットの読み込みとキャッシュを管理する。
 //  - テクスチャ、メッシュ、サウンド、音楽、フォント をキャッシュ管理
-//  - 同じファイルを複数回読み込まない（メモリ効率）
-//  - Embedded Texture（FBX/GLTF の埋め込み画像）にも対応
+//  - マウント、パス、読み込み条件が一致するアセットを共有
+//  - Embedded Texture（glTF の埋め込み画像）にも対応
 //
 // ※ ゲーム開始時に Application がインスタンスを保持し、
 //    各 Actor / Component は必要に応じて AssetManager 経由で読み込む。
@@ -27,7 +27,7 @@ public:
     virtual ~AssetManager();
 
     //=========================================================
-    // メッシュ（FBX/GLTF/OBJなど）取得
+    // メッシュ（glTF / GLB）取得
     //  - キャッシュされたものがあれば再利用
     //  - isRightHanded : 右手座標系モデル対応
     //=========================================================
@@ -40,7 +40,7 @@ public:
     std::shared_ptr<class Texture> GetTexture(const std::string& mount, const std::string& path);
 
     //=========================================================
-    // Embedded Texture 取得（aiTexture や GLB 内の画像データ）
+    // Embedded Texture 取得（glTF / GLB 内の画像データ）
     // nameKey : 識別用キー（"_EMBED_0" など）
     //=========================================================
     std::shared_ptr<class Texture> GetEmbeddedTexture(const std::string& nameKey,
@@ -97,17 +97,11 @@ public:
     void UnloadData();
 
 private:
-    std::string AssetKey(const std::string& mount, const std::string& path) const;
-
-    //===========================
-    // キャッシュ管理マップ群
-    //===========================
-    std::unordered_map<std::string, std::shared_ptr<class Texture>>     mTextures;
-    std::unordered_map<std::string, std::shared_ptr<class Mesh>>        mMeshes;
-    std::unordered_map<std::string, std::shared_ptr<class SoundEffect>> mSoundEffects;
-    std::unordered_map<std::string, std::shared_ptr<class Music>>       mMusics;
-    std::unordered_map<std::string, std::shared_ptr<class TextFont>>    mTextFonts;
-
+    detail::AssetCache<Mesh, bool> mMeshes;
+    detail::AssetCache<Texture, detail::TextureSource> mTextures;
+    detail::AssetCache<SoundEffect> mSoundEffects;
+    detail::AssetCache<Music> mMusics;
+    detail::AssetCache<TextFont, int> mTextFonts;
     AssetMountTable mMounts;
 
 };
