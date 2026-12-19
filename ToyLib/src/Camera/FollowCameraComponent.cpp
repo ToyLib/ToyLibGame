@@ -2,15 +2,14 @@
 
 #include "Engine/Core/Actor.h"
 #include "CameraCollision.h"
+#include "CameraOrbitInput.h"
 #include <algorithm>
 
 namespace toy {
 
 FollowCameraComponent::FollowCameraComponent(Actor* owner)
-    : CameraComponent(owner)
+    : TrackingCameraComponent(owner, false)
 {
-    // デフォルトは無効（必要なカメラだけONにする運用が安全）
-    mAirY.SetEnabled(false);
 }
 
 //======================================================================
@@ -33,27 +32,6 @@ void FollowCameraComponent::OnActivated(const Vector3& prevPos,
 }
 
 //======================================================================
-// Air-Y setters (delegates)
-//======================================================================
-void FollowCameraComponent::SetRecoverSeconds(float targetSec,
-                                              float cameraSec)
-{
-    mAirY.SetRecoverSeconds(targetSec, cameraSec);
-}
-
-void FollowCameraComponent::SetFallAssistSeconds(float targetSec,
-                                                 float cameraSec)
-{
-    mAirY.SetFallAssistSeconds(targetSec, cameraSec);
-}
-
-void FollowCameraComponent::SetFallOutOfViewThreshold(float thresholdY,
-                                                      float hysteresisY)
-{
-    mAirY.SetFallOutOfViewThreshold(thresholdY, hysteresisY);
-}
-
-//======================================================================
 // ProcessInput
 //
 //  ・Orbit と同じ割当（S:上 / W:下）
@@ -61,18 +39,8 @@ void FollowCameraComponent::SetFallOutOfViewThreshold(float thresholdY,
 //======================================================================
 void FollowCameraComponent::OnInput(const InputState& state)
 {
-    float heightInput = 0.0f;
-
-    if (state.Down(Button::Down) || state.Gamepad.RightStick().y < -0.3f)
-    {
-        heightInput += 1.0f;
-    }
-    if (state.Down(Button::Up) || state.Gamepad.RightStick().y > 0.3f)
-    {
-        heightInput -= 1.0f;
-    }
-
-    mHeightInput = heightInput;
+    const auto input = CameraOrbitInput::Read(state);
+    mHeightInput = input.height;
 }
 
 //======================================================================

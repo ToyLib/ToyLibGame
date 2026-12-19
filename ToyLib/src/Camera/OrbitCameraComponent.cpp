@@ -7,6 +7,7 @@
 #include "Input/InputSystem.h"
 #include "Engine/Core/Application.h"
 #include "CameraCollision.h"
+#include "CameraOrbitInput.h"
 
 #include <cmath>
 #include <cfloat>
@@ -56,7 +57,7 @@ float FrameRateIndependentAlpha(float speed, float deltaTime)
 // Constructor
 //======================================================================
 OrbitCameraComponent::OrbitCameraComponent(Actor* owner)
-    : CameraComponent(owner)
+    : TrackingCameraComponent(owner, true)
 {
     // 初期距離を mOffset から算出
     mDistance = mOffset.Length();
@@ -66,30 +67,6 @@ OrbitCameraComponent::OrbitCameraComponent(Actor* owner)
     // Y オフセットを制限
     mOffset.y = Math::Clamp(mOffset.y, mMinOffsetY, mMaxOffsetY);
 
-    // デフォルトは無効（必要なカメラだけONにする運用が安全）
-    mAirY.SetEnabled(false);
-}
-
-
-//======================================================================
-// Parameter setters (delegates)
-//======================================================================
-void OrbitCameraComponent::SetRecoverSeconds(float targetSec,
-                                             float cameraSec)
-{
-    mAirY.SetRecoverSeconds(targetSec, cameraSec);
-}
-
-void OrbitCameraComponent::SetFallAssistSeconds(float targetSec,
-                                                float cameraSec)
-{
-    mAirY.SetFallAssistSeconds(targetSec, cameraSec);
-}
-
-void OrbitCameraComponent::SetFallOutOfViewThreshold(float thresholdY,
-                                                     float hysteresisY)
-{
-    mAirY.SetFallOutOfViewThreshold(thresholdY, hysteresisY);
 }
 
 
@@ -117,35 +94,9 @@ void OrbitCameraComponent::OnActivated(const Vector3& prevPos,
 //======================================================================
 void OrbitCameraComponent::OnInput(const InputState& state)
 {
-    // rad/sec
-    const float yawSpeedBase = Math::ToRadians(120.0f);
-
-    float yawInput    = 0.0f;
-    float heightInput = 0.0f;
-
-    if (state.Down(Button::Right) || state.Gamepad.RightStick().x > 0.3f)
-    {
-        yawInput += 1.0f;
-    }
-
-    if (state.Down(Button::Left) || state.Gamepad.RightStick().x < -0.3f)
-    {
-        yawInput -= 1.0f;
-    }
-
-    // 既存仕様踏襲：S = 上 / W = 下
-    if (state.Down(Button::Down) || state.Gamepad.RightStick().y < -0.3f)
-    {
-        heightInput += 1.0f;
-    }
-
-    if (state.Down(Button::Up) || state.Gamepad.RightStick().y > 0.3f)
-    {
-        heightInput -= 1.0f;
-    }
-
-    mYawSpeed    = yawInput * yawSpeedBase;
-    mHeightInput = heightInput;
+    const auto input = CameraOrbitInput::Read(state);
+    mYawSpeed = input.yawSpeed;
+    mHeightInput = input.height;
 }
 
 
@@ -221,7 +172,7 @@ void OrbitCameraComponent::UpdateCamera(float dt)
     //--------------------------------------------------------------
     mCurrentPos = cameraPos;
 
-    ApplyView(cameraPos, target);
+    SubmitPose({cameraPos, target, mUpVector});
 }
 
 
@@ -422,17 +373,6 @@ void OrbitCameraComponent::ApplyWallCollisionDistance(
 
     mOffset =
         dir * mDistance;
-}
-
-
-//======================================================================
-// View matrix
-//======================================================================
-void OrbitCameraComponent::ApplyView(
-    const Vector3& cameraPos,
-    const Vector3& target)
-{
-    SubmitPose({cameraPos, target, mUpVector});
 }
 
 } // namespace toy
