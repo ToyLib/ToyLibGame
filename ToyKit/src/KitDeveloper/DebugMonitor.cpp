@@ -28,8 +28,37 @@
 
 namespace toy {
 
+namespace {
+struct PreviewSwitch
+{
+    bool enabled = false;
+    double next = 0;
+
+    bool Refresh(const char* label, bool changed = false)
+    {
+        if (ImGui::Checkbox(label, &enabled)) next = 0;
+        const double now = ImGui::GetTime();
+        if (!enabled || (!changed && now < next)) return false;
+        next = now + 1.0 / 30.0;
+        return true;
+    }
+};
+}
+
+struct DebugMonitor::PreviewData
+{
+    PreviewSwitch skeleton, camera;
+    SkinningPalette scratch;
+    std::vector<Vector3> joints;
+    std::optional<monitor::CameraDiagram> view;
+    std::optional<Vector3> target;
+    Vector3 owner = Vector3::Zero;
+};
+
+DebugMonitor::~DebugMonitor() = default;
+
 DebugMonitor::DebugMonitor(Application& app)
-    : mApp(app)
+    : mPreview(std::make_unique<PreviewData>()), mApp(app)
 {
     mBackendName = RenderBackendState::Get().IsVK() ? "Vulkan" : "OpenGL";
     mDeviceName = mApp.GetRenderer()->GetDeviceName();
@@ -502,7 +531,7 @@ void DrawViewHull(ImDrawList& draw, std::array<ImVec2, 8> points)
         draw.AddLine(hull[i], hull[(i+1)%count], IM_COL32(87, 211, 255, 155), 1.3f);
 }
 
-void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const CameraComponent* active)
+void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const std::optional<Vector3>& target, Vector3 owner)
 {
     const float font = ImGui::GetFontSize();
     const float width = ImGui::GetContentRegionAvail().x;
@@ -523,7 +552,7 @@ void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const CameraCom
         hi.y = std::max(hi.y, p.y);
     };
     for (auto corner : d.corners) include(corner);
-    if (active) include(active->GetCameraTarget());
+    if (target) include(*target);
     const float scale = std::min((width - 3*font) / std::max(.001f, hi.x - lo.x),
                                  (height - 3*font) / std::max(.001f, hi.y - lo.y));
     const ImVec2 center(a.x + width*.5f, a.y + height*.5f + font*.4f);
@@ -562,10 +591,10 @@ void DrawCameraPlane(const monitor::CameraDiagram& d, bool side, const CameraCom
                                {eye.x-5*x+6*y, eye.y-5*y-6*x}, CameraColor);
     }
     else draw.AddCircleFilled(eye, 5.f, CameraColor);
-    if (active)
+    if (target)
     {
-        draw.AddCircle(screen(active->GetOwner()->GetPosition()), 8.f, OwnerColor, 0, 2.f);
-        draw.AddCircleFilled(screen(active->GetCameraTarget()), 4.f, TargetColor);
+        draw.AddCircle(screen(owner), 8.f, OwnerColor, 0, 2.f);
+        draw.AddCircleFilled(screen(*target), 4.f, TargetColor);
     }
     char title[96];
     std::snprintf(title, sizeof(title), "%s    Grid %.3g", side ? "Side   +Y up" : "Top   +Z up", unit);
@@ -673,6 +702,7 @@ void DebugMonitor::DrawParticleTab()
 
 void DebugMonitor::DrawAnimationTab()
 {
+    const auto previousMesh = mAnimationMesh;
     const auto actors = mApp.GetActorManager()->ActorsWith<SkeletalMeshComponent>();
     if (actors.empty())
     {
@@ -736,9 +766,12 @@ void DebugMonitor::DrawAnimationTab()
         }
     }
     if (rig.mInverseBindMatrices.empty()) return;
-    std::vector<Vector3> joints;
-    SkinningPalette scratch;
-    SkeletonEvaluator::Evaluate(rig, player->Pose(), scratch, &joints);
+    auto& joints = mPreview->joints;
+    const bool changed = selected != mAnimationActor.Resolve() || previousMesh != mAnimationMesh ||
+                         joints.size() != rig.mEvalNodes.size();
+    if (mPreview->skeleton.Refresh("Skeleton Preview", changed))
+        SkeletonEvaluator::Evaluate(rig, player->Pose(), mPreview->scratch, &joints);
+    if (!mPreview->skeleton.enabled) return;
     if (ImGui::BeginTable("Skeleton", 2))
     {
         ImGui::TableNextColumn();
@@ -762,17 +795,33 @@ void DebugMonitor::DrawCameraTab()
     ImGui::Text("Temporary view  %s", manager.HasTemporaryView() ? "Active" : "Inactive");
     const auto world = mApp.GetRenderer()->GetInvViewMatrix();
     const float distance = active ? (active->GetCameraTarget() - world.GetTranslation()).Length() : 0.f;
-    if (const auto view = monitor::CameraDiagram::Make(world, mApp.GetRenderer()->GetProjectionMatrix(), distance))
+    auto& preview = *mPreview;
+    const bool refresh = preview.camera.Refresh("Camera Preview", bool(active) != preview.target.has_value());
+    // 数値は毎フレーム更新し、視錐台とマーカーは同じ時点の値で描く。
+    if (const auto view = monitor::CameraDiagram::Make(world, mApp.GetRenderer()->GetProjectionMatrix(), distance, refresh))
     {
-        DrawCameraPlane(*view, false, active);
-        DrawCameraPlane(*view, true, active);
-        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(CameraColor), "Camera");
-        if (active)
+        if (refresh)
         {
-            ImGui::SameLine();
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(TargetColor), "Target");
-            ImGui::SameLine();
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(OwnerColor), "Owner");
+            preview.view = view;
+            preview.target.reset();
+            if (active)
+            {
+                preview.target = active->GetCameraTarget();
+                preview.owner = active->GetOwner()->GetPosition();
+            }
+        }
+        if (preview.camera.enabled && preview.view)
+        {
+            DrawCameraPlane(*preview.view, false, preview.target, preview.owner);
+            DrawCameraPlane(*preview.view, true, preview.target, preview.owner);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(CameraColor), "Camera");
+            if (preview.target)
+            {
+                ImGui::SameLine();
+                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(TargetColor), "Target");
+                ImGui::SameLine();
+                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(OwnerColor), "Owner");
+            }
         }
         const auto f = view->forward;
         ImGui::Text("Yaw %.1f   Pitch %.1f", Math::ToDegrees(std::atan2(f.x, f.z)),

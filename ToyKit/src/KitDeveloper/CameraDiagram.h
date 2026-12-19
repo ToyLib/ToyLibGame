@@ -17,7 +17,7 @@ struct CameraDiagram
     bool perspective;
 
     static std::optional<CameraDiagram> Make(const Matrix4& world, const Matrix4& projection,
-                                             float distance)
+                                             float distance, bool buildCorners = true)
     {
         const auto& p = projection.mat;
         if (std::abs(p[0][0]) < 1e-6f || std::abs(p[1][1]) < 1e-6f) return {};
@@ -45,6 +45,7 @@ struct CameraDiagram
             d.horizontalFov = angle(0);
             d.verticalFov = angle(1);
         }
+        if (!buildCorners) return d;
         for (int i = 0; i < 8; ++i)
         {
             const float z = i < 4 ? 0.f : d.depth;

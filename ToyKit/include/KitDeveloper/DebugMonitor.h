@@ -4,6 +4,7 @@
 #include "Engine/Developer/DebugStats.h"
 #include "Asset/AssetManager.h"
 #include <optional>
+#include <memory>
 #include "Render/GpuProfile.h"
 #include "KitDeveloper/ImGuiSystem.h"
 #include "Utils/MathUtil.h"
@@ -23,6 +24,7 @@ class DebugMonitor
 {
 public:
     explicit DebugMonitor(Application& app);
+    ~DebugMonitor();
     DebugMonitor(const DebugMonitor&) = delete;
     DebugMonitor& operator=(const DebugMonitor&) = delete;
 
@@ -63,6 +65,8 @@ private:
     void DrawAnimationTab();
     void DrawParticleTab();
     int mParticleIndex = 0;
+    struct PreviewData;
+    std::unique_ptr<PreviewData> mPreview;
     ActorHandle mAnimationActor;
     int mAnimationMesh = 0;
     char mPhysicsSearch[96]{};
