@@ -31,3 +31,7 @@ F3 に種類別件数、ヒット、ミス、失敗、単独所有数を表示�
 ### Phase 0 実施記録
 
 GltfVertices で座標系指定を変えても同一インスタンスが返ることを再現。CTest 22/22。M4 Pro で MaterialBlend の GL・VK 全画素一致（不透明背景 255、透明背景 0/128/255）。Studio の3種の Designer は Assets のみを明示解放する。終了時は GPU 待機、ゲームと UI の終了、キャッシュ解放、OpenAL と Renderer の停止の順。Mesh → Material → Texture と BGM は共有参照を使う。単発 SE と SoundComponent は OpenAL にバッファ番号のみ渡しているため、回収導入時にソース側も参照を保持する。
+
+### Phase 1 実施記録
+
+AssetMountTable へ分離し、既存の型名は別名として維持。区切り文字、重複スラッシュ、単独のドットを揃え、親参照は変換先の意味を保つため残す。設定変更時の再取得と同一設定の保持を含む Gltf・StudioConfig・Render が成功。

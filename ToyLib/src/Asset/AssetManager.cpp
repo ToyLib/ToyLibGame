@@ -22,66 +22,34 @@ AssetManager::~AssetManager()
     UnloadData();
 }   
 
-std::filesystem::path AssetManager::MountPoint::Resolve(const std::filesystem::path& relative) const
-{
-    if (relative.empty()) return root;
-    if (directories.empty()) return root / relative;
-    auto part = relative.begin();
-    const auto dir = directories.find(part->string());
-    if (dir == directories.end()) return root / relative;
-    auto result = root / dir->second;
-    while (++part != relative.end()) result /= *part;
-    return result;
-}
-
 void AssetManager::Mount(const std::string& name, const std::filesystem::path& root, Directories directories)
 {
-    if (name.empty() || name == "." || name == ".." || name.find_first_of("/\\:") != std::string::npos)
-        throw std::invalid_argument("Invalid mount name: " + name);
-    if (auto it = mRoots.find(name); it != mRoots.end() && it->second.root == root && it->second.directories == directories)
-        return;
-
-    mRoots[name] = {root, std::move(directories)};
-    UnloadData(name);
+    if (mMounts.Mount(name, root, std::move(directories))) UnloadData(name);
 }
 
 void AssetManager::Unmount(const std::string& name)
 {
-    if (name == Mount::Assets) throw std::invalid_argument("Cannot remove the Assets mount");
-    if (!mRoots.contains(name)) return;
-    UnloadData(name);
-    mRoots.erase(name);
+    if (mMounts.Unmount(name)) UnloadData(name);
 }
 
 std::string AssetManager::AssetKey(const std::string& mount, const std::string& path) const
 {
-    if (!mRoots.contains(mount)) throw std::invalid_argument("Unknown asset mount: " + mount);
-    if (std::filesystem::path(path).has_root_path())
-        throw std::invalid_argument("Expected a mount-relative asset path: " + path);
-    return mount + "/" + path;
+    return mount + "/" + mMounts.Relative(mount, path);
 }
 
 std::filesystem::path AssetManager::ResolvePath(const std::string& mount, const std::filesystem::path& path) const
 {
-    const auto it = mRoots.find(mount);
-    if (it == mRoots.end()) throw std::invalid_argument("Unknown asset mount: " + mount);
-    if (path.has_root_path()) throw std::invalid_argument("Expected a mount-relative asset path");
-    return it->second.Resolve(path);
+    return mMounts.ResolvePath(mount, path);
 }
 
 std::pair<std::string, std::string> AssetManager::SplitPath(const std::string& logical) const
 {
-    const auto separator = logical.find_first_of("/\\");
-    auto name = logical.substr(0, separator);
-    if (!mRoots.contains(name)) return {Mount::Assets, logical};
-    return {std::move(name), separator == std::string::npos ? std::string{} : logical.substr(separator + 1)};
+    return mMounts.SplitPath(logical);
 }
 
 std::filesystem::path AssetManager::ResolveLogicalPath(const std::filesystem::path& logical) const
 {
-    if (logical.is_absolute()) return logical;
-    const auto [mount, path] = SplitPath(logical.generic_string());
-    return ResolvePath(mount, path);
+    return mMounts.ResolveLogicalPath(logical);
 }
 
 void AssetManager::UnloadData(const std::string& name)

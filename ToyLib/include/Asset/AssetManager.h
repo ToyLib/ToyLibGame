@@ -1,4 +1,5 @@
 #pragma once
+#include "Asset/AssetMountTable.h"
 #include <unordered_map>
 #include <memory>
 #include <filesystem>
@@ -7,13 +8,6 @@
 #include <utility>
 
 namespace toy {
-
-namespace Mount {
-inline constexpr char Assets[] = "Assets";
-inline constexpr char Studio[] = "Studio";
-inline constexpr char ToyKit[] = "ToyKit";
-inline constexpr char Shaders[] = "Shaders";
-} // namespace Mount
 
 //=====================================================================
 // AssetManager
@@ -86,13 +80,8 @@ public:
 
     void Mount(const std::filesystem::path& root) { Mount(toy::Mount::Assets, root); }
     // マウント直下の論理ディレクトリ名を、任意の相対ディレクトリへ対応付ける。
-    using Directories = std::unordered_map<std::string, std::filesystem::path>;
-    struct MountPoint
-    {
-        std::filesystem::path root;
-        Directories directories;
-        std::filesystem::path Resolve(const std::filesystem::path& relative) const;
-    };
+    using Directories = AssetMountTable::Directories;
+    using MountPoint = AssetMountTable::MountPoint;
     void Mount(const std::string& name, const std::filesystem::path& root, Directories directories = {});
     void Unmount(const std::string& name);
     // 未登録のマウント名は std::invalid_argument。
@@ -101,7 +90,7 @@ public:
     // JSON・モデル等の既存の論理パス用。登録名のない相対パスは Assets 配下。
     std::pair<std::string, std::string> SplitPath(const std::string& logical) const;
     std::filesystem::path ResolveLogicalPath(const std::filesystem::path& logical) const;
-    std::string GetAssetsPath() const { return mRoots.at(toy::Mount::Assets).root.string(); }
+    std::string GetAssetsPath() const { return ResolvePath(toy::Mount::Assets, {}).string(); }
 
     // 引数なしは全マウントのキャッシュを解放する。
     void UnloadData(const std::string& name);
@@ -119,7 +108,7 @@ private:
     std::unordered_map<std::string, std::shared_ptr<class Music>>       mMusics;
     std::unordered_map<std::string, std::shared_ptr<class TextFont>>    mTextFonts;
 
-    std::unordered_map<std::string, MountPoint> mRoots {{toy::Mount::Assets, {"Game/Assets", {}}}};
+    AssetMountTable mMounts;
 
 };
 

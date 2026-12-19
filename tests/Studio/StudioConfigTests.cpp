@@ -51,6 +51,16 @@ void AssetMounts()
         auto common = assets.GetFont(toy::Mount::ToyKit, "Font/Hermit-Bold.otf", 16);
         auto local = assets.GetFont(toy::Mount::Assets, "Hermit-Bold.otf", 16);
         CHECK(common && local);
+        assets.Mount(toy::Mount::ToyKit, kit);
+        CHECK(assets.GetFont(toy::Mount::ToyKit, "./Font//Hermit-Bold.otf", 16) == common);
+        CHECK(assets.GetFont(toy::Mount::ToyKit, "Font\\Hermit-Bold.otf", 16) == common);
+        assets.Mount("Alias", kit, {{"UI", "Font"}});
+        CHECK(assets.ResolvePath("Alias", "./UI/icon.png") == fonts / "icon.png");
+        auto previous = assets.GetFont("Alias", "UI/Hermit-Bold.otf", 16);
+        CHECK(previous);
+        assets.Mount("Alias", kit, {{"UI", "Font"}, {"Other", "Models"}});
+        auto replacement = assets.GetFont("Alias", "UI/Hermit-Bold.otf", 16);
+        CHECK(replacement && previous != replacement);
         assets.Mount("Custom", fonts);
         auto custom = assets.GetFont("Custom", "Hermit-Bold.otf", 16);
         CHECK(custom && custom != local);
