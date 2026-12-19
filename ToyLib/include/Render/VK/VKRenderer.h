@@ -328,7 +328,7 @@ private:
     //==========================================================
     bool CreateSkyUBO();
     void DestroySkyUBO();
-    void UpdateSkyUBO(const SkyDomePayload& sky);
+    void UpdateSkyUBO(const SkyDomePayload& sky, const Matrix4& world);
 
     VKUniformSet mSkyUniform;
 

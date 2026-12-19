@@ -455,10 +455,7 @@ static bool DispatchSkyDome(IRenderer& r,
         sky = r.GetSkyDomePayload(it.payloadIndex);
     }
 
-    if (sky.useMVP)
-    {
-        sh->SetMatrixUniform("uMVP", sky.mvp);
-    }
+    sh->SetMatrixUniform("uMVP", it.world * it.viewProj);
 
     sh->SetIntUniform("uSpace", sky.space);
     sh->SetFloatUniform("uSpaceAngle", sky.spaceAngle);

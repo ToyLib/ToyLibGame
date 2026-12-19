@@ -252,7 +252,6 @@ void Mesh::GltfLoader::Build()
         }
     }
     Require(!mesh.mVertexArray.empty(), "no mesh in scene");
-    mesh.mShaderName = mesh.mSkeleton.mInverseBindMatrices.empty() ? "Mesh" : "Skinned";
     Animations();
 }
 
@@ -420,10 +419,10 @@ void Mesh::GltfLoader::Primitive(const cgltf_primitive& primitive, const cgltf_n
         mesh.mVertexArray.push_back(std::make_shared<VertexArray>(
             vertexCount, positions.data(), normals.data(), uvs.data(), ids.data(), weights.data(), size, indices.data()));
     }
-    // VertexArray の TextureID には mMaterials の添字を格納する。省略時は末尾の既定材質を使う。
+    // VertexArray の MaterialIndex には mMaterials の添字を格納する。省略時は末尾の既定材質を使う。
     const size_t material = primitive.material
         ? static_cast<size_t>(primitive.material - data.materials) : data.materials_count;
-    mesh.mVertexArray.back()->SetTextureID(static_cast<unsigned>(material));
+    mesh.mVertexArray.back()->SetMaterialIndex(static_cast<unsigned>(material));
 }
 
 // 外部画像はモデルの論理パスを基準に解決する。bufferView と data URI の画像は、

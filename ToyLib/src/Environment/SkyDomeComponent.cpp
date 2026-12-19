@@ -16,10 +16,6 @@ SkyDomeComponent::SkyDomeComponent(Actor* owner, int drawOrder, VisualLayer laye
 {
     mSkyVAO = SkyDomeMeshGenerator::CreateSkyDomeVAO(32, 16, 1.0f);
     mPipelineName = "SkyDome";
-    
-    auto light = GetOwner()->GetApp()->GetRenderer()->GetLightingManager();
-    SetLightingManager(light);
-    
 }
 SkyDomeComponent::~SkyDomeComponent() = default;
 
@@ -82,9 +78,6 @@ void SkyDomeComponent::GatherRenderItems(RenderQueue& outQueue)
     it.indexCount = mSkyVAO->GetNumIndices();
 
     SkyDomePayload sky{};
-    sky.world = world;
-    sky.useMVP = true;
-    sky.mvp = world * view * proj;
     FillSkyPayload(sky);
     it.payloadIndex = outQueue.PushSkyDomePayload(sky);
 

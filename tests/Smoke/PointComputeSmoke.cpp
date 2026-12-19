@@ -6,12 +6,16 @@
 #include "Render/VK/VKPostMidTarget.h"
 #include "Asset/Geometry/VK/VKVertexArrayBackend.h"
 #include "TestSupport.h"
+#if TOY_ENABLE_OPENGL
+#include "Render/GL/GLTextureGPU.h"
+#endif
 #include "ToyGen/ToyGen.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Asset/Material/Material.h"
 #include "Asset/Material/Texture.h"
 #include "Graphics/Effect/ParticleComponent.h"
+#include "Graphics/Sprite/FootSpriteComponent.h"
 #include "Render/RenderBackendState.h"
 #include "Render/RenderQueue.h"
 #include "../../ToyLib/src/Graphics/Effect/VKPointCompute.h"
@@ -102,12 +106,23 @@ struct ComputeSmoke final : toygen::App
         const toy::Rgba8 pixel{255, 255, 255, 255};
         CHECK(texture->CreateFromPixels(pixel.data(), 1, 1, true));
         auto* gpu = texture->GetGPU();
-        CHECK(gpu && (texture->GetTextureID() != 0) == (vk == nullptr));
+        CHECK(gpu);
+#if TOY_ENABLE_OPENGL
+        CHECK((toy::GLTextureGPU::NativeID(*texture) != 0) == (vk == nullptr));
+#endif
         texture->Unload();
         CHECK(texture->CreateFromPixels(pixel.data(), 1, 1, true));
         CHECK(texture->GetGPU() == gpu);
         toy::VertexArray stream(8u, true);
         CHECK(stream.GetBackend());
+        stream.SetMaterialIndex(3);
+        CHECK(stream.GetMaterialIndex() == 3);
+        auto* foot = AddObject().CreateComponent<toy::FootSpriteComponent>();
+        toy::VisualComponent* visual = foot;
+        foot->SetTexture(texture);
+        CHECK(visual->GetTexture() == texture);
+        visual->SetTexture(nullptr);
+        CHECK(!foot->GetTexture());
 
         for (int i=0; i<2; ++i)
         {

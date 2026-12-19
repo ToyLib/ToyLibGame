@@ -23,7 +23,7 @@ void DebugWireframeComponent::GatherRenderItems(RenderQueue& q)
         return;
     }
 
-    if (!app->GetVisibleDebugWire())
+    if (!app->IsDebugWireVisible())
     {
         return;
     }

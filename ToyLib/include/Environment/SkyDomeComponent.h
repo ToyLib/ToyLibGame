@@ -6,7 +6,6 @@
 namespace toy {
 
 class VertexArray;
-class LightingManager;
 
 // 空を描くドームの形状と描画項目を管理する。天候や宇宙背景の描画でも共用する。
 class SkyDomeComponent : public VisualComponent
@@ -18,16 +17,9 @@ public:
     void OnUpdate(float deltaTime) override;
     void GatherRenderItems(class RenderQueue& outQueue) override;
 
-    void SetLightingManager(std::shared_ptr<LightingManager> mgr)
-    {
-        mLightingManager = std::move(mgr);
-    }
-
-
 protected:
     virtual void FillSkyPayload(struct SkyDomePayload&) const {}
     std::unique_ptr<VertexArray>      mSkyVAO;
-    std::shared_ptr<LightingManager>  mLightingManager;
 
     float mSkyScale { 200.0f };
 };

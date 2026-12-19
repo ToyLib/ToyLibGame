@@ -8,18 +8,10 @@
 
 namespace toy {
 
-unsigned int Texture::GetTextureID() const
+unsigned int GLTextureGPU::NativeID(const Texture& texture)
 {
-    if (!mGPU)
-    {
-        return 0;
-    }
-
-    if (auto* gl = dynamic_cast<GLTextureGPU*>(mGPU.get()))
-    {
-        return gl->GetTextureID();
-    }
-    return 0;
+    const auto* gl = dynamic_cast<const GLTextureGPU*>(texture.GetGPU());
+    return gl ? gl->mTextureID : 0;
 }
 
 namespace {

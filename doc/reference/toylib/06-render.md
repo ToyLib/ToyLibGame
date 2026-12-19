@@ -4,6 +4,11 @@
 
 レンダラーはカメラ、照明、描画項目をまとめてフレームを描画します。ゲーム側は `IRenderer` を通じて共通の描画設定を操作できます。
 
+### OpenGL との直接連携
+
+GL 固有のコードは `#if TOY_ENABLE_OPENGL` で囲み、必要に応じて `Render/GL/GLShader.h` や `Render/GL/GLTextureGPU.h` を直接インクルードします。
+`toy::GLTextureGPU::NativeID(texture)` は OpenGL のテクスチャ名を返します。未生成時と Vulkan 使用時は 0 です。テクスチャの所有権は ToyLib に残ります。
+
 ## フレームの実行順
 
 `IRenderer::Draw` は GL・VK 共通の内部 Render Graph で、そのフレームに必要な描画先とパスの順序を決めます。Capture はメインの影更新前に実行します。ポスト処理の対象は OverlayScreen までで、UI、Fade、外部 Overlay は最後に画面へ合成します。stage1 だけを指定した場合は SceneRT から直接画面へ出力します。

@@ -6,11 +6,12 @@
 
 ## 空と天候
 
+空のコンポーネントは生成時にレンダラーのライティングマネージャーを取得します。
+
 | API | 挙動 |
 |---|---|
-| `SkyDomeComponent::SetLightingManager(manager)` | 空の描画で参照するライティングマネージャーを設定します。 |
 | `WeatherDomeComponent::SetWeatherType(weather)` | ドームで描く空の天候を設定します。 |
-| `WeatherOverlayComponent::SetRainAmount(v)` / `SetFogAmount(v)` / `SetSnowAmout(v)` | 画面オーバーレイの雨、霧、雪の強さを設定します。 |
+| `WeatherOverlayComponent::SetRainAmount(v)` / `SetFogAmount(v)` / `SetSnowAmount(v)` | 画面オーバーレイの雨、霧、雪の強さを設定します。 |
 | `WeatherManager::SetWeatherDome(dome)` / `SetWeatherOverlay(overlay)` | マネージャーが操作するコンポーネントを指定します。 |
 | `WeatherManager::ChangeWeather(weather)` / `Update(deltaTime)` | 天候を変更し、空やオーバーレイへ反映します。 |
 

@@ -27,7 +27,8 @@ public:
 
     void Unload() override;
     
-    unsigned int GetTextureID() const { return mTextureID; }
+    // GL と直接連携する場合に限り使用する。未生成時と他バックエンドでは 0。
+    static unsigned int NativeID(const class Texture& texture);
 
 private:
     unsigned int mTextureID { 0 };

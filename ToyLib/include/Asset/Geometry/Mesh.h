@@ -53,14 +53,8 @@ public:
     };
     const auto& SkinParts() const { return mSkinParts; }
 
-    // VertexArray の TextureID を添字として指定する。複数の描画単位が同じ材質を共有できる。
+    // VertexArray の MaterialIndex を添字として指定する。複数の描画単位が同じ材質を共有できる。
     std::shared_ptr<class Material> GetMaterial(size_t index);
-
-    // 使用するシェーダー名を取得（"Mesh", "Skinned" など）
-    const std::string& GetShaderName() const { return mShaderName; }
-
-    // 互換用に従来の固定値を返す。描画に使う値は材質ごとに Material::GetSpecPower() から取得する。
-    float GetSpecPower() const { return 1.0f; }
 
     // ボーン以外の中間ノードや固定パーツも含めて検索する。
     bool HasNode(const std::string& name) const;
@@ -101,8 +95,6 @@ private:
 
     std::vector<SkinPart> mSkinParts;
     uint32_t mPoseRevision { 1 };
-
-    std::string mShaderName;
 
     float mMinBoneWeightThreshold { 0.01f };
     

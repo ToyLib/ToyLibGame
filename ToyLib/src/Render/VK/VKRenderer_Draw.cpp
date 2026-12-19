@@ -646,7 +646,7 @@ void VKRenderer::DrawItem_SkyDome(VkCommandBuffer cmd, const RenderItem& it, VkD
         sky = GetSkyDomePayload(it.payloadIndex);
     }
 
-    UpdateSkyUBO(sky);
+    UpdateSkyUBO(sky, it.world);
 
     pipe->Bind(cmd);
     VkDescriptorSet sets[2] = {sceneSet, skySet};

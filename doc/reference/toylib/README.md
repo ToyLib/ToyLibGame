@@ -135,7 +135,7 @@ ToyLib は C++20 のゲームライブラリです。このリファレンスで
 | `toy::gl` | [`Render/GL/GLBindingPoints.h`](../../../ToyLib/include/Render/GL/GLBindingPoints.h) | — |
 | `GLRenderTarget` | [`Render/GL/GLRenderTarget.h`](../../../ToyLib/include/Render/GL/GLRenderTarget.h) | — |
 | `GLRenderer` | [`Render/GL/GLRenderer.h`](../../../ToyLib/include/Render/GL/GLRenderer.h) | — |
-| `GLShader` | [`Render/GL/GLShader.h`](../../../ToyLib/include/Render/GL/GLShader.h) | 直接 |
+| `GLShader` | [`Render/GL/GLShader.h`](../../../ToyLib/include/Render/GL/GLShader.h) | — |
 | `GLSceneUBO`, `GLShadowSceneUBO` | [`Render/GL/GLShaderTypes.h`](../../../ToyLib/include/Render/GL/GLShaderTypes.h) | — |
 | `GLTextureGPU` | [`Render/GL/GLTextureGPU.h`](../../../ToyLib/include/Render/GL/GLTextureGPU.h) | — |
 | `toy::glsl` | [`Render/GL/UniformNamesGL.h`](../../../ToyLib/include/Render/GL/UniformNamesGL.h) | — |

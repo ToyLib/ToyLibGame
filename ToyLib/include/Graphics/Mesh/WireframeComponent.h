@@ -47,8 +47,6 @@ public:
     void SetDepthWrite(bool enabled) { mDepthWrite = enabled; }
 
     void SetColor(const Vector3& color) { mColor = color; }
-    // 既存呼び出しとの互換用。線の色は UnlitWire でそのまま描画する。
-    void SetEnableLight(bool b) { mEnableLight = b; }
 
 protected:
     void QueueLines(RenderQueue& queue, int drawOrder) const;
@@ -64,7 +62,6 @@ private:
     bool mIndexed { false };
     bool mDepthWrite { true };
     Vector3 mColor { 1.0f, 1.0f, 1.0f };
-    bool    mEnableLight { false };
 };
 
 } // namespace toy

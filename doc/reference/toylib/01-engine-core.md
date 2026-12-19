@@ -63,6 +63,8 @@ inline constexpr int VirtualHeight = 240;
 
 [Application.h](../../../ToyLib/include/Engine/Core/Application.h) · [ApplicationEntry.h](../../../ToyLib/include/Engine/Core/ApplicationEntry.h)
 
+`GetTimeSeconds()` は SDL 初期化からの経過秒を返します。デバッグ用ワイヤーの表示は `SetDebugWireVisible(bool)` で変更し、`IsDebugWireVisible()` で確認します。
+
 ## Actor
 
 | API | 挙動 |

@@ -66,11 +66,6 @@ FootSpriteComponent::FootSpriteComponent(Actor* owner, int drawOrder, VisualLaye
     mPipelineName = "UnlitQuad";
 }
 
-void FootSpriteComponent::SetTexture(std::shared_ptr<Texture> tex)
-{
-    mTexture = std::move(tex);
-}
-
 //------------------------------------------------------------------------------
 // World行列（元の実装と同等）
 //------------------------------------------------------------------------------
@@ -92,8 +87,6 @@ Matrix4 FootSpriteComponent::BuildWorldMatrix() const
     
     //========================================
     // (2) Yは groundY にスナップ
-    //   ※現状 GravityComponent に SmoothGroundPose API が無いので
-    //     HasGroundPose()/GetGroundPose() のみを使う
     //========================================
     if (mSnapToGround && grav && grav->HasGroundPose())
     {

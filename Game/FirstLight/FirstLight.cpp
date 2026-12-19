@@ -1,6 +1,7 @@
 #include "Entry.h"
 #include "Render/RenderBackendState.h"
 #if TOY_ENABLE_OPENGL
+#include "Render/GL/GLTextureGPU.h"
 #include "GLStarlight.h"
 #endif
 #include "Asset/Material/Texture.h"
@@ -140,7 +141,7 @@ void Game::draw()
         else
         {
             *visibleStars=glLight->render(cosmos,view.yaw,view.pitch,10.f/view.distance,
-                                          arms,frame->GetTextureID());
+                                          arms,toy::GLTextureGPU::NativeID(*frame));
         }
 #endif
     }

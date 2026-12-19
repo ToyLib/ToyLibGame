@@ -114,12 +114,6 @@ struct SkyDomePayload
     Vector3 skyMoonDir       { Vector3::NegUnitY };
     Vector3 skyRawSkyColor   { Vector3::Zero };
     Vector3 skyRawCloudColor { Vector3::Zero };
-
-    Matrix4 world  { Matrix4::Identity };
-
-    // 旧 OpenGL 経路で合成済みの MVP 行列を渡すための互換フィールド。
-    Matrix4 mvp    { Matrix4::Identity };
-    bool    useMVP { false };
 };
 
 //==============================

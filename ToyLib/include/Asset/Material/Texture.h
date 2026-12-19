@@ -95,9 +95,6 @@ public:
     int GetWidth()  const { return mWidth;  }
     int GetHeight() const { return mHeight; }
     
-    // OpenGL 用のテクスチャ ID。未生成の場合や Vulkan を使用している場合は 0 を返す。
-    unsigned int GetTextureID() const;
-    
     const ITextureGPU* GetGPU() const { return mGPU.get(); }
     ITextureGPU*       GetGPU()       { return mGPU.get(); }
     

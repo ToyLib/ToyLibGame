@@ -81,7 +81,7 @@ void RenderSurfaceComponent::GatherRenderItems(RenderQueue& queue)
     sp.mode = mode;
 
     // 時間（関数名 typo っぽいので元を尊重）
-    sp.time = app->GetTimeSconds();
+    sp.time = app->GetTimeSeconds();
 
     const uint32_t payloadIndex = queue.PushSurfacePayload(sp);
 

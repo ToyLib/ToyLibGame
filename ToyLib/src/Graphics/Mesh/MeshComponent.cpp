@@ -190,7 +190,7 @@ void MeshComponent::GatherRenderItems(RenderQueue& queue)
     {
         if (geometry)
         {
-            queueGeometry(*geometry, mMesh->GetMaterial(geometry->GetTextureID()));
+            queueGeometry(*geometry, mMesh->GetMaterial(geometry->GetMaterialIndex()));
         }
     }
 }

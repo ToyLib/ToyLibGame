@@ -34,12 +34,6 @@ public:
     void GatherRenderItems(class RenderQueue& queue) override;
 
     //--------------------------------------------------------------------------
-    // Texture (VisualComponent互換)
-    //--------------------------------------------------------------------------
-    void SetTexture(std::shared_ptr<class Texture> tex) override;
-    std::shared_ptr<Texture> GetTexture() const { return mTexture; }
-
-    //--------------------------------------------------------------------------
     // Size (world units)
     //  - width : X 方向の幅
     //  - depth : Z 方向の奥行（※内部的にはYスケールに入る。寝かせるため）
@@ -68,7 +62,6 @@ public:
     //--------------------------------------------------------------------------
     void SetTint(const Vector3& c) { mTint = c; }
     void SetAlpha(float a) { mAlpha = a; }
-    void SetDiffuseColor(const Vector3& c) { mDiffuseColor = c; }
 
     //--------------------------------------------------------------------------
     // Ground follow options
@@ -82,12 +75,6 @@ public:
     void SetGroundLift(float y) { mGroundLift = y; }
     float GetGroundLift() const { return mGroundLift; }
 
-    // raw / smooth のどちらを使うか（GravityのGroundPoseキャッシュを使用）
-    //  - raw    : 即応（影向け）
-    //  - smooth : 見た目が滑らか（車/4本足向け）
-    // ※現状 GravityComponent 側に Smooth API が無いので “保持だけ” する
-    void SetUseSmoothGroundPose(bool on) { mUseSmoothGroundPose = on; }
-    bool GetUseSmoothGroundPose() const  { return mUseSmoothGroundPose; }
 
 protected:
     //--------------------------------------------------------------------------
@@ -102,8 +89,6 @@ protected:
     virtual void PostDraw() {}
 
 protected:
-    std::shared_ptr<class Texture> mTexture;
-
     //--------------------------------------------------------------------------
     // Transform parameters (world units)
     //--------------------------------------------------------------------------
@@ -119,7 +104,6 @@ protected:
     //--------------------------------------------------------------------------
     bool  mSnapToGround        { true };
     bool  mAlignToGround       { false };
-    bool  mUseSmoothGroundPose { false };  // 現状未使用（保持のみ）
     float mGroundLift          { 0.02f };
 
     //--------------------------------------------------------------------------
@@ -127,7 +111,6 @@ protected:
     //--------------------------------------------------------------------------
     Vector3 mTint         { 1.0f, 1.0f, 1.0f };
     float   mAlpha        { 1.0f };
-    Vector3 mDiffuseColor { 1.0f, 1.0f, 1.0f };
 };
 
 } // namespace toy

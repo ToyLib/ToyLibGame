@@ -24,6 +24,31 @@ struct TestProjectile : Projectile
     using Projectile::OnUpdate;
 };
 
+void CheckSkyAndWeather(toy::Application& app)
+{
+    toy::Actor actor(&app);
+    auto* sky = actor.CreateComponent<toy::SpaceDomeComponent>();
+    toy::RenderQueue queue;
+    sky->GatherRenderItems(queue);
+    CHECK(queue.Items().size() == 1);
+    const auto& item = queue.Items().front();
+    CHECK(item.type == toy::RenderItemType::SkyDome);
+    CHECK(queue.GetSkyDomePayload(item.payloadIndex).space);
+    const auto* renderer = app.GetRenderer();
+    CHECK(item.world.GetTranslation() == renderer->GetInvViewMatrix().GetTranslation());
+    const auto expected = renderer->GetViewMatrix() * renderer->GetProjectionMatrix();
+    for (int row = 0; row < 4; ++row)
+        for (int col = 0; col < 4; ++col)
+            CHECK(item.viewProj.mat[row][col] == expected.mat[row][col]);
+
+    queue.Clear();
+    auto* overlay = actor.CreateComponent<toy::WeatherOverlayComponent>();
+    overlay->SetSnowAmount(.75f);
+    overlay->GatherRenderItems(queue);
+    CHECK(queue.Items().size() == 1);
+    CHECK(queue.GetOverlayPayload(queue.Items().front().payloadIndex).snowAmount == .75f);
+}
+
 void CheckSimpleShadow(toy::Application& app)
 {
     auto* physics = app.GetPhysWorld();
@@ -683,6 +708,7 @@ struct SmokeApp : toy::Application
             CHECK(!song.Play(audio, MusicLayer::Scene));
             audio.SetMusicEnabled(true);
         }
+        CheckSkyAndWeather(*this);
         CheckSimpleShadow(*this);
         CheckOcean(*this);
         CheckFieldBoundary(*this);

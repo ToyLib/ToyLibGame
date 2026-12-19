@@ -54,7 +54,7 @@ public:
     IApplicationUI* GetApplicationUI() const { return mApplicationUI.get(); }
     class UIStack*         GetUIStack()         const { return mUIStack.get(); }
     
-    float GetTimeSconds() const { return SDL_GetTicks() * 0.001f; }
+    float GetTimeSeconds() const { return SDL_GetTicks() * 0.001f; }
     
     //-----------------------------------------
     // ウィンドウ操作
@@ -73,14 +73,11 @@ public:
     void SetDeveloperMode(bool enabled)      { mDeveloperMode = enabled; }
     bool AreDebugLinesVisible() const { return mDebugLinesVisible; }
     void SetDebugLinesVisible(bool visible) { mDebugLinesVisible = visible; }
-    bool GetVisibleDebugWire()         const { return mVisibleDebugWire; }
-    void SetVisibleDebuWire(const bool b)    { mVisibleDebugWire = b; }
+    bool IsDebugWireVisible()         const { return mDebugWireVisible; }
+    void SetDebugWireVisible(const bool b)    { mDebugWireVisible = b; }
     
     SDL_Window* GetSDLWindow() const { return mWindow; }
-#if TOY_ENABLE_OPENGL
-    const SDL_GLContext GetGLContext() const { return mGLContext; }
-#endif
-    
+
 protected:
     //-----------------------------------------
     // ゲーム側でオーバーライドするフック関数
@@ -178,7 +175,7 @@ private:
     bool mEditorWindow { false };
     bool mDeveloperMode      { false };
     bool mDebugLinesVisible { false };
-    bool mVisibleDebugWire { false };
+    bool mDebugWireVisible { false };
     
     //-----------------------------------------
     // 設定読み込み
