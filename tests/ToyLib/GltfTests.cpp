@@ -152,7 +152,9 @@ static void TestPoseReuse(toy::AssetManager& assets, const std::filesystem::path
     player.Update(0.f);
     CHECK((pose[0].GetTranslation() - halfway).Length() < .0001f);
     player.Update(.5f);
+    CHECK(player.FadeSource() == 1 && player.FadeWeight() == 0.f);
     player.Update(0.f);
+    CHECK(player.FadeSource() == -1);
     CHECK(player.CurrentClip() == 0 && player.GetNormalizedTime() == .25f);
     player.CrossFade(1, 1.f);
 

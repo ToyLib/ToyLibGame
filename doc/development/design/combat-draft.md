@@ -101,7 +101,7 @@
        使い、「Chaseに入ってからこの秒数経つまでAttackへ再突入しない」という形でクールダウンを実現
        （新しいステートは増やしていない）。
      - Chase中、間合い内で待機中(クールダウン待ち)はIdleアニメ、間合い外(接近中)はChaseアニメを
-       再生するよう変更。ただし毎フレーム`PlayAnimationBlend`を呼ぶとブレンドが途切れるため、
+       再生するよう変更。ただし毎フレーム`CrossFadeAnimation`を呼ぶとブレンドが途切れるため、
        `mWasInAttackRange`(bool、新規メンバ)で前フレームと比較し、状態が変わった時だけ呼ぶようにした。
   3. **攻撃終了後もRunアニメのままになる不具合**: `Attack`ステートの`onEnter`で
      `PlayAnimationOnce(attackAnim, chaseAnim)`としており、攻撃アニメ終了時の戻り先が

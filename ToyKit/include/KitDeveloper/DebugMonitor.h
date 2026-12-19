@@ -1,4 +1,5 @@
 #pragma once
+#include "Engine/Core/Actor.h"
 
 #include "Engine/Developer/DebugStats.h"
 #include "Asset/AssetManager.h"
@@ -41,7 +42,7 @@ public:
     void SetTextColor(const Vector3& color) { mTextColor = color; }
 
 private:
-    enum class Tab { Main, Render, GPU, Assets, Audio, Input, Actors, Physics, UI, Camera };
+    enum class Tab { Main, Render, GPU, Assets, Audio, Input, Actors, Physics, UI, Camera, Animation };
     Tab mSelectedTab{Tab::Main};
 
     friend class ImGuiSystem;
@@ -59,6 +60,9 @@ private:
     void DrawPhysicsTab();
     void DrawUITab();
     void DrawCameraTab();
+    void DrawAnimationTab();
+    ActorHandle mAnimationActor;
+    int mAnimationMesh = 0;
     char mPhysicsSearch[96]{};
     int mPhysicsFilter{};
     char mActorSearch[96]{};

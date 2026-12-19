@@ -13,3 +13,16 @@
 
 攻撃判定の正規化時間、死亡時の姿勢、STEP 補間、キーフレーム欠損、複数個体を回帰確認する。
 ステートマシン、レイヤー、イベント、Root Motion、IK、GPU 評価、リターゲットは対象外。
+
+## 実装結果
+
+- Phase 0 で同じモデルの独立再生、速度、停止、単発から復帰した後の残像フラグを検証した。
+- Phase 1 で共有骨格を Skeleton に集約した。アニメーション対象外のノードは初期行列を維持し、固定パーツには逆バインドを適用しない。
+- Phase 2 で再生速度を時刻の増分に適用し、回転を球面補間するようにした。遷移中の再指定には直前の混合姿勢を使う。
+- Phase 3 でルート移動の固定を個体別に変更した。MotionController が会話中の待機や単発の復帰先を決め、TrailHistory が残像を記録する。
+- Phase 4 で F7 の Animation タブと[再生 API の説明](../../reference/toylib/02-engine-runtime.md)を追加した。最後の混合姿勢を表示するフレームでも遷移情報を保持する。
+
+macOS で CMake と Xcode Debug をビルドし、CTest 26 件を実行した。OniTaijiTests と CharacterDesignerTests を含む。
+GameplaySmoke と OverlaySmoke は GL・VK、StarRelayRawSmoke は VK で確認した。
+検証用の OverlaySmoke では Wizard を読み込み、クリップ 1 から 9 への遷移中に F7 の正面図と側面図を描画した。
+実際のゲーム操作での攻撃タイミングと、Character Designer の見た目の比較は手動確認項目として残る。

@@ -157,6 +157,9 @@ void AnimationPlayer::Update(float dt)
     mState.progress = mState.finished ? 1.f : (length > 0.f ? time / length : 0.f);
     const auto* fixed = mFixedNode.empty() ? nullptr : &mFixedNode;
     AnimationSampler::SampleClip(rig, clip, time, fixed, mPose);
+    // 表示中の姿勢と診断値を同じ時刻に揃える。最後の混合フレームでの
+    // 割り込みにも、直前に描画した姿勢を使えるようにする。
+    if (mFade.source >= 0 && mFade.elapsed >= mFade.duration) mFade = {};
     if (Valid(mFade.source))
     {
         if (!mFade.frozen)
@@ -169,7 +172,6 @@ void AnimationPlayer::Update(float dt)
         mFade.weight = mFade.elapsed / mFade.duration;
         PoseBlender::Mix(mPose, mSource, 1.f - mFade.weight);
         mFade.elapsed += dt;
-        if (mFade.elapsed >= mFade.duration) mFade = {};
     }
     SkeletonEvaluator::Evaluate(rig, mPose, mPalette);
     if (!mState.finished) mState.time = mState.loop ? LoopTime(time + step, length) : time + step;
