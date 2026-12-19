@@ -17,3 +17,7 @@ ECS、階層 Transform、プール化、並列更新、編集・永続化、新�
 RuntimeTests は ActorHandle の失効、入力中と更新中の生成、UI 占有を検査している。ActorTests で同順位の登録順、入力・更新・通知の順を固定し、自己破棄後も Component 更新が続くことと、姿勢だけを変えても描画行列に反映されないことを再現する。
 
 ActorManager は UIStack が配信する UIScreen を入力から除外する。PrefabActorAdapter は Actor の更新から Prefab を駆動する。GravityComponent が描画用姿勢を更新し、BoundingVolumeComponent がワールド行列更新を受け取る。FollowMoveComponent の追従先は所有外の長期参照。StarRelayRaw と SceneEnvironment は Component を動的に外す。走査中の vector 書き換えは未定義動作になり得るため、安全対策後に回帰テストを追加する。
+
+### Phase 1
+
+Dead への遷移時にハンドルを失効させ、後続の入力・更新・通知を止める。追従先もハンドルで参照する。破棄は一覧から外してから行い、UI 固有の判断を UIScreen に移した。ActorTests と RuntimeTests が通過。

@@ -112,6 +112,7 @@ void Actor::ComputeWorldTransform()
     // Component にワールド更新を通知
     for (auto& comp : mComponents)
     {
+        if (mStatus == State::Dead) break;
         comp->OnUpdateWorldTransform();
     }
 }
@@ -132,9 +133,11 @@ void Actor::Update(float deltaTime)
 
     // 派生 Actor の処理
     UpdateActor(deltaTime);
+    if (mStatus != State::Active) return;
 
     // Component の更新
     UpdateComponents(deltaTime);
+    if (mStatus == State::Dead) return;
 
     // Transform の確定（必要な場合のみ）
     ComputeWorldTransform();
@@ -147,6 +150,7 @@ void Actor::UpdateComponents(float deltaTime)
 {
     for (auto& comp : mComponents)
     {
+        if (mStatus != State::Active) break;
         comp->Update(deltaTime);
     }
 }
@@ -168,10 +172,11 @@ void Actor::ProcessInput(const struct InputState& state)
 
     for (auto& comp : mComponents)
     {
+        if (mStatus != State::Active) break;
         comp->ProcessInput(state);
     }
 
-    ActorInput(state);
+    if (mStatus == State::Active) ActorInput(state);
 }
 
 

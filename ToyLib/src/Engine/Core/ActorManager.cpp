@@ -1,5 +1,5 @@
 #include "Engine/Core/ActorManager.h"
-#include "UI/UIScreen.h"
+#include <algorithm>
 
 namespace toy {
 
@@ -24,7 +24,7 @@ void ActorManager::ProcessInput(const InputState& state, bool uiCaptured)
     for (std::size_t i = 0; i < count; ++i)
     {
         auto* actor = mActors[i].get();
-        if (dynamic_cast<UIScreen*>(actor))
+        if (actor->UsesUIStack())
         {
             continue; // UIStack が入力を配布する
         }
@@ -41,7 +41,7 @@ void ActorManager::Update(float deltaTime, bool uiPaused)
     mUpdating = true;
     for (auto& actor : mActors)
     {
-        if (uiPaused && !actor->GetUpdateWhilePaused() && !dynamic_cast<UIScreen*>(actor.get()))
+        if (uiPaused && !actor->GetUpdateWhilePaused() && !actor->UsesUIStack())
         {
             continue;
         }
@@ -55,11 +55,16 @@ void ActorManager::Finalize()
 {
     for (auto& actor : mPendingActors)
     {
-        actor->ComputeWorldTransform();
+        if (actor->GetState() != Actor::State::Dead) actor->ComputeWorldTransform();
         mActors.push_back(std::move(actor));
     }
     mPendingActors.clear();
-    std::erase_if(mActors, [](const auto& actor) { return actor->GetState() == Actor::State::Dead; });
+
+    // デストラクタが別の Actor を生成しても、回収中の配列を変更しない。
+    std::vector<std::unique_ptr<Actor>> retired;
+    for (auto& actor : mActors)
+        if (actor->GetState() == Actor::State::Dead) retired.push_back(std::move(actor));
+    if (!retired.empty()) std::erase(mActors, nullptr);
 }
 
 void ActorManager::ApplyScreenLayouts()
@@ -69,10 +74,8 @@ void ActorManager::ApplyScreenLayouts()
         const auto count = list->size();
         for (std::size_t i = 0; i < count; ++i)
         {
-            if (auto* screen = dynamic_cast<UIScreen*>((*list)[i].get()))
-            {
-                screen->ApplyLayout();
-            }
+            auto* actor = (*list)[i].get();
+            if (actor->GetState() != Actor::State::Dead) actor->OnViewportChanged();
         }
     }
 }

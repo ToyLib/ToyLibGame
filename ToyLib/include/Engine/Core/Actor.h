@@ -149,6 +149,8 @@ public:
     const State& GetState() const { return mStatus; }
     void SetState(const State& state)
     {
+        // 破棄予約でハンドルが失効した個体を復活させない。
+        if (mStatus == State::Dead) return;
         mStatus = state;
         if (state == State::Dead)
         {
@@ -215,6 +217,10 @@ public:
     std::string GetActorID() const { return mActorID; }
 
 private:
+    friend class ActorManager;
+    virtual bool UsesUIStack() const { return false; }
+    virtual void OnViewportChanged() {}
+
     //=========================================================================
     // Transform (stored values)
     //=========================================================================

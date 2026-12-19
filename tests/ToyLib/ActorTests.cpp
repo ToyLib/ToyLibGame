@@ -45,7 +45,33 @@ void OrderAndLifetime()
     a->destroy = true;
     actors->Update(0, false);
     CHECK(!handle.Resolve());
-    CHECK(a->log == "uabc");
+    CHECK(a->log == "u");
+    a->SetState(toy::Actor::State::Active);
+    CHECK(a->GetState() == toy::Actor::State::Dead && !a->GetHandle().Resolve());
+    actors->Finalize();
+    CHECK(actors->GetCount() == 0);
+}
+
+void DestroyDuringDispatch()
+{
+    struct Killer : toy::Component
+    {
+        using Component::Component;
+        void ProcessInput(const toy::InputState&) override { GetOwner()->DestroyActor(); }
+        void Update(float) override { GetOwner()->DestroyActor(); }
+    };
+    toy::Application app;
+    auto* actors = app.GetActorManager();
+    auto* first = actors->Create<Probe>();
+    first->CreateComponent<Killer>(1);
+    first->CreateComponent<Recorder>(2, first->log, 'a');
+    actors->ProcessInput({}, false);
+    CHECK(first->log.empty());
+    auto* second = actors->Create<Probe>();
+    second->CreateComponent<Killer>(1);
+    second->CreateComponent<Recorder>(2, second->log, 'b');
+    actors->Update(0, false);
+    CHECK(second->log == "u");
     actors->Finalize();
     CHECK(actors->GetCount() == 0);
 }
@@ -65,6 +91,7 @@ void PoseOnly()
 void RunActorTests()
 {
     OrderAndLifetime();
+    DestroyDuringDispatch();
     PoseOnly();
 }
 } // namespace tests

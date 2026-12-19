@@ -58,6 +58,9 @@ struct UITransition
 //==============================================================
 class UIScreen : public Actor
 {
+    bool UsesUIStack() const final { return true; }
+    void OnViewportChanged() final { ApplyLayout(); }
+
 public:
     explicit UIScreen(class Application* app);
     ~UIScreen() override;

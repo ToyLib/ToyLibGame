@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Movement/MoveComponent.h"
+#include "Engine/Core/Actor.h"
 
 namespace toy {
 
@@ -20,7 +21,7 @@ public:
     void Update(float deltaTime) override;
     
     // 追従対象の設定
-    void SetTarget(class Actor* target)      { mTarget = target; }
+    void SetTarget(class Actor* target)      { mTarget = target ? target->GetHandle() : ActorHandle{}; }
     // これ以上離れていたら近づく距離
     void SetFollowDistance(float dist)       { mFollowDistance = dist; }
     // 追従時の移動速度
@@ -30,7 +31,7 @@ public:
     
 private:
     // 追従ターゲット
-    class Actor* mTarget { nullptr };
+    ActorHandle mTarget;
     
     // この距離より遠いと前進する
     float mFollowDistance { 3.0f };

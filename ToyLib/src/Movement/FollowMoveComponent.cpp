@@ -27,7 +27,8 @@ void FollowMoveComponent::Update(float deltaTime)
     MoveComponent::Update(deltaTime);
     
     // 追従対象が無いなら何もしない
-    if (!mTarget)
+    auto* target = mTarget.Resolve();
+    if (!target)
     {
         return;
     }
@@ -35,7 +36,7 @@ void FollowMoveComponent::Update(float deltaTime)
     //============================================================
     // 1) ターゲット方向と距離
     //============================================================
-    Vector3 toTarget = mTarget->GetPosition() - GetOwner()->GetPosition();
+    Vector3 toTarget = target->GetPosition() - GetOwner()->GetPosition();
     const float dist = toTarget.Length();
     
     if (dist <= Math::NearZeroEpsilon)
