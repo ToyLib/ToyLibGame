@@ -359,7 +359,7 @@ void SpiralGalaxyApplication::StartFilm()
 
 void SpiralGalaxyApplication::ProcessInput(const toy::InputState& input)
 {
-    if (Pressed(input, SDL_SCANCODE_H))
+    if (Pressed(input, toy::Key::H))
     {
         const bool visible = !mHUD[0]->IsVisible();
         for (auto* text : mHUD)
@@ -367,22 +367,22 @@ void SpiralGalaxyApplication::ProcessInput(const toy::InputState& input)
             text->SetVisible(visible);
         }
     }
-    if (Pressed(input, SDL_SCANCODE_TAB))
+    if (Pressed(input, toy::Key::Tab))
     {
         StartFilm();
     }
-    if (Pressed(input, SDL_SCANCODE_SPACE))
+    if (Pressed(input, toy::Key::Space))
     {
         mPaused = !mPaused;
     }
 
-    const bool drag = input.Mouse.GetButtonState(SDL_BUTTON_LEFT) == toy::EHeld;
-    const float wheel = input.Mouse.GetWheelDelta().y;
-    const bool top = Pressed(input, SDL_SCANCODE_T);
-    const bool ulam = Pressed(input, SDL_SCANCODE_1);
-    const bool archimedes = Pressed(input, SDL_SCANCODE_2);
-    const bool left = KeyDown(input, SDL_SCANCODE_LEFT);
-    const bool right = KeyDown(input, SDL_SCANCODE_RIGHT);
+    const bool drag = input.Mouse.State(toy::MouseButton::Left) == toy::ButtonState::Held;
+    const float wheel = input.Mouse.Wheel().y;
+    const bool top = Pressed(input, toy::Key::T);
+    const bool ulam = Pressed(input, toy::Key::Num1);
+    const bool archimedes = Pressed(input, toy::Key::Num2);
+    const bool left = KeyDown(input, toy::Key::Left);
+    const bool right = KeyDown(input, toy::Key::Right);
     if (drag || wheel != 0.0f || top || ulam || archimedes || left || right)
     {
         if (mFilm)
@@ -394,7 +394,7 @@ void SpiralGalaxyApplication::ProcessInput(const toy::InputState& input)
     }
     if (drag)
     {
-        const auto& delta = input.Mouse.GetDelta();
+        const auto& delta = input.Mouse.Delta();
         mYaw = std::remainder(mYaw - delta.x * 0.006f, Tau);
         mPitch = std::clamp(mPitch + delta.y * 0.006f, -1.45f, Top);
     }
@@ -413,13 +413,13 @@ void SpiralGalaxyApplication::ProcessInput(const toy::InputState& input)
     {
         mTarget = mMorph;
     }
-    if (input.Mouse.GetButtonState(SDL_BUTTON_RIGHT) == toy::EPressed)
+    if (input.Mouse.Pressed(toy::MouseButton::Right))
     {
         int width = 0, height = 0;
         if (SDL_GetWindowSize(GetSDLWindow(), &width, &height) && width > 0 && height > 0)
         {
             const auto* renderer = GetRenderer();
-            const auto& position = input.Mouse.GetPosition();
+            const auto& position = input.Mouse.Position();
             const float scale = renderer->GetUIScaleInfo().scale;
             mField->SelectPrime(Vector2{position.x * renderer->GetScreenWidth() / (width * scale),
                                        position.y * renderer->GetScreenHeight() / (height * scale)});

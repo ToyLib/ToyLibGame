@@ -106,23 +106,23 @@ void Game::Reset()
 
 void Game::ProcessInput(const toy::InputState& input)
 {
-    if (Pressed(input, SDL_SCANCODE_SPACE))
+    if (Pressed(input, toy::Key::Space))
     {
         mPaused = !mPaused;
     }
-    if (Pressed(input, SDL_SCANCODE_S))
+    if (Pressed(input, toy::Key::S))
     {
         mSlow = !mSlow;
     }
-    if (Pressed(input, SDL_SCANCODE_T))
+    if (Pressed(input, toy::Key::T))
     {
         mShowTrails = !mShowTrails;
     }
-    if (Pressed(input, SDL_SCANCODE_C))
+    if (Pressed(input, toy::Key::C))
     {
         mShowComparison = !mShowComparison;
     }
-    if (Pressed(input, SDL_SCANCODE_R))
+    if (Pressed(input, toy::Key::R))
     {
         Reset();
     }

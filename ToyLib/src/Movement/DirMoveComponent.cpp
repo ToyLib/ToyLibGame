@@ -68,24 +68,24 @@ void DirMoveComponent::ProcessInput(const struct InputState& state)
     }
 
     // 左スティック入力（-1〜+1）
-    mForwardSpeed = mSpeed * state.Controller.GetLeftStick().y;
-    mRightSpeed   = mSpeed * state.Controller.GetLeftStick().x;
+    mForwardSpeed = mSpeed * state.Gamepad.LeftStick().y;
+    mRightSpeed   = mSpeed * state.Gamepad.LeftStick().x;
 
 
     // DPad補正（キーボード的操作）
-    if (state.IsButtonDown(GameButton::DPadLeft))
+    if (state.Down(Button::DPadLeft))
     {
         mRightSpeed = -mSpeed;
     }
-    if (state.IsButtonDown(GameButton::DPadRight))
+    if (state.Down(Button::DPadRight))
     {
         mRightSpeed = mSpeed;
     }
-    if (state.IsButtonDown(GameButton::DPadUp))
+    if (state.Down(Button::DPadUp))
     {
         mForwardSpeed = mSpeed;
     }
-    if (state.IsButtonDown(GameButton::DPadDown))
+    if (state.Down(Button::DPadDown))
     {
         mForwardSpeed = -mSpeed;
     }

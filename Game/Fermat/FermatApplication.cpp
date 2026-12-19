@@ -55,29 +55,29 @@ void FermatApplication::ShutdownGame()
 
 void FermatApplication::ProcessInput(const toy::InputState& input)
 {
-    if (Pressed(input, SDL_SCANCODE_TAB))
+    if (Pressed(input, toy::Key::Tab))
     {
         ToggleAutoplay();
     }
-    if (Pressed(input, SDL_SCANCODE_G))
+    if (Pressed(input, toy::Key::G))
     {
         mField->ToggleGrid();
     }
-    if (Pressed(input, SDL_SCANCODE_S))
+    if (Pressed(input, toy::Key::S))
     {
         mField->ToggleSurface();
     }
-    if (Pressed(input, SDL_SCANCODE_H))
+    if (Pressed(input, toy::Key::H))
     {
         mHUD->ToggleVisible();
         RefreshSearchHUD();
     }
-    if (Pressed(input, SDL_SCANCODE_SPACE))
+    if (Pressed(input, toy::Key::Space))
     {
         mSearch->TogglePause();
         RefreshSearchHUD();
     }
-    if (Pressed(input, SDL_SCANCODE_R))
+    if (Pressed(input, toy::Key::R))
     {
         ResetSearch();
     }
@@ -91,7 +91,7 @@ void FermatApplication::ProcessInput(const toy::InputState& input)
     bool refreshHUD = false;
     for (unsigned exponent = math::MinExponent; exponent <= math::MaxExponent; ++exponent)
     {
-        const auto key = static_cast<SDL_Scancode>(SDL_SCANCODE_2 + exponent - math::MinExponent);
+        const auto key = static_cast<toy::Key>(static_cast<int>(toy::Key::Num2) + exponent - math::MinExponent);
         if (Pressed(input, key))
         {
             SetExponent(exponent);
@@ -100,7 +100,7 @@ void FermatApplication::ProcessInput(const toy::InputState& input)
         }
     }
 
-    if (Pressed(input, SDL_SCANCODE_M))
+    if (Pressed(input, toy::Key::M))
     {
         mField->CycleLatticeMode();
         refreshHUD = true;
@@ -110,14 +110,14 @@ void FermatApplication::ProcessInput(const toy::InputState& input)
         mHUD->Refresh(*mField);
     }
 
-    if (input.Mouse.GetButtonState(SDL_BUTTON_LEFT) == toy::EHeld)
+    if (input.Mouse.State(toy::MouseButton::Left) == toy::ButtonState::Held)
     {
-        const auto& delta = input.Mouse.GetDelta();
+        const auto& delta = input.Mouse.Delta();
         mYaw -= delta.x * 0.006f;
         mPitch = std::clamp(mPitch + delta.y * 0.006f, -1.35f, 1.35f);
     }
 
-    const float wheel = input.Mouse.GetWheelDelta().y;
+    const float wheel = input.Mouse.Wheel().y;
     mDistance = std::clamp(mDistance * std::exp(-0.14f * wheel), 12.0f, 180.0f);
     AimCamera();
 }

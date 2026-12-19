@@ -58,7 +58,7 @@ public:
 
     void ProcessInput(const toy::InputState& input) override
     {
-        if (input.Keyboard.GetKeyState(SDL_SCANCODE_SPACE) == toy::EPressed)
+        if (input.Keyboard.Pressed(toy::Key::Space))
             Finish(mReady);
     }
 
@@ -92,14 +92,14 @@ private:
 
 inline void ResultScene::ProcessInput(const toy::InputState& input)
 {
-    if (input.Keyboard.GetKeyState(SDL_SCANCODE_SPACE) == toy::EPressed)
+    if (input.Keyboard.Pressed(toy::Key::Space))
         RequestChange(std::make_unique<PlayScene>());
 }
 
 } // namespace signaltap
 ```
 
-`EPressed` は押した瞬間だけを拾います。成功したときに押し続けても、結果画面を飛ばさずに済みます。`RequestChange()` はシーンの切り替えを予約するので、判定後は `mFinished` でタイマーを止めます。
+`ButtonState::Pressed` は押した瞬間だけを拾います。成功したときに押し続けても、結果画面を飛ばさずに済みます。`RequestChange()` はシーンの切り替えを予約するので、判定後は `mFinished` でタイマーを止めます。
 
 ## 3. 起動と毎フレームの処理をつなぐ
 

@@ -10,16 +10,16 @@ enum class PlayerAction { None, Slash, Heal, Fire };
 // L2 中の B は剣に使う。対象変更は移動モーションの選択後、攻撃より前に行う。
 PlayerAction HandlePlayerInput(auto& body, const auto& input, const toy::kit::character::PlayerMotions& motions)
 {
-    using toy::GameButton;
+    using toy::Button;
     using namespace toy::kit::character;
     if (body.IsDefeated()) return PlayerAction::None;
-    const bool attacking = input.IsButtonDown(GameButton::L2);
+    const bool attacking = input.Down(Button::L2);
     if (!body.IsHitStopping())
     {
         body.SetAnimPlayRate(1.5f);
         if (body.IsMovable())
         {
-            if (input.IsButtonPressed(GameButton::A))
+            if (input.Pressed(Button::A))
             {
                 body.Jump();
                 body.PlayAnimationOnce(motions.jump, motions.idle);
@@ -29,12 +29,12 @@ PlayerAction HandlePlayerInput(auto& body, const auto& input, const toy::kit::ch
         SelectPlayerTarget(body, input);
         if (attacking && body.IsMovable())
         {
-            if (input.IsButtonPressed(GameButton::X)) return PlayerAction::Heal;
-            if (input.IsButtonPressed(GameButton::B)) return PlayerAction::Slash;
-            if (input.IsButtonPressed(GameButton::Y)) return PlayerAction::Fire;
+            if (input.Pressed(Button::X)) return PlayerAction::Heal;
+            if (input.Pressed(Button::B)) return PlayerAction::Slash;
+            if (input.Pressed(Button::Y)) return PlayerAction::Fire;
         }
     }
-    if (!attacking && input.IsButtonPressed(GameButton::B)) body.ReleaseTarget();
+    if (!attacking && input.Pressed(Button::B)) body.ReleaseTarget();
     return PlayerAction::None;
 }
 

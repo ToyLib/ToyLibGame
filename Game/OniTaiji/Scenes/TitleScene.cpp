@@ -26,8 +26,8 @@ void TitleScene::DefineWorld()
 void TitleScene::ProcessInput(const toy::InputState& input)
 {
     // メニュー表示中は UIStack が入力を占有するので、ここには来ない
-    if (input.IsButtonPressed(toy::GameButton::A)
-        || input.IsButtonPressed(toy::GameButton::Start))
+    if (input.Pressed(toy::Button::A)
+        || input.Pressed(toy::Button::Start))
     {
         mMenu->Open({ "次へ進む", "やめる" },
                     [this](int index)

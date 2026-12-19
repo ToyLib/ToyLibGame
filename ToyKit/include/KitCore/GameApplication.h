@@ -20,6 +20,7 @@ protected:
     const char* GetGameWindowTitle() const override { return mTitle.c_str(); }
     void InitGame() final;
     void ProcessInput(const InputState& input) final;
+    void ProcessCapturedInput(const InputState& input) final { mFlow.ProcessInput(input); }
     void UpdateGame(float dt) final;
     void ShutdownGame() final;
 

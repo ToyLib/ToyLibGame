@@ -396,27 +396,27 @@ void DebugMonitor::DrawAssetsTab()
 
 void DebugMonitor::ProcessInput(const InputState& state)
 {
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F3) == EPressed)
+    if (state.Keyboard.Pressed(toy::Key::F3))
     {
         SetEnabled(!IsEnabled());
     }
 
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F7) == EPressed)
+    if (state.Keyboard.Pressed(toy::Key::F7))
     {
         SetDetailsEnabled(!IsDetailsEnabled());
     }
 
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F4) == EPressed)
+    if (state.Keyboard.Pressed(toy::Key::F4))
     {
         SetWireVisible(!IsWireVisible());
     }
 
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F5) == EPressed)
+    if (state.Keyboard.Pressed(toy::Key::F5))
     {
         mApp.SetDebugLinesVisible(!AreDebugLinesVisible());
     }
 
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F6) == EPressed)
+    if (state.Keyboard.Pressed(toy::Key::F6))
     {
         if (auto* renderer = mApp.GetRenderer())
         {
@@ -424,7 +424,7 @@ void DebugMonitor::ProcessInput(const InputState& state)
         }
     }
 
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_F2) == EPressed)
+    if (state.Keyboard.Pressed(toy::Key::F2))
     {
         auto* renderer = mApp.GetRenderer();
         if (renderer)

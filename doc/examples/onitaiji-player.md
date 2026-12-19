@@ -69,12 +69,12 @@ void OnInput(toy::kit::Prefab& /*body*/, const toy::InputState& state) override
 
     SelectTarget(state);
 
-    if (state.IsButtonDown(toy::GameButton::L2))
+    if (state.Down(toy::Button::L2))
     {
         InputAttack(state);
     }
 
-    if (state.IsButtonPressed(toy::GameButton::B) && !state.IsButtonDown(toy::GameButton::L2))
+    if (state.Pressed(toy::Button::B) && !state.Down(toy::Button::L2))
     {
         mBody->ReleaseTarget();
     }

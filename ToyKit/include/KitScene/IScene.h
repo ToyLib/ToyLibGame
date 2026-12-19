@@ -93,7 +93,7 @@ public:
     // 入力処理（必要な Scene のみ override）
     virtual void ProcessInput(const InputState& input)
     {
-        ProcessPlayerInput(input, input.IsButtonPressed(GameButton::A));
+        ProcessPlayerInput(input, input.Pressed(Button::A));
     }
 
     // 更新処理（必要な Scene のみ override）
@@ -240,7 +240,7 @@ public:
 
 protected:
     std::shared_ptr<TextFont> StandardFont(int size = StandardUI::MenuFontSize) const;
-    std::string ButtonLabel(GameButton button) const;
+    std::string ButtonLabel(Button button) const;
     // 表示前に HUD の値を更新してゲームを一時停止する。最終スコアは呼び出し前に確定させる。
     // 再挑戦には現在のシーンの登録 ID が必要。表示中、遷移先が未登録、項目が空の場合は false。
     bool ShowResult(const ResultDesc& desc = {});

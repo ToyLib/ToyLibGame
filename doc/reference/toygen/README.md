@@ -23,7 +23,7 @@
 | `AddTrail` / `Trail::SetPoints` | 色と不透明度が尾から頭へ変わる軌跡を作る。`SetPoints` には古い点から順に渡す |
 | `Gradient` / `SmoothStep` | `ToyGen/Gradient.h` にある色の勾配と補間。`Gradient::At` は位置に応じた色を返す |
 | `AddOrbitCamera` | カメラを有効にする。入力時に `Navigate`、更新時に `Aim` を呼ぶ |
-| `Pressed` / `KeyDown` / `MousePressed` | 押したフレーム、押下中（押した瞬間を含む）、マウスボタンを押したフレームをそれぞれ判定する |
+| `Pressed` / `KeyDown` / `MousePressed` | キーは `toy::Key`、マウスは `toy::MouseButton` で指定する。順に押下フレーム、押下中、クリック開始を判定する |
 | `ReadMove2D` | WASD と矢印キーをまとめて読み取る。右が +X、上が +Y。同じ方向のキーは重複せず、反対方向は相殺する。斜め入力もベクトルの長さは 1 |
 | `Pointer` / `Project` | マウス位置と投影点を、HUD と同じ仮想座標で返す。変換できない場合は空になる |
 | `MakePixelArt` / `PixelArt::ApplyTo` | 文字で描いたドット絵と RGBA パレットからテクスチャを生成し、同じ絵を複数のスプライトに設定する |

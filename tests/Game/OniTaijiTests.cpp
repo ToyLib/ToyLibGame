@@ -11,15 +11,15 @@ using namespace toy::kit;
 // 描画環境なしで、入力の順序と移動モーションを実際の処理に通す。
 void PlayerControls()
 {
-    using toy::GameButton;
+    using toy::Button;
     using onitaiji::PlayerAction;
     using namespace toy::kit::character;
     struct Buttons
     {
-        std::vector<GameButton> pressed;
+        std::vector<Button> pressed;
         bool held = false;
-        bool IsButtonPressed(GameButton b) const { return std::ranges::find(pressed, b) != pressed.end(); }
-        bool IsButtonDown(GameButton b) const { return b == GameButton::L2 && held; }
+        bool Pressed(Button b) const { return std::ranges::find(pressed, b) != pressed.end(); }
+        bool Down(Button b) const { return b == Button::L2 && held; }
     };
     struct Player
     {
@@ -45,17 +45,17 @@ void PlayerControls()
     PlayerMotions motions{.idle = 1, .run = 2, .jump = 3, .lockOnMove = 4};
     int actions = 0;
     auto action = [&] { ++actions; return true; };
-    const Buttons b{{GameButton::B}}, attack{{GameButton::B}, true};
+    const Buttons b{{Button::B}}, attack{{Button::B}, true};
     StandardPlayerInput(body, attack, motions, [] { return false; });
     CHECK(!body.locked && body.clip == motions.run);
     body.locked = true;
     auto oni = [&](const Buttons& keys) { return onitaiji::HandlePlayerInput(body, keys, motions); };
     CHECK(oni(attack) == PlayerAction::Slash);
     CHECK(body.locked && body.clip == motions.lockOnMove);
-    CHECK(oni({{GameButton::B, GameButton::X, GameButton::Y}, true}) == PlayerAction::Heal);
-    CHECK(oni({{GameButton::B, GameButton::Y}, true}) == PlayerAction::Slash);
-    CHECK(oni({{GameButton::Y}, true}) == PlayerAction::Fire);
-    CHECK(oni({{GameButton::Y}}) == PlayerAction::None);
+    CHECK(oni({{Button::B, Button::X, Button::Y}, true}) == PlayerAction::Heal);
+    CHECK(oni({{Button::B, Button::Y}, true}) == PlayerAction::Slash);
+    CHECK(oni({{Button::Y}, true}) == PlayerAction::Fire);
+    CHECK(oni({{Button::Y}}) == PlayerAction::None);
     body.stopped = true;
     CHECK(oni(attack) == PlayerAction::None);
     CHECK(body.locked && actions == 0);
@@ -65,7 +65,7 @@ void PlayerControls()
     StandardPlayerInput(body, b, motions, action);
     CHECK(!body.locked && actions == 0);
     body.stopped = false;
-    StandardPlayerInput(body, Buttons{{GameButton::R1, GameButton::A}}, motions, action);
+    StandardPlayerInput(body, Buttons{{Button::R1, Button::A}}, motions, action);
     CHECK(body.locked && body.clip == motions.jump && actions == 0);
     body.velocity = 0;
     StandardPlayerInput(body, Buttons{}, motions, action);

@@ -1,5 +1,7 @@
 #include "TestSupport.h"
 #include "Input/InputSystem.h"
+#include "../../ToyLib/src/Input/InputRouter.h"
+#include "../../ToyLib/src/Input/InputDevices.h"
 #include <SDL3/SDL.h>
 #include <filesystem>
 #include <fstream>
@@ -23,76 +25,105 @@ void RunInputTests()
     CHECK(id);
     auto* pad = SDL_OpenJoystick(id);
     CHECK(pad);
+    // SDL_PushEvent では SDL の物理キーボード状態は更新されないため、配列を直接検査する。
+    detail::InputDevices devices;
+    InputState keys;
+    bool raw[SDL_SCANCODE_COUNT]{};
+    raw[SDL_SCANCODE_SPACE] = true;
+    devices.SampleKeyboard(keys, raw, {});
+    CHECK(keys.Keyboard.Pressed(Key::Space));
+    const auto initial = keys;
+    devices.SampleKeyboard(keys, raw, {});
+    CHECK(keys.Keyboard.State(Key::Space) == ButtonState::Held);
+    raw[SDL_SCANCODE_SPACE] = false;
+    devices.SampleKeyboard(keys, raw, {});
+    CHECK(keys.Keyboard.Released(Key::Space) && initial.Keyboard.Pressed(Key::Space));
+    raw[SDL_SCANCODE_A] = true;
+    raw[SDL_SCANCODE_F3] = raw[SDL_SCANCODE_F7] = raw[SDL_SCANCODE_F9] = raw[SDL_SCANCODE_F10] = true;
+    devices.SampleKeyboard(keys, raw, {.auxiliary = true, .keyboard = true});
+    CHECK(!keys.Keyboard.Down(Key::A));
+    for (auto key : {Key::F3, Key::F7, Key::F9, Key::F10}) CHECK(keys.Keyboard.Pressed(key));
+    devices.SampleKeyboard(keys, raw, {});
+    CHECK(!keys.Keyboard.Down(Key::A));
+
     InputSystem system;
-    CHECK(system.Initialize(window));
-    const auto& state = system.GetState();
+    detail::InputRouter router(system);
+    router.Initialize(window);
+    const auto& state = system.State();
     const std::string config = "test-input-bindings.json";
     std::ofstream(config) << R"({"buttons":{"A":{"gamepad":["A","B"]}}})";
     CHECK(system.LoadButtonConfig(config, "test-input-override.json"));
     std::filesystem::remove(config);
     std::filesystem::remove("test-input-override.json");
 
-    system.PrepareForUpdate();
+    router.BeginFrame();
     SDL_Event event{};
     event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     event.button.windowID = SDL_GetWindowID(window);
     event.button.button = SDL_BUTTON_LEFT;
-    system.ProcessEvent(event);
-    system.Update();
-    CHECK(state.Mouse.GetButtonState(SDL_BUTTON_LEFT) == EPressed);
-    system.PrepareForUpdate();
+    router.ProcessEvent(event);
+    router.Update();
+    CHECK(state.Mouse.Pressed(MouseButton::Left));
+    router.BeginFrame();
     event.type = SDL_EVENT_MOUSE_BUTTON_UP;
     event.button.windowID++;
-    system.ProcessEvent(event);
-    system.Update();
-    CHECK(state.Mouse.GetButtonState(SDL_BUTTON_LEFT) == EHeld);
-    system.PrepareForUpdate();
+    router.ProcessEvent(event);
+    router.Update();
+    CHECK(state.Mouse.State(MouseButton::Left) == ButtonState::Held);
+    router.BeginFrame();
     event.type = SDL_EVENT_WINDOW_FOCUS_LOST;
     event.window.windowID = SDL_GetWindowID(window);
-    system.ProcessEvent(event);
-    system.Update();
-    CHECK(state.Mouse.GetButtonState(SDL_BUTTON_LEFT) == EReleased);
+    router.ProcessEvent(event);
+    router.Update();
+    CHECK(state.Mouse.Released(MouseButton::Left));
 
     const auto frame = [&](int index, bool down) {
-        system.PrepareForUpdate();
+        router.BeginFrame();
         CHECK(SDL_SetJoystickVirtualButton(pad, index, down));
         SDL_UpdateJoysticks();
-        system.Update();
+        router.Update();
     };
     frame(0, true);
-    CHECK(state.IsButtonPressed(GameButton::A));
+    CHECK(state.Pressed(Button::A));
     const auto captured = state;
+    router.BeginFrame();
+    const auto& tools = router.Update({.auxiliary = true});
+    CHECK(!tools.Down(Button::A) && !tools.Gamepad.Down(PadButton::South));
+    CHECK(system.Capture().keyboard && system.Capture().mouse && state.Gamepad.Down(PadButton::South));
     frame(1, true);
-    CHECK(!state.IsButtonPressed(GameButton::A) && state.IsButtonDown(GameButton::A));
+    CHECK(!state.Pressed(Button::A) && state.Down(Button::A));
     frame(0, false);
-    CHECK(!state.IsButtonReleased(GameButton::A) && state.IsButtonDown(GameButton::A));
+    CHECK(!state.Released(Button::A) && state.Down(Button::A));
     frame(1, false);
-    CHECK(state.IsButtonReleased(GameButton::A));
-    CHECK(captured.IsButtonPressed(GameButton::A));
-    CHECK(captured.Controller.GetButtonValue(SDL_GAMEPAD_BUTTON_SOUTH));
+    CHECK(state.Released(Button::A));
+    CHECK(captured.Pressed(Button::A));
+    CHECK(captured.Gamepad.Down(PadButton::South));
     const auto pump = [&] {
-        system.PrepareForUpdate();
+        router.BeginFrame();
         SDL_Event e;
-        while (SDL_PollEvent(&e)) system.ProcessEvent(e);
-        system.Update();
+        while (SDL_PollEvent(&e)) router.ProcessEvent(e);
+        router.Update();
     };
     frame(0, true);
     CHECK(SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_LEFTX, 32767));
     pump();
-    CHECK(state.Controller.GetLeftStick().x > .99f);
+    CHECK(state.Gamepad.LeftStick().x > .99f);
+    CHECK(SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 32767));
+    pump();
+    CHECK(state.Gamepad.LeftTrigger() > .99f && state.Down(Button::L2));
     SDL_CloseJoystick(pad);
     CHECK(SDL_DetachVirtualJoystick(id));
     pump();
-    CHECK(!state.Controller.GetIsConnected());
-    CHECK(state.Controller.GetLeftStick().x == 0);
-    CHECK(state.IsButtonReleased(GameButton::A));
+    CHECK(!state.Gamepad.IsConnected());
+    CHECK(state.Gamepad.LeftStick().x == 0);
+    CHECK(state.Released(Button::A));
     pump();
-    CHECK(!state.IsButtonReleased(GameButton::A));
+    CHECK(!state.Released(Button::A));
     const auto second = SDL_AttachVirtualJoystick(&desc);
     CHECK(second);
     pump();
-    CHECK(state.Controller.GetIsConnected());
-    system.Shutdown();
+    CHECK(state.Gamepad.IsConnected());
+    router.Shutdown();
     CHECK(SDL_DetachVirtualJoystick(second));
     SDL_DestroyWindow(window);
     SDL_Quit();

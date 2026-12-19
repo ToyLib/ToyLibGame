@@ -95,14 +95,13 @@ PixelArt App::MakePixelArt(std::initializer_list<std::string_view> rows,
 
 void OrbitCamera::Navigate(const toy::InputState& input)
 {
-    const auto drag = input.Mouse.GetButtonState(SDL_BUTTON_LEFT);
-    if (drag == toy::EPressed || drag == toy::EHeld)
+    if (input.Mouse.Down(toy::MouseButton::Left))
     {
-        const auto delta = input.Mouse.GetDelta();
+        const auto delta = input.Mouse.Delta();
         mView.yaw -= delta.x * 0.006f;
         mView.pitch += delta.y * 0.006f;
     }
-    mView.distance *= std::exp(-0.13f * input.Mouse.GetWheelDelta().y);
+    mView.distance *= std::exp(-0.13f * input.Mouse.Wheel().y);
     SetView(mView);
 }
 
@@ -351,35 +350,34 @@ std::optional<Vector2> App::Pointer(const toy::InputState& input) const
     }
     const auto ui = GetRenderer()->GetUIScaleInfo();
     const Vector2 windowSize{static_cast<float>(width), static_cast<float>(height)};
-    const auto pixels = ui.WindowToPixels(input.Mouse.GetPosition(), windowSize);
+    const auto pixels = ui.WindowToPixels(input.Mouse.Position(), windowSize);
     return pixels ? ui.PixelsToUI(*pixels) : std::nullopt;
 }
 
-bool App::Pressed(const toy::InputState& input, SDL_Scancode key)
+bool App::Pressed(const toy::InputState& input, toy::Key key)
 {
-    return input.Keyboard.GetKeyState(key) == toy::EPressed;
+    return input.Keyboard.Pressed(key);
 }
 
-bool App::KeyDown(const toy::InputState& input, SDL_Scancode key)
+bool App::KeyDown(const toy::InputState& input, toy::Key key)
 {
-    const auto state = input.Keyboard.GetKeyState(key);
-    return state == toy::EPressed || state == toy::EHeld;
+    return input.Keyboard.Down(key);
 }
 
 Vector2 App::ReadMove2D(const toy::InputState& input)
 {
-    const auto down = [&](SDL_Scancode arrow, SDL_Scancode letter) {
+    const auto down = [&](toy::Key arrow, toy::Key letter) {
         return static_cast<float>(KeyDown(input, arrow) || KeyDown(input, letter));
     };
-    const float x = down(SDL_SCANCODE_RIGHT, SDL_SCANCODE_D) - down(SDL_SCANCODE_LEFT, SDL_SCANCODE_A);
-    const float y = down(SDL_SCANCODE_UP, SDL_SCANCODE_W) - down(SDL_SCANCODE_DOWN, SDL_SCANCODE_S);
+    const float x = down(toy::Key::Right, toy::Key::D) - down(toy::Key::Left, toy::Key::A);
+    const float y = down(toy::Key::Up, toy::Key::W) - down(toy::Key::Down, toy::Key::S);
     const float length = std::max(1.0f, std::hypot(x, y));
     return Vector2{x / length, y / length};
 }
 
-bool App::MousePressed(const toy::InputState& input, Uint8 button)
+bool App::MousePressed(const toy::InputState& input, toy::MouseButton button)
 {
-    return input.Mouse.GetButtonState(button) == toy::EPressed;
+    return input.Mouse.Pressed(button);
 }
 
 } // namespace toygen

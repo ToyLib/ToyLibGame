@@ -1,190 +1,86 @@
 #include "InputDevices.h"
 #include "InputBindings.h"
-#include <cstring>
+#include "InputRouter.h"
 
 namespace toy {
-
-bool KeyboardState::GetKeyValue(SDL_Scancode keyCode) const
-{
-    return mCurrState[keyCode] == 1;
-}
-
-namespace {
-
-constexpr ButtonState ButtonTransition(bool previous, bool current)
-{
-    if (current)
-    {
-        return previous ? EHeld : EPressed;
-    }
-    return previous ? EReleased : ENone;
-}
-
-static_assert(ButtonTransition(false, false) == ENone);
-static_assert(ButtonTransition(false, true) == EPressed);
-static_assert(ButtonTransition(true, true) == EHeld);
-static_assert(ButtonTransition(true, false) == EReleased);
-
-} // namespace
-
-ButtonState KeyboardState::GetKeyState(SDL_Scancode keyCode) const
-{
-    return ButtonTransition(mPrevState[keyCode], mCurrState[keyCode]);
-}
-
-namespace {
-
-SDL_MouseButtonFlags MouseButtonMask(Uint8 button)
-{
-    return button >= 1 && button <= 32 ? SDL_BUTTON_MASK(button) : 0;
-}
-
-} // namespace
-
-bool MouseState::GetButtonValue(Uint8 button) const
-{
-    return (mButtons & MouseButtonMask(button)) != 0;
-}
-
-ButtonState MouseState::GetButtonState(Uint8 button) const
-{
-    const bool wasDown = (mPreviousButtons & MouseButtonMask(button)) != 0;
-    return ButtonTransition(wasDown, GetButtonValue(button));
-}
-
-//=============================================================
-// ControllerState 実装（SDL3 Gamepad）
-//=============================================================
-
-bool ControllerState::GetButtonValue(SDL_GamepadButton button) const
-{
-    return mCurrButtons[button] == 1;
-}
-
-ButtonState ControllerState::GetButtonState(SDL_GamepadButton button) const
-{
-    return ButtonTransition(mPrevButtons[button], mCurrButtons[button]);
-}
-
-ButtonState ControllerState::GetTriggerState(bool isLeft) const
-{
-    constexpr float threshold = 0.5f; // 押した扱いにするしきい値（0〜1）
-
-    const float prev = isLeft ? mPrevLeftTrigger  : mPrevRightTrigger;
-    const float curr = isLeft ? mLeftTrigger      : mRightTrigger;
-
-    return ButtonTransition(prev >= threshold, curr >= threshold);
-}
-
-bool InputState::IsButtonDown(GameButton button) const
-{
-    const auto value = mButtons.at(static_cast<size_t>(button));
-    return value == EPressed || value == EHeld;
-}
-
-bool InputState::IsButtonPressed(GameButton button) const
-{
-    return mButtons.at(static_cast<size_t>(button)) == EPressed;
-}
-
-bool InputState::IsButtonReleased(GameButton button) const
-{
-    return mButtons.at(static_cast<size_t>(button)) == EReleased;
-}
 
 InputSystem::InputSystem() : mBindings(std::make_unique<detail::InputBindings>()) {}
 InputSystem::~InputSystem() = default;
 
-bool InputSystem::Initialize(SDL_Window* window)
+bool InputSystem::LoadButtonConfig(const std::string& defaults, const std::string& overrides)
 {
-    Shutdown();
-    mWindow = window;
-    mDevices = std::make_unique<detail::InputDevices>();
-    mDevices->Initialize(window, mState);
-    if (window) SDL_StopTextInput(window);
-    return true;
+    return mBindings->Load(defaults, overrides);
 }
 
-void InputSystem::Shutdown()
-{
-    mDevices.reset();
-    mState = {};
-    mWindow = nullptr;
-    mTextInputMode = false;
-}
-
-//=============================================================
-// フレーム更新前処理
-//   - 前フレームの状態を Prev にコピーしておく
-//=============================================================
-void InputSystem::PrepareForUpdate()
-{
-    auto& mouse = mState.Mouse;
-    mouse.mPreviousButtons = mouse.mButtons;
-    mouse.mDelta = Vector2::Zero;
-    mouse.mWheelDelta = Vector2::Zero;
-
-    std::memcpy(mState.Keyboard.mPrevState,
-                mState.Keyboard.mCurrState,
-                sizeof(mState.Keyboard.mPrevState));
-
-    std::memcpy(mState.Controller.mPrevButtons,
-                mState.Controller.mCurrButtons,
-                sizeof(mState.Controller.mPrevButtons));
-
-    // 押下と解放を判定するため、更新前のトリガー値を保存する。
-    mState.Controller.mPrevLeftTrigger  = mState.Controller.mLeftTrigger;
-    mState.Controller.mPrevRightTrigger = mState.Controller.mRightTrigger;
-}
-
-void InputSystem::ProcessEvent(const SDL_Event& event)
-{
-    if (mDevices) mDevices->ProcessEvent(event, mState);
-}
-
-void InputSystem::Update(bool editorFocused)
-{
-    if (!mDevices) return;
-    mDevices->Sample(mState, editorFocused);
-    for (size_t i = 0; i < mState.mButtons.size(); ++i)
-    {
-        const auto button = static_cast<GameButton>(i);
-        mState.mButtons[i] = ButtonTransition(mState.IsButtonDown(button), mBindings->Down(mState, button));
-    }
-}
-
-bool InputSystem::LoadButtonConfig(const std::string& defaultPath, const std::string& userPath)
-{
-    return mBindings->Load(defaultPath, userPath);
-}
-
-std::string InputSystem::ButtonLabel(GameButton button) const
+std::string InputSystem::ButtonLabel(Button button) const
 {
     return mBindings->Label(button);
 }
 
-//=============================================================
-// テキスト入力モード切り替え
-//   - true  : SDL_StartTextInput
-//   - false : SDL_StopTextInput
-//   - すでに同じ状態なら何もしない
-//=============================================================
 void InputSystem::SetTextInputMode(bool enabled)
 {
-    if (enabled == mTextInputMode)
-    {
-        return;
-    }
-    mTextInputMode = enabled;
-
-    if (enabled)
-    {
-        SDL_StartTextInput(mWindow);
-    }
-    else
-    {
-        SDL_StopTextInput(mWindow);
-    }
+    if (enabled == mTextInputMode || !mDevices || !mDevices->Window()) return;
+    auto* window = mDevices->Window();
+    if (enabled ? SDL_StartTextInput(window) : SDL_StopTextInput(window))
+        mTextInputMode = enabled;
 }
 
+namespace detail {
+
+void InputRouter::Initialize(SDL_Window* window)
+{
+    Shutdown();
+    mInput.mDevices = std::make_unique<InputDevices>();
+    mInput.mDevices->Initialize(window, mInput.mState);
+    if (window) SDL_StopTextInput(window);
+}
+
+void InputRouter::Shutdown()
+{
+    mInput.SetTextInputMode(false);
+    mInput.mDevices.reset();
+    mInput.mState = {};
+    mInput.mCapture = {};
+    mInput.mTextInputMode = false;
+}
+
+void InputRouter::BeginFrame()
+{
+    auto& mouse = mInput.mState.Mouse;
+    mouse.mDelta = Vector2::Zero;
+    mouse.mWheelDelta = Vector2::Zero;
+}
+
+void InputRouter::ProcessEvent(const SDL_Event& event)
+{
+    if (mInput.mDevices) mInput.mDevices->ProcessEvent(event, mInput.mState);
+}
+
+const InputState& InputRouter::Update(InputCapture capture)
+{
+    auto& state = mInput.mState;
+    if (!mInput.mDevices) return state;
+    auto* window = SDL_GetKeyboardFocus();
+    capture.text = capture.text || mInput.IsTextInputMode() || (window && SDL_TextInputActive(window));
+    capture.keyboard |= capture.auxiliary || capture.text;
+    capture.mouse |= capture.auxiliary;
+    mInput.mCapture = capture;
+    mInput.mDevices->Sample(state, capture);
+    for (int i = 0; i < static_cast<int>(Button::Count); ++i)
+    {
+        const auto button = static_cast<Button>(i);
+        state.Advance(button, mInput.mBindings->Down(state, button));
+    }
+
+    // パッドの現在値は診断に残す。別窓にフォーカスがある間、ゲームへは開閉キーだけを渡す。
+    if (!capture.auxiliary) return state;
+    for (const auto key : ToolKeys)
+    {
+        const auto i = static_cast<size_t>(key);
+        mTools.Keyboard.mValues[i] = state.Keyboard.State(key);
+    }
+    return mTools;
+}
+
+} // namespace detail
 } // namespace toy

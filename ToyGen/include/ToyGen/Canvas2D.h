@@ -162,15 +162,15 @@ private:
 class KeyRepeat
 {
 public:
-    bool Step(const toy::InputState& input, SDL_Scancode key, float seconds)
+    bool Step(const toy::InputState& input, toy::Key key, float seconds)
     {
-        const auto state = input.Keyboard.GetKeyState(key);
-        if (state == toy::EPressed)
+        const auto state = input.Keyboard.State(key);
+        if (state == toy::ButtonState::Pressed)
         {
             mRemaining = Delay;
             return true;
         }
-        if (state != toy::EHeld)
+        if (state != toy::ButtonState::Held)
         {
             Reset();
             return false;

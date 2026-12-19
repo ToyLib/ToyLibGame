@@ -215,7 +215,7 @@ void MessageBoxActor::ActorInput(const InputState& state)
         return;
     }
 
-    if (state.IsButtonPressed(GameButton::A))
+    if (state.Pressed(Button::A))
     {
         if (mText->IsTyping())
         {
@@ -236,7 +236,7 @@ void MessageBoxActor::ActorInput(const InputState& state)
         }
     }
 
-    if (mDesc.enableBToClose && !HasPendingChoices() && state.IsButtonPressed(GameButton::B))
+    if (mDesc.enableBToClose && !HasPendingChoices() && state.Pressed(Button::B))
     {
         Close();
     }

@@ -76,17 +76,17 @@ void Game::setMode(bool gpuDraw, bool gpuMode)
 
 void Game::ProcessInput(const toy::InputState& input)
 {
-    if(Pressed(input,SDL_SCANCODE_SPACE)) paused=!paused;
-    if(Pressed(input,SDL_SCANCODE_R)) restart();
-    if(Pressed(input,SDL_SCANCODE_N)) { ++seed; restart(); }
-    if(Pressed(input,SDL_SCANCODE_H)) showHud=!showHud;
-    if((toy::OpenGLEnabled || gpu) && Pressed(input,SDL_SCANCODE_P)) setMode(!gpuRendering,gpuEnabled);
-    if(gpu && Pressed(input,SDL_SCANCODE_G)) setMode(true,!simulatingOnGpu());
-    if(Pressed(input,SDL_SCANCODE_W)) { arms=!arms; dirty=true; }
-    if(Pressed(input,SDL_SCANCODE_1)) speed=0;
-    if(Pressed(input,SDL_SCANCODE_2)) speed=1;
-    if(Pressed(input,SDL_SCANCODE_3)) speed=2;
-    if(Pressed(input,SDL_SCANCODE_C))
+    if(Pressed(input,toy::Key::Space)) paused=!paused;
+    if(Pressed(input,toy::Key::R)) restart();
+    if(Pressed(input,toy::Key::N)) { ++seed; restart(); }
+    if(Pressed(input,toy::Key::H)) showHud=!showHud;
+    if((toy::OpenGLEnabled || gpu) && Pressed(input,toy::Key::P)) setMode(!gpuRendering,gpuEnabled);
+    if(gpu && Pressed(input,toy::Key::G)) setMode(true,!simulatingOnGpu());
+    if(Pressed(input,toy::Key::W)) { arms=!arms; dirty=true; }
+    if(Pressed(input,toy::Key::Num1)) speed=0;
+    if(Pressed(input,toy::Key::Num2)) speed=1;
+    if(Pressed(input,toy::Key::Num3)) speed=2;
+    if(Pressed(input,toy::Key::C))
     {
         camera->SetView(DefaultView);
         autoOrbit=true;

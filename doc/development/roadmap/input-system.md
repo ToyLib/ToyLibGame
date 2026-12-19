@@ -23,3 +23,9 @@ InputDevices が SDL の列挙・開閉・イベント受信・状態取得を�
 ### Phase 2
 
 InputState がキーボードを含むフレームの値を所有する。InputBindings で各入力元の押下を合成し、前回の論理状態との差で Pressed と Released を決める。右スティックは利用箇所のカメラに移し、メニューの WASD 操作にスティック入力が混ざらないようにした。二重押下、途中解放、コピー後の状態保持を検査する。
+
+### Phase 3
+
+Button、Key、MouseButton、PadButton と enum class ButtonState へ移行した。InputRouter は UI によるキーボード・マウスの取得、文字入力、別窓のフォーカスを判定する。モーダル表示中は ProcessCapturedInput に配信し、通常ゲーム処理への二重配信を避ける。GameFlow と StarRelayRaw はポーズの開閉を維持する。
+
+既存設定の KeyW/A/S/D は方向入力に変換する。SDL キー配列の変化と別窓での開閉キー、パッド入力の抑止、軸・トリガーを検証した。macOS の CTest 23 件と Game 配下の登録コードを除く 36 ソースの構文検査が成功。Git 管理外の Sandbox 作品もビルド時に新 API へ移行する必要がある。

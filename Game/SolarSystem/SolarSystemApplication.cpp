@@ -179,39 +179,39 @@ void SolarSystemApplication::InitGame()
 
 void SolarSystemApplication::ProcessInput(const toy::InputState& input)
 {
-    if (Pressed(input, SDL_SCANCODE_R))
+    if (Pressed(input, toy::Key::R))
     {
         Reset();
         return;
     }
-    if (Pressed(input, SDL_SCANCODE_SPACE))
+    if (Pressed(input, toy::Key::Space))
     {
         mClock.TogglePause();
     }
-    if (Pressed(input, SDL_SCANCODE_MINUS))
+    if (Pressed(input, toy::Key::Minus))
     {
         mClock.SetRate(std::max(0.125, mClock.Rate() / 2.0));
     }
-    if (Pressed(input, SDL_SCANCODE_EQUALS))
+    if (Pressed(input, toy::Key::Equals))
     {
         mClock.SetRate(std::min(128.0, mClock.Rate() * 2.0));
     }
-    if (Pressed(input, SDL_SCANCODE_O))
+    if (Pressed(input, toy::Key::O))
     {
         mShowOrbits = !mShowOrbits;
     }
-    if (Pressed(input, SDL_SCANCODE_L))
+    if (Pressed(input, toy::Key::L))
     {
         mShowLabels = !mShowLabels;
     }
     for (std::size_t i = 0; i < Planets.size(); ++i)
     {
-        if (Pressed(input, static_cast<SDL_Scancode>(SDL_SCANCODE_1 + i)))
+        if (Pressed(input, static_cast<toy::Key>(static_cast<int>(toy::Key::Num1) + i)))
         {
             mSelected = i;
         }
     }
-    if (MousePressed(input, SDL_BUTTON_RIGHT))
+    if (MousePressed(input, toy::MouseButton::Right))
     {
         if (const auto point = Pointer(input))
         {
@@ -220,7 +220,7 @@ void SolarSystemApplication::ProcessInput(const toy::InputState& input)
     }
     auto view = mCamera->View();
     const float radius = DisplayRadius(Planets[mSelected]);
-    if (Pressed(input, SDL_SCANCODE_F))
+    if (Pressed(input, toy::Key::F))
     {
         mFollow = !mFollow;
         view.distance = mFollow ? 7.0f + 3.0f * radius : Overview.distance;

@@ -10,6 +10,10 @@ ToyLib を基盤に、AI コーディングでゲームやシミュレーショ�
 
 > ToyGen を使って、原点に水色の球体を表示する Sphere Demo を作ってください。Sandbox/SphereDemo/Entry.h に起動クラスと登録情報をまとめてください。外部素材は使わず、球体の上に「Sphere」と表示し、左ドラッグでカメラを回転、ホイールでズームできるようにしてください。Game/ActiveGames.txt の既存の選択を残して SphereDemo を追加し、PrepareRun をビルドして、起動 ID SphereDemo で確認できたことを報告してください。
 
+## 入力を使う作品
+
+生成するコードでは [InputState](../reference/toylib/02-engine-runtime.md#入力) と ToyLib の列挙型を使います。例として `Pressed(input, toy::Key::Space)`、`input.Mouse.Down(toy::MouseButton::Left)`、`input.Pressed(toy::Button::A)` が使えます。
+
 ## 音声を使う作品
 
 生成する C++ では [AudioSystem](../reference/toylib/10-audio.md) を使い、マウント定数と相対パスを分けます。Application の派生クラスなら `GetAudioSystem()->PlaySE(toy::Mount::ToyKit, "SE/Hit.wav")` で共通の効果音を鳴らせます。作品の Assets に置いた曲は `GetAudioSystem()->PlayMusic(toy::MusicLayer::Scene, toy::Mount::Assets, "BGM/Field.ogg")` で再生します。必要に応じて `Audio/AudioSystem.h` をインクルードしてください。

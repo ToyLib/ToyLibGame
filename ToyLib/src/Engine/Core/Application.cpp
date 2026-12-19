@@ -1,5 +1,6 @@
 #include "Utils/Log.h"
 #include "Input/Shortcuts.h"
+#include "../../Input/InputRouter.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
 #include "Render/IRenderer.h"
@@ -207,7 +208,7 @@ bool Application::Initialize()
     mTargetAspect = static_cast<float>(mWindowedWidth) / static_cast<float>(mWindowedHeight);
     
     // 入力システム初期化
-    mInputSys->Initialize(mWindow);
+    detail::InputRouter(*mInputSys).Initialize(mWindow);
     mInputSys->LoadButtonConfig("ToyLib/Settings/InputConfig.json",
                                  "Game/Settings/System/InputConfig.json");
 
@@ -295,7 +296,7 @@ void Application::Shutdown()
     UnloadData();
     DebugDraw::Shutdown();
 
-    mInputSys->Shutdown();
+    detail::InputRouter(*mInputSys).Shutdown();
     mAudioSystem->Shutdown();
     mRenderer->Shutdown();
     mRenderer.reset();
@@ -327,7 +328,8 @@ void Application::Shutdown()
 void Application::ProcessInput()
 {
     if (mApplicationUI) mApplicationUI->PrepareInput();
-    mInputSys->PrepareForUpdate();
+    detail::InputRouter router(*mInputSys);
+    router.BeginFrame();
     
     SDL_Event event;
     while (SDL_PollEvent(&event))
@@ -342,7 +344,7 @@ void Application::ProcessInput()
         {
             continue;
         }
-        mInputSys->ProcessEvent(event);
+        router.ProcessEvent(event);
         switch (event.type)
         {
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
@@ -454,10 +456,16 @@ void Application::ProcessInput()
         }
     }
     
-    mInputSys->Update(mApplicationUI && mApplicationUI->HasAuxiliaryWindow() && SDL_GetKeyboardFocus() != mWindow);
-    const InputState& state = mInputSys->GetState();
+    InputCapture capture;
+    if (mApplicationUI)
+    {
+        capture.auxiliary = mApplicationUI->HasAuxiliaryWindow() && SDL_GetKeyboardFocus() != mWindow;
+        capture.keyboard = mApplicationUI->WantsKeyboard();
+        capture.mouse = mApplicationUI->WantsMouse();
+    }
+    const InputState& state = router.Update(capture);
     
-    if (state.Keyboard.GetKeyState(SDL_SCANCODE_P) == EHeld)
+    if (state.Keyboard.State(toy::Key::P) == ButtonState::Held)
     {
         mIsPause = true;
     }
@@ -469,6 +477,7 @@ void Application::ProcessInput()
     // UI（UIStack）→ 通常 Actor → ゲーム側フック の順
     // Modal な UI が開いていれば、通常 Actor には入力を流さない
     const bool uiCaptured = mUIStack->ProcessInput(state);
+    router.SetModal(uiCaptured);
     // モーダル画面の表示中もデバッグキーを受け付ける。
     if (mApplicationUI)
     {
@@ -476,8 +485,8 @@ void Application::ProcessInput()
     }
     mActorManager->ProcessInput(state, uiCaptured);
 
-    // ゲーム側は GetUIStack()->IsInputCaptured() でゲームプレイ入力を止める
-    ProcessInput(state);
+    if (uiCaptured) ProcessCapturedInput(state);
+    else ProcessInput(state);
 }
 
 

@@ -25,7 +25,7 @@ void FieldSceneBase::RegisterMaster(const std::string& eventID)
         .scenario = eventID,
         .playerRole = "Toby",
         .radius = 3.5f,
-        .prompt = "［" + ButtonLabel(toy::GameButton::A) + "］師匠に話しかける",
+        .prompt = "［" + ButtonLabel(toy::Button::A) + "］師匠に話しかける",
         .available = [this] { return mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded(); },
         .onEnd = [this](const std::string& signal) {
             EmitSignal(signal);

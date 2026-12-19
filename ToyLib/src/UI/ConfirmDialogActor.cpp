@@ -150,20 +150,20 @@ void ConfirmDialogActor::ActorInput(const InputState& state)
     }
 
     const bool toggle =
-        state.IsButtonPressed(GameButton::DPadLeft) || state.IsButtonPressed(GameButton::DPadRight) ||
-        state.IsButtonPressed(GameButton::DPadUp)   || state.IsButtonPressed(GameButton::DPadDown)  ||
-        state.IsButtonPressed(GameButton::KeyA)     || state.IsButtonPressed(GameButton::KeyD);
+        state.Pressed(Button::DPadLeft) || state.Pressed(Button::DPadRight) ||
+        state.Pressed(Button::DPadUp)   || state.Pressed(Button::DPadDown)  ||
+        state.Pressed(Button::Left)     || state.Pressed(Button::Right);
     if (toggle)
     {
         SetSelectedYes(!mSelectedYes);
     }
 
-    if (state.IsButtonPressed(GameButton::A))
+    if (state.Pressed(Button::A))
     {
         Decide(mSelectedYes);
     }
     else if (mDesc.allowCancel &&
-             (state.IsButtonPressed(GameButton::B) || state.Keyboard.GetKeyState(SDL_SCANCODE_ESCAPE) == EPressed))
+             (state.Pressed(Button::B) || state.Keyboard.Pressed(toy::Key::Escape)))
     {
         Decide(false);
     }

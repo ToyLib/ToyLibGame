@@ -213,7 +213,7 @@ std::optional<int> Game::TileAt(Vector2 pointer) const
 
 void Game::ProcessInput(const toy::InputState& input)
 {
-    constexpr std::array levelKeys{SDL_SCANCODE_1, SDL_SCANCODE_2, SDL_SCANCODE_3};
+    constexpr std::array levelKeys{toy::Key::Num1, toy::Key::Num2, toy::Key::Num3};
     for (int i = 0; i < static_cast<int>(levelKeys.size()); ++i)
     {
         if (Pressed(input, levelKeys[i]))
@@ -222,14 +222,14 @@ void Game::ProcessInput(const toy::InputState& input)
             return;
         }
     }
-    if (Pressed(input, SDL_SCANCODE_R))
+    if (Pressed(input, toy::Key::R))
     {
         Reset(mDifficulty);
         return;
     }
 
-    const bool left = MousePressed(input, SDL_BUTTON_LEFT);
-    const bool right = MousePressed(input, SDL_BUTTON_RIGHT);
+    const bool left = MousePressed(input, toy::MouseButton::Left);
+    const bool right = MousePressed(input, toy::MouseButton::Right);
     if (!left && !right)
     {
         return;
