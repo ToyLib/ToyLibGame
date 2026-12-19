@@ -11,3 +11,7 @@ main 72d23bc7 から codex/physics-collision で実施。PhysWorld を窓口と�
 | Phase 4 | F7 Physics に統計、絞り込み、接触先を表示。CMake、Xcode、CTest、GL・VK の実行を検証する |
 
 ゲーム更新 → 物理 → Actor 更新 → 回収の順、UI 停止、登録順、最大押し戻し、斜面と足元の判定基準を維持する。動的空間分割、固定刻み、CCD、接触イベント、剛体、GPU 化、外部エンジンは今回の対象外。
+
+### Phase 0
+
+PhysicsTests に壁、Trigger、無効化、登録解除、Ray、Sphere、地形を追加。Actor・Runtime・Sensor・LockOn を合わせた 5 件が通過。MoveComponent が移動後にも壁の押し戻しを実行する点を維持する。
