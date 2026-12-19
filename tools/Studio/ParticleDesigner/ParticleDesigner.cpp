@@ -85,9 +85,9 @@ struct ParticleDesigner::Workspace
 
     void Fit()
     {
-        target = draft.desc.emitterOffset;
-        distance = draft.desc.mode == ParticleMode::SnowField ? draft.desc.fieldExtent.Length() :
-            std::max(4.f, draft.desc.size * 3 + draft.desc.spread * draft.desc.particleLife);
+        target = draft.desc.emission.offset;
+        distance = draft.desc.mode == ParticleMode::SnowField ? draft.desc.field.extent.Length() :
+            std::max(4.f, draft.desc.particle.size * 3 + draft.desc.motion.spread * draft.desc.particle.lifetime);
     }
 
     void Load(ParticleDefinition value, const fs::path& file)
@@ -268,11 +268,11 @@ struct ParticleDesigner::Workspace
         if (ImGui::Combo("Mode", &mode, ParticleModes, IM_ARRAYSIZE(ParticleModes)))
         {
             d.mode = ParticleMode(mode);
-            d.additiveBlend = d.mode != ParticleMode::SnowField;
-            if (d.mode == ParticleMode::Water) d.gravity = 9.8f;
-            if (d.mode == ParticleMode::Smoke) d.lift = 2;
-            if (d.mode == ParticleMode::SnowField) d.gravity = .6f;
-            else if (!d.spawnRatePerSec) d.spawnRatePerSec = 60;
+            d.render.additive = d.mode != ParticleMode::SnowField;
+            if (d.mode == ParticleMode::Water) d.motion.gravity = 9.8f;
+            if (d.mode == ParticleMode::Smoke) d.motion.lift = 2;
+            if (d.mode == ParticleMode::SnowField) d.motion.gravity = .6f;
+            else if (!d.emission.rate) d.emission.rate = 60;
             changed = true;
             Fit();
         }
@@ -280,42 +280,42 @@ struct ParticleDesigner::Workspace
             changed |= ImGui::DragFloat(label,&v,.02f,min,max,"%.2f",ImGuiSliderFlags_AlwaysClamp);
         };
         ImGui::SeparatorText("Emission");
-        int count = int(d.maxParticles);
+        int count = int(d.emission.capacity);
         if (ImGui::DragInt("Max particles",&count,1,1,65536,"%d",ImGuiSliderFlags_AlwaysClamp))
         {
-            d.maxParticles = count;
+            d.emission.capacity = count;
             changed = true;
         }
-        bool loop = !d.componentLife;
+        bool loop = !d.emission.duration;
         if (ImGui::Checkbox("Loop",&loop))
         {
-            d.componentLife = loop ? 0 : d.particleLife;
+            d.emission.duration = loop ? 0 : d.particle.lifetime;
             changed = true;
         }
-        if (!loop) number("Duration (s)",d.componentLife,.01f);
-        number("Particle life (s)",d.particleLife,.01f);
-        changed |= ImGui::Checkbox("Warm start",&d.warmStart);
-        changed |= ImGui::DragFloat3("Offset",&d.emitterOffset.x,.02f);
+        if (!loop) number("Duration (s)",d.emission.duration,.01f);
+        number("Particle life (s)",d.particle.lifetime,.01f);
+        changed |= ImGui::Checkbox("Warm start",&d.emission.warmStart);
+        changed |= ImGui::DragFloat3("Offset",&d.emission.offset.x,.02f);
         if (d.mode == ParticleMode::SnowField)
         {
-            changed |= ImGui::DragFloat3("Field size",&d.fieldExtent.x,.1f,.01f,10000,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-            changed |= ImGui::DragFloat3("Wind",&d.wind.x,.01f);
-            changed |= ImGui::Checkbox("Respawn at top",&d.respawnTop);
+            changed |= ImGui::DragFloat3("Field size",&d.field.extent.x,.1f,.01f,10000,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+            changed |= ImGui::DragFloat3("Wind",&d.motion.wind.x,.01f);
+            changed |= ImGui::Checkbox("Respawn at top",&d.field.respawnTop);
         }
         else
         {
-            number("Rate / sec",d.spawnRatePerSec,0,65536);
-            number("Ramp (s)",d.spawnRampSec);
-            number("Spread",d.spread);
-            changed |= ImGui::DragFloat3("Velocity",&d.wind.x,.01f);
+            number("Rate / sec",d.emission.rate,0,65536);
+            number("Ramp (s)",d.emission.ramp);
+            number("Spread",d.motion.spread);
+            changed |= ImGui::DragFloat3("Velocity",&d.motion.wind.x,.01f);
         }
-        if (d.mode == ParticleMode::Smoke) number("Lift",d.lift);
-        else if (d.mode != ParticleMode::Spark) number("Gravity",d.gravity);
+        if (d.mode == ParticleMode::Smoke) number("Lift",d.motion.lift);
+        else if (d.mode != ParticleMode::Spark) number("Gravity",d.motion.gravity);
         ImGui::SeparatorText("Appearance");
-        number("Size",d.size,.01f);
-        changed |= ImGui::ColorEdit3("Tint",&d.tint.x);
-        changed |= ImGui::SliderFloat("Opacity",&d.opacity,0,1);
-        changed |= ImGui::Checkbox("Additive blend",&d.additiveBlend);
+        number("Size",d.particle.size,.01f);
+        changed |= ImGui::ColorEdit3("Tint",&d.render.tint.x);
+        changed |= ImGui::SliderFloat("Opacity",&d.render.opacity,0,1);
+        changed |= ImGui::Checkbox("Additive blend",&d.render.additive);
         if (changed) Play();
     }
 

@@ -32,7 +32,7 @@ public:
 
 private:
 
-    void ApplyModePresetIfNeeded();
+
 
     void InitIfNeeded();
     void ReleaseGL();

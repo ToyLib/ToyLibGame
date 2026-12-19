@@ -16,9 +16,10 @@ ParticleComponent::~ParticleComponent() = default;
 
 void ParticleComponent::Init(const Desc& desc)
 {
+    if (!desc.IsValid()) return;
     mDesc = desc;
 
-    SetBlendAdd(desc.additiveBlend);
+    SetBlendAdd(desc.render.additive);
     SetLayer(VisualLayer::Effect3D);
 
     if (mBackend)

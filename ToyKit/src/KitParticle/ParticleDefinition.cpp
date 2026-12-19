@@ -57,31 +57,31 @@ ParticleDefinition Decode(const Json& j)
     d.mode = ParticleMode(mode - std::begin(ParticleModes));
     const auto& n = j.at("maxParticles");
     Check(n.is_number_integer() && n >= 1 && n <= 65536, "Invalid particle count");
-    d.maxParticles = n.get<uint32_t>();
+    d.emission.capacity = n.get<uint32_t>();
     auto number = [&](const char* key, float min = 0.f) {
         const auto& value = j.at(key);
         Check(value.is_number() && std::isfinite(value.get<float>()) && value.get<float>() >= min, key);
         return value.get<float>();
     };
-    d.componentLife = number("componentLife");
-    d.particleLife = number("particleLife", .01f);
-    d.size = number("size", .01f);
-    d.spawnRatePerSec = number("spawnRatePerSec");
-    d.spawnRampSec = number("spawnRampSec");
-    d.spread = number("spread");
-    d.gravity = number("gravity");
-    d.lift = number("lift");
-    d.opacity = number("opacity");
-    Check(d.opacity <= 1, "Invalid opacity");
-    d.tint = Vector(j.at("tint"));
-    d.emitterOffset = Vector(j.at("emitterOffset"));
-    d.fieldExtent = Vector(j.at("fieldExtent"));
-    Check(d.fieldExtent.x > 0 && d.fieldExtent.y > 0 && d.fieldExtent.z > 0, "Invalid field extent");
-    d.wind = Vector(j.at("wind"));
-    d.additiveBlend = j.at("additiveBlend").get<bool>();
-    d.warmStart = j.at("warmStart").get<bool>();
-    d.respawnTop = j.at("respawnTop").get<bool>();
-    d.studio = true;
+    d.emission.duration = number("componentLife");
+    d.particle.lifetime = number("particleLife", .01f);
+    d.particle.size = number("size", .01f);
+    d.emission.rate = number("spawnRatePerSec");
+    d.emission.ramp = number("spawnRampSec");
+    d.motion.spread = number("spread");
+    d.motion.gravity = number("gravity");
+    d.motion.lift = number("lift");
+    d.render.opacity = number("opacity");
+    Check(d.render.opacity <= 1, "Invalid opacity");
+    d.render.tint = Vector(j.at("tint"));
+    d.emission.offset = Vector(j.at("emitterOffset"));
+    d.field.extent = Vector(j.at("fieldExtent"));
+    Check(d.field.extent.x > 0 && d.field.extent.y > 0 && d.field.extent.z > 0, "Invalid field extent");
+    d.motion.wind = Vector(j.at("wind"));
+    d.render.additive = j.at("additiveBlend").get<bool>();
+    d.emission.warmStart = j.at("warmStart").get<bool>();
+    d.field.respawnTop = j.at("respawnTop").get<bool>();
+    Check(d.IsValid(), "Invalid particle settings");
     return p;
 }
 }
@@ -108,14 +108,15 @@ void from_json(const Json& j, ParticleRef& r)
 std::string ParticleJson(const ParticleDefinition& p)
 {
     const auto& d = p.desc;
+    Check(d.IsValid(), "Invalid particle settings");
     return Json{
         {"format","ToyKit.Particle.1"},{"id",p.id},{"texture",p.texture},{"mode",ParticleModes[int(d.mode)]},
-        {"maxParticles",d.maxParticles},{"particleLife",d.particleLife},{"componentLife",d.componentLife},
-        {"size",d.size},{"spawnRatePerSec",d.spawnRatePerSec},{"spawnRampSec",d.spawnRampSec},
-        {"gravity",d.gravity},{"spread",d.spread},{"lift",d.lift},{"warmStart",d.warmStart},
-        {"additiveBlend",d.additiveBlend},{"tint",XYZ(d.tint)},{"opacity",d.opacity},
-        {"emitterOffset",XYZ(d.emitterOffset)},{"wind",XYZ(d.wind)},{"fieldExtent",XYZ(d.fieldExtent)},
-        {"respawnTop",d.respawnTop}
+        {"maxParticles",d.emission.capacity},{"particleLife",d.particle.lifetime},{"componentLife",d.emission.duration},
+        {"size",d.particle.size},{"spawnRatePerSec",d.emission.rate},{"spawnRampSec",d.emission.ramp},
+        {"gravity",d.motion.gravity},{"spread",d.motion.spread},{"lift",d.motion.lift},{"warmStart",d.emission.warmStart},
+        {"additiveBlend",d.render.additive},{"tint",XYZ(d.render.tint)},{"opacity",d.render.opacity},
+        {"emitterOffset",XYZ(d.emission.offset)},{"wind",XYZ(d.motion.wind)},{"fieldExtent",XYZ(d.field.extent)},
+        {"respawnTop",d.field.respawnTop}
     }.dump(2);
 }
 
@@ -209,11 +210,10 @@ ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& r
         return nullptr;
     }
     auto d = desc;
-    d.studio = true;
-    d.worldSpaceOffset = true;
-    d.size *= ref.scale;
-    d.fieldExtent = d.fieldExtent * ref.scale;
-    d.emitterOffset = ref.offset + d.emitterOffset * ref.scale;
+    d.emission.worldSpaceOffset = true;
+    d.particle.size *= ref.scale;
+    d.field.extent = d.field.extent * ref.scale;
+    d.emission.offset = ref.offset + d.emission.offset * ref.scale;
     auto* effect = reuse ? reuse : actor.CreateComponent<ParticleComponent>();
     effect->SetTexture(tex);
     effect->Init(d);

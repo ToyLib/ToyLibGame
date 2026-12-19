@@ -35,7 +35,7 @@ toy::kit::ProjectileDesc MakeExplosionDesc(toy::Application* app)
     desc.particleTexture = p.texture;
     if (!p.id.empty()) desc.particle = p.desc;
     desc.lightColor      = Vector3(1.0f, 0.5f, 0.1f);
-    desc.lifeTime = p.desc.componentLife > 0 ? p.desc.componentLife : kExplodeSec;
+    desc.lifeTime = p.desc.emission.duration > 0 ? p.desc.emission.duration : kExplodeSec;
     return desc;
 }
 

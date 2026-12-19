@@ -114,7 +114,7 @@ struct ComputeSmoke final : toygen::App
             auto* p = AddObject().CreateComponent<toy::ParticleComponent>();
             if (i == 0) emitter = p;
             p->SetTexture(material.GetDiffuseMap());
-            p->Init({.maxParticles=64, .size=.05f, .studio=true});
+            p->Init({.particle = {.size = .05f}});
         }
         cloud = AddPointCloud(64);
         compute = AddPointCompute("PointStep.comp", {});
