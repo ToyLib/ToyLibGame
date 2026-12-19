@@ -6,6 +6,12 @@ namespace toy
 //==============================================================
 // シーン定数の配置（set 0、binding 0）。各配列の並びはシェーダー側の宣言に合わせる。
 //==============================================================
+struct VKParticleGPU
+{
+    float px, py, pz, life;
+    float vx, vy, vz, pad;
+};
+
 struct VKPointLight
 {
     float position_radius[4]; // xyz=pos, w=radius

@@ -160,12 +160,12 @@ private:
 
     std::vector<VkDescriptorSetLayout> mSetLayouts {};
 
-private:
+public:
     static void BuildVertexInput(VKPipelineDesc::VertexLayout layout,
                                  std::vector<VkVertexInputBindingDescription>& outBindings,
                                  std::vector<VkVertexInputAttributeDescription>& outAttrs);
 
-
+private:
     bool CreateDescriptorSetLayouts(const VKPipelineDesc& desc);
 };
 

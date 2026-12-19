@@ -312,9 +312,12 @@ bool VKPipeline::Create(VkDevice device,
         toy::LogError("Cannot read shader %s", desc.fsPath.c_str());
         return false;
     }
+    std::vector<VkVertexInputBindingDescription> bindings;
+    std::vector<VkVertexInputAttributeDescription> attrs;
+    BuildVertexInput(desc.layout, bindings, attrs);
 #if TOY_REFLECT_ENABLED
     if (!reflection::Check(desc.vsPath, vsBytes, VK_SHADER_STAGE_VERTEX_BIT,
-                           desc.setLayouts, desc.pushConstants)) return false;
+                           desc.setLayouts, desc.pushConstants, 0, attrs)) return false;
     if (!reflection::Check(desc.fsPath, fsBytes, VK_SHADER_STAGE_FRAGMENT_BIT,
                            desc.setLayouts, desc.pushConstants)) return false;
 #endif
@@ -353,13 +356,6 @@ bool VKPipeline::Create(VkDevice device,
     stages[1].module = fs;
     stages[1].pName  = "main";
 
-    //----------------------------------------------------------
-    // Vertex input
-    //----------------------------------------------------------
-    std::vector<VkVertexInputBindingDescription> bindings;
-    std::vector<VkVertexInputAttributeDescription> attrs;
-    BuildVertexInput(desc.layout, bindings, attrs);    
-    
     VkPipelineVertexInputStateCreateInfo vi{};
     vi.sType                           = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
     vi.vertexBindingDescriptionCount   = static_cast<uint32_t>(bindings.size());

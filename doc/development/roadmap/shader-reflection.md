@@ -91,3 +91,15 @@ SPIRV-Reflect ef913b3a を同梱。main の入出力のうち検査対象を値�
 ### Phase 2
 
 Graphics 各ステージを同一のセット定義に照合し、型競合は一致しない側で失敗させる。未使用分は許容。Push はメンバーごとに範囲を検査。PointCompute と Particle は実行側と同じ 64×1×1、直接グループ数を渡す汎用 Compute は固定値を仮定しない。全プリセットと PointStep・Galaxy の検査、欠落・型・配列数・可視性・範囲・寸法の負例が成功。Debug VK の MaterialSmoke、PointComputeSmoke（ParticleUpdate 含む）、FirstLightSmoke は同期検証付きで成功。
+
+### Phase 3
+
+| 対象 | 検査範囲 |
+|---|---|
+| Scene（set 0） | sizeof(VKSceneUBO) 内の宣言済み先頭部分、PointLight 8 個の stride と子要素。WeatherDome のカウント＋パディングは16バイト一括 |
+| Shadow（set 0）、Sky・Overlay（set 1） | 各 UBO の全メンバー。行列方向はファイルごとに既存の演算規約を保持 |
+| ParticleUpdate | VKParticleUpdatePC と入出力 VKParticleGPU の stride・vec4 境界 |
+| その他の Push と作品 SSBO | 宣言範囲・Descriptor のみ。実行時の要素数や作品内 C++ 型との一致は対象外 |
+| Vertex | BuildVertexInput の location・32 bit 型・成分数、8 bit UNORM/SNORM 変換。インスタンス属性も同じ照合 |
+
+UBO の上限は既存の Create に渡す sizeof(T) を基準にする。後から書き込まれた Descriptor の実測範囲は追跡しない。全プリセットと意図的な offset・stride・location・型の不一致を CTest で確認。

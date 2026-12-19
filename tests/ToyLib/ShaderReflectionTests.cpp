@@ -36,9 +36,31 @@ int main(int argc, char** argv)
     for (auto make : {MakeSprite, MakeUnlitQuad, MakeUnlitWire, MakeSkyDome, MakeOcean, MakeMesh, MakeSkinnedMesh, MakeShadowMesh, MakeShadowSkinnedMesh, MakeWeatherOverlay, MakeWeatherOverlayAdd, MakeFade, MakeRenderSurface, MakePostEffect, MakePointCloud, MakeParticle})
     {
         auto d = make(argv[1]);
-        CHECK(Check(d.vsPath, Read(d.vsPath), VK_SHADER_STAGE_VERTEX_BIT, d.setLayouts, d.pushConstants));
+        std::vector<VkVertexInputBindingDescription> bindings;
+        std::vector<VkVertexInputAttributeDescription> attrs;
+        VKPipeline::BuildVertexInput(d.layout, bindings, attrs);
+        CHECK(Check(d.vsPath, Read(d.vsPath), VK_SHADER_STAGE_VERTEX_BIT, d.setLayouts, d.pushConstants, 0, attrs));
         CHECK(Check(d.fsPath, Read(d.fsPath), VK_SHADER_STAGE_FRAGMENT_BIT, d.setLayouts, d.pushConstants));
     }
+    CHECK(Parse(Read(MakeMesh(argv[1]).fsPath), m, error));
+    auto& scene = m.bindings.at(0).block.children;
+    auto mismatch = [&](const char* field) {
+        CHECK(ValidateLayout(m, "MeshPhong.frag.spv", {}).find(field) != std::string::npos);
+    };
+    scene.at(12).stride++;
+    mismatch("array stride");
+    scene[0].matrixStride++;
+    mismatch("matrix stride");
+    scene[0].offset++;
+    mismatch("offset");
+    m = {};
+    m.inputs.push_back({1, VK_FORMAT_R32G32B32A32_SFLOAT});
+    VkVertexInputAttributeDescription a{0, 0, VK_FORMAT_R32G32B32A32_UINT, 0};
+    CHECK(ValidateLayout(m, "", {&a,1}).find("location") != std::string::npos);
+    a.location++;
+    CHECK(ValidateLayout(m, "", {&a,1}).find("format") != std::string::npos);
+    a.format = VK_FORMAT_R8G8B8A8_UNORM;
+    CHECK(ValidateLayout(m, "", {&a,1}).empty());
     auto d = MakeParticleUpdateCompute(argv[1]);
     const auto compute = VK_SHADER_STAGE_COMPUTE_BIT;
     CHECK(Check(d.csPath, Read(d.csPath), compute, d.setLayouts, d.pushConstants, d.localSizeX));

@@ -7,6 +7,7 @@
 #include <array>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace toy::reflection
@@ -38,9 +39,12 @@ bool Parse(std::span<const uint8_t> bytes, Module& result, std::string& error);
 std::string Validate(const Module& m, VkShaderStageFlagBits stage,
                      const std::vector<VKDescriptorSetLayoutDesc>& sets,
                      const std::vector<VKPushConstantDesc>& ranges, uint32_t localX = 0);
+using Attributes = std::span<const VkVertexInputAttributeDescription>;
+std::string ValidateLayout(const Module& m, std::string_view file, Attributes attrs);
 bool Check(const std::string& path, std::span<const uint8_t> bytes, VkShaderStageFlagBits stage,
            const std::vector<VKDescriptorSetLayoutDesc>& sets,
-           const std::vector<VKPushConstantDesc>& ranges, uint32_t localX = 0);
+           const std::vector<VKPushConstantDesc>& ranges, uint32_t localX = 0,
+           Attributes attrs = {});
 std::string Dump(const Module& module);
 }
 #else

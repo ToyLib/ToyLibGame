@@ -3,6 +3,7 @@
 #include "Graphics/Effect/IParticleBackend.h"
 #include "Render/VK/Pipeline/VKComputePipeline.h"
 
+#include "Render/VK/VKShaderTypes.h"
 #include <vulkan/vulkan.h>
 #include <memory>
 #include <string>
@@ -33,11 +34,7 @@ public:
     
 private:
     void QueueParticleUpdate(class VKRenderer& renderer, float deltaTime);
-    struct ParticleGPU
-    {
-        float px, py, pz, life;
-        float vx, vy, vz, pad;
-    };
+    using ParticleGPU = VKParticleGPU;
 
 private:
     void InitIfNeeded();
