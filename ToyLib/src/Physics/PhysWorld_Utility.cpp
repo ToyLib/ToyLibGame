@@ -44,37 +44,7 @@ inline bool AABBOverlapXZ(const Cube& a, const Cube& b, float eps = 0.0f)
 
 
 //=============================================================================
-// FindFootCollider
-//  ・Actor が持つ Collider のうち C_FOOT を持つものを返す
-//  ・足元判定用（Ground / Gravity 系で使用）
-//=============================================================================
-ColliderComponent* PhysWorld::FindFootCollider(const Actor* a) const
-{
-    if (!a)
-    {
-        return nullptr;
-    }
-
-    for (auto* comp : a->GetAllComponents<ColliderComponent>())
-    {
-        if (!comp)
-        {
-            continue;
-        }
-        if (comp->HasAnyFlag(C_FOOT))
-        {
-            return comp;
-        }
-    }
-    return nullptr;
-}
-
-//=============================================================================
-// ResolveCeiling
-//  ・Actor の Collider（moverFlag）と
-//    天井 Collider（ceilingFlag）のめり込みを解消する
-//  ・下方向への MTV のみを集計して押し戻す
-//=============================================================================
+// 天井との接触解決
 bool PhysWorld::ResolveCeiling(Actor* a,
                                uint32_t moverFlag,
                                uint32_t ceilingFlag,
@@ -168,11 +138,11 @@ bool PhysWorld::ResolveCeiling(Actor* a,
 }
 
 //=============================================================================
-// QueryView
+// View
 //  ・視界（FOV + 距離 + LOS）に入っている Actor を列挙する
 //  ・センサー／ロックオン候補などに使用
 //=============================================================================
-void PhysWorld::QueryView(const ViewQueryDesc& desc,
+void PhysicsQueries::View(const ViewQueryDesc& desc,
                           std::vector<ViewQueryHit>& outHits) const
 {
     outHits.clear();

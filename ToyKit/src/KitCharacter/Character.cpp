@@ -303,8 +303,8 @@ bool Character::MoveUntilWall(Vector3 step)
     direction.Normalize();
     const float radius = std::fabs(direction.x) * extent.x + std::fabs(direction.z) * extent.z;
     Vector3 hitPos, normal;
-    if (GetApp()->GetPhysWorld()->RayHitWallEx(center, center + step + direction * radius,
-                                               toy::C_WALL, GetActor(), 0.707f, hitPos, normal))
+    if (GetApp()->GetPhysWorld()->Queries().CastWall(center, center + step + direction * radius,
+                                               {.anyOf = toy::C_WALL}, GetActor(), 0.707f, hitPos, normal))
     {
         step = direction * std::max(0.0f, (hitPos - center).Length() - radius);
         SetPosition(GetPosition() + step);

@@ -143,9 +143,7 @@ private:
     // C_FOOT を持つ Collider を取得
     ColliderComponent* FindFootCollider();
 
-    // フレーム終端の保険：
-    // 地面に深く潜っていた場合の最小補正
-    void ApplyGroundDepenetration(Actor* owner, ColliderComponent* foot);
+    void TrackGround(const GroundHit& hit);
     
     static float GetOBBMinY(const struct OBB& obb);
 

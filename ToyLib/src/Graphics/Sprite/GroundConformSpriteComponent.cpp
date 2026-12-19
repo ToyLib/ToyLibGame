@@ -134,7 +134,7 @@ bool GroundConformSpriteComponent::SampleGroundAtXZ(const Vector3& pos, GroundHi
                         outHit.pos      = hitPos;
                         outHit.normal   = n;
                         outHit.source   = GroundSource::Collider;
-                        outHit.collider = refCol;
+                        outHit.collider = refCol->GetHandle();
                         return true;
                     }
                 }
@@ -144,7 +144,7 @@ bool GroundConformSpriteComponent::SampleGroundAtXZ(const Vector3& pos, GroundHi
 
     // (B) Terrain
     GroundHit terrainHit;
-    if (phys->GetGroundHitAt(pos, terrainHit))
+    if (phys->Terrain().HighestAt(pos, terrainHit))
     {
         outHit = terrainHit;
         return true;
@@ -152,7 +152,7 @@ bool GroundConformSpriteComponent::SampleGroundAtXZ(const Vector3& pos, GroundHi
 
     // (C) Collider fallback
     GroundHit anyHit;
-    if (phys->GetNearestGroundHitAtXZ(pos, anyHit))
+    if (phys->Ground().HighestAt(pos, anyHit))
     {
         const float kMaxAbove = 0.20f;
         if (anyHit.y <= refY + kMaxAbove)

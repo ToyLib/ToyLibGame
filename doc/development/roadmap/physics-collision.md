@@ -23,3 +23,7 @@ PhysicsTests に壁、Trigger、無効化、登録解除、Ray、Sphere、地形
 ### Phase 2
 
 既定ルールはチーム間の接触判定で攻撃・防御の組み合わせも網羅する。移動後の再判定対象をルールに指定。ColliderFilter で anyOf・allOf・noneOf を共通化。複合条件とカスタムルールを含む関連 5 件が通過。
+
+### Phase 3
+
+Terrain、Ground、Queries を用途別の入口にした。Ray・Sphere・View・床検索に ColliderFilter を使用し、接地確定と移動床追跡の重複を解消。球と OBB の境界、斜面の高さと法線、重層地形を含む CTest 25 件が通過。

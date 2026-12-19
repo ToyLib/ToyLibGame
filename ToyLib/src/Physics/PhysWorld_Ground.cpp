@@ -61,13 +61,13 @@ static inline void NormalizeAxes_Up(const OBB& obb, Vector3& ax, Vector3& ay, Ve
 //  - 成功したら true
 //  - startY/endY の区間内だけを許可（RayDown / SweepDown で共通）
 //=============================================================
-bool PhysWorld::TryGetColliderTopHitAtXZ(const ColliderComponent* c,
-                                        float x,
-                                        float z,
-                                        float startY,
-                                        float endY,
-                                        float cosMaxSlope,
-                                        GroundHit& outHit) const
+bool GroundQueries::TryGetColliderTopHitAtXZ(const ColliderComponent* c,
+                                             float x,
+                                             float z,
+                                             float startY,
+                                             float endY,
+                                             float cosMaxSlope,
+                                             GroundHit& outHit) const
 {
     outHit = GroundHit{};
 
@@ -134,7 +134,7 @@ bool PhysWorld::TryGetColliderTopHitAtXZ(const ColliderComponent* c,
     outHit.pos      = Vector3(x, y, z);
     outHit.normal   = ay;
     outHit.source   = GroundSource::Collider;
-    outHit.collider = c;
+    outHit.collider = c->GetHandle();
 
     // distance は呼び出し側の定義に合わせてセット（RayDownのとき使う）
     outHit.distance = std::max(0.0f, startY - y);
@@ -160,52 +160,10 @@ static inline void UpdateBestByHigherY(const GroundHit& candidate, bool& found, 
 }
 
 //=============================================================================
-// Actor 基準で最も近い地面の Y
-//=============================================================================
-bool PhysWorld::GetNearestGroundY(const Actor* a, float& outY) const
-{
-    outY = -FLT_MAX;
-    if (!a)
-    {
-        return false;
-    }
-
-    GroundHit hit;
-    if (!GetNearestGroundHit(a, hit))
-    {
-        return false;
-    }
-
-    outY = hit.y;
-    return true;
-}
-
-//=============================================================================
-// Actor 基準で最も近い地面（Collider + Terrain）
-//=============================================================================
-bool PhysWorld::GetNearestGroundHit(const Actor* a, GroundHit& outHit) const
-{
-    outHit = GroundHit{};
-    if (!a)
-    {
-        return false;
-    }
-
-    // まず Footサンプル接地（坂＆角落下対応）
-    if (GetFootGroundHit_Sampled(a, C_GROUND, outHit))
-    {
-        return true;
-    }
-
-    // フォールバック：足が無い Actor など
-    return false;
-}
-
-//=============================================================================
 // 任意XZに対して「最も高い地面」を取得（Collider + Terrain）
 //  ※ここは旧AABB.max.yの名残を消して、OBB上面サンプルに統一
 //=============================================================================
-bool PhysWorld::GetNearestGroundHitAtXZ(const Vector3& pos, GroundHit& outHit, const Actor* ignore) const
+bool GroundQueries::HighestAt(const Vector3& pos, GroundHit& outHit, const Actor* ignore) const
 {
     outHit = GroundHit{};
 
@@ -235,7 +193,7 @@ bool PhysWorld::GetNearestGroundHitAtXZ(const Vector3& pos, GroundHit& outHit, c
 
     // Terrain
     GroundHit th;
-    if (GetGroundHitAt(pos, th))
+    if (mTerrain.HighestAt(pos, th))
     {
         UpdateBestByHigherY(th, found, bestY, bestHit);
     }
@@ -257,10 +215,10 @@ bool PhysWorld::GetNearestGroundHitAtXZ(const Vector3& pos, GroundHit& outHit, c
 //  - origin -> origin.y - maxDist
 //  - 返り値の best は “dist が最小”
 //=============================================================================
-bool PhysWorld::GetGroundHitRayDown(const Vector3& origin,
-                                   float maxDist,
-                                   uint32_t groundMask,
-                                   GroundHit& outHit) const
+bool GroundQueries::RayDown(const Vector3& origin,
+                            float maxDist,
+                            ColliderFilter filter,
+                            GroundHit& outHit) const
 {
     outHit = GroundHit{};
     if (maxDist <= 0.0f)
@@ -282,7 +240,7 @@ bool PhysWorld::GetGroundHitRayDown(const Vector3& origin,
         {
             continue;
         }
-        if (!c->HasFlag(groundMask))
+        if (!filter.Matches(c->GetFlags()))
         {
             continue;
         }
@@ -308,7 +266,7 @@ bool PhysWorld::GetGroundHitRayDown(const Vector3& origin,
 
     // Terrain
     GroundHit th;
-    if (GetTerrainHitBelow(origin, origin.y, th))
+    if (mTerrain.Below(origin, origin.y, th))
     {
         if (th.y <= origin.y && th.y >= endY)
         {
@@ -329,13 +287,13 @@ bool PhysWorld::GetGroundHitRayDown(const Vector3& origin,
 // 縦スイープ（startY -> endY）で「最も高い床」を取る
 //  - 返り値の best は “y が最大”
 //=============================================================================
-bool PhysWorld::GetGroundHitSweepDown(float startY,
-                                      float endY,
-                                      float x,
-                                      float z,
-                                      uint32_t groundMask,
-                                      GroundHit& outHit,
-                                      const ColliderComponent* ignore) const
+bool GroundQueries::SweepDown(float startY,
+                              float endY,
+                              float x,
+                              float z,
+                              ColliderFilter filter,
+                              GroundHit& outHit,
+                              const ColliderComponent* ignore) const
 {
     outHit = GroundHit{};
     if (endY > startY)
@@ -360,7 +318,7 @@ bool PhysWorld::GetGroundHitSweepDown(float startY,
         {
             continue;
         }
-        if (!c->HasFlag(groundMask))
+        if (!filter.Matches(c->GetFlags()))
         {
             continue;
         }
@@ -378,7 +336,7 @@ bool PhysWorld::GetGroundHitSweepDown(float startY,
     {
         Vector3 pos(x, startY, z);
         GroundHit th;
-        if (GetTerrainHitBelow(pos, startY, th))
+        if (mTerrain.Below(pos, startY, th))
         {
             if (th.y <= startY && th.y >= endY)
             {

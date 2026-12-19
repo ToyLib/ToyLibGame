@@ -132,7 +132,7 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     // 1) 真下の床を取得（5点サンプル）
     //==========================================================================
     GroundHit hit;
-    bool hasGround = phys->GetFootGroundHit_Sampled(owner, C_GROUND, hit);
+    bool hasGround = phys->Ground().SampleFoot(foot, {.allOf = C_GROUND}, hit);
 
     // 法線の反転防止（フレーム間の安定化）
     if (hasGround)
@@ -161,29 +161,24 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     //==========================================================================
     // 移動する床に追従するため、接地中は足元のコライダーを毎回確認する。
     //==========================================================================
-    if (hasGround && mIsGrounded)
-    {
-        if (hit.source == GroundSource::Collider && hit.collider && hit.collider->HasFlag(C_GROUND))
-        {
-            if (mGroundCollider.Resolve() != hit.collider)
-            {
-                mGroundCollider = hit.collider->GetHandle();
-
-                if (Actor* groundOwner = hit.collider->GetOwner())
-                {
-                    mPrevGroundPos = groundOwner->GetPosition();
-                }
-            }
-        }
-        else
-        {
-            mGroundCollider = {};
-        }
-    }
+    if (hasGround && mIsGrounded && mGroundCollider.Id() != hit.collider.Id())
+        TrackGround(hit);
 
     //==========================================================================
     // 3) 接地中の貼り付き処理（重力を入れない）
     //==========================================================================
+    // 貼り付き、押し上げ、通常着地、段差補正で同じ着地処理を使う。
+    const auto land = [&] {
+        Vector3 pos = owner->GetPosition();
+        pos.y = hit.y + offsetY0 + 0.001f;
+        SetOwnerPosAndSync(owner, pos);
+        mVelocityY = 0.0f;
+        mIsGrounded = true;
+        TrackGround(hit);
+        UpdateGroundPoseCache(owner, hit, deltaTime, true, wasGrounded);
+        if (mEnableGroundPose) owner->SetPoseRotation(mGroundPose.smooth);
+    };
+
     if (mIsGrounded && hasGround)
     {
         const float groundY = hit.y;
@@ -195,28 +190,7 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
         // (A) 通常の貼り付き
         if (gap <= kStickUp && gap >= -kStickDown)
         {
-            Vector3 cur = owner->GetPosition();
-            cur.y = groundY + offsetY0 + 0.001f;
-            SetOwnerPosAndSync(owner, cur);
-
-            mVelocityY  = 0.0f;
-            mIsGrounded = true;
-
-            if (hit.source == GroundSource::Collider && hit.collider)
-            {
-                mGroundCollider = hit.collider->GetHandle();
-                mPrevGroundPos  = hit.collider->GetOwner()->GetPosition();
-            }
-            else
-            {
-                mGroundCollider = {};
-            }
-
-            UpdateGroundPoseCache(owner, hit, deltaTime, true, wasGrounded);
-            if (mEnableGroundPose)
-            {
-                owner->SetPoseRotation(mGroundPose.smooth);
-            }
+            land();
             return;
         }
 
@@ -228,28 +202,7 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
 
             if (lift <= kLiftUp)
             {
-                Vector3 cur = owner->GetPosition();
-                cur.y = groundY + offsetY0 + 0.001f;
-                SetOwnerPosAndSync(owner, cur);
-
-                mVelocityY  = 0.0f;
-                mIsGrounded = true;
-
-                if (hit.source == GroundSource::Collider && hit.collider)
-                {
-                    mGroundCollider = hit.collider->GetHandle();
-                    mPrevGroundPos  = hit.collider->GetOwner()->GetPosition();
-                }
-                else
-                {
-                    mGroundCollider = {};
-                }
-
-                UpdateGroundPoseCache(owner, hit, deltaTime, true, wasGrounded);
-                if (mEnableGroundPose)
-                {
-                    owner->SetPoseRotation(mGroundPose.smooth);
-                }
+                land();
                 return;
             }
         }
@@ -282,28 +235,7 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
 
         if (withinUp && withinDown)
         {
-            if (hit.source == GroundSource::Collider && hit.collider)
-            {
-                mGroundCollider = hit.collider->GetHandle();
-                mPrevGroundPos  = hit.collider->GetOwner()->GetPosition();
-            }
-            else
-            {
-                mGroundCollider = {};
-            }
-
-            Vector3 cur = owner->GetPosition();
-            cur.y = groundY + offsetY0 + 0.001f;
-            SetOwnerPosAndSync(owner, cur);
-
-            mVelocityY  = 0.0f;
-            mIsGrounded = true;
-
-            UpdateGroundPoseCache(owner, hit, deltaTime, true, wasGrounded);
-            if (mEnableGroundPose)
-            {
-                owner->SetPoseRotation(mGroundPose.smooth);
-            }
+            land();
             return;
         }
     }
@@ -333,28 +265,7 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
             if (withinUp2 && withinDown2)
             {
                 // ここは「床を信じて確定」
-                if (hit.source == GroundSource::Collider && hit.collider)
-                {
-                    mGroundCollider = hit.collider->GetHandle();
-                    mPrevGroundPos  = hit.collider->GetOwner()->GetPosition();
-                }
-                else
-                {
-                    mGroundCollider = {};
-                }
-
-                Vector3 cur = owner->GetPosition();
-                cur.y = groundY + offsetY0 + 0.001f;
-                SetOwnerPosAndSync(owner, cur);
-
-                mVelocityY  = 0.0f;
-                mIsGrounded = true;
-
-                UpdateGroundPoseCache(owner, hit, deltaTime, true, wasGrounded);
-                if (mEnableGroundPose)
-                {
-                    owner->SetPoseRotation(mGroundPose.smooth);
-                }
+                land();
                 return;
             }
         }
@@ -418,7 +329,7 @@ void GravityComponent::UpdateGroundPoseCache(Actor* owner,
     mGroundPose.grounded = groundedNow;
     mGroundPose.y        = hit.y;
     mGroundPose.normal   = hit.normal;
-    mGroundPose.collider = hit.collider ? hit.collider->GetHandle() : ColliderHandle{};
+    mGroundPose.collider = hit.collider;
 
     Quaternion inv = owner->GetRotation();
     inv.Conjugate();
@@ -464,6 +375,13 @@ void GravityComponent::UpdateGroundPoseCache(Actor* owner,
 //------------------------------------------------------------------------------
 // C_FOOT Collider 探索
 //------------------------------------------------------------------------------
+void GravityComponent::TrackGround(const GroundHit& hit)
+{
+    mGroundCollider = hit.collider;
+    if (auto* c = mGroundCollider.Resolve())
+        mPrevGroundPos = c->GetOwner()->GetPosition();
+}
+
 ColliderComponent* GravityComponent::FindFootCollider()
 {
     for (auto* comp : GetOwner()->GetAllComponents<ColliderComponent>())

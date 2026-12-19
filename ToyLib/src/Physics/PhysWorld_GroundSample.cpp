@@ -16,8 +16,8 @@ namespace toy {
 //-----------------------------------------------------------------------------
 // Foot sample points: OBB姿勢を考慮した「下面5点」（＋型）
 //-----------------------------------------------------------------------------
-void PhysWorld::BuildFootSamplePoints(const ColliderComponent* foot,
-                                      std::vector<Vector3>& outPoints) const
+void GroundQueries::BuildFootSamplePoints(const ColliderComponent* foot,
+                                          std::vector<Vector3>& outPoints) const
 {
     outPoints.clear();
     if (!foot)
@@ -82,12 +82,12 @@ void PhysWorld::BuildFootSamplePoints(const ColliderComponent* foot,
 //  - startY から maxDist だけ下を見る（垂直）
 //  - 地面は “startY より下” の候補のみ採用
 //-----------------------------------------------------------------------------
-bool PhysWorld::SampleGroundAtPoint(const Vector3& samplePos,
-                                    float startY,
-                                    float maxDist,
-                                    uint32_t groundMask,
-                                    const ColliderComponent* ignore,
-                                    GroundHit& outHit) const
+bool GroundQueries::SampleGroundAtPoint(const Vector3& samplePos,
+                                        float startY,
+                                        float maxDist,
+                                        ColliderFilter filter,
+                                        const ColliderComponent* ignore,
+                                        GroundHit& outHit) const
 {
     outHit = GroundHit{};
 
@@ -118,7 +118,7 @@ bool PhysWorld::SampleGroundAtPoint(const Vector3& samplePos,
             continue;
         }
 
-        if (!col->HasFlag(groundMask))
+        if (!filter.Matches(col->GetFlags()))
         {
             continue; // groundMask 条件
         }
@@ -153,7 +153,7 @@ bool PhysWorld::SampleGroundAtPoint(const Vector3& samplePos,
     //==============================
     {
         GroundHit th;
-        if (GetTerrainHitBelow(samplePos, startY + mGroundEpsY, th))
+        if (mTerrain.Below(samplePos, startY + mGroundEpsY, th))
         {
             if (th.y <= startY + mGroundEpsY && th.y >= endY)
             {
@@ -187,17 +187,11 @@ bool PhysWorld::SampleGroundAtPoint(const Vector3& samplePos,
 //  - 斜面角がきつい（normal.y が小さい）→床扱いしない
 //  - 有効サンプル数が少ない → 角（エッジ）落下扱い
 //-----------------------------------------------------------------------------
-bool PhysWorld::GetFootGroundHit_Sampled(const Actor* a,
-                                        uint32_t groundMask,
-                                        GroundHit& outHit) const
+bool GroundQueries::SampleFoot(const ColliderComponent* foot,
+                               ColliderFilter filter,
+                               GroundHit& outHit) const
 {
     outHit = GroundHit{};
-    if (!a)
-    {
-        return false;
-    }
-
-    const ColliderComponent* foot = FindFootCollider(a);
     if (!foot)
     {
         return false;
@@ -213,7 +207,7 @@ bool PhysWorld::GetFootGroundHit_Sampled(const Actor* a,
 
     // ------------------------------------------------------------
     // 1) startY / maxDist を足サイズ基準で安全側に
-    //    - bottom から 시작すると坂の上側を取りこぼす
+    //    - bottom から 開始すると坂の上側を取りこぼす
     // ------------------------------------------------------------
     Vector3 ay = obb.axisY;
     if (ay.LengthSq() > Math::NearZeroEpsilon)
@@ -257,7 +251,7 @@ bool PhysWorld::GetFootGroundHit_Sampled(const Actor* a,
         const Vector3& p = points[i];
 
         GroundHit h;
-        if (!SampleGroundAtPoint(p, startY, maxDist, groundMask, foot, h))
+        if (!SampleGroundAtPoint(p, startY, maxDist, filter, foot, h))
         {
             continue;
         }

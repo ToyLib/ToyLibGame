@@ -123,8 +123,8 @@ private:
         float y = mLastBottom.y;
         if (auto* gravity = actor->GetComponent<GravityComponent>(); gravity && gravity->HasGroundPose())
             y = gravity->GetGroundPose().y;
-        return physics && physics->GetGroundHitSweepDown(y + radius + .2f, -FLT_MAX,
-            point.x, point.z, C_GROUND, hit, actor->GetComponent<ColliderComponent>());
+        return physics && physics->Ground().SweepDown(y + radius + .2f, -FLT_MAX,
+            point.x, point.z, {.anyOf = C_GROUND}, hit, actor->GetComponent<ColliderComponent>());
     }
 
     bool mDirectional {};

@@ -132,7 +132,7 @@ bool MoveComponent::TryMoveWithRayCheck(const Vector3& moveVec, float deltaTime)
 
         const float cosFloorLike = filterFloorLike ? kCosFloorLike : 0.0f;
 
-        if (phys->RayHitWallEx(s, g, C_WALL, /*ignoreActor*/owner,
+        if (phys->Queries().CastWall(s, g, {.anyOf = C_WALL}, /*ignoreActor*/owner,
                                cosFloorLike, stop, n))
         {
             stop.y = goal.y;

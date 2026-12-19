@@ -17,9 +17,9 @@ namespace toy {
 // OBB 判定（SAT 基本）
 //=============================================================================
 bool CollisionDetection::CompareLengthOBB(const OBB* cA,
-                                 const OBB* cB,
-                                 const Vector3& vSep,
-                                 const Vector3& vDistance) const
+                                          const OBB* cB,
+                                          const Vector3& vSep,
+                                          const Vector3& vDistance) const
 {
     const float kAxisEps = 1e-6f;
     const float lenSq = vSep.LengthSq();
@@ -51,7 +51,7 @@ bool CollisionDetection::CompareLengthOBB(const OBB* cA,
 }
 
 bool CollisionDetection::JudgeWithOBB(const ColliderComponent* col1,
-                             const ColliderComponent* col2) const
+                                      const ColliderComponent* col2) const
 {
     auto obb1 = col1->GetBoundingVolume()->GetOBB();
     auto obb2 = col2->GetBoundingVolume()->GetOBB();
@@ -135,7 +135,7 @@ bool CollisionDetection::IsCollideBoxOBB(const OBB* cA, const OBB* cB) const
 // 半径（Sphere）判定（Broad Phase）
 //=============================================================================
 bool CollisionDetection::JudgeWithRadius(const ColliderComponent* col1,
-                                const ColliderComponent* col2) const
+                                         const ColliderComponent* col2) const
 {
     const Vector3 d = col1->GetPosition() - col2->GetPosition();
     const float len = d.Length();
@@ -151,10 +151,10 @@ bool CollisionDetection::JudgeWithRadius(const ColliderComponent* col1,
 // MTV（最小押し戻し量）算出
 //=============================================================================
 bool CollisionDetection::CompareLengthOBB_MTV(const OBB* cA,
-                                     const OBB* cB,
-                                     const Vector3& vSep,
-                                     const Vector3& vDistance,
-                                     MTVResult& mtv) const
+                                              const OBB* cB,
+                                              const Vector3& vSep,
+                                              const Vector3& vDistance,
+                                              MTVResult& mtv) const
 {
     const float kAxisEps = 1e-6f;
     const float lenSq = vSep.LengthSq();
@@ -198,8 +198,8 @@ bool CollisionDetection::CompareLengthOBB_MTV(const OBB* cA,
 }
 
 bool CollisionDetection::IsCollideBoxOBB_MTV(const OBB* cA,
-                                    const OBB* cB,
-                                    MTVResult& mtv) const
+                                             const OBB* cB,
+                                             MTVResult& mtv) const
 {
     const Vector3 vDistance = cB->pos - cA->pos;
 
@@ -295,8 +295,8 @@ Vector3 CollisionDetection::ComputePushBackDirection(const ColliderComponent* a,
 // OBB 接触情報（Contact）
 //=============================================================================
 bool CollisionDetection::IntersectOBBContact(const OBB* a,
-                                    const OBB* b,
-                                    Contact& out) const
+                                             const OBB* b,
+                                             Contact& out) const
 {
     out = Contact{};
 

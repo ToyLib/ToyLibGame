@@ -32,7 +32,7 @@ void SceneStage::Release()
     auto* app = mScene.GetApp();
     if (app && app->GetNameBoardDistance() == &mNameBoard)
         app->SetNameBoardDistance(nullptr);
-    if (app && mHasGround) app->GetPhysWorld()->SetGroundPolygons({});
+    if (app && mHasGround) app->GetPhysWorld()->Terrain().SetPolygons({});
     mHasGround = false;
     mStageBackground = nullptr;
     mTerrainArea.reset();
@@ -98,7 +98,7 @@ bool SceneStage::ApplyBackground(const Background2DDesc& background)
 bool SceneStage::SnapToTerrain(Vector3& position, float offset) const
 {
     GroundHit hit;
-    if (!mScene.GetApp()->GetPhysWorld()->GetGroundHitAt(position, hit)) return false;
+    if (!mScene.GetApp()->GetPhysWorld()->Terrain().HighestAt(position, hit)) return false;
     position.y = hit.y + offset;
     return true;
 }
@@ -230,7 +230,7 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
     // 物理ワールドの地形は一括登録。後のメッシュで先の地形を消さない。
     if (mHasGround || !polygons.empty())
     {
-        mScene.GetApp()->GetPhysWorld()->SetGroundPolygons(polygons);
+        mScene.GetApp()->GetPhysWorld()->Terrain().SetPolygons(polygons);
     }
     mHasGround = !polygons.empty();
     // Auto 対象をまとめた後、足元の判定点が端から外れないようにする。

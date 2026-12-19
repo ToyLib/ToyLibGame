@@ -56,7 +56,7 @@ bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
     auto* target = source ? FindPreviewTarget(*source) : nullptr;
     auto* actor = target ? target->actor.Resolve() : nullptr;
     GroundHit hit;
-    if (!mApp->GetPhysWorld()->GetNearestGroundHitAtXZ(position, hit, actor))
+    if (!mApp->GetPhysWorld()->Ground().HighestAt(position, hit, actor))
     {
         return false;
     }

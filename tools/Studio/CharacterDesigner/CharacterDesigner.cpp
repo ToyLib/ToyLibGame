@@ -1070,7 +1070,7 @@ void CharacterDesigner::InitGame()
     });
     // テスト中もゲームと同じ接地・重力処理を通すための水平な床。
     const Vector3 a(-60, 0, -60), b(-60, 0, 60), c(60, 0, 60), d(60, 0, -60);
-    GetPhysWorld()->SetGroundPolygons({{a, b, c}, {a, c, d}});
+    GetPhysWorld()->Terrain().SetPolygons({{a, b, c}, {a, c, d}});
     mGameList = std::make_unique<GameList>();
     mGameList->games = FindGames();
     // 1つだけならすぐに開く。
