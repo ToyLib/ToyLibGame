@@ -198,6 +198,7 @@ bool Application::Initialize()
         toy::LogError("[Application] Renderer::Initialize failed.");
         return false;
     }
+    mCameraManager->BindOutput(mRenderer.get());
 
     // 初期のウィンドウ物理解像度を取得し Renderer に通知
     HandleWindowResized();
@@ -299,6 +300,7 @@ void Application::Shutdown()
 
     detail::InputRouter(*mInputSys).Shutdown();
     mAudioSystem->Shutdown();
+    mCameraManager->BindOutput(nullptr);
     mRenderer->Shutdown();
     mRenderer.reset();
 

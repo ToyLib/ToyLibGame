@@ -122,11 +122,7 @@ void FollowCameraComponent::UpdateCamera(float dt)
     //--------------------------------------------------------------
     // 5) View 行列反映
     //--------------------------------------------------------------
-    Matrix4 view = Matrix4::CreateLookAt(cameraPos, target, Vector3::UnitY);
-    SetViewMatrix(view);
-    SetCameraPosition(cameraPos);
-
-    mCameraTarget = target;
+    SubmitPose({cameraPos, target});
 
     //--------------------------------------------------------------
     // 6) スプリング状態へ反映
@@ -148,11 +144,7 @@ void FollowCameraComponent::SnapToIdeal()
     Vector3 target = ComputeTarget();
     ResolveWall(mActualPos, target);
 
-    Matrix4 view = Matrix4::CreateLookAt(mActualPos, target, Vector3::UnitY);
-    SetViewMatrix(view);
-    SetCameraPosition(mActualPos);
-
-    mCameraTarget = target;
+    SubmitPose({mActualPos, target});
 
     // AirY の基準も同期
     mAirY.Reset(GetOwner(), mActualPos, target);

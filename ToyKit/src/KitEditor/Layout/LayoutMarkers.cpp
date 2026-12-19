@@ -1,3 +1,4 @@
+#include "Camera/CameraManager.h"
 #include "../SceneViewerSession.h"
 
 namespace toy::kit {
@@ -74,7 +75,7 @@ void SceneViewer::DrawMarker()
             if (ImGui::IsMouseDragging(ImGuiMouseButton_Right))
                 map.center += Vector3(-io.MouseDelta.x, 0, io.MouseDelta.y) * (map.height / map.zoom / viewport->Size.y);
         }
-        renderer->SetViewMatrix(map.View(aspect, session.panelShift));
+        GetApp()->GetCameraManager()->SetManualView(map.View(aspect, session.panelShift));
         renderer->SetProjectionMatrix(map.Projection(aspect));
     }
     else if (session.draft.selected)
@@ -82,7 +83,7 @@ void SceneViewer::DrawMarker()
         const auto target = session.PlacementPosition(session.draft.Current());
         const float a = Math::ToRadians(session.angle);
         const auto eye = target + Vector3(std::sin(a), 0.6f, std::cos(a)) * session.distance;
-        renderer->SetViewMatrix(Matrix4::CreateLookAt(eye, target, Vector3::UnitY));
+        GetApp()->GetCameraManager()->SetManualView(Matrix4::CreateLookAt(eye, target, Vector3::UnitY));
         const auto center = viewport->GetCenter();
         constexpr auto color = IM_COL32(255, 205, 60, 255);
         draw->AddCircle(center, 16, color, 0, 2);

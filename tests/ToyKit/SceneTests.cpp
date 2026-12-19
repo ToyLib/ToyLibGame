@@ -366,11 +366,12 @@ void DialogueShotLifecycle()
 {
     toy::Application app;
     toy::VKRenderer renderer;
-    renderer.SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 2, -8), Vector3::Zero, Vector3::UnitY));
+    app.GetCameraManager()->BindOutput(&renderer);
+    app.GetCameraManager()->SetManualView(Matrix4::CreateLookAt(Vector3(0, 2, -8), Vector3::Zero, Vector3::UnitY));
     Body first(app), bystander(app);
     first.SetPosition(Vector3(-1, 0, 0));
     const auto original = first.GetForward();
-    DialogueShot shot(&app, &renderer);
+    DialogueShot shot(&app);
     int completed = 0;
     {
         Body second(app);
@@ -421,9 +422,10 @@ void DialoguePlayback()
 {
     toy::Application app;
     toy::VKRenderer renderer;
-    renderer.SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 2, -8), Vector3::Zero, Vector3::UnitY));
+    app.GetCameraManager()->BindOutput(&renderer);
+    app.GetCameraManager()->SetManualView(Matrix4::CreateLookAt(Vector3(0, 2, -8), Vector3::Zero, Vector3::UnitY));
     IScene scene;
-    DialogueShot shot(&app, &renderer);
+    DialogueShot shot(&app);
     Body hero(app), master(app);
     hero.SetPosition(Vector3(-1, 0, 0));
     const DialogueActor first{"Hero", hero.GetTargetHandle()}, second{"Master", master.GetTargetHandle()};

@@ -1,7 +1,6 @@
 #include "Camera/CameraComponent.h"
 #include "Camera/CameraManager.h"
 #include "Engine/Core/Actor.h"
-#include "Render/IRenderer.h"
 #include "Engine/Core/Application.h"
 
 namespace toy {
@@ -75,20 +74,15 @@ void CameraComponent::OnUpdate(float deltaTime)
 
 
 //======================================================================
-// SetViewMatrix
-//
-//  ・Renderer へ View 行列を登録する共通ヘルパ
-//  ・派生カメラは、UpdateCamera() の最後でこれを呼ぶ想定
+// 補正後の位置を次の切り替えのために保存する。
+// SnapToIdeal などが非選択時に呼ばれても画面は上書きしない。
 //======================================================================
-void CameraComponent::SetViewMatrix(const Matrix4 &view)
+void CameraComponent::SubmitPose(const CameraPose& pose)
 {
+    mCameraPosition = pose.eye;
+    mCameraTarget = pose.target;
     if (auto* app = GetOwner()->GetApp())
-    {
-        if (auto* renderer = app->GetRenderer())
-        {
-            renderer->SetViewMatrix(view);
-        }
-    }
+        app->GetCameraManager()->Submit(mHandle, pose);
 }
 
 } // namespace toy

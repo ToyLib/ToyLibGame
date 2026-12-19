@@ -432,52 +432,7 @@ void OrbitCameraComponent::ApplyView(
     const Vector3& cameraPos,
     const Vector3& target)
 {
-    mCameraPosition = cameraPos;
-    mCameraTarget   = target;
-
-    Vector3 eye = cameraPos;
-    Vector3 at  = target;
-    Vector3 up  = mUpVector;
-
-    Vector3 forward =
-        at - eye;
-
-    if (forward.IsZero())
-    {
-        forward = Vector3::UnitZ;
-        at      = eye + forward;
-    }
-
-    forward.Normalize();
-
-    const float dotFU =
-        Vector3::Dot(
-            forward,
-            up
-        );
-
-    if (std::fabs(dotFU) > 0.99f)
-    {
-        up = Vector3::UnitX;
-
-        if (std::fabs(
-                Vector3::Dot(
-                    forward,
-                    up
-                )) > 0.99f)
-        {
-            up = Vector3::UnitZ;
-        }
-    }
-
-    const Matrix4 view =
-        Matrix4::CreateLookAt(
-            eye,
-            at,
-            up
-        );
-
-    SetViewMatrix(view);
+    SubmitPose({cameraPos, target, mUpVector});
 }
 
 } // namespace toy
