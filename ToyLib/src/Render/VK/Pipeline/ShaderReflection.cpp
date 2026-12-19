@@ -3,7 +3,14 @@
 #include <algorithm>
 #include <cstring>
 #include <sstream>
-#include "../../../../External/SPIRV-Reflect/spirv_reflect.inc"
+#ifdef __clang__
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdocumentation"
+#endif
+#include "../../../../External/SPIRV-Reflect/spirv_reflect_impl.h"
+#ifdef __clang__
+#pragma clang diagnostic pop
+#endif
 
 namespace toy::reflection
 {

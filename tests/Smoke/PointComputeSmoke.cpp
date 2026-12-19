@@ -1,4 +1,6 @@
 #include <string_view>
+#include <cstdlib>
+#include "Render/VK/Pipeline/VKComputePipeline.h"
 #include "Render/VK/VKUtil.h"
 #include "Render/VK/VKSceneRenderTarget.h"
 #include "Render/VK/VKPostMidTarget.h"
@@ -72,6 +74,14 @@ struct ComputeSmoke final : toygen::App
         vk = dynamic_cast<toy::VKRenderer*>(GetRenderer());
         if (vk) vk->SetGpuProfileMode(toy::GpuProfileMode::Passes);
         if (vk) CheckOwnership();
+#ifdef TOY_TEST_REFLECTION
+        if (vk && std::getenv("TOY_TEST_BAD_LOCAL_SIZE"))
+        {
+            toy::VKComputePipeline bad;
+            CHECK(!bad.CreateStorage(vk->GetVKDevice(), "Fixtures/PointStep.comp.spv", 2, 8, 32));
+            CHECK(!bad.IsValid());
+        }
+#endif
         auto texture = std::make_shared<toy::Texture>();
         CHECK(!texture->GetGPU());
         toy::Material material;

@@ -89,3 +89,21 @@ void EnableGrayscale(toy::Application& app)
     app.GetRenderer()->SetPostEffect(effect);
 }
 ```
+
+## Vulkan の Shader Reflection
+
+CMake と Xcode の Debug では、パイプライン作成時に読み込んだ SPIR-V の main を検査します。エラーになるとそのパイプラインの作成は失敗します。Release の通常ビルドと OpenGL は対象外です。
+
+新しい組み込みシェーダーを追加するときは [プリセット](../../../ToyLib/src/Render/VK/Pipeline/VKPipelinePresets.cpp) と [テストの一覧](../../../tests/ToyLib/ShaderReflectionTests.cpp) に登録してください。新しいバッファ型には [ShaderValidation.cpp](../../../ToyLib/src/Render/VK/Pipeline/ShaderValidation.cpp) にメンバーの位置とサイズ、配列と行列の stride を追加します。Scene の格納方向も確認します。作品の Compute は選択済みのバイナリをテストで解析し、実行時にアプリが渡す binding 数と定数サイズを照合します。
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake --build build --target ShaderReflectionTests
+ctest --test-dir build -R 'Shader(Reflection|Selection)Tests' --output-on-failure
+```
+
+`TOY_DUMP_SHADER_REFLECTION=1` を環境変数に指定すると、ステージ、各 binding、メンバーの offset とサイズ、頂点形式が出力されます。Xcode では Scheme の Run → Arguments で指定できます。
+
+`[ShaderReflection] PointStep.comp.spv compute local size axis 0 shader=64 host=32` は、Compute の X 方向のローカルサイズが実行側の想定と違う場合の例です。Debug の build ディレクトリで `TOY_TEST_BAD_LOCAL_SIZE=1 ./PointComputeSmoke VK` を実行すると再現できます。型と形式の数値は VkDescriptorType と VkFormat です。
+
+[検査範囲と依存更新](../../development/roadmap/shader-reflection.md)

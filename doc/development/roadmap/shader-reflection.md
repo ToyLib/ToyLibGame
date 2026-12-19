@@ -103,3 +103,18 @@ Graphics 各ステージを同一のセット定義に照合し、型競合は�
 | Vertex | BuildVertexInput の location・32 bit 型・成分数、8 bit UNORM/SNORM 変換。インスタンス属性も同じ照合 |
 
 UBO の上限は既存の Create に渡す sizeof(T) を基準にする。後から書き込まれた Descriptor の実測範囲は追跡しない。全プリセットと意図的な offset・stride・location・型の不一致を CTest で確認。
+
+### Phase 4
+
+Apple M4 Pro、macOS で確認した。
+
+- CMake Debug、Xcode Debug の GL＋VK と VK 専用ビルドが成功。CMake の CTest は両構成とも 22/22。ShaderSelectionTests は一時プロジェクトで Game と Sandbox の同名ファイル、初回生成、片方の include のみ変更、選択解除と削除を確認した。ShaderReflectionTests は組み込みソースから検査漏れを検出し、選択中の作品バイナリも解析する。
+- Material、PointCompute、Overlay、FirstLight は両対応 GL・VK と専用 VK、Upload は両構成 VK の計14実行に成功。同期検証エラーなし、回収記録の pending は全件 0。別実行で PointStep の想定寸法を32にし、実際の64との差をログに出して作成を拒否した。
+- Release VK の Field 3枚と First Light 7枚が完全一致。Field は441・443・279、RTT は各14。GameApp は5,591,576 bytes（608 bytes 減）、nm で解析シンボルなし。
+- Debug MaterialSmoke の最初の初期化で32パイプライン、64モジュールを解析。作成合計は119.831 → 108.452 ms、ウィンドウから初期化完了まで150 → 131 ms（通常版165 → 138 ms）。単発の参考値で、キャッシュや負荷を統制した速度比較ではない。
+
+### 保守
+
+[追加・診断手順](../../reference/toylib/06-render.md) を参照。更新時は [固定版](../../../ToyLib/External/SPIRV-Reflect/README.md) のコミット、ライセンスと同梱ヘッダーを一緒に更新し、実装は spirv_reflect_impl.h としてラッパーから一度だけ読み込む。Xcode では .inc が Pascal と判定されたため .h を使う。上記の正常系と負例、Release のシンボル検査を再実行する。
+
+対象は信頼できるビルド成果物。完全な SPIR-V 妥当性検証は行わない。特殊化されたローカルサイズ、可変長 Descriptor 配列、32 bit 以外の頂点シェーダー入力は未対応。Windows・Linux の検証は未実施。

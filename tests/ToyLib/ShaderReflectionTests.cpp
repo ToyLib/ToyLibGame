@@ -4,6 +4,8 @@
 using namespace toy;
 using namespace toy::VKPipelinePresets;
 #include <algorithm>
+#include <filesystem>
+#include <set>
 #include <fstream>
 #include <iostream>
 
@@ -33,9 +35,12 @@ int main(int argc, char** argv)
     CHECK(it != bytes.end());
     *it = 'x';
     CHECK(!Parse(bytes, m, error) && error.find("main") != std::string::npos);
+    std::set<std::string> checked;
     for (auto make : {MakeSprite, MakeUnlitQuad, MakeUnlitWire, MakeSkyDome, MakeOcean, MakeMesh, MakeSkinnedMesh, MakeShadowMesh, MakeShadowSkinnedMesh, MakeWeatherOverlay, MakeWeatherOverlayAdd, MakeFade, MakeRenderSurface, MakePostEffect, MakePointCloud, MakeParticle})
     {
         auto d = make(argv[1]);
+        checked.insert(d.vsPath);
+        checked.insert(d.fsPath);
         std::vector<VkVertexInputBindingDescription> bindings;
         std::vector<VkVertexInputAttributeDescription> attrs;
         VKPipeline::BuildVertexInput(d.layout, bindings, attrs);
@@ -62,6 +67,14 @@ int main(int argc, char** argv)
     a.format = VK_FORMAT_R8G8B8A8_UNORM;
     CHECK(ValidateLayout(m, "", {&a,1}).empty());
     auto d = MakeParticleUpdateCompute(argv[1]);
+    checked.insert(d.csPath);
+    const std::filesystem::path spv(argv[1]);
+    for (const auto& entry : std::filesystem::directory_iterator(spv.parent_path().parent_path() / "src"))
+    {
+        const auto ext = entry.path().extension();
+        if (ext == ".vert" || ext == ".frag" || ext == ".comp")
+            CHECK(checked.contains((spv / entry.path().filename()).string()+".spv"));
+    }
     const auto compute = VK_SHADER_STAGE_COMPUTE_BIT;
     CHECK(Check(d.csPath, Read(d.csPath), compute, d.setLayouts, d.pushConstants, d.localSizeX));
     auto fixture = [&](std::string path, unsigned count, unsigned size) {
@@ -72,6 +85,15 @@ int main(int argc, char** argv)
     };
     fixture("FirstLight/Galaxy.comp.spv", 4, 44);
     fixture("PointStep.comp.spv", 2, 8);
+    auto projects = std::filesystem::path(argv[2]).parent_path().parent_path() / "ProjectShaders";
+    if (std::filesystem::is_directory(projects))
+        for (const auto& entry : std::filesystem::recursive_directory_iterator(projects))
+        {
+            if (entry.path().extension() != ".spv") continue;
+            if (!Parse(Read(entry.path().string()), m, error))
+                throw std::runtime_error(entry.path().string()+" "+error);
+            CHECK(m.stage == compute);
+        }
     CHECK(Parse(Read(d.csPath), m, error));
     auto expect = [&](const char* field) {
         CHECK(Validate(m, compute, d.setLayouts, d.pushConstants, d.localSizeX).find(field) != std::string::npos);

@@ -117,3 +117,7 @@ MaterialSmoke は外部アセットに依存しない。CTest とは別に CMake
 M4 Pro の Debug で検証用コピーに読み戻しを追加し、1280×720 のフレーム 3・6・10・14・18 を比較した。上下の向きを合わせた GL と VK の RGB は全画素一致した。各 API 内で描画順変更前後の 3 と 6、マップなしと使用 OFF の 10 と 14 はそれぞれ RGBA 一致。半透明スキン部分の出力アルファは GL が 191、VK が 255 だった。既存のアルファ用ブレンド係数が GL は SRC_ALPHA、VK は ONE のためで、今回の材質整理では変更していない。
 
 CMake Debug と Xcode Debug は GL・VK 両対応版、VK 専用版ともビルド成功。CTest は各 20/20、MaterialSmoke・PointComputeSmoke・OverlaySmoke・FirstLightSmoke は両対応版 GL・VK と専用版 VK の計 12/12 件成功。VK で同期検証エラーなし、終了時の回収保留は全件ゼロ。Release の Field 3 枚と First Light 7 枚は既存基準に一致し、Field は 441・443・279 回、RTT 各 14 回の描画を確認した。Windows・Linux は未検証。
+
+## パイプライン作成時の検査
+
+Vulkan Debug はプリセットと実際の SPIR-V を照合する。検査範囲は [Shader Reflection](shader-reflection.md)、追加・診断の手順は [描画リファレンス](../../reference/toylib/06-render.md) を参照。

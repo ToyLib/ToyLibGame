@@ -987,6 +987,7 @@ if(BUILD_TESTING)
     add_executable(PointComputeSmoke EXCLUDE_FROM_ALL tests/Smoke/PointComputeSmoke.cpp)
     target_include_directories(PointComputeSmoke PRIVATE tests/Common)
     target_link_libraries(PointComputeSmoke PRIVATE ToyGen ToyLib)
+    target_compile_definitions(PointComputeSmoke PRIVATE "$<$<CONFIG:Debug>:TOY_TEST_REFLECTION=1>")
     add_custom_target(PointComputeFixture
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${RUNTIME_OUTPUT_DIR}/Fixtures"
         COMMAND "${GLSLC_EXECUTABLE}" ${VK_SHADER_TARGET}
@@ -1022,6 +1023,8 @@ if(BUILD_TESTING)
                 -o "${CMAKE_CURRENT_BINARY_DIR}/Stripped.spv"
         VERBATIM)
     add_dependencies(ShaderReflectionTests VulkanShaders ReflectionFixture PointComputeFixture FirstLightFixture)
+    add_test(NAME ShaderSelectionTests COMMAND "${CMAKE_COMMAND}"
+        "-DGLSLC_EXECUTABLE=${GLSLC_EXECUTABLE}" -P "${CMAKE_SOURCE_DIR}/tests/ShaderSelection.cmake")
     add_test(NAME ShaderReflectionTests COMMAND ShaderReflectionTests
         "${VK_SHADER_SPV_DIR}/" "${RUNTIME_OUTPUT_DIR}/Fixtures/")
 endif()

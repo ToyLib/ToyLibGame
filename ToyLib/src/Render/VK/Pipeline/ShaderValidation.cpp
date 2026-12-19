@@ -13,7 +13,7 @@ namespace toy::reflection
 {
 using std::to_string;
 
-static std::string Difference(const std::string& field, uint32_t shader, uint32_t host)
+static std::string Difference(const std::string& field, uint64_t shader, uint64_t host)
 {
     return field + " shader=" + to_string(shader) + " host=" + to_string(host);
 }
@@ -215,18 +215,24 @@ bool Check(const std::string& path, std::span<const uint8_t> bytes, VkShaderStag
 {
     Module m;
     std::string error;
-    const auto file = std::filesystem::path(path).filename().string();
+    const auto source = std::filesystem::path(path);
+    const auto file = source.filename().string();
+    const auto relative = source.generic_string();
+    const auto projectRoot = relative.rfind("ProjectShaders/");
+    const auto label = projectRoot == std::string::npos ? file : relative.substr(projectRoot);
     if (Parse(bytes, m, error))
     {
         if (const char* flag = std::getenv("TOY_DUMP_SHADER_REFLECTION"); flag && std::string_view(flag) == "1")
-            std::fprintf(stderr, "[ShaderReflection] %s %s\n", file.c_str(), Dump(m).c_str());
+            std::fprintf(stderr, "[ShaderReflection] %s %s\n", label.c_str(), Dump(m).c_str());
         error = Validate(m, stage, sets, ranges, localX);
         // Project kernels can share a basename with an engine shader.
         const bool project = stage == VK_SHADER_STAGE_COMPUTE_BIT && !localX;
         if (error.empty() && !project) error = ValidateLayout(m, file, attrs);
     }
     if (error.empty()) return true;
-    toy::LogError("[ShaderReflection] %s stage=%u %s", file.c_str(), unsigned(stage), error.c_str());
+    const char* kind = stage == VK_SHADER_STAGE_VERTEX_BIT ? "vertex" :
+                       stage == VK_SHADER_STAGE_FRAGMENT_BIT ? "fragment" : "compute";
+    toy::LogError("[ShaderReflection] %s %s %s", label.c_str(), kind, error.c_str());
     return false;
 }
 }
