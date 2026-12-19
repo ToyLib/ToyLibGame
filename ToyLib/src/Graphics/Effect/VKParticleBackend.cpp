@@ -1,587 +1,62 @@
-#include "ParticleInitial.h"
-#include "Utils/Log.h"
 #include "Graphics/Effect/VKParticleBackend.h"
-
-#include "Graphics/VisualComponent.h"
-
-#include "Engine/Core/Actor.h"
-#include "Engine/Core/Application.h"
-
-#include "Render/IRenderer.h"
+#include "ParticleInitial.h"
+#include "ParticleCPU.h"
 #include "Render/VK/VKRenderer.h"
 #include "Render/VK/Pipeline/VKPipelinePresets.h"
-#include "Render/RenderQueue.h"
-#include "Render/RenderItem.h"
-#include "Render/RenderItemPayloads.h"
-#include "Render/RenderBackendState.h"
 #include "Render/VK/VKPushConstants.h"
+#include "Render/RenderItem.h"
+#include "Utils/Log.h"
 
-#include "Asset/Material/Texture.h"
-
-#include <algorithm>
-#include <cstring>
-
-namespace toy
-{
-
-
-
-
-namespace
-{
-uint32_t FindMemoryTypeIndex(VkPhysicalDevice physicalDevice,
-                             uint32_t typeFilter,
-                             VkMemoryPropertyFlags props)
-{
-    VkPhysicalDeviceMemoryProperties memProps{};
-    vkGetPhysicalDeviceMemoryProperties(physicalDevice, &memProps);
-    
-    for (uint32_t i = 0; i < memProps.memoryTypeCount; ++i)
-    {
-        const bool typeOk = (typeFilter & (1u << i)) != 0;
-        const bool propOk = (memProps.memoryTypes[i].propertyFlags & props) == props;
-        if (typeOk && propOk)
-        {
-            return i;
-        }
-    }
-    
-    return UINT32_MAX;
-}
-
-bool CreateSimpleBuffer(VkPhysicalDevice physicalDevice,
-                        VkDevice device,
-                        VkDeviceSize size,
-                        VkBufferUsageFlags usage,
-                        VkMemoryPropertyFlags props,
-                        VkBuffer& outBuffer,
-                        VkDeviceMemory& outMemory)
-{
-    outBuffer = VK_NULL_HANDLE;
-    outMemory = VK_NULL_HANDLE;
-    
-    VkBufferCreateInfo bci{};
-    bci.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-    bci.size  = size;
-    bci.usage = usage;
-    bci.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    
-    if (vkCreateBuffer(device, &bci, nullptr, &outBuffer) != VK_SUCCESS)
-    {
-        return false;
-    }
-    
-    VkMemoryRequirements req{};
-    vkGetBufferMemoryRequirements(device, outBuffer, &req);
-    
-    const uint32_t memType =
-    FindMemoryTypeIndex(physicalDevice, req.memoryTypeBits, props);
-    if (memType == UINT32_MAX)
-    {
-        vkDestroyBuffer(device, outBuffer, nullptr);
-        outBuffer = VK_NULL_HANDLE;
-        return false;
-    }
-    
-    VkMemoryAllocateInfo mai{};
-    mai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-    mai.allocationSize  = req.size;
-    mai.memoryTypeIndex = memType;
-    
-    if (vkAllocateMemory(device, &mai, nullptr, &outMemory) != VK_SUCCESS)
-    {
-        vkDestroyBuffer(device, outBuffer, nullptr);
-        outBuffer = VK_NULL_HANDLE;
-        outMemory = VK_NULL_HANDLE;
-        return false;
-    }
-    
-    if (vkBindBufferMemory(device, outBuffer, outMemory, 0) != VK_SUCCESS)
-    {
-        vkFreeMemory(device, outMemory, nullptr);
-        vkDestroyBuffer(device, outBuffer, nullptr);
-        outBuffer = VK_NULL_HANDLE;
-        outMemory = VK_NULL_HANDLE;
-        return false;
-    }
-    
-    return true;
-}
-
-bool UploadWholeBuffer(VkDevice device,
-                       VkDeviceMemory memory,
-                       const void* srcData,
-                       VkDeviceSize size)
-{
-    void* dst = nullptr;
-    if (vkMapMemory(device, memory, 0, size, 0, &dst) != VK_SUCCESS)
-    {
-        return false;
-    }
-    
-    std::memcpy(dst, srcData, static_cast<size_t>(size));
-    vkUnmapMemory(device, memory);
-    return true;
-}
-}
-
-
-
-VKParticleBackend::VKParticleBackend(Actor* owner)
-: IParticleBackend(owner)
-{
-}
+namespace toy {
+VKParticleBackend::VKParticleBackend(Actor* owner) : IParticleBackend(owner) {}
 
 VKParticleBackend::~VKParticleBackend()
 {
-    ReleaseVK();
+    auto& renderer = *static_cast<VKRenderer*>(GetOwner()->GetApp()->GetRenderer());
+    mBuffers.Release(renderer, std::move(mUpdatePipeline));
 }
 
 void VKParticleBackend::Initialize(const ParticleDesc& desc)
 {
+    auto& renderer = *static_cast<VKRenderer*>(GetOwner()->GetApp()->GetRenderer());
+    auto initial = particle::Initial<VKParticleGPU>(desc, *GetOwner(), desc.emission.warmStart);
+    mBuffers.Reset(renderer, std::as_bytes(std::span{initial}));
     mDesc = desc;
-    InitIfNeeded();
-    InitParticleBuffers(desc.emission.warmStart);
+    if (!mUpdatePipeline) CreateUpdatePipeline();
+    if (!mUpdatePipeline) mFallback = std::move(initial);
+    else mFallback.clear();
 }
 
 void VKParticleBackend::Update(const ParticleFrameParams& frame)
 {
-    if (!mInitialized) return;
-    mFrame = frame;
-    if (mUseComputeUpdate)
-    {
-        mNeedsComputeDispatch = true;
-        mPendingComputeDeltaTime = frame.deltaTime;
-    }
-    else UpdateParticlesCPU(frame.deltaTime);
-}
-
-void VKParticleBackend::GatherRenderItems(RenderQueue& outQueue,
-                                          const VisualComponent& host)
-{
-    if (!mInitialized || !host.GetTexture())
-    {
-        return;
-    }
-    
-    auto* owner = GetOwner();
-    if (!owner)
-    {
-        return;
-    }
-    
-    auto* app = owner->GetApp();
-    if (!app)
-    {
-        return;
-    }
-    
-    auto* renderer = app->GetRenderer();
-    if (!renderer)
-    {
-        return;
-    }
-    
-    ParticlePayload pp{};
-    pp.cameraRight     = renderer->GetInvViewMatrix().GetXAxis();
-    pp.cameraUp        = renderer->GetInvViewMatrix().GetYAxis();
-    pp.tint = mDesc.render.tint;
-    pp.opacity = mDesc.render.opacity;
-    pp.particleLifeMax = mDesc.particle.lifetime;
-    pp.particleSize    = mDesc.particle.size * (mDesc.render.useActorScale ? GetOwner()->GetScale() : 1.f);
-    
-    const uint32_t payloadIndex = outQueue.PushParticlePayload(pp);
-    
-    RenderItem it{};
-    it.pass      = RenderPass::World;
-    it.layer     = host.GetLayer();
-    it.drawOrder = host.GetDrawOrder();
-    
-    it.type     = RenderItemType::Particle;
-    
-    it.depthTest  = true;
-    it.depthWrite = false;
-    if (mDesc.render.additive)
-    {
-        it.blend      = BlendMode::Additive;
-    }
+    if (!mBuffers.Current()) return;
+    auto& renderer = *static_cast<VKRenderer*>(GetOwner()->GetApp()->GetRenderer());
+    if (mUpdatePipeline) QueueParticleUpdate(renderer, frame);
     else
     {
-        it.blend      = BlendMode::Alpha;
-    }
-    it.cull       = CullMode::None;        // billboard は cull しない
-    it.frontFace  = FrontFace::CCW;
-    
-    it.pipeline    = renderer->GetPipelineHandle(mRenderPipelineName);
-    it.texture.ptr = host.GetTexture().get();
-    it.textureUnit = 0;
-    
-    it.world    = Matrix4::Identity;
-    it.viewProj = renderer->GetViewMatrix() * renderer->GetProjectionMatrix();
-    
-    // 既存の SpriteQuad を使う
-    it.geometry = renderer->GetSpriteQuadHandle();
-    
-    it.gpuInstanceVB = reinterpret_cast<uint64_t>(CurrentSrcBuffer());
-    
-    it.instanceCount = static_cast<int>(mDesc.emission.capacity);
-    it.topology      = PrimitiveTopology::Triangles;
-    it.indexCount    = 6;
-    
-    it.payloadIndex = payloadIndex;
-    
-    outQueue.Push(it);
-    
-    if (mNeedsComputeDispatch)
-    {
-        auto* vkRenderer = static_cast<VKRenderer*>(renderer);
-        QueueParticleUpdate(*vkRenderer, mPendingComputeDeltaTime);
-        mNeedsComputeDispatch = false;
+        particle::StepCPU(std::span{mFallback}, mDesc, frame);
+        mBuffers.UploadCPU(renderer, std::as_bytes(std::span{mFallback}));
     }
 }
 
-void VKParticleBackend::InitIfNeeded()
+bool VKParticleBackend::BindGeometry(RenderItem& item)
 {
-    if (mInitialized)
-    {
-        return;
-    }
-    
-    
-    mUseComputeUpdate = CreateUpdatePipeline();
-    mInitialized = true;
-    mPingPong = false;
+    if (!mBuffers.Current()) return false;
+    item.geometry = GetOwner()->GetApp()->GetRenderer()->GetSpriteQuadHandle();
+    item.gpuInstanceVB = reinterpret_cast<uint64_t>(mBuffers.Current());
+    item.cull = CullMode::None;
+    return true;
 }
 
-void VKParticleBackend::ReleaseVK()
+const char* VKParticleBackend::Name() const
 {
-    auto renderer = static_cast<VKRenderer*>(GetOwner()->GetApp()->GetRenderer());
-    renderer->ComputeQueue().Cancel(this);
-    mNeedsComputeDispatch = false;
-
-    VkDevice device = renderer->GetVKDevice();
-
-    if (device == VK_NULL_HANDLE)
-    {
-        mUpdatePipeline.reset();
-        mParticleBufferA = VK_NULL_HANDLE;
-        mParticleBufferB = VK_NULL_HANDLE;
-        mParticleMemoryA = VK_NULL_HANDLE;
-        mParticleMemoryB = VK_NULL_HANDLE;
-        mInitialized = false;
-        return;
-    }
-
-    // pipeline/bufferはまだin-flightな別フレームのコマンドバッファから
-    //   参照されている可能性があるため、即destroyせずrendererの遅延破棄
-    //   キューに委ねる(GPU使用完了後にまとめて破棄される。device lost対策)。
-    renderer->RetireComputeResources(std::move(mUpdatePipeline),
-        {{mParticleBufferA, mParticleMemoryA}, {mParticleBufferB, mParticleMemoryB}});
-
-    mParticleBufferA = VK_NULL_HANDLE;
-    mParticleMemoryA = VK_NULL_HANDLE;
-    mParticleBufferB = VK_NULL_HANDLE;
-    mParticleMemoryB = VK_NULL_HANDLE;
-
-    mUseComputeUpdate = false;
-
-    mInitialized = false;
-    mPingPong = false;
+    if (!mBuffers.Current()) return "VK (not initialized)";
+    return mUpdatePipeline ? "VK Compute" : "VK CPU fallback";
 }
 
-void VKParticleBackend::InitParticleBuffers(bool warmStart)
+size_t VKParticleBackend::BufferBytes() const
 {
-    auto* owner = GetOwner();
-    if (!owner)
-    {
-        return;
-    }
-
-    auto* app = owner->GetApp();
-    if (!app)
-    {
-        return;
-    }
-
-    auto* renderer = app->GetRenderer();
-    auto* backend  = static_cast<VKRenderer*>(renderer);
-    if (!backend)
-    {
-        return;
-    }
-
-    VkDevice device = backend->GetVKDevice();
-    VkPhysicalDevice physicalDevice = backend->GetVKPhysicalDevice();
-    if (device == VK_NULL_HANDLE || physicalDevice == VK_NULL_HANDLE)
-    {
-        return;
-    }
-
-    //----------------------------------------------------------
-    // 既存バッファ破棄
-    //  in-flightな別フレームのコマンドバッファがまだ参照している
-    //    可能性があるため、即destroyせずrendererの遅延破棄キューに
-    //    委ねる(device lost対策。ReleaseVK()と同じ理由)。
-    //----------------------------------------------------------
-    if (mParticleBufferA != VK_NULL_HANDLE || mParticleBufferB != VK_NULL_HANDLE)
-    {
-        backend->ComputeQueue().Cancel(this);
-        mNeedsComputeDispatch = false;
-        backend->RetireComputeResources(nullptr,
-            {{mParticleBufferA, mParticleMemoryA}, {mParticleBufferB, mParticleMemoryB}});
-        mParticleBufferA = VK_NULL_HANDLE;
-        mParticleMemoryA = VK_NULL_HANDLE;
-        mParticleBufferB = VK_NULL_HANDLE;
-        mParticleMemoryB = VK_NULL_HANDLE;
-    }
-
-    //----------------------------------------------------------
-    // 初期データ作成
-    //----------------------------------------------------------
-    auto init = particle::Initial<ParticleGPU>(mDesc, *owner, warmStart);
-
-    //----------------------------------------------------------
-    // GPUバッファ作成
-    //----------------------------------------------------------
-    const VkDeviceSize bufSize =
-        static_cast<VkDeviceSize>(sizeof(ParticleGPU) * init.size());
-
-    const VkBufferUsageFlags usage =
-        VK_BUFFER_USAGE_VERTEX_BUFFER_BIT |
-        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
-
-    const VkMemoryPropertyFlags memProps =
-        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
-        VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
-
-    if (!CreateSimpleBuffer(physicalDevice, device, bufSize, usage, memProps,
-                            mParticleBufferA, mParticleMemoryA))
-    {
-        toy::LogError("[VKParticleBackend] Create buffer A failed");
-        return;
-    }
-
-    if (!CreateSimpleBuffer(physicalDevice, device, bufSize, usage, memProps,
-                            mParticleBufferB, mParticleMemoryB))
-    {
-        toy::LogError("[VKParticleBackend] Create buffer B failed");
-        return;
-    }
-
-    if (!UploadWholeBuffer(device, mParticleMemoryA, init.data(), bufSize))
-    {
-        toy::LogError("[VKParticleBackend] Upload buffer A failed");
-        return;
-    }
-
-    if (!UploadWholeBuffer(device, mParticleMemoryB, init.data(), bufSize))
-    {
-        toy::LogError("[VKParticleBackend] Upload buffer B failed");
-        return;
-    }
-
-    mPingPong = false;
-}
-
-void VKParticleBackend::UpdateParticlesCPU(float deltaTime)
-{
-    auto backend = static_cast<VKRenderer*>(GetOwner()->GetApp()->GetRenderer());
-    VkDevice device = backend->GetVKDevice();
-    if (device == VK_NULL_HANDLE)
-    {
-        return;
-    }
-    
-    const uint32_t count = mDesc.emission.capacity;
-    if (count == 0)
-    {
-        return;
-    }
-    
-    VkDeviceMemory srcMem = CurrentSrcMemory();
-    VkDeviceMemory dstMem = CurrentDstMemory();
-    if (srcMem == VK_NULL_HANDLE || dstMem == VK_NULL_HANDLE)
-    {
-        return;
-    }
-    
-    const float lifeMax = std::max(0.01f, mDesc.particle.lifetime);
-    
-    //==========================================================
-    // GL版の uEmitterPos 相当
-    //==========================================================
-    const auto emitterPos = mFrame.origin;
-    
-    const VkDeviceSize bufSize =
-    static_cast<VkDeviceSize>(sizeof(ParticleGPU) * count);
-    
-    ParticleGPU* src = nullptr;
-    ParticleGPU* dst = nullptr;
-    
-    if (vkMapMemory(device, srcMem, 0, bufSize, 0, reinterpret_cast<void**>(&src)) != VK_SUCCESS)
-    {
-        return;
-    }
-    
-    if (vkMapMemory(device, dstMem, 0, bufSize, 0, reinterpret_cast<void**>(&dst)) != VK_SUCCESS)
-    {
-        vkUnmapMemory(device, srcMem);
-        return;
-    }
-    
-    //==========================================================
-    // hash / randomDir / spawnGate
-    //  - GL版の式に寄せる
-    //==========================================================
-    auto hash11 = [](float n) -> float
-    {
-        float x = std::sin(n) * 43758.5453123f;
-        return x - std::floor(x);
-    };
-    
-    auto hash31 = [&](float n) -> Vector3
-    {
-        return Vector3(
-                       hash11(n + 1.0f),
-                       hash11(n + 2.0f),
-                       hash11(n + 3.0f)
-                       );
-    };
-    
-    auto randomDir = [&](int id, float t) -> Vector3
-    {
-        float n = static_cast<float>(id) * 12.9898f + t * 78.233f;
-        Vector3 r = hash31(n) * 2.0f - Vector3(1.0f, 1.0f, 1.0f);
-        
-        float lenSq = r.LengthSq();
-        if (lenSq < 1.0e-6f)
-        {
-            r = Vector3::UnitY;
-        }
-        else
-        {
-            r *= (1.0f / Math::Sqrt(lenSq));
-        }
-        return r;
-    };
-    
-    auto spawnGate = [&](int id) -> bool
-    {
-        float ramp = (mDesc.emission.ramp <= 0.0f)
-        ? 1.0f
-        : Math::Clamp(mFrame.elapsed / mDesc.emission.ramp, 0.0f, 1.0f);
-        
-        float p = 1.0f - std::exp(-std::max(mDesc.emission.rate, 0.0f) * deltaTime);
-        p *= ramp;
-        
-        float r = hash11(static_cast<float>(id) * 3.17f + std::floor(mFrame.elapsed * 60.0f) * 0.77f);
-        return (r < p);
-    };
-    
-    //==========================================================
-    // update
-    //==========================================================
-    for (uint32_t i = 0; i < count; ++i)
-    {
-        ParticleGPU d = src[i];
-        
-        Vector3 pos(d.px, d.py, d.pz);
-        Vector3 vel(d.vx, d.vy, d.vz);
-        float life = d.life;
-        
-        const bool dead = (life >= lifeMax);
-        
-        if (dead)
-        {
-            //--------------------------------------------------
-            // dead 粒：respawn するか、死体のまま維持
-            //--------------------------------------------------
-            if (mFrame.emitting && mDesc.emission.rate > 0.0f && spawnGate(static_cast<int>(i)))
-            {
-                life = 0.0f;
-                pos  = emitterPos;
-                
-                Vector3 dir = randomDir(static_cast<int>(i), mFrame.elapsed);
-                
-                if (mDesc.mode == ParticleMode::Water)
-                {
-                    dir.y = -std::abs(dir.y) * 0.6f - 0.4f;
-                }
-                else if (mDesc.mode == ParticleMode::Smoke)
-                {
-                    dir.y =  std::abs(dir.y) * 0.6f + 0.4f;
-                }
-                
-                vel = dir * mDesc.motion.spread;
-            }
-            else
-            {
-                life = lifeMax + 1.0f;
-                vel  = Vector3::Zero;
-            }
-        }
-        else
-        {
-            //--------------------------------------------------
-            // alive 粒：GL版同様、力を加えて積分
-            //--------------------------------------------------
-            if (mDesc.mode == ParticleMode::Water)
-            {
-                vel.y -= mDesc.motion.gravity * deltaTime;
-            }
-            else if (mDesc.mode == ParticleMode::Smoke)
-            {
-                vel.y += mDesc.motion.lift * deltaTime;
-            }
-            
-            pos  += vel * deltaTime;
-            life += deltaTime;
-            
-            if (life >= lifeMax)
-            {
-                life = lifeMax + 1.0f;
-            }
-        }
-        
-        d.px   = pos.x;
-        d.py   = pos.y;
-        d.pz   = pos.z;
-        d.vx   = vel.x;
-        d.vy   = vel.y;
-        d.vz   = vel.z;
-        d.life = life;
-        d.pad  = 0.0f;
-        
-        dst[i] = d;
-    }
-    
-    vkUnmapMemory(device, dstMem);
-    vkUnmapMemory(device, srcMem);
-    
-    // 次フレームは更新後を読む
-    mPingPong = !mPingPong;
-    
-    toy::LogDebug("Particle updated by CPU");
-}
-
-VkBuffer VKParticleBackend::CurrentSrcBuffer() const
-{
-    return mPingPong ? mParticleBufferB : mParticleBufferA;
-}
-
-VkBuffer VKParticleBackend::CurrentDstBuffer() const
-{
-    return mPingPong ? mParticleBufferA : mParticleBufferB;
-}
-
-VkDeviceMemory VKParticleBackend::CurrentSrcMemory() const
-{
-    return mPingPong ? mParticleMemoryB : mParticleMemoryA;
-}
-
-VkDeviceMemory VKParticleBackend::CurrentDstMemory() const
-{
-    return mPingPong ? mParticleMemoryA : mParticleMemoryB;
+    return mBuffers.Current() ? 2 * sizeof(VKParticleGPU) * mDesc.emission.capacity : 0;
 }
 
 bool VKParticleBackend::CreateUpdatePipeline()
@@ -623,19 +98,16 @@ bool VKParticleBackend::CreateUpdatePipeline()
     return true;
 }
 
-void VKParticleBackend::QueueParticleUpdate(VKRenderer& renderer, float deltaTime)
+void VKParticleBackend::QueueParticleUpdate(VKRenderer& renderer, const ParticleFrameParams& frame)
 {
-    if (!mUpdatePipeline || !mUpdatePipeline->IsValid() || !mParticleBufferA || !mParticleBufferB)
-        return;
-
     const float lifeMax = std::max(0.01f, mDesc.particle.lifetime);
 
-    const auto emitterPos = mFrame.origin;
+    const auto emitterPos = frame.origin;
 
     const auto fieldCenter = emitterPos;
     VKParticleUpdatePC pc{};
-    pc.deltaTime = deltaTime;
-    pc.time      = mFrame.elapsed;
+    pc.deltaTime = frame.deltaTime;
+    pc.time      = frame.elapsed;
     pc.lifeMax   = lifeMax;
     pc.mode      = static_cast<int>(mDesc.mode);
 
@@ -652,7 +124,7 @@ void VKParticleBackend::QueueParticleUpdate(VKRenderer& renderer, float deltaTim
     pc.misc1[0] = mDesc.emission.ramp;
     pc.misc1[1] = static_cast<float>(mDesc.emission.capacity);
     pc.misc1[2] = mDesc.field.respawnTop ? 1.0f : 0.0f;
-    pc.misc1[3] = mFrame.emitting ? 1.f : 0.f;
+    pc.misc1[3] = frame.emitting ? 1.f : 0.f;
 
     pc.fieldCenter[0] = fieldCenter.x;
     pc.fieldCenter[1] = fieldCenter.y;
@@ -672,22 +144,6 @@ void VKParticleBackend::QueueParticleUpdate(VKRenderer& renderer, float deltaTim
     constexpr uint32_t kLocalSizeX = VKPipelinePresets::ParticleGroupSize;
     const uint32_t groups = (mDesc.emission.capacity + kLocalSizeX - 1) / kLocalSizeX;
 
-    // Gather は今の入力を描画する。次のフレームで記録されるまで描画側を切り替えない。
-    const auto src = CurrentSrcBuffer();
-    const auto dst = CurrentDstBuffer();
-    renderer.ComputeQueue().Enqueue(this, [this, pc, groups, src, dst](VkCommandBuffer cmd) {
-        const VkDescriptorBufferInfo bindings[] = {{src, 0, VK_WHOLE_SIZE}, {dst, 0, VK_WHOLE_SIZE}};
-        const VKComputeOutput output{
-            dst,
-            VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | VK_PIPELINE_STAGE_VERTEX_SHADER_BIT |
-                VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-            VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_SHADER_READ_BIT
-        };
-        RecordComputeDispatch(cmd, *mUpdatePipeline, bindings,
-                              std::as_bytes(std::span{&pc, 1}), {groups, 1, 1},
-                              std::span{&output, 1});
-        mPingPong = !mPingPong;
-    });
+    mBuffers.Dispatch(renderer.ComputeQueue(), *mUpdatePipeline, pc, groups);
 }
-
 } // namespace toy

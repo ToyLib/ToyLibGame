@@ -30,6 +30,8 @@ public:
     void Stop() { mEmitter.Stop(); }
     void Clear() { mEmitter.Clear(); }
     void Restart();
+    const char* BackendName() const;
+    size_t BufferBytes() const;
     const ParticleEmitter& Emitter() const { return mEmitter; }
 
     void OnUpdate(float deltaTime) override;

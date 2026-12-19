@@ -6,8 +6,7 @@ namespace toy
 {
 
 class Actor;
-class VisualComponent;
-class RenderQueue;
+struct RenderItem;
 
 //=============================================================================
 // IParticleBackend
@@ -28,8 +27,9 @@ public:
 
     virtual void Update(const ParticleFrameParams& frame) = 0;
 
-    virtual void GatherRenderItems(RenderQueue& outQueue,
-                                   const VisualComponent& host) = 0;
+    virtual bool BindGeometry(RenderItem& item) = 0;
+    virtual const char* Name() const = 0;
+    virtual size_t BufferBytes() const = 0;
 
 protected:
     Actor* GetOwner() const

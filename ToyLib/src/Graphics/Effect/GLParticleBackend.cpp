@@ -66,7 +66,6 @@ GLParticleBackend::GLParticleBackend(Actor* owner)
         if (auto* r = app->GetRenderer())
         {
             mUpdatePipelineName = "ParticleUpdate";
-            mRenderPipelineName = "Particle";
             mUpdateShader = r->GetPipelineHandle(mUpdatePipelineName).ptrGLShader;
         }
     }
@@ -94,78 +93,22 @@ void GLParticleBackend::Update(const ParticleFrameParams& frame)
     UpdateParticlesGPU(frame.deltaTime);
 }
 
-void GLParticleBackend::GatherRenderItems(RenderQueue& outQueue,
-                                          const VisualComponent& host)
+size_t GLParticleBackend::BufferBytes() const
 {
-    if (!mInitialized || !host.GetTexture())
-    {
-        return;
-    }
+    return mInitialized ? 2 * sizeof(Particle) * mDesc.emission.capacity : 0;
+}
 
-    auto* renderer = GetOwner()->GetApp()->GetRenderer();
-    if (!renderer)
-    {
-        return;
-    }
-
-    const Matrix4 view = renderer->GetViewMatrix();
-    const Matrix4 proj = renderer->GetProjectionMatrix();
-    const Matrix4 viewProj = view * proj;
-
-    Vector3 camRight(view.mat[0][0], view.mat[1][0], view.mat[2][0]);
-    Vector3 camUp   (view.mat[0][1], view.mat[1][1], view.mat[2][1]);
-    camRight.Normalize();
-    camUp.Normalize();
-
+bool GLParticleBackend::BindGeometry(RenderItem& item)
+{
+    if (!mInitialized) return false;
     glBindVertexArray(mRenderVAO);
     BindInstanceAttributes(CurrentSrcVBO());
     glBindVertexArray(0);
-
-    ParticlePayload pp {};
-    pp.cameraRight     = camRight;
-    pp.cameraUp        = camUp;
-    pp.tint = mDesc.render.tint;
-    pp.opacity = mDesc.render.opacity;
-    pp.particleLifeMax = mDesc.particle.lifetime;
-    pp.particleSize    = mDesc.particle.size * (mDesc.render.useActorScale ? GetOwner()->GetScale() : 1.f);
-
-    const uint32_t payloadIndex = outQueue.PushParticlePayload(pp);
-
-    RenderItem it {};
-    it.pass      = RenderPass::World;
-    it.layer     = host.GetLayer();
-    it.drawOrder = host.GetDrawOrder();
-
-    it.type     = RenderItemType::Particle;
-
-    it.depthTest  = true;
-    it.depthWrite = false;
-    it.blend      = mDesc.render.additive ? BlendMode::Additive : BlendMode::Alpha;
-    it.cull       = CullMode::Back;
-    it.frontFace  = FrontFace::CCW;
-
-    it.pipeline    = renderer->GetPipelineHandle(mRenderPipelineName);
-    it.texture.ptr = host.GetTexture().get();
-    it.textureUnit = 0;
-
-    it.world    = Matrix4::Identity;
-    it.viewProj = viewProj;
-
-    it.gpuVAO        = mRenderVAO;
-    it.instanceCount = static_cast<int>(mDesc.emission.capacity);
-
-    it.topology   = PrimitiveTopology::Triangles;
-    it.indexCount = 6;
-
-    it.payloadIndex = payloadIndex;
-
-    outQueue.Push(it);
-    
+    item.gpuVAO = mRenderVAO;
+    item.cull = CullMode::Back;
+    return true;
 }
 
-//======================================================================
-// GL init / update
-//======================================================================
 void GLParticleBackend::InitIfNeeded()
 {
     if (mInitialized)

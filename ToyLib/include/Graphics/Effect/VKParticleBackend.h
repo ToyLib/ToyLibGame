@@ -6,7 +6,8 @@
 #include "Render/VK/VKShaderTypes.h"
 #include <vulkan/vulkan.h>
 #include <memory>
-#include <string>
+#include "Graphics/Effect/VKSimulationBuffers.h"
+#include <vector>
 
 namespace toy
 {
@@ -25,46 +26,16 @@ public:
 
     void Update(const ParticleFrameParams& frame) override;
 
-    void GatherRenderItems(RenderQueue& outQueue,
-                           const VisualComponent& host) override;
-    
-private:
-    void QueueParticleUpdate(class VKRenderer& renderer, float deltaTime);
-    using ParticleGPU = VKParticleGPU;
+    bool BindGeometry(RenderItem& item) override;
+    const char* Name() const override;
+    size_t BufferBytes() const override;
 
 private:
-    void InitIfNeeded();
-    void ReleaseVK();
-
-    void InitParticleBuffers(bool warmStart);
-    void UpdateParticlesCPU(float deltaTime);
-    
-    VkBuffer CurrentSrcBuffer() const;
-    VkBuffer CurrentDstBuffer() const;
-    VkDeviceMemory CurrentSrcMemory() const;
-    VkDeviceMemory CurrentDstMemory() const;
-
+    void QueueParticleUpdate(class VKRenderer& renderer, const ParticleFrameParams& frame);
     bool CreateUpdatePipeline();
-
-private:
     ParticleDesc mDesc {};
-    ParticleFrameParams mFrame {};
-    bool  mInitialized { false };
-    bool  mPingPong    { false };
-
-    
-    bool mUseComputeUpdate { false };
-    bool mNeedsComputeDispatch { false };
-    float mPendingComputeDeltaTime { 0.0f };
-
-    std::string mRenderPipelineName { "Particle" };
-
-    VkBuffer       mParticleBufferA { VK_NULL_HANDLE };
-    VkDeviceMemory mParticleMemoryA { VK_NULL_HANDLE };
-    VkBuffer       mParticleBufferB { VK_NULL_HANDLE };
-    VkDeviceMemory mParticleMemoryB { VK_NULL_HANDLE };
-
+    VKSimulationBuffers mBuffers;
+    std::vector<VKParticleGPU> mFallback;
     std::unique_ptr<VKComputePipeline> mUpdatePipeline;
 };
-
 } // namespace toy

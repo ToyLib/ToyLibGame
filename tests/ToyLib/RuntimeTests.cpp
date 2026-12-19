@@ -1,3 +1,4 @@
+#include "../../ToyLib/src/Graphics/Effect/ParticleCPU.h"
 #include "TestSupport.h"
 #include <SDL3/SDL_log.h>
 #include <vector>
@@ -474,6 +475,13 @@ static void ParticlePlayback()
     auto settings = ParticlePreset::SnowField();
     settings.emission.duration = 1.f;
     settings.particle.lifetime = .5f;
+    struct Sample { float px, py, pz, life, vx, vy, vz; };
+    std::vector<Sample> snow(1);
+    snow.front().life = .5f;
+    particle::StepCPU(std::span{snow}, settings, {.1f, .1f, Vector3::Zero, false});
+    CHECK(snow.front().life == .5f);
+    particle::StepCPU(std::span{snow}, settings, {.1f, .2f, Vector3::Zero, true});
+    CHECK(snow.front().life == 0.f && snow.front().vy < settings.motion.wind.y);
     CHECK(emitter.Configure(settings) && !emitter.Visible());
     emitter.Restart();
     CHECK(emitter.Advance(.75f) && emitter.Emitting());

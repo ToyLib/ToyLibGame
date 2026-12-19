@@ -1,3 +1,6 @@
+#include "Render/RenderQueue.h"
+#include "Render/RenderItem.h"
+#include "Render/RenderItemPayloads.h"
 #include "ParticleInitial.h"
 #include "Graphics/Effect/ParticleComponent.h"
 
@@ -45,7 +48,39 @@ void ParticleComponent::OnUpdate(float dt)
 
 void ParticleComponent::GatherRenderItems(RenderQueue& queue)
 {
-    if (mBackend && IsVisible() && mEmitter.Visible())
-        mBackend->GatherRenderItems(queue, *this);
+    if (!mBackend || !IsVisible() || !mEmitter.Visible() || !GetTexture()) return;
+    auto& renderer = *GetOwner()->GetApp()->GetRenderer();
+    const auto& desc = mEmitter.Settings();
+    RenderItem item{};
+    if (!mBackend->BindGeometry(item)) return;
+
+    ParticlePayload payload{};
+    payload.cameraRight = renderer.GetInvViewMatrix().GetXAxis();
+    payload.cameraUp = renderer.GetInvViewMatrix().GetYAxis();
+    payload.tint = desc.render.tint;
+    payload.opacity = desc.render.opacity;
+    payload.particleLifeMax = desc.particle.lifetime;
+    payload.particleSize = desc.particle.size * (desc.render.useActorScale ? GetOwner()->GetScale() : 1.f);
+    item.payloadIndex = queue.PushParticlePayload(payload);
+    item.pass = RenderPass::World;
+    item.layer = GetLayer();
+    item.drawOrder = GetDrawOrder();
+    item.type = RenderItemType::Particle;
+    item.depthTest = true;
+    item.depthWrite = false;
+    item.blend = desc.render.additive ? BlendMode::Additive : BlendMode::Alpha;
+    item.frontFace = FrontFace::CCW;
+    item.pipeline = renderer.GetPipelineHandle("Particle");
+    item.texture.ptr = GetTexture().get();
+    item.textureUnit = 0;
+    item.world = Matrix4::Identity;
+    item.viewProj = renderer.GetViewMatrix() * renderer.GetProjectionMatrix();
+    item.instanceCount = static_cast<int>(desc.emission.capacity);
+    item.topology = PrimitiveTopology::Triangles;
+    item.indexCount = 6;
+    queue.Push(item);
 }
+
+const char* ParticleComponent::BackendName() const { return mBackend ? mBackend->Name() : "None"; }
+size_t ParticleComponent::BufferBytes() const { return mBackend ? mBackend->BufferBytes() : 0; }
 } // namespace toy

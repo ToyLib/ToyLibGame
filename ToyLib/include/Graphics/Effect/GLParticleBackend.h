@@ -23,8 +23,9 @@ public:
 
     void Update(const ParticleFrameParams& frame) override;
 
-    void GatherRenderItems(RenderQueue& outQueue,
-                           const VisualComponent& host) override;
+    bool BindGeometry(RenderItem& item) override;
+    const char* Name() const override { return "GL Transform Feedback"; }
+    size_t BufferBytes() const override;
 
 private:
 
@@ -47,7 +48,6 @@ private:
 private:
     GLShader*   mUpdateShader { nullptr };
     std::string mUpdatePipelineName;
-    std::string mRenderPipelineName;
 
     ParticleDesc mDesc {};
     ParticleFrameParams mFrame {};
