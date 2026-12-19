@@ -215,6 +215,15 @@ struct ComputeSmoke final : toygen::App
         const auto draws = GetRenderer()->GetDrawCallCount();
         switch (frame)
         {
+            case 10: emitter->Pause(); break;
+            case 11:
+                CHECK(emitter->Emitter().State() == toy::ParticleState::Paused);
+                emitter->Resume();
+                break;
+            case 12:
+                emitter->Stop();
+                CHECK(emitter->Emitter().State() == toy::ParticleState::Draining);
+                break;
             case 14:
                 activeDraws = draws;
                 emitter->Clear();

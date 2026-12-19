@@ -1,3 +1,5 @@
+#include "Graphics/Effect/ParticleComponent.h"
+#include "KitParticle/ParticleDefinition.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Engine/Core/ActorManager.h"
@@ -314,6 +316,7 @@ void DebugMonitor::DrawPanel(bool external)
             tab(Tab::UI, "UI");
             tab(Tab::Camera, "Camera");
             tab(Tab::Animation, "Animation");
+            tab(Tab::Particle, "Particle");
             ImGui::EndTabBar();
             switch (mSelectedTab)
             {
@@ -322,6 +325,7 @@ void DebugMonitor::DrawPanel(bool external)
                 case Tab::GPU:    DrawGpuTab();    break;
                 case Tab::Assets: DrawAssetsTab(); break;
                 case Tab::Audio:  DrawAudioTab();  break;
+                case Tab::Particle: DrawParticleTab(); break;
                 case Tab::Animation: DrawAnimationTab(); break;
                 case Tab::Camera: DrawCameraTab(); break;
                 case Tab::UI: DrawUITab(); break;
@@ -621,6 +625,51 @@ void DrawSkeletonDiagram(const Skeleton& rig, const std::vector<Vector3>& joints
     visit(visit, rig.mRootEvalNodeIndex, -1);
 }
 } // namespace
+
+void DebugMonitor::DrawParticleTab()
+{
+    // SceneEnvironment の単独 Actor も対象にする。参照はフレーム内だけで使用する。
+    std::vector<ParticleComponent*> effects;
+    size_t capacity = 0, bytes = 0;
+    for (auto* visual : mApp.GetRenderer()->VisualComponents())
+    {
+        if (auto* effect = dynamic_cast<ParticleComponent*>(visual))
+        {
+            effects.push_back(effect);
+            capacity += effect->Emitter().Settings().emission.capacity;
+            bytes += effect->BufferBytes();
+        }
+    }
+    ImGui::Text("Emitters  %zu    Capacity  %zu    Buffers  %.1f KiB", effects.size(), capacity, bytes / 1024.);
+    if (effects.empty()) return;
+
+    mParticleIndex = std::clamp(mParticleIndex, 0, int(effects.size()) - 1);
+    auto label = [&](int i) {
+        auto* effect = effects[i];
+        return std::to_string(i + 1) + "  " + kit::ParticleModes[int(effect->Emitter().Settings().mode)]
+            + "  " + effect->GetOwner()->GetActorID();
+    };
+    if (ImGui::BeginCombo("Emitter", label(mParticleIndex).c_str()))
+    {
+        for (int i = 0; i < int(effects.size()); ++i)
+            if (ImGui::Selectable(label(i).c_str(), i == mParticleIndex)) mParticleIndex = i;
+        ImGui::EndCombo();
+    }
+    auto* effect = effects[mParticleIndex];
+    const auto& emitter = effect->Emitter();
+    const auto& d = emitter.Settings();
+    constexpr const char* states[] = {"Stopped", "Playing", "Paused", "Draining"};
+    ImGui::Text("%s    %s    %.2f s", effect->BackendName(), states[int(emitter.State())], emitter.Elapsed());
+    ImGui::Text("Capacity  %u    Buffers  %.1f KiB", d.emission.capacity, effect->BufferBytes() / 1024.);
+    ImGui::TextDisabled("Capacity is the configured limit, not a live count.");
+    if (d.emission.duration > 0) ImGui::Text("Duration  %.2f s", d.emission.duration);
+    else ImGui::TextUnformatted("Duration  unlimited");
+    ImGui::Text("Lifetime  %.2f s    Size  %.3f", d.particle.lifetime, d.particle.size);
+    if (d.mode != ParticleMode::SnowField)
+        ImGui::Text("Rate  %.2f    Ramp  %.2f s", d.emission.rate, d.emission.ramp);
+    ImGui::Text("Warm start  %s    Follow camera  %s", d.emission.warmStart ? "yes" : "no",
+                d.field.followCamera ? "yes" : "no");
+}
 
 void DebugMonitor::DrawAnimationTab()
 {

@@ -177,6 +177,8 @@ public:
     // VisualComponent management
     //--------------------------------------------------------------------------
 
+    // 診断用。コンポーネントの追加・削除をまたいで保持しない。
+    std::span<class VisualComponent* const> VisualComponents() const { return mVisualComps; }
     void AddVisualComp(class VisualComponent* comp);
     void RemoveVisualComp(class VisualComponent* comp);
 

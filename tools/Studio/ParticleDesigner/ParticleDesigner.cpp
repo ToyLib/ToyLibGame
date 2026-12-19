@@ -65,7 +65,7 @@ struct ParticleDesigner::Workspace
         failed = error;
     }
 
-    void Stop()
+    void RemovePreview()
     {
         if (!preview) return;
         app.GetRenderer()->WaitIdle();
@@ -77,7 +77,7 @@ struct ParticleDesigner::Workspace
     {
         if (preview) app.GetRenderer()->WaitIdle();
         auto* next = draft.Attach(*actor, {}, preview);
-        if (!next) Stop();
+        if (!next) RemovePreview();
         preview = next;
         if (!preview) Message("Select a readable texture in the texture directory.", true);
         else Message();
@@ -115,7 +115,7 @@ struct ParticleDesigner::Workspace
         if (actor)
         {
             app.GetRenderer()->WaitIdle();
-            Stop();
+            RemovePreview();
             actor->DestroyActor();
             app.GetAssetManager()->UnloadData(toy::Mount::Assets);
             app.GetAssetManager()->UnloadData(toy::kit::StudioPaths::Root);
@@ -260,19 +260,33 @@ struct ParticleDesigner::Workspace
         ImGui::SeparatorText("Preview");
         bool changed = ImGui::Button("Play / Restart");
         ImGui::SameLine();
-        if (ImGui::Button("Stop")) Stop();
+        ImGui::BeginDisabled(!preview);
+        const bool paused = preview && preview->Emitter().State() == ParticleState::Paused;
+        if (ImGui::Button(paused ? "Resume" : "Pause") && preview)
+        {
+            if (paused) preview->Resume();
+            else preview->Pause();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Stop") && preview) preview->Stop();
+        ImGui::SameLine();
+        if (ImGui::Button("Clear") && preview) preview->Clear();
+        ImGui::EndDisabled();
         ImGui::TextDisabled("Editing a value restarts the preview.");
         auto& d = draft.desc;
         changed |= Pick("Texture", textures, draft.texture, false);
         int mode = int(d.mode);
         if (ImGui::Combo("Mode", &mode, ParticleModes, IM_ARRAYSIZE(ParticleModes)))
         {
-            d.mode = ParticleMode(mode);
-            d.render.additive = d.mode != ParticleMode::SnowField;
-            if (d.mode == ParticleMode::Water) d.motion.gravity = 9.8f;
-            if (d.mode == ParticleMode::Smoke) d.motion.lift = 2;
-            if (d.mode == ParticleMode::SnowField) d.motion.gravity = .6f;
-            else if (!d.emission.rate) d.emission.rate = 60;
+            // モード固有の初期値だけを更新し、編集中の粒子数や寿命は維持する。
+            const ParticleDesc presets[] = {ParticlePreset::Spark(), ParticlePreset::Water(),
+                                            ParticlePreset::Smoke(), ParticlePreset::SnowField()};
+            const auto& defaults = presets[mode];
+            d.mode = defaults.mode;
+            d.render.additive = defaults.render.additive;
+            d.motion.gravity = defaults.motion.gravity;
+            d.motion.lift = defaults.motion.lift;
+            if (!d.emission.rate) d.emission.rate = defaults.emission.rate;
             changed = true;
             Fit();
         }

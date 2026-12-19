@@ -211,6 +211,7 @@ ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& r
     }
     auto d = desc;
     d.emission.worldSpaceOffset = true;
+    d.field.followCamera = ref.followCamera;
     d.particle.size *= ref.scale;
     d.field.extent = d.field.extent * ref.scale;
     d.emission.offset = ref.offset + d.emission.offset * ref.scale;

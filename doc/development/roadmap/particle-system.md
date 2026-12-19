@@ -19,3 +19,11 @@
 GL はモードの既定値を暗黙適用し、VK は初期位置と速度の生成方法が異なっていた。
 PointComputeSmoke で両バックエンドの共存と描画数を確認した。
 既存の ToyKit.Particle.1 は必要な値を表現できるため維持する。配置固有の指定は ParticleRef が持つ。
+
+## Phase 1〜4 の結果
+
+- 設定と初期配置を共通化し、既存の呼び出し元を Configure と Play に移行した。JSON は ToyKit.Particle.1 を継続する。
+- ParticleEmitter が一時停止、放出停止後の残存時間、再開を管理する。描画登録から更新予約を分離し、Vulkan の二重バッファを PointCompute と共有する設計にした。
+- Designer のプレビュー操作と F7 の Particle タブを追加した。容量は設定上の上限で、生存数は計測しない。
+- macOS で CMake、Xcode Debug、CTest 26 件、GL・VK の PointComputeSmoke、GameplaySmoke、OverlaySmoke が成功した。追加の一時テストで F7 の煙の更新方式とバッファ容量を確認した。
+- VK の CPU フォールバックは更新ロジックを単体テストした。Compute 初期化失敗時の実機経路は未検証。CPU 転送時は使用中のバッファを保護するため WaitIdle を使う。

@@ -55,10 +55,28 @@ HUD の文字には `TextSpriteComponent`、Actor の頭上などに置く文字
 |---|---|
 | `toy::kit::LoadParticle(app, id)` | Studio/Particles から ID に対応する定義を読み込みます。 |
 | `toy::kit::ParticleDefinition::Attach(actor)` | テクスチャと設定を適用し、再生を開始します。 |
-| `ParticleComponent::Init(desc)` | C++ で指定した ParticleDesc を適用します。 |
-| `ParticleComponent::Start()` / `Stop()` / `Reset()` | 放出の開始、停止、状態のリセットを行います。 |
+| `ParticleComponent::Configure(desc)` | 設定を検証して停止状態にします。失敗時は false を返し、直前の状態を保持します。 |
+| `Play()` / `Restart()` | 開始または一時停止から復帰します。Restart は初期配置からやり直します。 |
+| `Pause()` / `Resume()` | 描画を維持したまま時間を止め、再開します。 |
+| `Stop()` / `Clear()` | Stop は新規発生を止め、既存粒子の寿命まで更新します。Clear は即時に消します。 |
 | `SceneCaptureComponent::Capture()` / `RenderSurfaceComponent` | シーンを描画先へキャプチャし、サーフェスで結果を表示できます。 |
 | `PointLightComponent::SetColor(color)` / `SetIntensity(intensity)` / `SetRadius(radius)` | 点光源の色、強度、半径を設定します。 |
+
+### C++ で煙を出す
+
+```cpp
+auto* smoke = actor.CreateComponent<toy::ParticleComponent>();
+smoke->SetTexture(texture);
+auto desc = toy::ParticlePreset::Smoke();
+desc.emission.duration = 2.f;
+desc.particle.lifetime = 1.f;
+if (smoke->Configure(desc)) smoke->Play();
+```
+
+この例では2秒放出し、さらに最大1秒更新します。Actor はその間残してください。
+`duration` が 0 の場合は手動で停止するまで放出します。
+プリセットは Spark、Water、Smoke、SnowField です。設定は emission（放出）、particle（個々の粒子）、motion（運動）、field（領域・追従）、render（描画）に分かれます。
+`Emitter().State()` で再生状態を取得できます。F7 の Particle タブでは更新方式、経過時間、粒子の上限とバッファ容量を確認できます。GPU 上の生存数は読み戻しません。
 
 シーンキャプチャの描画先やレンダラー設定については [Render](06-render.md) を参照してください。
 
