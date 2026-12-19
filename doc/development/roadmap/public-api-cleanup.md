@@ -11,3 +11,10 @@
 | 4 | 利用側、生成用資料、リファレンスを同期 | CMake、Xcode、CTest、GL・VK、GL 無効構成を検証 |
 
 降雪の統合は専用の強度・速度設定の扱いを含め、Environment の整理で検討する。
+
+## Phase 0 調査
+
+- Mesh の固定値 GetSpecPower と Wireframe の SetEnableLight に呼び出しはない。GetShaderName は glTF で設定し RenderTests だけが参照する。GL の Legacy 定数も参照なし。
+- Application の時刻は RenderSurface、デバッグワイヤーは DebugMonitor と DebugWireframe が使う。VertexArray の ID は glTF が書き込み、通常・スキンメッシュが材質参照に使う。
+- FootSprite は基底クラスとは別のテクスチャを保持し、基底の getter から見えない。
+- Texture の GL 名は描画内部のほか FirstLight と Smoke が必要とする。GL 専用ヘッダーで明示的に取得する。空の MVP は RenderItem の world と viewProj から GL 側で作れる。VK は Sky UBO で world を使う。
